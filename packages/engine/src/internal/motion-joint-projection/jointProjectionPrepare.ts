@@ -17,6 +17,7 @@ import { prepareJointProjectionScores } from "../joint-projection/prepareJointPr
 import { prepareJointRotationCoefficientDots } from "../joint-projection/prepareJointRotationCoefficientDots";
 import { preparePairJointProjection } from "../joint-projection/preparePairJointProjection";
 import { prepareSolveJointByCoordinateSweep } from "../joint-projection/prepareSolveJointByCoordinateSweep";
+import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";
 
 import type { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
 import type { ICoordinate } from "./ICoordinate";
@@ -114,11 +115,35 @@ export function jointProjectionPrepare(
       : null;
 
   // One composer and one inverse reader serve every query.
-  const compose: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-      props.basis,
-      props.frame,
+  const composeInto: (
+    rows: Float64Array,
+    at: number,
+    flexion: number | null,
+    abduction: number | null,
+    twist: number | null,
+  ) => void = prepareAdmitPreparedJointInto({
+    axes: props.basis,
+    basis: props.basis,
+    frame: props.frame,
+  });
+  const composeScratch: Float64Array = new Float64Array(4);
+  const compose: AutoMovieEngineKinematicsJointRotation.IComposer = (
+    joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
+  ): IAutoMovieQuaternion => {
+    composeInto(
+      composeScratch,
+      0,
+      joint.flexion,
+      joint.abduction,
+      joint.twist,
     );
+    return {
+      x: composeScratch[0]!,
+      y: composeScratch[1]!,
+      z: composeScratch[2]!,
+      w: composeScratch[3]!,
+    };
+  };
   const readJointRotation: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
@@ -128,7 +153,7 @@ export function jointProjectionPrepare(
     );
   const scoreBox: IJointProjectionScorer | null =
     box && mobile.length > 0
-      ? prepareJointProjectionScores(mobile, compose, props.frame)
+      ? prepareJointProjectionScores(mobile, compose, props.frame, composeInto)
       : null;
   const chord: IAutoMovieEngineMotionWristChord | undefined =
     box &&

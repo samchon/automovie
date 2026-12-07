@@ -68,15 +68,22 @@ export function prepareDescendDigitTasks(
     let J: number[][] = jacobian(x, opening);
     let J1: number[][] = J.slice(0, r1.length);
     let J2: number[][] = J.slice(r1.length);
-    let mu: number =
-      TAU *
-      Math.max(
-        ...all.map(
-          (i: number): number =>
-            gram(J1, [i])[0]![0]! +
-            (J2.length === 0 ? 0 : gram(J2, [i])[0]![0]!),
-        ),
-      );
+    let maxDiag: number = -Infinity;
+    for (let i: number = 0; i < n; ++i) {
+      let s1: number = 0;
+      for (let r: number = 0; r < J1.length; ++r) {
+        const v: number = J1[r]![i]!;
+        s1 += v * v;
+      }
+      let s2: number = 0;
+      for (let r: number = 0; r < J2.length; ++r) {
+        const v: number = J2[r]![i]!;
+        s2 += v * v;
+      }
+      const diag: number = s1 + s2;
+      if (diag > maxDiag) maxDiag = diag;
+    }
+    let mu: number = TAU * maxDiag;
     let nu: number = 2;
 
     // Quantities fixed by one accepted iterate, independent of damping retries;
@@ -112,36 +119,55 @@ export function prepareDescendDigitTasks(
       const primaryGradient: number[] = times(J1, all, r1);
       const secondaryGradient: number[] | undefined =
         J2.length === 0 || !served ? undefined : times(J2, all, r2);
-      const free: number[] = all.filter((i: number): boolean => {
+      const free: number[] = [];
+      for (let i: number = 0; i < n; ++i) {
         const gradient: number =
           primaryGradient[i]! + (secondaryGradient?.[i] ?? 0);
-        if (gradient === 0) return true;
-        const probe: number[] = [...x];
+        if (gradient === 0) {
+          free.push(i);
+          continue;
+        }
+        const probe: number[] = x.slice();
         probe[i] = x[i]! - Math.sign(gradient) * step;
-        return Math.abs(project(probe)[i]! - x[i]!) >= step / 2;
-      });
+        if (Math.abs(project(probe)[i]! - x[i]!) >= step / 2) free.push(i);
+      }
       if (free.length === 0) return null;
+      const freeCount: number = free.length;
       const places: number[] = new Array<number>(n).fill(-1);
-      free.forEach((i: number, place: number): void => {
-        places[i] = place;
-      });
+      for (let place: number = 0; place < freeCount; ++place)
+        places[free[place]!] = place;
+      const right: number[] = new Array<number>(freeCount);
+      for (let place: number = 0; place < freeCount; ++place)
+        right[place] = -primaryGradient[free[place]!]!;
+      let local: number[];
+      let secondary: number[][];
+      if (useSecondary) {
+        local = new Array<number>(freeCount);
+        for (let place: number = 0; place < freeCount; ++place)
+          local[place] = place;
+        secondary = new Array<number[]>(J2.length);
+        for (let r: number = 0; r < J2.length; ++r) {
+          const row: number[] = J2[r]!;
+          const outRow: number[] = new Array<number>(freeCount);
+          for (let place: number = 0; place < freeCount; ++place)
+            outRow[place] = row[free[place]!]!;
+          secondary[r] = outRow;
+        }
+      } else {
+        local = [];
+        secondary = [];
+      }
       return {
         met,
         served,
         primarySquared,
         secondarySquared,
         free,
-        local: useSecondary
-          ? free.map((_v: number, i: number): number => i)
-          : [],
+        local,
         places,
         gram: gram(J1, free),
-        right: free.map((i: number): number => -primaryGradient[i]!),
-        secondary: useSecondary
-          ? J2.map((row: number[]): number[] =>
-              free.map((i: number): number => row[i]!),
-            )
-          : [],
+        right,
+        secondary,
       };
     }
     let linearization: ILinearization | null = linearized();
@@ -167,48 +193,60 @@ export function prepareDescendDigitTasks(
       const h1: number[] = solvePrimary(right);
       let h: number[] = h1;
       if (J2f.length !== 0) {
-        const P: number[][] = free.map((_c: number, c: number): number[] =>
-          solvePrimary(G.map((row: number[]): number => row[c]!)),
-        );
+        const m: number = free.length;
+        const P: number[][] = new Array<number[]>(m);
+        const colBuf: number[] = new Array<number>(m);
+        for (let c: number = 0; c < m; ++c) {
+          for (let r: number = 0; r < m; ++r) colBuf[r] = G[r]![c]!;
+          P[c] = solvePrimary(colBuf);
+        }
         // N = I - P, P's columns solved above.
-        const N: number[][] = free.map((_r: number, a: number): number[] =>
-          free.map(
-            (_c: number, c: number): number => (a === c ? 1 : 0) - P[c]![a]!,
-          ),
-        );
-        const M: number[][] = J2f.map((row: number[]): number[] =>
-          free.map((_c: number, c: number): number =>
-            row.reduce(
-              (s: number, v: number, a: number): number => s + v * N[a]![c]!,
-              0,
-            ),
-          ),
-        );
-        const b: number[] = J2f.map(
-          (row: number[], k: number): number =>
-            r2[k]! +
-            row.reduce(
-              (s: number, v: number, a: number): number => s + v * h1[a]!,
-              0,
-            ),
-        );
+        const N: number[][] = new Array<number[]>(m);
+        for (let a: number = 0; a < m; ++a) {
+          const rowN: number[] = new Array<number>(m);
+          for (let c: number = 0; c < m; ++c)
+            rowN[c] = (a === c ? 1 : 0) - P[c]![a]!;
+          N[a] = rowN;
+        }
+        const j2Rows: number = J2f.length;
+        const M: number[][] = new Array<number[]>(j2Rows);
+        const b: number[] = new Array<number>(j2Rows);
+        for (let k: number = 0; k < j2Rows; ++k) {
+          const row: number[] = J2f[k]!;
+          const outM: number[] = new Array<number>(m);
+          for (let c: number = 0; c < m; ++c) {
+            let s: number = 0;
+            for (let a: number = 0; a < m; ++a) s += row[a]! * N[a]![c]!;
+            outM[c] = s;
+          }
+          M[k] = outM;
+          let s: number = 0;
+          for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
+          b[k] = r2[k]! + s;
+        }
+        const negGrad: number[] = times(M, local, b);
+        for (let i: number = 0; i < negGrad.length; ++i)
+          negGrad[i] = -negGrad[i]!;
         const z: number[] | null = solveDenseSystem(
           damped(gram(M, local), mu),
-          times(M, local, b).map((v: number): number => -v),
+          negGrad,
         );
-        if (z !== null)
-          h = h1.map(
-            (v: number, a: number): number =>
-              v +
-              N[a]!.reduce(
-                (s: number, w: number, c: number): number => s + w * z[c]!,
-                0,
-              ),
-          );
+        if (z !== null) {
+          const combined: number[] = new Array<number>(m);
+          for (let a: number = 0; a < m; ++a) {
+            const rowN: number[] = N[a]!;
+            let s: number = 0;
+            for (let c: number = 0; c < m; ++c) s += rowN[c]! * z[c]!;
+            combined[a] = h1[a]! + s;
+          }
+          h = combined;
+        }
       }
-      let maximum: number = Math.max(
-        ...h.map((v: number): number => Math.abs(v)),
-      );
+      let maximum: number = 0;
+      for (let i: number = 0; i < h.length; ++i) {
+        const absV: number = Math.abs(h[i]!);
+        if (absV > maximum) maximum = absV;
+      }
       if (maximum <= step) break;
 
       // Damped N is an approximate null complement. Once the primary is met,
@@ -221,18 +259,17 @@ export function prepareDescendDigitTasks(
       let t2: number[] = r2;
       let tried: IDigitTaskDescentReading = opening;
       let accepted: boolean = false;
+      const stepInput: number[] = new Array<number>(n);
       for (;;) {
-        trial = [
-          ...project(
-            x.map((v: number, i: number): number => {
-              const a: number = places[i]!;
-              return a < 0 ? v : v + scale * h[a]!;
-            }),
-          ),
-        ];
+        for (let i: number = 0; i < n; ++i) {
+          const a: number = places[i]!;
+          stepInput[i] = a < 0 ? x[i]! : x[i]! + scale * h[a]!;
+        }
+        const projected: readonly number[] = project(stepInput);
+        trial = projected.slice();
         tried = props.read(trial);
-        t1 = [...tried.primary];
-        t2 = [...tried.secondary];
+        t1 = tried.primary.slice();
+        t2 = tried.secondary.slice();
         accepted = !served
           ? squared(t1) < primarySquared
           : Math.sqrt(squared(t1)) <= met && squared(t2) < secondarySquared;

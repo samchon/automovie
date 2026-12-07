@@ -12,12 +12,23 @@ import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 export function prepareJointProjectionClamp(
   props: Pick<AutoMovieEngineMotionJointProjection.IProps, "clamp">,
 ): (raw: IAutoMovieJointPose) => IJointProjectionClamp {
+  let cachedInitial: IJointClamp | undefined;
+  let cachedNative: boolean = false;
+  let cachedAdmit: IJointProjectionClamp["admit"] | undefined;
   return (raw: IAutoMovieJointPose): IJointProjectionClamp => {
     const initial: IJointClamp = props.clamp;
-    const nativeInitial: boolean =
-      borrowClampJoint(initial) !== undefined;
-    const admit: IJointProjectionClamp["admit"] =
-      prepareReadJointProjectionClamp({ props, initial, nativeInitial });
+    let nativeInitial: boolean;
+    let admit: IJointProjectionClamp["admit"];
+    if (initial === cachedInitial && cachedAdmit !== undefined) {
+      nativeInitial = cachedNative;
+      admit = cachedAdmit;
+    } else {
+      nativeInitial = borrowClampJoint(initial) !== undefined;
+      admit = prepareReadJointProjectionClamp({ props, initial, nativeInitial });
+      cachedInitial = initial;
+      cachedNative = nativeInitial;
+      cachedAdmit = admit;
+    }
     return {
       props,
       initial,

@@ -6,10 +6,8 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { prepareAxisAngle } from "../../rotation/quaternion/prepareAxisAngle";
+import { prepareAdmitPreparedJointInto } from "../forward-kinematics/prepareAdmitPreparedJointInto";
 import type { IJointComposer } from "./IJointComposer";
-import { prepareComposeJointFactors } from "./prepareComposeJointFactors";
-import { prepareReadRigJointAngle } from "./prepareReadRigJointAngle";
 
 /**
  * Prepare a composer for changing clinical coordinates on the same admitted
@@ -21,34 +19,23 @@ export function prepareJointToQuaternionOnBasis(
   basis: IAutoMovieJointAxes,
   frame?: IAutoMovieRestFrame,
 ): IJointComposer {
-  const flexion: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    basis.flexion,
-  );
-  const abduction: (angleDeg: number) => IAutoMovieQuaternion =
-    prepareAxisAngle(basis.abduction);
-  const twist: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    basis.twist,
-  );
-  const rigFlexion: (
-    joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-  ) => number = prepareReadRigJointAngle("flexion", frame?.flexion);
-  const rigAbduction: (
-    joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-  ) => number = prepareReadRigJointAngle("abduction", frame?.abduction);
-  const rigTwist: (
-    joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-  ) => number = prepareReadRigJointAngle("twist", frame?.twist);
-  const compose: (
-    flexion: IAutoMovieQuaternion,
-    abduction: IAutoMovieQuaternion,
-    twist: IAutoMovieQuaternion,
-  ) => IAutoMovieQuaternion = prepareComposeJointFactors(basis);
+  const admitInto: (
+    rows: Float64Array,
+    at: number,
+    flexion: number | null,
+    abduction: number | null,
+    twist: number | null,
+  ) => void = prepareAdmitPreparedJointInto({ axes: basis, basis, frame });
+  const scratch: Float64Array = new Float64Array(4);
   return (
     joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-  ): IAutoMovieQuaternion =>
-    compose(
-      flexion(rigFlexion(joint)),
-      abduction(rigAbduction(joint)),
-      twist(rigTwist(joint)),
-    );
+  ): IAutoMovieQuaternion => {
+    admitInto(scratch, 0, joint.flexion, joint.abduction, joint.twist);
+    return {
+      x: scratch[0]!,
+      y: scratch[1]!,
+      z: scratch[2]!,
+      w: scratch[3]!,
+    };
+  };
 }

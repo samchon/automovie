@@ -5,6 +5,34 @@ import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrames } from "./IPoseFrames";
 import { createPoseFrames } from "./createPoseFrames";
 
+const FAR_CACHE: WeakMap<Float64Array, Uint8Array | null> = new WeakMap();
+
+function farTableOf(offsets: Float64Array, count: number): Uint8Array | null {
+  const cached: Uint8Array | null | undefined = FAR_CACHE.get(offsets);
+  if (cached !== undefined) return cached;
+  let far: Uint8Array | null = null;
+  for (let index: number = 0; index < count; ++index) {
+    const v: number = 3 * index;
+    // With parent components at most one, each rotated component stays within
+    // 13 times the offset's largest one, so only a row whose scaled offset
+    // overflows can overflow; recovery declines larger parent components.
+    if (
+      16 *
+        Math.max(
+          Math.abs(offsets[v]!),
+          Math.abs(offsets[v + 1]!),
+          Math.abs(offsets[v + 2]!),
+        ) ===
+      Infinity
+    ) {
+      if (far === null) far = new Uint8Array(count);
+      far[index] = 1;
+    }
+  }
+  FAR_CACHE.set(offsets, far);
+  return far;
+}
+
 /**
  * Compose admitted articulations in one parent-first pass.
  *
@@ -31,30 +59,18 @@ export function prepareComposePoseFrames(
   const parents: Int32Array = tables.parents;
   const rests: Float64Array = tables.rests;
   const offsets: Float64Array = tables.offsets;
-  // With parent components at most one, each rotated component stays within
-  // 13 times the offset's largest one, so only a row whose scaled offset
-  // overflows can overflow; recovery declines larger parent components.
-  const far: Uint8Array = new Uint8Array(tables.count);
-  for (let index: number = 0; index < tables.count; ++index) {
-    const v: number = 3 * index;
-    // The scaled offset can overflow.
-    far[index] = Number(
-      16 *
-        Math.max(
-          Math.abs(offsets[v]!),
-          Math.abs(offsets[v + 1]!),
-          Math.abs(offsets[v + 2]!),
-        ) ===
-        Infinity,
-    );
-  }
+  const tableCount: number = tables.count;
+  const far: Uint8Array | null = farTableOf(offsets, tableCount);
+  const rows: Int32Array | undefined =
+    indices === undefined ? undefined : Int32Array.from(indices);
+  const count: number = rows === undefined ? tableCount : rows.length;
   return (
     articulations: Float64Array,
     rootRotation: IAutoMovieQuaternion,
     rootTranslation: IAutoMovieVector3,
     into?: IPoseFrames,
   ): IPoseFrames => {
-    const work: IPoseFrames = into ?? output ?? createPoseFrames(tables.count);
+    const work: IPoseFrames = into ?? output ?? createPoseFrames(tableCount);
     const { local, rotation: world, position: place }: IPoseFrames = work;
     const rootX: number = rootRotation.x;
     const rootY: number = rootRotation.y;
@@ -63,11 +79,8 @@ export function prepareComposePoseFrames(
     const originX: number = rootTranslation.x;
     const originY: number = rootTranslation.y;
     const originZ: number = rootTranslation.z;
-    const count: number = indices?.length ?? tables.count;
     for (let ordinal: number = 0; ordinal < count; ++ordinal) {
-      const index: number = indices === undefined
-        ? ordinal
-        : indices[ordinal]!;
+      const index: number = rows === undefined ? ordinal : rows[ordinal]!;
       const q: number = 4 * index;
       const v: number = 3 * index;
 
@@ -126,7 +139,7 @@ export function prepareComposePoseFrames(
       let rx: number = vx + pw * tx + (py * tz - pz * ty);
       let ry: number = vy + pw * ty + (pz * tx - px * tz);
       let rz: number = vz + pw * tz + (px * ty - py * tx);
-      if (far[index] === 1) {
+      if (far !== null && far[index] === 1) {
         // The vector rotation's own owner keeps each component the direct
         // formula represents and recovers only an overflowed one.
         const rotated: IAutoMovieVector3 = rotateVector(

@@ -22,11 +22,14 @@ export function prepareReadPoseFrameBones(
   const slots: Int32Array = new Int32Array(count);
   const indices: Int32Array = new Int32Array(count);
   const names: AutoMovieHumanoidBone[] = new Array<AutoMovieHumanoidBone>(count);
+  let mapLength: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const row: number = demand.rows[i]!;
     const slot: number = selection === undefined ? row : selection.slots[row]!;
     slots[i] = slot;
-    indices[i] = rig.bones[row]!;
+    const boneIndex: number = rig.bones[row]!;
+    indices[i] = boneIndex;
+    if (boneIndex + 1 > mapLength) mapLength = boneIndex + 1;
     names[i] = sourceNames[slot]!;
   }
   return {
@@ -63,7 +66,8 @@ export function prepareReadPoseFrameBones(
     },
     map: (frames: IPoseFrames): IAutoMovieResolvedBones => {
       const { local, rotation, position }: IPoseFrames = frames;
-      const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+      const bones: (IAutoMovieResolvedBone | undefined)[] =
+        new Array<IAutoMovieResolvedBone | undefined>(mapLength);
       for (let i: number = 0; i < count; ++i) {
         const slot: number = slots[i]!;
         const q: number = 4 * slot;

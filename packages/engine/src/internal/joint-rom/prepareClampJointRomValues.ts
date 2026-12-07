@@ -1,15 +1,14 @@
-import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieSwingTwistRange } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieFlexedAbduction, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieSwingTwistRange } from "@automovie/interface";
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
 import { gatedRange } from "./gatedRange";
 import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
-import { prepareAbductionRange } from "./prepareAbductionRange";
 import { prepareSwingConeBlend } from "./prepareSwingConeBlend";
 import type { IJointRecord } from "./IJointRecord";
 import { prepareRecord } from "./prepareRecord";
-import { prepareClampAxis } from "./prepareClampAxis";
 import { nearestNeutral } from "./nearestNeutral";
+import { swingConeAngle } from "./swingConeAngle";
 import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
 import { prepareSwingTwistOvershoot } from "../kinematics/swing-twist/prepareSwingTwistOvershoot";
 import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
@@ -111,43 +110,97 @@ export function prepareClampJointRomValues(
       };
     };
   }
-  const clampFlexion: (angle: number | null) => number | null =
-    prepareClampAxis(constraint.flexion);
-  const clampTwist: (angle: number | null) => number | null = prepareClampAxis(
-    constraint.twist,
-  );
-  const anchorFlexion: number = nearestNeutral(constraint.flexion);
-  const anchorAbduction: number = nearestNeutral(constraint.abduction);
-  const abductionAt: (flexion: number | null) => IAutoMovieAngleRange | null =
-    prepareAbductionRange(constraint);
+  const fAllowed: IAutoMovieAngleRange | null = constraint.flexion;
+  const aAllowed: IAutoMovieAngleRange | null = constraint.abduction;
+  const tAllowed: IAutoMovieAngleRange | null = constraint.twist;
+  const fMin: number = fAllowed !== null ? fAllowed.min : 0;
+  const fMax: number = fAllowed !== null ? fAllowed.max : 0;
+  const aMin: number = aAllowed !== null ? aAllowed.min : 0;
+  const aMax: number = aAllowed !== null ? aAllowed.max : 0;
+  const tMin: number = tAllowed !== null ? tAllowed.min : 0;
+  const tMax: number = tAllowed !== null ? tAllowed.max : 0;
+  const flexed: IAutoMovieFlexedAbduction | null | undefined =
+    aAllowed === null ? null : constraint.abductionFlexed;
+  const hasFlexed: boolean = flexed !== undefined && flexed !== null;
+  const flexedFlexion: number = hasFlexed ? flexed!.flexion : 1;
+  const flexedDelta: number = hasFlexed ? flexed!.max - aMax : 0;
+  const anchorFlexion: number = nearestNeutral(fAllowed);
+  const anchorAbduction: number = nearestNeutral(aAllowed);
+  const swingDeg: number | null | undefined = constraint.swingDeg;
+  const hasSwing: boolean = swingDeg !== undefined && swingDeg !== null;
+  const swingLimit: number = hasSwing ? swingDeg! : 0;
+  const blendBoth: ((flexion: number, abduction: number) => number) | undefined =
+    hasSwing ? prepareSwingConeBlend(anchorFlexion, anchorAbduction, swingLimit) : undefined;
+  const blendZeroF: ((flexion: number, abduction: number) => number) | undefined =
+    hasSwing ? prepareSwingConeBlend(0, anchorAbduction, swingLimit) : undefined;
+  const blendZeroA: ((flexion: number, abduction: number) => number) | undefined =
+    hasSwing ? prepareSwingConeBlend(anchorFlexion, 0, swingLimit) : undefined;
+  const blendZeroBoth: ((flexion: number, abduction: number) => number) | undefined =
+    hasSwing ? prepareSwingConeBlend(0, 0, swingLimit) : undefined;
   return (
     flexion: number | null,
     abduction: number | null,
     twist: number | null,
     input?: IAutoMovieJointPose,
   ): IAutoMovieJointPose => {
-    const f: number | null = clampFlexion(flexion);
+    const f: number | null =
+      flexion === null
+        ? null
+        : fAllowed === null
+          ? 0
+          : flexion < fMin
+            ? fMin
+            : flexion > fMax
+              ? fMax
+              : flexion;
     // A hip's abduction ceiling rises with its flexion (`abductionRange`).
-    const a: number | null = prepareClampAxis(abductionAt(f))(abduction);
-    const t: number | null = clampTwist(twist);
+    let a: number | null;
+    if (abduction === null) a = null;
+    else if (aAllowed === null) a = 0;
+    else {
+      let maxA: number = aMax;
+      if (hasFlexed) {
+        const raised: number = Math.min(
+          1,
+          Math.max(0, (f ?? 0) / flexedFlexion),
+        );
+        if (raised !== 0) maxA = aMax + flexedDelta * raised;
+      }
+      a = abduction < aMin ? aMin : abduction > maxA ? maxA : abduction;
+    }
+    const t: number | null =
+      twist === null
+        ? null
+        : tAllowed === null
+          ? 0
+          : twist < tMin
+            ? tMin
+            : twist > tMax
+              ? tMax
+              : twist;
     // Ball-joint swing cone: pull a corner pose back onto the cone. The cone is a
     // COUPLING between the two axes, not a per-axis check, so a resting (`null`)
     // axis is not exempt from it. It contributes its actual rotation, 0, exactly
     // as the renderer reads it (`jointToQuaternion`'s `?? 0`). Gating the cone on
     // both axes being non-null let `{flexion:150, abduction:null}` keep an angle
     // its identical twin `{flexion:150, abduction:0}` was clamped out of (#1245).
-    if (constraint.swingDeg !== undefined && constraint.swingDeg !== null) {
+    if (hasSwing) {
       const fv: number = f ?? 0;
       const av: number = a ?? 0;
+      if (swingConeAngle(fv, av) <= swingLimit) return record(f, a, t, input);
       // Pull toward the box point nearest neutral rather than toward neutral
       // itself: for a box that excludes neutral, shrinking toward the origin
       // leaves the box (#1245). A resting axis anchors at its own rest, 0.
       const anchorF: number = f === null ? 0 : anchorFlexion;
       const anchorA: number = a === null ? 0 : anchorAbduction;
-      const blend: number = prepareSwingConeBlend(
-        anchorF,
-        anchorA,
-        constraint.swingDeg,
+      const blend: number = (
+        f === null
+          ? a === null
+            ? blendZeroBoth!
+            : blendZeroF!
+          : a === null
+            ? blendZeroA!
+            : blendBoth!
       )(fv, av);
       return record(
         // A resting axis stays resting: blending 0 toward its own 0 rest is 0.

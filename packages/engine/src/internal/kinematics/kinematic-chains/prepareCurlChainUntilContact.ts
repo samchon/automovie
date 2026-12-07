@@ -122,10 +122,10 @@ export function prepareCurlChainUntilContact(
 
   // The pose with one joint at a trial flexion.
     function tried(
-    link: ICurlLink,
-    flexion: number,
-    member?: readonly boolean[],
-  ): IAutoMovieJointPose[] {
+      link: ICurlLink,
+      flexion: number,
+      member?: readonly boolean[],
+    ): IAutoMovieJointPose[] {
       const previous: IAutoMovieJointPose | undefined = joints[link.index];
       const trial: IAutoMovieJointPose = {
         bone: link.bone,
@@ -133,17 +133,17 @@ export function prepareCurlChainUntilContact(
         abduction: previous?.abduction ?? 0,
         twist: previous?.twist ?? 0,
       };
-      const indices: number[] =
-      previous === undefined ? [...listed, link.index] : listed;
-      return (
-      member === undefined
-        ? indices
-        : indices.filter((index: number): boolean => member[index] === true)
-    ).map(
-      (index: number): IAutoMovieJointPose =>
-        index === link.index ? trial : joints[index]!,
-    );
+      const out: IAutoMovieJointPose[] = [];
+      for (let i: number = 0; i < listed.length; ++i) {
+        const idx: number = listed[i]!;
+        if (member === undefined || member[idx] === true)
+          out.push(idx === link.index ? trial : joints[idx]!);
+      }
+      if (previous === undefined && (member === undefined || member[link.index] === true))
+        out.push(trial);
+      return out;
     }
+    const bounds: Float64Array = new Float64Array(count);
     const reports: IAutoMovieCurlChainUntilContact.IChainResult[] = [];
 
     for (const chain of chains) {
@@ -190,7 +190,6 @@ export function prepareCurlChainUntilContact(
               raw!({ ...posed, joints: tried(chain.links[k]!, angle) }),
             )
           : fixed.resolveMap(tried(chain.links[k]!, angle, chain.member));
-        const bounds: Float64Array = new Float64Array(count);
         let least: number = Infinity;
         let pivot: IAutoMovieVector3 | undefined;
         let far: number = 0;

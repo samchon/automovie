@@ -163,9 +163,47 @@ export function prepareFitDigitToTarget(
       effector,
     );
 
+  const varCount: number = variables.length;
+  const linkCount: number = links.length;
+  const rangeHasBound: Uint8Array = new Uint8Array(varCount);
+  const rangeMin: Float64Array = new Float64Array(varCount);
+  const rangeMax: Float64Array = new Float64Array(varCount);
+  for (let i: number = 0; i < varCount; ++i) {
+    const range: IDigitVariable["range"] = variables[i]!.range;
+    if (range !== null) {
+      rangeHasBound[i] = 1;
+      rangeMin[i] = range.min;
+      rangeMax[i] = range.max;
+    }
+  }
+  const scratchList: IAutoMovieJointPose[] = links.map(
+    (link: IDigitLink): IAutoMovieJointPose => ({
+      bone: link.bone,
+      flexion: null,
+      abduction: null,
+      twist: null,
+    }),
+  );
+
+  // Fill reusable joint records for a separable digit during inner reads.
+  function fillScratchJoints(x: readonly number[]): IAutoMovieJointPose[] {
+    for (let l: number = 0; l < linkCount; ++l) {
+      const link: IDigitLink = links[l]!;
+      const joint: IAutoMovieJointPose = scratchList[l]!;
+      joint.flexion = null;
+      joint.abduction = null;
+      joint.twist = null;
+      for (let i: number = link.from; i < link.to; ++i)
+        joint[variables[i]!.axis] = x[i]!;
+    }
+    return scratchList;
+  }
+
   // The digit's joints for a vector of variables, projected into the range.
   function joints(x: readonly number[]): IAutoMovieJointPose[] {
-    return links.map((link: IDigitLink, i: number): IAutoMovieJointPose => {
+    const out: IAutoMovieJointPose[] = new Array<IAutoMovieJointPose>(linkCount);
+    for (let l: number = 0; l < linkCount; ++l) {
+      const link: IDigitLink = links[l]!;
       const joint: IAutoMovieJointPose = {
         bone: link.bone,
         flexion: null,
@@ -174,15 +212,19 @@ export function prepareFitDigitToTarget(
       };
       for (let i: number = link.from; i < link.to; ++i)
         joint[variables[i]!.axis] = x[i]!;
-      return clamps?.[i]?.(joint) ?? joint;
-    });
+      out[l] = clamps?.[l]?.(joint) ?? joint;
+    }
+    return out;
   }
 
   // The variables' values of the digit's joints, in their own order.
   function values(list: readonly IAutoMovieJointPose[]): number[] {
-    return variables.map(
-      (v: IDigitVariable): number => list[v.link]![v.axis] ?? 0,
-    );
+    const out: number[] = new Array<number>(varCount);
+    for (let i: number = 0; i < varCount; ++i) {
+      const v: IDigitVariable = variables[i]!;
+      out[i] = list[v.link]![v.axis] ?? 0;
+    }
+    return out;
   }
   function couplingResidual(list: readonly IAutoMovieJointPose[]): number {
     const middle: number = list[1]!.flexion ?? 0;
@@ -190,17 +232,18 @@ export function prepareFitDigitToTarget(
     return (distal - coupling! * middle) * couplingScale;
   }
   function project(x: readonly number[]): number[] {
-    return axesOf === undefined
-      ? values(joints(x))
-      : variables.map(({ range }: IDigitVariable, i: number): number => {
-          const value: number = x[i]!;
-          if (range === null) return value;
-          return value < range.min
-            ? range.min
-            : value > range.max
-              ? range.max
-              : value;
-        });
+    if (axesOf === undefined) return values(joints(x));
+    const out: number[] = new Array<number>(varCount);
+    for (let i: number = 0; i < varCount; ++i) {
+      const value: number = x[i]!;
+      if (rangeHasBound[i] === 0) out[i] = value;
+      else {
+        const min: number = rangeMin[i]!;
+        const max: number = rangeMax[i]!;
+        out[i] = value < min ? min : value > max ? max : value;
+      }
+    }
+    return out;
   }
 
   // The middle of every range, a second start for a folded digit.
@@ -210,7 +253,7 @@ export function prepareFitDigitToTarget(
   );
   const descendFrom: ReturnType<typeof prepareDescendDigitTasks> =
     prepareDescendDigitTasks(
-      variables.length,
+      varCount,
       project,
       ROM_TOLERANCE,
     );
@@ -220,14 +263,33 @@ export function prepareFitDigitToTarget(
   const tolerance: IAutoMovieFitDigitDescent.IProps["tolerance"] = (
     _x: readonly number[],
     J1: readonly (readonly number[])[],
-  ): number =>
-    variables.reduce(
-      (sum: number, _v: IDigitVariable, i: number): number =>
-        sum +
-        Math.hypot(...J1.map((row: readonly number[]): number => row[i]!)) *
-          ROM_TOLERANCE,
-      0,
-    );
+  ): number => {
+    let sum: number = 0;
+    const rowCount: number = J1.length;
+    if (rowCount === 3) {
+      const r0: readonly number[] = J1[0]!;
+      const r1: readonly number[] = J1[1]!;
+      const r2: readonly number[] = J1[2]!;
+      for (let i: number = 0; i < varCount; ++i)
+        sum += Math.hypot(r0[i]!, r1[i]!, r2[i]!) * ROM_TOLERANCE;
+      return sum;
+    }
+    if (rowCount === 4) {
+      const r0: readonly number[] = J1[0]!;
+      const r1: readonly number[] = J1[1]!;
+      const r2: readonly number[] = J1[2]!;
+      const r3: readonly number[] = J1[3]!;
+      for (let i: number = 0; i < varCount; ++i)
+        sum += Math.hypot(r0[i]!, r1[i]!, r2[i]!, r3[i]!) * ROM_TOLERANCE;
+      return sum;
+    }
+    const col: number[] = new Array<number>(rowCount);
+    for (let i: number = 0; i < varCount; ++i) {
+      for (let r: number = 0; r < rowCount; ++r) col[r] = J1[r]![i]!;
+      sum += Math.hypot(...col) * ROM_TOLERANCE;
+    }
+    return sum;
+  };
   return (
     posed: IAutoMoviePose,
     point: IAutoMovieVector3,
@@ -339,7 +401,8 @@ export function prepareFitDigitToTarget(
       };
     }
     function read(x: readonly number[]): IDigitTaskDescentReading {
-      const list: IAutoMovieJointPose[] = joints(x);
+      const list: IAutoMovieJointPose[] =
+        axesOf !== undefined ? fillScratchJoints(x) : joints(x);
       const frames: IAutoMovieResolvedBones = resolve(list);
       const frame: IDigitFrame = place(frames);
       const reading: IDigitTaskDescentReading = tasks(frame, list);
@@ -354,38 +417,84 @@ export function prepareFitDigitToTarget(
       frames: IAutoMovieResolvedBones,
       frame: IDigitFrame,
     ): number[][] {
-      const axes: IJacobianVariable[] = readAxes.map(
-        (read: IDigitAxisReader): IJacobianVariable =>
-          read(list, frames),
-      );
+      const colCount: number = readAxes.length;
+      const axes: IJacobianVariable[] = new Array<IJacobianVariable>(colCount);
+      for (let i: number = 0; i < colCount; ++i)
+        axes[i] = readAxes[i]!(list, frames);
+      const points: IAutoMovieVector3[] = pointColumns!(axes, frame.point);
       const directions: IAutoMovieVector3[] | undefined =
         normalScale === 0 ? undefined : directionColumns!(axes, frame.normal);
-      const columns: number[][] = pointColumns!(axes, frame.point).map(
-        (column: IAutoMovieVector3, i: number): number[] => {
-          if (targetNormal === undefined)
-            return [column.x, column.y, column.z];
-          const normal: number[] =
-            directions === undefined ? [0, 0, 0] : normalRows(directions[i]!);
-          if (face !== undefined) {
-            const along: number = dot(column, face);
-            const within: IAutoMovieVector3 =
-              addScaled(column, face, -along);
-            return [
-              along,
-              ...normal,
-              within.x,
-              within.y,
-              within.z,
-            ];
+      const baseRows: number =
+        targetNormal === undefined ? 3 : face !== undefined ? 7 : 6;
+      const totalRows: number =
+        couplingRow !== undefined ? baseRows + 1 : baseRows;
+      const rows: number[][] = new Array<number[]>(totalRows);
+      for (let r: number = 0; r < baseRows; ++r)
+        rows[r] = new Array<number>(colCount);
+      if (targetNormal === undefined) {
+        const r0: number[] = rows[0]!;
+        const r1: number[] = rows[1]!;
+        const r2: number[] = rows[2]!;
+        for (let i: number = 0; i < colCount; ++i) {
+          const column: IAutoMovieVector3 = points[i]!;
+          r0[i] = column.x;
+          r1[i] = column.y;
+          r2[i] = column.z;
+        }
+      } else if (face !== undefined) {
+        const r0: number[] = rows[0]!;
+        const r1: number[] = rows[1]!;
+        const r2: number[] = rows[2]!;
+        const r3: number[] = rows[3]!;
+        const r4: number[] = rows[4]!;
+        const r5: number[] = rows[5]!;
+        const r6: number[] = rows[6]!;
+        const fx: number = face.x;
+        const fy: number = face.y;
+        const fz: number = face.z;
+        for (let i: number = 0; i < colCount; ++i) {
+          const column: IAutoMovieVector3 = points[i]!;
+          const along: number = column.x * fx + column.y * fy + column.z * fz;
+          r0[i] = along;
+          if (directions === undefined) {
+            r1[i] = 0;
+            r2[i] = 0;
+            r3[i] = 0;
+          } else {
+            const dir: IAutoMovieVector3 = directions[i]!;
+            r1[i] = dir.x * normalScale;
+            r2[i] = dir.y * normalScale;
+            r3[i] = dir.z * normalScale;
           }
-          return [column.x, column.y, column.z, ...normal];
-        },
-      );
-      const rows: number[][] = columns[0]!.map(
-        (_value: number, row: number): number[] =>
-          columns.map((column: number[]): number => column[row]!),
-      );
-      if (couplingRow !== undefined) rows.push([...couplingRow]);
+          r4[i] = column.x + fx * -along;
+          r5[i] = column.y + fy * -along;
+          r6[i] = column.z + fz * -along;
+        }
+      } else {
+        const r0: number[] = rows[0]!;
+        const r1: number[] = rows[1]!;
+        const r2: number[] = rows[2]!;
+        const r3: number[] = rows[3]!;
+        const r4: number[] = rows[4]!;
+        const r5: number[] = rows[5]!;
+        for (let i: number = 0; i < colCount; ++i) {
+          const column: IAutoMovieVector3 = points[i]!;
+          r0[i] = column.x;
+          r1[i] = column.y;
+          r2[i] = column.z;
+          if (directions === undefined) {
+            r3[i] = 0;
+            r4[i] = 0;
+            r5[i] = 0;
+          } else {
+            const dir: IAutoMovieVector3 = directions[i]!;
+            r3[i] = dir.x * normalScale;
+            r4[i] = dir.y * normalScale;
+            r5[i] = dir.z * normalScale;
+          }
+        }
+      }
+      if (couplingRow !== undefined) rows[baseRows] = couplingRow.slice();
       return rows;
     }
     const seed: number[] = variables.map(

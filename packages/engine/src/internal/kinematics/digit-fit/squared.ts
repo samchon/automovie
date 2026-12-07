@@ -2,5 +2,10 @@
  * A residual's squared length.
  */
 export function squared(r: readonly number[]): number {
-  return r.reduce((sum: number, v: number): number => sum + v * v, 0);
+  let sum: number = 0;
+  for (let i: number = 0; i < r.length; ++i) {
+    const v: number = r[i]!;
+    sum += v * v;
+  }
+  return sum;
 }

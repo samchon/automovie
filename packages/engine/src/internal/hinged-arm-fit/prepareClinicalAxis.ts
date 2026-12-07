@@ -23,7 +23,12 @@ export function prepareClinicalAxis(
       moved: (
         joint: IAutoMovieJointPose,
         value: number,
-      ): IAutoMovieJointPose => ({ ...joint, flexion: value }),
+      ): IAutoMovieJointPose => ({
+        bone: joint.bone,
+        flexion: value,
+        abduction: joint.abduction,
+        twist: joint.twist,
+      }),
       direction: (basis: IAutoMovieJointAxes): IAutoMovieVector3 =>
         basis.flexion,
     };
@@ -34,7 +39,12 @@ export function prepareClinicalAxis(
       moved: (
         joint: IAutoMovieJointPose,
         value: number,
-      ): IAutoMovieJointPose => ({ ...joint, abduction: value }),
+      ): IAutoMovieJointPose => ({
+        bone: joint.bone,
+        flexion: joint.flexion,
+        abduction: value,
+        twist: joint.twist,
+      }),
       direction: (basis: IAutoMovieJointAxes): IAutoMovieVector3 =>
         basis.abduction,
     };
@@ -44,7 +54,12 @@ export function prepareClinicalAxis(
     moved: (
       joint: IAutoMovieJointPose,
       value: number,
-    ): IAutoMovieJointPose => ({ ...joint, twist: value }),
+    ): IAutoMovieJointPose => ({
+      bone: joint.bone,
+      flexion: joint.flexion,
+      abduction: joint.abduction,
+      twist: value,
+    }),
     direction: (basis: IAutoMovieJointAxes): IAutoMovieVector3 => basis.twist,
   };
 }

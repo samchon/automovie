@@ -56,12 +56,21 @@ export function prepareLiftJointAngles(
     basis.rotationOrder === "flexion-abduction-twist"
       ? undefined
       : basis.twistPlacement;
+  const scratch: IAutoMovieJointPose = {
+    bone,
+    flexion: null,
+    abduction: null,
+    twist: null,
+  };
   return (
     rig: IAutoMovieResolvedJointAngles,
   ): IJointRotationScore => {
     const principal: IAutoMovieResolvedJointAngles = clinicalAngles(rig);
     let selected: IAutoMovieResolvedJointAngles = principal;
-    let overshoot: number = score({ bone, ...selected });
+    scratch.flexion = selected.flexion;
+    scratch.abduction = selected.abduction;
+    scratch.twist = selected.twist;
+    let overshoot: number = score(scratch);
 
     // A principal reading inside the box is the answer, and the alternate
     // chart, three sums of these finite angles through the frame the principal
@@ -88,7 +97,10 @@ export function prepareLiftJointAngles(
         Object.is(candidate.twist, selected.twist)
       )
         continue;
-      const next: number = score({ bone, ...candidate });
+      scratch.flexion = candidate.flexion;
+      scratch.abduction = candidate.abduction;
+      scratch.twist = candidate.twist;
+      const next: number = score(scratch);
       if (next < overshoot) {
         selected = candidate;
         overshoot = next;
