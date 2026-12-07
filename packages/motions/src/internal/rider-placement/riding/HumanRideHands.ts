@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanMountReachReach } from "../mount-transfers/prepareHumanMountReachReach";
+import { HUMAN_MOUNT_RIDER_LEAN } from "../mount-transfers/HUMAN_MOUNT_RIDER_LEAN";
 import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
 import { prepareHumanMountRiderWrist } from "../mount-transfers/prepareHumanMountRiderWrist";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
@@ -40,6 +41,7 @@ import type { ICrossed } from "./HumanRideHands-operations/ICrossed";
 import type { IHeld } from "./HumanRideHands-operations/IHeld";
 import type { IReader } from "./HumanRideHands-operations/IReader";
 import type { OfBowAngles } from "./HumanRideHands-operations/OfBowAngles";
+import { PELVIC_LEAN } from "./HumanRideHands-operations/PELVIC_LEAN";
 import { ROWING } from "./HumanRideHands-operations/ROWING";
 
 /**
@@ -81,20 +83,25 @@ export function HumanRideHands(
   const rooted: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(
     context.body,
   );
+  function pitchAboutSeat(
+    source: IAutoMovieMotionHumanPosture,
+    degrees: number,
+  ): IAutoMovieMotionHumanPosture {
+    if (degrees === 0) return source;
+    const angles: Pick<IAutoMovieMotionHumanPosture, OfBowAngles> = {
+      yaw: source.yaw,
+      pitch: source.pitch + degrees,
+      roll: source.roll,
+    };
+    return {
+      ...source,
+      ...angles,
+      root: rooted(bearing, angles),
+    };
+  }
   const bow: (degrees: number) => IAutoMovieMotionHumanPosture = fixedSeat
-    ? (degrees: number): IAutoMovieMotionHumanPosture => {
-        if (degrees === 0) return riding;
-        const angles: Pick<IAutoMovieMotionHumanPosture, OfBowAngles> = {
-          yaw: riding.yaw,
-          pitch: riding.pitch + degrees,
-          roll: riding.roll,
-        };
-        return {
-          ...riding,
-          ...angles,
-          root: rooted(bearing, angles),
-        };
-      }
+    ? (degrees: number): IAutoMovieMotionHumanPosture =>
+        pitchAboutSeat(riding, degrees)
     : (degrees: number): IAutoMovieMotionHumanPosture =>
         degrees === 0 ? riding : addHumanSpineFlexion(riding, degrees);
   // The hands that hold, left first, each with its handle.
@@ -283,18 +290,39 @@ export function HumanRideHands(
     return points;
   }
 
-  const lean: (
+  let pelvicReach:
+    | ((
+        points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+      ) => number)
+    | undefined;
+  function leaned(
     grips: Grips,
     frame: IAutoMovieRigidTransform,
+    taken: number,
     heldAt?: number,
-  ) => number =
-    holding.length === 0
-      ? (): number => 0
-      : (
-          grips: Grips,
-          frame: IAutoMovieRigidTransform,
-          heldAt?: number,
-        ): number => reach(wristPoints(grips, frame, heldAt));
+  ): IAutoMovieMotionHumanPosture {
+    if (holding.length === 0) return riding;
+    const points: WristPoints = wristPoints(grips, frame, heldAt);
+    if (taken === 0) return riding;
+    const primary: number = reach(points);
+    if (fixedSeat || primary < HUMAN_MOUNT_RIDER_LEAN)
+      return bow(primary * taken);
+    if (pelvicReach === undefined) {
+      const bent: IAutoMovieMotionHumanPosture = addHumanSpineFlexion(
+        riding,
+        HUMAN_MOUNT_RIDER_LEAN,
+      );
+      pelvicReach = prepareHumanMountReachReach(context.body, PELVIC_LEAN)(
+        bent,
+        holding,
+        (degrees: number): IAutoMovieMotionHumanPosture =>
+          pitchAboutSeat(bent, degrees),
+      );
+    }
+    const extra: number = pelvicReach(points);
+    const flexed: IAutoMovieMotionHumanPosture = bow(primary * taken);
+    return extra === 0 ? flexed : pitchAboutSeat(flexed, extra * taken);
+  }
 
   // Each grip keeps the side the fingers closed over when taken. A
   // world-forward sign test at every stroke could flip the hand on an oar.
@@ -360,7 +388,7 @@ export function HumanRideHands(
       handle.reinPalm !== undefined &&
       (left ? begun.left : begun.right)?.axis !== undefined,
   )
-    ? bow(lean(begun, origin))
+    ? leaned(begun, origin, 1)
     : undefined;
   let shownLeft: boolean = false;
   let shownRight: boolean = false;
@@ -478,8 +506,7 @@ export function HumanRideHands(
           frame: IAutoMovieRigidTransform,
           taken: number,
           heldAt?: number,
-        ): IAutoMovieMotionHumanPosture =>
-          bow(lean(grips, frame, heldAt) * taken)
+        ): IAutoMovieMotionHumanPosture => leaned(grips, frame, taken, heldAt)
       : (
           grips: Grips,
           frame: IAutoMovieRigidTransform,
@@ -521,7 +548,7 @@ export function HumanRideHands(
     context.body,
     on,
     support,
-    bow(lean(begun, origin)),
+    leaned(begun, origin, 1),
     begun,
     ids,
     declared,
