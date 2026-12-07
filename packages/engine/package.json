@@ -1,6 +1,6 @@
 {
   "name": "@automovie/engine",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "automovie deterministic engine, kinematics, ROM validation, motion sampling, tessellation",
   "main": "src/index.ts",
   "scripts": {

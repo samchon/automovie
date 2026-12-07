@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@automovie/test",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "automovie test runner, shared test support and repository integration checks",
   "main": "src/index.ts",
   "imports": {

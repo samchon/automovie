@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@automovie/website",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "The AutoMovie guide, reference, scene studies and 3D gallery at https://samchon.github.io/automovie/",
   "scripts": {
     "test": "node --enable-source-maps ../test/unit.config.mts --package",

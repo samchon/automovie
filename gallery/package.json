@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@automovie/gallery",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Shared motion gallery scenes, playground compositions, take pipeline, and scene checks for AutoMovie website and benchmarks",
   "exports": {
     ".": {
