@@ -69,6 +69,17 @@ describe("buildSurfaceGraphicKey", (): void => {
     assert.equal(owned.includes(wide), false);
   });
 
+  test("asks for a named text layer's font by its id and refuses a font the shot does not list", (): void => {
+    const graphic: IAutoMovieSurfaceGraphic = {
+      emission: { kind: "printed" },
+      background: null,
+      layers: [
+        { kind: "text", font: "serif", text: "Hi", x: 0, y: 0, width: 0.5, height: 0.5, size: 0.125, color: red },
+      ],
+    };
+    assert.throws((): IBuilt => build(graphic, wide), /^Error: font serif$/);
+  });
+
   test("fits a wider image inside its box by contain and crops it by cover", (): void => {
     const graphic = (fit: "contain" | "cover"): IAutoMovieSurfaceGraphic => ({ emission: { kind: "emissive", luminance: 100 }, background: red, layers: [layer(fit)] });
     // Box 1 by 0.5 m, aspect 2; the image's aspect 4 gives ratio 2.

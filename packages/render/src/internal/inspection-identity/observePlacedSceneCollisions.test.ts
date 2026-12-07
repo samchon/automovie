@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineKinematics, AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspection } from "../../index";
 import { createCollisionShellGeometry } from "../test/render/createCollisionShellGeometry";
 
+import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 import { observePlacedScene } from "./observePlacedScene";
 import { observePlacedSceneCollisions } from "./observePlacedSceneCollisions";
@@ -198,3 +200,112 @@ void test("lets two parts of one jointed body pass into each other only within i
     for (const disposable of disposables) disposable.dispose();
   }
 });
+
+/**
+ * An edge witness between closed drawn surfaces needs triangle work for both
+ * crossings and winding.
+ *
+ * Scenarios:
+ *
+ * 1. Two perpendicular subdivided beams have no vertices inside each other,
+ *    but the thinner beam's longitudinal edges pass inside the thicker beam.
+ *    A complete search confirms their penetration.
+ * 2. With zero triangle visits, the same pair defers coverage before scanning.
+ * 3. With 20 visits, one crossing scan fits, leaving no visits for winding.
+ * 4. Translating the same bound geometry preserves the witness at its new
+ *    world position.
+ * 5. A diagonal beam misses the corner of a box despite their overlapping
+ *    world bounds. The complete surface query clears the candidate.
+ */
+test("confirms an edge crossing within its triangle budget and defers it when the budget runs out", async (): Promise<void> => {
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await AutoMovieEnginePhysicalGeometry.prepare();
+  const root: THREE.Scene = new THREE.Scene();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const thin: THREE.Mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(4, 0.5, 0.25, 1, 2, 1),
+    material,
+  );
+  const thick: THREE.Mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(4, 0.5, 0.5, 1, 2, 1),
+    material,
+  );
+  thin.name = "thin";
+  thick.name = "thick";
+  thick.rotation.z = Math.PI / 2;
+  bindCollisionGeometry(thin.geometry);
+  bindCollisionGeometry(thick.geometry);
+  root.add(thin, thick);
+  root.updateMatrixWorld(true);
+
+  function observe(surfaceTriangles: number): IObservation {
+    const spent: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
+      comparisons: 0,
+      posedVertices: 0,
+      surfaceTriangles: 0,
+      sweptCells: 0,
+    };
+    const result: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+      AutoMovieRenderInspection.observePlacedSceneCollisions({
+        time: { filmTime: 0 },
+        layers: [{ id: "main", root, localSeconds: 0 }],
+        geometry,
+        limits: {
+          comparisons: 12_000,
+          posedVertices: 100_000,
+          surfaceTriangles,
+          sweptCells: 1_000,
+        },
+        spent,
+      });
+    return { result, spent: spent.surfaceTriangles };
+  }
+
+  const complete: IObservation = observe(1_000_000);
+  assert.ok(complete.result.findings.some(({ category }) => category === "error"),
+  );
+  for (const limit of [0, 20]) {
+    const bounded: IObservation = observe(limit);
+    assert.ok(bounded.result.coverage.some(
+        (row) =>
+          !row.success &&
+          row.type === "deferred" &&
+          row.reason === "surface-witness-limit",
+      ),
+    );
+    assert.ok(!bounded.result.findings.some(({ category }) => category === "error"),
+    );
+    assert.deepEqual(bounded.spent, limit);
+  }
+
+  root.position.x = 64;
+  root.updateMatrixWorld(true);
+  assert.ok(observe(1_000_000).result.findings.some(
+      ({ category, witness: { point } }) =>
+        category === "error" &&
+        point !== undefined &&
+        point.x > 62 &&
+        point.x < 66,
+    ),
+  );
+
+  // Every point of the diagonal beam has y - x greater than one.
+  // The box occupies x and y in [-0.5, 0.5].
+  root.position.x = 0;
+  thin.rotation.z = Math.PI / 4;
+  thin.position.y = 1.5;
+  thick.rotation.z = 0;
+  thick.scale.set(0.25, 2, 1);
+  root.updateMatrixWorld(true);
+  const clear: IObservation = observe(1_000_000);
+  assert.ok(clear.spent > 0,
+  );
+  assert.deepEqual(clear.result.findings.length,
+    0,
+  );
+});
+
+interface IObservation {
+  readonly result: AutoMovieRenderInspection.IPlacedSceneCollisionResult;
+  readonly spent: number;
+}

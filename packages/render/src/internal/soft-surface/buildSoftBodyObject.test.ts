@@ -87,6 +87,50 @@ describe("buildSoftBodyObject", (): void => {
     assert.deepEqual([body.object.visible, body.object.geometry.boundingSphere?.radius], [false, 0]);
   });
 
+  test("hides a surface without triangles and gives a missing attribute an empty buffer", (): void => {
+    const cord: IAutoMovieSoftBodySurface = {
+      domain: "cord",
+      step: 0,
+      mesh: { positions: [0, 0, 0, 0, -1, 0], normals: [], uvs: [], indices: [], skin: null },
+      bounds: null,
+    };
+    const body: IAutoMovieRenderSoftBodyObject = buildSoftBodyObject({ surface: cord, status: "not-run" });
+    const geometry: THREE.BufferGeometry = body.object.geometry;
+    assert.deepEqual(
+      [
+        body.object.visible,
+        geometry.boundingSphere?.radius,
+        geometry.getAttribute("position").count,
+        geometry.getAttribute("normal").array.length,
+        geometry.getAttribute("uv").array.length,
+        geometry.getIndex()?.array.length ?? 0,
+        body.object.userData.status,
+      ],
+      [false, 0, 2, 0, 0, 0, "not-run"],
+    );
+  });
+
+  test("keeps a failed retirement's cause, refuses later updates and still closes the rest once", (): void => {
+    const body: IAutoMovieRenderSoftBodyObject = buildSoftBodyObject({ surface: triangle(1, 0), status: "solved" });
+    const failure: Error = new Error("old geometry retirement");
+    let prior: number = 0;
+    body.object.geometry.addEventListener("dispose", (): void => {
+      ++prior;
+      throw failure;
+    });
+    assert.throws((): void => body.update({ surface: quad(2), status: "solved" }), (error: unknown): boolean => error === failure);
+    let current: number = 0;
+    body.object.geometry.addEventListener("dispose", (): void => void ++current);
+    const material: THREE.Material | THREE.Material[] = body.object.material;
+    assert.ok(material instanceof THREE.Material);
+    let materials: number = 0;
+    material.addEventListener("dispose", (): void => void ++materials);
+    assert.throws((): void => body.update({ surface: triangle(3, 0), status: "solved" }), (error: unknown): boolean => error === failure);
+    assert.throws((): void => body.dispose(), (error: unknown): boolean => error === failure);
+    assert.throws((): void => body.dispose(), (error: unknown): boolean => error === failure);
+    assert.deepEqual([prior, current, materials], [1, 1, 1]);
+  });
+
   test("closes on dispose, retiring its geometry and only the material it created", (): void => {
     const borrowed: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     const borrowedRetired: () => boolean = observeDispose(borrowed);
