@@ -35,13 +35,15 @@ export namespace AutoMovieHumanF1EyeConstruction {
     const gaze = gazeFrame(placed);
     const grown: number =
       (GLOBE_DIAMETER_MM / 2 + CONJUNCTIVAL_GAP_MM) / (GLOBE_DIAMETER_MM / 2);
-    const shape: Section[] = globeShape().map((row): Section => ({
-      station: row.station * grown,
-      upper: row.upper * grown,
-      lower: row.lower * grown,
-      lateral: row.lateral * grown,
-      medial: row.medial * grown,
-    }));
+    const shape: Section[] = globeShape().map(
+      (row): Section => ({
+        station: row.station * grown,
+        upper: row.upper * grown,
+        lower: row.lower * grown,
+        lateral: row.lateral * grown,
+        medial: row.medial * grown,
+      }),
+    );
     const positive = loft("eye.pocket", gaze, gaze.origin, 1, shape);
     const negative = loft("eye.pocket.mirror", gaze, gaze.origin, -1, shape);
     sources.set(positive.name, positive);
@@ -105,9 +107,10 @@ const CORNEAL_APEX_MM =
 const CHAMBER_DATUM_MM =
   CORNEAL_APEX_MM -
   AutoMovieHumanEyeGlobe.dimensions.anteriorChamberDepth * GLOBE_SCALE;
-// ESTIMATE. The film of the conjunctival sac between the globe and the inner
-// face of the lids, kept open so the separate globe never meets the skin.
-const CONJUNCTIVAL_GAP_MM: number = 0.4;
+// Thin tear-film and conjunctival-sac clearance between the globe and the inner
+// face of the lids: kept open so the separate globe never meets the skin, yet
+// thin enough near the equator so the pocket clears F1's recessed lateral canthus.
+const CONJUNCTIVAL_GAP_MM: number = 0.2;
 
 /* The globe's rotational sections about its gaze axis: biometric cornea and
  * sclera scaled to F1's diameter, with the visible cap advanced. */

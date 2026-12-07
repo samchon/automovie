@@ -63,14 +63,14 @@ The native thigh separation reads the source surface up to its knee site. It tra
 | Rule | Owner | Basis |
 | --- | --- | --- |
 | The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril` | Construction: a loft, a port and a cut. Every section, rail and profile number is own |
-| Outer lids | `trunk.eyes`, `trunk.upper-lids` | F1 height nets |
+| Outer lids | `trunk.eyes` | F1 outer-skin height net with eyelid feature-line fairing |
 | Eyelid bands | `AutoMovieHumanF1EyelidPort` | F1 rim and orbital depths |
 | Orbital pockets | `AutoMovieHumanF1EyeConstruction` | F1 eye dimensions |
 | Globe profile | `AutoMovieHumanEyeGlobe` | Biometric cornea and sclera |
 | Lips and resting lip contact | `trunk.mouth` | F1 outer skin with anisotropic lip feature-line fairing |
 | Every other net of the trunk, limbs, nose and ear | the families' `reliefs` | None yet: heights cast from f1, scaled with the site they lie on |
 
-With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. The native cutter advances along the head frame by 3 mm times the positive increase in the larger caliper ratio. It adds the same gain for depth growth that exceeds breadth growth. These F1 ESTIMATES give 0.6 mm at coupled 20 percent growth and 1.2 mm at depth-only 20 percent growth. At the latter input the original outward sill relief also folds across the retained nasal wall. Its amplitude fades linearly to zero as the depth ratio exceeds the breadth ratio by 0.2. The alar-groove profiles keep their original amplitudes. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).
+With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. With the wider 0.8 mm draw-in bore, the native cutter advances along the head frame by 3 mm times the positive increase in the larger caliper ratio plus 5 mm times any positive depth-minus-breadth ratio excess. These F1 ESTIMATES give 0.6 mm at coupled 20 percent growth, 1.6 mm at depth-only 20 percent growth, 0.5 mm at 10 percent breadth narrowing, and 2.1 mm at depth +20 percent / breadth -10 percent. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).
 
 When depth grows 20 percent and breadth shrinks 10 percent, the port also folds against the retained nose wall before the nostrils are cut. Moving the receiving rail 0.5 mm toward the face clears the folds and preserves both cuts. This provisional retreat rises smoothly as the difference between the depth and breadth scale ratios grows from 0.2 to 0.3. The retreat is capped at the tested 0.5 mm and applies when the entire rail remains inside the nose source.
 

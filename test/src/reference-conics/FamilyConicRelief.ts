@@ -45,6 +45,14 @@ export namespace FamilyConicRelief {
     /** The window is centred on the median line and its net is tied symmetric across it. */
     mirror: boolean;
 
+    /**
+     * When `mirror` is true, optionally observe only the `phi >= 0` (`1`) or
+     * `phi <= 0` (`-1`) side of the reference and mirror those observations
+     * across the median, avoiding bilateral blurring or yaw steps against
+     * single-side features anchored on `+Z`.
+     */
+    mirrorSide?: 1 | -1;
+
     /** The window goes once round (`phases` one turn apart) and its net closes on itself, with no edge in phase. */
     periodic?: boolean;
 
@@ -338,6 +346,11 @@ export namespace FamilyConicRelief {
       for (let k: number = 1; k < phases; ++k) {
         const offset: number = (span * k) / phases;
         const phi: number = window.phases[0] + offset;
+        if (
+          window.mirrorSide !== undefined &&
+          phi * window.mirrorSide < -1e-9
+        )
+          continue;
 
         // The cast's direction at this phase: the fixed axis, or the axis turned about the window's middle phase.
         const turned: number = phi - (window.phases[0] + span / 2);
@@ -459,15 +472,35 @@ export namespace FamilyConicRelief {
         const unseen: boolean | number | undefined =
           held >= 1 ? undefined : row.open?.(landing);
         if (held < 1) facets.push(hit.length);
+        const sampleWeight: number =
+          typeof unseen === "number" ? 1 - Math.min(1, Math.max(0, unseen)) : 1;
         samples.push({
           weights,
           target,
           heldout: row.heldout,
-          weight:
-            typeof unseen === "number"
-              ? 1 - Math.min(1, Math.max(0, unseen))
-              : 1,
+          weight: sampleWeight,
         });
+        if (
+          window.mirror &&
+          window.mirrorSide !== undefined &&
+          Math.abs(phi) > 1e-9 &&
+          (!window.periodic || Math.abs(Math.abs(phi) - Math.PI) > 1e-9)
+        ) {
+          const offsetMirror: number = span - offset;
+          const [ivM, wvM] = basis((offsetMirror / span) * (Cn - 3), Cn);
+          const weightsM: [number, number][] = [];
+          for (let a: number = 0; a < 4; ++a)
+            for (let b: number = 0; b < 4; ++b) {
+              const at: number = slot[(iu + a) * Cn + ivM + b]!;
+              if (at >= 0) weightsM.push([at, wu[a]! * wvM[b]!]);
+            }
+          samples.push({
+            weights: weightsM,
+            target,
+            heldout: row.heldout,
+            weight: sampleWeight,
+          });
+        }
       }
     }
     for (const seen of observed) {

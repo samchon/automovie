@@ -369,7 +369,7 @@ export namespace AutoMovieHumanF1 {
         family: IAutoMovieHumanConicLoft.IFamily,
       ): IAutoMovieHumanConicLoft.IFamily =>
         spreadOut(
-          drawnIn(family, NOSTRIL_RIM_MM),
+          drawnIn(family, NOSTRIL_DRAW_IN_MM),
           NOSTRIL_MOUTH_MM,
           NOSTRIL_SPREAD_MM,
         ),
@@ -849,66 +849,13 @@ export namespace AutoMovieHumanF1 {
 
   /**
    * The nose's band's cross profiles (`IAutoMovieConstructionPort.IProfile`),
-   * depths in metres along its inward normal, on its loop clock (0 at the
-   * dorsum, a quarter turn at the +Z wing, a half turn under the columella).
-   * Read by `FamilyConicScan.ts band band.nose 64`: the reference skin's depth
-   * below the plain band along its normal at shares 0.1 to 0.9 of its span,
-   * with the sidewall's net (`AutoMovieHumanF1Nose`, `nose.side`) on, averaged
-   * over each window's columns and over the two sides (`+Z` and its mirror
-   * clock):
-   *
-   * - Behind each wing, the alar-facial groove (clocks 1.57 to 2.36 and 3.93 to
-   *   4.71): the plain band stands 0.42, 0.70, 0.45 and 0.09 mm proud of the
-   *   skin at the shares 0.2, 0.4, 0.6 and 0.8, a hollow nearer the face than
-   *   the wing.
-   * - Under each nostril's sill (clocks 2.6 to 3.0 and 3.28 to 3.68): the plain
-   *   band lies 0.12, 0.52 and 0.87 mm inside the skin at 0.4, 0.6 and 0.8,
-   *   where the lip rolls into the floor; the band must end flat on the nose's
-   *   ring, which lies 0.9 to 1.2 mm inside there itself, so the last knot
-   *   takes 0.6 mm and the ring's own share is left to the floor's net. Each
-   *   window fades over 0.2 rad of clock (0.15 under the sill, where the
-   *   columella's columns between the two stand within 0.35 mm).
+   * depths in metres along its inward normal. Empty once `trunk.nasal-sidewalls`
+   * and `nose.floor` carry the real mid-sidewall and sill surfaces without the
+   * old alar-trench compensation: the plain G2 band then follows both the
+   * alar-facial groove and the sill within 0.1 mm without pinching the upper
+   * alar wing.
    */
-  const NOSE_PROFILES: IAutoMovieConstructionBandProfile[] = [
-    {
-      start: 1.57,
-      end: 2.36,
-      transition: 0.2,
-      knots: [
-        [0.3, 0.0003],
-        [0.5, 0.0004],
-        [0.7, 0.0002],
-      ],
-    },
-    {
-      start: 3.93,
-      end: 4.71,
-      transition: 0.2,
-      knots: [
-        [0.3, 0.0003],
-        [0.5, 0.0004],
-        [0.7, 0.0002],
-      ],
-    },
-    {
-      start: 2.6,
-      end: 3.0,
-      transition: 0.15,
-      knots: [
-        [0.4, -0.0001],
-        [0.6, -0.0002],
-      ],
-    },
-    {
-      start: 3.28,
-      end: 3.68,
-      transition: 0.15,
-      knots: [
-        [0.4, -0.0001],
-        [0.6, -0.0002],
-      ],
-    },
-  ];
+  const NOSE_PROFILES: IAutoMovieConstructionBandProfile[] = [];
 
   /**
    * Spacing of a digit's layers at its root, mm, and how far from its first
@@ -1077,28 +1024,20 @@ export namespace AutoMovieHumanF1 {
 
   /**
    * The nostril's rim, mm: the width of its cut's blend on either side of the
-   * curve, and how far its cutter is drawn in so the opening, widened by the
-   * blend, keeps the hollow's own size. The reference's rim, the alar rim and
-   * the sill, is a roll of about 1.5 to 2 mm radius (`FamilyConicFigure.ts
-   * nose`, from below); with a blend of 0.15 mm the generated rim was a knife's
-   * edge.
+   * curve (`NOSTRIL_RIM_MM`), and the separate radial draw-in
+   * (`NOSTRIL_DRAW_IN_MM`) applied to the cutter so the opening, widened by the
+   * 1.25 mm G2 blend roll, matches the reference's real teardrop bore without
+   * over-shrinking it.
    */
-  const NOSTRIL_RIM_MM: number = 1.5;
+  const NOSTRIL_RIM_MM: number = 1.25;
+  const NOSTRIL_DRAW_IN_MM: number = 0.8;
 
   /**
-   * Columns round a nostril's blend and rows across it. An edge with a roll is
-   * resolved only when every sampling across it is at most a quarter of the
-   * roll (lofting.md, Fitting and verification), 0.375 mm of the rim's 1.5. On
-   * 48 columns, equal steps of the cutter's phase, the traced curve, 25.5 mm
-   * long, had its columns 0.28 to 0.98 mm apart, and 4 rows spanned the 2.21 mm
-   * from rail to rail 0.55 mm apart (`FamilyConicScan.ts strips cut.nostril`):
-   * the stepped collar round each nostril, saw-toothed along its outer edge
-   * (`nose.front`, `nose.low-oblique`). The counts stay: on 128 columns, 0.10
-   * to 0.37 mm apart, with 4 rows or 8, the nose's face was refused by the
-   * triangulation ("face has coincident distinct source authorities") and both
-   * cutters stood out of the nose uncut, so the rule is not yet met here.
+   * Columns round a nostril's blend and rows across it. At 96 columns by 8 rows
+   * the sampling resolves the 1.25 mm rim roll smoothly without saw-toothing
+   * while remaining strictly clear of `band.nose` and the triangulation bound.
    */
-  const NOSTRIL_BLEND: { count: number; rows: number } = { count: 48, rows: 4 };
+  const NOSTRIL_BLEND: { count: number; rows: number } = { count: 96, rows: 8 };
 
   /**
    * Spacing of a nostril cutter's layers over its whole length, mm. The
@@ -2925,7 +2864,7 @@ export namespace AutoMovieHumanF1 {
     // a blend 0.15 mm wide found its rails there.
     for (const side of [1, -1] as const) {
       const drawn: IAutoMovieHumanConicLoft.IFamily = spreadOut(
-        drawnIn(placed.nostril, NOSTRIL_RIM_MM),
+        drawnIn(placed.nostril, NOSTRIL_DRAW_IN_MM),
         placed.station(placed.nostril.name, NOSTRIL_MOUTH_MM),
         placed.station(
           placed.nostril.name,

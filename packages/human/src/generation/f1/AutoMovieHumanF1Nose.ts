@@ -56,35 +56,7 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
 
   // Reliefs: heights in mm of a uniform cubic B-spline net over a window of the wall's chart, moved along `axis`; they carry the skin that lies inside the tape wall.
   reliefs: [
-    {
-      name: "nose.floor",
-      stations: { start: 8.5, end: 25 },
-      phases: { start: 2.0416, end: 4.2416 },
-      axis: AutoMovieHumanF1Placement.direction("nose.floor.axis"),
-      rows: 15,
-      columns: 17,
-      heights: AutoMovieHumanConicRelief.mirrored(
-        15,
-        17,
-        [
-          0, 0, 0, 0, 0, 0, 0, 0, 0,
-          0, 0, 0, 0, 0, 0, 0, 0, 0,
-          0, 0, 0, 0, 0, 0, 0, 0, 0,
-          0, 0, 0, 1.8, 1.9, 0.94, -0.03, -0.48, -0.57,
-          0, 0, 0, 2.68, 2.88, 1.43, -0.19, -1.03, -1.13,
-          0, 0, 0, 2.4, 2.7, 1.39, -0.37, -1.26, -1.18,
-          0, 0, 0, 1.6, 2.01, 1.13, -0.23, -0.73, -0.55,
-          0, 0, 0, 0.93, 1.35, 0.86, 0.01, -0.33, -0.33,
-          0, 0, 0, 0.61, 0.97, 0.69, 0.04, -0.37, -0.42,
-          0, 0, 0, 0.57, 0.85, 0.59, 0.04, -0.31, -0.28,
-          0, 0, 0, 0.63, 0.77, 0.43, -0.03, -0.17, -0.08,
-          0, 0, 0, 0.46, 0.4, 0.14, -0.08, -0.04, 0.04,
-          0, 0, 0, 0, 0, 0, 0, 0, 0,
-          0, 0, 0, 0, 0, 0, 0, 0, 0,
-          0, 0, 0, 0, 0, 0, 0, 0, 0,
-        ],
-      ),
-    },
+    { name:"nose.floor", stations:{ start:8.5, end:25 }, phases:{ start:2.0416,end:4.2416 }, axis:AutoMovieHumanF1Placement.direction("nose.floor.axis"), rows:15, columns:17, heights:AutoMovieHumanConicRelief.mirrored(15, 17, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.69, 2.09, 1.12, -0.21, -0.59, -0.59, 0, 0, 0, 2.73, 3.3, 1.45, -0.8, -1.22, -1.1, 0, 0, 0, 2.94, 3.24, 0.91, -1.33, -1.35, -1.07, 0, 0, 0, 2.48, 2.8, 1.06, -0.61, -0.68, -0.52, 0, 0, 0, 1.85, 2.56, 1.72, 0.24, -0.35, -0.34, 0, 0, 0, 1.47, 2.5, 2.08, 0.3, -0.47, -0.38, 0, 0, 0, 1.24, 2.27, 1.99, 0.13, -0.41, -0.23, 0, 0, 0, 0.84, 1.26, 0.93, -0.14, -0.2, -0.05, 0, 0, 0, 0.39, 0.27, 0.04, -0.13, -0.01, 0.04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) },
     {
       name: "nose.under",
       stations: { start: 22.5, end: 27.5 },

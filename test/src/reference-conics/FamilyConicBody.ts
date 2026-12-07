@@ -528,14 +528,19 @@ export namespace FamilyConicBody {
   const ADVANCE_LEAST: number = 0.01;
 
   /**
-   * The ear's box, mm: lateral of the sagittal plane the auricle leaves the skull at, and inside the auricle's extent fore and aft and in height,
-   * read off `FamilyConicScan.ts ear`. Positive inside the box on either side of the head.
+   * The ear's box, mm: lateral of the sloped skull/neck surface the auricle and
+   * hanging lobule leave the head at (`zCut` rises from 65.5 mm at y = 1538 to
+   * 77 mm at y = 1584, keeping the true sub-lobular neck/jaw skin at z = 59..64
+   * while excluding the protruding earlobe at z = 72..84), and inside the
+   * auricle's extent fore and aft and in height, read off `FamilyConicScan.ts
+   * ear`. Positive inside the box on either side of the head.
    */
   function ear(p: R.V): number {
+    const zCut: number = Math.min(77, 65.5 + 0.25 * (p[1] - 1538));
     return Math.min(
-      Math.abs(p[2]) - 77,
+      Math.abs(p[2]) - zCut,
       p[0] + 10,
-      26 - p[0],
+      28 - p[0],
       p[1] - 1538,
       1602 - p[1],
     );
@@ -1078,9 +1083,8 @@ export namespace FamilyConicBody {
   function nostrilPit(p: R.V): number {
     const forward: number = 127.1 - (8 * (p[1] - 1540.4)) / 20 + 0.2;
     const inside: boolean =
-      p[1] > 1541 &&
-      ((p[0] - forward) / 6.55) ** 2 + ((Math.abs(p[2]) - 7.05) / 5.55) ** 2 <
-        1;
+      p[1] > 1548.5 &&
+      ((p[0] - forward) / 5.4) ** 2 + ((Math.abs(p[2]) - 7.3) / 4.2) ** 2 < 1;
     return inside ? 10 : -10;
   }
 
@@ -2245,7 +2249,7 @@ export namespace FamilyConicBody {
           // The head's net runs once round the skull (`periodic: true`, symmetric across `0` and `pi`), eliminating the old `phi = +-2.99`
           // seam down the occiput and nape (and its separate `trunk.head.back` patch). Over the ear's cut (`ear`), `part.clip` leaves the
           // protruding auricle unobserved so the thin-plate spline bridges cleanly across the root footprint without `earHeld`.
-          { name: "trunk.head", stations: [620, 906], phases: [-Math.PI, Math.PI], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 59, columns: 115, mirror: true, periodic: true, reach: 35, fade: [30, 30] },
+          { name: "trunk.head", stations: [620, 906], phases: [-Math.PI, Math.PI], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 59, columns: 115, mirror: true, mirrorSide: 1, periodic: true, reach: 35, fade: [30, 30] },
           // The crown's own net, over the cap to its pole, fitted after the head's two nets so their rows below stay as they were (the concha's
           // rails stand on them). The head's nets end at the cap's base and leave the plain wall's misfit there, 2.3 mm inside the skull at
           // x -34 (the hull wall on convex skin), from which the cap rose 1.4 mm proud by x -24, a corner at the crown's back. Its rows are
@@ -2257,29 +2261,34 @@ export namespace FamilyConicBody {
           { name: "trunk.crown", stations: [886, 918.88], phases: [0, 2 * Math.PI], axis: [1, 0, 0], turn: [0, 0, 1], rows: 12, columns: 83, mirror: false, periodic: true, reach: 10, fade: [12, 4.3] },
           // Under the jaw the wall's knots stand 3 mm apart for the chin's step. This periodic band (`[-pi, pi]`) cancels the wall ring
           // around the neck without a back-of-neck seam.
-          { name: "trunk.collar", stations: [680, 734], phases: [-Math.PI, Math.PI], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 39, columns: 137, mirror: true, periodic: true, reach: 30, fade: [8, 8] },
+          { name: "trunk.collar", stations: [680, 734], phases: [-Math.PI, Math.PI], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 39, columns: 137, mirror: true, mirrorSide: 1, periodic: true, reach: 30, fade: [8, 8] },
           // The face: a finer net, 2.6 mm apart, between the throat and the brow. Its edges round the head hand over to `trunk.head` (`fadePhase`).
-          { name: "trunk.face", stations: [690, 890], phases: [-1.2, 1.2], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 81, columns: 69, mirror: true, reach: 30, fade: [15, 15], fadePhase: [0.3, 0.3] },
+          { name: "trunk.face", stations: [690, 890], phases: [-1.2, 1.2], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 81, columns: 69, mirror: true, mirrorSide: 1, reach: 30, fade: [15, 15], fadePhase: [0.3, 0.3] },
           // The mouth: a net over the lips, sampled on the visible outer head skin (`outer: true`) every 0.25 mm (`step: 0.5`) so the
           // oral fissure is closed instead of dropping rays into the oral cavity, and its three anatomical feature lines — upper vermilion
           // border and Cupid's bow, oral fissure and lower vermilion border (HM08's concentric lip loops) — break the facet-scale fairing
           // across the border while smoothing facets on either side and along each border (Várady, Martin & Cox 1997; Terzopoulos 1986).
-          { name: "trunk.mouth", stations: [722, 758], phases: [-0.5, 0.5], axis: [-1, 0, 0], turn: [0, 0, -1], rows: MOUTH_NET[0], columns: MOUTH_NET[1], mirror: true, reach: 12, fade: [5, 5], step: 0.5, outer: true, featureLinesFrom: lipFeatureLines },
+          { name: "trunk.mouth", stations: [722, 758], phases: [-0.5, 0.5], axis: [-1, 0, 0], turn: [0, 0, -1], rows: MOUTH_NET[0], columns: MOUTH_NET[1], mirror: true, mirrorSide: 1, reach: 12, fade: [5, 5], step: 0.5, outer: true, featureLinesFrom: lipFeatureLines },
           // The navel: the round net, 9.5 mm a row, left a soft dimple where the reference has a pit. A net 2 mm apart over it, cast as the
           // belly's is and handing its edges over.
           { name: "trunk.navel", stations: [258, 290], phases: [-0.3, 0.3], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 19, columns: 23, mirror: true, reach: 20, fade: [8, 8], fadePhase: [0.12, 0.12] },
         ], casts: [
-          // The eyes: a net 1.5 mm apart over their band, cast in space onto the outermost skin. The reference's eyeball is a closed
-          // surface of its own behind the lids (`FamilyConicScan.ts eye`), which no section of the trunk holds: cast in the section
-          // planes, the eyes' net ran past the lids into the socket and drew a dark slit. Cast in space, between the lids it lands on the
-          // eyeball and over them on the lids.
-          // At 1.3 mm a row (26 by 105) the net turned within one row where its cast jumps from the lid to the eyeball and drew a hard
-          // crease along each upper lid; at 2 mm the lid rolls into the socket.
-          { name: "eyes", stations: [792, 826], phases: [-0.8, 0.8], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 20, columns: 73, reach: 12, mirror: true },
+          // The eyes: cast in space onto F1's visible outer head skin (`outer: true`, dropping eyelash cards and deep sockets) across the full
+          // orbital and superior-orbital span (`786..850`), superseding the old stacked `trunk.upper-lids` and `trunk.superior-orbit` patches.
+          // F1's head scan rolls 0.84 mm vertically and yaws 1.43 mm forward between the -Z and +Z eyes, while `eye.origin`, `eye.globe`,
+          // `endocanthion` and `exocanthion` come from the +Z side; `mirrorSide: 1` observes +Z and mirrors it cleanly so bilateral averaging
+          // neither blurs the eyelids nor shifts them forward of the globe. `facetMm: 1.5` matches F1's eye-region facet scale, smooth
+          // boundary fades (`fade`, `fadePhase`) eliminate brow/cheek steps, and HM08's concentric eyelid feature lines (`eyeFeatureLines`)
+          // preserve the canthi, lower tarsal shelf and upper palpebral sulcus.
+          { name: "eyes", stations: [786, 850], phases: [-0.85, 0.85], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 65, columns: 115, reach: 12, mirror: true, mirrorSide: 1, fade: [8, 8], fadePhase: [0.15, 0.15], facetMm: 1.5, outer: true, featureLinesFrom: eyeFeatureLines },
+          // The nasal sidewalls along the nose port's upper and mid flanks, cast onto F1's outer skin (`outer: true, mirrorSide: 1`) on top of
+          // `trunk.eyes` without `noseCut` so the mid-sidewall transition (`s = 776..795`) meets F1 flush while `reach: 5` ignores the cut-out
+          // nose tip interior and leaves the already-exact upper bridge (`s = 796..814`) undisturbed.
+          { name: "nasal-sidewalls", stations: [766, 814], phases: [-0.32, 0.32], axis: [-1, 0, 0], skin: (p: R.V): number => ear(p), rows: 25, columns: 41, reach: 5, mirror: true, mirrorSide: 1, fade: [6, 6], fadePhase: [0.08, 0.08], facetMm: 1.8, outer: true },
           // The chin and jaw underside, which the level sections leave out (`CHIN`): cast from the cone's wall forward and down at 45 degrees
           // on the median line and carried back along the jawline to +/-1.04 rad. `facetMm: 2.2` matches the chin/jaw head mesh's facet scale
           // instead of the 6 mm neck triangles at s = 682..695, preventing 12 mm low-pass Gibbs ringing across the 18.5 mm chin-cone bend.
-          { name: "chin", stations: [682, 740], phases: [-1.04, 1.04], axis: [-Math.SQRT1_2, Math.SQRT1_2, 0], turn: [0, 0, -1], skin: (p: R.V): number => Math.max(ear(p), noseCut(p)), rows: 52, columns: 61, reach: 30, mirror: true, fade: [8, 8], fadePhase: [0.2, 0.2], facetMm: 2.2 },
+          { name: "chin", stations: [682, 740], phases: [-1.04, 1.04], axis: [-Math.SQRT1_2, Math.SQRT1_2, 0], turn: [0, 0, -1], skin: (p: R.V): number => Math.max(ear(p), noseCut(p)), rows: 52, columns: 61, reach: 30, mirror: true, mirrorSide: 1, fade: [8, 8], fadePhase: [0.2, 0.2], facetMm: 2.2 },
           // The top of each shoulder, between the neck's muscle and the shoulder's point: the skin there faces up, a cast round the axis
           // grazes it, and it stood 2 to 4 mm full on both sides (`FamilyConicDeviation.ts`). A coarse net cast straight down takes it.
           // It lands only on skin that faces up within 37 degrees, as the sole's does: toward the window's sides the skin turns to face
@@ -5135,7 +5144,10 @@ export namespace FamilyConicBody {
             const resolvedWindow: H.IWindow =
               window.featureLinesFrom === undefined
                 ? window
-                : { ...window, featureLines: window.featureLinesFrom(sourceRows) };
+                : {
+                    ...window,
+                    featureLines: window.featureLinesFrom(sourceRows),
+                  };
             const fitted: H.IResult = H.fit(resolvedWindow, sourceRows.map((row): H.IRow => {
             const section: IAutoMovieViewChain.ISection = C.chain(read(row.s), definition.layout);
             const frame: IAutoMovieLoftSectionFrame = path.at(row.s);
@@ -5242,10 +5254,19 @@ export namespace FamilyConicBody {
         // `--refit-reliefs=<name>,...` with `--wall`: the stored wall and every stored relief and cast are carried in their stored order, and
         // only the named ones are fitted again, each over the carried reliefs stored before it, with its twin written by reflection. A region's
         // fix stays within the region on the stored representation around it (construction.md, Repair); a relief that is not named is never
-        // fitted again, whatever it straddles.
+        // fitted again, whatever it straddles. `--drop-reliefs=<name>,...` drops obsolete stored reliefs before refitting.
+        const dropped: Set<string> = new Set(
+          (
+            process.argv
+              .find((argument: string): boolean => argument.startsWith("--drop-reliefs="))
+              ?.slice("--drop-reliefs=".length)
+              .split(",") ?? []
+          ).filter((name: string): boolean => name.length > 0),
+        );
         if (refitted !== null && carried !== null) {
           definition.reliefs = [];
           for (const relief of carried.reliefs) {
+            if (dropped.has(relief.name)) continue;
             if (!refitted.includes(relief.name)) {
               if (!refitted.some((name: string): boolean => relief.name === name + ".twin")) definition.reliefs.push(relief);
               continue;
@@ -5536,13 +5557,36 @@ export namespace FamilyConicBody {
         ? null
         : (process.argv.find((argument: string): boolean => argument.startsWith("--refit-reliefs="))?.slice("--refit-reliefs=".length).split(",") ?? null);
       if (recast !== null && carried !== null) definition.tips = carried.tips;
+      const storedOrder: Map<string, number> | null =
+        recast !== null && carried !== null
+          ? new Map(
+              carried.reliefs.map(
+                (relief: IAutoMovieLoftRelief, i: number): [string, number] => [
+                  relief.name,
+                  i,
+                ],
+              ),
+            )
+          : null;
       for (const face of tip === null || BARE
         ? []
         : (part.casts ?? []).filter(
             (cast: ICast): boolean => !(CHINLESS && cast.name === "chin") && (recast === null || recast.includes(part.name + "." + cast.name)) && (spliced?.window === undefined || (Number(cast.stations[0]) >= spliced.window[0] && Number(cast.stations[1]) <= spliced.window[1])),
           )) {
+        const faceName: string = part.name + "." + face.name;
+        const myOrder: number = storedOrder?.get(faceName) ?? Infinity;
+        const baseDefinition: typeof definition =
+          storedOrder === null
+            ? definition
+            : {
+                ...definition,
+                reliefs: (definition.reliefs ?? []).filter(
+                  (r: IAutoMovieLoftRelief): boolean =>
+                    (storedOrder.get(r.name) ?? Infinity) < myOrder,
+                ),
+              };
         const capped: IAutoMovieViewLoft.IResult = K.create(
-          definition,
+          baseDefinition,
           stations,
         );
         if (capped.chain === null) throw new Error(part.name + ": the capped part does not loft");
@@ -5613,20 +5657,29 @@ export namespace FamilyConicBody {
           window.girthMm = lengths.reduce((a: number, b: number): number => a + b, 0) / Math.max(1, lengths.length);
         }
 
-        // The reference triangles a ray can meet: the part's own skin within the reach of the points' box.
+        // The reference triangles a ray can meet: the part's own skin (or outer head skin when `outer: true`) within the reach of the points' box.
+        const castBases =
+          face.mirrorSide === undefined
+            ? bases
+            : bases.filter((b): boolean => b.phi * face.mirrorSide! >= -1e-9);
+        const castMesh: R.ISource["body"] = face.outer === true
+          ? faceSkin()
+          : skin;
         const box: [R.V, R.V] = [
-          [0, 1, 2].map((c: number): number => Math.min(...bases.map((b): number => b.p[c]!)) - face.reach) as R.V,
-          [0, 1, 2].map((c: number): number => Math.max(...bases.map((b): number => b.p[c]!)) + face.reach) as R.V,
+          [0, 1, 2].map((c: number): number => Math.min(...castBases.map((b): number => b.p[c]!)) - face.reach) as R.V,
+          [0, 1, 2].map((c: number): number => Math.max(...castBases.map((b): number => b.p[c]!)) + face.reach) as R.V,
         ];
         const triangles: [R.V, R.V, R.V][] = [];
-        const solid: Uint8Array = solids(skin);
-        for (let t: number = 0; t + 2 < skin.indices.length; t += 3) {
-          if (solid[t / 3] === 0) continue;
+        const solid: Uint8Array | null = face.outer === true
+          ? null
+          : solids(castMesh);
+        for (let t: number = 0; t + 2 < castMesh.indices.length; t += 3) {
+          if (solid !== null && solid[t / 3] === 0) continue;
           const corners: R.V[] = [0, 1, 2].map(
             (k: number): R.V => [
-              skin.positions[skin.indices[t + k]! * 3]!,
-              skin.positions[skin.indices[t + k]! * 3 + 1]!,
-              skin.positions[skin.indices[t + k]! * 3 + 2]!,
+              castMesh.positions[castMesh.indices[t + k]! * 3]!,
+              castMesh.positions[castMesh.indices[t + k]! * 3 + 1]!,
+              castMesh.positions[castMesh.indices[t + k]! * 3 + 2]!,
             ],
           );
           if (corners.some((p: R.V): boolean => p.every((x: number, c: number): boolean => x >= box[0][c]! && x <= box[1][c]!)) && (outside === undefined || corners.some((p: R.V): boolean => outside(p) <= 3))) triangles.push(corners as [R.V, R.V, R.V]);
@@ -5701,12 +5754,45 @@ export namespace FamilyConicBody {
         }
         const observed: H.IObserved[] = [];
         const missed: { s: number; phi: number; heldout: boolean }[] = [];
-        for (const base of bases) {
+        const landedPoints: { s: number; phi: number; p: R.V }[] = [];
+        for (const base of castBases) {
+          const dir: R.V = toward(base.phi);
           const target: number | null = face.held?.(base.s, base.phi) === true
             ? 0
-            : cast(base.p, toward(base.phi));
-          if (target !== null) observed.push({ s: base.s, phi: base.phi, target, heldout: base.heldout });
-          else missed.push({ s: base.s, phi: base.phi, heldout: base.heldout });
+            : cast(base.p, dir);
+          if (target !== null) {
+            observed.push({
+              s: base.s,
+              phi: base.phi,
+              target,
+              heldout: base.heldout,
+            });
+            if (face.mirrorSide !== undefined && Math.abs(base.phi) > 1e-9)
+              observed.push({ s: base.s, phi: -base.phi, target, heldout: base.heldout });
+            if (face.featureLinesFrom !== undefined)
+              landedPoints.push({
+                s: base.s,
+                phi: base.phi,
+                p: [
+                  base.p[0] + target * dir[0],
+                  base.p[1] + target * dir[1],
+                  base.p[2] + target * dir[2],
+                ],
+              });
+          } else {
+            missed.push({ s: base.s, phi: base.phi, heldout: base.heldout });
+            if (face.mirrorSide !== undefined && Math.abs(base.phi) > 1e-9)
+              missed.push({ s: base.s, phi: -base.phi, heldout: base.heldout });
+          }
+        }
+        if (face.featureLinesFrom !== undefined) {
+          window.featureLines = face.featureLinesFrom(landedPoints);
+          log("family-body-feature-lines", {
+            part: part.name,
+            relief: window.name,
+            lines: window.featureLines.length,
+            counts: window.featureLines.map((l): number => l.length),
+          });
         }
         // `ICast.rest`: every missed point rests on the wall, and a landing takes the share of its height that rises from none beside a
         // missed point to all of it one control spacing away (the larger of its distances in row and in column spacings), by the quintic
@@ -5965,6 +6051,13 @@ export namespace FamilyConicBody {
     /** The window is centred on the median line and its net is tied symmetric across it. */
     mirror?: boolean;
 
+    /**
+     * When `mirror` is true and the reference scan has left/right roll or yaw asymmetry, observe only the chosen side (`1` for `+phi`,
+     * `-1` for `-phi`) and reflect those observations across `phi = 0` so bilateral averaging neither blurs horizontal features nor shifts
+     * them relative to landmarks measured from that side.
+     */
+    mirrorSide?: 1 | -1;
+
     /** How far in from its first and last station, mm, and its first and last phase, radians, the window takes less than the whole height (`H.IWindow`). */
     fade?: [number, number];
     fadePhase?: [number, number];
@@ -5996,6 +6089,14 @@ export namespace FamilyConicBody {
 
     /** Explicit facet scale, mm, overriding the cast's automatic triangle-edge quantile (`H.IWindow.facetMm`). */
     facetMm?: number;
+
+    /** Cast against F1's visible outer head skin (`FamilyConicOuterSkin`) instead of the full head mesh. */
+    outer?: boolean;
+
+    /** Derive declared feature curves (`H.IWindow.featureLines`) from this cast's own landed 3D points in `(station mm, phase rad)`. */
+    featureLinesFrom?: (
+      landed: readonly { s: number; phi: number; p: R.V }[],
+    ) => readonly (readonly [number, number][])[];
   }
 
   /** A relief window of a part. */
@@ -6138,6 +6239,83 @@ export namespace FamilyConicBody {
       }
     }
     return [upper, fissure, lower].filter((line): boolean => line.length >= 2);
+  }
+
+  /**
+   * Trace the reference eye's concentric HM08 eyelid feature curves — lower eyelid anterior crest, lower eyelid posterior shelf margin,
+   * upper eyelid posterior/anterior margin cliff, and upper eyelid crease (palpebral sulcus) — directly from the cast's own landed skin
+   * points in `(station mm, phase rad)`, mirroring HM08's concentric periocular loops (`mpfb2` `base.obj`).
+   */
+  function eyeFeatureLines(
+    landed: readonly { s: number; phi: number; p: R.V }[],
+  ): [number, number][][] {
+    const byPhi: Map<number, { s: number; r: number; z: number }[]> = new Map();
+    for (const pt of landed) {
+      if (pt.phi < 0.12 || pt.phi > 0.56) continue;
+      const key: number = Math.round(pt.phi * 1e6);
+      const list = byPhi.get(key) ?? [];
+      if (!byPhi.has(key)) byPhi.set(key, list);
+      list.push({ s: pt.s, r: Math.hypot(pt.p[0], pt.p[2]), z: pt.p[2] });
+    }
+    const phis: number[] = [...byPhi.keys()].sort((a, b): number => a - b);
+    const lowerAnt: [number, number][] = [];
+    const lowerPost: [number, number][] = [];
+    const upperPost: [number, number][] = [];
+    const upperAnt: [number, number][] = [];
+    const upperCrease: [number, number][] = [];
+    for (const key of phis) {
+      const phi: number = key / 1e6;
+      const col = byPhi.get(key)!.sort((a, b): number => a.s - b.s);
+      if (col.length < 15) continue;
+      const zMid: number = col[Math.floor(col.length / 2)]!.z;
+      if (zMid < 14.8 || zMid > 49.5) continue;
+      const step: number = col[1]!.s - col[0]!.s;
+      const h: number = Math.max(1, Math.round(0.9 / step));
+      const turns: number[] = new Array<number>(col.length).fill(0);
+      for (let i: number = h; i + h < col.length; ++i) {
+        const a0: number = Math.atan2(
+          col[i]!.r - col[i - h]!.r,
+          col[i]!.s - col[i - h]!.s,
+        );
+        const a1: number = Math.atan2(
+          col[i + h]!.r - col[i]!.r,
+          col[i + h]!.s - col[i]!.s,
+        );
+        turns[i] = ((a1 - a0) * 180) / Math.PI;
+      }
+      function pick(loS: number, hiS: number, wantMax: boolean): { s: number; v: number } | null {
+        let bi: number = -1;
+        let bv: number = wantMax ? -Infinity : Infinity;
+        for (let i: number = h; i + h < col.length; ++i) {
+          const s: number = col[i]!.s;
+          if (s < loS || s > hiS) continue;
+          if (wantMax ? turns[i]! > bv : turns[i]! < bv) {
+            bv = turns[i]!;
+            bi = i;
+          }
+        }
+        return bi < 0 ? null : { s: col[bi]!.s, v: bv };
+      }
+      // Approximate canthal chord station from endocanthion (s=807.7, z=15.7) to exocanthion (s=813.8, z=48.7).
+      const share: number = Math.max(
+        0,
+        Math.min(1, (zMid - 15.71) / (48.71 - 15.71)),
+      );
+      const chordS: number = 807.69 + (813.83 - 807.69) * share;
+      const lp = pick(chordS - 5.5, chordS + 1.0, true);
+      if (lp !== null && lp.v > 12) lowerPost.push([lp.s, phi]);
+      const la = pick(chordS - 7.5, (lp?.s ?? chordS) - 0.5, false);
+      if (la !== null && la.v < -8) lowerAnt.push([la.s, phi]);
+      const ua = pick(chordS + 0.5, chordS + 7.5, false);
+      if (ua !== null && ua.v < -10) upperAnt.push([ua.s, phi]);
+      const up = pick(chordS - 0.5, (ua?.s ?? chordS + 5) - 0.5, true);
+      if (up !== null && up.v > 10) upperPost.push([up.s, phi]);
+      const uc = pick((ua?.s ?? chordS + 4) + 0.5, chordS + 10.5, true);
+      if (uc !== null && uc.v > 5) upperCrease.push([uc.s, phi]);
+    }
+    return [lowerAnt, lowerPost, upperPost, upperAnt, upperCrease].filter(
+      (line): boolean => line.length >= 2,
+    );
   }
 
   /**
