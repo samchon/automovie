@@ -116,13 +116,8 @@ namespace FamilyConicInventory {
     },
     "trunk.head": {
       kind: "volume",
-      feature: "temples; zygomatic arches; cheeks",
-      carries: "the skull and face round the front and sides, -10.5 to 17.3 mm",
-    },
-    "trunk.head.back": {
-      kind: "volume",
-      feature: "occiput; nape",
-      carries: "the back of the head and neck, -2.8 to 1.4 mm",
+      feature: "temples; zygomatic arches; cheeks; occiput; nape",
+      carries: "the skull, face, occiput and nape once round the head, -10.5 to 17.3 mm",
     },
     "trunk.crown": {
       kind: "volume",

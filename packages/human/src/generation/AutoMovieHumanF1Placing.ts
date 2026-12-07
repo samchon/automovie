@@ -654,8 +654,6 @@ export namespace AutoMovieHumanF1Placing {
     "trunk.fold.twin.turn": { frame: "thorax", local: [-0.6816, 0, -0.7317] },
     "trunk.head.axis": { frame: "head", local: [-1, 0, 0] },
     "trunk.head.turn": { frame: "head", local: [0, 0, -1] },
-    "trunk.head.back.axis": { frame: "head", local: [1, 0, 0] },
-    "trunk.head.back.turn": { frame: "head", local: [0, 0, 1] },
     "trunk.crown.axis": { frame: "head", local: [1, 0, 0] },
     "trunk.crown.turn": { frame: "head", local: [0, 0, 1] },
     "trunk.collar.axis": { frame: "head", local: [-1, 0, 0] },

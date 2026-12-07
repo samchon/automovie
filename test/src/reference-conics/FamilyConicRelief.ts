@@ -238,7 +238,25 @@ export namespace FamilyConicRelief {
     const slot: number[] = new Array<number>(R * Cn).fill(-1);
     let unknowns: number = 0;
     for (let r: number = 3; r < R - 3; ++r)
-      if (window.periodic === true)
+      if (window.periodic === true && window.mirror) {
+        // Periodic symmetric window `[-pi, pi]` with even period `P = Cn - 3`:
+        // column `c` mirrors to `sym = (2 - c) mod P`, matching `AutoMovieHumanConicRelief.mirrored`
+        // (`col[b] = col[Cn - 1 - b]`) and keeping C2 periodic continuity across `+-pi`.
+        const P: number = Cn - 3;
+        const assigned: number[] = new Array<number>(P).fill(-1);
+        for (let c: number = 0; c < P; ++c) {
+          const sym: number = (((2 - c) % P) + P) % P;
+          if (assigned[sym]! >= 0) {
+            slot[r * Cn + c] = assigned[sym]!;
+          } else {
+            assigned[c] = unknowns++;
+            slot[r * Cn + c] = assigned[c]!;
+          }
+        }
+        slot[r * Cn + P] = slot[r * Cn]!;
+        slot[r * Cn + P + 1] = slot[r * Cn + 1]!;
+        slot[r * Cn + P + 2] = slot[r * Cn + 2]!;
+      } else if (window.periodic === true)
         for (let c: number = 0; c < Cn; ++c)
           slot[r * Cn + c] =
             c >= Cn - 3 ? slot[r * Cn + c - (Cn - 3)]! : unknowns++;

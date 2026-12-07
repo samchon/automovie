@@ -354,7 +354,6 @@ export namespace AutoMovieHumanF1NativeBuild {
         : crown.tip;
     const headNets: readonly string[] = [
       "trunk.head",
-      "trunk.head.back",
       "trunk.crown",
       "trunk.face",
       "trunk.nasal-sidewalls",

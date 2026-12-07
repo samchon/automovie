@@ -522,6 +522,7 @@ export namespace FamilyConicFit {
     margin: number = ADMISSIBLE_MARGIN,
     polish: boolean = true,
     even: boolean = false,
+    shareEdge: number = EDGE,
   ): IResult {
     const started: number = performance.now();
     const units: C.Unit[] = C.units(layout);
@@ -826,7 +827,8 @@ export namespace FamilyConicFit {
         r.push(
           units[f] === "share"
             ? BARRIER_MM *
-                (Math.max(0, EDGE - t[f]!) + Math.max(0, t[f]! - (1 - EDGE)))
+                (Math.max(0, shareEdge - t[f]!) +
+                  Math.max(0, t[f]! - (1 - shareEdge)))
             : 0,
         );
       return r;

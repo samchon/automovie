@@ -966,7 +966,7 @@ export namespace FamilyConicBody {
   const SIDE_NET: number[] = (
     process.argv
       .find((a: string): boolean => a.startsWith("--side-net="))
-      ?.slice(11) ?? "26,49,3,26,2.3916,3,3,0.35,1576"
+      ?.slice(11) ?? "29,49,3,27.5,2.3916,3,1.5,0.35,1585"
   )
     .split(",")
     .map(Number);
@@ -1493,6 +1493,9 @@ export namespace FamilyConicBody {
      * skin up to 11 mm high, which its clip leaves out with the eye's skin round them.
      */
     bridge?: number;
+
+    /** Optional minimum share margin `[shareEdge, 1 - shareEdge]` for wall conic shoulders and fullness (`FamilyConicFit.fit`). */
+    shareEdge?: number;
 
     /** The part's loop need not wind round its path: of each plane's closed loops the clip leaves, the largest whose hull holds the path is taken, and the family is measured against that hull. */
     loose?: boolean;
@@ -2115,7 +2118,7 @@ export namespace FamilyConicBody {
         // the median plane 11 mm in front of x 100, which every level section but the nostrils' is star-shaped about (scratch kernel probe),
         // fitted to its skin as a half with the supra-alar crease as a groove after the tip's extreme, and closed under the columella.
         ...(NOSE_VERTICAL ? [{ name: "nose", centres: [[111, 1590, 0], [111, 1536, 0]] as R.V[], path: "[J.noseTop, J.noseBottom]", halves: [], up: [1, 0, 0] as R.V, domain: [8.5, 47.5] as [number, number], head: true, step: 1, gap: 3, tip: 50, covered: true, mirrored: false, excursion: "nose", skin: "outer" as const, margin: NOSE_MARGIN, layouts: [{ layout: NOSE_WING_LINES ? NOSE_WING : NOSE_FEATURES ? C.featured(C.bilateral(NOSE_DEPTH), [{ after: 0, anchors: [{ kind: "f", feature: "inflection", window: [0.15, 0.55] }, { kind: "f", feature: "concave", window: [0.3, 0.75] }, { kind: "f", feature: "inflection", window: [0.5, 0.9] }] }, ...(process.argv.includes("--nose-root-groove") ? [{ after: 2, anchors: [{ kind: "f" as const, feature: "inflection" as const, window: [0.1, 0.45] as [number, number] }, { kind: "f" as const, feature: "concave" as const, window: [0.25, 0.65] as [number, number] }, { kind: "f" as const, feature: "inflection" as const, window: [0.45, 0.85] as [number, number] }] }] : [])]) : C.inflected(NOSE_DEPTH, NOSE_GROOVES ?? [0], C.bilateral(NOSE_DEPTH)), depth: NOSE_DEPTH }], reliefs: [] as IWindow[] }] : []),
-        { name: "nose", centres: [[108, 1556, 0], [140, 1556, 0]], path: "[J.noseRoot, J.noseTip]", halves: [], up: [0, 1, 0], domain: [5.5, 27.5], head: true, loose: true, step: 1, gap: 2.5, tip: true, cap: 26, centre: [0.74, 0], own: true, mirrored: false, layouts: NOSE_GROOVES === undefined ? BILATERAL : [{ layout: C.inflected(NOSE_DEPTH, NOSE_GROOVES, process.argv.includes("--nose-half") ? C.bilateral(NOSE_DEPTH) : C.limb(NOSE_DEPTH)), depth: NOSE_DEPTH }], ...(NOSE_GROOVES === undefined ? {} : { skin: "outer" as const, pockets: NOSTRIL_POCKET, margin: NOSE_MARGIN }), clip: (p: R.V): number => -nose(p), reliefs: [], casts: NOSE_GROOVES !== undefined ? [] : [
+        { name: "nose", centres: [[108, 1556, 0], [140, 1556, 0]], path: "[J.noseRoot, J.noseTip]", halves: [], up: [0, 1, 0], domain: [5.5, 27.5], head: true, loose: true, shareEdge: 0.30, step: 1, gap: 2.5, tip: true, cap: 26, centre: [0.74, 0], own: true, mirrored: false, layouts: NOSE_GROOVES === undefined ? BILATERAL : [{ layout: C.inflected(NOSE_DEPTH, NOSE_GROOVES, process.argv.includes("--nose-half") ? C.bilateral(NOSE_DEPTH) : C.limb(NOSE_DEPTH)), depth: NOSE_DEPTH }], ...(NOSE_GROOVES === undefined ? {} : { skin: "outer" as const, pockets: NOSTRIL_POCKET, margin: NOSE_MARGIN }), clip: (p: R.V): number => -nose(p), reliefs: [], casts: NOSE_GROOVES !== undefined ? [] : [
           // The floor behind the lobule. The sections close it along the box's floor, so between each wing's outer rim and the columella
           // the hull is one flat chord at 1,543 mm, 1 to 3 mm below the reference's wing round each nostril (rays going up from below, the
           // first downward-facing skin each meets). Cast straight up from the band's rail behind the nostrils (station 8.5) to the lobule,
@@ -2128,7 +2131,7 @@ export namespace FamilyConicBody {
           // edge columns, and the cliff showed as upright slivers on either side of the tip in profile; it hands its edges over (`fade`).
           // 16 by 21: the survey of issue #3197 (stage B2) projected the stored 31 by 39 net onto this grid within 0.027 mm of its own
           // surface, under the 0.1 mm bound of a net that carries the nose (`FamilyConicCoarse.ts --plan`).
-          { name: "under", stations: [22.5, 26], phases: [Math.PI - 1.1, Math.PI + 1.1], axis: [0, 1, 0], rows: 16, columns: 21, reach: 2.5, mirror: true, fade: [1, 1.5], fadePhase: [0.35, 0.35] },
+          { name: "under", stations: [22.5, 27.5], phases: [Math.PI - 1.1, Math.PI + 1.1], axis: [0, 1, 0], rows: 16, columns: 21, reach: 2.5, mirror: true, fade: [1, 1.5], fadePhase: [0.35, 0.35] },
           ...[{ name: "side", stations: [SIDE_NET[2]!, SIDE_NET[3]!] as [number, number], phases: [-SIDE_NET[4]!, SIDE_NET[4]!] as [number, number], axis: [0, -1, 0] as R.V, turn: [0, 0, 1] as R.V, skin: (p: R.V): number => Math.max(-nose(p), p[1] - SIDE_NET[8]!), rows: SIDE_NET[0]!, columns: SIDE_NET[1]!, reach: SIDE_NET[5]!, mirror: true, fade: [SIDE_NET[9] ?? 0, SIDE_NET[6]!] as [number, number], fadePhase: [SIDE_NET[7]!, SIDE_NET[7]!] as [number, number], observe: Math.max(5.5, SIDE_NET[2]!), ...(SIDE_NET[10] === undefined ? {} : { held: (s: number, phi: number): boolean => s < 5.5 + NOSE_RAIL(phi) + SIDE_NET[10]! }) }],
         ] },
         // The breast as a loft of its own through its dome's top (`BREAST_ROOT`), attached at a port on the chest that the trunk's sections
@@ -2239,14 +2242,10 @@ export namespace FamilyConicBody {
           // and whose casts grazed the jaw's side; cast round, the cheek, the jaw's side, the temple and the ear's root are one smooth net
           // of fewer heights. A cast that lands farther than `reach` is not observed: between the lips one slipped through to what lies
           // behind, 78 mm on, and dug a pit in the mouth.
-          // Both head nets end where the crown's cap starts and hand over to it over their last 30 mm. Over the ear's cut (`ear`),
-          // `part.clip` leaves the protruding auricle unobserved so the facet-scale thin-plate spline bridges cleanly across the root
-          // footprint without the old multi-piece ear's `earHeld` clamp (which pulled the head skin out onto the tape wall around
-          // `placed.roots.ear` and drew a halo around the ear root). Its edges down the back hand over to `trunk.head.back` (`fadePhase`).
-          { name: "trunk.head", stations: [620, 906], phases: [-Math.PI + 0.15, Math.PI - 0.15], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 59, columns: 109, mirror: true, reach: 35, fade: [30, 30], fadePhase: [0.3, 0.3] },
-          // The head's net is zero along its seam down the back, where the skin still lies inside the tape and a ridge stood; this window
-          // over the back takes what the first leaves there. Its edges round the head hand over (`fadePhase`).
-          { name: "trunk.head.back", stations: [620, 906], phases: [Math.PI - 1.0, Math.PI + 1.0], axis: [1, 0, 0], turn: [0, 0, 1], rows: 60, columns: 39, mirror: true, reach: 20, fade: [30, 30], fadePhase: [0.3, 0.3] },
+          // The head's net runs once round the skull (`periodic: true`, symmetric across `0` and `pi`), eliminating the old `phi = +-2.99`
+          // seam down the occiput and nape (and its separate `trunk.head.back` patch). Over the ear's cut (`ear`), `part.clip` leaves the
+          // protruding auricle unobserved so the thin-plate spline bridges cleanly across the root footprint without `earHeld`.
+          { name: "trunk.head", stations: [620, 906], phases: [-Math.PI, Math.PI], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 59, columns: 115, mirror: true, periodic: true, reach: 35, fade: [30, 30] },
           // The crown's own net, over the cap to its pole, fitted after the head's two nets so their rows below stay as they were (the concha's
           // rails stand on them). The head's nets end at the cap's base and leave the plain wall's misfit there, 2.3 mm inside the skull at
           // x -34 (the hull wall on convex skin), from which the cap rose 1.4 mm proud by x -24, a corner at the crown's back. Its rows are
@@ -2256,12 +2255,10 @@ export namespace FamilyConicBody {
           // row to row and drew rings round the crown on its row knots (887.0, 896.0, 898.0, 899.95, 902.0, 903.9, 905.9 mm; 4.4 to 5.3
           // deg/mm against 0.65 to 1.2). At 12 rows, about 3 mm apart, each row is seen by two sections, as the fold's net is.
           { name: "trunk.crown", stations: [886, 918.88], phases: [0, 2 * Math.PI], axis: [1, 0, 0], turn: [0, 0, 1], rows: 12, columns: 83, mirror: false, periodic: true, reach: 10, fade: [12, 4.3] },
-          // Under the jaw the wall's knots stand 3 mm apart for the chin's step, and every field rippled with them: a ring 1.5 mm high
-          // stood round the whole neck at that level, the nape included. A band 1.4 mm apart along the station, round the neck and again
-          // over its back for the seam, takes the ring and follows the jaw's line where it rises to the sides. What stays is in front,
-          // under the chin: that skin faces downward where level sections skip it (`CHIN`) and is carried by the chin's 45-degree spatial cast.
-          { name: "trunk.collar", stations: [680, 734], phases: [-Math.PI + 0.15, Math.PI - 0.15], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 39, columns: 131, mirror: true, reach: 30, fade: [8, 8] },
-          // The face: a finer net, 2.6 mm apart, between the throat and the brow. Its edges round the head hand over to the head's nets (`fadePhase`).
+          // Under the jaw the wall's knots stand 3 mm apart for the chin's step. This periodic band (`[-pi, pi]`) cancels the wall ring
+          // around the neck without a back-of-neck seam.
+          { name: "trunk.collar", stations: [680, 734], phases: [-Math.PI, Math.PI], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 39, columns: 137, mirror: true, periodic: true, reach: 30, fade: [8, 8] },
+          // The face: a finer net, 2.6 mm apart, between the throat and the brow. Its edges round the head hand over to `trunk.head` (`fadePhase`).
           { name: "trunk.face", stations: [690, 890], phases: [-1.2, 1.2], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 81, columns: 69, mirror: true, reach: 30, fade: [15, 15], fadePhase: [0.3, 0.3] },
           // The mouth: a net over the lips, sampled on the visible outer head skin (`outer: true`) every 0.25 mm (`step: 0.5`) so the
           // oral fissure is closed instead of dropping rays into the oral cavity, and its three anatomical feature lines — upper vermilion
@@ -2280,8 +2277,9 @@ export namespace FamilyConicBody {
           // crease along each upper lid; at 2 mm the lid rolls into the socket.
           { name: "eyes", stations: [792, 826], phases: [-0.8, 0.8], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 20, columns: 73, reach: 12, mirror: true },
           // The chin and jaw underside, which the level sections leave out (`CHIN`): cast from the cone's wall forward and down at 45 degrees
-          // on the median line and carried back along the jawline to +/-1.04 rad with tapered edges into the adjoining neck and cheek.
-          { name: "chin", stations: [682, 741], phases: [-1.04, 1.04], axis: [-Math.SQRT1_2, Math.SQRT1_2, 0], turn: [0, 0, -1], skin: (p: R.V): number => Math.max(ear(p), noseCut(p)), rows: 42, columns: 53, reach: 30, mirror: true, fade: [8, 8], fadePhase: [0.2, 0.2] },
+          // on the median line and carried back along the jawline to +/-1.04 rad. `facetMm: 2.2` matches the chin/jaw head mesh's facet scale
+          // instead of the 6 mm neck triangles at s = 682..695, preventing 12 mm low-pass Gibbs ringing across the 18.5 mm chin-cone bend.
+          { name: "chin", stations: [682, 740], phases: [-1.04, 1.04], axis: [-Math.SQRT1_2, Math.SQRT1_2, 0], turn: [0, 0, -1], skin: (p: R.V): number => Math.max(ear(p), noseCut(p)), rows: 52, columns: 61, reach: 30, mirror: true, fade: [8, 8], fadePhase: [0.2, 0.2], facetMm: 2.2 },
           // The top of each shoulder, between the neck's muscle and the shoulder's point: the skin there faces up, a cast round the axis
           // grazes it, and it stood 2 to 4 mm full on both sides (`FamilyConicDeviation.ts`). A coarse net cast straight down takes it.
           // It lands only on skin that faces up within 37 degrees, as the sole's does: toward the window's sides the skin turns to face
@@ -4221,6 +4219,7 @@ export namespace FamilyConicBody {
           part.margin,
           true,
           even,
+          part.shareEdge,
         );
         const fitted: F.IResult = half.fault !== null
           ? half
@@ -5174,9 +5173,11 @@ export namespace FamilyConicBody {
               if (window.holdWidth === undefined) return inside > 0;
               return quintic(Math.min(1, Math.max(0, inside / (window.holdWidth === "span" ? span(p) : window.holdWidth))));
             };
-            // A window that leaves grazing casts unobserved (`graze`) reads the skin's rise along the station from the uncut reference sections
-            // 1 mm either side, along the in-plane normal where the cast lands.
-            const slope = window.graze === undefined ? undefined : ((): ((p: C.P, normal: C.P) => number | null) => {
+            // A window that leaves grazing casts unobserved (`graze` or `plane`) reads the skin's rise along the station from the uncut
+            // reference sections 1 mm either side, along the in-plane normal where the cast lands.
+            const needsSlope: boolean =
+              window.graze !== undefined || window.plane !== undefined;
+            const slope = !needsSlope ? undefined : ((): ((p: C.P, normal: C.P) => number | null) => {
               const below: C.P[] | null = R.cut(skin, path.at(row.s - 1)).loop;
               const above: C.P[] | null = R.cut(skin, path.at(row.s + 1)).loop;
               return (p: C.P, normal: C.P): number | null => {
@@ -5573,6 +5574,7 @@ export namespace FamilyConicBody {
           ...(face.turn === undefined ? {} : { turn: face.turn }),
           ...(face.fade === undefined ? {} : { fade: face.fade }),
           ...(face.fadePhase === undefined ? {} : { fadePhase: face.fadePhase }),
+          ...(face.facetMm === undefined ? {} : { facetMm: face.facetMm }),
         };
         const middle: number = (window.phases[0] + window.phases[1]) / 2;
         function toward(phi: number): R.V {
@@ -5991,6 +5993,9 @@ export namespace FamilyConicBody {
      * seen heights whole up to their edge, 2.6 to 3.1 mm there, the net stood a step along that edge instead (+3.59 beside -2.13 mm).
      */
     rest?: boolean;
+
+    /** Explicit facet scale, mm, overriding the cast's automatic triangle-edge quantile (`H.IWindow.facetMm`). */
+    facetMm?: number;
   }
 
   /** A relief window of a part. */
