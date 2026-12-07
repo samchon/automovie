@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       workloads:
-        description: Comma-separated motion benchmark workloads (empty uses compare.cts default)
+        description: Comma-separated motion benchmark workloads (empty uses all 14 default workloads across 7 shards)
         required: false
         default: formations,instanced-tracks,packed-display,strike-contacts,xpbd-settle
         type: string
@@ -27,8 +27,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  motion-benchmark:
-    name: Compare motion on one runner
+  plan:
+    name: Plan motion benchmark shards
     if: >-
       github.event_name == 'workflow_dispatch' || (
         github.event_name == 'pull_request' &&
@@ -36,7 +36,82 @@ jobs:
         contains(github.event.pull_request.body, '<!-- automovie:motion-benchmark -->')
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Partition workloads into balanced same-runner shards
+        id: plan
+        shell: pwsh
+        env:
+          BENCHMARK_WORKLOADS: ${{ github.event_name == 'workflow_dispatch' && inputs.workloads || '' }}
+        run: |
+          $defaultShards = @(
+            [ordered]@{ id = 'humans'; workloads = @('humans') }
+            [ordered]@{ id = 'staged-crowd'; workloads = @('staged-crowd') }
+            [ordered]@{ id = 'selective-set-down'; workloads = @('selective-set-down') }
+            [ordered]@{ id = 'wardrobe-dojo'; workloads = @('wardrobe', 'dojo') }
+            [ordered]@{ id = 'office-monkey'; workloads = @('office', 'office-40', 'monkey') }
+            [ordered]@{ id = 'vehicles'; workloads = @('vehicles') }
+            [ordered]@{ id = 'crowd-micro'; workloads = @('formations', 'instanced-tracks', 'packed-display', 'strike-contacts', 'xpbd-settle') }
+          )
+
+          $requested = @()
+          if ($env:BENCHMARK_WORKLOADS -and $env:BENCHMARK_WORKLOADS.Trim().Length -gt 0) {
+            $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            foreach ($token in ($env:BENCHMARK_WORKLOADS -split ',')) {
+              $trimmed = $token.Trim()
+              if ($trimmed.Length -gt 0 -and $seen.Add($trimmed)) {
+                $requested += $trimmed
+              }
+            }
+          }
+
+          $selected = @()
+          if ($requested.Count -eq 0) {
+            foreach ($shard in $defaultShards) {
+              $selected += [ordered]@{
+                id = $shard.id
+                workloads = ($shard.workloads -join ',')
+              }
+            }
+          } else {
+            $assigned = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            foreach ($shard in $defaultShards) {
+              $matched = @($shard.workloads | Where-Object { $requested -contains $_ })
+              if ($matched.Count -gt 0) {
+                foreach ($w in $matched) { [void]$assigned.Add($w) }
+                $selected += [ordered]@{
+                  id = $shard.id
+                  workloads = ($matched -join ',')
+                }
+              }
+            }
+            $extra = @($requested | Where-Object { -not $assigned.Contains($_) })
+            if ($extra.Count -gt 0) {
+              $selected += [ordered]@{
+                id = 'custom'
+                workloads = ($extra -join ',')
+              }
+            }
+          }
+
+          $json = ConvertTo-Json -InputObject @($selected) -Compress
+          if ($selected.Count -eq 1 -and -not $json.StartsWith('[')) {
+            $json = "[$json]"
+          }
+          Write-Output "Planned $($selected.Count) benchmark shard(s): $json"
+          "matrix=$json" >> $env:GITHUB_OUTPUT
+
+  benchmark-shard:
+    name: Benchmark (${{ matrix.shard.id }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.matrix) }}
     defaults:
       run:
         shell: pwsh
@@ -65,31 +140,64 @@ jobs:
       - name: Install the candidate
         working-directory: head
         run: pnpm install --frozen-lockfile
-      - name: Compare and profile staged CPU workloads
+      - name: Compare and profile shard workloads
         working-directory: head
         run: |
           $benchmark = Join-Path $env:GITHUB_WORKSPACE 'head/test/src/benchmarks/motion/compare.cts'
           $baseline = Join-Path $env:GITHUB_WORKSPACE 'base'
-          $logFile = Join-Path $env:RUNNER_TEMP 'motion-benchmark.jsonl'
-          $cliArgs = @($benchmark, '--base', $baseline, '--owner-counts', '--profile')
-          if ($env:GITHUB_STEP_SUMMARY) {
-            $cliArgs += @('--summary-file', $env:GITHUB_STEP_SUMMARY)
-          }
-          if ($env:BENCHMARK_WORKLOADS) {
-            $cliArgs += @('--workloads', $env:BENCHMARK_WORKLOADS)
-          }
+          $shardId = $env:SHARD_ID
+          $logFile = Join-Path $env:RUNNER_TEMP "motion-benchmark-$shardId.jsonl"
+          $summaryFile = Join-Path $env:RUNNER_TEMP "motion-benchmark-$shardId.summary.md"
+          $cliArgs = @($benchmark, '--base', $baseline, '--owner-counts', '--profile', '--workloads', $env:SHARD_WORKLOADS, '--summary-file', $summaryFile)
           if ($env:BENCHMARK_REPEAT) {
             $cliArgs += @('--repeat', $env:BENCHMARK_REPEAT)
           }
           pnpm --filter '@automovie/test' exec node @cliArgs | Tee-Object -FilePath $logFile
-          exit $LASTEXITCODE
+          $exitCode = $LASTEXITCODE
+          if ($env:GITHUB_STEP_SUMMARY -and (Test-Path $summaryFile)) {
+            Get-Content -Path $summaryFile -Raw | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+          }
+          exit $exitCode
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-          BENCHMARK_WORKLOADS: ${{ inputs.workloads }}
-          BENCHMARK_REPEAT: ${{ inputs.repeat }}
+          SHARD_ID: ${{ matrix.shard.id }}
+          SHARD_WORKLOADS: ${{ matrix.shard.workloads }}
+          BENCHMARK_REPEAT: ${{ github.event_name == 'workflow_dispatch' && inputs.repeat || '' }}
+      - name: Upload shard benchmark artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-benchmark-shard-${{ matrix.shard.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/motion-benchmark-${{ matrix.shard.id }}.jsonl
+            ${{ runner.temp }}/motion-benchmark-${{ matrix.shard.id }}.summary.md
+          if-no-files-found: ignore
+          retention-days: 14
+
+  profile-scenarios:
+    name: Profile selected scenarios
+    needs: plan
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.profile_scenarios != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.23.2
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.1.0
+        with:
+          version: 12.18.0
+      - name: Install the candidate
+        run: pnpm install --frozen-lockfile
       - name: Profile selected test-runner scenarios
-        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.profile_scenarios != '' }}
-        working-directory: head
         run: |
           $profileLog = Join-Path $env:RUNNER_TEMP 'scenario-profile.log'
           pnpm --filter '@automovie/test' esbuild --include $env:PROFILE_SCENARIOS | Tee-Object -FilePath $profileLog
@@ -105,13 +213,186 @@ jobs:
           AUTOMOVIE_TEST_PROFILE: "1"
           NODE_OPTIONS: --max-old-space-size=8192
           PROFILE_SCENARIOS: ${{ inputs.profile_scenarios }}
-      - name: Upload motion benchmark and profile artifacts
+      - name: Upload scenario profile artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-benchmark-scenario-profile-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scenario-profile.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  motion-benchmark:
+    name: Compare motion on one runner
+    needs: [plan, benchmark-shard, profile-scenarios]
+    if: ${{ always() && !cancelled() && needs.plan.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Download shard artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: motion-benchmark-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+        continue-on-error: true
+      - name: Merge shard logs and summaries
+        env:
+          SHARD_PLAN: ${{ needs.plan.outputs.matrix }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          SHARDS_RESULT: ${{ needs.benchmark-shard.result }}
+          PROFILE_RESULT: ${{ needs.profile-scenarios.result }}
+          PROFILE_SCENARIOS: ${{ github.event_name == 'workflow_dispatch' && inputs.profile_scenarios || '' }}
+        run: |
+          $shardsDir = Join-Path $env:RUNNER_TEMP 'shards'
+          $combinedJsonl = Join-Path $env:RUNNER_TEMP 'motion-benchmark.jsonl'
+          $combinedSummary = Join-Path $env:RUNNER_TEMP 'motion-benchmark-summary.md'
+          $combinedProfile = Join-Path $env:RUNNER_TEMP 'scenario-profile.log'
+
+          $planItems = @()
+          if ($env:SHARD_PLAN) {
+            $parsed = $env:SHARD_PLAN | ConvertFrom-Json
+            if ($parsed -is [System.Array]) { $planItems = $parsed } else { $planItems = @($parsed) }
+          }
+
+          $allOk = ($env:PLAN_RESULT -eq 'success') -and ($env:SHARDS_RESULT -eq 'success') -and ($env:PROFILE_RESULT -eq 'success' -or $env:PROFILE_RESULT -eq 'skipped')
+          $summaryLines = [System.Collections.Generic.List[string]]::new()
+          $summaryLines.Add("## Motion Benchmark & Profiling Summary (Sharded)")
+          $summaryLines.Add("")
+          $summaryLines.Add("- **Overall Status**: $(if ($allOk) { 'passed' } else { 'failed (inspect shard logs/artifacts)' })")
+          $summaryLines.Add("- **Shards**: $($planItems.Count) parallel same-runner A/B shards")
+          $summaryLines.Add("")
+          $summaryLines.Add("### Shard Status")
+          $summaryLines.Add("")
+          $summaryLines.Add("| Shard | Workloads | Result |")
+          $summaryLines.Add("| --- | --- | --- |")
+
+          $timingRows = [System.Collections.Generic.List[string]]::new()
+          $noteLines = [System.Collections.Generic.List[string]]::new()
+          $ownerRows = [System.Collections.Generic.List[string]]::new()
+          $profileSections = [System.Collections.Generic.List[string]]::new()
+
+          if (Test-Path $combinedJsonl) { Remove-Item -Force $combinedJsonl }
+          foreach ($item in $planItems) {
+            $id = [string]$item.id
+            $workloads = [string]$item.workloads
+            $jsonlPath = Join-Path $shardsDir "motion-benchmark-$id.jsonl"
+            $mdPath = Join-Path $shardsDir "motion-benchmark-$id.summary.md"
+
+            $shardStatus = 'missing'
+            if (Test-Path $jsonlPath) {
+              Get-Content -Path $jsonlPath | Add-Content -Path $combinedJsonl -Encoding utf8
+              $completeLine = Get-Content -Path $jsonlPath | Where-Object { $_ -match '"type"\s*:\s*"complete"' } | Select-Object -Last 1
+              if ($completeLine) {
+                $completeObj = $completeLine | ConvertFrom-Json
+                $shardStatus = if ($completeObj.succeeded) { 'passed' } else { 'failed' }
+              } else {
+                $shardStatus = 'incomplete'
+              }
+            }
+            $summaryLines.Add("| ``$id`` | ``$workloads`` | $shardStatus |")
+
+            if (Test-Path $mdPath) {
+              $section = ''
+              foreach ($line in (Get-Content -Path $mdPath)) {
+                if ($line -match '^###\s+(.+)$') {
+                  $section = $matches[1].Trim()
+                  continue
+                }
+                if ($section -eq 'Stage Timings & Crowd Metrics') {
+                  if ($line.StartsWith('| `')) { $timingRows.Add($line) }
+                } elseif ($section -eq 'Baseline Compatibility Notes') {
+                  if ($line.StartsWith('- ')) { $noteLines.Add($line) }
+                } elseif ($section -eq 'Owner Work Counts') {
+                  if ($line.StartsWith('| `')) { $ownerRows.Add($line) }
+                } elseif ($section -eq 'V8 CPU Profile Hotspots (Head)') {
+                  $profileSections.Add($line)
+                }
+              }
+            }
+          }
+          $summaryLines.Add("")
+
+          if ($timingRows.Count -gt 0) {
+            $summaryLines.Add("### Stage Timings & Crowd Metrics")
+            $summaryLines.Add("")
+            $summaryLines.Add("| Workload | Case | Parity | Prepare / Build (wall) | Sample / Take (wall) | Sample p50 / p95 / p99 | Draw Calls / Writes / GPU Tex |")
+            $summaryLines.Add("| --- | --- | --- | --- | --- | --- | --- |")
+            foreach ($row in $timingRows) { $summaryLines.Add($row) }
+            $summaryLines.Add("")
+          }
+
+          if ($noteLines.Count -gt 0) {
+            $summaryLines.Add("### Baseline Compatibility Notes")
+            $summaryLines.Add("")
+            foreach ($note in $noteLines) { $summaryLines.Add($note) }
+            $summaryLines.Add("")
+          }
+
+          if ($ownerRows.Count -gt 0) {
+            $summaryLines.Add("### Owner Work Counts")
+            $summaryLines.Add("")
+            $summaryLines.Add("| Workload | Arm | Counts |")
+            $summaryLines.Add("| --- | --- | --- |")
+            foreach ($row in $ownerRows) { $summaryLines.Add($row) }
+            $summaryLines.Add("")
+          }
+
+          if ($profileSections.Count -gt 0) {
+            $summaryLines.Add("### V8 CPU Profile Hotspots (Head)")
+            $summaryLines.Add("")
+            foreach ($line in $profileSections) { $summaryLines.Add($line) }
+            $summaryLines.Add("")
+          }
+
+          $shardProfile = Join-Path $shardsDir 'scenario-profile.log'
+          if (Test-Path $shardProfile) {
+            Copy-Item -Path $shardProfile -Destination $combinedProfile -Force
+            $fence = '```'
+            $summaryLines.Add("## Scenario Profile ($($env:PROFILE_SCENARIOS))")
+            $summaryLines.Add("")
+            $summaryLines.Add($fence + 'text')
+            foreach ($line in (Get-Content -Path $combinedProfile | Select-Object -Last 120)) {
+              $summaryLines.Add($line)
+            }
+            $summaryLines.Add($fence)
+            $summaryLines.Add("")
+          }
+
+          Set-Content -Path $combinedSummary -Value ($summaryLines -join "`n") -Encoding utf8
+          if ($env:GITHUB_STEP_SUMMARY) {
+            Get-Content -Path $combinedSummary -Raw | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+          }
+      - name: Upload combined motion benchmark and profile artifacts
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: motion-benchmark-profile-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/motion-benchmark.jsonl
+            ${{ runner.temp }}/motion-benchmark-summary.md
             ${{ runner.temp }}/scenario-profile.log
           if-no-files-found: ignore
           retention-days: 14
+      - name: Verify all benchmark shards succeeded
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          SHARDS_RESULT: ${{ needs.benchmark-shard.result }}
+          PROFILE_RESULT: ${{ needs.profile-scenarios.result }}
+        run: |
+          Write-Output "plan=$env:PLAN_RESULT benchmark-shard=$env:SHARDS_RESULT profile-scenarios=$env:PROFILE_RESULT"
+          if ($env:PLAN_RESULT -ne 'success') {
+            Write-Error "Benchmark shard planning failed ($env:PLAN_RESULT)."
+            exit 1
+          }
+          if ($env:SHARDS_RESULT -ne 'success') {
+            Write-Error "One or more benchmark shards failed ($env:SHARDS_RESULT)."
+            exit 1
+          }
+          if ($env:PROFILE_RESULT -ne 'success' -and $env:PROFILE_RESULT -ne 'skipped') {
+            Write-Error "Scenario profiling failed ($env:PROFILE_RESULT)."
+            exit 1
+          }

@@ -556,7 +556,8 @@ function writeSummaryFile(summaryFile: string, summary: ISummaryData, succeeded:
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: {
     base: { type: "string" },
-    workloads: { type: "string", default: defaultWorkloads },
+    workload: { type: "string" },
+    workloads: { type: "string" },
     seed: { type: "string", default: "307" },
     repeat: { type: "string", default: "2" },
     "owner-counts": { type: "boolean", default: false },
@@ -566,10 +567,16 @@ async function main(): Promise<void> {
   assert.ok(values.base, "Specify the installed checkout of the baseline with --base");
   const base = path.resolve(values.base);
   assert.notEqual(base, head, "Benchmark arms need distinct checkouts");
-  const workloads = values.workloads.split(",").map((workload): Workload => {
-    assert.ok(Object.hasOwn(plans, workload), `Unknown comparison workload ${workload}`);
-    return workload as Workload;
-  });
+  const rawWorkloads: string = values.workloads ?? values.workload ?? defaultWorkloads;
+  const workloads: Workload[] = rawWorkloads
+    .split(",")
+    .map((workload: string): string => workload.trim())
+    .filter((workload: string): boolean => workload.length > 0)
+    .map((workload: string): Workload => {
+      assert.ok(Object.hasOwn(plans, workload), `Unknown comparison workload ${workload}`);
+      return workload as Workload;
+    });
+  assert.ok(workloads.length > 0, "Specify at least one comparison workload");
   const count = Number(values.repeat);
   assert.ok(Number.isInteger(count) && count > 0, "Expected a positive repeat count");
   const arms: IArm[] = [
