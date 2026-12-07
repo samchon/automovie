@@ -1,10 +1,23 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, AutoMovieHumanSide, IAutoMovieMotionHumanAuditTangle } from "@automovie/interface";
-import { prepareMotionHumanAuditDepths } from "../prepareMotionHumanAuditDepths";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanAuditTangle,
+  IAutoMovieMotionHumanAuditTangleModel,
+} from "@automovie/interface";
 
+import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/reference";
+import { prepareMotionHumanAuditShapes } from "../prepareMotionHumanAuditShapes";
 import type { IArmPair } from "./IArmPair";
 import type { IArmPart } from "./IArmPart";
-import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
-import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareBeyond";
+
+interface ICachedArmPairs {
+  left?: readonly IArmPair[];
+  right?: readonly IArmPair[];
+}
+
+const DEFAULT_ARM_PAIRS: WeakMap<
+  IAutoMovieMotionHumanAuditTangleModel.IModel,
+  ICachedArmPairs
+> = new WeakMap();
 
 /**
  * The (arm segment, body segment) pairs `AutoMovieMotionHumanAuditTangle.prepareArm`
@@ -22,10 +35,30 @@ export function armPairs(
   m: IAutoMovieMotionHumanAuditTangleModel.IModel,
   side: AutoMovieHumanSide,
   among: IAutoMovieMotionHumanAuditTangle.IAmong | undefined,
-): IArmPair[] {
+): readonly IArmPair[] {
+  if (among === undefined) {
+    let cached: ICachedArmPairs | undefined = DEFAULT_ARM_PAIRS.get(m);
+    if (cached === undefined) {
+      cached = {};
+      DEFAULT_ARM_PAIRS.set(m, cached);
+    }
+    const existing: readonly IArmPair[] | undefined = cached[side];
+    if (existing !== undefined) return existing;
+    const built: readonly IArmPair[] = buildArmPairs(m, side, undefined);
+    cached[side] = built;
+    return built;
+  }
+  return buildArmPairs(m, side, among);
+}
+
+/** Build the ordered arm-versus-body pair list for one side and filter. */
+function buildArmPairs(
+  m: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  side: AutoMovieHumanSide,
+  among: IAutoMovieMotionHumanAuditTangle.IAmong | undefined,
+): readonly IArmPair[] {
   const mine: readonly boolean[] =
     side === "left" ? m.arms.left : m.arms.right;
-  // The arm's parts and the body's that the reading may pair, by their places.
   const arm: (IArmPart | undefined)[] = [];
   const rest: (IArmPart | undefined)[] = [];
   for (let k: number = 0; k < m.parts.length; k++) {
@@ -37,25 +70,35 @@ export function armPairs(
       continue;
     (mine[k] ? arm : rest)[k] = {
       probes: part.probes,
-      centre: autoMovieMotionHumanAuditTangleModelPrepareCentre(part),
-      depths: prepareMotionHumanAuditDepths(part.shapes),
+      centre: part.centre,
+      shapes: prepareMotionHumanAuditShapes(part.shapes),
     };
   }
   const out: IArmPair[] = [];
   for (let i: number = 0; i < arm.length; i++) {
     const a: IArmPart | undefined = arm[i];
     if (a === undefined) continue;
+    const radiusA: number = m.parts[i]!.radius;
+    const relatedRow: readonly boolean[] = m.related[i]!;
     for (let j: number = 0; j < rest.length; j++) {
       const b: IArmPart | undefined = rest[j];
-      if (b === undefined || m.related[i]![j]!) continue;
+      if (b === undefined || relatedRow[j]!) continue;
+      const reach: number = radiusA + m.parts[j]!.radius;
+      const squared: number = reach * reach;
       out.push({
         i,
         j,
-        reach: m.parts[i]!.radius + m.parts[j]!.radius,
+        reach,
+        outsideSquared:
+          squared >= 2 ** -1000 &&
+          squared <= 2 ** 1000 &&
+          Math.sqrt(squared) >= reach
+            ? squared
+            : Infinity,
         mine: a,
         theirs: b,
-        over: autoMovieMotionHumanAuditTangleModelPrepareBeyond(m, i, j),
-        under: autoMovieMotionHumanAuditTangleModelPrepareBeyond(m, j, i),
+        overBaseline: autoMovieMotionHumanAuditTangleModelReference(m, i, j),
+        underBaseline: autoMovieMotionHumanAuditTangleModelReference(m, j, i),
       });
     }
   }

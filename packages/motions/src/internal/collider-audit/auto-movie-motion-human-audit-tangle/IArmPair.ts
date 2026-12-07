@@ -1,5 +1,4 @@
 import type { IArmPart } from "./IArmPart";
-import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareBeyond";
 
 /**
  * A segment of the arm and one of the rest of the body it is read against.
@@ -8,35 +7,41 @@ export interface IArmPair {
   /**
    * The arm's segment.
    */
-  i: number;
+  readonly i: number;
 
   /**
    * The body's segment.
    */
-  j: number;
+  readonly j: number;
 
   /**
    * The distance of their centres at which their bounding spheres meet.
    */
-  reach: number;
+  readonly reach: number;
+
+  /**
+   * Certified lower squared distance proving the bounding spheres do not meet,
+   * or Infinity when the ordinary square root does not certify reach.
+   */
+  readonly outsideSquared: number;
 
   /**
    * The arm's part.
    */
-  mine: IArmPart;
+  readonly mine: IArmPart;
 
   /**
    * The body's part.
    */
-  theirs: IArmPart;
+  readonly theirs: IArmPart;
 
   /**
-   * The arm's probes in the body's segment.
+   * Reference depths for the arm's probes in the body's segment.
    */
-  over: ReturnType<typeof autoMovieMotionHumanAuditTangleModelPrepareBeyond>;
+  readonly overBaseline: Float64Array;
 
   /**
-   * The body's probes in the arm's segment.
+   * Reference depths for the body's probes in the arm's segment.
    */
-  under: ReturnType<typeof autoMovieMotionHumanAuditTangleModelPrepareBeyond>;
+  readonly underBaseline: Float64Array;
 }

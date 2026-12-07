@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { prepareMotionHumanAuditDepths } from "../prepareMotionHumanAuditDepths";
 
-import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
+import type { IHumanAuditPreparedShapes } from "../IHumanAuditPreparedShapes";
 
 /**
  * A part the arm's reading places.
@@ -10,15 +9,15 @@ export interface IArmPart {
   /**
    * Its probes, in its frame.
    */
-  probes: readonly IAutoMovieVector3[];
+  readonly probes: readonly IAutoMovieVector3[];
 
   /**
-   * Its bounding sphere's centre as placed.
+   * Its bounding sphere's centre in its own frame.
    */
-  centre: ReturnType<typeof autoMovieMotionHumanAuditTangleModelPrepareCentre>;
+  readonly centre: IAutoMovieVector3;
 
   /**
-   * Its depths as placed.
+   * Its prepared shape bounds, hull faces, and non-hull distance readers.
    */
-  depths: ReturnType<typeof prepareMotionHumanAuditDepths>;
+  readonly shapes: IHumanAuditPreparedShapes;
 }

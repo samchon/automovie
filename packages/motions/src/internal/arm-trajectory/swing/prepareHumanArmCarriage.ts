@@ -75,38 +75,32 @@ export function prepareHumanArmCarriage(
   return (
     times: readonly number[],
     posture: IAutoMovieMotionHumanActionPlan.Read,
-  ): Record<AutoMovieHumanSide, number> =>
-    times.reduce<Record<AutoMovieHumanSide, number>>(
-      (
-        most: Record<AutoMovieHumanSide, number>,
-        t: number,
-      ): Record<AutoMovieHumanSide, number> => {
-        const at: IAutoMovieMotionHumanPosture = posture(t, project);
-        const raw: IAutoMovieMotionHumanPosture["joints"] = at.joints;
-        const clear: IAutoMovieMotionHumanPosture["joints"] = cleared(
-          at,
-          undefined,
-          most,
-          undefined,
-          undefined,
-          undefined,
-          authored ? t : undefined,
-        ).joints;
-        return {
-          left: left
-            ? Math.max(
-                most.left,
-                abduction(clear.leftUpperArm) - abduction(raw.leftUpperArm),
-              )
-            : most.left,
-          right: right
-            ? Math.max(
-                most.right,
-                abduction(clear.rightUpperArm) - abduction(raw.rightUpperArm),
-              )
-            : most.right,
-        };
-      },
-      { left: 0, right: 0 },
-    );
+  ): Record<AutoMovieHumanSide, number> => {
+    const most: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
+    for (let i: number = 0; i < times.length; ++i) {
+      const t: number = times[i]!;
+      const at: IAutoMovieMotionHumanPosture = posture(t, project);
+      const raw: IAutoMovieMotionHumanPosture["joints"] = at.joints;
+      const clear: IAutoMovieMotionHumanPosture["joints"] = cleared(
+        at,
+        undefined,
+        most,
+        undefined,
+        undefined,
+        undefined,
+        authored ? t : undefined,
+      ).joints;
+      if (left)
+        most.left = Math.max(
+          most.left,
+          abduction(clear.leftUpperArm) - abduction(raw.leftUpperArm),
+        );
+      if (right)
+        most.right = Math.max(
+          most.right,
+          abduction(clear.rightUpperArm) - abduction(raw.rightUpperArm),
+        );
+    }
+    return most;
+  };
 }

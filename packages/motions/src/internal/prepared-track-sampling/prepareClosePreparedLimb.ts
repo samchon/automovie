@@ -1,13 +1,18 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
+  IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePrepareChainConstants,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
@@ -16,6 +21,27 @@ import { posePreparedLimb } from "./posePreparedLimb";
 import { prepareClampPreparedJoint } from "./prepareClampPreparedJoint";
 import { preparePreparedLimbGeometry } from "./preparePreparedLimbGeometry";
 import { preparePreparedLimbMiddle } from "./preparePreparedLimbMiddle";
+import { ranged } from "./prepare-prepared-limb-geometry/ranged";
+
+type ClosePreparedLimb = (
+  parent: IAutoMovieRigidTransform,
+  goal: IPreparedLimbGoal,
+) => IPreparedLimbJoints;
+
+interface IBodyCloseLimbCache {
+  readonly poseResolution: IAutoMovieMotionHumanBody["poseResolution"];
+  readonly joint: IAutoMovieMotionHumanBody["poseResolution"]["joint"];
+  readonly projection: IAutoMovieMotionHumanBody["projection"];
+  readonly projectionValues: IAutoMovieMotionHumanBody["projection"]["values"];
+  readonly chains: IAutoMovieMotionHumanBody["chains"];
+  readonly bones: IAutoMovieMotionHumanBody["bones"];
+  readonly readers: Partial<Record<AutoMovieHumanLimb, ClosePreparedLimb>>;
+}
+
+const BODY_CLOSE_LIMB_CACHE: WeakMap<
+  IAutoMovieMotionHumanBody,
+  IBodyCloseLimbCache
+> = new WeakMap();
 
 /**
  * The joint records that put a limb's end on its goal, in closed form: the mid
@@ -30,10 +56,31 @@ import { preparePreparedLimbMiddle } from "./preparePreparedLimbMiddle";
 export function prepareClosePreparedLimb(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
-): (
-  parent: IAutoMovieRigidTransform,
-  goal: IPreparedLimbGoal,
-) => IPreparedLimbJoints {
+): ClosePreparedLimb {
+  let cache: IBodyCloseLimbCache | undefined = BODY_CLOSE_LIMB_CACHE.get(body);
+  if (
+    cache === undefined ||
+    cache.poseResolution !== body.poseResolution ||
+    cache.joint !== body.poseResolution.joint ||
+    cache.projection !== body.projection ||
+    cache.projectionValues !== body.projection.values ||
+    cache.chains !== body.chains ||
+    cache.bones !== body.bones
+  ) {
+    cache = {
+      poseResolution: body.poseResolution,
+      joint: body.poseResolution.joint,
+      projection: body.projection,
+      projectionValues: body.projection.values,
+      chains: body.chains,
+      bones: body.bones,
+      readers: {},
+    };
+    BODY_CLOSE_LIMB_CACHE.set(body, cache);
+  }
+  const existing: ClosePreparedLimb | undefined = cache.readers[limb];
+  if (existing !== undefined) return existing;
+
   const constants: IAutoMoviePrepareChainConstants.IConstants =
     body.chains[limb]!;
   const { chain, effectorBaseRotation }: IAutoMoviePrepareChainConstants.IConstants =
@@ -49,7 +96,35 @@ export function prepareClosePreparedLimb(
     prepareClampPreparedJoint(body, chain.lower);
   const clampEnd: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose =
     prepareClampPreparedJoint(body, chain.effector);
-  return (
+  const projectValues: IAutoMovieMotionHumanBody["projection"]["values"] =
+    body.projection.values;
+  const axes: IAutoMovieJointAxes | undefined =
+    body.poseResolution.jointAxes[chain.lower];
+  const distal: boolean =
+    axes?.twistPlacement === "distal" ||
+    axes?.rotationOrder === "flexion-abduction-twist";
+  const zeroTurn: IAutoMovieQuaternion = body.poseResolution.joint({
+    bone: chain.lower,
+    flexion: null,
+    abduction: null,
+    twist: 0,
+  });
+  const zeroMidRest: IAutoMovieQuaternion = distal
+    ? constants.lowerRotation
+    : AutoMovieEngineQuaternion.multiply(constants.lowerRotation, zeroTurn);
+  const zeroEndOffset: IAutoMovieVector3 = distal
+    ? AutoMovieEngineQuaternion.rotateVector(zeroTurn, constants.effectorOffset)
+    : constants.effectorOffset;
+  const zeroSwivel: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare> =
+    AutoMovieEngineHingedArmSwivel.prepare({
+      midOffset: constants.lowerOffset,
+      midRest: zeroMidRest,
+      endOffset: zeroEndOffset,
+      hinge: constants.hinge,
+    });
+  const range: IAutoMovieHingedChainGeometry["range"] = ranged(body, constants);
+
+  const reader: ClosePreparedLimb = (
     parent: IAutoMovieRigidTransform,
     goal: IPreparedLimbGoal,
   ): IPreparedLimbJoints => {
@@ -60,12 +135,31 @@ export function prepareClosePreparedLimb(
       goal.position,
       twist,
     );
-    const posed: IAutoMovieHingedArmSwivel.IPoseResultShape = posePreparedLimb(
-      hinged,
-      left ? -swivel : swivel,
-    );
+    let posed: IAutoMovieHingedArmSwivel.IPoseResultShape;
+    if (Object.is(twist, 0)) {
+      const target: IAutoMovieHingedArmSwivel.IPreparedTarget = zeroSwivel(
+        hinged.upper,
+      ).target(hinged.target, range);
+      const stops: readonly IAutoMovieHingedArmSwivel.IStop[] | null =
+        target.branches();
+      if (stops === null) {
+        posed = {
+          upper: AutoMovieEngineQuaternion.identity(),
+          lower: AutoMovieEngineQuaternion.identity(),
+        };
+      } else {
+        const first: IAutoMovieHingedArmSwivel.IStop = stops[0]!;
+        const second: IAutoMovieHingedArmSwivel.IStop =
+          stops[stops.length - 1]!;
+        posed = target.pose(
+          second.shortfall < first.shortfall ? second.theta : first.theta,
+        )(left ? -swivel : swivel);
+      }
+    } else {
+      posed = posePreparedLimb(hinged, left ? -swivel : swivel);
+    }
     const upper: IAutoMovieJointPose = clampUpper(posed.upper);
-    const lower: IAutoMovieJointPose = body.projection.values(
+    const lower: IAutoMovieJointPose = projectValues(
       chain.lower,
       clampLower(posed.lower).flexion,
       null,
@@ -87,7 +181,7 @@ export function prepareClosePreparedLimb(
               goal.rotation,
             ),
           )
-        : body.projection.values(
+        : projectValues(
             chain.effector,
             goal.wrist.x,
             goal.wrist.y,
@@ -95,4 +189,6 @@ export function prepareClosePreparedLimb(
           ),
     };
   };
+  cache.readers[limb] = reader;
+  return reader;
 }

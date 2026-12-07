@@ -22,17 +22,20 @@ export function prepareReadPreparedLimbFrame(
   const turn: (t: number) => IAutoMovieQuaternion = prepareReadPreparedRotation(
     rotation,
   );
+  if (pivot === undefined)
+    return (t: number): IAutoMovieRigidTransform => ({
+      rotation: turn(t),
+      position: point(t),
+    });
   return (t: number): IAutoMovieRigidTransform => {
     const rotation: IAutoMovieQuaternion = turn(t);
     const at: IAutoMovieVector3 = point(t);
     return {
       rotation,
-      position: pivot === undefined
-        ? at
-        : AutoMovieEngineVector3.subtract(
-            at,
-            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
-          ),
+      position: AutoMovieEngineVector3.subtract(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+      ),
     };
   };
 }
