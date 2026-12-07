@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
+import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
+import { prepareHumanArmKnotPositions } from "../timing/prepareHumanArmKnotPositions";
+import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
+
+/**
+ * `prepareHumanArmTrajectoryRateProjection` holds a knot's rates on a bound
+ * so the trajectory between knots keeps the ranges the knots are held to. The
+ * shoulder chart's two coordinates are held to its disc of `SCALE`, and a third
+ * is boxed.
+ *
+ * Scenarios:
+ *
+ * 1. Three knots of one bounded coordinate, the middle on its upper bound with
+ *    velocity 2 and acceleration 3: both are outward, so the knot is held
+ *    still; with acceleration −3 (turning back inward) that is kept. The ends,
+ *    which no solve moves, are left as given.
+ * 2. At an interior position 9 on a [0, 10] box, the outgoing second control is 13
+ *    before projection. Scale its derivative by 1/4 to put that control at 10.
+ *    The same derivative serves the incoming interval.
+ * 3. At 3/5 of the swing radius, a perpendicular second control can move 4/5 of
+ *    that radius before reaching the circle.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes projected knot derivatives and admissibility of the between-knot curve.
+ * @evidence contracts/development/testing.md#behavioral-verification Holds a knot on its bound and projects outgoing and incoming controls at and within their limits.
+ * @evidence contracts/development/testing.md#independent-expectations An outgoing control 13 from position 9 must scale its derivative by 1/4 to reach the bound 10.
+ */
+describe("prepareHumanArmTrajectoryRateProjection", () => {
+  test("holds knot rates on a bound so the trajectory keeps the ranges between knots", () => {
+    const scale: number = HUMAN_ARM_CHART_SCALE;
+    const knots: Parameters<typeof prepareHumanArmTrajectoryRateProjection>[0] = {
+      n: 3,
+      open: false,
+      times: [0, 1, 2],
+      free: [[0]],
+      bounds: [[[-1, 1]]],
+      rest: [[0]],
+      back: [[0]],
+    };
+    const x: number[][][] = [[[0], [1], [0]]];
+    const out: IHumanArmTrajectoryKnotRates =
+      prepareHumanArmTrajectoryRateProjection(knots)(x, {
+        velocities: [[[5], [2], [5]]],
+        accelerations: [[[5], [3], [5]]],
+      });
+    const back: IHumanArmTrajectoryKnotRates =
+      prepareHumanArmTrajectoryRateProjection(knots)(x, {
+        velocities: [[[5], [2], [5]]],
+        accelerations: [[[5], [-3], [5]]],
+      });
+    assert.deepStrictEqual([out.velocities, out.accelerations, back.accelerations], [[[[5], [0], [5]]], [[[5], [0], [5]]], [[[5], [-3], [5]]]], "a knot on its bound is held");
+  
+    const zero: number[] = [0, 0, 0];
+    const interior: Parameters<
+      typeof prepareHumanArmTrajectoryRateProjection
+    >[0] = {
+      ...knots,
+      free: [[0, 1, 2]],
+      bounds: [[null, null, [0, 10]]],
+      rest: [zero],
+      back: [zero],
+    };
+    const points: number[][][] = [[zero, [(3 * scale) / 5, 0, 9], zero]];
+    const raw: IHumanArmTrajectoryKnotRates = {
+      velocities: [[zero, [0, (5 * scale) / 2, 10], zero]],
+      accelerations: [[zero, zero, zero]],
+    };
+    const fit: IHumanArmTrajectoryKnotRates =
+      prepareHumanArmTrajectoryRateProjection(interior)(points, raw);
+    assert.deepStrictEqual(fit.velocities[0]![1], [0, 2 * scale, 2.5], "both control limits preserve the shared feasible rates");
+    function point(rates: IHumanArmTrajectoryKnotRates): number {
+      return prepareHumanArmKnotPositions(interior.times)(
+        points[0]!,
+        rates.velocities[0]!,
+        rates.accelerations[0]!,
+      )(1.2).coordinates[2]!;
+    }
+    assert.ok(point(raw) > 10 && point(fit) < 10, "the between-knot curve stays within its box");
+  });
+});
