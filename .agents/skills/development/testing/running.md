@@ -25,7 +25,6 @@ Record the selected cases, the behavior they exercise and the results.
 | `build.yml` | Builds, type-checks and lints the packages |
 | `test-build.yml` | Type-checks and lints the test program from package source |
 | `test-run.yml` | Runs bundled scenarios and unit suites without rechecking types |
-| `test-benchmark.yml` | Compares motion benchmarks and CPU profiles |
 | `e2e.yml` | Installs and builds a scaffolded production |
 | `website.yml` | Type-checks, bakes, smoke-tests and scene-checks `website` and `gallery` |
 
