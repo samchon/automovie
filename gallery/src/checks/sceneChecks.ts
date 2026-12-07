@@ -33,7 +33,9 @@ export namespace sceneChecks {
       ...SCENES_WARDROBE,
       ...SCENES_HOUSEHOLD,
       ...SCENES_VEHICLES,
-    ].map((scene: IScene): string => scene.id),
+    ]
+      .filter((scene: IScene): boolean => scene.refusedUntil === undefined)
+      .map((scene: IScene): string => scene.id),
     "office",
     "fall-and-rise",
     "farewell",

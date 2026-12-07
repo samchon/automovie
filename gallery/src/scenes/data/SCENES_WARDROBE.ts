@@ -17,6 +17,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       setting: "everyday",
       roles: { actor: "actor" },
       needs: [],
+      refusedUntil: 4849,
     },
     "wardrobe-change",
     [
