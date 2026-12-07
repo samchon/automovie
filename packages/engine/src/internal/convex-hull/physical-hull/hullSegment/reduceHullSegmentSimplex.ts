@@ -1,8 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { cross } from "../../../vectors/vector3/cross";
-import { dot } from "../../../vectors/vector3/dot";
-import { subtract } from "../../../vectors/vector3/subtract";
 import { combineHullSegmentSimplex } from "./combineHullSegmentSimplex";
 import { copyHullSegmentSimplex } from "./copyHullSegmentSimplex";
 import { HULL_SEGMENT_TETRAHEDRON_FACES } from "./HULL_SEGMENT_TETRAHEDRON_FACES";
@@ -44,17 +41,32 @@ export function reduceHullSegmentSimplex(
   const face: IHullSegmentSimplex = work.face;
   // A face is a candidate when the origin lies beyond it from the fourth
   // vertex; a flat tetrahedron offers every face.
-  for (const [i, j, k, other] of HULL_SEGMENT_TETRAHEDRON_FACES) {
-    const p: IHullSegmentVertex = vertices[i]!;
-    const q: IHullSegmentVertex = vertices[j]!;
-    const r: IHullSegmentVertex = vertices[k]!;
-    const opposite: IHullSegmentVertex = vertices[other]!;
-    const n: IAutoMovieVector3 = cross(subtract(q.w, p.w), subtract(r.w, p.w));
-    const side: number = dot(subtract(opposite.w, p.w), n);
-    if (-dot(p.w, n) * side >= 0 && side !== 0) continue;
+  for (let f: number = 0; f < HULL_SEGMENT_TETRAHEDRON_FACES.length; ++f) {
+    const entry = HULL_SEGMENT_TETRAHEDRON_FACES[f]!;
+    const p: IHullSegmentVertex = vertices[entry[0]]!;
+    const q: IHullSegmentVertex = vertices[entry[1]]!;
+    const r: IHullSegmentVertex = vertices[entry[2]]!;
+    const opposite: IHullSegmentVertex = vertices[entry[3]]!;
+    const pw: IAutoMovieVector3 = p.w;
+    const qw: IAutoMovieVector3 = q.w;
+    const rw: IAutoMovieVector3 = r.w;
+    const ow: IAutoMovieVector3 = opposite.w;
+    const qpx: number = qw.x - pw.x;
+    const qpy: number = qw.y - pw.y;
+    const qpz: number = qw.z - pw.z;
+    const rpx: number = rw.x - pw.x;
+    const rpy: number = rw.y - pw.y;
+    const rpz: number = rw.z - pw.z;
+    const nx: number = qpy * rpz - qpz * rpy;
+    const ny: number = qpz * rpx - qpx * rpz;
+    const nz: number = qpx * rpy - qpy * rpx;
+    const side: number =
+      (ow.x - pw.x) * nx + (ow.y - pw.y) * ny + (ow.z - pw.z) * nz;
+    if (-(pw.x * nx + pw.y * ny + pw.z * nz) * side >= 0 && side !== 0)
+      continue;
     nearestHullSegmentTriangle(p, q, r, face, work);
     const u: IAutoMovieVector3 = combineHullSegmentSimplex(face, work.measure);
-    const distance: number = dot(u, u);
+    const distance: number = u.x * u.x + u.y * u.y + u.z * u.z;
     if (distance < least) {
       least = distance;
       found = true;

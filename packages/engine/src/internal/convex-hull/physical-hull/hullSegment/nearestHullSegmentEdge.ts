@@ -1,7 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { dot } from "../../../vectors/vector3/dot";
-import { subtract } from "../../../vectors/vector3/subtract";
 import type { IHullSegmentSimplex } from "./IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "./IHullSegmentVertex";
 import { isolateHullSegmentVertex } from "./isolateHullSegmentVertex";
@@ -19,9 +17,13 @@ export function nearestHullSegmentEdge(
   q: IHullSegmentVertex,
   out: IHullSegmentSimplex,
 ): void {
-  const e: IAutoMovieVector3 = subtract(q.w, p.w);
-  const ee: number = dot(e, e);
-  const t: number = ee > 0 ? -dot(p.w, e) / ee : 0;
+  const pw: IAutoMovieVector3 = p.w;
+  const qw: IAutoMovieVector3 = q.w;
+  const ex: number = qw.x - pw.x;
+  const ey: number = qw.y - pw.y;
+  const ez: number = qw.z - pw.z;
+  const ee: number = ex * ex + ey * ey + ez * ez;
+  const t: number = ee > 0 ? -(pw.x * ex + pw.y * ey + pw.z * ez) / ee : 0;
   if (t <= 0) return isolateHullSegmentVertex(out, p);
   if (t >= 1) return isolateHullSegmentVertex(out, q);
   out.size = 0;

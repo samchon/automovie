@@ -2,7 +2,6 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -82,6 +81,7 @@ export function prepareHumanFloorReading(
           for (const k of bears) members[k]!.push(index);
           return {
             index,
+            sphere: shape.kind === "sphere",
             transform: shape.transform,
             bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(
               shape,
@@ -100,76 +100,135 @@ export function prepareHumanFloorReading(
       point,
     }),
   );
+  const readCount: number = read.length;
+  const ownerCount: number = owners.length;
+  const memberCount: number = members.length;
+  const scratchRotated: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const scratchCentre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  let hullCx: number = 0;
+  let hullCy: number = 0;
+  let hullCz: number = 0;
+  let hullIndex: number = 0;
+  let hullHeights: number[] | undefined;
+  let hullSpots: IAutoMovieVector3[] | undefined;
+  let hullOf: number[] | undefined;
+  function collectHullPoint(point: IAutoMovieVector3): void {
+    point.x = hullCx + point.x;
+    point.y = hullCy + point.y;
+    point.z = hullCz + point.z;
+    hullHeights!.push(point.y);
+    hullSpots!.push(point);
+    hullOf!.push(hullIndex);
+  }
   return {
     members,
     read: (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IHumanFloorReadingReading => {
+      posture: IAutoMovieMotionHumanPosture,
+    ): IHumanFloorReadingReading => {
       const bones: IAutoMovieResolvedBones = posing(resolve(posture).pose);
-      const lows: number[] = new Array<number>(owners.length).fill(Infinity);
+      const lows: number[] = new Array<number>(ownerCount).fill(Infinity);
       const heights: number[] = [];
       const spots: IAutoMovieVector3[] = [];
       const of: number[] = [];
-      const parts: number[] = new Array<number>(members.length).fill(Infinity);
-      place(bones).forEach((segment): void => {
-        const { bears, shapes }: ISegment = segment.prepared;
-        shapes.forEach(({ index, transform, bounds, candidates }: IShape): void => {
-          const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            segment.pose.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              segment.pose.rotation,
+      const parts: number[] = new Array<number>(memberCount).fill(Infinity);
+      hullHeights = heights;
+      hullSpots = spots;
+      hullOf = of;
+      try {
+        const placed = place(bones);
+        for (let s: number = 0; s < placed.length; ++s) {
+          const segment = placed[s]!;
+          const { bears, shapes }: ISegment = segment.prepared;
+          const posePos: IAutoMovieVector3 = segment.pose.position;
+          const poseRot: IAutoMovieQuaternion = segment.pose.rotation;
+          const bearCount: number = bears.length;
+          for (let j: number = 0; j < shapes.length; ++j) {
+            const { index, sphere, transform, bounds, candidates }: IShape =
+              shapes[j]!;
+            AutoMovieEngineQuaternion.rotateVectorInto(
+              poseRot,
               transform.position,
-            ),
-          );
-          const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-            segment.pose.rotation,
-            transform.rotation,
-          );
-          const found: ICandidate[] = [];
-          const box: IOfBox = bounds(
-            centre,
-            rotation,
-            candidates !== undefined
-              ? undefined
-              : (point: IAutoMovieVector3): void => {
-                  point.x = centre.x + point.x;
-                  point.y = centre.y + point.y;
-                  point.z = centre.z + point.z;
-                  found.push({ point, lift: 0 });
-                },
-          );
-          lows[index] = box.min.y;
-          const supports: readonly ICandidate[] =
-            candidates?.(centre, rotation) ?? found;
-          for (const c of supports) {
-            heights.push(c.point.y - c.lift);
-            spots.push(c.point);
-            of.push(index);
+              scratchRotated,
+            );
+            const cx: number = posePos.x + scratchRotated.x;
+            const cy: number = posePos.y + scratchRotated.y;
+            const cz: number = posePos.z + scratchRotated.z;
+            let centre: IAutoMovieVector3;
+            if (sphere) {
+              centre = { x: cx, y: cy, z: cz };
+            } else {
+              scratchCentre.x = cx;
+              scratchCentre.y = cy;
+              scratchCentre.z = cz;
+              centre = scratchCentre;
+            }
+            const rotation: IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.multiply(poseRot, transform.rotation);
+            let box: IOfBox;
+            if (candidates !== undefined) {
+              box = bounds(centre, rotation, undefined);
+              const supports: readonly ICandidate[] = candidates(
+                centre,
+                rotation,
+              );
+              for (let c: number = 0; c < supports.length; ++c) {
+                const cand: ICandidate = supports[c]!;
+                heights.push(cand.point.y - cand.lift);
+                spots.push(cand.point);
+                of.push(index);
+              }
+            } else {
+              hullCx = cx;
+              hullCy = cy;
+              hullCz = cz;
+              hullIndex = index;
+              box = bounds(centre, rotation, collectHullPoint);
+            }
+            const minY: number = box.min.y;
+            lows[index] = minY;
+            for (let b: number = 0; b < bearCount; ++b) {
+              const k: number = bears[b]!;
+              parts[k] = Math.min(parts[k]!, minY);
+            }
           }
-          for (const k of bears) parts[k] = Math.min(parts[k]!, box.min.y);
-        });
-      });
+        }
+      } finally {
+        hullHeights = undefined;
+        hullSpots = undefined;
+        hullOf = undefined;
+      }
+      const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+        readCount,
+      );
+      const turns: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(
+        readCount,
+      );
+      for (let i: number = 0; i < readCount; ++i) {
+        const target: ITarget = read[i]!;
+        const at: IAutoMovieResolvedBone = bones[target.bone]!;
+        turns[i] = at.worldRotation;
+        if (target.point === undefined) {
+          points[i] = at.worldPosition;
+        } else {
+          const out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+          AutoMovieEngineQuaternion.rotateVectorInto(
+            at.worldRotation,
+            target.point,
+            out,
+          );
+          out.x = at.worldPosition.x + out.x;
+          out.y = at.worldPosition.y + out.y;
+          out.z = at.worldPosition.z + out.z;
+          points[i] = out;
+        }
+      }
       return {
         parts,
         members,
-        points: read.map((target: ITarget): IAutoMovieVector3 => {
-          const at: IAutoMovieResolvedBone = bones[target.bone]!;
-          return target.point === undefined
-            ? at.worldPosition
-            : AutoMovieEngineVector3.add(
-                at.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(
-                  at.worldRotation,
-                  target.point,
-                ),
-              );
-        }),
-        turns: read.map(
-          (target: ITarget): IAutoMovieQuaternion =>
-            bones[target.bone]!.worldRotation,
-        ),
+        points,
+        turns,
         lows,
-        owners: [...owners],
+        owners: owners.slice(),
         heights,
         spots,
         of,

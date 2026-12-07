@@ -39,21 +39,18 @@ export function physicalHullFlat(
         const mx: number = n.y * ez - n.z * ey;
         const my: number = n.z * ex - n.x * ez;
         const mz: number = n.x * ey - n.y * ex;
-        const row: number[] = [
-          from.x,
-          from.y,
-          from.z,
-          ex,
-          ey,
-          ez,
-          ex * ex + ey * ey + ez * ez,
-          mx,
-          my,
-          mz,
-          mx * from.x + my * from.y + mz * from.z,
-        ];
-        for (let k: number = 0; k < row.length; k++)
-          edges[physicalHullFlatEdgeStride * e + k] = row[k]!;
+        const o: number = physicalHullFlatEdgeStride * e;
+        edges[o] = from.x;
+        edges[o + 1] = from.y;
+        edges[o + 2] = from.z;
+        edges[o + 3] = ex;
+        edges[o + 4] = ey;
+        edges[o + 5] = ez;
+        edges[o + 6] = ex * ex + ey * ey + ez * ez;
+        edges[o + 7] = mx;
+        edges[o + 8] = my;
+        edges[o + 9] = mz;
+        edges[o + 10] = mx * from.x + my * from.y + mz * from.z;
         e++;
       });
     },

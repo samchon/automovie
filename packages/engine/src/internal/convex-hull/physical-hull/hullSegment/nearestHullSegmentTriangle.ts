@@ -1,7 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { dot } from "../../../vectors/vector3/dot";
-import { subtract } from "../../../vectors/vector3/subtract";
 import { combineHullSegmentSimplex } from "./combineHullSegmentSimplex";
 import { copyHullSegmentSimplex } from "./copyHullSegmentSimplex";
 import type { IHullSegmentSimplex } from "./IHullSegmentSimplex";
@@ -27,13 +25,20 @@ export function nearestHullSegmentTriangle(
   out: IHullSegmentSimplex,
   work: IHullSegmentWorkspace,
 ): void {
-  const ab: IAutoMovieVector3 = subtract(q.w, p.w);
-  const ac: IAutoMovieVector3 = subtract(r.w, p.w);
-  const d1: number = -dot(ab, p.w);
-  const d2: number = -dot(ac, p.w);
+  const pw: IAutoMovieVector3 = p.w;
+  const qw: IAutoMovieVector3 = q.w;
+  const rw: IAutoMovieVector3 = r.w;
+  const abx: number = qw.x - pw.x;
+  const aby: number = qw.y - pw.y;
+  const abz: number = qw.z - pw.z;
+  const acx: number = rw.x - pw.x;
+  const acy: number = rw.y - pw.y;
+  const acz: number = rw.z - pw.z;
+  const d1: number = -(abx * pw.x + aby * pw.y + abz * pw.z);
+  const d2: number = -(acx * pw.x + acy * pw.y + acz * pw.z);
   if (d1 <= 0 && d2 <= 0) return isolateHullSegmentVertex(out, p);
-  const d3: number = -dot(ab, q.w);
-  const d4: number = -dot(ac, q.w);
+  const d3: number = -(abx * qw.x + aby * qw.y + abz * qw.z);
+  const d4: number = -(acx * qw.x + acy * qw.y + acz * qw.z);
   if (d3 >= 0 && d4 <= d3) return isolateHullSegmentVertex(out, q);
   out.size = 0;
   const vc: number = d1 * d4 - d3 * d2;
@@ -43,8 +48,8 @@ export function nearestHullSegmentTriangle(
     keepHullSegmentVertex(out, q, t);
     return;
   }
-  const d5: number = -dot(ab, r.w);
-  const d6: number = -dot(ac, r.w);
+  const d5: number = -(abx * rw.x + aby * rw.y + abz * rw.z);
+  const d6: number = -(acx * rw.x + acy * rw.y + acz * rw.z);
   if (d6 >= 0 && d5 <= d6) return isolateHullSegmentVertex(out, r);
   const vb: number = d5 * d2 - d1 * d6;
   if (vb <= 0 && d2 >= 0 && d6 <= 0) {
@@ -68,20 +73,23 @@ export function nearestHullSegmentTriangle(
       out,
       work.measure,
     );
-    let least: number = dot(first, first);
+    let least: number =
+      first.x * first.x + first.y * first.y + first.z * first.z;
     const candidate: IHullSegmentSimplex = work.edge;
-    for (const start of [q, p]) {
-      nearestHullSegmentEdge(start, r, candidate);
-      const u: IAutoMovieVector3 = combineHullSegmentSimplex(
-        candidate,
-        work.measure,
-      );
-      const distance: number = dot(u, u);
-      if (distance < least) {
-        least = distance;
-        copyHullSegmentSimplex(candidate, out);
-      }
+    nearestHullSegmentEdge(q, r, candidate);
+    let u: IAutoMovieVector3 = combineHullSegmentSimplex(
+      candidate,
+      work.measure,
+    );
+    let distance: number = u.x * u.x + u.y * u.y + u.z * u.z;
+    if (distance < least) {
+      least = distance;
+      copyHullSegmentSimplex(candidate, out);
     }
+    nearestHullSegmentEdge(p, r, candidate);
+    u = combineHullSegmentSimplex(candidate, work.measure);
+    distance = u.x * u.x + u.y * u.y + u.z * u.z;
+    if (distance < least) copyHullSegmentSimplex(candidate, out);
     return;
   }
   keepHullSegmentVertex(out, p, va / total);

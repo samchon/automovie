@@ -38,39 +38,110 @@ export function prepareReadPhysicalHullFacesPoint(
   return prepareNearest(hull, hull.flat ?? physicalHullFlat(hull), details);
 }
 
+// Synchronous leaf scratch shared across prepared hull point readers; grows on demand.
+let sharedDistances: Float64Array = new Float64Array(64);
+
+function distancesBuffer(count: number): Float64Array {
+  if (sharedDistances.length < count) sharedDistances = new Float64Array(count);
+  return sharedDistances;
+}
+
 /** Same ordered plane and edge tests for both results. */
 function prepareNearest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   flat: IAutoMoviePhysicalHullFaces.IFlat,
   details: boolean,
 ): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult | number {
-  const planes: number[] = flat.planes;
-  const edges: number[] = flat.edges;
   const count: number = hull.faces.length;
-  return (p) => {
-    // The plane distances are written for every face before any is read, so
-    // the buffer holds exactly one distance per face.
-    const distances: Float64Array = new Float64Array(count);
+  const planes: readonly number[] = flat.planes;
+  const edges: readonly number[] = flat.edges;
+  const starts: readonly number[] = flat.starts;
+  if (details === false) {
+    return (p: IAutoMovieVector3): number => {
+      const distances: Float64Array = distancesBuffer(count);
+      const px: number = p.x;
+      const py: number = p.y;
+      const pz: number = p.z;
+      let depth: number = -Infinity;
+      for (let f: number = 0, pi: number = 0; f < count; ++f, pi += 4) {
+        const d: number =
+          planes[pi]! * px +
+          planes[pi + 1]! * py +
+          planes[pi + 2]! * pz -
+          planes[pi + 3]!;
+        distances[f] = d;
+        if (d > depth) depth = d;
+      }
+      if (depth <= 0) return depth;
+      let least: number = Infinity;
+      for (let f: number = 0; f < count; ++f) {
+        const d: number = distances[f]!;
+        if (d <= 0) continue;
+        let within: boolean = true;
+        const end: number = starts[f + 1]!;
+        for (
+          let e: number = starts[f]!, o: number = physicalHullFlatEdgeStride * e;
+          e < end;
+          ++e, o += physicalHullFlatEdgeStride
+        ) {
+          // The projection is on the inner side of a counter clockwise edge.
+          if (
+            edges[o + 7]! * px +
+              edges[o + 8]! * py +
+              edges[o + 9]! * pz -
+              edges[o + 10]! >=
+            0
+          )
+            continue;
+          within = false;
+          const fx: number = edges[o]!;
+          const fy: number = edges[o + 1]!;
+          const fz: number = edges[o + 2]!;
+          const ex: number = edges[o + 3]!;
+          const ey: number = edges[o + 4]!;
+          const ez: number = edges[o + 5]!;
+          const along: number = Math.min(
+            1,
+            Math.max(
+              0,
+              ((px - fx) * ex + (py - fy) * ey + (pz - fz) * ez) /
+                edges[o + 6]!,
+            ),
+          );
+          const dx: number = px - (fx + ex * along);
+          const dy: number = py - (fy + ey * along);
+          const dz: number = pz - (fz + ez * along);
+          const gap: number = dx * dx + dy * dy + dz * dz;
+          if (gap < least) least = gap;
+        }
+        if (within) return d;
+      }
+      return Math.sqrt(least);
+    };
+  }
+  const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
+  const tolerance: number = hull.tolerance;
+  return (p: IAutoMovieVector3): IAutoMoviePhysicalHullNearest.IResult => {
+    const distances: Float64Array = distancesBuffer(count);
     const px: number = p.x;
     const py: number = p.y;
     const pz: number = p.z;
     let deepest: number = 0;
     let depth: number = -Infinity;
-    for (let f: number = 0; f < count; f++) {
+    for (let f: number = 0, pi: number = 0; f < count; ++f, pi += 4) {
       const d: number =
-        planes[4 * f]! * px +
-        planes[4 * f + 1]! * py +
-        planes[4 * f + 2]! * pz -
-        planes[4 * f + 3]!;
+        planes[pi]! * px +
+        planes[pi + 1]! * py +
+        planes[pi + 2]! * pz -
+        planes[pi + 3]!;
       distances[f] = d;
       if (d > depth) {
         depth = d;
         deepest = f;
       }
     }
-    const outward: IAutoMovieVector3 = hull.faces[deepest]!.normal;
+    const outward: IAutoMovieVector3 = faces[deepest]!.normal;
     if (depth <= 0) {
-      if (details === false) return depth;
       return {
         distance: depth,
         point: {
@@ -85,13 +156,16 @@ function prepareNearest(
     let bx: number = 0;
     let by: number = 0;
     let bz: number = 0;
-    for (let f: number = 0; f < count; f++) {
+    for (let f: number = 0; f < count; ++f) {
       const d: number = distances[f]!;
       if (d <= 0) continue;
       let within: boolean = true;
-      for (let e: number = flat.starts[f]!; e < flat.starts[f + 1]!; e++) {
-        const o: number = physicalHullFlatEdgeStride * e;
-
+      const end: number = starts[f + 1]!;
+      for (
+        let e: number = starts[f]!, o: number = physicalHullFlatEdgeStride * e;
+        e < end;
+        ++e, o += physicalHullFlatEdgeStride
+      ) {
         // The projection is on the inner side of a counter clockwise edge.
         if (
           edges[o + 7]! * px +
@@ -118,8 +192,10 @@ function prepareNearest(
         const cx: number = fx + ex * along;
         const cy: number = fy + ey * along;
         const cz: number = fz + ez * along;
-        const gap: number =
-          (px - cx) * (px - cx) + (py - cy) * (py - cy) + (pz - cz) * (pz - cz);
+        const dx: number = px - cx;
+        const dy: number = py - cy;
+        const dz: number = pz - cz;
+        const gap: number = dx * dx + dy * dy + dz * dz;
         if (gap < least) {
           least = gap;
           bx = cx;
@@ -128,22 +204,20 @@ function prepareNearest(
         }
       }
       if (within) {
-        const n: IAutoMovieVector3 = hull.faces[f]!.normal;
-        if (details === false) return d;
+        const n: IAutoMovieVector3 = faces[f]!.normal;
         return {
           distance: d,
           point: { x: px - d * n.x, y: py - d * n.y, z: pz - d * n.z },
-          normal: d > hull.tolerance ? { x: n.x, y: n.y, z: n.z } : outward,
+          normal: d > tolerance ? { x: n.x, y: n.y, z: n.z } : outward,
         };
       }
     }
     const best: number = Math.sqrt(least);
-    if (details === false) return best;
     return {
       distance: best,
       point: { x: bx, y: by, z: bz },
       normal:
-        best > hull.tolerance
+        best > tolerance
           ? { x: (px - bx) / best, y: (py - by) / best, z: (pz - bz) / best }
           : outward,
     };

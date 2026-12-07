@@ -3,6 +3,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHullSegmentVertex } from "./IHullSegmentVertex";
 import { readHullSegmentVolume } from "./readHullSegmentVolume";
 
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
 /**
  * Read the segment parameter of the origin inside a difference tetrahedron.
  *
@@ -19,24 +21,12 @@ export function readHullSegmentEnclosingParameter(
   const q: IAutoMovieVector3 = simplex[1]!.w;
   const r: IAutoMovieVector3 = simplex[2]!.w;
   const s: IAutoMovieVector3 = simplex[3]!.w;
-  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const total: number = readHullSegmentVolume(p, q, r, s);
   if (total === 0) return null;
-  const weights: number[] = [
-    readHullSegmentVolume(origin, q, r, s),
-    readHullSegmentVolume(p, origin, r, s),
-    readHullSegmentVolume(p, q, origin, s),
-    readHullSegmentVolume(p, q, r, origin),
-  ];
-  return Math.min(
-    1,
-    Math.max(
-      0,
-      weights.reduce(
-        (sum: number, w: number, i: number): number =>
-          sum + (w / total) * simplex[i]!.end,
-        0,
-      ),
-    ),
-  );
+  const sum: number =
+    (readHullSegmentVolume(ORIGIN, q, r, s) / total) * simplex[0]!.end +
+    (readHullSegmentVolume(p, ORIGIN, r, s) / total) * simplex[1]!.end +
+    (readHullSegmentVolume(p, q, ORIGIN, s) / total) * simplex[2]!.end +
+    (readHullSegmentVolume(p, q, r, ORIGIN) / total) * simplex[3]!.end;
+  return Math.min(1, Math.max(0, sum));
 }

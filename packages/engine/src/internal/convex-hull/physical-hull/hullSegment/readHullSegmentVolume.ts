@@ -1,9 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { cross } from "../../../vectors/vector3/cross";
-import { dot } from "../../../vectors/vector3/dot";
-import { subtract } from "../../../vectors/vector3/subtract";
-
 /**
  * Read six times a tetrahedron's signed volume.
  *
@@ -19,5 +15,18 @@ export function readHullSegmentVolume(
   r: IAutoMovieVector3,
   s: IAutoMovieVector3,
 ): number {
-  return dot(subtract(q, p), cross(subtract(r, p), subtract(s, p)));
+  const qpx: number = q.x - p.x;
+  const qpy: number = q.y - p.y;
+  const qpz: number = q.z - p.z;
+  const rpx: number = r.x - p.x;
+  const rpy: number = r.y - p.y;
+  const rpz: number = r.z - p.z;
+  const spx: number = s.x - p.x;
+  const spy: number = s.y - p.y;
+  const spz: number = s.z - p.z;
+  return (
+    qpx * (rpy * spz - rpz * spy) +
+    qpy * (rpz * spx - rpx * spz) +
+    qpz * (rpx * spy - rpy * spx)
+  );
 }

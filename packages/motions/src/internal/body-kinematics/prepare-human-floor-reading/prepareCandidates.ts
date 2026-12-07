@@ -3,10 +3,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { ICandidatesShape } from "./ICandidatesShape";
 import type { ICandidate } from "./ICandidate";
 
@@ -55,17 +52,24 @@ export function prepareCandidates(
             },
             lift: 0,
           });
+  const count: number = local.length;
   return (
     centre: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-  ): ICandidate[] =>
-    local.map(
-      ({ point, lift }: ICandidate): ICandidate => ({
-        point: AutoMovieEngineVector3.add(
-          centre,
-          AutoMovieEngineQuaternion.rotateVector(rotation, point),
-        ),
-        lift,
-      }),
-    );
+  ): ICandidate[] => {
+    const out: ICandidate[] = new Array<ICandidate>(count);
+    const cx: number = centre.x;
+    const cy: number = centre.y;
+    const cz: number = centre.z;
+    for (let i: number = 0; i < count; ++i) {
+      const entry: ICandidate = local[i]!;
+      const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      AutoMovieEngineQuaternion.rotateVectorInto(rotation, entry.point, point);
+      point.x = cx + point.x;
+      point.y = cy + point.y;
+      point.z = cz + point.z;
+      out[i] = { point, lift: entry.lift };
+    }
+    return out;
+  };
 }
