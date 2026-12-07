@@ -10,4 +10,4 @@ Change contract paths here and in `template/scaffold` together. Follow [checklis
 
 ## Verify
 
-Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/evidence/src`. For a layout change, run `pnpm run evidence` in a generated project. [Testing](../../.agents/skills/development/testing/running.md)
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/evidence test <path>` from the root. For a layout change, run `pnpm run evidence` in a generated project. [Testing](../../.agents/skills/development/testing/running.md)

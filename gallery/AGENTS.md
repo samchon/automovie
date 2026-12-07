@@ -14,4 +14,4 @@ Keep `node:` imports confined to `src/checks/`; the remaining folders bundle int
 
 ## Verify
 
-Run `pnpm test` from this folder or `pnpm test:unit gallery/src`, and run `pnpm --filter @automovie/website scenes` after changing scenes or checks. [Testing](../.agents/skills/development/testing/SKILL.md)
+Run `pnpm test <path>` from this folder or `pnpm --filter @automovie/gallery test <path>` from the root, and run `pnpm --filter @automovie/website scenes` after changing scenes or checks. [Testing](../.agents/skills/development/testing/SKILL.md)

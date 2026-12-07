@@ -10,4 +10,4 @@ Depend at runtime only on `interface`, `render` and `three`, with the same `thre
 
 ## Verify
 
-Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/viewer/src`, and run remaining legacy viewer scenarios with `pnpm test:esbuild --include test_viewer_ test_inspector_`. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/viewer test <path>` from the root. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

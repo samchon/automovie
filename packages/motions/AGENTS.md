@@ -26,4 +26,4 @@ Land a missing capability at its primitive owner, as a public SDK operation, bef
 
 ## Verify
 
-Unit-test shared mechanics and refusals at their primitive owner. Unit-test each template's plan through the public entries alone, and assert no solver property. Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/motions/src/<path>`. [Template checks](../../.agents/skills/motion/templates.md#template-checks) · [Test ownership](../../.agents/skills/motion/primitives/testing.md#test-ownership) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Unit-test shared mechanics and refusals at their primitive owner. Unit-test each template's plan through the public entries alone, and assert no solver property. Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/motions test <path>` from the root. [Template checks](../../.agents/skills/motion/templates.md#template-checks) · [Test ownership](../../.agents/skills/motion/primitives/testing.md#test-ownership) · [Testing](../../.agents/skills/development/testing/SKILL.md)

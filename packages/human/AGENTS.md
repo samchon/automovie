@@ -8,7 +8,7 @@ Author anatomical nodes and frames here under the [Human skill](../../.agents/sk
 
 ## Verify
 
-Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/human/src`, and inspect visuals with `pnpm inspect` or `pnpm capture`. Verify canonical body changes in affected `packages/motions/src` unit suites. [Verification](../../.agents/skills/human/verification.md) · [Inspection commands](docs/inspection.md#commands) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/human test <path>` from the root, and inspect visuals with `pnpm inspect` or `pnpm capture`. Verify canonical body changes in affected `packages/motions/src` unit suites. [Verification](../../.agents/skills/human/verification.md) · [Inspection commands](docs/inspection.md#commands) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
 
 ## Joint campaign
 

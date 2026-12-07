@@ -8,13 +8,13 @@ Run only the affected cases, from PowerShell. Run the full suite only in CI.
 
 | Cases | Command |
 | --- | --- |
-| One package's unit suites | `pnpm test`, `pnpm test <path>`, or `pnpm test -t <name>` from the package |
-| All workspace unit suites | `pnpm test:unit` from the root (`pnpm -r test` across packages) |
-| Integration checks | `pnpm --filter @automovie/test test src/integration/<workflow>` or `pnpm test <path>` from `test/` |
-| Legacy scenarios | `pnpm test:esbuild --include <terms>` |
-| Source-path legacy scenarios | `pnpm test --include <terms>` from the root |
+| One package's unit suites | `pnpm test`, `pnpm test <path>` or `pnpm test -t <name>` from the package, or `pnpm --filter <pkg> test <path>` from the root |
+| All workspace unit suites | `pnpm test:unit` from the root |
+| Integration E2E scenarios | `pnpm test` or `pnpm test --include <terms>` from `test/`, or `pnpm test` from the root |
 
-Each workspace package has its own `vitest.config.ts` (re-exporting `config/vitest.config.ts`) and runs `vitest run` independently via `pnpm test`; `pnpm test:unit` runs `pnpm -r test` across `config`, `packages/*`, `gallery` and `test`. A workflow folder is `test/src/integration/<workflow>`. Each `--include` term matches part of a legacy scenario case ID. A source-path scenario reads its source path through `__dirname` or a computed `require`.
+`pnpm test:unit` runs `pnpm -r test` across `config`, `packages/**` and `gallery`, excluding `test/` and `website/`. Each of those packages runs `vitest run` from its own `vitest.config.ts`.
+
+`@automovie/test` (`test/`) uses `@nestia/e2e` (`DynamicExecutor`), not Vitest, and holds no `*.test.ts` files. It discovers `test/src/integration/**/test_*.ts` and filters scenario names with `--include` and `--exclude`.
 
 Record the selected cases, the behavior they exercise and the results.
 
@@ -24,8 +24,6 @@ Record the selected cases, the behavior they exercise and the results.
 | --- | --- |
 | `build.yml` | Builds, type-checks and lints the packages |
 | `test-build.yml` | Type-checks and lints the test program from package source |
-| `test-run.yml` | Runs unit suites with Vitest without rechecking types |
+| `test-run.yml` | Runs workspace unit suites (`pnpm test:unit`) without rechecking types |
 | `e2e.yml` | Installs and builds a scaffolded production |
 | `website.yml` | Type-checks, bakes, smoke-tests and scene-checks `website` and `gallery` |
-
-Set `AUTOMOVIE_TEST_PROFILE=1` to profile CPU time, garbage collection and hot functions in scenario runs.
