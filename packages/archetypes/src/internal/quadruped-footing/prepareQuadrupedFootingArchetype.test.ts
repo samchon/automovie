@@ -100,6 +100,27 @@ describe("prepareQuadrupedFootingArchetype", (): void => {
     );
   });
 
+  test("gives a seam between two planes to the plane whose half-open interval starts there", (): void => {
+    const west: AutoMovieArchetypeQuadrupedFooting.IPlane = { ...FLOOR, id: "west", x: [-1, 0], z: [-1, 1] };
+    const east: AutoMovieArchetypeQuadrupedFooting.IPlane = { ...FLOOR, id: "east", x: [0, 1], z: [-1, 1] };
+    const prepared: AutoMovieArchetypeQuadrupedFooting.IPlan = plan({ planes: [west, east] });
+    assert.deepEqual(
+      [0.2, -0.2, 0, 0.2].map((x: number): string => prepared.landing({ x, y: 0, z: 0 }, IDENTITY).surface),
+      ["east", "west", "east", "east"],
+    );
+  });
+
+  test("refuses a sphere entering a plane narrower than its own sampling", (): void => {
+    // A 2 mm square patch under a unit sphere centred at (0.5, 0.5, 0.5) lies 0.5 - sqrt(1 - 2 * 0.008^2) m inside it.
+    const narrow: AutoMovieArchetypeQuadrupedFooting.IPlane = { ...FLOOR, id: "narrow", x: [0.508, 0.51], z: [0.508, 0.51] };
+    const sphere: IAutoMovieModelPart = {
+      ...ball(0.5),
+      geometry: { type: "primitive", shape: { type: "sphere", radius: 1 } },
+      transform: { translation: { x: 0.5, y: 0.5, z: 0.5 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+    };
+    assert.throws(() => plan({ planes: [narrow] }).verify({ parts: [sphere] }, PLACEMENT), { name: "AutoMovieArchetypeRefusal", value: "narrow" });
+  });
+
   test("refuses a body part entering a plane or a pole's clearance", (): void => {
     const verify = plan({ planes: [FLOOR], poles: [{ id: "rail", from: { x: -1, y: 1, z: 0 }, to: { x: 1, y: 1, z: 0 }, radius: 0.05 }] }).verify;
     verify({ parts: [ball(0.5)] }, PLACEMENT);

@@ -88,4 +88,23 @@ describe("createJavelinArchetype", (): void => {
     assert(Math.abs(archetypeExtent(javelin, "y").low) <= 1e-12);
     assert.deepEqual(javelin.affordance("point").frame.translation, { x: 0, y: 0, z: 0 });
   });
+
+  test("places the centre of mass on the axis at the authored balance at each corner of the rule's bands", (): void => {
+    for (const kind of KINDS)
+      for (const length of RULE[kind].length)
+        for (const balance of RULE[kind].balance) {
+          const javelin: Javelin = createJavelinArchetype({ kind, length, balance });
+          const centre = javelin.properties.centerOfMass;
+          const label: string = `${kind} ${length} m balanced at ${balance} m`;
+          assert(Math.abs(centre.y - balance) <= 1e-9 && Math.hypot(centre.x, centre.z) <= 1e-9, label);
+          assert.equal(javelin.dimensions.length, length);
+        }
+  });
+
+  test("refuses a length or balance a millimetre past either end of the rule's band on that dimension", (): void => {
+    for (const kind of KINDS)
+      for (const axis of ["length", "balance"] satisfies ("length" | "balance")[])
+        for (const value of [RULE[kind][axis][0] - 0.001, RULE[kind][axis][1] + 0.001])
+          assert.throws((): unknown => createJavelinArchetype({ kind, [axis]: value }), { name: "AutoMovieArchetypeRefusal", axis }, `${kind} ${axis} ${value}`);
+  });
 });

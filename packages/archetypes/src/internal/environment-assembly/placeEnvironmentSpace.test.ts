@@ -55,6 +55,22 @@ test("carries the polygon flat on the floor and the anchor in full, under scoped
   });
 });
 
+test("carries each hole through the frame with its surface", (): void => {
+  const hole: IAutoMovieVector3[] = [
+    { x: 0.75, y: 0, z: 0.75 },
+    { x: 1.25, y: 0, z: 0.75 },
+    { x: 1.25, y: 0, z: 1.25 },
+    { x: 0.75, y: 0, z: 1.25 },
+  ];
+  const holed: IAutoMovieSpace = { ...space({ kind: "constant", value: 0 }), surfaces: [{ id: "top", kind: "platform", polygon: SQUARE, holes: [hole], height: { kind: "constant", value: 0 } }] };
+  const [top] = placeEnvironmentSpace("set", holed, FRAME).surfaces;
+  assert.equal(top?.holes?.length, 1);
+  top!.holes![0]!.forEach((vertex, i): void => {
+    const at = AutoMovieArchetypeFrame.point(FRAME, hole[i]!);
+    assert.ok(Math.hypot(vertex.x - at.x, vertex.z - at.z) <= 1e-12 && vertex.y === 0, JSON.stringify(vertex));
+  });
+});
+
 test("carries a ramp's anchor and far end in full", (): void => {
   const ramp: IAutoMovieSpace = {
     id: "ramp",

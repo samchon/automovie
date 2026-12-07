@@ -6,20 +6,25 @@ import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interfac
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { layQuadrupedEarsArchetype } from "../quadruped-anatomy/layQuadrupedEarsArchetype";
 import { prepareQuadrupedEarsArchetype } from "./prepareQuadrupedEarsArchetype";
 
 const ROUNDING: number = 1e-12;
 const HEAD = { poll: { x: 0, y: 1, z: 0 }, nose: { x: 0, y: 1, z: 1 }, headRadius: 0.2 };
 const PROFILE = { length: 0.2, width: 0.1, plateThickness: 0.01, direction: { x: 3, y: 4, z: 0 } };
 
-function emitted(totalShare?: number): AutoMovieArchetype<never, never> {
-  const builder: AutoMovieArchetypeBuilder<never, never> = new AutoMovieArchetypeBuilder<never, never>({
+function builder(): AutoMovieArchetypeBuilder<never, never> {
+  return new AutoMovieArchetypeBuilder<never, never>({
     name: "ears",
     material: "skin",
     draw: new AutoMovieArchetypeDrawSession<never>("ears", {}, undefined),
   });
-  prepareQuadrupedEarsArchetype(HEAD, 2, PROFILE).emit(builder, "#a07050", totalShare);
-  return builder.build(1);
+}
+
+function emitted(totalShare?: number): AutoMovieArchetype<never, never> {
+  const target: AutoMovieArchetypeBuilder<never, never> = builder();
+  prepareQuadrupedEarsArchetype(HEAD, 2, PROFILE).emit(target, "#a07050", totalShare);
+  return target.build(1);
 }
 
 function plate(model: AutoMovieArchetype<never, never>, id: string): IAutoMovieModelPart {
@@ -57,4 +62,25 @@ test("refuses a zero direction, a degenerate size and a pair budget that is not 
   assert.throws(() => prepareQuadrupedEarsArchetype(HEAD, 0, PROFILE), /fit in metres/);
   assert.throws(() => prepareQuadrupedEarsArchetype(HEAD, 2, { ...PROFILE, width: 0 }), /fit in metres/);
   assert.throws(() => emitted(0), /representably positive/);
+});
+
+test("normalizes a finite direction whose squared length overflows", (): void => {
+  const target: AutoMovieArchetypeBuilder<never, never> = builder();
+  prepareQuadrupedEarsArchetype(HEAD, 2, { ...PROFILE, direction: { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 } }).emit(target, "#a07050");
+  const model = target.build(1);
+  const left = plate(model, "leftEar");
+  const right = plate(model, "rightEar");
+  assert.ok(left.transform !== null && right.transform !== null);
+  near(AutoMovieEngineQuaternion.rotateVector(left.transform.rotation, { x: 0, y: 1, z: 0 }), { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 });
+  near(AutoMovieEngineQuaternion.rotateVector(right.transform.rotation, { x: 0, y: 1, z: 0 }), { x: -Math.SQRT1_2, y: Math.SQRT1_2, z: 0 });
+});
+
+test("refuses a plate size or pair volume that overflows metres before laying either plate", (): void => {
+  // Each 2^341 m cube holds exactly 2^1023 m^3, so one plate fits binary64 and the pair does not.
+  const target: AutoMovieArchetypeBuilder<never, never> = builder().box("marker", { x: 0.1, y: 0.1, z: 0.1 }, { x: 0, y: 0, z: 0 });
+  const before: string = JSON.stringify(target.build(1));
+  assert.throws(() => layQuadrupedEarsArchetype(target, HEAD, 2, { ...PROFILE, length: Number.MAX_VALUE }, "#a07050"), /fit in metres/);
+  const extent: number = 2 ** 341;
+  assert.throws(() => layQuadrupedEarsArchetype(target, HEAD, 1, { ...PROFILE, length: extent, width: extent, plateThickness: extent }, "#a07050"), /ear pair/);
+  assert.equal(JSON.stringify(target.build(1)), before);
 });

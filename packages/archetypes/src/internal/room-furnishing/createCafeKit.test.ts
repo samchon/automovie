@@ -3,6 +3,7 @@ import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createCafeKit } from "./createCafeKit";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { overlapsFurnishingRect } from "./overlapsFurnishingRect";
@@ -65,4 +66,28 @@ test("refuses more tables than the room holds", (): void => {
     axis: "tables",
     value: 30,
   });
+});
+
+test("gives the table count that fits, which furnishes", (): void => {
+  const cafe = (tables: number): IAutoMovieEnvironmentContribution => createCafeKit({ room: { width: 8, depth: 7 }, tables })(context(undefined));
+  let fits: number = 0;
+  assert.throws(
+    () => cafe(50),
+    (error: unknown): boolean => {
+      assert.ok(error instanceof AutoMovieArchetypeRefusal && error.feasible?.kind === "range");
+      fits = error.feasible.maximum ?? 0;
+      return fits >= 1;
+    },
+  );
+  assert.throws(
+    () => cafe(fits + 1),
+    (error: unknown): boolean =>
+      error instanceof AutoMovieArchetypeRefusal &&
+      error.axis === "tables" &&
+      error.value === fits + 1 &&
+      error.feasible?.kind === "range" &&
+      error.feasible.minimum === 1 &&
+      error.feasible.maximum === fits,
+  );
+  assert.ok(cafe(fits).anchors?.[`table-${fits}`] !== undefined);
 });

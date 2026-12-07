@@ -9,6 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineSpace } from "@automovie/engine";
+
 import { terrainEnvironmentArchetype } from "./terrainEnvironmentArchetype";
 
 const FRAME: IAutoMovieTransform = { translation: { x: 100, y: 1, z: 200 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
@@ -82,4 +84,53 @@ test("refuses a turned frame, a degenerate extent or tolerance, and an amenity o
     () => terrainEnvironmentArchetype({ ...RECIPE, amenities: { dock: { x: 32, z: 22 } } })(context(FRAME)),
     /amenity "terrain\/amenities\/dock" must rest on parcel land/,
   );
+});
+
+test("plants a wood on noise relief clear of a path's corridor, every tree on the ground", (): void => {
+  // A 30 by 20 m stand at 4 m spacing crossed along z = 15 by a 2 m path.
+  const stand: IAutoMovieTerrainRecipe.IWoods = {
+    outline: [
+      { x: 5, z: 5 },
+      { x: 35, z: 5 },
+      { x: 35, z: 25 },
+      { x: 5, z: 25 },
+    ],
+    spacing: 4,
+  };
+  const relief: IAutoMovieTerrainRecipe = {
+    size: { width: 40, depth: 30 },
+    relief: { kind: "noise", amplitude: 1, wavelength: 30, octaves: 2 },
+    woods: { stand },
+  };
+  const trail: IAutoMovieTerrainRecipe = { ...relief, paths: { trail: { points: [{ x: 2, z: 15 }, { x: 38, z: 15 }], width: 2 } } };
+  const plant = (recipe: IAutoMovieTerrainRecipe, seed: number = 1) => {
+    const built: IAutoMovieEnvironmentContribution = terrainEnvironmentArchetype(recipe)({ ...context(FRAME), seed });
+    const set = built.instanceSets?.find(({ id }) => id === "terrain/woods/stand");
+    assert.ok(set !== undefined && set.layout.kind === "explicit");
+    return { built, set, trees: set.layout.transforms };
+  };
+  const { built, set, trees } = plant(trail);
+  const trunk: number = Math.max(
+    ...(built.models ?? [])
+      .filter(({ id }) => id.startsWith("terrain/woods/stand/"))
+      .map(({ parts }) => {
+        const part = parts.find(({ id }) => id.endsWith("trunk"));
+        return part?.geometry.type === "primitive" && part.geometry.shape.type === "cylinder" ? part.geometry.shape.radius : Number.NaN;
+      }),
+  );
+  assert.ok(trees.length > 0 && trunk > 0);
+  for (const tree of trees) assert.ok(Math.abs(tree.translation.z + set.anchor.z - (FRAME.translation.z + 15)) > 1 + trunk, JSON.stringify(tree.translation));
+  // The path only clears the sites it touches: every remaining tree keeps its site in the pathless wood.
+  const open = plant(relief).trees;
+  assert.ok(open.length > trees.length);
+  for (const tree of trees) assert.ok(open.some((other) => other.id === tree.id && other.translation.x === tree.translation.x && other.translation.z === tree.translation.z), tree.id);
+  const ground = (built.surfaces ?? []).find(({ id }) => id.startsWith("terrain/ground"));
+  assert.ok(ground?.height !== undefined);
+  const heightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: ground.height });
+  for (const tree of trees)
+    assert.ok(Math.abs(set.anchor.y + tree.translation.y - heightAt(set.anchor.x + tree.translation.x, set.anchor.z + tree.translation.z)) <= 1e-12, tree.id);
+  assert.ok(new Set(trees.map(({ translation }) => translation.y)).size > 1, "the relief lifts trees to more than one height");
+  assert.equal(JSON.stringify(plant(trail).set), JSON.stringify(set));
+  assert.notEqual(JSON.stringify(plant(trail, 2).trees), JSON.stringify(trees));
+  assert.throws(() => plant({ ...trail, woods: { stand: { ...stand, count: trees.length + 1 } } }), new RegExp(`\(${trees.length} sites fit\)`));
 });

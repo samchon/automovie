@@ -1,30 +1,125 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
+
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createCartArchetype } from "./createCartArchetype";
 
-test("refuses a model another kind of cart makes, listing the kind's own", (): void => {
-  for (const [kind, model, values] of [
-    ["cart", "brewster", ["multiUse", "dennettGig"]],
-    ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268"]],
-    ["chariot", "peters", ["carter120", "carter121", "carter122", "carter161", "carter332", "carter333"]],
-    ["carriage", "dennettGig", ["brewster", "minerStevens", "peters"]],
-  ] satisfies [AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model, string[]][])
-    assert.throws(() => createCartArchetype({ kind, model }, 1), {
-      name: "AutoMovieArchetypeRefusal",
-      archetype: "cart",
-      axis: "model",
-      value: model,
-      feasible: { kind: "alternatives", values },
-    });
-});
+/** An inch, metres, as the sources state their figures. */
+const IN: number = 0.0254;
 
-test("builds each modelled kind from its own model", (): void => {
-  for (const [kind, model] of [
-    ["cart", "dennettGig"],
-    ["rickshaw", "edo90360001"],
-    ["chariot", "carter161"],
-    ["carriage", "minerStevens"],
-  ] satisfies [AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model][])
-    assert.doesNotThrow(() => createCartArchetype({ kind, model }, 1), kind);
+/** A cart's built figures for some dimensions, in order. */
+function figures(params: AutoMovieArchetypeCart.IParams, names: readonly AutoMovieArchetypeCart.Dimension[]): (seed: number) => number[] {
+  return (seed: number): number[] => {
+    const dimensions = createCartArchetype(params, seed).dimensions;
+    return names.map((name): number => dimensions[name]!);
+  };
+}
+
+describe("createCartArchetype", (): void => {
+  test("refuses a model another kind of cart makes, listing the kind's own", (): void => {
+    for (const [kind, model, values] of [
+      ["cart", "brewster", ["multiUse", "dennettGig"]],
+      ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268"]],
+      ["chariot", "peters", ["carter120", "carter121", "carter122", "carter161", "carter332", "carter333"]],
+      ["carriage", "dennettGig", ["brewster", "minerStevens", "peters"]],
+    ] satisfies [AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model, string[]][])
+      assert.throws(() => createCartArchetype({ kind, model }, 1), {
+        name: "AutoMovieArchetypeRefusal",
+        archetype: "cart",
+        axis: "model",
+        value: model,
+        feasible: { kind: "alternatives", values },
+      });
+  });
+
+  test("builds each modelled kind from its own model", (): void => {
+    for (const [kind, model] of [
+      ["cart", "dennettGig"],
+      ["rickshaw", "edo90360001"],
+      ["chariot", "carter161"],
+      ["carriage", "minerStevens"],
+    ] satisfies [AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model][])
+      assert.doesNotThrow(() => createCartArchetype({ kind, model }, 1), kind);
+    const chariot = createCartArchetype({ kind: "chariot", model: "carter333" });
+    assert.equal(chariot.provenance.models.model, "carter333");
+    assert.equal(chariot.dimensions.wheelDiameter, 0.8);
+  });
+
+  test("draws every carrier as one read model whole over 200 seeds", (): void => {
+    assert.deepEqual(
+      archetypeModelSweep([
+        { name: "trolley castor", measure: figures({ kind: "trolley" }, ["wheelDiameter"]), models: [[0.1], [0.125]], source: "Wanzl's EL series page" },
+        {
+          name: "cart",
+          measure: figures({ kind: "cart" }, ["wheelDiameter"]),
+          models: [[43 * IN], [53 * IN]],
+          source: "the multi-use cart's seller and the Carriage Foundation's Dennett gig",
+        },
+        {
+          name: "cart shafts",
+          measure: figures({ kind: "cart", model: "multiUse" }, ["shaftLength", "track"]),
+          models: [
+            [89.5 * IN, 57 * IN],
+            [93.5 * IN, 57 * IN],
+          ],
+          source: "the multi-use cart's seller",
+        },
+        {
+          name: "rickshaw",
+          measure: figures({ kind: "rickshaw" }, ["length", "width"]),
+          models: [
+            [2.13, 1.02],
+            [1.98, 1.07],
+            [2.15, 0.9],
+          ],
+          source: "the Edo-Tokyo Museum's and the Powerhouse's records",
+        },
+        {
+          name: "chariot",
+          measure: figures({ kind: "chariot" }, ["wheelDiameter"]),
+          models: [[0.93], [0.94], [0.92], [0.97], [0.84], [0.8]],
+          source: "Carter's notes, Griffith Institute TAA i.3.8.17",
+        },
+        {
+          name: "carriage",
+          measure: figures({ kind: "carriage" }, ["height", "width", "length", "frontWheelDiameter", "wheelDiameter"]),
+          models: [
+            [78.5 * IN, 68 * IN, 145.5 * IN, 36.5 * IN, 48.25 * IN],
+            [79 * IN, 69 * IN, 153 * IN, 42 * IN, 50 * IN],
+            [74 * IN, 65 * IN, 139 * IN, 36 * IN, 44 * IN],
+          ],
+          source: "The Henry Ford's and the Carriage Foundation's records",
+        },
+      ]),
+      [],
+    );
+  });
+
+  test("fits a cart's shafts and wheels to the horse that draws it", (): void => {
+    for (let seed: number = 0; seed < archetypeModelSweep.SEEDS; seed++) {
+      // The gig's shafts are not read: they reach past the point of buttock, 185/172 of the withers behind the shoulder (Jensen et al. 2019), by 8 to 20 in (IVC Carriage).
+      const gig = createCartArchetype({ kind: "cart", model: "dennettGig" }, seed).dimensions;
+      const clearance: number = gig.shaftLength! - (185 / 172) * gig.withersHeight!;
+      assert.ok(clearance >= 8 * IN - 1e-9 && clearance <= 20 * IN + 1e-9, `gig@${seed} clearance ${clearance}`);
+      assert.ok(Math.abs(clearance - gig.clearance!) <= 1e-9, `gig@${seed} drawn clearance`);
+      // The multi-use cart draws a 14.2 to 16.3 hh horse inside its own 1.58 to 1.80 m.
+      const withers: number = createCartArchetype({ kind: "cart", model: "multiUse" }, seed).dimensions.withersHeight!;
+      assert.ok(withers >= 1.58 && withers <= 67 * IN, `multi-use@${seed} horse ${withers}`);
+      // A horse taller than 16.3 hh picks the gig.
+      assert.ok(Math.abs(createCartArchetype({ kind: "cart", withersHeight: 1.75 }, seed).dimensions.wheelDiameter! - 53 * IN) <= 1e-9, `tall@${seed}`);
+    }
+  });
+
+  test("refuses a read shaft length and a model on a trolley at their axes", (): void => {
+    for (const [params, axis] of [
+      [{ kind: "cart", model: "multiUse", shaftLength: 2.3 }, "shaftLength"],
+      [{ kind: "trolley", model: "brewster" }, "model"],
+    ] as [AutoMovieArchetypeCart.IParams, string][])
+      assert.throws(
+        () => createCartArchetype(params, 1),
+        (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === axis,
+      );
+  });
 });
