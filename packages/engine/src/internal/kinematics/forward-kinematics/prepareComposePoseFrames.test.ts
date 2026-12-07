@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { multiply } from "../../rotation/quaternion/multiply";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
+import { createPoseFrames } from "./createPoseFrames";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrames } from "./IPoseFrames";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
@@ -74,5 +76,70 @@ describe("prepareComposePoseFrames", () => {
       [...frames.position.subarray(3)],
       [0 + rotated.x, 0 + rotated.y, 0 + rotated.z],
     );
+  });
+
+  test("reuses prepared output, honors call-owned into precedence, leaves unselected rows intact and isolates far-offset cache entries", () => {
+    const normalTables: IPoseCompositionTables = {
+      count: 3,
+      names: ["hips", "spine", "chest"],
+      parents: Int32Array.of(-1, 0, 1),
+      rests: Float64Array.of(
+        0, 0, 0, 1,
+        0, HALF, 0, HALF,
+        HALF, 0, 0, HALF,
+      ),
+      offsets: Float64Array.of(0, 0, 0, 0.2, 0.5, -0.1, -0.3, 0.4, 0.25),
+    };
+    const preparedOutput: IPoseFrames = createPoseFrames(3);
+    preparedOutput.position.fill(42);
+    preparedOutput.rotation.fill(42);
+    preparedOutput.local.fill(42);
+
+    const composeSubset = prepareComposePoseFrames(normalTables, [0, 1], preparedOutput);
+    const articulations: Float64Array = Float64Array.of(
+      0, 0, HALF, HALF,
+      0, -0, 0, 1,
+      0, 0, 0, 1,
+    );
+    const rootRot: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const rootPos: IAutoMovieVector3 = { x: 1, y: -2, z: 3 };
+
+    const first: IPoseFrames = composeSubset(articulations, rootRot, rootPos);
+    assert.equal(first, preparedOutput);
+    // Unselected row 2 retains its sentinel values.
+    assert.deepEqual([...first.position.subarray(6, 9)], [42, 42, 42]);
+    assert.deepEqual([...first.rotation.subarray(8, 12)], [42, 42, 42, 42]);
+
+    // Call-owned `into` takes precedence without overwriting `preparedOutput`.
+    const snapshotPos: Float64Array = first.position.slice();
+    const callOwned: IPoseFrames = createPoseFrames(3);
+    callOwned.position.fill(-7);
+    const second: IPoseFrames = composeSubset(
+      articulations,
+      { x: 0, y: HALF, z: 0, w: HALF },
+      { x: 10, y: 20, z: 30 },
+      callOwned,
+    );
+    assert.equal(second, callOwned);
+    assert.deepEqual([...second.position.subarray(6, 9)], [-7, -7, -7]);
+    assert.deepEqual([...preparedOutput.position], [...snapshotPos]);
+
+    // Bit-exact parity against direct multiply + rotateVector on row 1.
+    const expectedLocal0 = multiply({ x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: 0, z: HALF, w: HALF });
+    const expectedWorld0 = multiply(rootRot, expectedLocal0);
+    const expectedLocal1 = multiply({ x: 0, y: HALF, z: 0, w: HALF }, { x: 0, y: -0, z: 0, w: 1 });
+    const expectedWorld1 = multiply(expectedWorld0, expectedLocal1);
+    const expectedRotOffset1 = rotateVector(expectedWorld0, { x: 0.2, y: 0.5, z: -0.1 });
+    assert.ok(Object.is(first.rotation[4], expectedWorld1.x));
+    assert.ok(Object.is(first.rotation[5], expectedWorld1.y));
+    assert.ok(Object.is(first.rotation[6], expectedWorld1.z));
+    assert.ok(Object.is(first.rotation[7], expectedWorld1.w));
+    assert.ok(Object.is(first.position[3], rootPos.x + expectedRotOffset1.x));
+    assert.ok(Object.is(first.position[4], rootPos.y + expectedRotOffset1.y));
+    assert.ok(Object.is(first.position[5], rootPos.z + expectedRotOffset1.z));
+
+    // Distinct offset Float64Array with huge values is not poisoned by normalTables's null cache entry.
+    const hugeFrames: IPoseFrames = compose(1.7e308);
+    assert.ok(Math.abs(hugeFrames.position[4]! - 1.7e308) <= 1.7e308 * 1e-15);
   });
 });

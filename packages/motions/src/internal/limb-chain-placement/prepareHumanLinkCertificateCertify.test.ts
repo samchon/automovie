@@ -44,4 +44,46 @@ describe("prepareHumanLinkCertificateCertify", () => {
       ) <= ROUNDING,
     );
   });
+
+  test("handles empty solids, caches GJK readers across identical floors, distinguishes -0 vs +0 and short-circuits past floor", () => {
+    const certify = prepareHumanLinkCertificateCertify(0.05);
+    const far = solid(0.1, 0); // clearance = 0.65
+    const near = solid(0.1, 0.5); // clearance = 0.15
+
+    assert.equal(certify([], shape, -Infinity), Infinity);
+    assert.equal(certify([], shape, 0), Infinity);
+
+    // Switch floors (-Infinity -> 0.5 -> -0 -> +0 -> 0.5 -> -Infinity) and check bit-exact consistency.
+    const refFull: number = certify([far, near], shape, -Infinity);
+    const refZeroPos: number = certify([far], shape, 0);
+    const refZeroNeg: number = certify([far], shape, -0);
+    assert.ok(Math.abs(refFull - 0.15) <= ROUNDING);
+    assert.ok(Math.abs(refZeroPos - 0.65) <= ROUNDING);
+    assert.ok(Math.abs(refZeroNeg - 0.65) <= ROUNDING);
+
+    // Repeating same floor hits cached GJK reader and matches bit-identically.
+    assert.ok(Object.is(certify([far], shape, 0), refZeroPos));
+    assert.ok(Object.is(certify([far, near], shape, -Infinity), refFull));
+
+    // Work-count guard: when solid[0] already violates floor (0.15 < 0.3), solid[1] is never read.
+    let secondReads: number = 0;
+    const guardedSolids: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [near];
+    Object.defineProperty(guardedSolids, 1, {
+      enumerable: true,
+      get(): AutoMovieEnginePhysicsGjkTypes.ISolid {
+        secondReads++;
+        return far;
+      },
+    });
+    guardedSolids.length = 2;
+
+    const stopped: number = certify(guardedSolids, shape, 0.3);
+    assert.ok(stopped < 0.3);
+    assert.equal(secondReads, 0);
+
+    // Lowering the floor below 0.15 forces visiting solid[1].
+    const fullCheck: number = certify(guardedSolids, shape, 0.1);
+    assert.ok(Math.abs(fullCheck - 0.15) <= ROUNDING);
+    assert.equal(secondReads, 1);
+  });
 });

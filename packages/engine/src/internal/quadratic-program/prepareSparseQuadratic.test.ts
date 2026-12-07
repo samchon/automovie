@@ -85,6 +85,49 @@ describe("sparse quadratic program", () => {
     solved(solve(data), [0, 1], -3);
     assert.throws(() => solve({ ...data, hessian }), /differs from its prepared pattern/);
   });
+
+  test("reuses numeric equilibration on RHS-only updates bit-identically and isolates bScratch/stateBuffer across refusals and active-set changes", () => {
+    const pattern = {
+      hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [4, 1, 2] },
+      constraints: { rows: 3, columns: 2, start: [0, 2, 4], index: [0, 1, 0, 2], value: [1, 1, 1, 1] },
+    };
+    const reused = prepareSparseQuadratic(pattern).solve;
+
+    const cases: readonly { lower: number[]; upper: number[] }[] = [
+      { lower: [1, 0, 0], upper: [1, 0.9, 0.65] },
+      // RHS-only update (same active pattern -> reuses numeric equilibration + bScratch).
+      { lower: [1, 0, 0], upper: [1, 0.9, 0.85] },
+      // Active-set pattern change (fewer active bounds).
+      { lower: [-Infinity, 0, -Infinity], upper: [2, 0.7, Infinity] },
+      // Infeasible refusal must not taint bScratch/stateBuffer.
+      { lower: [1, 0.8, 0.8], upper: [1, 0.9, 0.9] },
+      // Return to original active pattern + RHS.
+      { lower: [1, 0, 0], upper: [1, 0.9, 0.65] },
+      // Second RHS-only update after returning.
+      { lower: [1, 0, 0], upper: [1, 0.9, 0.85] },
+    ];
+
+    for (const bounds of cases) {
+      const problem = {
+        hessian: { ...pattern.hessian, value: [...pattern.hessian.value] },
+        constraints: { ...pattern.constraints, value: [...pattern.constraints.value] },
+        linear: [1, 1],
+        lower: bounds.lower,
+        upper: bounds.upper,
+      };
+      const got = reused(problem);
+      const fresh = prepareSparseQuadratic(pattern).solve(problem);
+      assert.equal(got.success, fresh.success);
+      if (got.success && fresh.success) {
+        assert.ok(Object.is(got.cost, fresh.cost), `cost mismatch: ${got.cost} vs ${fresh.cost}`);
+        assert.equal(got.x.length, fresh.x.length);
+        for (let i: number = 0; i < got.x.length; ++i)
+          assert.ok(Object.is(got.x[i], fresh.x[i]), `x[${i}] mismatch`);
+      } else if (!got.success && !fresh.success) {
+        assert.equal(got.type, fresh.type);
+      }
+    }
+  });
 });
 
 function solved(

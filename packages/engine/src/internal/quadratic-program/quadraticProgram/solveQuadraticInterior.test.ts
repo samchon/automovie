@@ -1,7 +1,10 @@
+import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
+
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
+import { createQuadraticFactor } from "./createQuadraticFactor";
 import { solveQuadraticInterior } from "./solveQuadraticInterior";
 
 describe("solveQuadraticInterior", () => {
@@ -46,5 +49,99 @@ describe("solveQuadraticInterior", () => {
     // x >= 2 and x <= 1 cannot both hold.
     const result = solve([2, -QUADRATIC_INFINITY], [QUADRATIC_INFINITY, 1]);
     assert.equal(result.status, 2);
+  });
+
+  test("preserves bit-exactness across pooled slab resizes (large -> small -> infeasible -> large) and re-entrant nested solves", () => {
+    const buildMulti = (dim: number) => {
+      const diagonal: number[] = Array.from({ length: dim }, (_, i) => 2 + (i % 3));
+      const linear: number[] = Array.from({ length: dim }, (_, i) => -(i + 1));
+      const columns: number[] = Array.from({ length: dim + 1 }, (_, i) => i);
+      const rowIndices: number[] = Array.from({ length: dim }, (_, i) => i);
+      const values: number[] = Array.from({ length: dim }, () => 1);
+      const lower: number[] = Array.from({ length: dim }, () => -0.5);
+      const upper: number[] = Array.from({ length: dim }, (_, i) => 0.25 * (i + 1));
+      return equilibrateQuadraticCoefficients(
+        createQuadraticConicProgram({
+          diagonal,
+          linear,
+          columns,
+          rowIndices,
+          values,
+          lower,
+          upper,
+        }),
+      );
+    };
+
+    const large = buildMulti(12);
+    const small = buildMulti(2);
+
+    const refLarge = solveQuadraticInterior(
+      large,
+      new Float64Array(large.n + 2 * large.m),
+      12,
+    );
+    const refSmall = solveQuadraticInterior(
+      small,
+      new Float64Array(small.n + 2 * small.m),
+      2,
+    );
+    assert.equal(refLarge.status, 1);
+    assert.equal(refSmall.status, 1);
+
+    // Resize down, trigger infeasibility refusal, then resize back up.
+    assert.equal(solve([2, -QUADRATIC_INFINITY], [QUADRATIC_INFINITY, 1]).status, 2);
+    const afterSmall = solveQuadraticInterior(
+      small,
+      new Float64Array(small.n + 2 * small.m),
+      2,
+    );
+    const afterLarge = solveQuadraticInterior(
+      large,
+      new Float64Array(large.n + 2 * large.m),
+      12,
+    );
+
+    assert.equal(afterSmall.iterations, refSmall.iterations);
+    assert.ok(Object.is(afterSmall.objective, refSmall.objective));
+    for (let i: number = 0; i < refSmall.primal.length; ++i)
+      assert.ok(Object.is(afterSmall.primal[i], refSmall.primal[i]));
+
+    assert.equal(afterLarge.iterations, refLarge.iterations);
+    assert.ok(Object.is(afterLarge.objective, refLarge.objective));
+    for (let i: number = 0; i < refLarge.primal.length; ++i)
+      assert.ok(Object.is(afterLarge.primal[i], refLarge.primal[i]));
+
+    // Re-entrant nested solve with different dimensions while outer holds pooled slab.
+    const innerFactor = createQuadraticFactor(large);
+    let nestedResult: ReturnType<typeof solveQuadraticInterior> | undefined;
+    let calls: number = 0;
+    const reentrantFactor: IAutoMovieCreateQuadraticFactor.IResult = {
+      nonzeros: innerFactor.nonzeros,
+      update(h) {
+        const solver = innerFactor.update(h);
+        if (++calls === 2) {
+          nestedResult = solveQuadraticInterior(
+            small,
+            new Float64Array(small.n + 2 * small.m),
+            2,
+          );
+        }
+        return solver;
+      },
+    };
+    const outerResult = solveQuadraticInterior(
+      large,
+      new Float64Array(large.n + 2 * large.m),
+      12,
+      reentrantFactor,
+    );
+    assert.ok(nestedResult !== undefined);
+    assert.ok(Object.is(nestedResult.objective, refSmall.objective));
+    assert.ok(Object.is(outerResult.objective, refLarge.objective));
+    for (let i: number = 0; i < refSmall.primal.length; ++i)
+      assert.ok(Object.is(nestedResult.primal[i], refSmall.primal[i]));
+    for (let i: number = 0; i < refLarge.primal.length; ++i)
+      assert.ok(Object.is(outerResult.primal[i], refLarge.primal[i]));
   });
 });

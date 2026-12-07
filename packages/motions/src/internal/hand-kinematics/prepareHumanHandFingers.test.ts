@@ -34,3 +34,36 @@ test(
     assert.ok(nclose(read(0.5, held).leftIndexProximal![0], (30 + 85) / 2, 1e-12));
   },
 );
+
+test(
+  "writes bit-identically into an existing `into` map, preserves unrelated joints and leaves `held` unmutated",
+  () => {
+    const read = prepareHumanHandFingers("right", "fist", 12);
+    const held: IAutoMovieMotionHumanPosture["joints"] = {
+      rightIndexProximal: [22, 0, 0],
+      rightThumbProximal: [18, 0, 0],
+      spine: [5, -2, 1],
+    };
+    const heldSnapshot = JSON.stringify(held);
+
+    const fresh = read(0.35, held);
+    const into: IAutoMovieMotionHumanPosture["joints"] = {
+      spine: [5, -2, 1],
+      leftUpperArm: [10, 20, 30],
+    };
+    const returned = read(0.35, held, into);
+
+    assert.equal(returned, into);
+    assert.deepEqual(into.spine, [5, -2, 1]);
+    assert.deepEqual(into.leftUpperArm, [10, 20, 30]);
+    assert.equal(JSON.stringify(held), heldSnapshot);
+
+    for (const [bone, freshAngles] of Object.entries(fresh)) {
+      const targetAngles = into[bone as keyof typeof into];
+      assert.ok(targetAngles !== undefined, `missing ${bone}`);
+      assert.notEqual(targetAngles, freshAngles);
+      for (let i: number = 0; i < 3; ++i)
+        assert.ok(Object.is(targetAngles[i], freshAngles![i]), `${bone}[${i}]`);
+    }
+  },
+);

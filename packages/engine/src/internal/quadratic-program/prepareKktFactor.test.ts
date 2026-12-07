@@ -209,6 +209,55 @@ describe("quadratic factor", () => {
     expected.push(0);
     nearVector(solve(rhs), expected, 1e-10);
   });
+
+  test("isolates concurrent prepareIteration handles and preserves Object.is bit-exactness across pool reuse and signed-zero RHS", () => {
+    const { pattern, data } = factorFixture();
+    const factor = prepareKktFactor(pattern)(data);
+
+    const hA = Float64Array.of(2, 1);
+    const hB = Float64Array.of(0.5, 4);
+    const rhsA = Float64Array.of(6, -2, 22, 11, 5);
+    const rhsB = Float64Array.of(-0, 3, -7, 1.5, -2.5);
+
+    // Reference fresh snapshot solves.
+    const refA = factor.update(hA)!(rhsA)!.slice();
+    const refB = factor.update(hB)!(rhsB)!.slice();
+
+    // Concurrent acquire: iterA holds the pool slot, iterB allocates an independent slot.
+    const iterA = factor.prepareIteration();
+    const iterB = factor.prepareIteration();
+    try {
+      assert.equal(iterA.refactor(hA), true);
+      assert.equal(iterB.refactor(hB), true);
+
+      // Interleave solves, wrong-length refusal and NaN input on iterB without affecting iterA.
+      const outA1 = iterA.solve(rhsA)!.slice();
+      const outB1 = iterB.solve(rhsB)!.slice();
+      assert.equal(iterB.solve(rhsB.subarray(1)), undefined);
+      iterB.solve(Float64Array.of(Number.NaN, 0, 0, 0, 0));
+      const outA2 = iterA.solveConstant(rhsA)!.slice();
+
+      for (let i: number = 0; i < refA.length; ++i) {
+        assert.ok(Object.is(outA1[i], refA[i]), `iterA.solve[${i}]`);
+        assert.ok(Object.is(outA2[i], refA[i]), `iterA.solveConstant[${i}]`);
+        assert.ok(Object.is(outB1[i], refB[i]), `iterB.solve[${i}]`);
+      }
+    } finally {
+      iterA.release();
+      iterB.release();
+    }
+
+    // Re-acquire released pool slot and confirm zero state leakage.
+    const iterC = factor.prepareIteration();
+    try {
+      assert.equal(iterC.refactor(hB), true);
+      const outC = iterC.solve(rhsB)!;
+      for (let i: number = 0; i < refB.length; ++i)
+        assert.ok(Object.is(outC[i], refB[i]), `reused iterC[${i}]`);
+    } finally {
+      iterC.release();
+    }
+  });
 });
 
 function factorFixture(): { pattern: IQuadraticData; data: IQuadraticData } {

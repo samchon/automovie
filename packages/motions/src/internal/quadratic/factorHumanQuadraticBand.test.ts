@@ -83,6 +83,65 @@ describe("factorHumanQuadraticBand", () => {
     );
     expectUpper(upper, width - 1);
   });
+
+  test("reuses workspace scratch (initial, offsets, terms) bit-identically across dependent, overflow and normal refactors", () => {
+    const reset = prepareHumanQuadraticSystem(
+      {
+        n: 6,
+        band: 4,
+        p: [
+          Float64Array.of(9, 1, 0.5, -0.25, 0.5),
+          Float64Array.of(10, -0.5, 0.75, 0.25, -0.5),
+          Float64Array.of(11, 0.25, -0.5, 0.5),
+          Float64Array.of(12, 0.5, -0.25),
+          Float64Array.of(13, 0.75),
+          Float64Array.of(14),
+        ],
+      },
+      0,
+    );
+    const freshRef = factorHumanQuadraticBand(reset());
+    const freshNoFlag = factorHumanQuadraticBand({
+      ...reset(),
+      mayHaveNegativeZero: undefined,
+    });
+    for (let i: number = 0; i < freshRef.n; ++i)
+      for (let j: number = 0; j < freshRef.system[i]!.length; ++j)
+        assert.ok(
+          Object.is(freshRef.system[i]![j], freshNoFlag.system[i]![j]),
+          `mayHaveNegativeZero flag parity at [${i}][${j}]`,
+        );
+
+    // Factor with `dependent` (populates `initial`), then poison with overflow/NaN,
+    // then reset in place and refactor cleanly: must match freshRef bit-for-bit.
+    const workspace = reset();
+    factorHumanQuadraticBand(workspace, 1e-12);
+    assert.ok(workspace.initial !== undefined);
+    assert.ok(workspace.offsets !== undefined);
+    assert.ok(workspace.terms !== undefined);
+
+    // Exercise the nonfinite overflow branch on the same workspace.
+    workspace.system[0]![0] = 1e-300;
+    workspace.system[0]![1] = 1e200;
+    workspace.system[0]![2] = -1e200;
+    factorHumanQuadraticBand(workspace);
+    assert.ok(!(Math.abs(workspace.system[0]![1]!) < Infinity));
+
+    // Reset and refactor on the reused workspace.
+    reset(workspace);
+    factorHumanQuadraticBand(workspace);
+    for (let i: number = 0; i < freshRef.n; ++i)
+      for (let j: number = 0; j < freshRef.system[i]!.length; ++j)
+        assert.ok(
+          Object.is(workspace.system[i]![j], freshRef.system[i]![j]),
+          `reused system[${i}][${j}]`,
+        );
+    for (let i: number = 0; i < freshRef.forward.length; ++i)
+      assert.ok(
+        Object.is(workspace.forward[i], freshRef.forward[i]),
+        `reused forward[${i}]`,
+      );
+  });
 });
 
 /** A known positive triangular factor gives the unique factor of its Gram matrix. */

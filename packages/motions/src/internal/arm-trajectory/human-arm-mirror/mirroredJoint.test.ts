@@ -30,4 +30,22 @@ describe("mirroredJoint", () => {
     ] as const)
       assert.deepStrictEqual(mirroredJoint(mirroredJoint(joint)), joint);
   });
+
+  test("returns fresh unaliased poses and preserves IEEE 754 signed-zero parity for sided and central bones", () => {
+    const sided = { bone: "leftHand" as const, flexion: -0, abduction: 0, twist: -0 };
+    const mirroredSided = mirroredJoint(sided);
+    assert.notEqual(mirroredSided, sided);
+    assert.equal(mirroredSided.bone, "rightHand");
+    assert.ok(Object.is(mirroredSided.flexion, -0));
+    assert.ok(Object.is(mirroredSided.abduction, 0));
+    assert.ok(Object.is(mirroredSided.twist, -0));
+
+    const central = { bone: "spine" as const, flexion: -0, abduction: 0, twist: -0 };
+    const mirroredCentral = mirroredJoint(central);
+    assert.notEqual(mirroredCentral, central);
+    assert.equal(mirroredCentral.bone, "spine");
+    assert.ok(Object.is(mirroredCentral.flexion, -0));
+    assert.ok(Object.is(mirroredCentral.abduction, -0));
+    assert.ok(Object.is(mirroredCentral.twist, 0));
+  });
 });
