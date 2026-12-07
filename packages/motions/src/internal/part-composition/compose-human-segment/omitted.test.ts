@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 import { omitted } from "./omitted";
 
-test("omitted", async (t) => {
+describe("omitted", () => {
   const a: IAutoMovieHumanLimbGoal = {
     point: { x: 0, y: 1, z: 0 },
     bend: { x: 0, y: 1, z: 0.2 },
@@ -14,13 +14,13 @@ test("omitted", async (t) => {
     bend: { x: 1, y: 0, z: 0.2 },
   };
 
-  await t.test("drops the limbs the other set places and keeps the rest", () => {
+  test("drops the limbs the other set places and keeps the rest", () => {
     assert.deepEqual(omitted({ leftArm: a, rightArm: b }, { leftArm: b }), {
       rightArm: b,
     });
   });
 
-  await t.test("keeps every goal against an empty set", () => {
+  test("keeps every goal against an empty set", () => {
     assert.deepEqual(omitted({ leftLeg: a }, {}), { leftLeg: a });
   });
 });

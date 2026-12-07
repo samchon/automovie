@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import { shares } from "./shares";
 
-test("shares", async (t) => {
-  await t.test("shares a channel both claim", () => {
+describe("shares", () => {
+  test("shares a channel both claim", () => {
     assert.equal(shares({ channels: ["leftArm"] }, { channels: ["leftArm", "head"] }), true);
   });
 
-  await t.test("shares no channel between disjoint claims", () => {
+  test("shares no channel between disjoint claims", () => {
     assert.equal(shares({ channels: ["leftArm"] }, { channels: ["rightArm"] }), false);
   });
 
-  await t.test("answers the same in either order", () => {
+  test("answers the same in either order", () => {
     const a = { channels: ["leftHand"] as const };
     const b = { channels: ["rightLeg", "leftHand"] as const };
     assert.equal(shares(a, b), shares(b, a));

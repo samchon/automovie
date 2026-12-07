@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinedMotion } from "./joinedMotion";
 
-test("joinedMotion", async (t) => {
-  await t.test("joins the parts' events in order and ends at the span's end", () => {
+describe("joinedMotion", () => {
+  test("joins the parts' events in order and ends at the span's end", () => {
     const motion = joinedMotion(
       [
         prepareHumanPart({ events: [{ name: "lift", time: 0.5 }] }),
@@ -20,7 +20,7 @@ test("joinedMotion", async (t) => {
     assert.deepEqual(motion.interrupts, {});
   });
 
-  await t.test("runs an unbounded span to infinity", () => {
+  test("runs an unbounded span to infinity", () => {
     assert.equal(joinedMotion([prepareHumanPart({})], Infinity).end, Infinity);
   });
 });

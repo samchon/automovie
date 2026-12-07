@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type { IInput } from "./IInput";
 import { live } from "./live";
 
-test("live", async (t) => {
+describe("live", () => {
   function input(spans: IInput["spans"]): IInput {
     return {
       own: false,
@@ -14,7 +14,7 @@ test("live", async (t) => {
     };
   }
 
-  await t.test("reads an input inside a half-open span", () => {
+  test("reads an input inside a half-open span", () => {
     const read = input([{ start: 1, end: 2 }]);
     assert.equal(live(read, 1), true);
     assert.equal(live(read, 1.999), true);
@@ -22,7 +22,7 @@ test("live", async (t) => {
     assert.equal(live(read, 0.999), false);
   });
 
-  await t.test("reads an input in any of its spans and none without one", () => {
+  test("reads an input in any of its spans and none without one", () => {
     assert.equal(live(input([{ start: 0, end: 1 }, { start: 3, end: 4 }]), 3.5), true);
     assert.equal(live(input([]), 0), false);
   });

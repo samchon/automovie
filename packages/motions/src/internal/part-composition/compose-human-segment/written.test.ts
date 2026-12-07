@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { written } from "./written";
 
-test("written", async (t) => {
+describe("written", () => {
   const posture: IAutoMovieMotionHumanPosture = {
     root: { x: 1, y: 0.9, z: 2 },
     yaw: 10,
@@ -14,7 +14,7 @@ test("written", async (t) => {
     limbs: {},
   };
 
-  await t.test("writes the pose's joints over the posture's, a missing axis at zero", () => {
+  test("writes the pose's joints over the posture's, a missing axis at zero", () => {
     const shown = written(posture, {
       skeleton: "human",
       root: null,
@@ -28,7 +28,7 @@ test("written", async (t) => {
     assert.deepEqual(posture.joints.leftLowerArm, [20, 0, 0]);
   });
 
-  await t.test("writes the pose's root and its heading", () => {
+  test("writes the pose's root and its heading", () => {
     // A quarter turn about +Y carries forward +Z onto +X: yaw 90°, level.
     const shown = written(posture, {
       skeleton: "human",

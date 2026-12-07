@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 import type { IPreparedPostureClosed } from "../../prepared-track-sampling/IPreparedPostureClosed";
 import { plantedOf } from "./plantedOf";
 
-test("plantedOf", async (t) => {
+describe("plantedOf", () => {
   const early: IAutoMovieHumanLimbGoal = {
     point: { x: 0, y: 0, z: 0 },
     bend: { x: 0, y: 0.5, z: 0.1 },
@@ -20,7 +20,7 @@ test("plantedOf", async (t) => {
     return { slot: 0, goals: {}, plants, seeds: {}, bare: true, weight: 1 };
   }
 
-  await t.test("places a later set's plant over an earlier one's", () => {
+  test("places a later set's plant over an earlier one's", () => {
     assert.deepEqual(
       plantedOf([
         closed({ leftLeg: early }),
@@ -30,7 +30,7 @@ test("plantedOf", async (t) => {
     );
   });
 
-  await t.test("plants nothing for no set", () => {
+  test("plants nothing for no set", () => {
     assert.deepEqual(plantedOf([]), {});
   });
 });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -13,7 +13,7 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareCarryAdmission } from "./prepareCarryAdmission";
 
-test("prepareCarryAdmission", async (t) => {
+describe("prepareCarryAdmission", () => {
   const body = await humanFixtureBody("m-average");
   const pose: IAutoMoviePose = { skeleton: "human", root: null, joints: [] };
   const bones = preparePoseBones(body, ["chest", "leftHand"])(pose);
@@ -31,16 +31,16 @@ test("prepareCarryAdmission", async (t) => {
     { side: "right" },
   ]);
 
-  await t.test("admits a hand at its carried place", () => {
+  test("admits a hand at its carried place", () => {
     admit("left", { frame: "chest", position }, pose);
   });
 
-  await t.test("admits a hand off its place by less than the arm's tolerance", () => {
+  test("admits a hand off its place by less than the arm's tolerance", () => {
     const off = (HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000) * 0.5;
     admit("left", { frame: "chest", position: { ...position, x: position.x + off } }, pose);
   });
 
-  await t.test("refuses a hand off its place by more than the arm's tolerance", () => {
+  test("refuses a hand off its place by more than the arm's tolerance", () => {
     const off = (HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000) * 3;
     assert.throws(
       () =>

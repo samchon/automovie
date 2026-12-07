@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IOverlayPath } from "./IOverlayPath";
 import { writeOverlays } from "./writeOverlays";
 
-test("writeOverlays", async (t) => {
+describe("writeOverlays", () => {
   const posture: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw: 0,
@@ -30,7 +30,7 @@ test("writeOverlays", async (t) => {
     };
   }
 
-  await t.test("writes the earliest selected overlay first", () => {
+  test("writes the earliest selected overlay first", () => {
     const order: string[] = [];
     const shown = writeOverlays(
       path("late", order, path("early", order, undefined)),
@@ -41,7 +41,7 @@ test("writeOverlays", async (t) => {
     assert.equal(shown.yaw, 12);
   });
 
-  await t.test("returns the posture itself with no overlay selected", () => {
+  test("returns the posture itself with no overlay selected", () => {
     assert.equal(writeOverlays(undefined, 0.5, posture), posture);
   });
 });

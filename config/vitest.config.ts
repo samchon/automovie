@@ -12,7 +12,6 @@ export default defineConfig({
     exclude: [
       "**/node_modules/**",
       "**/lib/**",
-      "**/test_*.test.{ts,tsx}",
     ],
     server: {
       deps: {

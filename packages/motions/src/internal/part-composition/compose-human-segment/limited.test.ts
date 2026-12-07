@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanLimits } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -18,17 +18,17 @@ const TIGHT: IAutoMovieMotionHumanLimits.IJoint = {
   twist: { minimum: -20, maximum: 4 },
 };
 
-test("limited", async (t) => {
+describe("limited", () => {
   const body = await humanFixtureBody("m-average");
 
-  await t.test("fits an unlimited action on its own body from its start", () => {
+  test("fits an unlimited action on its own body from its start", () => {
     const pieces = limited(body, { limits: [], end: 2 });
     assert.equal(pieces.length, 1);
     assert.equal(pieces[0]!.time, 0);
     assert.equal(pieces[0]!.body, body);
   });
 
-  await t.test("narrows the body while a limit covers a second and frees it after", () => {
+  test("narrows the body while a limit covers a second and frees it after", () => {
     const pieces = limited(body, {
       limits: [{ start: 0.5, end: 1, joints: { leftLowerLeg: KNEE } }],
       end: 2,
@@ -45,7 +45,7 @@ test("limited", async (t) => {
     assert.equal(pieces[2]!.body, body);
   });
 
-  await t.test("holds a limit that runs to the action's end past it", () => {
+  test("holds a limit that runs to the action's end past it", () => {
     const pieces = limited(body, {
       limits: [{ start: 0.5, end: 2, joints: { leftLowerLeg: KNEE } }],
       end: 2,
@@ -57,7 +57,7 @@ test("limited", async (t) => {
     assert.notEqual(pieces[1]!.body, body);
   });
 
-  await t.test("intersects overlapping limits of one joint", () => {
+  test("intersects overlapping limits of one joint", () => {
     const pieces = limited(body, {
       limits: [
         { start: 0, end: 1.5, joints: { leftLowerLeg: KNEE } },

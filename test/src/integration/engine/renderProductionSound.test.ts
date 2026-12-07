@@ -1,25 +1,31 @@
 import { nclose, throwsError } from "@automovie/config";
+import { AutoMovieIngestAudio } from "@automovie/ingest";
+import type {
+  IAutoMovieDeriveProductionSoundPlan,
+  IAutoMovieDialogueVisemeTimeline,
+  IAutoMovieFilmTimeline,
+  IAutoMovieLoudnessIntent,
+  IAutoMovieLoudnessMeter,
+  IAutoMovieProductionSoundPlan,
+  IAutoMovieProductionViseme,
+  IAutoMovieRenderedProductionSound,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { createSoundPropagationTestInputs } from "../../internal/engine/audio/createSoundPropagationTestInputs";
-import { test12ValuesClose } from "../../internal/engine/test12ValuesClose";
-import { deriveSoundPropagation } from "../../../../packages/engine/src/internal/sound-propagation/deriveSoundPropagation";
-import { renderProductionSound } from "../../../../packages/engine/src/internal/sound-rendering/renderProductionSound";
-import type { IAutoMovieProductionSoundPlan } from "@automovie/interface";
-import { createProductionSoundAssetTestInputs } from "../../internal/engine/audio/createProductionSoundAssetTestInputs";
-import type { IAutoMovieRenderedProductionSound } from "@automovie/interface";
-import { namedFacts } from "../../internal/archetypes/namedFacts";
-import { createInteriorAcousticTestInputs } from "../../internal/engine/audio/createInteriorAcousticTestInputs";
-import { deriveInteriorAcousticResponse } from "../../../../packages/engine/src/internal/interior-acoustics/deriveInteriorAcousticResponse";
-import type { IAutoMovieLoudnessIntent, IAutoMovieLoudnessMeter } from "@automovie/interface";
-import { createLoudnessMeter } from "../../../../packages/engine/src/internal/loudness-metering/createLoudnessMeter";
-import { AutoMovieIngestAudio } from "@automovie/ingest";
-import type { IAutoMovieDialogueVisemeTimeline, IAutoMovieFilmTimeline, IAutoMovieProductionViseme } from "@automovie/interface";
+
 import { createDialogueReceiptFixture } from "../../internal/engine/createDialogueReceiptFixture";
-import { deriveProductionSoundPlan } from "../../../../packages/engine/src/internal/sound-planning/deriveProductionSoundPlan";
+import { createInteriorAcousticTestInputs } from "../../internal/engine/audio/createInteriorAcousticTestInputs";
+import { createProductionSoundAssetTestInputs } from "../../internal/engine/audio/createProductionSoundAssetTestInputs";
+import { createSoundPropagationTestInputs } from "../../internal/engine/audio/createSoundPropagationTestInputs";
+import { namedFacts } from "../../internal/archetypes/namedFacts";
+import { test12ValuesClose } from "../../internal/engine/test12ValuesClose";
 import { joinDialogueVisemes } from "../../../../packages/engine/src/internal/dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes } from "../../../../packages/engine/src/internal/dialogue-visemes/phonemesToVisemes";
-import type { IAutoMovieDeriveProductionSoundPlan } from "@automovie/interface";
+import { deriveInteriorAcousticResponse } from "../../../../packages/engine/src/internal/interior-acoustics/deriveInteriorAcousticResponse";
+import { createLoudnessMeter } from "../../../../packages/engine/src/internal/loudness-metering/createLoudnessMeter";
+import { deriveProductionSoundPlan } from "../../../../packages/engine/src/internal/sound-planning/deriveProductionSoundPlan";
+import { deriveSoundPropagation } from "../../../../packages/engine/src/internal/sound-propagation/deriveSoundPropagation";
+import { renderProductionSound } from "../../../../packages/engine/src/internal/sound-rendering/renderProductionSound";
 
 describe("renderProductionSound", (): void => {
   test("direct-path receipts and the actual native mix preserve emission, cross-cut arrival, exact legacy bytes and trim silence", (): void => {

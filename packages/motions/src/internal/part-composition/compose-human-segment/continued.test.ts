@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import { continued } from "./continued";
 
-test("continued", async (t) => {
-  await t.test("continues every seeded limb to the tolerance", () => {
+describe("continued", () => {
+  test("continues every seeded limb to the tolerance", () => {
     assert.deepEqual(
       continued(
         {
@@ -19,7 +19,7 @@ test("continued", async (t) => {
     );
   });
 
-  await t.test("continues no limb whose fit has no seed", () => {
+  test("continues no limb whose fit has no seed", () => {
     assert.deepEqual(continued({ leftArm: null }, 0.05), {});
     assert.deepEqual(continued(undefined, 0.05), {});
   });
