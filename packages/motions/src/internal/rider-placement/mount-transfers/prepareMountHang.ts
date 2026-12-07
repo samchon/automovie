@@ -98,8 +98,10 @@ export function prepareMountHang(
     if (rest === undefined)
       return { success: false, reason: "the hung irons have no material seat" };
     const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
+      "leftUpperLeg",
       "leftLowerLeg",
       "leftFoot",
+      "rightUpperLeg",
       "rightLowerLeg",
       "rightFoot",
     ])(prepareResolveHumanPosture(body)({ ...preferred, limbs: {} }).pose);
@@ -114,7 +116,7 @@ export function prepareMountHang(
         leather,
         rest.frame,
         rest.treads[side].frame.position.y,
-        readMountHangingAnkle(bones, side),
+        readMountHangingAnkle(bones, side, rest.treads[side].frame.position),
       );
     }
   }

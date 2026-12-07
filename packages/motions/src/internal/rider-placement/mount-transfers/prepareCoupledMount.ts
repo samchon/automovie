@@ -1,11 +1,37 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalShape, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineDefaultJointAxes,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionJointProjection,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 import type { IPrepareCoupledMountResult } from "./IPrepareCoupledMountResult";
@@ -127,7 +153,66 @@ export function prepareCoupledMount(
     else limbs.rightLeg = { point: ankle.position, bend };
   }
   const placed = resolve({ ...preferred, root, limbs }).pose;
-  const start = resolvedJoints({ ...preferred, root }, placed);
+  const unseeded: IAutoMovieMotionHumanPosture = resolvedJoints(
+    { ...preferred, root },
+    placed,
+  );
+  const start: IAutoMovieMotionHumanPosture = {
+    ...unseeded,
+    joints: { ...unseeded.joints },
+  };
+  // Seed each ankle joint alone toward the level tread orientation without
+  // moving the hip or knee swivel, so the toes start level on the tread rather
+  // than plunged nose-down through the tread base.
+  const shins: IAutoMovieResolvedBones = preparePoseBones(body, [
+    "leftLowerLeg",
+    "rightLowerLeg",
+  ])(placed);
+  for (const { side, ankle } of anchors) {
+    const lowerBone: AutoMovieHumanoidBone =
+      side === "left" ? "leftLowerLeg" : "rightLowerLeg";
+    const footBone: AutoMovieHumanoidBone =
+      side === "left" ? "leftFoot" : "rightFoot";
+    const lower: IAutoMovieResolvedBone | undefined =
+      shins[AutoMovieEngineBoneIndex[lowerBone]];
+    const def: IAutoMovieBone | undefined = readHumanBone(body, footBone);
+    if (lower === undefined || def === undefined) continue;
+    const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(def.rest.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(lower.worldRotation),
+          ankle.rotation,
+        ),
+      ),
+    );
+    const projected: IAutoMovieJointPose =
+      AutoMovieEngineMotionJointProjection.prepare({
+        domain: {
+          bone: footBone,
+          constraint: AutoMovieEngineKinematics.getConstraint(
+            footBone,
+            def.constraint ?? null,
+          ),
+        },
+        basis: AutoMovieEngineKinematics.normalizeJointAxes(
+          def.axes ??
+            AutoMovieEngineHumanoidJointAxes[footBone] ??
+            AutoMovieEngineDefaultJointAxes,
+          "jointToQuaternion axes",
+        ),
+        frame: AutoMovieEngineHumanoidRestFrame[footBone],
+        clamp: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+          footBone,
+          body.skeleton,
+        ),
+      })(local);
+    start.joints[footBone] = [
+      projected.flexion ?? 0,
+      projected.abduction ?? 0,
+      projected.twist ?? 0,
+    ];
+  }
   const legs: readonly AutoMovieHumanoidBone[] = [
     "leftUpperLeg",
     "leftLowerLeg",
@@ -212,13 +297,33 @@ export function prepareCoupledMount(
   // Move the geometric reach seed into a neighborhood of the fixed material
   // anchors before enforcing both exact positions in every linear step.
   const fit = prepareHumanBodyFitFit(problem);
-  const neighborhood = fit({
-    ...problem,
-    targets: targets.map(({ required: _required, ...relaxed }) => relaxed),
-  });
-  const first = admittedFit(neighborhood, seatSocket.bone, targets.length)
-    ? neighborhood
-    : fit({ ...problem, posture: neighborhood.posture });
+  const relaxedTargets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] =
+    targets.map(
+      ({
+        required: _required,
+        ...relaxed
+      }: IAutoMovieMotionHumanBodyFitTypes.ITarget): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
+        relaxed,
+    );
+  function solveFrom(
+    seed: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanBodyFitTypes.IResult {
+    const neighborhood: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
+      ...problem,
+      posture: seed,
+      targets: relaxedTargets,
+    });
+    return admittedFit(neighborhood, seatSocket.bone, targets.length)
+      ? neighborhood
+      : fit({ ...problem, posture: neighborhood.posture });
+  }
+  let first: IAutoMovieMotionHumanBodyFitTypes.IResult = solveFrom(start);
+  if (!admittedFit(first, seatSocket.bone, targets.length)) {
+    const alternate: IAutoMovieMotionHumanBodyFitTypes.IResult =
+      solveFrom(unseeded);
+    if (admittedFit(alternate, seatSocket.bone, targets.length))
+      first = alternate;
+  }
   if (!admittedFit(first, seatSocket.bone, targets.length)) {
     const closest = first.exterior;
     const gaps = (first.exteriorContacts ?? []).map(
