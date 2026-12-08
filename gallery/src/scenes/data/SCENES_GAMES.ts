@@ -1,6 +1,7 @@
 import type { IScene } from "../structures/IScene";
 import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
+import type { SceneBuildTypes } from "./SceneBuildTypes";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -15,26 +16,32 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
  * @param x The landing spot, world metres.
  * @param z The landing spot, world metres.
  * @param yaw The leaper's heading, degrees about +Y.
+ * @param more The jump's timing, such as its sync to a partner's stroke.
  * @returns The jump and the landing.
  */
 function leap(
   x: number,
   z: number,
   yaw: number,
+  more: SceneBuildTypes.IActionOptions = {},
 ): ReturnType<typeof SceneBuild.act>[] {
   const half: number = (yaw * Math.PI) / 360;
   return [
-    act("jump", {
-      apex: 0.3,
-      push: 0.672,
-      to: {
-        type: "world",
-        transform: {
-          position: { x, y: 0, z },
-          rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+    act(
+      "jump",
+      {
+        apex: 0.3,
+        push: 0.672,
+        to: {
+          type: "world",
+          transform: {
+            position: { x, y: 0, z },
+            rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+          },
         },
       },
-    }),
+      more,
+    ),
     act("land", { recover: 0.6 }),
   ];
 }
@@ -364,27 +371,38 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("v4", "m2", 1.5, 2.6, 180, [
         act("bounce", { count: 5 }),
         act("stand", { hold: 1.5 }),
-        act(
-          "leap",
-          { to: to(1.5, 2.4) },
-          { sync: { of: "vb-spike1", event: "stroke", offset: -0.44 } },
-        ),
+        // The block's apex meets the spike: the feet leave the 0.25 s a 0.3 m
+        // rise takes, sqrt(2 apex / g), before the spiker's stroke.
+        ...leap(1.5, 2.4, 180, {
+          sync: {
+            of: "vb-spike1",
+            event: "stroke",
+            align: "takeoff",
+            offset: -0.25,
+          },
+        }),
         act("step", { direction: "back", steps: 1 }),
         act("bounce", { count: 1 }),
         act("stand", { hold: 1 }),
-        act(
-          "leap",
-          { to: to(1.5, 2.4) },
-          { sync: { of: "vb-spike2", event: "stroke", offset: -0.44 } },
-        ),
+        ...leap(1.5, 2.4, 180, {
+          sync: {
+            of: "vb-spike2",
+            event: "stroke",
+            align: "takeoff",
+            offset: -0.25,
+          },
+        }),
         act("step", { direction: "back", steps: 1 }),
         act("bounce", { count: 1 }),
         act("stand", { hold: 1 }),
-        act(
-          "leap",
-          { to: to(1.5, 2.4) },
-          { sync: { of: "vb-spike3", event: "stroke", offset: -0.44 } },
-        ),
+        ...leap(1.5, 2.4, 180, {
+          sync: {
+            of: "vb-spike3",
+            event: "stroke",
+            align: "takeoff",
+            offset: -0.25,
+          },
+        }),
         act("rest", { left: "hip", right: "hip", hold: 1 }),
         act("dontKnow"),
       ]),

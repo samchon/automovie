@@ -1,13 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
   SceneBuild;
-
-/** The arm wrestle's point on the dining table's top, world metres. */
-const ARM_WRESTLE_TABLE: IAutoMovieVector3 = { x: 0, y: 0.736, z: 0 };
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
@@ -322,30 +317,25 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("shakeFist"),
         act("gesture", { kind: "squareShoulders" }),
         act("everydaySit", { seat: seat("chairT"), hold: 1 }),
-        act("armWrestleRole", {
-          partner: "uri",
-          table: ARM_WRESTLE_TABLE,
-          wins: false,
-          pin: 30,
-        }),
       ]),
       person("uri", "m2", 0, 0.45, 180, [
         act("rest", { left: "crossed", right: "crossed", hold: 1.5 }),
         act("gesture", { kind: "chinLift" }),
         act("gesture", { kind: "beckon" }),
         act("everydaySit", { seat: seat("chairU"), hold: 1 }),
-        act("armWrestleRole", {
-          partner: "tad",
-          table: ARM_WRESTLE_TABLE,
-          wins: true,
-          pin: 30,
-        }),
       ]),
     ],
     [
       object("table", "createTable", "dining", 0, 0),
       object("chairT", "createSeat", "dining", 0, -0.6, 0),
       object("chairU", "createSeat", "dining", 0, 0.6, 180),
+    ],
+    [
+      mutual(
+        "armWrestle",
+        { one: "tad", other: "uri" },
+        { table: { x: 0, y: 0.736, z: 0 }, winner: "other", pin: 30 },
+      ),
     ],
   ),
 ];
