@@ -35,8 +35,8 @@ const HELD: number = 0.06;
 /** The overhead bar's height, within a standing adult's reach on the toes. */
 const BAR_HEIGHT: number = 2.15;
 
-/** The parallel bars' height and spacing. */
-const DIPS: { height: number; spacing: number } = { height: 1.3, spacing: 0.48 };
+/** The parallel bars' height and spacing, inside the dip station's bands (1.2 to 1.4 m high, 0.5 to 0.6 m apart). */
+const DIPS: { height: number; spacing: number } = { height: 1.3, spacing: 0.52 };
 
 /** The seconds of the named cue, or -1 when the plan lacks it. */
 function at(plan: IAutoMovieMotionHumanPrepared, name: string): number {
