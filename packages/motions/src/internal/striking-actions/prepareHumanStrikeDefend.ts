@@ -377,17 +377,22 @@ function sideOf(region: AutoMovieHumanoidRegion): AutoMovieHumanSide | undefined
  * other punch 0.6; none for an action that is no strike.
  */
 function telegraphOf(strike: IAutoMovieMotionHumanPlacedAction): number | undefined {
-  const params = strike.params as { technique?: string; hand?: string };
-  switch (strike.family) {
-    case "kick":
-      return params.technique === "round" ? 1 : 0.8;
-    case "knee":
-    case "closeStrike":
-    case "footStrike":
-      return 0.8;
-    case "punch":
-      return params.technique === "straight" && params.hand !== "rear" ? 0.4 : 0.6;
-    default:
-      return undefined;
-  }
+  return TELEGRAPHS[strike.family]?.(
+    strike.params as { technique?: string; hand?: string },
+  );
 }
+
+/** Each struck family's telegraph from its technique and hand. */
+const TELEGRAPHS: Partial<
+  Record<
+    IAutoMovieMotionHumanPlacedAction["family"],
+    (params: { technique?: string; hand?: string }) => number
+  >
+> = {
+  kick: (params) => (params.technique === "round" ? 1 : 0.8),
+  knee: () => 0.8,
+  closeStrike: () => 0.8,
+  footStrike: () => 0.8,
+  punch: (params) =>
+    params.technique === "straight" && params.hand !== "rear" ? 0.4 : 0.6,
+};
