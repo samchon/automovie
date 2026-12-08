@@ -29,9 +29,7 @@ const placement: IAutoMovieMotionHumanObject.IPlacement = {
   at: { x: 0, y: 0, z: 0 },
   yaw: 0,
 };
-const ENTRY: IAutoMovieVector3 = { x: 0.75, y: 0, z: -0.2 };
-
-/** The stock sedan's driver seat and opening, as the car trip stages them. */
+/** The stock sedan's driver seat and opening. */
 function driver(): IAutoMovieMotionHumanTravelCar.IParams {
   const seat: IAutoMovieMotionHumanSeated.ISeat =
     AutoMovieMotionHumanObject.prepareSeat(model, "driverSeat")(placement);
@@ -43,6 +41,35 @@ function driver(): IAutoMovieMotionHumanTravelCar.IParams {
   return { seat, through };
 }
 
+/**
+ * The level unit normal of the door's plane pointing out of the car, away from
+ * the seat.
+ */
+function outward(params: IAutoMovieMotionHumanTravelCar.IParams): IAutoMovieVector3 {
+  const { seat, through } = params;
+  const normal: IAutoMovieVector3 = { x: through.across.z, y: 0, z: -through.across.x };
+  const seatSide: number =
+    (seat.at.x - through.at.x) * normal.x + (seat.at.z - through.at.z) * normal.z;
+  return seatSide < 0 ? normal : { x: -normal.x, y: 0, z: -normal.z };
+}
+
+/**
+ * Where the driver stands: before the opening's middle, the root a foot's
+ * length out of the door's plane, so both feet start on the floor outside the
+ * car.
+ */
+function entry(
+  body: IAutoMovieMotionHumanBody,
+  params: IAutoMovieMotionHumanTravelCar.IParams,
+): IAutoMovieVector3 {
+  const out: IAutoMovieVector3 = outward(params);
+  return {
+    x: params.through.at.x + out.x * body.measure.footLength,
+    y: 0,
+    z: params.through.at.z + out.z * body.measure.footLength,
+  };
+}
+
 /** Prepare the entry for the average man standing beside the driver's door. */
 function getIn(
   body: IAutoMovieMotionHumanBody,
@@ -50,7 +77,7 @@ function getIn(
 ): IAutoMovieMotionHumanPrepared {
   return AutoMovieMotionHumanCar.getIn(
     motionActionContext(body, params, {
-      at: ENTRY,
+      at: entry(body, params),
       yaw: 90,
     }),
   );
@@ -63,10 +90,11 @@ function getIn(
  *
  * 1. Beside the stock sedan's driver door, the entry names `pivot`, `leadIn`,
  *    `seated` and `swung` in that order, is decisive at `seated`, and ends at
- *    the last of them. Played there, both feet start outside the door's
- *    plane, the hip joint is over the cushion at `seated` (behind its front
- *    edge within its depth, within half the chest of its middle, at most
- *    0.25 m above it), and the leading foot ends nearer the cabin than it
+ *    the last of them. Played from a foot length outside the doorway, both
+ *    feet start outside the door's plane, the hip joint is over the cushion
+ *    at `seated` (behind its front edge within its depth, within half the
+ *    chest of its middle, less than two thigh radii above it, the thigh
+ *    bearing on it), and the leading foot ends nearer the cabin than it
  *    started; the stock seat declares no footrests, so both feet end free.
  * 2. An opening 1 mm narrower than the chest is refused on `aperture` with the
  *    chest breadth as the feasible minimum.
@@ -98,7 +126,7 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
       new AutoMovieMotionHumanPerformance({
         seed: "car-entry",
         performers: [
-          { subject: "drv", body, at: ENTRY, yaw: 90, proficiency: { type: "level", level: "trained" } },
+          { subject: "drv", body, at: entry(body, params), yaw: 90, proficiency: { type: "level", level: "trained" } },
         ],
         props: [AutoMovieMotionHumanObject.prop("car", model, placement)],
         composition: AutoMovieMotionHumanChain.subject("drv").play({
@@ -116,28 +144,31 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
     // surface runs back from the front edge `at` by its depth.
     const yaw: number = (seat.yaw * Math.PI) / 180;
     const forward: IAutoMovieVector3 = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
-    const depth: number = seat.depth ?? 0.45;
+    assert.ok(seat.depth !== undefined, "the stock seat declares its depth");
+    const depth: number = seat.depth;
     const back = (point: IAutoMovieVector3): number =>
       -((point.x - seat.at.x) * forward.x + (point.z - seat.at.z) * forward.z);
     const aside = (point: IAutoMovieVector3): number =>
       (point.x - seat.at.x) * forward.z - (point.z - seat.at.z) * forward.x;
-    // Signed distance from the door's plane, positive on the entry side.
-    const normal: IAutoMovieVector3 = { x: through.across.z, y: 0, z: -through.across.x };
-    const sign: number =
-      (ENTRY.x - through.at.x) * normal.x + (ENTRY.z - through.at.z) * normal.z > 0 ? 1 : -1;
+    // Signed distance from the door's plane, positive out of the car.
+    const out: IAutoMovieVector3 = outward(params);
     const outside = (point: IAutoMovieVector3): number =>
-      sign * ((point.x - through.at.x) * normal.x + (point.z - through.at.z) * normal.z);
+      (point.x - through.at.x) * out.x + (point.z - through.at.z) * out.z;
 
     const start = bonesAt(0);
     for (const foot of ["leftFoot", "rightFoot"] as const)
       assert.ok(outside(start[AutoMovieEngineBoneIndex[foot]]!.worldPosition) > 0, `${foot} starts outside the door`);
-    // At `seated` the hip joint rests over the cushion, at most 0.25 m above
-    // its surface and within half the chest breadth of its middle.
+    // At `seated` the hip joint rests over the cushion, within the thigh's
+    // thickness above its surface and within half the chest breadth of its
+    // middle.
     const hips: IAutoMovieVector3 =
       bonesAt(time("seated"))[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     assert.ok(back(hips) > 0 && back(hips) < depth, `hips ${back(hips)} m behind the front edge`);
     assert.ok(nclose(aside(hips), 0, body.measure.chestBreadth / 2), `hips ${aside(hips)} m aside`);
-    assert.ok(hips.y > seat.at.y && hips.y < seat.at.y + 0.25, `hips ${hips.y - seat.at.y} m above the seat`);
+    assert.ok(
+      hips.y > seat.at.y && hips.y < seat.at.y + 2 * body.measure.thighRadius,
+      `hips ${hips.y - seat.at.y} m above the seat`,
+    );
     // The stock seat declares no footrests, so the feet end free for the ride
     // after to place; the leading (right, inner) leg has gone in over the sill
     // toward the cabin by `swung`.

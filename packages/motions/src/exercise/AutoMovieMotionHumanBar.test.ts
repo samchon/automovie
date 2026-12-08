@@ -173,7 +173,11 @@ describe("AutoMovieMotionHumanBar", () => {
     assert.ok(shoulders(top) - shoulders(hang) > 0.25, "the pull lifts the shoulders more than a quarter metre");
     assert.ok(joint(top, "head").y > BAR_HEIGHT - 0.2, "the chin comes up to the bar");
     assert.ok(elbow(top, "left") < 100 && elbow(top, "right") < 100, "the elbows bend past square at the top");
-    assert.ok(distance(joint(top, "leftHand"), joint(grip, "leftHand")) < HELD, "the left grip holds through the pull");
+    const slip: number = distance(joint(top, "leftHand"), joint(grip, "leftHand"));
+    assert.ok(
+      slip < HELD,
+      `the left grip holds through the pull: ${JSON.stringify(joint(top, "leftHand"))} at the top against ${JSON.stringify(joint(grip, "leftHand"))} at the grip`,
+    );
 
     const bottom: IAutoMovieResolvedBones = sample(4.1);
     assert.ok(nclose(shoulders(bottom), shoulders(hang), 0.05), "the body comes back down to the hang");

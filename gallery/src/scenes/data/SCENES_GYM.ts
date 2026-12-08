@@ -64,8 +64,10 @@ export const SCENES_GYM: readonly IScene[] = [
         }),
       ]),
       person("fe", "m2", 3, -1, 0, [
-        act("farmersWalk", { to: SceneBuild.to(3, 2) }),
-        act("farmersWalk", { to: SceneBuild.to(3, -1) }),
+        // A mimed farmer's walk: the arms hang still a little off the sides
+        // under the loads, on shortened steps.
+        act("walk", { to: SceneBuild.to(3, 2), armSwing: 0, elbows: 8, stride: 0.85 }),
+        act("walk", { to: SceneBuild.to(3, -1), armSwing: 0, elbows: 8, stride: 0.85 }),
         act("workout", { kind: "calfRaise", count: 2 }),
       ]),
     ],
@@ -197,7 +199,6 @@ export const SCENES_GYM: readonly IScene[] = [
       setting: "gym",
       roles: { coa: "coach", m1: "member", m2: "member", m3: "member" },
       needs: [],
-      refusedUntil: 3528,
       skill: "novice",
     },
     "boxing",
@@ -206,8 +207,8 @@ export const SCENES_GYM: readonly IScene[] = [
         act("jab", { at: at("m2", "face") }),
         act("cross", { at: at("m2", "face") }),
         act("strikeGuard"),
-        act("frontKick", { at: at("m2", "abdomen") }),
-        act("strikeGuard", { duration: 0.3 }),
+        act("kick", { technique: "push", leg: "lead", at: at("m2", "abdomen") }),
+        act("strikeGuard", { duration: 0.6 }),
         act("exercise", {
           kind: "jumpingJack",
           count: 4,
@@ -238,8 +239,8 @@ export const SCENES_GYM: readonly IScene[] = [
             [
               act("jab", { at: at("coa", "face") }),
               act("cross", { at: at("coa", "face") }),
-              act("hook", { at: at("coa", "jawRight") }),
-              act("uppercut", { at: at("coa", "chin") }),
+              act("leadHook", { at: at("coa", "jawRight") }),
+              act("rearUppercut", { at: at("coa", "chin") }),
               act("roundKick", { at: at("coa", "ribsLeft") }),
               act("exercise", {
                 kind: "jumpingJack",

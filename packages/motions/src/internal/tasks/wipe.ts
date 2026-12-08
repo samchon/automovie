@@ -146,6 +146,10 @@ export function wipe(
       ],
       start: "start",
       back: "end",
+      // The elbow at least strain among the places the trunk allows: the
+      // entry's own bend side, from a hanging arm, drops the elbow onto the
+      // hip and the circle's near point ends inside it.
+      elbow: { type: "strain" },
       recourse: ["lean"],
       shape: "flat",
     },

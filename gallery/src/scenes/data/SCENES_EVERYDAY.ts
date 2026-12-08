@@ -141,9 +141,9 @@ const FALL: SceneBuild.Composition = {
         {
           name: "touch",
           params: {
+            // The palm rests on the hip region's own central site, the point
+            // the scene's hip-hold check reads.
             target: { kind: "self", region: "hipRight" },
-            // A lower aim lets the palm close against the hip on both bodies.
-            site: { up: -0.035 },
             hand: "right",
             kind: "hold",
           },

@@ -173,7 +173,7 @@ describe("firearm template plan", () => {
       return Math.asin((knuckle.y - wrist.y) / distance(knuckle, wrist));
     };
     const rise: number = ((pitch(0.17) - pitch(0.1)) * 180) / Math.PI;
-    assert.ok(rise > 3, `the hand and the gun in it pitch up ${rise.toFixed(1)} degrees at the rise`);
+    assert.ok(rise > 3, `the hand and the gun in it pitch up ${rise.toFixed(1)} degrees at the rise, from ${((pitch(0.1) * 180) / Math.PI).toFixed(1)}`);
     const broke: IAutoMovieVector3 = joint(sample(0.1), "rightHand");
     const back: IAutoMovieVector3 = joint(sample(0.42), "rightHand");
     assert.ok(distance(broke, back) < 0.02, "the wrist returns to its place at the break");

@@ -7,10 +7,16 @@ import type {
   IAutoMovieMotionHumanBend,
 } from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanPerformance,
+} from "../../index";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { REVERSED } from "./REVERSED";
+import { rest } from "./rest";
 import { restGoal } from "./restGoal";
 import { TOWARD_MINUS_X } from "./TOWARD_MINUS_X";
 import { TOWARD_X } from "./TOWARD_X";
@@ -80,6 +86,27 @@ describe("restGoal", () => {
     assert.deepEqual(leftHip.offset?.rotation, TOWARD_MINUS_X);
     assert.deepEqual(rightHip.offset?.rotation, TOWARD_X);
   });
+
+  // The bake refused a wave entered from this rest: the next arm trajectory
+  // read the akimbo hand inside the hips at its first instant. A hand laid on
+  // the hip must lie on it, so the following action can start from it.
+  for (const name of ["m-average", "f-small"] as const)
+    test(`lays an akimbo hand on the hip so a wave can start from it, ${name}`, async () => {
+      const body = await humanFixtureBody(name);
+      const chain = AutoMovieMotionHumanChain.subject("a")
+        .play({ name: "rest", template: rest, params: { left: "hip", right: "hip", hold: 1.2 } })
+        .play({ name: "gesture", template: AutoMovieMotionHumanEveryday.gesture, params: { kind: "wave" } });
+      const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+        seed: "akimbo-then-wave",
+        performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
+        props: [],
+        composition: chain.node,
+      });
+      assert.deepEqual(
+        performance.segments("a").map(({ name: action }) => action),
+        ["rest", "gesture"],
+      );
+    });
 
   test("distinguishes parade rest, crossed arms, solo vs stacked chin rest, and opposite elbow support", async () => {
     const context = await measuredContext();

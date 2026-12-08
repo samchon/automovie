@@ -33,7 +33,8 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
    * 1. On the fixture carrier, which travels 0.08 m/s straight ahead, the
    *    seat point at 1.5 s is where it was at entry moved by the carrier's
    *    0.12 m: the pelvis does not slide on the seat.
-   * 2. A left grip declared 5 cm ahead of the resting left hand is held by
+   * 2. A left grip declared 5 cm ahead of the resting left hand, on a
+   *    handlebar capsule across it, is held by
    *    the hand's grip point once the 0.6 s reach has passed, and still at
    *    1.5 s, as the grip travels with the carrier.
    * 3. The head, hands, arms and trunk turn are yielded to actions over the
@@ -73,6 +74,21 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
                 ...prop.points,
                 leftGrip: { point: grip, normal: { x: 0, y: 1, z: 0 } },
               },
+              // A handlebar across the grip for the fingers to close on.
+              shapes: [
+                ...(prop.shapes ?? []),
+                {
+                  id: "leftGrip",
+                  kind: "capsule",
+                  material: "steel",
+                  radius: 0.016,
+                  halfLength: 0.08,
+                  transform: {
+                    position: grip,
+                    rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+                  },
+                },
+              ],
             },
     );
     const params: IAutoMovieMotionHumanRide.IParams = {
@@ -107,7 +123,7 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
       const hand: IAutoMovieVector3 = point(read(t))("gripLeft");
       assert.ok(
         vclose(hand, AutoMovieEngineVector3.add(grip, travel(t)), 0.01),
-        `left grip at ${t} s: ${JSON.stringify(hand)}`,
+        `left grip at ${t} s: ${JSON.stringify(hand)} against ${JSON.stringify(AutoMovieEngineVector3.add(grip, travel(t)))}`,
       );
     }
     assert.deepEqual(

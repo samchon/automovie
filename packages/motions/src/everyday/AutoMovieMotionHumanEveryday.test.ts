@@ -450,10 +450,18 @@ describe("everyday gesture geometry", () => {
   test("A fist pump closes the hand and raises the wrist above the shoulder on each pump", () => {
     const { body }: FamilyCaseKit.IBody = FamilyCaseKit.body("m-average");
     const count: number = 3;
+    const drop: number = 0.2;
     const take: AutoMovieMotionHumanPerformance = perform(body, {
       kind: "fistPump",
       hand: "right",
       count,
+      pump: {
+        place: {
+          at: { height: "eye", lateral: "shoulder", distance: "near" },
+          nudge: { forward: 0.2 },
+        },
+        drop,
+      },
     });
     const start: number = FamilyCaseKit.event(take, "strokeStart");
     const end: number = FamilyCaseKit.event(take, "strokeEnd");
@@ -493,8 +501,10 @@ describe("everyday gesture geometry", () => {
           crest = t;
         }
       }
+      // The stroke's window tapers the first and last pumps, so each is held
+      // to half the authored drop.
       assert.ok(
-        high - low >= 0.1 * arm,
+        high - low >= 0.5 * drop * arm,
         `pump ${k + 1} rises ${((high - low) * 1000).toFixed(1)} mm`,
       );
       assert.ok(

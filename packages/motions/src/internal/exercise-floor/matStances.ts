@@ -156,14 +156,14 @@ export namespace matStances {
     switch (target) {
       case "front":
         return [
-          stance("stepBack", [...HANDS, bear("leftFoot", true), FEET[1]!], MAT_POSES.plank),
+          stance("stepBack", [...HANDS, bear("leftFoot", true), FEET[1]!], MAT_POSES.halfPlankLeft),
           stance("plank", [...HANDS, FEET[0]!, bear("rightFoot", true)], MAT_POSES.plank),
         ];
       case "quadruped":
         return [stance("kneeled", [...HANDS, bear("leftKnee", true), bear("rightKnee", true)], MAT_POSES.quadruped, ["leftFoot", "rightFoot"])];
       case "supine":
       case "seated":
-        return [stance("seated", [bear("seat", true), ...FEET, ...HANDS], MAT_POSES.seated), ...settle(target)];
+        return [stance("seated", [bear("seat", true), bear("leftFoot", true), bear("rightFoot", true), ...HANDS], MAT_POSES.seated), ...settle(target)];
     }
   }
 
@@ -171,7 +171,9 @@ export namespace matStances {
   function settle(target: MatFamily): Stance[] {
     switch (target) {
       case "supine":
-        return [stance("lying", [bear("back", true), bear("seat"), ...FEET], MAT_POSES.hook, ["leftHand", "rightHand"])];
+        // The feet settle as the back comes down: the seat stays on the
+        // floor, and each sole is set again where the lying hook places it.
+        return [stance("lying", [bear("back", true), bear("seat"), bear("leftFoot", true), bear("rightFoot", true)], MAT_POSES.hook, ["leftHand", "rightHand"])];
       case "seated":
         return [stance("sat", [bear("seat"), ...FEET], MAT_POSES.vSit, ["leftHand", "rightHand"])];
       case "front":
@@ -186,7 +188,7 @@ export namespace matStances {
     switch (from) {
       case "front":
         return [
-          stance("stepIn", [...HANDS, bear("leftFoot", true), FEET[1]!], MAT_POSES.crouch),
+          stance("stepIn", [...HANDS, bear("leftFoot", true), FEET[1]!], MAT_POSES.halfPlankRight),
           stance("crouched", [...HANDS, FEET[0]!, bear("rightFoot", true)], MAT_POSES.crouch),
         ];
       case "quadruped":

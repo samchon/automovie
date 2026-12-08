@@ -20,8 +20,11 @@ const STEP: number = 0.35;
  * mutual's, whose two roles share one clock.
  *
  * An unarmed defence against a named strike (`defend`) has no public
- * template yet, so the boxing and kickboxing bouts wait on it as a missing
- * template rather than replacing their defences with other actions.
+ * template yet, so the boxing bout waits on it as a missing template rather
+ * than replacing its defences with other actions. The kickboxing round is the
+ * landing film, which must play: until `defend` is public (#4882), Kai takes
+ * each strike of the combination on his guard and flinches, and his sway,
+ * parry, cover, check, roll and high block return with the template.
  */
 export const SCENES_BOUTS: readonly IScene[] = [
   scene(
@@ -38,9 +41,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
     "kickboxing-round",
     [
       // Both elite, opening at kicking range: Ren presses behind a feint and
-      // a Dutch combination that ends in a low kick; Kai defends it with a
-      // sway, a parry, a cover and a check and counters off the check; Ren
-      // answers, then feints, digs the liver and ends it with a head kick.
+      // a Dutch combination that ends in a low kick; Kai takes it on his guard
+      // and counters; Ren answers, then feints, digs the liver and ends it
+      // with a head kick.
       person(
         "red",
         "m1",
@@ -130,10 +133,21 @@ export const SCENES_BOUTS: readonly IScene[] = [
             { at: at("red", "face"), accuracy: "miss" },
             { sync: { of: "kr-lean", event: "stroke", align: "impact" } },
           ),
-          act("defend", { kind: "sway", against: "kr-feint" }),
-          act("defend", { kind: "parry", against: "kr-jab" }),
-          act("defend", { kind: "cover", against: "kr-cross" }),
-          act("defend", { kind: "check", against: "kr-low" }),
+          act(
+            "flinch",
+            { target: at("red", "handBackLeft"), intensity: 0.3 },
+            { sync: { of: "kr-jab", event: "impact" } },
+          ),
+          act(
+            "flinch",
+            { target: at("red", "handBackRight"), intensity: 0.4 },
+            { sync: { of: "kr-cross", event: "impact" } },
+          ),
+          act(
+            "flinch",
+            { target: at("red", "footTopRight"), intensity: 0.5 },
+            { sync: { of: "kr-low", event: "impact" } },
+          ),
           act(
             "cross",
             { at: at("red", "chin") },
@@ -151,13 +165,16 @@ export const SCENES_BOUTS: readonly IScene[] = [
               },
             },
           ),
-          act("defend", { kind: "roll", against: "kr-counter" }),
+          act(
+            "flinch",
+            { target: at("red", "handBackRight"), intensity: 0.4 },
+            { sync: { of: "kr-counter", event: "impact" } },
+          ),
           act(
             "teep",
             { at: at("red", "abdomen") },
             { sync: { of: "kr-teeped", event: "start", align: "impact" } },
           ),
-          act("defend", { kind: "highBlock", against: "kr-feint2" }),
           act(
             "flinch",
             { target: at("red", "handBackLeft"), intensity: 0.8 },
@@ -383,7 +400,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
           handle: "grip",
           use: SceneBuild.BLADE_USE,
         }),
-        act("enGarde", { blade: "sabreR", duration: 0.8 }),
+        act("enGarde", { blade: "sabreR", duration: 1.2 }),
         act("stageBladeFootwork", {
           style: "sabre",
           direction: "forward",

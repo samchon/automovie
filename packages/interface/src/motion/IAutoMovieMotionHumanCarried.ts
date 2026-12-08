@@ -123,6 +123,15 @@ export namespace IAutoMovieMotionHumanCarried {
      * reach; none when absent.
      */
     rise?: number;
+
+    /**
+     * The carried person stands on the common floor, walked rather than
+     * lifted: their region rests beside the carrier's at the height it has in
+     * their own upright stance, so a taller or shorter carrier, or a second
+     * helper of another build, leaves them on their feet. Lifted to the
+     * carrier's region when absent.
+     */
+    stands?: boolean;
   }
 
   /** Where a carrying hand holds, on the carrier's own body. */

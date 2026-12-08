@@ -287,7 +287,7 @@ describe("exercise mat floor rows", () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.birdDog(context);
     const reach: IAutoMovieResolvedBones = sampler(body, context, plan)(at(plan, "reachRight1")).bones;
-    assert.ok(joint(reach, "rightHand").z > joint(reach, "head").z, "the right wrist reaches ahead of the head");
+    assert.ok(joint(reach, "rightHand").z > joint(reach, "head").z, `the right wrist reaches ahead of the head: ${JSON.stringify(joint(reach, "rightHand"))} against ${JSON.stringify(joint(reach, "head"))}`);
     assert.ok(nclose(joint(reach, "leftFoot").y, joint(reach, "hips").y, 0.15), "the left ankle lifts to the hips' height");
   });
 

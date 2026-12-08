@@ -1,9 +1,35 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
+import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+
+/**
+ * The shot's aim: low inside the keeper's right post, his right lying toward
+ * +X as he faces the pitch along -Z on the goal line at z 11.
+ */
+const SHOT_TARGET: IAutoMovieMotionTarget = {
+  kind: "point",
+  at: { x: 1.5, y: 0.5, z: 11 },
+  frame: "world",
+};
+
+/**
+ * The instep shot's speeds, m/s, from Kellis and Katis (2007, J Sports Sci
+ * Med 6:154): the ball at the low end of the 18 to 35 m/s of a maximal instep
+ * kick, as a small-sided shot after a trap, and the foot at 15 m/s, a ball to
+ * foot ratio of 1.2 inside their 1.06 to 1.65. The 1 m/s lift keeps it low
+ * (the scene's choice).
+ */
+const SHOT: { footSpeed: number; launch: { speed: number; lift: number } } = {
+  footSpeed: 15,
+  launch: { speed: 18, lift: 1 },
+};
 
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
@@ -109,8 +135,17 @@ export const SCENES_FIELD: readonly IScene[] = [
           },
         ),
         act("thighTrap"),
-        act("kickLeft", { ball: "ball" }, { anchor: "shot" }),
-        act("selfAction", { kind: "fistPump" }),
+        act(
+          "kickLeft",
+          {
+            ball: "ball",
+            target: SHOT_TARGET,
+            footSpeed: SHOT.footSpeed,
+            launch: SHOT.launch,
+          },
+          { anchor: "shot" },
+        ),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
       person("dag", "m1", 0, 11, 180, [
         act("gesture", { kind: "clap", count: 2 }),
@@ -221,7 +256,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             },
           },
         ),
-        act("selfAction", { kind: "fistPump" }),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
     ],
     [

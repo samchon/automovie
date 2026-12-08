@@ -67,6 +67,8 @@ export namespace IAutoMovieMotionHumanDefault {
    * - `repeat.*`: a repeated stroke's speed.
    * - `wipe.*`: the default number of wipes and the radius relative to the
    *   performer's forearm length.
+   * - `dance.*`: how far the hips drop on each beat of a bounce and travel
+   *   sideways on each beat of a sway, both feet planted.
    * - `ride.*`: the share of the balance angle a carried body leans by against
    *   its carrier's horizontal acceleration.
    * - `weapon.*`, `strike.*`: a strike's contact dwell, the settling time of
@@ -183,6 +185,8 @@ export namespace IAutoMovieMotionHumanDefault {
     | "repeat.speed"
     | "wipe.count"
     | "wipe.radiusShare"
+    | "dance.bounce"
+    | "dance.sway"
     | "ride.leanShare"
     | "compress.limit"
     | "weapon.tail"

@@ -30,6 +30,7 @@ import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IFlightTakeoffPushFoot } from "./IFlightTakeoffPushFoot";
+import { JUMP_PUSH_DESCENT } from "./JUMP_PUSH_DESCENT";
 import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
 import { admitFlightLegKeys } from "./admitFlightLegKeys";
 import { flightTakeoffRefusal } from "./flightTakeoffRefusal";
@@ -66,9 +67,8 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       AutoMovieEngineVector3.length(context.entry.velocity.angular) > 0)
     throw flightTakeoffRefusal("base", context.entry.base.kind, "the prepared push needs a still stance beneath its opening");
 
-  const half: number = (end - start) / 2;
-  const bottom: number = start + half;
   if (feet !== "both") {
+    const pivot: number = start + (end - start) / 2;
     const other: AutoMovieHumanSide = feet === "left" ? "right" : "left";
     const support: ReturnType<typeof AutoMovieMotionHumanEntry.support> = AutoMovieMotionHumanEntry.support(
       context,
@@ -81,7 +81,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     return prepareHumanFlightOneFootSupport(context, {
       type: "takeoff",
       start,
-      pivot: bottom,
+      pivot,
       end,
       clockEnd: phases.end,
       side: feet,
@@ -93,6 +93,10 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     });
   }
 
+  // A countermovement lowers for longer than it propels (`JUMP_PUSH_DESCENT`).
+  const descent: number = (end - start) * JUMP_PUSH_DESCENT;
+  const propulsion: number = end - start - descent;
+  const bottom: number = start + descent;
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
     start,
@@ -126,7 +130,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     "velocity.y",
     velocity.y,
     0,
-    (2.5 * (drop + gain)) / half,
+    (2.5 * (drop + gain)) / propulsion,
     "m/s",
     "minimum",
   );
@@ -135,17 +139,17 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     ZERO,
     down,
     ZERO,
-    half,
+    descent,
   );
   const push: (t: number) => IAutoMovieVector3 = prepareJumpPath(
     down,
     ZERO,
     release,
     velocity,
-    half,
+    propulsion,
   );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const rate: number = 1 / half;
+  const rate: number = 1 / propulsion;
   const swing: ReturnType<typeof prepareHumanFlightPushArms> = prepareHumanFlightPushArms(
     entry.joints,
     arms,

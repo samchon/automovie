@@ -1,4 +1,10 @@
+import type {
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetSite,
+} from "@automovie/interface";
+
 import type { IScene } from "../structures/IScene";
+import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -14,6 +20,24 @@ const BOX: { x: number; z: number; height: number; side: number } = {
   height: 0.508,
   side: 0.61,
 };
+
+/**
+ * A hand's place on a pull-up bar: the bar's own site carried `along` metres
+ * down the bar's length, its local +X.
+ */
+function grip(
+  bar: string,
+  along: number,
+): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite & { entity: string }> {
+  return {
+    type: "offset",
+    of: { type: "site", entity: bar, site: "bar" },
+    transform: {
+      position: { x: along, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+}
 
 /** The gym scenes of the lexicon's gym, workout and carry rows: free weights, barbell lifts, legs, push-ups, the mat, the bar, cardio, a sled and a cool-down. */
 export const SCENES_WORKOUT: readonly IScene[] = [
@@ -71,7 +95,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("workout", { kind: "powerClean", count: 1 }),
         act("selfAction", { kind: "shoulderRoll", count: 1 }),
         act("snatch", { count: 1 }),
-        act("selfAction", { kind: "fistPump", count: 1 }),
+        act("gesture", { kind: "fistPump", count: 1, pump: FIST_PUMP }),
       ]),
       person("gia", "f2", 2.4, 0, 0, [
         act("workout", { kind: "overheadPress", count: 2 }),
@@ -118,10 +142,14 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           },
         }),
         act("stand", { hold: 0.3 }),
-        act("boxJump", {
-          to: { x: BOX.x, y: BOX.height, z: BOX.z },
-          on: "box",
+        // The box jump: up over the box's top and down onto it, the root
+        // rising 0.1 m past the 0.508 m top.
+        act("jump", {
+          apex: 0.6,
+          push: 0.5,
+          to: { type: "site", entity: "box", site: "surface" },
         }),
+        act("land", { recover: 0.6 }),
       ]),
       person("kai", "f1", 2.4, 0, 0, [
         act("hipThrust", {
@@ -217,8 +245,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "mat-work",
     [
       person("pam", "f1", -1.5, 0, 0, [
-        act("sitUp", { count: 2, manner: { pace: 1.1 } }),
-        act("lyingLegRaise", { count: 1, manner: { pace: 1.1 } }),
+        act("sitUp", { count: 2 }),
+        act("lyingLegRaise", { count: 1 }),
       ]),
       person("quin", "m1", 0, 0, 0, [
         act("bicycleCrunch", { count: 4 }),
@@ -243,15 +271,26 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "bar-work",
     [
       person("sol", "m1", -0.8, 0, 0, [
-        act("deadHang", { hold: 1, on: { prop: "barS", affordance: "bar" } }),
-        act("chinUp", { count: 3, on: { prop: "barS", affordance: "bar" } }),
+        // The dead hang takes the bar a shoulder's width apart, a quarter
+        // metre either side of its middle along the bar.
+        act("deadHang", {
+          left: grip("barS", 0.25),
+          right: grip("barS", -0.25),
+          approach: 0.8,
+          hold: 1,
+        }),
+        // A chin-up is the pull-up on the underhand grip.
+        act("pullUp", {
+          bar: { type: "site", entity: "barS", site: "bar" },
+          count: 3,
+          grip: "underhand",
+        }),
         act("selfAction", { kind: "shoulderRoll" }),
       ]),
       person("tai", "f1", 0.8, 0, 0, [
-        act("kneeRaise", {
+        act("hangingKneeRaise", {
+          bar: { type: "site", entity: "barT", site: "bar" },
           count: 4,
-          on: { prop: "barT", affordance: "bar" },
-          manner: { pace: 1.05 },
         }),
         act("barSwing", {
           count: 2,
@@ -297,14 +336,15 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("jumpRope", { count: 16 }),
       ]),
       person("wil", "f1", 0.8, 0, 0, [
-        act("stepTouch"),
-        act("boxStep", { count: 12 }),
-        act("stepTouch", { count: 7, side: "left" }),
+        act("dance", { kind: "stepTouch" }),
+        act("dance", { kind: "boxStep", count: 12 }),
+        act("dance", { kind: "stepTouch", count: 7, side: "left" }),
       ]),
       person("xen", "m2", 2.4, -3, 0, [
-        act("strides", { to: to(2.4, 4) }),
+        // Strides: runs built up down the lane and back.
+        act("run", { to: to(2.4, 4) }),
         act("buttKicks", { count: 4 }),
-        act("strides", { to: to(2.4, -3) }),
+        act("run", { to: to(2.4, -3) }),
         act("aSkip", {
           count: 6,
           tempo: {
@@ -342,8 +382,10 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1 }),
       ]),
       person("zed", "f1", 1, -2, 0, [
-        act("farmersWalk", { to: to(1, 2) }),
-        act("farmersWalk", { to: to(1, -2) }),
+        // A mimed farmer's walk: the arms hang still a little off the sides
+        // under the loads, on shortened steps.
+        act("walk", { to: to(1, 2), armSwing: 0, elbows: 8, stride: 0.85 }),
+        act("walk", { to: to(1, -2), armSwing: 0, elbows: 8, stride: 0.85 }),
         act("selfAction", { kind: "shoulderRoll" }),
       ]),
     ],
@@ -358,7 +400,6 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { ari: "athlete" },
       needs: [],
-      refusedUntil: 3528,
       view: "side",
     },
     "farmers-carry",
@@ -367,11 +408,11 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("pickUp", { prop: "bellL", handle: "grip", hand: "left" }),
         act("pickUp", { prop: "bellR", handle: "grip", hand: "right" }),
         act(
-          "farmersWalk",
-          { to: to(0, 2) },
+          "walk",
+          { to: to(0, 2), stride: 0.85 },
           {
             over: [
-              act("farmersHold", {
+              act("carryHang", {
                 left: "bellL",
                 right: "bellR",
                 duration: 3,
@@ -430,7 +471,6 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { fly: "stretched", gia: "partner" },
       needs: [],
-      refusedUntil: 3528,
     },
     "partner-stretch",
     [

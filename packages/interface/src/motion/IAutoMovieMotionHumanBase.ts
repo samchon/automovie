@@ -898,6 +898,19 @@ export namespace IAutoMovieMotionHumanBase {
     base: IAutoMovieMotionHumanPreparedPart;
   }
 
+  /** The phases and base of a hand-to-face task. */
+  export interface IPreparedHandToFace {
+    /** The task's clock: one fixed `task` span from `start` to `end`. */
+    phases: IAutoMovieMotionHumanPhases<"start" | "task" | "end">;
+
+    /**
+     * The base part that carries the hand, its held prop and the head through
+     * the task, with the task's events (`atLips`, `atEar`, `atSheet` and the
+     * row's own) and the phrase instants.
+     */
+    base: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /** The phases and base of a seated ride on a moving support. */
   export interface IPreparedSeatedRide {
     /** The ride's clock: one fixed `riding` span from `start` to `end`. */

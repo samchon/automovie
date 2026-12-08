@@ -4,6 +4,55 @@ import { SceneTakes } from "./SceneTakes";
 
 const { person, to }: typeof SceneBuild = SceneBuild;
 
+/** High knees in place, `count` drives on a running cadence. */
+function highKnees(count: number): SceneBuild.Action {
+  return {
+    name: "exercise",
+    params: {
+      kind: "highKnees",
+      count,
+      tempo: {
+        eccentricDuration: 0.6,
+        bottomPauseDuration: 0,
+        concentricDuration: 0.6,
+      },
+    },
+  };
+}
+
+/** Jumping jacks, `count` of them. */
+function jumpingJack(count: number): SceneBuild.Action {
+  return {
+    name: "exercise",
+    params: {
+      kind: "jumpingJack",
+      count,
+      tempo: {
+        eccentricDuration: 0.5,
+        bottomPauseDuration: 0,
+        concentricDuration: 0.5,
+      },
+    },
+  };
+}
+
+/** Two lunges on one side. */
+function lunge(side: "left" | "right"): SceneBuild.Action {
+  return {
+    name: "exercise",
+    params: {
+      kind: "lunge",
+      side,
+      count: 2,
+      tempo: {
+        eccentricDuration: 1,
+        bottomPauseDuration: 0,
+        concentricDuration: 0.8,
+      },
+    },
+  };
+}
+
 /** A composition of people only. */
 function scene(
   seed: string,
@@ -17,121 +66,44 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
     { name: "run", params: { to: to(-2.4, 4), pace: "jog" } },
     { name: "run", params: { to: to(-2.4, 0.5), pace: "jog" } },
     { name: "buttKicks", params: { count: 4 } },
-    {
-      name: "exercise",
-      params: {
-        kind: "highKnees",
-        count: 4,
-        tempo: {
-          eccentricDuration: 0.6,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.6,
-        },
-      },
-    },
+    highKnees(4),
   ]),
   person("kim", "f1", -0.8, 1.5, 180, [
-    {
-      name: "exercise",
-      params: {
-        kind: "squat",
-        count: 3,
-        depth: "parallel",
-        tempo: {
-          eccentricDuration: 1,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.8,
-        },
-      },
-    },
-    {
-      name: "exercise",
-      params: {
-        kind: "lunge",
-        side: "left",
-        count: 2,
-        tempo: {
-          eccentricDuration: 1,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.8,
-        },
-      },
-    },
-    {
-      name: "exercise",
-      params: {
-        kind: "lunge",
-        side: "right",
-        count: 2,
-        tempo: {
-          eccentricDuration: 1,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.8,
-        },
-      },
-    },
+    { name: "drillDrill", params: { kind: "squat", count: 3 } },
+    lunge("left"),
+    lunge("right"),
   ]),
   person("lou", "m2", 0.8, 1.5, 180, [
-    {
-      name: "exercise",
-      params: {
-        kind: "jumpingJack",
-        count: 4,
-        tempo: {
-          eccentricDuration: 0.5,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.5,
-        },
-      },
-    },
+    jumpingJack(4),
     { name: "stand", params: { hold: 0.4 } },
-    { name: "jump", params: { to: to(0.8, 1.1) } },
     {
-      name: "exercise",
+      name: "jump",
       params: {
-        kind: "highKnees",
-        count: 3,
-        tempo: {
-          eccentricDuration: 0.6,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.6,
+        apex: 0.25,
+        push: 0.4,
+        to: {
+          type: "world",
+          transform: {
+            position: to(0.8, 1.1),
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
         },
       },
     },
-    {
-      name: "exercise",
-      params: {
-        kind: "jumpingJack",
-        count: 3,
-        tempo: {
-          eccentricDuration: 0.5,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.5,
-        },
-      },
-    },
+    { name: "land", params: { recover: 0.5 } },
+    highKnees(3),
+    jumpingJack(3),
   ]),
   person("mo", "f2", 2.4, 1.5, 180, [
     {
-      name: "stretch",
-      params: { kind: "quadriceps", side: "left", hold: 1.5 },
+      name: "drillDrill",
+      params: { kind: "quadStretch", side: "left", hold: 1.5 },
     },
     {
-      name: "stretch",
-      params: { kind: "overheadSide", side: "right", hold: 1.5 },
+      name: "drillDrill",
+      params: { kind: "sideStretch", side: "right", hold: 1.5 },
     },
-    {
-      name: "exercise",
-      params: {
-        kind: "highKnees",
-        count: 4,
-        tempo: {
-          eccentricDuration: 0.6,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.6,
-        },
-      },
-    },
+    highKnees(4),
   ]),
 ]);
 

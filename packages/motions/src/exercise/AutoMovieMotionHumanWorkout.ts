@@ -123,20 +123,30 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionHumanDance.IParams,
     "bpm" | "count" | "lock" | "side"
   > {
-    /** The floor pattern walked by the feet. */
-    kind: "stepTouch" | "boxStep";
+    /**
+     * The figure: a floor pattern walked by the feet (`stepTouch`, `boxStep`),
+     * or the hips moving over planted feet (`bounce`, `sway`).
+     */
+    kind: "stepTouch" | "boxStep" | "bounce" | "sway";
   }
 
   /**
-   * Step through a repeating lateral step-touch or six-step box.
+   * Step through a repeating lateral step-touch or six-step box, or bounce or
+   * sway on the spot.
    *
    * Each footprint is placed relative to its own entry foot. The figure
    * scales to a shoulder width. A foot leaves halfway through the preceding
-   * beat interval and lands on its beat. The last beat opens a settled hold
-   * one beat long and admits cuts to standing, walking or another dance.
+   * beat interval and lands on its beat. In `bounce` and `sway` both feet stay
+   * planted: the hips drop on each beat by the defaults' `dance.bounce` and
+   * rise again by the next beat's lead-in, or carry sideways over the feet on
+   * each beat by `dance.sway`, to the leading `side` first and then
+   * alternating, upright and back over the feet by the next lead-in. The last
+   * beat opens a settled hold one beat long and admits cuts to standing,
+   * walking or another dance.
    *
    * @param context The standing entry, figure and tempo or score.
-   * @returns The prepared figure with one beat and one footfall cue per landing.
+   * @returns The prepared figure with one beat cue per beat, and one footfall
+   *   cue per landing of a stepping figure.
    * @throws {AutoMovieMotionHumanRefusal} For an invalid beat clock, an
    *   unplanted entry foot or an infeasible footfall.
    * @mechanics delegated

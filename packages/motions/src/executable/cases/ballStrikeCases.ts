@@ -1,15 +1,18 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanTemplate,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanFootball } from "../../sport/AutoMovieMotionHumanFootball";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -17,18 +20,17 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
-// This case waits for its action's prepared entry.
 const TEMPLATE:
   | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanKickBall.IParams>
-  | undefined = undefined;
+  | undefined = AutoMovieMotionHumanFootball.kickBall;
 
 /*
  * Capture cases of the ball-strike family: `ball-kick`, a standing instep kick
  * of a 0.11 m ball lying before the right foot, 0.15 m ahead of the toes.
  *
  * It reports the support foot's slip at most 5 mm and no range-of-motion
- * overshoot; at `stroke` the kicking foot's toes' joint (the instep's middle)
- * within 15 mm of the ball's surface (the issue's foot-within-15-mm bound); and
+ * overshoot; at `stroke` the kicking foot's instep socket within 15 mm of the
+ * ball's surface (the issue's foot-within-15-mm bound); and
  * no sole socket of the kicking foot below the floor by more than 10 mm at any
  * frame.
  * Parameter bodies: The sweep bodies; `m-average` when absent.
@@ -57,7 +59,10 @@ export function ballStrikeCases(
       y: radius,
       z: toe + 0.15 + radius,
     };
-    const params: IAutoMovieMotionHumanKickBall.IParams = { ball: "ball" };
+    const params: IAutoMovieMotionHumanKickBall.IParams = {
+      ball: "ball",
+      footSpeed: 12,
+    };
     const performance: IAutoMovieMotionHumanPerformance.IView =
       FamilyCaseKit.perform(
         "ball",
@@ -72,9 +77,13 @@ export function ballStrikeCases(
     const contact: number = FamilyCaseKit.event(performance, "stroke");
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones("a");
-    const instep: IAutoMovieVector3 = bonesOf(contact)[
-      AutoMovieEngineBoneIndex.rightToes
-    ]!.worldPosition;
+    const foot: IAutoMovieResolvedBone = bonesOf(contact)[
+      AutoMovieEngineBoneIndex.rightFoot
+    ]!;
+    const instep: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+      position: foot.worldPosition,
+      rotation: foot.worldRotation,
+    })(who.body.surfaces.sockets.instepRight.point);
     const sockets: ReturnType<typeof prepareHumanFootSockets> =
       prepareHumanFootSockets(who.body, "right");
     let under: number = Infinity;

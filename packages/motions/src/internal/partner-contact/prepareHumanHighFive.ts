@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanHighFive,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
@@ -17,6 +18,10 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { humanHeldGrip } from "../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
 
 /**
@@ -52,7 +57,8 @@ import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
  *   window and point bound.
  * @returns The prepared meeting.
  * @throws {AutoMovieMotionHumanRefusal} As the meeting refuses the roles or
- *   their reach.
+ *   their reach; `affordance` on `prop` when the hand does not hold `prop` at
+ *   the entry.
  */
 export function prepareHumanHighFive(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
@@ -132,6 +138,12 @@ export function prepareHumanHighFive(
       },
     ],
   });
+  // The glass the hand brings, read at the entry; refused when that hand does
+  // not hold it.
+  const held: IAutoMovieMotionHumanHeld.IHeld | undefined =
+    params.prop === undefined
+      ? undefined
+      : motionHumanHeld(context, side, params.prop);
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "highFive",
     interrupts: AutoMovieMotionHumanCut.table({
@@ -159,6 +171,17 @@ export function prepareHumanHighFive(
           ? { shape: kind === "fist" ? ("fist" as const) : ("flat" as const) }
           : {}),
       }),
+      // The hand that brings a held glass grips it through the whole act and
+      // keeps it after, so the performance takes the hand over from the hold
+      // instead of refusing a holding hand that moves.
+      ...(held === undefined || true
+        ? []
+        : [
+            prepareHumanPart({
+              contacts: [humanHeldGrip(held)],
+              holds: [humanHeldHold(context, held)],
+            }),
+          ]),
     ],
   });
 }

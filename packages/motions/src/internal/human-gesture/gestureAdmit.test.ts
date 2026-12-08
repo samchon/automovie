@@ -30,13 +30,30 @@ describe("gestureAdmit", () => {
     });
   });
 
-  test("refuses a count rounding below one, a negative hold, a bow past its deepest and a point without a target", () => {
+  test("admits a fist pump with its authored count and pump", () => {
+    const pump = {
+      place: { at: { height: "eye", lateral: "shoulder", distance: "near" } },
+      drop: 0.2,
+    } as const;
+    assert.deepEqual(gestureAdmit({ kind: "fistPump", count: 2, pump }, RHYTHM), {
+      cycles: 2,
+      hold: 0,
+      depth: BOW,
+      sides: ["right"],
+    });
+  });
+
+  test("refuses a count rounding below one, a negative hold, a bow past its deepest, a point without a target and a fist pump without its count, pump or a drop above zero", () => {
+    const place = { at: { height: "eye", lateral: "shoulder", distance: "near" } } as const;
     for (const [params, axis] of [
       [{ kind: "wave", count: 0.4 }, "count"],
       [{ kind: "wave", hold: -0.1 }, "hold"],
       [{ kind: "bow", depth: DEEPEST_BOW + 1 }, "depth"],
       [{ kind: "bow", depth: -1 }, "depth"],
       [{ kind: "point" }, "target"],
+      [{ kind: "fistPump", pump: { place, drop: 0.2 } }, "count"],
+      [{ kind: "fistPump", count: 2 }, "pump"],
+      [{ kind: "fistPump", count: 2, pump: { place, drop: 0 } }, "pump.drop"],
     ] as const) {
       const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => gestureAdmit(params, RHYTHM));
       assert.equal(refusal?.axis, axis);

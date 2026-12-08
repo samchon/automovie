@@ -191,15 +191,29 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       ? relax > ready
         ? [{ time: relax, type: "stop" as const, joints: atPalm }]
         : []
-      : prepareClaspKeys(clasp, ready, relax, atPalm, (lift: number): Joints =>
-          fitAt(
-            {
-              ...frame,
-              position: { ...frame.position, y: frame.position.y + lift },
-            },
-            "clasp.pump.amplitude",
-          ),
-        )),
+      : prepareClaspKeys(clasp, ready, relax, atPalm, (lift: number): Joints => {
+          // A raised or lowered palm the arm cannot reach is the pump's
+          // amplitude's fault, whichever fit finds it.
+          try {
+            return fitAt(
+              {
+                ...frame,
+                position: { ...frame.position, y: frame.position.y + lift },
+              },
+              "clasp.pump.amplitude",
+            );
+          } catch (error) {
+            if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+              throw error;
+            throw new AutoMovieMotionHumanRefusal({
+              kind: "reach",
+              axis: "clasp.pump.amplitude",
+              value: Math.abs(lift),
+              reason: `the palm ${lift > 0 ? "raised" : "lowered"} by the amplitude is beyond reach: ${error.reason}`,
+              fix: "give a smaller pump amplitude",
+            });
+          }
+        })),
     ...[...transit].reverse().map(
       (key: IOfferKey): IOfferKey => ({
         ...key,

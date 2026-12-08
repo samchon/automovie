@@ -39,7 +39,8 @@ const SUPPORTED: IAutoMovieMotionHumanLieDown.IPose["joints"] = {
  * chin-up, hanging knee raise and dip of NSCA's Essentials of Strength
  * Training and Conditioning, 4th ed.).
  *
- * - `reach`: standing under a bar with both arms up to it.
+ * - `reach`: standing under a bar on the toes, heels raised, with both arms
+ *   up to it, as a bar above a standing reach is taken.
  * - `hang`: the dead hang, arms straight, knees bent clear of the floor.
  * - `pullTop`: a pull-up's top, the elbows out to the sides and bent past a
  *   right angle, the chin at the bar.
@@ -66,7 +67,17 @@ export const BAR_POSES: Readonly<
     IAutoMovieMotionHumanLieDown.IPose
   >
 > = {
-  reach: { pitch: 0, roll: 0, joints: OVERHEAD },
+  reach: {
+    pitch: 0,
+    roll: 0,
+    joints: {
+      ...OVERHEAD,
+      leftFoot: [-40, 0, 0],
+      rightFoot: [-40, 0, 0],
+      leftToes: [60, 0, 0],
+      rightToes: [60, 0, 0],
+    },
+  },
   hang: { pitch: 0, roll: 0, joints: { ...OVERHEAD, ...TUCKED } },
   pullTop: {
     pitch: 0,

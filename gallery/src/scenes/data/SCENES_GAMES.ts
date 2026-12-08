@@ -377,8 +377,11 @@ export const SCENES_GAMES: readonly IScene[] = [
               frame: "world",
               at: { x: 1.7, y: 0.9, z: 11.4 },
             },
-            speed: 22,
-            lift: 4,
+            // An instep kick sends the ball about 1.3 times as fast as the
+            // foot meets it (Lees and Nolan 1998, J Sports Sci 16:211), so a
+            // 22 m/s penalty takes a 17 m/s foot.
+            footSpeed: 17,
+            launch: { speed: 22, lift: 4 },
           },
           { anchor: "pen-kick" },
         ),
@@ -765,14 +768,25 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
-        act("kickBall", { ball: "football" }),
+        // A firm pass along the ground: the foot at 8 m/s sends the ball at
+        // 10 m/s by the instep kick's ratio of about 1.3 (Lees and Nolan 1998,
+        // J Sports Sci 16:211); the effort is provisional.
+        act("kickBall", {
+          ball: "football",
+          footSpeed: 8,
+          launch: { speed: 10, lift: 0 },
+        }),
         act("gestureBeckon"),
         act("twoHandCatch", {
           partner: "by-pass",
           ball: "handball",
         }),
         act("walk", { to: to(2, 1.3), face: 270 }),
-        act("kickLeft", { ball: "football2" }),
+        act("kickLeft", {
+          ball: "football2",
+          footSpeed: 8,
+          launch: { speed: 10, lift: 0 },
+        }),
         act("gestureCheer"),
         act("jog", { to: to(0.8, 1.6), face: 270 }),
       ]),

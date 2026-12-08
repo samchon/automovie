@@ -30,13 +30,16 @@ const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
 /**
  * A shift of 0.1 m along the seat on the shift law's published clock
  * (IAutoMovieMotionHumanShift): the slide lasts `0.6 + |d|` seconds from
- * `seatOff` to `seatContact`, then the default 0.5 s seated hold.
+ * `seatOff` to `seatContact`, then the default 0.5 s seated hold. The law
+ * publishes no preparation before the buttocks unweight, so the 0.16 s lead
+ * is the gallery's own provisional and unsourced choice, the same one its
+ * waiting-room example takes.
  */
 const SHIFT: AutoMovieMotionHumanSeatedTransitions.IShift = {
   by: 0.1,
-  seatOff: 0,
-  seatContact: 0.7,
-  seconds: 1.2,
+  seatOff: 0.16,
+  seatContact: 0.86,
+  seconds: 1.36,
 };
 
 /**

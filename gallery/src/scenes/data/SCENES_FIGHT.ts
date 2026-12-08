@@ -17,7 +17,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       id: "longsword-duel",
       title: "Longsword duel",
       summary:
-        "Two fencers draw their longswords from the hip and fight a staged phrase: an advance and a lunge met by a parry at its instant, a cut met in a bind, a feint and a riposte, then a retreat and a step back to guard.",
+        "Two fencers draw their longswords from the hip and fight in the German school: guards from the roof and in plough, an advance and a lunge met by a parry at its instant, a wind met in a bind, a feint and a riposte, the guard in ox and a retreat, a void step back and the fool.",
       setting: "combat",
       roles: { red: "fencer", blu: "fencer" },
       needs: [],
@@ -34,6 +34,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordR" }),
+        act("fencingGuard", { blade: "swordR", guard: "shoulder" }),
         act("stageBladeFootwork", { style: "fencing", direction: "forward", distance: STEP }),
         act(
           "lunge",
@@ -45,7 +46,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { anchor: "lunge" },
         ),
         act(
-          "strikeCut",
+          "thrust",
           {
             blade: "swordR",
             target: at("blu", "chestRight"),
@@ -53,7 +54,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           },
           { anchor: "wind" },
         ),
-        act("enGarde", { blade: "swordR", duration: 1 }),
+        act("fencingGuard", { blade: "swordR", guard: "ox", duration: 1 }),
         act("stageBladeFootwork", { style: "fencing", direction: "back", distance: STEP }),
       ]),
       person("blu", "m2", 0, 2.2, 180, [
@@ -63,6 +64,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordB" }),
+        act("fencingGuard", { blade: "swordB", guard: "middle" }),
         act(
           "parry",
           { blade: "swordB", against: "lunge" },
@@ -73,7 +75,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { blade: "swordB", against: "wind" },
           { sync: { of: "wind", align: "stroke" } },
         ),
-        act("riposte", {
+        act("fencingCut", {
           blade: "swordB",
           target: at("red", "shoulderLeft"),
           advance: "none",
@@ -85,7 +87,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           advance: "lunge",
         }),
         act("stageBladeFootwork", { style: "fencing", direction: "back", distance: 0.3 }),
-        act("enGarde", { blade: "swordB" }),
+        act("fencingGuard", { blade: "swordB", guard: "low" }),
       ]),
     ],
     [
@@ -118,18 +120,18 @@ export const SCENES_FIGHT: readonly IScene[] = [
           hold: 1,
         }),
         act(
-          "punch",
-          { technique: "palmHeel", hand: "rear", at: at("mac", "sternum") },
+          "touch",
+          {
+            target: at("mac", "chestLeft"),
+            other: at("mac", "chestRight"),
+            kind: "press",
+            arms: "straight",
+          },
           { anchor: "shove" },
         ),
         act(
-          "punch",
-          {
-            technique: "palmHeel",
-            hand: "lead",
-            at: at("mac", "jawLeft"),
-            accuracy: "graze",
-          },
+          "touch",
+          { target: at("mac", "cheekLeft"), kind: "tap", hand: "left" },
           { anchor: "slap" },
         ),
         act(
@@ -152,9 +154,13 @@ export const SCENES_FIGHT: readonly IScene[] = [
         act(
           "give",
           { target: at("joe", "palmRight"), part: "trunk" },
-          { sync: { of: "shove" } },
+          { sync: { of: "shove", event: "strokeStart" } },
         ),
-        act("give", { target: at("joe", "palmLeft") }, { sync: { of: "slap" } }),
+        act(
+          "give",
+          { target: at("joe", "palmLeft") },
+          { sync: { of: "slap", event: "strokeStart" } },
+        ),
         act(
           "crouch",
           { depth: "partial", hold: 0.3 },

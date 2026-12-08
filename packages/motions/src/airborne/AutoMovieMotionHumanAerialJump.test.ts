@@ -4,6 +4,7 @@ import { nclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -61,9 +62,14 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
    * 1. A 0.4 m jump leaves at `takeoff` and flies `sqrt(8 apex / g)` seconds
    *    to the end; the hips rise 0.4 m above their take-off height and come
    *    back to it. The landing touches down at its start and stands by
-   *    `stood`, the hips back within 2 cm of their standing height.
-   * 2. A standing back tuck of 0.7 m turns the body upside down at the middle
-   *    of its flight and lands with the head above the hips again.
+   *    `stood`, the hips back within 2 cm of their standing height. The feet
+   *    touch down on their balls, the heels still raised as the push left
+   *    them, and stand with the heels down.
+   * 2. A standing back tuck from the same 0.4 m push turns the body upside
+   *    down at the middle of its flight and lands with the head above the
+   *    hips again: a standing back somersault leaves at about a
+   *    counter-movement jump's vertical speed (Mkaouer et al. 2012, Sci
+   *    Gymnast J).
    * 3. An apex of no height refuses before any motion is planned.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the rise, the inverted middle of the salto, the stand and the refusal.
@@ -102,9 +108,22 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       nclose(y(down!.offset + down!.motion.end), standing, 0.02),
       `stands at ${y(down!.offset + down!.motion.end)} m against ${standing} m`,
     );
+    const feet = jump.bones("j");
+    const level = (t: number): number =>
+      Math.min(
+        ...(["leftFoot", "rightFoot"] as const).map(
+          (bone) =>
+            AutoMovieEngineQuaternion.rotateVector(
+              feet(t)[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+              { x: 0, y: 1, z: 0 },
+            ).y,
+        ),
+      );
+    assert.ok(level(down!.offset) < Math.cos((10 * Math.PI) / 180), `touches down on the balls, heels raised: ${level(down!.offset)}`);
+    assert.ok(level(down!.offset + down!.motion.end) > Math.cos(Math.PI / 180), `stands with the heels down: ${level(down!.offset + down!.motion.end)}`);
 
     const tuck = perform(body, "salto", AutoMovieMotionHumanAerial.salto, {
-      apex: 0.7,
+      apex,
       push: 0.5,
       somersaults: -1,
       shape: "tuck",

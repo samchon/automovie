@@ -22,8 +22,9 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * (`backswing`), `strokeStart`, `stroke` (`contact`), `strokeEnd`
  * (follow-through), `relax`.
  *
- * Supply speed to meet the ball at the stroke's film instant and launch it with
- * the authored velocity. The support foot remains planted.
+ * The foot meets the ball at `footSpeed`. Supply `launch` to launch the ball at
+ * the stroke's film instant with the authored velocity. The support foot
+ * remains planted.
  */
 export namespace IAutoMovieMotionHumanKickBall {
   /** Parameters. */
@@ -41,23 +42,34 @@ export namespace IAutoMovieMotionHumanKickBall {
     target?: IAutoMovieMotionTarget;
 
     /**
-     * Horizontal launch speed of the ball, m/s, authored and never derived from
-     * the leg. Omit for a contact-only kick: the foot meets the ball and the
-     * ball is not launched. The foot meets the ball at the stroke's film
-     * instant, 0.45 s after the start (the backswing 0.35 s and the swing 0.1
-     * s; the follow-through 0.15 s and the return 0.45 s end the kick at 1.05
-     * s; all provisional, scaled by the manner's tempo).
+     * Speed of the kicking foot's instep at contact, m/s, above 0. Authored:
+     * the measured instep kicks span players and efforts too widely for one
+     * default, so the scene states how hard the foot meets the ball.
      */
-    speed?: number;
+    footSpeed: number;
 
     /**
-     * Upward launch speed of the ball, m/s; 0.3 m/s when absent, a ground ball,
-     * and read only with `speed`. A chip or a lofted kick takes a larger
-     * value.
+     * The ball's launch at the stroke's film instant, 0.45 s after the start
+     * (the backswing 0.35 s and the swing 0.1 s; the follow-through 0.15 s and
+     * the return 0.45 s end the kick at 1.05 s; all provisional, scaled by the
+     * manner's tempo). Omit for a contact-only kick: the foot meets the ball
+     * and the ball is not launched.
      */
-    lift?: number;
+    launch?: ILaunch;
 
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;
+  }
+
+  /** The ball's authored launch velocity, never derived from the leg. */
+  export interface ILaunch {
+    /** Horizontal launch speed along the kick's direction, m/s, above 0. */
+    speed: number;
+
+    /**
+     * Upward launch speed, m/s, 0 or more: near 0 for a ground ball, larger
+     * for a chip or a lofted kick.
+     */
+    lift: number;
   }
 }

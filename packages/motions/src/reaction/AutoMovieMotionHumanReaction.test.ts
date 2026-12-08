@@ -4,6 +4,7 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
 import {
@@ -78,5 +79,66 @@ describe("sport balance recovery plan", () => {
         ),
     );
     assert.deepEqual([tooShort?.kind, tooShort?.axis], ["parameter", "time"], "short recovery");
+  });
+});
+
+/**
+ * Flinch on the startle's clock.
+ *
+ * Scenarios:
+ *
+ * 1. A flinch decides at `stroke`, its peak, after `strokeStart` at the start;
+ *    `relax` opens at the peak and the act ends after it.
+ * 2. Intensity sizes the flinch but not its clock: half and full intensity
+ *    keep the same events and end.
+ * 3. An intensity of 0 or above 1 refuses `parameter` on `intensity`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the peak, the unchanged clock and the refused intensities.
+ * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry and its plan is read.
+ * @evidence contracts/development/testing.md#independent-expectations The peak follows the start, and the half-intensity plan is compared with the full one on the same seed.
+ */
+describe("AutoMovieMotionHumanReaction.flinch", () => {
+  test("Flinch on the startle's clock", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    // The startle comes from a mark on a prop before the face.
+    const source: IAutoMovieMotionHumanProp = {
+      subject: "source",
+      frame: { position: { x: 0, y: 0, z: 0.6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      points: {
+        mark: {
+          point: { x: 0, y: 0.9 * body.measure.stature, z: 0 },
+          normal: { x: 0, y: 0, z: -1 },
+        },
+      },
+    };
+    const at = { kind: "prop", subject: "source", point: "mark" } as const;
+    const context = motionActionContext(body, { target: at, intensity: 1 }, { props: [source] });
+    const full: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.flinch(context);
+    const time = (motion: IAutoMovieMotionHumanPrepared, name: string): number =>
+      motion.events.find((event) => event.name === name)!.time;
+    assert.equal(full.decisive, "stroke");
+    assert.ok(nclose(time(full, "strokeStart"), 0), `strokeStart at ${time(full, "strokeStart")} s`);
+    assert.ok(time(full, "stroke") > 0, `the peak at ${time(full, "stroke")} s`);
+    assert.ok(nclose(time(full, "relax"), time(full, "stroke")), "the return opens at the peak");
+    assert.ok(full.end > time(full, "relax"), `the act ends at ${full.end} s`);
+    const half: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.flinch({
+      ...context,
+      params: { target: at, intensity: 0.5 },
+    });
+    assert.deepEqual(
+      half.events.map(({ name, time }) => [name, time]),
+      full.events.map(({ name, time }) => [name, time]),
+    );
+    assert.ok(nclose(half.end, full.end));
+    for (const intensity of [0, 1.5])
+      assert.deepEqual(
+        [
+          captureRefusal(AutoMovieMotionHumanRefusal, () =>
+            AutoMovieMotionHumanReaction.flinch({ ...context, params: { target: at, intensity } }),
+          )?.axis,
+        ],
+        ["intensity"],
+        `intensity ${intensity}`,
+      );
   });
 });

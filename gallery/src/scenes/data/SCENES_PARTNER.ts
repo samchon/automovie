@@ -581,10 +581,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
     ],
     // Wintec's largest, 18 in seat: a seed-drawn smaller seat left the rider's
-    // pelvis no clear bearing region on it.
+    // pelvis no clear bearing region on it. The treads hang at the stirrup
+    // band's middle, 0.675 m (1.35 m leathers), for this rider of middling
+    // height (1.70 m), rather than a seed-drawn length that may not fit her leg.
     [
       object("horse", "createHorse", undefined, 0, 0, 90, 0, {
         seat: "18in",
+        stirrupDrop: 0.675,
       }),
     ],
   ),

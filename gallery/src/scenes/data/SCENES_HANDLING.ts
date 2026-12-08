@@ -1,4 +1,5 @@
 import type { IScene } from "../structures/IScene";
+import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, counter, object, person, scene, to }: typeof SceneBuild =
@@ -60,8 +61,23 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("scramble", {
           on: { kind: "prop", subject: "table", point: "front" },
         }),
-        act("selfAction", { kind: "fistPump", count: 2 }),
-        act("jump", { to: to(0, 1.7), apex: 0.25 }),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
+        // Off the table to the floor 1.7 m on: the crouch and push take the
+        // 672 ms of a measured countermovement to take-off (Ferreira et al.
+        // 2023, Int J Exerc Sci 16(4):1038, Table 2); the 0.25 m apex is the
+        // scene's choice, and the landing's 0.6 s recovery is provisional.
+        act("jump", {
+          apex: 0.25,
+          push: 0.672,
+          to: {
+            type: "world",
+            transform: {
+              position: { x: 0, y: 0, z: 1.7 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        }),
+        act("land", { recover: 0.6 }),
         act("gesture", { kind: "cheer" }),
       ]),
     ],
@@ -321,7 +337,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
           hand: "left",
           target: { kind: "prop", subject: "basket", point: "inside" },
         }),
-        act("selfAction", { kind: "fistPump", count: 1 }),
+        act("gesture", { kind: "fistPump", count: 1, pump: FIST_PUMP }),
       ]),
     ],
     [

@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPhases,
@@ -28,10 +29,17 @@ export namespace AutoMovieMotionHumanAerial {
     keys?: IAutoMovieMotionHumanFlight.IFall<CanopyInstant>["keys"];
   }
 
-  /** A vertical two-foot jump from standing. */
+  /** A two-foot jump from standing, straight up or to a spot. */
   export interface IJump {
     /** The root's rise above its take-off height, metres; positive. */
     apex: number;
+
+    /**
+     * The spot on the landing surface the jump comes down on, read at the
+     * start. The root lands over it as it stood over the floor beneath it,
+     * and as high above it. Straight up when absent.
+     */
+    to?: IAutoMovieMotionFrameTarget;
 
     /** Seconds of the crouch and push before the feet leave; positive. */
     push: number;
@@ -43,8 +51,11 @@ export namespace AutoMovieMotionHumanAerial {
     arms?: boolean;
   }
 
-  /** A somersaulting jump from standing, such as a standing back tuck. */
-  export interface ISalto extends IJump {
+  /**
+   * A somersaulting jump from standing, such as a standing back tuck, landing
+   * where it took off: its turns, not the flight to a spot, time the flight.
+   */
+  export interface ISalto extends Omit<IJump, "to"> {
     /** Somersault turns; positive tips the head forward, negative back. */
     somersaults: number;
 
@@ -95,20 +106,24 @@ export namespace AutoMovieMotionHumanAerial {
   }
 
   /**
-   * Crouch, push off both feet and fly straight up, ending in the air.
+   * Crouch, push off both feet and fly straight up or to a spot, ending in the
+   * air.
    *
    * The crouch and push take `push` seconds, scaled by the manner's tempo.
    * The feet leave at the decisive `takeoff`, the `flight` instant, with the
-   * vertical speed `sqrt(2 g apex)`, and the root rides the ballistic arc
-   * back to its take-off height in `sqrt(8 apex / g)` seconds, which gravity
-   * fixes. The
-   * action ends airborne at that instant, also named `touchdown`. Play
-   * {@link land} next to absorb the landing.
+   * vertical speed `sqrt(2 g apex)`. Straight up, the root rides the
+   * ballistic arc back to its take-off height in `sqrt(8 apex / g)` seconds,
+   * which gravity fixes. With `to`, the flight carries the floor beneath the
+   * entry root to that spot: the root travels the same distance at its own
+   * height, and lands higher or lower by the spot's height above the floor,
+   * gravity fixing the seconds from the apex and that rise. The action ends
+   * airborne at that instant, also named `touchdown`. Play {@link land} next
+   * to absorb the landing.
    *
-   * @param context The standing performer, the apex and the push.
+   * @param context The standing performer, the apex, the push and the spot.
    * @returns The prepared jump, ending airborne.
    * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanFlight.solve`
-   *   for an apex that is not positive, and as
+   *   for an apex that is not positive or lower than the spot's rise, and as
    *   `AutoMovieMotionHumanFlight.takeoff` for an unplanted stance or a depth
    *   outside its range.
    * @mechanics delegated
@@ -197,8 +212,9 @@ export namespace AutoMovieMotionHumanAerial {
   /**
    * Absorb a landing from the air and rise to stand.
    *
-   * Enter airborne, as {@link jump} and {@link salto} end, with the soles at
-   * the floor. The feet touch at the decisive `touchdown`, the knees take the
+   * Enter airborne, as {@link jump} and {@link salto} end, with the soles, or
+   * the balls with the heels raised, at the floor. The feet touch at the
+   * decisive `touchdown`, any raised heel lowers onto the floor, the knees take the
    * incoming speed and the body rises to stand by `stood`, `recover` seconds
    * later (scaled by the manner's tempo). The feet stay planted.
    *
@@ -231,13 +247,22 @@ export namespace AutoMovieMotionHumanAerial {
     });
   }
 
-  /** The vertical take-off velocity and flight time for the apex. */
+  /**
+   * The take-off velocity and flight time for the apex: straight up, or from
+   * the floor beneath the entry root to the landing spot, which the root
+   * follows at its own height.
+   */
   function solve(
     context: IAutoMovieMotionHumanActionContext<IJump>,
   ): IAutoMovieMotionHumanFlight.ISolved {
+    const to: IAutoMovieMotionFrameTarget | undefined = context.params.to;
     return AutoMovieMotionHumanFlight.solve(context, {
-      start: { type: "root" },
-      end: { type: "root" },
+      ...(to === undefined
+        ? { start: { type: "root" }, end: { type: "root" } }
+        : {
+            start: { type: "surface", under: context.entry.posture.root },
+            end: to,
+          }),
       apex: context.params.apex,
     });
   }

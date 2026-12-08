@@ -77,6 +77,34 @@ describe("wipe", async () => {
       );
     });
 
+  // The gallery's counter (SceneBuild.COUNTER_TOP, 0.914 m) a third of a metre
+  // ahead, as the inn's server wipes it: the bake refused this entry with the
+  // hanging right forearm inside the hips, a path the elbow-height counter
+  // above never reached.
+  for (const name of ["m-average", "f-small"] as const)
+    for (const x of [0, -0.1])
+      test(`wipes the gallery counter from a hanging arm, ${name}, ${x} m across`, async () => {
+        const person: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
+        const wiping = motionActionContext(person, {
+          on: { kind: "point", at: { x, y: 0.914, z: 0.33 }, frame: "world" },
+          count: 6,
+        } satisfies IAutoMovieMotionHumanWipe.IParams);
+        const motion: IAutoMovieMotionHumanPrepared = wipe(wiping);
+        const read = AutoMovieMotionHumanEvaluator.prepareRead(person, motion);
+        const display = motionActionContext.prepareDisplay(person);
+        const bones = (seconds: number) => display(read(seconds, [], undefined, wiping.entry.posture)).bones;
+        const tangle = measure(
+          {
+            end: motion.end,
+            bones: () => bones,
+            segments: () => [{ name: "wipe", offset: 0, entryTime: 0, end: motion.end, plan: motion }],
+          },
+          "a",
+          person,
+        );
+        assert.ok(tangle.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle);
+      });
+
   test("refuses a fractional count on the count", () => {
     assert.throws(
       (): unknown => wipe(context("right", -0.15, 2.5)),

@@ -706,8 +706,10 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("dot", "f2", -1.5, 0.55, 180, [act("stand", { hold: 0.5 })]),
       person("eve", "f1", 1.5, -0.2, 0, [act("stand", { hold: 0.5 })]),
       person("fox", "m1", 1.5, 0.6, 0, [act("lieDown")]),
-      person("gia", "f2", 4, 0, 0, [act("stand", { hold: 0.5 })]),
-      person("hux", "m1", 5, 0, 0, [act("stand", { hold: 0.5 })]),
+      // The helper's right ribs meet the walker's left, the second helper's
+      // left ribs his right: facing +Z, the helper stands on his +X side.
+      person("gia", "f2", 5, 0, 0, [act("stand", { hold: 0.5 })]),
+      person("hux", "m1", 4, 0, 0, [act("stand", { hold: 0.5 })]),
       person("ivo", "m2", 4.5, 0, 0, [act("stand", { hold: 0.5 })]),
     ],
     [],

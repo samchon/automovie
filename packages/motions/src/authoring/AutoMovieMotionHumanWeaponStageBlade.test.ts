@@ -126,7 +126,8 @@ const GUARDS: Record<IAutoMovieMotionHumanSwordGuard.Guard, IGuardExpectation> =
  *    holds the sword hand at its figure's height against the shoulder and
  *    points the blade the figure's way, once set at the end of the beat.
  * 2. An unnamed guard is the middle guard.
- * 3. A cut from below winds the hand lower and a cut from above higher than
+ * 3. A cut from above and one from below each stage and move the hand.
+ * 4. A cut from below winds the hand lower and a cut from above higher than
  *    the other, and a cut with no line is the cut from above.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name every guard's figure and the cut's two lines.
@@ -157,22 +158,29 @@ describe("AutoMovieMotionHumanWeapon.stageBlade guards and cut lines", () => {
     assert.ok(vclose(a, b, 1e-9), "the same hand place");
   });
 
+  /** The highest and lowest wrist heights before the cut's decisive instant. */
+  const wind = (context: IAutoMovieMotionHumanActionContext, from?: IAutoMovieMotionHumanSword.Line): [number, number] => {
+    const plan: IAutoMovieMotionHumanPrepared = staged(context, {
+      type: "cut",
+      params: { blade: "sword", ...(from === undefined ? {} : { from }) },
+    });
+    const decisive: number = plan.events.find(({ name }) => name === plan.decisive)?.time ?? plan.end;
+    const sample = sampler(context, plan);
+    const heights: number[] = Array.from({ length: 21 }, (_, i: number) => joint(sample((decisive * i) / 20), "rightHand").y);
+    return [Math.max(...heights), Math.min(...heights)];
+  };
+
+  for (const from of ["above", "below"] as const)
+    test(`a cut from ${from} is staged and winds the hand`, async () => {
+      const [top, bottom]: [number, number] = wind(await swordsman(), from);
+      assert.ok(top > bottom, `${from}: the hand travels from ${top} to ${bottom}`);
+    });
+
   test("a cut keeps its authored line, from above when none is given", async () => {
     const context: IAutoMovieMotionHumanActionContext = await swordsman();
-    /** The highest and lowest wrist heights before the cut's decisive instant. */
-    const wind = (from?: IAutoMovieMotionHumanSword.Line): [number, number] => {
-      const plan: IAutoMovieMotionHumanPrepared = staged(context, {
-        type: "cut",
-        params: { blade: "sword", ...(from === undefined ? {} : { from }) },
-      });
-      const decisive: number = plan.events.find(({ name }) => name === plan.decisive)?.time ?? plan.end;
-      const sample = sampler(context, plan);
-      const heights: number[] = Array.from({ length: 21 }, (_, i: number) => joint(sample((decisive * i) / 20), "rightHand").y);
-      return [Math.max(...heights), Math.min(...heights)];
-    };
-    const above: [number, number] = wind("above");
-    const below: [number, number] = wind("below");
-    const unnamed: [number, number] = wind();
+    const above: [number, number] = wind(context, "above");
+    const below: [number, number] = wind(context, "below");
+    const unnamed: [number, number] = wind(context);
     assert.ok(above[0] - below[0] > 0.3, `the cut from above winds higher: ${above[0]} against ${below[0]}`);
     assert.ok(above[1] - below[1] > 0.3, `the cut from below winds lower: ${below[1]} against ${above[1]}`);
     assert.ok(nclose(unnamed[0], above[0], 1e-9) && nclose(unnamed[1], above[1], 1e-9), "no line is the cut from above");

@@ -353,9 +353,10 @@ export const SCENES_VEHICLES: readonly IScene[] = [
     "trolley",
     [
       // The trolley's push bar lies 0.56 m behind its centre; the shopper
-      // stands 0.35 m behind the bar, so the hands reach it ahead of the
-      // body with the elbows bent rather than cramped against the trunk.
-      person("pusher", "m1", 0, -0.91, 0, [
+      // stands 0.3 m behind the bar (a provisional, unsourced spacing), close
+      // enough that every cast's hands take it with the elbows still bent:
+      // at 0.35 m the m1 left arm had to straighten past its reach.
+      person("pusher", "m1", 0, -0.86, 0, [
         // The empty trolley's 23 kg, the middle of its mass band, rolling at
         // a coefficient of 0.02 (provisional); shopper and trolley both go
         // 0.35 m on.
@@ -366,7 +367,7 @@ export const SCENES_VEHICLES: readonly IScene[] = [
             { side: "right", site: "rightHandle" },
           ],
           resistance: { type: "weight", coefficient: 0.02, load: 23 },
-          to: { x: 0, y: 0, z: -0.56 },
+          to: { x: 0, y: 0, z: -0.51 },
           arrival: {
             position: { x: 0, y: 0, z: 0.35 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
