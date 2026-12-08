@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -34,17 +35,19 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   if (contact.friction !== undefined && contact.friction < 0)
     throw parameter(`${axis}.friction`, contact.friction, "the friction coefficient must be nonnegative", "give a nonnegative coefficient");
   const effector: IAutoMovieMotionHumanBase.ISupportEffector = contact.effector;
-  if (effector.type === "foot" && effector.point === "instep")
-    throw parameter(`${axis}.effector.point`, effector.point, "a support bears on the sole, ball, heel or toe, not the instep", "name a sole, ball, heel or toe point");
+  const point: IAutoMovieMotionHumanEffectorFoot["point"] =
+    effector.type === "foot" ? effector.point : undefined;
+  if (point === "instep")
+    throw parameter(`${axis}.effector.point`, point, "a support bears on the sole, ball, heel or toe, not the instep", "name a sole, ball, heel or toe point");
   const shaped: ISurface = surface(context, effector, axis);
   const wholeFoot: boolean = effector.type === "foot" &&
-    (effector.point === undefined || effector.point === "sole");
+    (point === undefined || point === "sole");
   const socket: IAutoMovieMotionHumanPreparedContact["socket"] =
     effector.type !== "foot"
       ? undefined
-      : effector.point === undefined || effector.point === "sole"
+      : point === undefined || point === "sole"
         ? { type: "point", point: shaped.frame.point }
-        : effector.point;
+        : point;
   if (contact.kind === "grip" && effector.type !== "hand")
     throw parameter(`${axis}.kind`, contact.kind, "only a hand can take a gripping support", "bear the body part or name the hand that grips");
   const read: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
