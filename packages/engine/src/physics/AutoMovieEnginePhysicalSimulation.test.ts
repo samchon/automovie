@@ -3,16 +3,20 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieAuditPhysicalOutcomes,
-  IAutoMovieContactReceipt as Receipt,
   IAutoMovieContactReceipt,
+  IAutoMovieContactReceipt as Receipt,
+  IAutoMovieFitPhysicalWholeBodyTarget,
   IAutoMovieMotionAudit,
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalControllerCheckpoint,
   IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalMaterial,
   IAutoMoviePhysicalPlayback,
-  IAutoMoviePhysicalProfile as P,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalProfile as P,
+  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalSimulation,
@@ -27,13 +31,20 @@ import {
   AutoMovieEnginePhysicalSimulation,
   AutoMovieEnginePhysicalSimulation as Simulation,
   AutoMovieEnginePhysicalTargetInterval,
+  AutoMovieEnginePhysics,
   AutoMovieEnginePhysicsCache,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
   AutoMovieEngineXpbdWorld,
   type IAutoMovieEnginePhysicalBinding,
   type IAutoMovieEnginePhysicalSimulationCheckpointCapture,
 } from "../index";
 import { PhysicalFixtures } from "../internal/test/engine/PhysicalFixtures";
 import { physicalMovingPair } from "../internal/test/engine/physicalMovingPair";
+import {
+  PhysicalModelFixtures,
+} from "../internal/test/engine/PhysicalModelFixtures";
+import { PhysicalTolerance } from "../internal/test/engine/PhysicalTolerance";
 
 /** A solver episode between the floor and the ball, sampled at these steps. */
 function receipt(id: string, steps: number[]): IAutoMovieContactReceipt {
@@ -227,12 +238,24 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
         allowUnplanned: (): boolean => true,
       });
     }
-    assert.deepEqual(inspect(action).map(
+    assert.deepEqual(
+      inspect(action).map(
         (finding: IAutoMovieAuditPhysicalOutcomes.IFinding): string =>
           finding.kind,
-      ), ["missed-contact"], "future positive impulse does not fulfill an earlier contact");
-    assert.deepEqual(inspect({ ...action, expected: "miss" }), [], "later impulse does not contradict the earlier miss");
-    assert.deepEqual(inspect({ ...action, time: 3 }), [], "actual in-window impulse fulfills its own contact");
+      ),
+      ["missed-contact"],
+      "future positive impulse does not fulfill an earlier contact",
+    );
+    assert.deepEqual(
+      inspect({ ...action, expected: "miss" }),
+      [],
+      "later impulse does not contradict the earlier miss",
+    );
+    assert.deepEqual(
+      inspect({ ...action, time: 3 }),
+      [],
+      "actual in-window impulse fulfills its own contact",
+    );
   });
 
   /**
@@ -292,10 +315,13 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
     }
     const baseline: Awaited<ReturnType<typeof Audit.run>> =
       await Audit.run(fixture());
-    assert.ok(baseline.findings.some(
+    assert.ok(
+      baseline.findings.some(
         (finding: IAutoMovieMotionAudit.IFinding): boolean =>
           finding.kind === "floor" && finding.actual > 0.019,
-      ), "finite sphere actually violates the declared floor cap");
+      ),
+      "finite sphere actually violates the declared floor cap",
+    );
     const changes: ((input: IAutoMovieMotionAudit.IInput) => void)[] = [
       (input: IAutoMovieMotionAudit.IInput): void => {
         input.bodies[0]!.overlapTolerance = -1;
@@ -329,15 +355,21 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
       missDistance: (): number => 0,
       allowUnplanned: (): boolean => false,
     };
-    assert.deepEqual(AutoMovieEnginePhysicalSimulation.auditOutcomes(promise), [], "valid observed fall qualifies");
-    assert.throws((): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
+    assert.deepEqual(
+      AutoMovieEnginePhysicalSimulation.auditOutcomes(promise),
+      [],
+      "valid observed fall qualifies",
+    );
+    assert.throws(
+      (): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
       AutoMovieEnginePhysicalSimulation.auditOutcomes({
         ...promise,
         falls: [{ ...promise.falls[0]!, tolerance: -1 }],
         observedFalls: { solid: 1000 },
       }),
     );
-    assert.throws((): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
+    assert.throws(
+      (): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
       AutoMovieEnginePhysicalSimulation.auditOutcomes({
         ...promise,
         observedFalls: { solid: -1 },
@@ -390,7 +422,11 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
         ).length,
       );
     }
-    assert.deepEqual(findings, [1, 0, 1, 1], "undeformed, declared soft core, rigid, exceeded soft cap");
+    assert.deepEqual(
+      findings,
+      [1, 0, 1, 1],
+      "undeformed, declared soft core, rigid, exceeded soft cap",
+    );
     const pairCases = [
       [0.02, true, true, false, false],
       [0.02, true, true, true, false],
@@ -455,13 +491,17 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
         ).length,
       );
     }
-    assert.deepEqual(pairFindings, pairCases.map(([depth, softA, softB, accountA, accountB]) =>
+    assert.deepEqual(
+      pairFindings,
+      pairCases.map(([depth, softA, softB, accountA, accountB]) =>
         Number(
           depth >
             0.001 +
               0.03 * (Number(softA && accountA) + Number(softB && accountB)),
         ),
-      ), "every explicit material-side overlap policy");
+      ),
+      "every explicit material-side overlap policy",
+    );
   });
 });
 
@@ -634,7 +674,8 @@ describe("AutoMovieEnginePhysicalSimulation.captureCheckpoint", (): void => {
     const atTwenty: AutoMovieEnginePhysicsCache = restore(20);
     const record: IAutoMoviePhysicalControllerCheckpoint =
       atTwenty.controllerCheckpoints[20]!;
-    assert.deepEqual({
+    assert.deepEqual(
+      {
         ten: JSON.stringify({
           contacts: atTen.contacts,
           ownership: atTen.ownership,
@@ -653,7 +694,8 @@ describe("AutoMovieEnginePhysicalSimulation.captureCheckpoint", (): void => {
           settled: record.settled,
           still: record.still,
         }),
-      }, {
+      },
+      {
         ten,
         twenty,
         record: JSON.stringify({
@@ -669,7 +711,9 @@ describe("AutoMovieEnginePhysicalSimulation.captureCheckpoint", (): void => {
           settled: { rock: { root: HELD } },
           still: [["ball", 3]],
         }),
-      }, "a restored capture is the run as it stood");
+      },
+      "a restored capture is the run as it stood",
+    );
   });
 });
 
@@ -715,7 +759,8 @@ describe("AutoMovieEnginePhysicalSimulation.checkpoint", (): void => {
         },
       ],
     };
-    assert.deepEqual([
+    assert.deepEqual(
+      [
         AutoMovieEnginePhysicalSimulation.checkpoint(edit(original, 25)),
         AutoMovieEnginePhysicalSimulation.checkpoint(edit(original, 25), stale),
         AutoMovieEnginePhysicalSimulation.checkpoint(
@@ -728,7 +773,10 @@ describe("AutoMovieEnginePhysicalSimulation.checkpoint", (): void => {
         AutoMovieEnginePhysicalSimulation.checkpoint(edit(original, 25), every),
         AutoMovieEnginePhysicalSimulation.checkpoint(pushed, every),
         AutoMovieEnginePhysicalSimulation.checkpoint(workload(2 * COUNT), tens),
-      ], [0, 0, 0, 20, 10, 0, 24, 24, COUNT], "the resume interval");
+      ],
+      [0, 0, 0, 20, 10, 0, 24, 24, COUNT],
+      "the resume interval",
+    );
   });
 });
 
@@ -754,9 +802,13 @@ describe("AutoMovieEnginePhysicalSimulation.resolvePerformanceMode", (): void =>
       AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(scene);
     assert.deepEqual(resolved, scene, "scene");
     assert.ok(resolved !== scene, "copy");
-    assert.deepEqual(AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(scene, {
+    assert.deepEqual(
+      AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(scene, {
         kind: "kinematic",
-      }), { kind: "kinematic" }, "body wins");
+      }),
+      { kind: "kinematic" },
+      "body wins",
+    );
     function exaggerated(
       impulse: number,
       gravity: number,
@@ -770,24 +822,37 @@ describe("AutoMovieEnginePhysicalSimulation.resolvePerformanceMode", (): void =>
         reason,
       };
     }
-    assert.deepEqual(AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
+    assert.deepEqual(
+      AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
         exaggerated(2, 0, "comic"),
-      ), exaggerated(2, 0, "comic"), "valid");
-    assert.ok(throwsError(() =>
+      ),
+      exaggerated(2, 0, "comic"),
+      "valid",
+    );
+    assert.ok(
+      throwsError(() =>
         AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
           exaggerated(0, 1, "comic"),
         ),
-      ), "impulse");
-    assert.ok(throwsError(() =>
+      ),
+      "impulse",
+    );
+    assert.ok(
+      throwsError(() =>
         AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
           exaggerated(1, -1, "comic"),
         ),
-      ), "gravity");
-    assert.ok(throwsError(() =>
+      ),
+      "gravity",
+    );
+    assert.ok(
+      throwsError(() =>
         AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
           exaggerated(1, 1, "  "),
         ),
-      ), "reason");
+      ),
+      "reason",
+    );
   });
 });
 
@@ -841,7 +906,11 @@ describe("AutoMovieEnginePhysicalSimulation.compute", (): void => {
       const run: IAutoMoviePhysicalSimulation = await Simulation.compute(scene);
       return run.cache.ownershipAt(receiving.id, "root", 0.5);
     }
-    assert.deepEqual([await owner(false), await owner(true)], ["dynamic", "authored"], "only positive contact releases");
+    assert.deepEqual(
+      [await owner(false), await owner(true)],
+      ["dynamic", "authored"],
+      "only positive contact releases",
+    );
 
     // 2. A blocked return.
     const ball: IAutoMoviePhysicalSimulationInput.IBody = PhysicalFixtures.body(
@@ -1025,14 +1094,20 @@ describe("AutoMovieEnginePhysicalSimulation.compute", (): void => {
     }
 
     // 1.
-    assert.ok(Math.abs(root(cache.at(0), "ball").velocity.z - V) <= 1e-5, "ball starts at V");
+    assert.ok(
+      Math.abs(root(cache.at(0), "ball").velocity.z - V) <= 1e-5,
+      "ball starts at V",
+    );
     const early = root(cache.at(0.1), "pin");
-    assert.ok(Math.hypot(
-        early.position.x - pinAt.x,
-        early.position.y - pinAt.y,
-        early.position.z - pinAt.z,
-      ) <= 1e-6 &&
-        Math.hypot(early.velocity.x, early.velocity.y, early.velocity.z) <= 1e-6, "pin at rest before contact");
+    assert.ok(
+      Math.hypot(
+          early.position.x - pinAt.x,
+          early.position.y - pinAt.y,
+          early.position.z - pinAt.z,
+        ) <= 1e-6 &&
+          Math.hypot(early.velocity.x, early.velocity.y, early.velocity.z) <= 1e-6,
+      "pin at rest before contact",
+    );
 
     // 2.
     const contacts: number[] = cache.contacts
@@ -1045,17 +1120,29 @@ describe("AutoMovieEnginePhysicalSimulation.compute", (): void => {
       )
       .map((c: (typeof cache.contacts)[number]): number => c.start);
     const first: number = Math.min(...contacts);
-    assert.ok(Math.abs(first - 0.175) <= 2 / RATE, `first contact ${first} near 0.175`);
+    assert.ok(
+      Math.abs(first - 0.175) <= 2 / RATE,
+      `first contact ${first} near 0.175`,
+    );
 
     // 3.
     const ball = root(cache.at(DURATION), "ball");
     const pin = root(cache.at(DURATION), "pin");
-    assert.ok(Math.abs(ball.velocity.z + pin.velocity.z - V) <= 0.02 * V, "momentum kept");
-    assert.ok(pin.velocity.z > ball.velocity.z && ball.velocity.z <= V, "pin outruns the ball");
-    assert.ok([ball, pin].every(
+    assert.ok(
+      Math.abs(ball.velocity.z + pin.velocity.z - V) <= 0.02 * V,
+      "momentum kept",
+    );
+    assert.ok(
+      pin.velocity.z > ball.velocity.z && ball.velocity.z <= V,
+      "pin outruns the ball",
+    );
+    assert.ok(
+      [ball, pin].every(
         (s: typeof ball): boolean =>
           Math.abs(s.position.x) <= 1e-6 && Math.abs(s.position.y) <= 1e-6,
-      ), "on the axis");
+      ),
+      "on the axis",
+    );
 
     // 4.
     const bytes: number = 1 << 24;
@@ -1066,7 +1153,11 @@ describe("AutoMovieEnginePhysicalSimulation.compute", (): void => {
         { maximumBytes: bytes, maximumFrames: steps + 1, maximumSegments: 2 },
       );
     for (const seconds of [DURATION, 0, first, DURATION / 2])
-      assert.deepEqual(JSON.stringify(playback.at(seconds).bodies), JSON.stringify(cache.at(seconds).bodies), `archive at ${seconds}`);
+      assert.deepEqual(
+        JSON.stringify(playback.at(seconds).bodies),
+        JSON.stringify(cache.at(seconds).bodies),
+        `archive at ${seconds}`,
+      );
   });
 });
 
@@ -1240,7 +1331,8 @@ describe("AutoMovieEnginePhysicalSimulation.restoreCheckpoint", (): void => {
         record === undefined ? [] : [step],
       );
     }
-    assert.deepEqual(JSON.stringify({
+    assert.deepEqual(
+      JSON.stringify({
         checkpoints: occupied(cache.checkpoints),
         copied: cache.checkpoints.every(
           (bytes, step): boolean => bytes !== previous.checkpoints[step],
@@ -1259,7 +1351,8 @@ describe("AutoMovieEnginePhysicalSimulation.restoreCheckpoint", (): void => {
         wrenches: cache.supportWrenches.map((entry): number => entry.time),
         diagnostics: diagnostics.map((entry): number => entry.time),
         ownership: cache.ownership.map((entry): number => entry.time),
-      }), JSON.stringify({
+      }),
+      JSON.stringify({
         checkpoints: [0, 10, 20],
         copied: true,
         controller: [10, 20],
@@ -1283,7 +1376,9 @@ describe("AutoMovieEnginePhysicalSimulation.restoreCheckpoint", (): void => {
         wrenches: [START / 120],
         diagnostics: [START / 120],
         ownership: [0],
-      }), "the restored ledgers");
+      }),
+      "the restored ledgers",
+    );
   });
 
   /**
@@ -1350,12 +1445,18 @@ describe("AutoMovieEnginePhysicalSimulation.restoreCheckpoint", (): void => {
       [],
     );
     const first: IAutoMoviePhysicalFrame | undefined = copied.frames[0];
-    assert.ok(copied.frames.length === start + 1 &&
+    assert.ok(
+      copied.frames.length === start + 1 &&
         first === original.frames[0] &&
-        copied.frames[start] === original.frames[start], "the complete borrowed prefix survives restoration");
-    assert.ok(restored.bodies.length === 1 &&
+        copied.frames[start] === original.frames[start],
+      "the complete borrowed prefix survives restoration",
+    );
+    assert.ok(
+      restored.bodies.length === 1 &&
         restored.bodies[0]!.translation().x === 7 &&
-        restored !== native, "the restored world is the checkpoint's world");
+        restored !== native,
+      "the restored world is the checkpoint's world",
+    );
     const failure: Error = new Error("caller checkpoint clone failed");
     original.controllerCheckpoints[start] = {
       contactCount: 0,
@@ -1421,8 +1522,11 @@ describe("AutoMovieEnginePhysicalSimulation.prepareTargetSampler", (): void => {
       10,
     )(0.5);
     assert.ok(nclose(sampled.pose.position.x, 1, 1e-12), "position");
-    assert.ok(nclose(sampled.pose.rotation.z, Math.sin(Math.PI / 8), 1e-12) &&
-        nclose(sampled.pose.rotation.w, Math.cos(Math.PI / 8), 1e-12), "rotation");
+    assert.ok(
+      nclose(sampled.pose.rotation.z, Math.sin(Math.PI / 8), 1e-12) &&
+        nclose(sampled.pose.rotation.w, Math.cos(Math.PI / 8), 1e-12),
+      "rotation",
+    );
     assert.ok(
       nclose(sampled.velocity.x, 20, 1e-9) &&
         nclose(sampled.velocity.y, 0, 1e-9) &&
@@ -1436,5 +1540,540 @@ describe("AutoMovieEnginePhysicalSimulation.prepareTargetSampler", (): void => {
       10,
     )(1);
     assert.deepEqual(still.angularVelocity, { x: 0, y: 0, z: 0 }, "no turn");
+  });
+});
+
+describe("AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget", (): void => {
+  /**
+   * A whole body held on one support reaches a goal its free limb alone cannot,
+   * inside every ROM and without moving the contact.
+   *
+   * Scenarios:
+   *
+   * 1. Rerooting inverts exactly the joints on the path to the held segment and
+   *    mirrors their ranges; other joints are shared unchanged.
+   * 2. The polygon man's right ankle cannot reach a goal 1.35 m high and 0.55 m
+   *    ahead by its own leg: hip flexion stops at 120 degrees, 133 degrees away
+   *    from straight down.
+   * 3. Holding the left ankle and freeing the left leg and trunk, the pelvis tilts
+   *    and the same goal is reached within 5 mm.
+   * 4. Every original joint stays inside its declared ROM, its anchors coincide, and
+   *    the held contact point does not move.
+   * 5. A declared shin approach turns the shin toward it, and the report splits the
+   *    point and approach residuals; the fit is local, so a weighted approach
+   *    trades point error for direction.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Describes rerooting for a held contact, reach from additional joints, original range and anchor limits, and the optional approach direction.
+   * @evidence contracts/development/testing.md#behavioral-verification Fits the same ankle target first with a single leg and then with the pelvis and opposite leg free, tests approach weighting and verifies the restored joint tree.
+   * @evidence contracts/development/testing.md#independent-expectations The ankle target requires 133° against the lone hip's 120° limit. Whole-body motion reaches within 5 mm while declared anchors and the planted point remain fixed.
+   */
+  test("reroots a profile and fits the whole body to a held goal", (): void => {
+    const { profile } = PhysicalModelFixtures.stickman();
+    const neutral: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+      profile.segments.map(
+        (s: IAutoMoviePhysicalSegment): [string, IAutoMovieRigidTransform] => [
+          s.bone,
+          structuredClone(s.neutral),
+        ],
+      ),
+    );
+
+    // Rerooting on the left shank inverts its knee and hip only.
+    const rerooted: P = AutoMovieEnginePhysics.rerootPhysicalProfile(
+      profile,
+      "leftLowerLeg",
+    );
+    const changed: string[] = rerooted.joints
+      .filter(
+        (joint: IAutoMoviePhysicalJoint, k: number): boolean =>
+          joint !== profile.joints[k],
+      )
+      .map((joint: IAutoMoviePhysicalJoint): string => joint.id);
+    const original: IAutoMoviePhysicalJoint = profile.joints.find(
+      (joint: IAutoMoviePhysicalJoint): boolean => joint.id === "leftUpperLeg",
+    )!;
+    const hip: IAutoMoviePhysicalJoint = rerooted.joints.find(
+      (joint: IAutoMoviePhysicalJoint): boolean => joint.id === "leftUpperLeg",
+    )!;
+    assert.deepEqual(
+      changed.sort((a: string, b: string): number => a.localeCompare(b)),
+      ["leftLowerLeg", "leftUpperLeg"],
+      "inverted path",
+    );
+    assert.ok(
+      hip.parent === "leftUpperLeg" &&
+        hip.child === "hips" &&
+        hip.axes.every(
+          (axis: IAutoMoviePhysicalJointAxis, k: number): boolean =>
+            axis.minimum === -original.axes[k]!.maximum &&
+            axis.maximum === -original.axes[k]!.minimum,
+        ),
+      "inverted hip",
+    );
+
+    const ankle: IAutoMovieVector3 = { x: 0, y: -0.396, z: 0 };
+    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      neutral.leftLowerLeg!.position,
+      ankle,
+    );
+    const goal: IAutoMovieVector3 = { x: -0.126, y: 1.35, z: -0.55 };
+    function fit(
+      bones: string[],
+      approach?: NonNullable<
+        IAutoMovieFitPhysicalWholeBodyTarget.IInput["goal"]["approach"]
+      >,
+    ): IAutoMovieFitPhysicalWholeBodyTarget.IResult {
+      return AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget({
+        profile,
+        support: {
+          bone: "leftLowerLeg",
+          minimum: -0.5,
+          maximum: 0.5,
+        },
+        bones,
+        iterations: 64,
+        tolerance: 1e-4,
+      })({
+        targets: neutral,
+        support: { point: contact, normal: { x: 0, y: 1, z: 0 } },
+        goal: {
+          bone: "rightLowerLeg",
+          localPoint: ankle,
+          point: goal,
+          ...(approach ? { approach } : {}),
+        },
+      });
+    }
+    const legOnly: IAutoMovieFitPhysicalWholeBodyTarget.IResult = fit([
+      "rightUpperLeg",
+      "rightLowerLeg",
+    ]);
+    const whole: IAutoMovieFitPhysicalWholeBodyTarget.IResult = fit([
+      "leftLowerLeg",
+      "leftUpperLeg",
+      "spine",
+      "rightUpperLeg",
+      "rightLowerLeg",
+    ]);
+    assert.ok(
+      legOnly.position > 0.02,
+      `the free leg alone falls short (${legOnly.position} m)`,
+    );
+    assert.ok(
+      whole.position < 0.005,
+      `the whole body reaches (${whole.position} m)`,
+    );
+    inspect(whole.targets);
+
+    // A declared shin direction, turned forward and up, pulls the fit toward it.
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: 0,
+      y: 0.5,
+      z: -1,
+    });
+    const approached: IAutoMovieFitPhysicalWholeBodyTarget.IResult = fit(
+      ["leftLowerLeg", "leftUpperLeg", "spine", "rightUpperLeg", "rightLowerLeg"],
+      { localDirection: { x: 0, y: -1, z: 0 }, direction, weight: 0.02 },
+    );
+    function shin(targets: Record<string, IAutoMovieRigidTransform>): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineQuaternion.rotateVector(targets.rightLowerLeg!.rotation, {
+          x: 0,
+          y: -1,
+          z: 0,
+        }),
+        direction,
+      );
+    }
+    assert.ok(
+      shin(approached.targets) > shin(whole.targets) + 0.05 &&
+        Math.abs(
+          approached.residual -
+            Math.hypot(approached.position, approached.approach),
+        ) < PhysicalTolerance.ROUNDING,
+      `approach followed (${shin(whole.targets)} -> ${shin(approached.targets)})`,
+    );
+    inspect(approached.targets);
+
+    /** Anchors, ROM and the held contact, measured on the original tree. */
+    function inspect(targets: Record<string, IAutoMovieRigidTransform>): void {
+      const failures: string[] = [];
+      for (const joint of profile.joints) {
+        const parent: IAutoMovieRigidTransform = targets[joint.parent]!;
+        const child: IAutoMovieRigidTransform = targets[joint.child]!;
+        const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          parent.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            parent.rotation,
+            joint.parentFrame.position,
+          ),
+        );
+        const b: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          child.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            child.rotation,
+            joint.childFrame.position,
+          ),
+        );
+        if (
+          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) >
+          PhysicalTolerance.ACCUMULATED
+        )
+          failures.push(`${joint.id}: anchor`);
+        if (
+          AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
+            parent,
+            child,
+          ).some(
+            (coordinate): boolean =>
+              coordinate.violation > PhysicalTolerance.ACCUMULATED,
+          )
+        )
+          failures.push(`${joint.id}: ROM`);
+      }
+      const held: IAutoMovieRigidTransform = targets.leftLowerLeg!;
+      const moved: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(
+            held.position,
+            AutoMovieEngineQuaternion.rotateVector(held.rotation, ankle),
+          ),
+          contact,
+        ),
+      );
+      if (moved > PhysicalTolerance.ACCUMULATED)
+        failures.push(`contact moved ${moved} m`);
+      assert.deepEqual(failures, [], "anchored, admitted and held");
+    }
+  });
+});
+
+describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
+  /** Two seconds at 120 Hz. */
+  const DURATION: number = 2;
+
+  /**
+   * The unturned box's scene with a kinematic 0.4 m arm at its height 1 m to its
+   * left, which holds still until 1 s and then sweeps right at 1 m/s, meeting the
+   * settled box at 1.7 s.
+   */
+  function swept(): IAutoMoviePhysicalSimulationInput.IInput {
+    const input: IAutoMoviePhysicalSimulationInput.IInput = scene(0);
+    const arm: P = structuredClone(input.bodies[0]!.profile);
+    arm.id = "arm";
+    const shape: P["segments"][number]["shapes"][number] =
+      arm.segments[0]!.shapes[0]!;
+    if (shape.kind === "box") shape.halfExtents = { x: 0.2, y: 0.05, z: 0.05 };
+    const body: IAutoMoviePhysicalSimulationInput.IBody = PhysicalFixtures.body(
+      "arm",
+      arm,
+      DURATION,
+    );
+    body.mode = { kind: "kinematic" };
+    body.targets.forEach(
+      (target: IAutoMoviePhysicalSimulationInput.ITarget, step: number): void => {
+        target.segments.root = {
+          position: { x: -1 + Math.max(0, step / 120 - 1), y: 0.1, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        };
+      },
+    );
+    input.bodies.push(body);
+    return input;
+  }
+
+  /**
+   * The unturned box's scene with a frictionless twin dropped 0.6 m to its left,
+   * which a 5 N s blow at 1.25 s sends sliding into it.
+   */
+  async function collide(
+    settleDuration: number,
+  ): Promise<IAutoMoviePhysicalFrame[]> {
+    const input: IAutoMoviePhysicalSimulationInput.IInput = scene(0);
+    input.settleDuration = settleDuration;
+    const slider: P = structuredClone(input.bodies[0]!.profile);
+    slider.id = "slider";
+    slider.materials[0]!.friction = 0;
+    slider.centerOfMass.x = -0.6;
+    slider.segments[0]!.neutral.position.x = -0.6;
+    input.bodies.push(PhysicalFixtures.body("slider", slider, DURATION));
+    input.impulses.push({
+      step: 150,
+      body: "slider",
+      bone: "root",
+      point: { x: -0.6, y: 0.1, z: 0 },
+      impulse: { x: 5, y: 0, z: 0 },
+    });
+    return (await Simulation.compute(input)).cache.frames;
+  }
+
+  /** The dropped box's scene, turned `turn` degrees about the vertical. */
+  function scene(turn: number = 10): IAutoMoviePhysicalSimulationInput.IInput {
+    const neutral: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0.25, z: 0 },
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        turn,
+      ),
+    };
+    const profile: P = {
+      id: "box",
+      mass: 1,
+      centerOfMass: { ...neutral.position },
+      provenance: "Uniform 1 kg cube, 0.2 m; I = m (2 h^2) / 3 per axis.",
+      joints: [],
+      materials: [
+        {
+          id: "wood",
+          friction: 0.5,
+          restitution: 0,
+          compliance: 0,
+          damping: 0.02,
+        },
+      ],
+      segments: [
+        {
+          bone: "root",
+          mass: 1,
+          neutral,
+          centerOfMass: { x: 0, y: 0, z: 0 },
+          inertia: { x: 0.02 / 3, y: 0.02 / 3, z: 0.02 / 3 },
+          inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
+          shapes: [
+            {
+              id: "body",
+              material: "wood",
+              kind: "box",
+              halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const input: IAutoMoviePhysicalSimulationInput.IInput =
+      PhysicalFixtures.input(
+        [PhysicalFixtures.body("box", profile, DURATION)],
+        DURATION,
+      );
+    input.gravity = { x: 0, y: -9.81, z: 0 };
+    input.floor = 0;
+    return input;
+  }
+
+  /** The box's root record in a frame. */
+  function box(frame: IAutoMoviePhysicalFrame): IAutoMoviePhysicalSegmentState {
+    return frame.bodies.box!.root!;
+  }
+
+  /**
+   * The first frame from which every later frame repeats it, or -1 when the last
+   * two frames differ.
+   */
+  function firstHeld(frames: readonly IAutoMoviePhysicalFrame[]): number {
+    const last: string = JSON.stringify(box(frames.at(-1)!));
+    let index: number = frames.length - 1;
+    while (index > 0 && JSON.stringify(box(frames[index - 1]!)) === last) index--;
+    return index === frames.length - 1 ? -1 : index;
+  }
+
+  /**
+   * A passive body that stays still settles (`AutoMovieEnginePhysicalSimulation
+   * .compute`, `IAutoMoviePhysicalSimulationInput.IInput.settleDuration`): its
+   * pose holds bit for bit, its floor contact stays open, the solver stops once
+   * nothing can move it, and an impulse wakes it from the held pose.
+   *
+   * Fixture: a 1 kg, 0.2 m box, turned 10 degrees about the vertical, dropped
+   * flat from 0.25 m onto the floor under gravity with no restitution, tracking
+   * withdrawn throughout.
+   *
+   * Scenarios:
+   *
+   * 1. From some frame within the film, every frame repeats the held record, with
+   *    zero velocities; its floor episode runs to the film's end; and the solver
+   *    steps fewer intervals than the film has.
+   * 2. With settling disabled by a span longer than the film, no two late frames
+   *    repeat and the solver steps every interval.
+   * 3. An impulse at 1.8 s, after the box settled: the frames before it equal the
+   *    undisturbed run's, and the box moves after it.
+   * 4. That edit resumed from the undisturbed run's checkpoint inside the settled
+   *    span equals the fresh run bit for bit, frames and receipts.
+   * 5. The box spun at 3 rad/s about the vertical before it lands: the floor patch's
+   *    torsional friction stops the spin by 0.4 s, and the box settles. Without
+   *    it the box kept turning at 0.066 rad/s for the whole film.
+   * 6. An unturned box settled before a frictionless twin slides into it at 5 m/s
+   *    moves as it does when settling is off. Its bounds meet the twin's within
+   *    one substep of the strike, so waking on the substep's starting poses left
+   *    it kinematic for that substep: the twin rebounded from it as from a wall
+   *    and it moved 0.45 mm.
+   * 7. Beside a kinematic arm that holds still and then sweeps into it, the unturned
+   *    box settles and holds; the solver stops counting intervals once only the
+   *    arm moves, though the arm keeps moving; the arm's bounds wake the box,
+   *    which it pushes aside; and a later blow resumed from that run's checkpoint
+   *    inside the settled span equals the fresh run bit for bit. Before kinematic
+   *    bodies were exempt, the arm kept every interval solved.
+   */
+  test("holds settled bodies until a disturbance wakes them", async (): Promise<void> => {
+    const count: number = DURATION * 120;
+    const input: IAutoMoviePhysicalSimulationInput.IInput = scene();
+    const settled: IAutoMoviePhysicalSimulation = await Simulation.compute(input);
+    const frames: IAutoMoviePhysicalFrame[] = settled.cache.frames;
+    const held: number = firstHeld(frames);
+    // The last floor contact, read back from the end of the receipts.
+    let floor: IAutoMovieContactReceipt | undefined;
+    for (let i: number = settled.cache.contacts.length - 1; i >= 0; --i) {
+      const receipt: IAutoMovieContactReceipt = settled.cache.contacts[i]!;
+      if (receipt.a.body === "floor" || receipt.b.body === "floor") {
+        floor = receipt;
+        break;
+      }
+    }
+    const record: IAutoMoviePhysicalSegmentState = box(frames[count]!);
+    assert.deepEqual(
+      {
+        settled: held > 0 && held < count * 0.75,
+        rest:
+          [record.velocity, record.angularVelocity].every(
+            (v: IAutoMoviePhysicalSegmentState["velocity"]): boolean =>
+              v.x === 0 && v.y === 0 && v.z === 0,
+          ) && Math.abs(record.position.y - 0.1) < 0.002,
+        contact: floor?.end,
+        early: settled.recomputedSteps < count,
+      },
+      { settled: true, rest: true, contact: DURATION, early: true },
+      "a still box holds its pose, its contact and ends its solver steps early",
+    );
+
+    // 2.
+    const restless: IAutoMoviePhysicalSimulation = await Simulation.compute({
+      ...structuredClone(input),
+      settleDuration: 2 * DURATION,
+    });
+    assert.deepEqual(
+      {
+        held: firstHeld(restless.cache.frames),
+        steps: restless.recomputedSteps,
+      },
+      { held: -1, steps: count },
+      "a span longer than the film never settles",
+    );
+
+    // 3.
+    const struck: IAutoMoviePhysicalSimulationInput.IInput =
+      structuredClone(input);
+    const step: number = Math.round(1.8 * 120);
+    struck.impulses.push({
+      step,
+      body: "box",
+      bone: "root",
+      point: { ...record.position },
+      impulse: { x: 1, y: 0, z: 0 },
+    });
+    const woken: IAutoMoviePhysicalSimulation = await Simulation.compute(struck);
+    assert.ok(
+      held < step - 1 &&
+        JSON.stringify(woken.cache.frames.slice(0, step)) ===
+          JSON.stringify(frames.slice(0, step)) &&
+        box(woken.cache.frames[count]!).position.x > record.position.x + 0.01,
+      "an impulse after settling wakes the box from its held pose",
+    );
+
+    // 4.
+    const resumed: IAutoMoviePhysicalSimulation = await Simulation.compute(
+      struck,
+      settled,
+    );
+    assert.deepEqual(
+      {
+        resumedFrom: resumed.recomputedSteps < woken.recomputedSteps,
+        frames: JSON.stringify(resumed.cache.frames),
+        contacts: JSON.stringify(resumed.cache.contacts),
+      },
+      {
+        resumedFrom: true,
+        frames: JSON.stringify(woken.cache.frames),
+        contacts: JSON.stringify(woken.cache.contacts),
+      },
+      "a run resumed inside the settled span repeats the fresh run",
+    );
+
+    // 5. A couple of 0.1 N s at 0.1 m either side of the centre, I = 0.02 / 3.
+    const spun: IAutoMoviePhysicalSimulationInput.IInput = structuredClone(input);
+    for (const side of [1, -1])
+      spun.impulses.push({
+        step: 1,
+        body: "box",
+        bone: "root",
+        point: { x: 0.1 * side, y: 0.25, z: 0 },
+        impulse: { x: 0, y: 0, z: -0.1 * side },
+      });
+    const spinning: IAutoMoviePhysicalSimulation = await Simulation.compute(spun);
+    const spunHeld: number = firstHeld(spinning.cache.frames);
+    assert.deepEqual(
+      {
+        spun: box(spinning.cache.frames[12]!).angularVelocity.y > 2.9,
+        stopped:
+          Math.abs(box(spinning.cache.frames[48]!).angularVelocity.y) < 1e-9,
+        settled: spunHeld > 0 && spunHeld < count * 0.75,
+      },
+      { spun: true, stopped: true, settled: true },
+      "a box landing with a spin stops turning and settles",
+    );
+
+    // 6.
+    const asleep: IAutoMoviePhysicalFrame[] = await collide(0.5);
+    const awake: IAutoMoviePhysicalFrame[] = await collide(2 * DURATION);
+    // The held rest differs from the unsettled box's micro-motion, which the
+    // blow's frictional slide carries to a few millimetres by 1.67 s; the wall
+    // left the box 0.55 m short.
+    assert.ok(
+      JSON.stringify(box(asleep[100]!)) === JSON.stringify(box(asleep[149]!)) &&
+        box(awake[200]!).position.x > 0.3 &&
+        Math.abs(box(asleep[200]!).position.x - box(awake[200]!).position.x) <
+          0.02,
+      "a settled box takes a fast blow as an unsettled one does",
+    );
+
+    // 7.
+    const sweep: IAutoMoviePhysicalSimulationInput.IInput = swept();
+    const swung: IAutoMoviePhysicalSimulation = await Simulation.compute(sweep);
+    const nudged: IAutoMoviePhysicalSimulationInput.IInput =
+      structuredClone(sweep);
+    nudged.impulses.push({
+      step: 230,
+      body: "box",
+      bone: "root",
+      point: { x: 0, y: 0.1, z: 0 },
+      impulse: { x: 0, y: 0, z: 0.5 },
+    });
+    const fresh: IAutoMoviePhysicalSimulation = await Simulation.compute(nudged);
+    const continued: IAutoMoviePhysicalSimulation = await Simulation.compute(
+      nudged,
+      swung,
+    );
+    const frames7: IAutoMoviePhysicalFrame[] = swung.cache.frames;
+    assert.deepEqual(
+      {
+        held:
+          JSON.stringify(box(frames7[120]!)) ===
+          JSON.stringify(box(frames7[200]!)),
+        solved: swung.recomputedSteps < count,
+        woken: box(frames7[count]!).position.x > 0.1,
+        resumed: continued.recomputedSteps < fresh.recomputedSteps,
+        frames: JSON.stringify(continued.cache.frames),
+        contacts: JSON.stringify(continued.cache.contacts),
+      },
+      {
+        held: true,
+        solved: true,
+        woken: true,
+        resumed: true,
+        frames: JSON.stringify(fresh.cache.frames),
+        contacts: JSON.stringify(fresh.cache.contacts),
+      },
+      "a kinematic arm neither keeps the solver running nor misses a settled box",
+    );
   });
 });

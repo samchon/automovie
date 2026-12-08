@@ -15,7 +15,9 @@ import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
+  IAutoMoviePhysicalJointMotorCommand,
   IAutoMoviePhysicalPlayback,
+  IAutoMoviePhysicalPointBound as Bound,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalProfile as P,
   IAutoMoviePhysicalRecoveryState,
@@ -25,6 +27,7 @@ import type {
   IAutoMoviePhysicalShapeCapsule,
   IAutoMoviePhysicalShapeHull,
   IAutoMoviePhysicalShapeNearest,
+  IAutoMoviePhysicalShapePairContact,
   IAutoMoviePhysicalShapeSphere,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationInput,
@@ -34,22 +37,24 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalRecoveryGoal,
   IAutoMovieSkeleton,
+  IAutoMovieSolvePhysicalArticulationTargets,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMovieVector3 as V,
 } from "@automovie/interface";
 
 import {
   AutoMovieEnginePhysicalBalance,
   AutoMovieEnginePhysicalFloorChainTarget,
-  AutoMovieEnginePhysicalGeometry as Geometry,
   AutoMovieEnginePhysicalGeometry,
+  AutoMovieEnginePhysicalGeometry as Geometry,
   AutoMovieEnginePhysicalHull,
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysicalPlayback as Playback,
   AutoMovieEnginePhysicalSimulation,
   AutoMovieEnginePhysicalSimulation as Simulation,
-  AutoMovieEnginePhysics as Physics,
   AutoMovieEnginePhysics,
+  AutoMovieEnginePhysics as Physics,
   AutoMovieEnginePhysicsCache as Cache,
   type AutoMovieEnginePhysicsGjkTypes as Gjk,
   AutoMovieEngineQuaternion,
@@ -63,8 +68,8 @@ import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
 import { makeProp } from "../internal/test/engine/makeProp";
 import { PhysicalFixtures } from "../internal/test/engine/PhysicalFixtures";
 import {
-  PhysicalModelFixtures as Fixtures,
   PhysicalModelFixtures,
+  PhysicalModelFixtures as Fixtures,
 } from "../internal/test/engine/PhysicalModelFixtures";
 import {
   PhysicalPointFixtures,
@@ -74,6 +79,9 @@ import {
 } from "../internal/test/engine/PhysicalSupportFixtures";
 import { PhysicalTolerance } from "../internal/test/engine/PhysicalTolerance";
 import { primitivePart } from "../internal/test/engine/primitivePart";
+import {
+  capsuleBoxSeparation,
+} from "../internal/test/engine/capsuleBoxSeparation";
 
 const IDENTITY: IAutoMovieRigidTransform = pose(point());
 const H = Math.SQRT1_2;
@@ -235,7 +243,9 @@ describe("preparePhysicalShapeNormal", () => {
     vector(edge, point(Math.SQRT1_2, 0, Math.SQRT1_2));
     for (const side of [point(0.1, 0, 0.099), point(0.099, 0, 0.1)]) {
       const adjacent = readBox(side, up);
-      assert.ok(adjacent.x * edge.x + adjacent.z * edge.z >= Math.cos(Math.PI / 18));
+      assert.ok(
+        adjacent.x * edge.x + adjacent.z * edge.z >= Math.cos(Math.PI / 18),
+      );
     }
   });
 });
@@ -449,7 +459,9 @@ describe("physicalShapeGjkWitness", () => {
     const result = Physics.physicalShapeGjkWitness(a, b, 1e-9);
     close(result.distance, 2, 1e-9);
     close(result.point.y, 2.5, 1e-9);
-    assert.ok(Math.abs(result.point.x) <= 0.5 + 1e-9 && Math.abs(result.point.z) <= 0.5 + 1e-9);
+    assert.ok(
+      Math.abs(result.point.x) <= 0.5 + 1e-9 && Math.abs(result.point.z) <= 0.5 + 1e-9,
+    );
     assert.deepEqual(Physics.physicalShapeGjkWitness(a, b, 1e-9), result);
   });
 
@@ -511,7 +523,10 @@ function corners(half: IAutoMovieVector3): IAutoMovieVector3[] {
 }
 
 function close(actual: number, expected: number, tolerance = 1e-12): void {
-  assert.ok(Math.abs(actual - expected) <= tolerance, `expected ${expected} ± ${tolerance}, received ${actual}`);
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `expected ${expected} ± ${tolerance}, received ${actual}`,
+  );
 }
 
 function vector(actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance = 1e-12): void {
@@ -566,10 +581,13 @@ function mass(
 ): void {
   const actual: ReturnType<typeof AutoMovieEnginePhysics.hullMass> =
     AutoMovieEnginePhysics.hullMass(points);
-  assert.ok(actual.volume > 0 &&
+  assert.ok(
+    actual.volume > 0 &&
       nclose(actual.volume, volume, PhysicalTolerance.ROUNDING) &&
       vclose(actual.centerOfMass, centre, PhysicalTolerance.ROUNDING) &&
-      vclose(actual.inertia, inertia, PhysicalTolerance.ROUNDING), "reflected geometry retains its actual analytic mass properties");
+      vclose(actual.inertia, inertia, PhysicalTolerance.ROUNDING),
+    "reflected geometry retains its actual analytic mass properties",
+  );
 }
 
 /**
@@ -688,19 +706,27 @@ function verifyHookScope(
 
   const otherRoot: number = collider("other", "root").handle;
   const otherTip: number = collider("other", "tip").handle;
-  assert.equal(AutoMovieEnginePhysics.prepareIsPhysicalPairExcluded(input, bound)(
+  assert.equal(
+    AutoMovieEnginePhysics.prepareIsPhysicalPairExcluded(input, bound)(
       otherRoot,
       otherTip,
-    ), false, "the live public lookup keeps undeclared self contact");
+    ),
+    false,
+    "the live public lookup keeps undeclared self contact",
+  );
   other.profile.collisionExclusions.push({
     a: "tip",
     b: "root",
     reason: "Explicit mutable caller declaration.",
   });
-  assert.equal(AutoMovieEnginePhysics.prepareIsPhysicalPairExcluded(input, bound)(
+  assert.equal(
+    AutoMovieEnginePhysics.prepareIsPhysicalPairExcluded(input, bound)(
       otherRoot,
       otherTip,
-    ), true, "the live public lookup observes mutable caller data");
+    ),
+    true,
+    "the live public lookup observes mutable caller data",
+  );
 
   /** The world's collider for this known shape in the temporary binding. */
   function collider(
@@ -851,10 +877,16 @@ describe("AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques", (): voi
             reverse,
             torques,
           });
-          assert.ok(vclose(proximalTorque!, { ...zero, [axis]: sign * lever }), "actual transformed carrier lever and parent joint frame");
+          assert.ok(
+            vclose(proximalTorque!, { ...zero, [axis]: sign * lever }),
+            "actual transformed carrier lever and parent joint frame",
+          );
           if (onProximal) assert.equal(distalTorque, undefined);
           else
-            assert.ok(vclose(distalTorque!, { ...zero, [axis]: sign * 0.5 }), "distal carrier retains both true columns");
+            assert.ok(
+              vclose(distalTorque!, { ...zero, [axis]: sign * 0.5 }),
+              "distal carrier retains both true columns",
+            );
           assert.equal(torques.length, 0);
         }
       }
@@ -927,14 +959,26 @@ describe("AutoMovieEnginePhysics.derivePhysicalActuators", (): void => {
       [hinge, fixed],
       { frequency: 10, dampingRatio: 1, torquePerKg: 3, passiveRate: 5 },
     );
-    assert.ok(Math.abs(joints[0]!.axes[1]!.stiffness - 220.1) <
-        PhysicalTolerance.ACCUMULATED, "downstream transverse inertia");
-    assert.ok(Math.abs(joints[0]!.axes[0]!.stiffness - 220.1) <
-        PhysicalTolerance.ACCUMULATED, "active axial gain retains the transverse load bound");
-    assert.ok(Math.abs(joints[0]!.axes[1]!.maximumTorque - 6.03) <
-        PhysicalTolerance.ACCUMULATED, "downstream torque mass");
-    assert.ok(Math.abs(joints[0]!.axes[1]!.passiveDamping! - 11.005) <
-        PhysicalTolerance.ACCUMULATED, "declared passive friction");
+    assert.ok(
+      Math.abs(joints[0]!.axes[1]!.stiffness - 220.1) <
+        PhysicalTolerance.ACCUMULATED,
+      "downstream transverse inertia",
+    );
+    assert.ok(
+      Math.abs(joints[0]!.axes[0]!.stiffness - 220.1) <
+        PhysicalTolerance.ACCUMULATED,
+      "active axial gain retains the transverse load bound",
+    );
+    assert.ok(
+      Math.abs(joints[0]!.axes[1]!.maximumTorque - 6.03) <
+        PhysicalTolerance.ACCUMULATED,
+      "downstream torque mass",
+    );
+    assert.ok(
+      Math.abs(joints[0]!.axes[1]!.passiveDamping! - 11.005) <
+        PhysicalTolerance.ACCUMULATED,
+      "declared passive friction",
+    );
   });
 });
 
@@ -956,11 +1000,14 @@ describe("AutoMovieEnginePhysics.derivePhysicalProfile", (): void => {
   test("primitive model provider and override consistency", (): void => {
     const { model, profile }: ReturnType<typeof Fixtures.stickman> =
       Fixtures.stickman();
-    assert.ok(vclose(
+    assert.ok(
+      vclose(
         profile.centerOfMass,
         AutoMovieEnginePhysics.deriveCenterOfMass(model)!,
         PhysicalTolerance.ACCUMULATED,
-      ) && profile.joints.length === model.skeleton!.bones.length - 1, "existing model and physical profile share neutral centre");
+      ) && profile.joints.length === model.skeleton!.bones.length - 1,
+      "existing model and physical profile share neutral centre",
+    );
     const replacement: IAutoMoviePhysicalSegment = structuredClone(
       profile.segments[0]!,
     );
@@ -974,9 +1021,12 @@ describe("AutoMovieEnginePhysics.derivePhysicalProfile", (): void => {
       overrides: { [replacement.bone]: replacement },
       provenance: "One explicit mass replacement over the same primitive model.",
     });
-    assert.ok(Math.abs(overridden.mass - profile.mass - 1) <
+    assert.ok(
+      Math.abs(overridden.mass - profile.mass - 1) <
         PhysicalTolerance.ACCUMULATED &&
-        overridden.segments[0]!.mass === replacement.mass, "whole-segment override replaces derived mass");
+        overridden.segments[0]!.mass === replacement.mass,
+      "whole-segment override replaces derived mass",
+    );
     // The fixture's legs bend their knees by pi / 4, each 0.45 m link leaning
     // pi / 8, so the body and hips stand d = 0.9 (1 - cos(pi / 8)) lower: the
     // 4 kg body at 1.05 - d, each leg's 0.4 kg thigh at 0.775 - 0.75 d, 0.4 kg
@@ -984,13 +1034,16 @@ describe("AutoMovieEnginePhysics.derivePhysicalProfile", (): void => {
     // (6 - 5.6 d) / 8 = 0.75 - 0.7 d, on the symmetric plan's axis.
     const four: P = Fixtures.quadrupod();
     const d: number = 0.9 * (1 - Math.cos(Math.PI / 8));
-    assert.ok(AutoMovieEnginePhysics.validatePhysicalProfile(four).length === 0 &&
+    assert.ok(
+      AutoMovieEnginePhysics.validatePhysicalProfile(four).length === 0 &&
         Math.abs(four.mass - 8) < PhysicalTolerance.ROUNDING &&
         vclose(
           four.centerOfMass,
           { x: 0, y: 0.75 - 0.7 * d, z: 0 },
           PhysicalTolerance.ROUNDING,
-        ), "independent primitive assembly totals");
+        ),
+      "independent primitive assembly totals",
+    );
     const analytic: IAutoMovieModel = makeProp([
       primitivePart("base", { type: "box", width: 1, height: 1, depth: 1 }),
       primitivePart("tip", { type: "box", width: 1, height: 1, depth: 1 }),
@@ -1045,12 +1098,15 @@ describe("AutoMovieEnginePhysics.derivePhysicalProfile", (): void => {
       y: 4 / 3,
       z: 0,
     };
-    assert.ok(vclose(derived.centerOfMass, expected, PhysicalTolerance.ROUNDING) &&
+    assert.ok(
+      vclose(derived.centerOfMass, expected, PhysicalTolerance.ROUNDING) &&
         vclose(
           AutoMovieEnginePhysics.deriveCenterOfMass(analytic)!,
           expected,
           PhysicalTolerance.ROUNDING,
-        ), "independent rotated bone and unbound-part centre");
+        ),
+      "independent rotated bone and unbound-part centre",
+    );
   });
 });
 
@@ -1096,20 +1152,27 @@ describe("AutoMovieEnginePhysics.prepareImpactRecoil", (): void => {
       chain,
       1,
     )({ flexion: 10 });
-    assert.deepEqual([
+    assert.deepEqual(
+      [
         stopped.joints[0]!.flexion,
         stopped.joints[1]!.flexion,
         kept.joints[0]!.flexion,
         kept.joints[1]!.flexion,
-      ], [10, null, 10, 10], "the falloff");
+      ],
+      [10, null, 10, 10],
+      "the falloff",
+    );
     for (const falloff of [Infinity, -0.1, 1.1])
-      assert.ok(throwsError(() =>
+      assert.ok(
+        throwsError(() =>
           AutoMovieEnginePhysics.prepareImpactRecoil(
             ["spine", "chest"],
             chain,
             falloff,
           )({ flexion: 10 }),
-        ), `falloff ${falloff}`);
+        ),
+        `falloff ${falloff}`,
+      );
 
     // 2. Clamped to the range.
     const ranged: IAutoMovieSkeleton = {
@@ -1129,7 +1192,8 @@ describe("AutoMovieEnginePhysics.prepareImpactRecoil", (): void => {
       0.6,
     )({ flexion: 200, abduction: 100, twist: 10 });
     const [spine, chest] = pose.joints;
-    assert.ok(near(spine!.flexion, 40) &&
+    assert.ok(
+      near(spine!.flexion, 40) &&
         near(spine!.abduction, 15) &&
         near(spine!.twist, 10) &&
         near(chest!.flexion, 40) &&
@@ -1149,10 +1213,16 @@ describe("AutoMovieEnginePhysics.prepareImpactRecoil", (): void => {
             0.6,
           )({ abduction: 15 }).joints[0]!.abduction,
           15,
-        ), "clamped to the range");
-    assert.deepEqual(AutoMovieEngineValidation.validatePoseResult(pose, ranged), {
+        ),
+      "clamped to the range",
+    );
+    assert.deepEqual(
+      AutoMovieEngineValidation.validatePoseResult(pose, ranged),
+      {
         success: true,
-      }, "valid");
+      },
+      "valid",
+    );
 
     // 3. The humanoid elbow and hip.
     const elbowRig: IAutoMovieSkeleton = {
@@ -1173,13 +1243,20 @@ describe("AutoMovieEnginePhysics.prepareImpactRecoil", (): void => {
       hipRig,
       1,
     )({ flexion: 120, abduction: 45 });
-    assert.ok(near(elbow.joints[0]!.abduction, 0) &&
+    assert.ok(
+      near(elbow.joints[0]!.abduction, 0) &&
         hip.joints[0]!.flexion! < 120 &&
-        hip.joints[0]!.abduction! < 45, "the elbow and the hip");
-    assert.deepEqual([
+        hip.joints[0]!.abduction! < 45,
+      "the elbow and the hip",
+    );
+    assert.deepEqual(
+      [
         AutoMovieEngineValidation.validatePoseResult(elbow, elbowRig),
         AutoMovieEngineValidation.validatePoseResult(hip, hipRig),
-      ], [{ success: true }, { success: true }], "both valid");
+      ],
+      [{ success: true }, { success: true }],
+      "both valid",
+    );
 
     // 4. Axes at rest.
     const stiff: IAutoMovieSkeleton = {
@@ -1217,24 +1294,35 @@ describe("AutoMovieEnginePhysics.prepareImpactRecoil", (): void => {
       stiff,
       0,
     )({ flexion: 50 });
-    assert.deepEqual([
+    assert.deepEqual(
+      [
         twisted.joints[0]!.flexion,
         twisted.joints[0]!.abduction,
         zero.joints[0]!.flexion,
         downstream.joints[1]!.flexion,
-      ], [null, null, null, null], "at rest");
-    assert.ok(near(twisted.joints[0]!.twist, 0) &&
+      ],
+      [null, null, null, null],
+      "at rest",
+    );
+    assert.ok(
+      near(twisted.joints[0]!.twist, 0) &&
         near(pushed.joints[0]!.flexion, 145) &&
         near(pushed.joints[0]!.abduction, 5) &&
-        near(downstream.joints[0]!.flexion, 50), "the pushed axes");
-    assert.deepEqual([twisted, zero, pushed, downstream].map((p) =>
+        near(downstream.joints[0]!.flexion, 50),
+      "the pushed axes",
+    );
+    assert.deepEqual(
+      [twisted, zero, pushed, downstream].map((p) =>
         AutoMovieEngineValidation.validatePoseResult(p, stiff),
-      ), [
+      ),
+      [
         { success: true },
         { success: true },
         { success: true },
         { success: true },
-      ], "all valid");
+      ],
+      "all valid",
+    );
   });
 });
 
@@ -1275,7 +1363,10 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
     const project =
       AutoMovieEnginePhysicalSimulation.prepareProjectTargets(profile);
     const projection = project(authored);
-    assert.ok(projection.maximumTranslation > 0.05 && projection.maximumRotation > 0.01, "physical approximation remains observable");
+    assert.ok(
+      projection.maximumTranslation > 0.05 && projection.maximumRotation > 0.01,
+      "physical approximation remains observable",
+    );
     inspect(projection.targets);
     const fit = AutoMovieEnginePhysics.prepareSolvePhysicalChainTarget({
       profile,
@@ -1284,7 +1375,11 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
       tolerance: 0.0001,
     })({ targets: projection.targets, goal: { x: 0.45, y: 0.08, z: 0.4 } });
     inspect(fit.targets);
-    assert.deepEqual(JSON.stringify(authored), before, "borrowed authored placements unchanged");
+    assert.deepEqual(
+      JSON.stringify(authored),
+      before,
+      "borrowed authored placements unchanged",
+    );
 
     // Each count lands from one pitch sign; the planner treats limbs alike, so
     // the remaining count and pitch pairs repeat the same decisions.
@@ -1401,10 +1496,13 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
               ).min.y,
           ),
         );
-        assert.ok(Math.abs(minimum) < 0.002 &&
+        assert.ok(
+          Math.abs(minimum) < 0.002 &&
             Math.abs(
               result.targets[limb.bone]!.position.x - goals[limb.bone]!.x,
-            ) < 0.002, `${count} supports at ${pitch} degrees: floor and horizontal goal ${limb.bone}`);
+            ) < 0.002,
+          `${count} supports at ${pitch} degrees: floor and horizontal goal ${limb.bone}`,
+        );
         for (const witness of limb.floorPoints!) {
           const surface: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             result.targets[limb.bone]!.position,
@@ -1413,7 +1511,10 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
               witness.localPoint,
             ),
           );
-          assert.ok(Math.abs(surface.y) < 0.002, "the complete planted face reaches its plane");
+          assert.ok(
+            Math.abs(surface.y) < 0.002,
+            "the complete planted face reaches its plane",
+          );
         }
       }
       // Unreachable and free endpoints are count-independent; read them once.
@@ -1432,7 +1533,10 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
           goals: { ...goals, "support-0": { x: 100, y: 0.05, z: 0 } },
           planted: ["support-0"],
         });
-      assert.ok(unreachable.residuals["support-0"]! > 90 && unreachable.rootDrop <= 0.05, "unreachable intent stays explicit");
+      assert.ok(
+        unreachable.residuals["support-0"]! > 90 && unreachable.rootDrop <= 0.05,
+        "unreachable intent stays explicit",
+      );
       const free = AutoMovieEnginePhysicalFloorChainTarget.prepareSolve({
         profile,
         chain: pattern.limbs[0]!.chain,
@@ -1446,7 +1550,10 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
         floor: 0,
       });
       inspect(free.targets);
-      assert.ok(free.residual < 0.002, "free endpoint height and physical floor are jointly fitted");
+      assert.ok(
+        free.residual < 0.002,
+        "free endpoint height and physical floor are jointly fitted",
+      );
     }
 
     /**
@@ -1865,9 +1972,12 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactSupportGoals", (): void =
     // The quadrupod's planted endpoint is the authored bone origin.
     const point: IAutoMovieVector3 = target.segments[limb.bone]!.position;
     const planted: IAutoMovieVector3 = { ...point, x: point.x + 0.02 };
-    assert.ok(vclose(selected.point, planted) &&
+    assert.ok(
+      vclose(selected.point, planted) &&
         selected.patch !== undefined &&
-        selected.patch.contacts.includes(limb.bone), "original endpoint plus accepted translation survives coupled fitting");
+        selected.patch.contacts.includes(limb.bone),
+      "original endpoint plus accepted translation survives coupled fitting",
+    );
     assert.equal(JSON.stringify({ body, state }), original);
 
     target.unavailableSupports = [limb.bone];
@@ -1882,11 +1992,17 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactSupportGoals", (): void =
     previous.position.y += 0.1;
     const moving = goalsOf(target, time, 1, state).find(atLimb)!;
     assert.equal(moving.patch, undefined);
-    assert.ok(vclose(moving.point, planted), "moving endpoint arriving at the plane retains XYZ");
+    assert.ok(
+      vclose(moving.point, planted),
+      "moving endpoint arriving at the plane retains XYZ",
+    );
     current.position.y += 0.1;
     const stationary = goalsOf(target, time, 1, state).find(atLimb)!;
     assert.equal(stationary.patch, undefined);
-    assert.ok(vclose(stationary.point, elevated), "stationary elevated endpoint retains XYZ");
+    assert.ok(
+      vclose(stationary.point, elevated),
+      "stationary elevated endpoint retains XYZ",
+    );
     assert.ok(vclose(selected.point, planted), "earlier goal retains XYZ");
     previous.position.y -= 0.1;
     current.position.y -= 0.1;
@@ -1912,12 +2028,15 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactSupportGoals", (): void =
         rate,
       );
     const independent = trackedGoalsOf(target, time, 1, state).filter(atLimb);
-    assert.ok(independent.length === 2 &&
+    assert.ok(
+      independent.length === 2 &&
         vclose(independent[0]!.point, planted) &&
         vclose(independent[1]!.point, {
           ...planted,
           x: planted.x + 0.005,
-        }), "independent local endpoint policies are not conflated");
+        }),
+      "independent local endpoint policies are not conflated",
+    );
   });
 });
 
@@ -1967,8 +2086,11 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactSupportRows", (): void =>
     });
     const measure = rowsOf([support])[1]!.measure;
     const initial: number[] = measure(targets);
-    assert.ok(initial.length === 5 &&
-        initial.every((value: number): boolean => nclose(value, 0, 0)), "touching endpoint and explicit patch have zero residuals");
+    assert.ok(
+      initial.length === 5 &&
+        initial.every((value: number): boolean => nclose(value, 0, 0)),
+      "touching endpoint and explicit patch have zero residuals",
+    );
     const lowered: Record<string, IAutoMovieRigidTransform> =
       structuredClone(targets);
     lowered.root!.position.y -= 0.1;
@@ -1979,22 +2101,34 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactSupportRows", (): void =>
       "XYZ plus the actual witness and complete-patch lower bound",
     );
     for (const index of [1, 3, 4])
-      assert.ok(nclose(measured[index]!, -0.1, PhysicalTolerance.ROUNDING), "original endpoint and each plane row retain the missing decimetre " +
-          index);
+      assert.ok(
+        nclose(measured[index]!, -0.1, PhysicalTolerance.ROUNDING),
+        "original endpoint and each plane row retain the missing decimetre " +
+          index,
+      );
     const raised: Record<string, IAutoMovieRigidTransform> =
       structuredClone(targets);
     raised.root!.position.y += 0.1;
     const floating: number[] = measure(raised);
-    assert.ok(nclose(floating[1]!, 0.1, PhysicalTolerance.ROUNDING) &&
-        nclose(floating[3]!, 0.1, PhysicalTolerance.ROUNDING), "floating original endpoint and planted witness retain their errors");
-    assert.ok(nclose(floating[4]!, 0, 0), "nonpenetration cannot substitute for the planted witness equality");
+    assert.ok(
+      nclose(floating[1]!, 0.1, PhysicalTolerance.ROUNDING) &&
+        nclose(floating[3]!, 0.1, PhysicalTolerance.ROUNDING),
+      "floating original endpoint and planted witness retain their errors",
+    );
+    assert.ok(
+      nclose(floating[4]!, 0, 0),
+      "nonpenetration cannot substitute for the planted witness equality",
+    );
     const complete: IAutoMoviePhysicalContactSupportRows.ISupport = {
       ...support,
       patch: { contacts: ["root"], floor: 0.9 },
     };
     const withoutWitness: number[] = rowsOf([complete])[1]!.measure(raised);
     assert.equal(withoutWitness.length, 4);
-    assert.ok(nclose(withoutWitness[3]!, 0.1, PhysicalTolerance.ROUNDING), "a witness-free patch retains complete-surface plane equality");
+    assert.ok(
+      nclose(withoutWitness[3]!, 0.1, PhysicalTolerance.ROUNDING),
+      "a witness-free patch retains complete-surface plane equality",
+    );
     assert.equal(JSON.stringify({ profile, support, targets }), before);
     for (const invalid of [
       { ...support, bone: "missing" },
@@ -2099,12 +2233,21 @@ describe("AutoMovieEnginePhysics.preparePhysicalGravityTorques", (): void => {
       { x: 0, y: -9.81, z: 0 },
     )(segments);
     const actual = torques.joints[0]!;
-    assert.ok(Math.abs(actual.z - 24.525) < TORQUE &&
-        Math.hypot(actual.x, actual.y) < TORQUE, "rotated downstream mass moment");
-    assert.ok(Math.abs(torques.root.x - 24.525) < TORQUE &&
-        Math.hypot(torques.root.y, torques.root.z) < TORQUE, "root counter-moment uses its actual force application point");
+    assert.ok(
+      Math.abs(actual.z - 24.525) < TORQUE &&
+        Math.hypot(actual.x, actual.y) < TORQUE,
+      "rotated downstream mass moment",
+    );
+    assert.ok(
+      Math.abs(torques.root.x - 24.525) < TORQUE &&
+        Math.hypot(torques.root.y, torques.root.z) < TORQUE,
+      "root counter-moment uses its actual force application point",
+    );
     const distal = torques.joints[1]!;
-    assert.ok(Math.hypot(distal.x, distal.y, distal.z) < PhysicalTolerance.CONVERGED, "payload lies at its own attachment pivot");
+    assert.ok(
+      Math.hypot(distal.x, distal.y, distal.z) < PhysicalTolerance.CONVERGED,
+      "payload lies at its own attachment pivot",
+    );
   });
 });
 
@@ -2144,7 +2287,8 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
     );
     const reflected: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX(source);
     const another: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX(source);
-    assert.ok(reflected !== source &&
+    assert.ok(
+      reflected !== source &&
         reflected !== another &&
         reflected.length === source.length &&
         reflected.every(
@@ -2157,9 +2301,12 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
               0,
             ) &&
             vclose(source[i]!, original[i]!, 0),
-        ), "reflection owns fresh coordinates while preserving source geometry");
+        ),
+      "reflection owns fresh coordinates while preserving source geometry",
+    );
     const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(reflected);
-    assert.ok(hull.faces.length === 6 &&
+    assert.ok(
+      hull.faces.length === 6 &&
         hull.vertices.length === 8 &&
         vclose(
           hull.centre,
@@ -2168,7 +2315,9 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
         ) &&
         nclose(hull.radius, Math.sqrt(7.25), PhysicalTolerance.ROUNDING) &&
         nclose(hull.depth, 1, PhysicalTolerance.ROUNDING) &&
-        nclose(hull.buried, 1, PhysicalTolerance.ROUNDING), "reflected cuboid has its analytic topology and radii");
+        nclose(hull.buried, 1, PhysicalTolerance.ROUNDING),
+      "reflected cuboid has its analytic topology and radii",
+    );
     const expected: readonly (readonly [IAutoMovieVector3, number])[] = [
       [{ x: 1, y: 0, z: 0 }, -1],
       [{ x: -1, y: 0, z: 0 }, 3],
@@ -2178,11 +2327,14 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
       [{ x: 0, y: 0, z: -1 }, -2],
     ];
     for (const [normal, distance] of expected)
-      assert.ok(hull.faces.filter(
+      assert.ok(
+        hull.faces.filter(
           (face: IAutoMoviePhysicalHullFaces.IFace): boolean =>
             vclose(face.normal, normal, PhysicalTolerance.ROUNDING) &&
             nclose(face.offset, distance, PhysicalTolerance.ROUNDING),
-        ).length === 1, "each independently stated outward support plane exists exactly once");
+        ).length === 1,
+        "each independently stated outward support plane exists exactly once",
+      );
     for (const face of hull.faces) {
       const a: IAutoMovieVector3 = face.loop[0]!;
       const b: IAutoMovieVector3 = face.loop[1]!;
@@ -2193,7 +2345,8 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
         (ab.y * bc.z - ab.z * bc.y) * face.normal.x +
         (ab.z * bc.x - ab.x * bc.z) * face.normal.y +
         (ab.x * bc.y - ab.y * bc.x) * face.normal.z;
-      assert.ok(face.loop.length === 4 &&
+      assert.ok(
+        face.loop.length === 4 &&
           orientation > 0 &&
           face.loop.every((point: IAutoMovieVector3): boolean =>
             reflected.includes(point),
@@ -2204,7 +2357,9 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
                 face.normal.y * point.y +
                 face.normal.z * point.z <=
               face.offset + PhysicalTolerance.ROUNDING,
-          ), "actual reflected loops retain outward winding and full support");
+          ),
+        "actual reflected loops retain outward winding and full support",
+      );
     }
     mass(
       reflected,
@@ -2215,14 +2370,17 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
 
     for (const point of another) point.x *= 2;
     const edited: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(another);
-    assert.ok(edited.faces.length === 6 &&
+    assert.ok(
+      edited.faces.length === 6 &&
         edited.vertices.length === 8 &&
         vclose(
           edited.centre,
           { x: -4, y: 0.5, z: 4 },
           PhysicalTolerance.ROUNDING,
         ) &&
-        nclose(edited.depth, 1.5, PhysicalTolerance.ROUNDING), "changed issued coordinates receive their actual new hull");
+        nclose(edited.depth, 1.5, PhysicalTolerance.ROUNDING),
+      "changed issued coordinates receive their actual new hull",
+    );
     mass(
       another,
       48,
@@ -2236,21 +2394,27 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
       { x: -2, y: 0.5, z: 4 },
       { x: 13 / 12, y: 20 / 12, z: 25 / 12 },
     );
-    assert.ok(source.every((point: IAutoMovieVector3, i: number): boolean =>
+    assert.ok(
+      source.every((point: IAutoMovieVector3, i: number): boolean =>
         vclose(point, original[i]!, 0),
-      ), "edited reflected output never changes the source's next reflection");
+      ),
+      "edited reflected output never changes the source's next reflection",
+    );
     const changedSource: IAutoMovieVector3[] = original.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
     );
     const independent: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX(changedSource);
     changedSource[0]!.x = -100;
-    assert.ok(independent.every((point: IAutoMovieVector3, i: number): boolean =>
+    assert.ok(
+      independent.every((point: IAutoMovieVector3, i: number): boolean =>
         vclose(
           point,
           { x: -original[i]!.x, y: original[i]!.y, z: original[i]!.z },
           0,
         ),
-      ), "source changes cannot move an already returned unread reflection");
+      ),
+      "source changes cannot move an already returned unread reflection",
+    );
     mass(
       independent,
       24,
@@ -2264,12 +2428,19 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
       { x: 1, y: 2, z: 0 },
       { x: 2, y: 0.5, z: 0 },
     ]);
-    assert.deepEqual(AutoMovieEnginePhysicalHullFaces.build(flat).faces, [], "reflected flat points gain no fictitious face");
-    assert.ok(throwsError(
+    assert.deepEqual(
+      AutoMovieEnginePhysicalHullFaces.build(flat).faces,
+      [],
+      "reflected flat points gain no fictitious face",
+    );
+    assert.ok(
+      throwsError(
         (): ReturnType<typeof AutoMovieEnginePhysics.hullMass> =>
           AutoMovieEnginePhysics.hullMass(flat),
         "volume",
-      ), "reflected flat points keep the original mass refusal");
+      ),
+      "reflected flat points keep the original mass refusal",
+    );
   });
 });
 
@@ -2343,14 +2514,17 @@ describe("AutoMovieEnginePhysics.preparePhysicalShapeNearest", (): void => {
       { x: 0.8, y: 0.6, z: -1 },
       { x: 0.8, y: 0.6, z: 1 },
     );
-    assert.ok(Math.abs(parallel.distance - 0.3) < PhysicalTolerance.ROUNDING &&
+    assert.ok(
+      Math.abs(parallel.distance - 0.3) < PhysicalTolerance.ROUNDING &&
         Math.abs(through.distance + 0.1) < PhysicalTolerance.ROUNDING &&
         Math.abs(through.at.x) <= 0.4 + PhysicalTolerance.ROUNDING &&
         Math.abs(skew.distance - 0.5) < PhysicalTolerance.ROUNDING &&
         Math.abs(skew.at.z) < PhysicalTolerance.ACCUMULATED &&
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(skew.normal, { x: 0.6, y: 0.8, z: 0 }),
-        ) < PhysicalTolerance.ACCUMULATED, "box hull segments");
+        ) < PhysicalTolerance.ACCUMULATED,
+      "box hull segments",
+    );
 
     // 2. Seeded hulls and segments against the golden-section reading.
     let seed: number = 20261115;
@@ -2593,11 +2767,17 @@ describe("AutoMovieEnginePhysics.preparePhysicalShapeNearest", (): void => {
         count++;
       }
     }
-    assert.ok(count >= 7900 &&
+    assert.ok(
+      count >= 7900 &&
         apart <= SEGMENT_END &&
         above <= PhysicalTolerance.ROUNDING &&
-        read <= PhysicalTolerance.ROUNDING, `hull segments match the search (${count} segments, apart ${apart}, above ${above}, read ${read})`);
-    assert.ok(off <= PhysicalTolerance.ROUNDING, `hull points match brute force (${off})`);
+        read <= PhysicalTolerance.ROUNDING,
+      `hull segments match the search (${count} segments, apart ${apart}, above ${above}, read ${read})`,
+    );
+    assert.ok(
+      off <= PhysicalTolerance.ROUNDING,
+      `hull points match brute force (${off})`,
+    );
   });
 });
 
@@ -2635,9 +2815,12 @@ describe("AutoMovieEnginePhysics.preparePhysicalJointInertia", (): void => {
       child,
       parent,
     )({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 });
-    assert.ok(Math.abs(inertia.x - 0.75) < INERTIA &&
+    assert.ok(
+      Math.abs(inertia.x - 0.75) < INERTIA &&
         Math.abs(inertia.y - 2 / 3) < INERTIA &&
-        Math.abs(inertia.z - 0.8) < INERTIA, "rotated world tensors combine both bodies harmonically");
+        Math.abs(inertia.z - 0.8) < INERTIA,
+      "rotated world tensors combine both bodies harmonically",
+    );
     const target: ReturnType<
       ReturnType<typeof AutoMovieEnginePhysicalSimulation.prepareTargetSampler>
     > = AutoMovieEnginePhysicalSimulation.prepareTargetSampler(
@@ -2648,9 +2831,12 @@ describe("AutoMovieEnginePhysics.preparePhysicalJointInertia", (): void => {
       },
       2,
     )(0.25);
-    assert.ok(Math.abs(target.pose.position.x - 1.5) < PhysicalTolerance.ROUNDING &&
+    assert.ok(
+      Math.abs(target.pose.position.x - 1.5) < PhysicalTolerance.ROUNDING &&
         target.velocity.x === 4 &&
-        Math.abs(target.angularVelocity.y - 0.4) < PhysicalTolerance.ROUNDING, "authored point and angular velocities share the interpolant");
+        Math.abs(target.angularVelocity.y - 0.4) < PhysicalTolerance.ROUNDING,
+      "authored point and angular velocities share the interpolant",
+    );
   });
 });
 
@@ -2695,10 +2881,22 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
       budget,
     );
     for (const seconds of [1.72, 0, 2, 0.001, 1 / 120, 0.75])
-      assert.deepEqual(JSON.stringify(playback.at(seconds)), JSON.stringify(simulation.cache.at(seconds)), `archive seek ${seconds}`);
-    assert.deepEqual(JSON.stringify(playback.contacts), JSON.stringify(simulation.cache.contacts), "causal contact history survives");
+      assert.deepEqual(
+        JSON.stringify(playback.at(seconds)),
+        JSON.stringify(simulation.cache.at(seconds)),
+        `archive seek ${seconds}`,
+      );
+    assert.deepEqual(
+      JSON.stringify(playback.contacts),
+      JSON.stringify(simulation.cache.contacts),
+      "causal contact history survives",
+    );
     bytes[bytes.length - 33] = bytes[bytes.length - 33]! ^ 1;
-    assert.deepEqual(JSON.stringify(playback.at(1.72)), JSON.stringify(simulation.cache.at(1.72)), "decoded bytes are independently owned");
+    assert.deepEqual(
+      JSON.stringify(playback.at(1.72)),
+      JSON.stringify(simulation.cache.at(1.72)),
+      "decoded bytes are independently owned",
+    );
     const valid: Uint8Array = await Playback.encode(simulation.cache, 1_000_000);
     const cases: (() => Promise<unknown>)[] = [
       (): Promise<unknown> =>
@@ -2971,7 +3169,11 @@ describe("AutoMovieEnginePhysics.prepareSampleContactSurfaceResponse", (): void 
         "refused",
       );
     }
-    assert.deepEqual(findings, [], "consumers keep measured and formula impulses apart");
+    assert.deepEqual(
+      findings,
+      [],
+      "consumers keep measured and formula impulses apart",
+    );
 
     /** Record a mismatch between an observation and its expectation. */
     function expect(
@@ -3217,11 +3419,15 @@ describe("AutoMovieEnginePhysics.suggestCollisionResponse", (): void => {
       chain: ["head"],
       skeleton: createSkeleton(),
     });
-    assert.deepEqual(withChain.impact.impulse, {
-      x: 1,
-      y: 0,
-      z: 0,
-    }, "impulse");
+    assert.deepEqual(
+      withChain.impact.impulse,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+      "impulse",
+    );
     assert.equal(withChain.impact.speed, 1, "speed");
     assert.equal(withChain.push.flexion, 10, "push");
     assert.equal(withChain.recoil?.joints[0]?.bone, "head", "flinch bone");
@@ -3333,8 +3539,14 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactHooks", (): void => {
         ),
       );
     }
-    assert.ok(drift(excluded) < 0.0001, "excluded overlaps preserve zero-load rest");
-    assert.ok(drift(included) > 0.005, "admitted overlap delivers a physical displacement");
+    assert.ok(
+      drift(excluded) < 0.0001,
+      "excluded overlaps preserve zero-load rest",
+    );
+    assert.ok(
+      drift(included) > 0.005,
+      "admitted overlap delivers a physical displacement",
+    );
     const edited: IAutoMoviePhysicalSimulationInput.IInput =
       structuredClone(input);
     edited.impulses.push({
@@ -3353,6 +3565,2413 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactHooks", (): void => {
       (frame: IAutoMoviePhysicalFrame, index: number): boolean =>
         JSON.stringify(frame) !== JSON.stringify(fresh.cache.frames[index]),
     );
-    assert.ok(firstDifference === -1, `restored exclusions preserve exact dynamics; first divergent frame ${firstDifference}`);
+    assert.ok(
+      firstDifference === -1,
+      `restored exclusions preserve exact dynamics; first divergent frame ${firstDifference}`,
+    );
+  });
+});
+
+describe("AutoMovieEnginePhysics.distributePhysicalSupportWrench", (): void => {
+  /**
+   * Actual-point support allocation retains force/moment feasibility and reports
+   * impossible demand.
+   *
+   * Scenarios:
+   *
+   * 1. Two finite patches and four point supports carry a neutral load with feasible
+   *    per-support CoP.
+   * 2. Horizontal force and yaw demand are realized together, within unilateral
+   *    Coulomb friction.
+   * 3. Diagonal demand cannot exploit the corners of a circumscribed friction box.
+   * 4. Pulling, point-contact yaw and unsupported flight retain explicit wrench
+   *    residuals.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Defines actual-point allocation with feasible pressure, friction and yaw, plus residual for unsupported force.
+   * @evidence contracts/development/testing.md#behavioral-verification Allocates weight on finite patches and point supports, adds horizontal and torsional demand, and exercises diagonal, downward and flight cases.
+   * @evidence contracts/development/testing.md#independent-expectations Nonnegative normal forces and the circular Coulomb cone constrain achievable force. Coplanar moments balance full weight, and a single point or airborne body lacks the relevant support authority.
+   */
+  test("distributes a demanded wrench over supports within friction", (): void => {
+    const origin: V = { x: 0, y: 1, z: 0 };
+    const two: Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"] = [-1, 1].flatMap(
+      (side: number): Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"][number][] =>
+        [-1, 1].flatMap(
+          (x: number): Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"][number][] =>
+            [-1, 1].map(
+              (
+                z: number,
+              ): Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"][number] => ({
+                bone: `patch-${side}`,
+                point: { x: x * 0.1, y: 0, z: side * 0.2 + z * 0.05 },
+                friction: 0.6,
+              }),
+            ),
+        ),
+    );
+    const four: Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"] = [-1, 1].flatMap(
+      (x: number): Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"][number][] =>
+        [-1, 1].map(
+          (z: number): Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"][number] => ({
+            bone: `point-${x}-${z}`,
+            point: { x: x * 0.3, y: 0, z: z * 0.2 },
+            friction: 0.6,
+          }),
+        ),
+    );
+    for (const [name, points] of [
+      ["two patches", two],
+      ["four points", four],
+    ] as const) {
+      const result: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+        {
+          origin,
+          points,
+          force: { x: 0, y: 100, z: 0 },
+          torque: { x: 0, y: 0, z: 0 },
+          maximumForce: 200,
+        },
+      );
+      feasible(result);
+      assert.ok(
+        AutoMovieEngineVector3.length(result.residual.force) < 0.001 &&
+          AutoMovieEngineVector3.length(result.residual.torque) < 0.001,
+        `${name}: full weight and zero moment`,
+      );
+      for (const bone of new Set(
+        points.map((point: (typeof points)[number]): string => point.bone),
+      )) {
+        const own: typeof result.forces = result.forces.filter(
+          (point: (typeof result.forces)[number]): boolean => point.bone === bone,
+        );
+        const normal: number = own.reduce(
+          (sum: number, point: (typeof own)[number]): number =>
+            sum + point.force.y,
+          0,
+        );
+        const cop: V = AutoMovieEngineVector3.scale(
+          own.reduce(
+            (sum: V, point: (typeof own)[number]): V =>
+              AutoMovieEngineVector3.add(
+                sum,
+                AutoMovieEngineVector3.scale(point.point, point.force.y),
+              ),
+            { x: 0, y: 0, z: 0 },
+          ),
+          1 / normal,
+        );
+        const patch: typeof points = points.filter(
+          (point: (typeof points)[number]): boolean => point.bone === bone,
+        );
+        assert.ok(
+          normal > 0 &&
+            cop.x >=
+              Math.min(
+                ...patch.map(
+                  (point: (typeof patch)[number]): number => point.point.x,
+                ),
+              ) -
+                PhysicalTolerance.ACCUMULATED &&
+            cop.x <=
+              Math.max(
+                ...patch.map(
+                  (point: (typeof patch)[number]): number => point.point.x,
+                ),
+              ) +
+                PhysicalTolerance.ACCUMULATED &&
+            cop.z >=
+              Math.min(
+                ...patch.map(
+                  (point: (typeof patch)[number]): number => point.point.z,
+                ),
+              ) -
+                PhysicalTolerance.ACCUMULATED &&
+            cop.z <=
+              Math.max(
+                ...patch.map(
+                  (point: (typeof patch)[number]): number => point.point.z,
+                ),
+              ) +
+                PhysicalTolerance.ACCUMULATED,
+          `${name}: ${bone} CoP stays on its own patch`,
+        );
+      }
+    }
+    const moving: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+      {
+        origin,
+        points: four,
+        force: { x: 5, y: 100, z: 4 },
+        torque: { x: 0, y: 2, z: 0 },
+        maximumForce: 200,
+      },
+    );
+    feasible(moving);
+    assert.ok(
+      AutoMovieEngineVector3.length(moving.residual.force) < 0.001 &&
+        AutoMovieEngineVector3.length(moving.residual.torque) < 0.001,
+      "translation and yaw share feasible actual contact forces",
+    );
+    const single: Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"] = [
+      { bone: "point", point: { x: 0, y: 0, z: 0 }, friction: 0.5 },
+    ];
+    const diagonal: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+      {
+        origin: { x: 0, y: 0, z: 0 },
+        points: single,
+        force: { x: 100, y: 100, z: 100 },
+        torque: { x: 0, y: 0, z: 0 },
+        maximumForce: 200,
+      },
+    );
+    feasible(diagonal);
+    assert.ok(
+      AutoMovieEngineVector3.length(diagonal.residual.force) > 50,
+      "infeasible diagonal force remains visible",
+    );
+    const pull: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+      {
+        origin,
+        points: single,
+        force: { x: 0, y: -10, z: 0 },
+        torque: { x: 0, y: 0, z: 0 },
+        maximumForce: 200,
+      },
+    );
+    feasible(pull);
+    assert.ok(
+      0.001 > pull.force.y && -9.999 > pull.residual.force.y,
+      "floor cannot pull the body down",
+    );
+    const yaw: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+      {
+        origin,
+        points: single,
+        force: { x: 0, y: 10, z: 0 },
+        torque: { x: 0, y: 5, z: 0 },
+        maximumForce: 200,
+      },
+    );
+    assert.ok(
+      Math.abs(yaw.torque.y) < PhysicalTolerance.ROUNDING &&
+        yaw.residual.torque.y === 5,
+      "one point cannot supply yaw torque",
+    );
+    const flight: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+      {
+        origin,
+        points: [],
+        force: { x: 0, y: 100, z: 0 },
+        torque: { x: 1, y: 2, z: 3 },
+        maximumForce: 200,
+      },
+    );
+    assert.ok(
+      flight.forces.length === 0 &&
+        flight.force.y === 0 &&
+        flight.residual.force.y === 100 &&
+        flight.residual.torque.z === 3,
+      "flight invents no support force",
+    );
+
+    /**
+     * Independently measure each returned contact, rather than trust an
+     * optimization status.
+     */
+    function feasible(result: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>): void {
+      for (const point of result.forces)
+        assert.ok(
+          point.force.y >= 0 &&
+            Math.hypot(point.force.x, point.force.z) <=
+              point.friction * point.force.y + PhysicalTolerance.ACCUMULATED,
+          "unilateral circular Coulomb cone",
+        );
+    }
+  });
+});
+
+describe("AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets rows", (): void => {
+  /** The fit's residual tolerance, metres, and the residual it is held to. */
+  const SOLVE: number = 1e-8;
+
+  /**
+   * How far the fitted turn may miss its closed form, radians: the residual on a
+   * unit link moves the turn by at most the residual, here ten times over.
+   */
+  const TURN: number = 10 * SOLVE;
+
+
+  /** Borrowed candidate placements for direct primitive arithmetic. */
+  type Poses = Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+  /**
+   * Dirty articulation preserves published candidates and the dependencies of
+   * every residual.
+   *
+   * Scenarios:
+   *
+   * 1. Native-coordinate updates achieve an independently predicted angle without
+   *    mutating caller or prior candidate poses, and preserve every joint
+   *    anchor.
+   * 2. A common rotation preserves self distance while changing world-axis and
+   *    fixed-world-start rows; omitted, partial and unrelated movement
+   *    declarations retain their actual semantics.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Explains preserved published candidates, fixed anchors and which residuals depend on shared, partial or omitted native motion.
+   * @evidence contracts/development/testing.md#behavioral-verification Fits an articulated unit link while capturing trial poses, and probes distance, world-axis and fixed-origin rows after common and partial movement.
+   * @evidence contracts/development/testing.md#independent-expectations The unit link needs a 30-degree turn to reach the endpoint. A common rigid turn preserves its self distance but may change world-dependent residuals.
+   */
+  test("linearizes target rows in native coordinates", (): void => {
+    const profile: P = PhysicalPointFixtures.profile();
+    const targets: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+      profile.segments.map(
+        (
+          segment: IAutoMoviePhysicalSegment,
+        ): [string, IAutoMovieRigidTransform] => [
+          segment.bone,
+          structuredClone(segment.neutral),
+        ],
+      ),
+    );
+    const original: string = JSON.stringify(targets);
+    const published: { poses: Poses; before: string }[] = [];
+    const result = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets(
+      {
+        profile,
+        bones: ["carrier"],
+      },
+    )({
+      targets,
+      iterations: 24,
+      tolerance: SOLVE,
+      measure: (poses: Poses): number[] => {
+        published.push({ poses, before: JSON.stringify(poses) });
+        return [poses.source!.position.y - 1.5];
+      },
+    });
+    assert.ok(
+      nclose(result.residual, 0, SOLVE),
+      "endpoint reaches its original goal",
+    );
+    assert.ok(
+      nclose(
+        Math.atan2(
+          result.targets.source!.position.y - 1,
+          result.targets.source!.position.x,
+        ),
+        Math.PI / 6,
+        TURN,
+      ),
+      "independent unit link requires exactly a thirty-degree turn",
+    );
+    assert.equal(JSON.stringify(targets), original);
+    for (const observation of published)
+      assert.equal(
+        JSON.stringify(observation.poses),
+        observation.before,
+        "later probes and rejected backtracks cannot mutate earlier published poses",
+      );
+    for (const joint of profile.joints) {
+      const first: IAutoMovieRigidTransform["position"] =
+        AutoMovieEngineVector3.add(
+          result.targets[joint.parent]!.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            result.targets[joint.parent]!.rotation,
+            joint.parentFrame.position,
+          ),
+        );
+      const second: IAutoMovieRigidTransform["position"] =
+        AutoMovieEngineVector3.add(
+          result.targets[joint.child]!.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            result.targets[joint.child]!.rotation,
+            joint.childFrame.position,
+          ),
+        );
+      assert.ok(
+        nclose(
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(first, second),
+          ),
+          0,
+          PhysicalTolerance.ROUNDING,
+        ),
+        "fixed joint anchor " + joint.id,
+      );
+    }
+
+    const accepted: Record<string, IAutoMovieRigidTransform> = {
+      a: targets.source!,
+      b: targets.reference!,
+    };
+    const angle: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+    const probe: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+      Object.entries(accepted).map(
+        ([bone, pose]: [string, IAutoMovieRigidTransform]): [
+          string,
+          IAutoMovieRigidTransform,
+        ] => [
+          bone,
+          {
+            position: AutoMovieEngineQuaternion.rotateVector(
+              angle,
+              pose.position,
+            ),
+            rotation: AutoMovieEngineQuaternion.multiply(angle, pose.rotation),
+          },
+        ],
+      ),
+    );
+    const start: IAutoMovieRigidTransform["position"] = {
+      ...accepted.a!.position,
+    };
+    function distance(poses: Poses): number[] {
+      return [
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(poses.a!.position, poses.b!.position),
+        ),
+      ];
+    }
+    function world(poses: Poses): number[] {
+      return [poses.a!.position.y - poses.b!.position.y];
+    }
+    function weighted(poses: Poses): number[] {
+      return [poses.a!.position.x - (start.x + poses.b!.position.x) / 2];
+    }
+    const rows: IAutoMovieLinearizePhysicalTargetRows.IRows[] = [
+      distance,
+      world,
+      weighted,
+    ].map(
+      (
+        measure: (poses: Poses) => number[],
+        index: number,
+      ): IAutoMovieLinearizePhysicalTargetRows.IRows => ({
+        bones: ["a", "b"],
+        rigidInvariant: index === 0,
+        measure,
+        linearize: (): typeof measure => measure,
+      }),
+    );
+    const model =
+      AutoMovieEnginePhysics.prepareLinearizePhysicalTargetRows(rows)(accepted);
+    compare(
+      "common rigid motion only freezes intrinsic distance",
+      model(probe, ["a", "b"]),
+      [distance(accepted)[0], world(probe)[0], weighted(probe)[0]],
+    );
+    compare(
+      "unrelated movement keeps all baseline rows",
+      model(probe, ["unrelated"]),
+      [distance(accepted)[0], world(accepted)[0], weighted(accepted)[0]],
+    );
+    compare("omission evaluates the complete actual probe", model(probe), [
+      distance(probe)[0],
+      world(probe)[0],
+      weighted(probe)[0],
+    ]);
+    const partial: Poses = { ...accepted, a: probe.a! };
+    compare(
+      "a single moved endpoint updates the relative rows",
+      model(partial, ["a"]),
+      [distance(partial)[0], world(partial)[0], weighted(partial)[0]],
+    );
+
+    /** Each scalar row retains its independently evaluated world meaning. */
+    function compare(
+      label: string,
+      actual: readonly number[],
+      expected: readonly (number | undefined)[],
+    ): void {
+      assert.ok(
+        actual.length === expected.length &&
+          actual.every((value: number, index: number): boolean =>
+            nclose(value, expected[index]!, PhysicalTolerance.ROUNDING),
+          ),
+        label,
+      );
+    }
+  });
+});
+
+describe("AutoMovieEnginePhysics joint motor command", (): void => {
+  /** Native substep of a 120 Hz world with eight substeps, seconds. */
+  const DT: number = 1 / 960;
+
+
+  /** One axis of a motor command. */
+  function axis(
+    command: IAutoMoviePhysicalJointMotorCommand.IOutput,
+    name: "x" | "y" | "z",
+  ): IAutoMoviePhysicalJointMotorCommand.IAxis {
+    return command.axes.find(
+      (candidate: IAutoMoviePhysicalJointMotorCommand.IAxis): boolean =>
+        candidate.axis === name,
+    )!;
+  }
+
+  /**
+   * A three-axis joint with a +-0.6 rad twist about z and the given passive
+   * damping.
+   */
+  function hinge(passiveDamping?: number): IAutoMoviePhysicalJoint {
+    const identity: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    return {
+      id: "hinge",
+      parent: "root",
+      child: "link",
+      parentFrame: identity,
+      childFrame: identity,
+      axes: (["x", "y", "z"] as const).map(
+        (name: "x" | "y" | "z"): IAutoMoviePhysicalJointAxis => ({
+          axis: name,
+          minimum: name === "z" ? -0.6 : -1.2,
+          maximum: name === "z" ? 0.6 : 1.2,
+          stiffness: 20,
+          damping: 1,
+          maximumTorque: 3,
+          channel: `hinge.${name}`,
+          ...(passiveDamping === undefined ? {} : { passiveDamping }),
+        }),
+      ),
+    };
+  }
+
+  /**
+   * Joint motors command backward-Euler PD on the geodesic error, bounded by the
+   * declared torque and twist limits.
+   *
+   * Scenarios:
+   *
+   * 1. A single-axis error yields the implicit PD speed (k e) / (c + k dt) with the
+   *    declared cap.
+   * 2. A rotation past half a turn is driven the short way.
+   * 3. A compound rotation reads the geodesic rotation vector, not per-axis 2
+   *    asin(q_i).
+   * 4. Zero strength commands no active speed; passive damping alone keeps the cap,
+   *    nothing keeps none.
+   * 5. Feed-forward torque adds f / d and a target speed adds its own value; a
+   *    demand above the cap (6 N m against 3) forecasts saturation, an actual
+   *    speed at the commanded one does not.
+   * 6. A joint at its twist limit is not driven further out.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Defines the implicit PD command and torque and twist bounds, including passive effort, target velocity and feed-forward.
+   * @evidence contracts/development/testing.md#behavioral-verification Commands direct motor state for a single axis, a compound and wrapped rotation, zero strength, a torque cap and an occupied limit.
+   * @evidence contracts/development/testing.md#independent-expectations Implicit speed is ke/(c + kdt). A 6 N·m demand exceeds the stated 3 N·m cap, and the geodesic rotation vector determines the compound error.
+   */
+  test("commands an implicit PD speed along the geodesic error", (): void => {
+    const joint: IAutoMoviePhysicalJoint = hinge();
+    const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const zero: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+    const command = AutoMovieEnginePhysics.preparePhysicalJointMotorCommand({
+      joint,
+      timestep: DT,
+    });
+    const base: Parameters<typeof command>[0] = {
+      current: identity,
+      target: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+        0.3 * (180 / Math.PI),
+      ),
+      velocity: zero,
+      targetVelocity: zero,
+      strength: 1,
+    };
+    const k: number = 20;
+    const d: number = 1 + k * DT;
+    const plain: IAutoMoviePhysicalJointMotorCommand.IOutput = command(base);
+    assert.ok(
+      nclose(axis(plain, "z").speed, (k * 0.3) / d, PhysicalTolerance.ROUNDING) &&
+        nclose(axis(plain, "z").damping, d, PhysicalTolerance.ROUNDING) &&
+        axis(plain, "z").maximumTorque === 3 &&
+        nclose(plain.error, 0.3, PhysicalTolerance.ROUNDING) &&
+        nclose(axis(plain, "x").speed, 0, PhysicalTolerance.ROUNDING),
+      "implicit PD speed and declared cap",
+    );
+
+    // 350 degrees about z is -10 degrees on the short arc.
+    const around: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+      ...base,
+      target: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+        350,
+      ),
+    });
+    assert.ok(
+      nclose(around.error, (10 * Math.PI) / 180, PhysicalTolerance.ROUNDING) &&
+        axis(around, "z").speed < 0,
+      "short-arc error",
+    );
+
+    // A compound rotation of 0.4 rad about (1, 1, 0) / sqrt 2.
+    const compound: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+      ...base,
+      target: AutoMovieEngineQuaternion.prepareAxisAngle({
+        x: Math.SQRT1_2,
+        y: Math.SQRT1_2,
+        z: 0,
+      })(0.4 * (180 / Math.PI)),
+    });
+    const component: number = 0.4 * Math.SQRT1_2;
+    assert.ok(
+      nclose(
+        axis(compound, "x").speed,
+        (k * component) / d,
+        PhysicalTolerance.ROUNDING,
+      ) &&
+        nclose(
+          axis(compound, "y").speed,
+          (k * component) / d,
+          PhysicalTolerance.ROUNDING,
+        ) &&
+        !nclose(
+          axis(compound, "x").speed,
+          (k * 2 * Math.asin(Math.sin(0.2) * Math.SQRT1_2)) / d,
+          PhysicalTolerance.CONVERGED,
+        ),
+      "geodesic compound error",
+    );
+
+    // Withdrawn strength keeps only passive damping.
+    const withdrawn: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+      ...base,
+      strength: 0,
+    });
+    const passive: IAutoMoviePhysicalJoint = hinge(0.5);
+    const damped: IAutoMoviePhysicalJointMotorCommand.IOutput =
+      AutoMovieEnginePhysics.preparePhysicalJointMotorCommand({
+        joint: passive,
+        timestep: DT,
+      })({
+        ...base,
+        strength: 0,
+      });
+    assert.ok(
+      axis(withdrawn, "z").speed === 0 &&
+        axis(withdrawn, "z").maximumTorque === 0 &&
+        axis(damped, "z").speed === 0 &&
+        nclose(axis(damped, "z").damping, 0.5, PhysicalTolerance.ROUNDING) &&
+        axis(damped, "z").maximumTorque === 3,
+      "withdrawn and passive motors",
+    );
+
+    // Feed-forward, target speed and saturation forecasts.
+    const fed: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+      ...base,
+      feedForward: { x: 0, y: 0, z: 2 },
+      targetVelocity: { x: 0, y: 0, z: 1.5 },
+      velocity: { x: 0, y: 0, z: -100 },
+    });
+    assert.ok(
+      nclose(
+        axis(fed, "z").speed,
+        (k * 0.3 + d * 1.5 + 2) / d,
+        PhysicalTolerance.ROUNDING,
+      ) &&
+        fed.saturated.includes("z") &&
+        plain.saturated.includes("z") &&
+        !command({
+          ...base,
+          velocity: { x: 0, y: 0, z: (k * 0.3) / d },
+        }).saturated.includes("z"),
+      "feed-forward and target speed",
+    );
+
+    // At the +0.6 rad twist limit, a target beyond it commands no outward speed.
+    const limited: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+      ...base,
+      current: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+        0.6 * (180 / Math.PI),
+      ),
+      target: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+        0.9 * (180 / Math.PI),
+      ),
+    });
+    assert.ok(
+      axis(limited, "z").speed <= PhysicalTolerance.ACCUMULATED &&
+        limited.error > 0.29,
+      "limit-bounded speed",
+    );
+  });
+});
+
+describe("AutoMovieEnginePhysics point projection", (): void => {
+  /**
+   * How far a projected joint angle may stand from its closed form, radians: the
+   * projection's micrometre residual on a lever of order 0.1 m.
+   */
+  const PROJECTED_ANGLE: number = 1e-5;
+
+  /**
+   * Directional reference support follows arbitrary collider offsets and
+   * rotation.
+   *
+   * Scenarios:
+   *
+   * 1. Moved external spheres produce independently predicted asin solutions.
+   * 2. Same-body support follows a rotating shared ancestor in the actual fitter.
+   * 3. Capsule endpoints and eight rotated/offset box corners independently predict
+   *    support in both directions, for candidate and external references.
+   * 4. Numeric-looking string identities remain valid; a missing shape selector
+   *    refuses without mutating borrowed input.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Explains directional support in arbitrary reference frames and admission of exact shape identities.
+   * @evidence contracts/development/testing.md#behavioral-verification Fits projected support against displaced external spheres and a moving same-body ancestor, queries capsule and box support and tries an absent selector.
+   * @evidence contracts/development/testing.md#independent-expectations Sine inversion gives the expected hinge angles. Capsule endpoints and eight transformed box corners independently give support extrema in each direction.
+   */
+  test("projects support points of moved shapes", async (): Promise<void> => {
+    const profile: P = PhysicalPointFixtures.profile();
+    const receiver: P = PhysicalFixtures.sphere(0.01);
+    const poses: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+      profile.segments.map(
+        (
+          segment: IAutoMoviePhysicalSegment,
+        ): [string, IAutoMovieRigidTransform] => [
+          segment.bone,
+          structuredClone(segment.neutral),
+        ],
+      ),
+    );
+    const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+      await Geometry.prepare();
+    const base: Bound = {
+      ...PhysicalPointFixtures.bound(),
+      reference: { type: "shape", body: "123", bone: "root", shape: "surface" },
+    };
+    function fit(
+      bound: Bound,
+      height: number,
+    ): ReturnType<
+      ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+    > {
+      return AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+        body: "assembly",
+        profiles: { assembly: profile, "123": receiver },
+        geometry,
+        floor: -10,
+      })({
+        targets: poses,
+        actual: {
+          assembly: poses,
+          "123": {
+            root: {
+              position: { x: 0, y: height, z: 0 },
+              rotation: AutoMovieEngineQuaternion.identity(),
+            },
+          },
+        },
+        bindings: [],
+        pointBounds: [bound],
+      });
+    }
+    // A translated sphere support is exactly height + radius along world Y.
+    for (const height of [1.4, 1.6]) {
+      const result: ReturnType<
+        ReturnType<
+          typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets
+        >
+      > = fit(base, height);
+      const actual: number = Math.atan2(
+        result.targets.source!.position.y - 1,
+        result.targets.source!.position.x,
+      );
+      assert.ok(
+        Math.abs(actual - Math.asin(height + 0.01 - 1)) < PROJECTED_ANGLE,
+      );
+      assert.ok(result.residuals[base.id]! < PhysicalTolerance.CONVERGED);
+    }
+    const own: Bound = {
+      ...base,
+      reference: { body: "assembly", bone: "reference", shape: "surface" },
+    };
+    const same: ReturnType<
+      ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+    > = fit(own, 1);
+    const angle: number = Math.atan2(
+      same.targets.source!.position.y - 1,
+      same.targets.source!.position.x,
+    );
+    assert.ok(
+      Math.abs(angle - Math.PI / 4 - Math.asin(0.01 / Math.SQRT2)) <
+        PROJECTED_ANGLE,
+    );
+    const axis: V = AutoMovieEngineVector3.normalize({ x: 1, y: 2, z: -1 });
+    const pose: IAutoMovieRigidTransform = {
+      position: { x: 0.4, y: 1.7, z: -0.2 },
+      rotation: AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(31),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(67),
+      ),
+    };
+    const shapes: IAutoMoviePhysicalShape[] = [
+      {
+        id: "surface",
+        material: "solid",
+        kind: "capsule",
+        radius: 0.07,
+        halfLength: 0.3,
+        transform: {
+          position: { x: 0.2, y: -0.1, z: 0.05 },
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            x: 0,
+            y: 0,
+            z: 1,
+          })(23),
+        },
+      },
+      {
+        id: "surface",
+        material: "solid",
+        kind: "box",
+        halfExtents: { x: 0.1, y: 0.3, z: 0.2 },
+        transform: {
+          position: { x: -0.2, y: 0.1, z: 0.05 },
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            x: 0,
+            y: 1,
+            z: 0,
+          })(41),
+        },
+      },
+    ];
+    for (const shape of shapes)
+      for (const sign of [-1, 1]) {
+        receiver.segments[0]!.shapes = [shape];
+        const direction: V = AutoMovieEngineVector3.scale(axis, sign);
+        const bound: Bound = { ...base, axis: direction };
+        const before: string = JSON.stringify({
+          profile,
+          receiver,
+          poses,
+          bound,
+          pose,
+        });
+        const center: V = AutoMovieEngineVector3.add(
+          pose.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            pose.rotation,
+            shape.transform.position,
+          ),
+        );
+        const rotation: IAutoMovieRigidTransform["rotation"] =
+          AutoMovieEngineQuaternion.multiply(
+            pose.rotation,
+            shape.transform.rotation,
+          );
+        const vertices: V[] =
+          shape.kind === "capsule"
+            ? [-1, 1].map((end: number): V =>
+                AutoMovieEngineVector3.add(
+                  center,
+                  AutoMovieEngineQuaternion.rotateVector(rotation, {
+                    x: 0,
+                    y: end * shape.halfLength,
+                    z: 0,
+                  }),
+                ),
+              )
+            : [-1, 1].flatMap((x: number): V[] =>
+                [-1, 1].flatMap((y: number): V[] =>
+                  [-1, 1].map((z: number): V =>
+                    AutoMovieEngineVector3.add(
+                      center,
+                      AutoMovieEngineQuaternion.rotateVector(rotation, {
+                        x: x * (shape.kind === "box" ? shape.halfExtents.x : 0),
+                        y: y * (shape.kind === "box" ? shape.halfExtents.y : 0),
+                        z: z * (shape.kind === "box" ? shape.halfExtents.z : 0),
+                      }),
+                    ),
+                  ),
+                ),
+              );
+        const support: number =
+          Math.max(
+            ...vertices.map((point: V): number =>
+              AutoMovieEngineVector3.dot(point, direction),
+            ),
+          ) + (shape.kind === "capsule" ? shape.radius : 0);
+        const expected: number =
+          AutoMovieEngineVector3.dot(poses.source!.position, direction) - support;
+        assert.ok(
+          Math.abs(
+            AutoMovieEnginePhysics.preparePhysicalPointProjection(
+              "assembly",
+              { assembly: profile, "123": receiver },
+              bound,
+            )({ "123": { root: pose } }, poses) - expected,
+          ) < PhysicalTolerance.ROUNDING,
+        );
+        const candidateProfile: P = structuredClone(profile);
+        candidateProfile.segments.find(
+          (segment: IAutoMoviePhysicalSegment): boolean =>
+            segment.bone === "reference",
+        )!.shapes = [structuredClone(shape)];
+        const candidate: Record<string, IAutoMovieRigidTransform> = {
+          ...poses,
+          reference: pose,
+        };
+        const ownBound: Bound = {
+          ...bound,
+          reference: { body: "assembly", bone: "reference", shape: "surface" },
+        };
+        assert.ok(
+          Math.abs(
+            AutoMovieEnginePhysics.preparePhysicalPointProjection(
+              "assembly",
+              { assembly: candidateProfile },
+              ownBound,
+            )({ assembly: poses }, candidate) - expected,
+          ) < PhysicalTolerance.ROUNDING,
+        );
+        assert.equal(
+          JSON.stringify({ profile, receiver, poses, bound, pose }),
+          before,
+        );
+      }
+    const local: Bound = {
+      ...base,
+      source: { bone: "source", localPoint: { x: 0, y: 0, z: 0 } },
+      reference: {
+        type: "local",
+        body: "123",
+        bone: "root",
+        localPoint: { x: 0, y: 0.4, z: 0 },
+      },
+      axis: { x: 0, y: 1, z: 0 },
+    };
+    function measurement(bound: Bound): number {
+      return AutoMovieEnginePhysics.preparePhysicalPointProjection(
+        "assembly",
+        { assembly: profile, "123": receiver },
+        bound,
+      )(
+        {
+          "123": {
+            root: {
+              position: { x: 0, y: 1.7, z: 0 },
+              rotation: AutoMovieEngineQuaternion.identity(),
+            },
+          },
+        },
+        poses,
+      );
+    }
+    assert.ok(
+      nclose(measurement(local), poses.source!.position.y - 2.1, 1e-10),
+      "a local pointer applies its offset in the reference's frame",
+    );
+    const invalid: Bound[] = [
+      { ...base, reference: { body: "123", bone: "root", shape: "missing" } },
+    ];
+    for (const bound of invalid)
+      assert.throws(
+        (): ReturnType<
+            ReturnType<
+              typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets
+            >
+          > => fit(bound, 1),
+        /point relationship/,
+      );
+  });
+});
+
+describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets self-avoidance", (): void => {
+  /**
+   * Profile-wide avoidance derives enabled pairs from geometry and the joint
+   * tree.
+   *
+   * Scenarios:
+   *
+   * 1. A folded primitive branch penetrates its trunk without any named part
+   *    catalogue.
+   * 2. Coupled fitting reduces that penetration while retaining the actual root.
+   * 3. Direct neighbours and explicitly excluded overlapping pivot regions stay
+   *    excluded.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Explains profile-wide pair admission from geometry and joint adjacency, with fixed-root avoidance and explicit exclusions.
+   * @evidence contracts/development/testing.md#behavioral-verification Creates a folded branch that intersects the trunk, fits it with root feedback, and inspects neighbors and a declared excluded pivot pair.
+   * @evidence contracts/development/testing.md#independent-expectations Native distance establishes the penetration and the fitter must reduce it. The authored root, original attachment structure and explicit exclusion remain observable.
+   */
+  test("reduces a folded branch's self-penetration", async (): Promise<void> => {
+    const profile: P = PhysicalModelFixtures.quadrupod();
+    const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+    const neutral: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+      profile.segments.map(
+        (
+          segment: IAutoMoviePhysicalSegment,
+        ): [string, IAutoMovieRigidTransform] => [
+          segment.bone,
+          structuredClone(segment.neutral),
+        ],
+      ),
+    );
+    const joint: IAutoMoviePhysicalJoint = profile.joints.find(
+      (candidate: IAutoMoviePhysicalJoint): boolean =>
+        candidate.child === "upper-0",
+    )!;
+    const targets = AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
+      joint,
+      ["upper-0", "lower-0", "support-0"],
+    )(
+      neutral,
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-85),
+    );
+    const fitted: ReturnType<
+      ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+    > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+      body: "mechanism",
+      profiles: { mechanism: profile },
+      selfAvoidance: { iterations: 24, tolerance: 0.0001 },
+      geometry,
+      floor: -10,
+    })({ targets, actual: { mechanism: targets }, bindings: [] });
+    const before: number = penetration(targets);
+    const after: number = penetration(fitted.targets);
+    assert.ok(
+      before > 0.02 && after < before / 2,
+      "independent branch collision is present and reduced",
+    );
+    assert.deepEqual(
+      fitted.targets.body,
+      targets.body,
+      "fitting retains actual root",
+    );
+    assert.ok(
+      AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+        profile,
+        "body",
+        "upper-0",
+      ),
+      "joint neighbours excluded",
+    );
+    const excluded: P = {
+      ...profile,
+      collisionExclusions: [
+        {
+          a: "body",
+          b: "lower-0",
+          reason: "Explicitly overlapping test pivot region",
+        },
+      ],
+    };
+    assert.ok(
+      AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+        excluded,
+        "lower-0",
+        "body",
+      ),
+      "provider pivot exclusion retained",
+    );
+
+    const shifted: Record<string, IAutoMovieRigidTransform> =
+      structuredClone(targets);
+    shifted.body!.position.x += 0.2;
+    const connected: ReturnType<
+      ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+    > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+      body: "mechanism",
+      profiles: { mechanism: profile },
+      selfAvoidance: { iterations: 24, tolerance: 0.0001 },
+      geometry,
+      floor: -10,
+    })({ targets: shifted, actual: { mechanism: targets }, bindings: [] });
+    for (const connection of profile.joints) {
+      const parent: IAutoMovieRigidTransform =
+        connected.targets[connection.parent]!;
+      const child: IAutoMovieRigidTransform =
+        connected.targets[connection.child]!;
+      const first: IAutoMovieRigidTransform["position"] = AutoMovieEngineVector3.add(
+        parent.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation,
+          connection.parentFrame.position,
+        ),
+      );
+      const second: IAutoMovieRigidTransform["position"] = AutoMovieEngineVector3.add(
+        child.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          child.rotation,
+          connection.childFrame.position,
+        ),
+      );
+      assert.ok(
+        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(first, second)) <
+          PhysicalTolerance.ACCUMULATED,
+        "root-only feedback cannot disconnect " + connection.id,
+      );
+    }
+
+    /** Observe the worst actual enabled penetration through native geometry. */
+    function penetration(
+      poses: Record<string, IAutoMovieRigidTransform>,
+    ): number {
+      let result: number = 0;
+      for (const [index, first] of profile.segments.entries())
+        for (const second of profile.segments.slice(index + 1)) {
+          if (AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(profile, first.bone, second.bone))
+            continue;
+          for (const a of first.shapes)
+            for (const b of second.shapes)
+              result = Math.max(
+                result,
+                -(
+                  geometry.contact(
+                    {
+                      body: "mechanism",
+                      bone: first.bone,
+                      shape: a,
+                      pose: poses[first.bone]!,
+                    },
+                    {
+                      body: "mechanism",
+                      bone: second.bone,
+                      shape: b,
+                      pose: poses[second.bone]!,
+                    },
+                    0,
+                  )?.separation ?? 0
+                ),
+              );
+        }
+      return result;
+    }
+  });
+});
+
+describe("AutoMovieEnginePhysics separation derivative", (): void => {
+  /** The probe's step across a tangency, metres: a tenth of a millimetre. */
+  const PROBE: number = 1e-4;
+
+  /**
+   * How far a native signed distance may stand from its closed form near a
+   * tangency, metres: the native query's micrometre resolution.
+   */
+  const NATIVE: number = 1e-6;
+
+  /**
+   * How far the linear model may miss the native distance after a small rigid
+   * motion, metres: its second-order remainder, the motion's square over the
+   * shapes' radius of order 0.1 m, under 2e-5 for motions of about a millimetre.
+   */
+  const FIRST_ORDER: number = 2e-5;
+
+  /**
+   * Prepared self-separation rows follow local changes in signed distance.
+   *
+   * Scenarios:
+   *
+   * 1. For every sphere, capsule and box pair, a positive gap yields an inactive
+   *    zero row even when probed into overlap.
+   * 2. At exact native tangency the row is either inactive or matches the native
+   *    first-order change. Within 1 mm of capsule-box tangency, the wire and
+   *    contact distances agree with the exterior-axis oracle at 1e-9 m and 1e-6 m
+   *    respectively. Overlaps deeper than 1e-6 m yield a contact receipt.
+   * 3. In deep overlap, small rigid translations and rotations of either collider
+   *    change the linear model as native signed distance changes.
+   * 4. A slide that removes the overlap exposes the frozen witness as local only;
+   *    re-linearizing at the new pose follows native distance.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Describes linearized separation at clear, tangent and deeply overlapping shape pairs and the local validity of frozen witnesses.
+   * @evidence contracts/development/testing.md#behavioral-verification Probes sphere, capsule and box pairs under rigid translations and rotations, then relinearizes after a slide clears overlap.
+   * @evidence contracts/development/testing.md#independent-expectations Clear pairs keep a zero row. An independent axis-to-box minimization less the radius resolves near tangency. Native distance gives the comparison for local derivatives.
+   */
+  test("linearizes shape separation like native signed distance", async (): Promise<void> => {
+    const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+      await Geometry.prepare();
+    const shapes: IAutoMoviePhysicalShape[] = [
+      {
+        id: "surface",
+        material: "solid",
+        kind: "sphere",
+        radius: 0.1,
+        transform: {
+          position: { x: 0.01, y: 0, z: -0.02 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+      },
+      {
+        id: "surface",
+        material: "solid",
+        kind: "capsule",
+        radius: 0.08,
+        halfLength: 0.15,
+        transform: {
+          position: { x: 0, y: 0.02, z: 0 },
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            x: 0,
+            y: 0,
+            z: 1,
+          })(30),
+        },
+      },
+      {
+        id: "surface",
+        material: "solid",
+        kind: "box",
+        halfExtents: { x: 0.1, y: 0.12, z: 0.09 },
+        transform: {
+          position: { x: -0.02, y: 0, z: 0.01 },
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            x: 1,
+            y: 0,
+            z: 0,
+          })(25),
+        },
+      },
+    ];
+    const approach: IAutoMovieVector3 = unit({ x: 1, y: 0.3, z: -0.2 });
+    const first: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 1, z: 0 },
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+        unit({ x: 1, y: 2, z: 3 }),
+      )(23),
+    };
+    const secondRotation: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.prepareAxisAngle(unit({ x: -2, y: 1, z: 1 }))(41);
+    const probes: IAutoMovieRigidTransform[] = [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    ].flatMap((axis: IAutoMovieVector3): IAutoMovieRigidTransform[] => {
+      const rotate = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+      return [-1, 1].map(
+        (sign): IAutoMovieRigidTransform => ({
+          position: AutoMovieEngineVector3.scale(axis, sign * 0.001),
+          rotation: rotate(sign * 0.05),
+        }),
+      );
+    });
+    const findings: string[] = [];
+    for (const [index, a] of shapes.entries())
+      for (const b of shapes.slice(index)) {
+        const label: string = `${a.kind}-${b.kind}`;
+        const firstCollider = { body: "a", bone: "root", shape: a };
+        const secondCollider = { body: "b", bone: "root", shape: b };
+        const linearize =
+          AutoMovieEnginePhysics.prepareLinearizePhysicalSeparation(
+            geometry,
+            firstCollider,
+            secondCollider,
+          );
+        const contact: (
+          poseA: IAutoMovieRigidTransform,
+          poseB: IAutoMovieRigidTransform,
+        ) => IAutoMoviePhysicalShapePairContact =
+          AutoMovieEnginePhysics.prepareShapePairContact(a, b);
+        function place(distance: number): IAutoMovieRigidTransform {
+        return {
+          position: AutoMovieEngineVector3.add(
+            first.position,
+            AutoMovieEngineVector3.scale(approach, distance),
+          ),
+          rotation: secondRotation,
+        };
+      }
+        function signed(
+          poseA: IAutoMovieRigidTransform,
+          poseB: IAutoMovieRigidTransform,
+        ): number {
+        return contact(poseA, poseB).distance;
+      }
+        let near: number = 0;
+        let far: number = 1;
+        for (let iteration: number = 0; iteration < 48; ++iteration) {
+          const middle: number = (near + far) / 2;
+          if (signed(first, place(middle)) < 0) near = middle;
+          else far = middle;
+        }
+        const tangent: number = (near + far) / 2;
+        if (a.kind === "capsule" && b.kind === "box") {
+          const wire = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+            a,
+            b,
+          );
+          const reverse = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+            b,
+            a,
+          );
+          for (const step of [-10, -3, -1, 0, 1, 3, 10]) {
+            const pose: IAutoMovieRigidTransform = place(tangent + step * PROBE);
+            const expected: number = capsuleBoxSeparation(a, first, b, pose);
+            const measured: number = signed(first, pose);
+            const distance: number = wire(first, pose);
+            const reversed: number = reverse(pose, first);
+            const touching: boolean =
+              geometry.contact(
+                { ...firstCollider, pose: first },
+                { ...secondCollider, pose },
+                0,
+              ) !== null;
+            if (
+              !(Math.abs(measured - expected) < NATIVE) ||
+              !(Math.abs(distance - expected) <= PhysicalTolerance.ACCUMULATED) ||
+              !(Math.abs(reversed - expected) <= PhysicalTolerance.ACCUMULATED) ||
+              (expected < -NATIVE && !touching)
+            )
+              findings.push(
+                `${label} ${step}e-4 native ${measured} wires ${distance}/${reversed} oracle ${expected} touching ${touching}`,
+              );
+          }
+        }
+
+        // 1. Separated colliders keep a zero row everywhere.
+        const apart: IAutoMovieRigidTransform = place(tangent + 0.02);
+        const inactive = linearize(first, apart);
+        if (
+          geometry.contact(
+            { ...firstCollider, pose: first },
+            { ...secondCollider, pose: apart },
+            0,
+          ) !== null ||
+          inactive(first, apart) !== 0 ||
+          inactive(first, place(tangent - 0.05)) !== 0
+        )
+          findings.push(`${label} positive gap is active`);
+
+        // 2. Exact tangency is inactive or first-order exact.
+        const touching: IAutoMovieRigidTransform = place(tangent);
+        const separation: number = signed(first, touching);
+        const boundary = linearize(first, touching);
+        const pressed: IAutoMovieRigidTransform = place(tangent - 0.001);
+        if (
+          !(Math.abs(separation) < NATIVE) ||
+          (separation >= 0
+            ? boundary(first, pressed) !== 0
+            : !(
+                Math.abs(boundary(first, pressed) - signed(first, pressed)) <
+                FIRST_ORDER
+              ))
+        )
+          findings.push(
+            `${label} tangency ${separation} model ${boundary(first, pressed)} native ${signed(first, pressed)}`,
+          );
+
+        // 3. Deep overlap follows native first-order change for each probe.
+        const deep: IAutoMovieRigidTransform = place(tangent - 0.04);
+        const depth: number = signed(first, deep);
+        const model = linearize(first, deep);
+        if (
+          !(depth < -0.02) ||
+          !(Math.abs(model(first, deep) - depth) < PhysicalTolerance.ROUNDING)
+        )
+          findings.push(`${label} current ${depth} ${model(first, deep)}`);
+        for (const { position, rotation } of probes) {
+          const moved: IAutoMovieRigidTransform = {
+            position: AutoMovieEngineVector3.add(deep.position, position),
+            rotation: deep.rotation,
+          };
+          const turnedA: IAutoMovieRigidTransform = turn(first, rotation);
+          const turnedB: IAutoMovieRigidTransform = turn(deep, rotation);
+          for (const { name, poseA, poseB } of [
+            { name: "translate b", poseA: first, poseB: moved },
+            { name: "rotate a", poseA: turnedA, poseB: deep },
+            { name: "rotate b", poseA: first, poseB: turnedB },
+          ]) {
+            const error: number = Math.abs(
+              model(poseA, poseB) - signed(poseA, poseB),
+            );
+            if (!(error < FIRST_ORDER))
+              findings.push(
+                `${label} ${name} ${JSON.stringify(position)}: ${error}`,
+              );
+          }
+        }
+
+        // 4. A frozen witness is local; refreshing follows the native measure.
+        const normal: IAutoMovieVector3 = contact(first, deep).normal;
+        const slid: IAutoMovieRigidTransform = {
+          position: AutoMovieEngineVector3.add(
+            deep.position,
+            AutoMovieEngineVector3.scale(
+              unit(AutoMovieEngineVector3.cross(normal, { x: 0, y: 1, z: 0 })),
+              0.6,
+            ),
+          ),
+          rotation: deep.rotation,
+        };
+        const refreshed = linearize(first, slid);
+        if (
+          !(signed(first, slid) > 0) ||
+          !(model(first, slid) < -0.02) ||
+          refreshed(first, slid) !== 0
+        )
+          findings.push(
+            `${label} slide native ${signed(first, slid)} frozen ${model(first, slid)} refreshed ${refreshed(first, slid)}`,
+          );
+      }
+    assert.deepEqual(
+      findings,
+      [],
+      "every shape pair's separation row follows native signed distance",
+    );
+
+    /** Apply a probe rotation about the pose's origin. */
+    function turn(
+      pose: IAutoMovieRigidTransform,
+      rotation: IAutoMovieRigidTransform["rotation"],
+    ): IAutoMovieRigidTransform {
+      return {
+        position: pose.position,
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(rotation, pose.rotation),
+        ),
+      };
+    }
+
+    /** Normalize a nonzero direction. */
+    function unit(vector: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.scale(
+        vector,
+        1 / AutoMovieEngineVector3.length(vector),
+      );
+    }
+  });
+});
+
+describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void => {
+  /** How far an anchor, a range or an untouched bone may move, rounding. */
+  const KEPT: number = 1e-9;
+
+  /** Poses by bone. */
+  type Poses = Record<string, IAutoMovieRigidTransform>;
+
+  /**
+   * `preparePlanPhysicalContactTargets`'s self-avoidance fit resolves a body's own
+   * overlap through its free joint coordinates, holding the root, every anchor,
+   * every joint range and the unrelated legs, and claims nothing it cannot
+   * reach.
+   *
+   * Scenarios, the quadrupod's first leg folded -85 degrees about Z into the
+   * third:
+   *
+   * 1. With the colliding branches recast as boxes, capsules or spheres, a native
+   *    penetration over 2 cm is at least halved, the root, anchors, ranges and
+   *    legs 1 and 3 kept.
+   * 2. With the folded joint locked at its angle the free coordinates still halve
+   *    the overlap, the lock kept.
+   * 3. With every coordinate of legs 0 and 2 locked the targets and the penetration
+   *    stay as they were.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Describes native self-contact fitting with fixed root, anchor and joint-lock constraints.
+   * @evidence contracts/development/testing.md#behavioral-verification Folds one branch of a quadrupod into another, repeats with boxes, capsules and spheres, and progressively locks the relevant joints.
+   * @evidence contracts/development/testing.md#independent-expectations Original native overlap exceeds 2 cm. Available coordinates must at least halve it; a fully locked pair keeps the original targets and penetration.
+   */
+  test("resolves a folded leg's own overlap through its free coordinates", async (): Promise<void> => {
+    const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+      await Geometry.prepare();
+    const foldRotation = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 0,
+      z: 1,
+    })(-85);
+
+    /** The fold: upper-0 and its descendants turn -85 degrees about Z. */
+    function fold(model: P): Poses {
+      const targets: Poses = Object.fromEntries(
+        model.segments.map((segment) => [segment.bone, segment.neutral]),
+      );
+      return AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
+        model.joints.find((joint) => joint.child === "upper-0")!,
+        ["upper-0", "lower-0", "support-0"],
+      )(targets, foldRotation);
+    }
+    /** The self-avoidance fit with the root held at its actual pose. */
+    function plan(model: P, targets: Poses): Poses {
+      return AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+        body: "mechanism",
+        profiles: { mechanism: model },
+        selfAvoidance: { iterations: 24, tolerance: 0.0001 },
+        geometry,
+        floor: -10,
+      })({
+        targets,
+        actual: { mechanism: structuredClone(targets) },
+        bindings: [],
+      }).targets;
+    }
+    /** Every declared coordinate of the named joints locked at its angle. */
+    function lock(model: P, targets: Poses, children: readonly string[]): P {
+      return {
+        ...model,
+        joints: model.joints.map((joint: IAutoMoviePhysicalJoint) => {
+          if (!children.includes(joint.child)) return joint;
+          const measure =
+            AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint);
+          const angles = measure(
+            targets[joint.parent]!,
+            targets[joint.child]!,
+          );
+          return {
+            ...joint,
+            axes: joint.axes.map((axis) => {
+              const angle: number = angles.find(
+                (e) => e.axis === axis.axis,
+              )!.angle;
+              return { ...axis, minimum: angle, maximum: angle };
+            }),
+          };
+        }),
+      };
+    }
+    /** The largest position or quaternion component change over shared bones. */
+    function moved(from: Poses, to: Poses): number {
+      let result: number = 0;
+      for (const [bone, pose] of Object.entries(from)) {
+        const next: IAutoMovieRigidTransform = to[bone]!;
+        const sign: number =
+          pose.rotation.x * next.rotation.x +
+            pose.rotation.y * next.rotation.y +
+            pose.rotation.z * next.rotation.z +
+            pose.rotation.w * next.rotation.w <
+          0
+            ? -1
+            : 1;
+        result = Math.max(
+          result,
+          AutoMovieEngineVector3.distance(pose.position, next.position),
+          ...(["x", "y", "z", "w"] as const).map((axis) =>
+            Math.abs(pose.rotation[axis] - sign * next.rotation[axis]),
+          ),
+        );
+      }
+      return result;
+    }
+    /** The root, the anchors, the ranges and the untouched legs as declared. */
+    function admitted(
+      model: P,
+      initial: Poses,
+      poses: Poses,
+      still: readonly string[],
+    ): boolean {
+      return (
+        moved({ body: initial.body! }, { body: poses.body! }) <= KEPT &&
+        model.joints.every((joint: IAutoMoviePhysicalJoint): boolean => {
+          const parent = poses[joint.parent]!;
+          const child = poses[joint.child]!;
+          const gap: number = AutoMovieEngineVector3.distance(
+            AutoMovieEngineVector3.add(
+              parent.position,
+              AutoMovieEngineQuaternion.rotateVector(
+                parent.rotation,
+                joint.parentFrame.position,
+              ),
+            ),
+            AutoMovieEngineVector3.add(
+              child.position,
+              AutoMovieEngineQuaternion.rotateVector(
+                child.rotation,
+                joint.childFrame.position,
+              ),
+            ),
+          );
+          return (
+            gap < KEPT &&
+            AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
+              parent,
+              child,
+            ).every((entry): boolean => entry.violation < KEPT)
+          );
+        }) &&
+        still.every((leg: string): boolean =>
+          ["upper", "lower", "support"].every(
+            (part: string): boolean =>
+              moved(
+                { [`${part}-${leg}`]: initial[`${part}-${leg}`]! },
+                { [`${part}-${leg}`]: poses[`${part}-${leg}`]! },
+              ) <= KEPT,
+          ),
+        )
+      );
+    }
+    /** The worst native penetration across the profile's enabled pairs. */
+    function preparePenetration(model: P): (poses: Poses) => number {
+      const candidates = model.segments.flatMap((segment, index) =>
+        model.segments
+          .slice(index + 1)
+          .filter(
+            (other) =>
+              !AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+                model,
+                segment.bone,
+                other.bone,
+              ),
+          )
+          .flatMap((other) =>
+            segment.shapes.flatMap((a) =>
+              other.shapes.map(
+                (b) =>
+                  [
+                    { body: "mechanism", bone: segment.bone, shape: a },
+                    { body: "mechanism", bone: other.bone, shape: b },
+                  ] as const,
+              ),
+            ),
+          ),
+      );
+      return (poses: Poses): number =>
+        candidates.reduce(
+          (maximum, [a, b]) =>
+            Math.max(
+              maximum,
+              -(
+                geometry.contact(
+                  { ...a, pose: poses[a.bone]! },
+                  { ...b, pose: poses[b.bone]! },
+                  0,
+                )?.separation ?? 0
+              ),
+            ),
+          0,
+        );
+    }
+
+    // 1. Recast branches.
+    const recasts: [
+      string,
+      (shape: IAutoMoviePhysicalShape) => IAutoMoviePhysicalShape,
+    ][] = [
+      ["box", (shape) => shape],
+      [
+        "capsule",
+        (shape) => ({
+          id: shape.id,
+          material: shape.material,
+          transform: shape.transform,
+          kind: "capsule",
+          radius: 0.05,
+          halfLength: 0.175,
+        }),
+      ],
+      [
+        "sphere",
+        (shape) => ({
+          id: shape.id,
+          material: shape.material,
+          transform: shape.transform,
+          kind: "sphere",
+          radius: 0.12,
+        }),
+      ],
+    ];
+    for (const [kind, recast] of recasts) {
+      const original: P = PhysicalModelFixtures.quadrupod();
+      const profile: P = {
+        ...original,
+        segments: original.segments.map(
+          (segment: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment =>
+            segment.bone === "lower-0" || segment.bone === "upper-2"
+              ? { ...segment, shapes: segment.shapes.map(recast) }
+              : segment,
+        ),
+      };
+      const folded: Poses = fold(profile);
+      const penetration = preparePenetration(profile);
+      const before: number = penetration(folded);
+      const fitted: Poses = plan(profile, folded);
+      assert.ok(
+        before > 0.02 &&
+          penetration(fitted) < before / 2 &&
+          admitted(profile, folded, fitted, ["1", "3"]),
+        `${kind} branches resolved`,
+      );
+    }
+
+    // 2-3. Locks.
+    const profile: P = PhysicalModelFixtures.quadrupod();
+    const folded: Poses = fold(profile);
+    const penetration = preparePenetration(profile);
+    const before: number = penetration(folded);
+    const partial: P = lock(profile, folded, ["upper-0"]);
+    const steered: Poses = plan(partial, folded);
+    assert.ok(
+      penetration(steered) < before / 2 &&
+        admitted(partial, folded, steered, ["1", "3"]),
+      "around a locked joint",
+    );
+    const sealed: P = lock(
+      profile,
+      folded,
+      ["0", "2"].flatMap((leg) =>
+        ["upper", "lower", "support"].map((part) => `${part}-${leg}`),
+      ),
+    );
+    const stuck: Poses = plan(sealed, folded);
+    assert.ok(
+      Math.abs(penetration(stuck) - before) < KEPT &&
+        moved(folded, stuck) < KEPT,
+      "an unreachable overlap is not claimed",
+    );
+  });
+});
+
+describe("AutoMovieEnginePhysics.preparePlanPhysicalRootSupportTargets", (): void => {
+  /**
+   * Actual-root feedback retains independently planted endpoints without moving
+   * the root or solved bodies.
+   *
+   * Scenarios:
+   *
+   * 1. A displaced actual root stays fixed while every planted endpoint remains
+   *    near its authored position and the borrowed targets stay intact.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Describes compensating actual root displacement while retaining planted world endpoints and borrowed goals.
+   * @evidence contracts/development/testing.md#behavioral-verification Plans support on a typed quadrupod after shifting the actual root 0.03 m in x and reads each returned planted segment.
+   * @evidence contracts/development/testing.md#independent-expectations The actual root position is the unmodified premise. Each planted segment must stay within 0.003 m of its original target and the source targets must remain identical.
+   */
+  test("keeps a displaced root while planted endpoints stay", (): void => {
+    const profile: IAutoMoviePhysicalProfile = PhysicalModelFixtures.quadrupod();
+    const body: ReturnType<typeof PhysicalSupportFixtures.body> =
+      PhysicalSupportFixtures.body(profile, 0);
+    body.supportTracking = {
+      pattern: body.balance!.pattern,
+      stiffness: 1000,
+      damping: 100,
+      maximumForce: 100,
+      iterations: 48,
+      tolerance: 0.0001,
+    };
+    const targets: Record<string, IAutoMovieRigidTransform> =
+      body.targets[0]!.segments;
+    const before: string = JSON.stringify(targets);
+    const actual: IAutoMovieRigidTransform = structuredClone(targets.body!);
+    actual.position.x += 0.03;
+    const actualBefore: string = JSON.stringify(actual);
+    const plan = AutoMovieEnginePhysics.preparePlanPhysicalRootSupportTargets(
+      body,
+      "body",
+    );
+    const planned: ReturnType<typeof plan> = plan({ targets }, actual);
+    const findings: string[] = [];
+    if (
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(planned.body!.position, actual.position),
+      ) > PhysicalTolerance.ROUNDING
+    )
+      findings.push("feedback changed the actual-root premise");
+    for (const limb of body.supportTracking.pattern.limbs) {
+      const error: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          planned[limb.bone]!.position,
+          targets[limb.bone]!.position,
+        ),
+      );
+      if (error > 0.003)
+        findings.push(`${limb.bone}: root-error compensation ${error}`);
+    }
+    if (JSON.stringify(targets) !== before || JSON.stringify(actual) !== actualBefore)
+      findings.push("authored inputs mutated");
+    assert.deepEqual(
+      findings,
+      [],
+      "root error does not become planted support drift",
+    );
+  });
+});
+
+describe("AutoMovieEnginePhysics.preparePlanPhysicalSupportTargets", (): void => {
+  /** How far a support endpoint may miss its goal, metres: the solve's tolerance. */
+  const ENDPOINT: number = 0.005;
+
+  /** How far a joint's two anchors may part, metres: rounding. */
+  const ANCHOR: number = 1e-10;
+
+  /** The planner's lowest root drop, metres. */
+  const MAXIMUM_DROP: number = 0.15;
+
+  /** Each segment at its neutral pose. */
+  function neutral(profile: IProfile): Record<string, IAutoMovieRigidTransform> {
+    const out: Record<string, IAutoMovieRigidTransform> = {};
+    for (const segment of profile.segments) out[segment.bone] = segment.neutral;
+    return out;
+  }
+
+  /** The profile the planner reads. */
+  type IProfile = IAutoMoviePhysicalProfile;
+
+  /** Whether every joint's parent and child anchors coincide. */
+  function articulated(
+    profile: IProfile,
+    targets: Record<string, IAutoMovieRigidTransform>,
+  ): boolean {
+    return profile.joints.every(
+      (joint: IProfile["joints"][number]): boolean =>
+        AutoMovieEngineVector3.distance(
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+            joint.parentFrame.position,
+          )(targets[joint.parent]!),
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+            joint.childFrame.position,
+          )(targets[joint.child]!),
+        ) <= ANCHOR,
+    );
+  }
+
+  /**
+   * `planPhysicalSupportTargets` reaches each support's distal point to its goal
+   * over its own chain, lowering the root only by what a straight leg still
+   * lacks, keeps the other supports on theirs, and leaves every joint
+   * articulated.
+   *
+   * Scenarios:
+   *
+   * 1. The stickman's left shin tip, the capsule's far end, moved 0.18 m forward:
+   *    the root drops by more than 0 and less than 0.15 m, both shin tips end on
+   *    their goals within 5 mm, and the joints stay articulated.
+   * 2. The quadrupod's first support reached 0.2 or 0.45 m along +X: the root drops
+   *    by `max(0, (hip - ankle) - sqrt(0.9^2 - reach^2))` from the fixture's own
+   *    bent-knee anchors, none at 0.2 m and some at 0.45 m; every support ends on
+   *    its goal and the joints stay articulated.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Defines distal endpoint fitting per support and root lowering only where remaining chain reach requires it.
+   * @evidence contracts/development/testing.md#behavioral-verification Reaches a posed stickman shin and two quadrupod reaches with fixed other supports, then checks endpoint and articulated anchors.
+   * @evidence contracts/development/testing.md#independent-expectations The quadrupod's 0.9 m reach gives a vertical allowance √(0.9² − reach²). The 0.2 m reach needs no drop while 0.45 m does.
+   */
+  test("moves supports to their targets through the body", (): void => {
+    // 1. The stickman's shin tips.
+    const stickman: IProfile = PhysicalModelFixtures.stickman().profile;
+    const standing: Record<string, IAutoMovieRigidTransform> = neutral(stickman);
+    function shin(side: "left" | "right"): IAutoMoviePhysicalSegment {
+      return stickman.segments.find(
+        (segment: IAutoMoviePhysicalSegment): boolean =>
+          segment.bone === `${side}LowerLeg`,
+      )!;
+    }
+    function tip(side: "left" | "right"): IAutoMovieVector3 {
+      const shape = shin(side).shapes[0]!;
+      const reach: number =
+        shape.kind === "capsule" ? shape.halfLength + shape.radius : 0;
+      return AutoMovieEngineVector3.add(
+        shape.transform.position,
+        AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, {
+          x: 0,
+          y: -reach,
+          z: 0,
+        }),
+      );
+    }
+    const biped: IAutoMovieFootfallPattern = {
+      id: "stickman-shin-tips",
+      minimumSupports: 1,
+      limbs: (["left", "right"] as const).map((side, index: number) => ({
+        bone: shin(side).bone,
+        localPoint: tip(side),
+        chain: [`${side}UpperLeg`, shin(side).bone],
+        phase: index / 2,
+        duty: 0.6,
+        offset: { forward: 0, left: shin(side).neutral.position.x },
+        stride: [{ speed: 0, length: 0.4 }],
+      })),
+    };
+    const moving = biped.limbs[0]!;
+    const start: IAutoMovieVector3 =
+      AutoMovieEnginePhysics.preparePhysicalSupportPoint(moving.localPoint!)(
+        standing[moving.bone]!,
+      );
+    const goal: IAutoMovieVector3 = { ...start, z: start.z + 0.18 };
+    const stepped = AutoMovieEnginePhysics.preparePlanPhysicalSupportTargets({
+      profile: stickman,
+      pattern: biped,
+      iterations: 64,
+      tolerance: 0.0001,
+    })({
+      targets: standing,
+      goals: { [moving.bone]: goal },
+      maximumRootDrop: MAXIMUM_DROP,
+    });
+    assert.ok(
+      stepped.rootDrop > 0 &&
+        stepped.rootDrop < MAXIMUM_DROP &&
+        biped.limbs.every(
+          (limb): boolean =>
+            AutoMovieEngineVector3.distance(
+              AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+                limb.localPoint!,
+              )(stepped.targets[limb.bone]!),
+              limb === moving
+                ? goal
+                : AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+                    limb.localPoint!,
+                  )(standing[limb.bone]!),
+            ) <= ENDPOINT,
+        ) &&
+        articulated(stickman, stepped.targets),
+      "the stickman's shin tips",
+    );
+
+    // 2. The quadrupod's reach and root drop.
+    const quadrupod: IProfile = PhysicalModelFixtures.quadrupod();
+    const rest: Record<string, IAutoMovieRigidTransform> = neutral(quadrupod);
+    const quadruped: IAutoMovieFootfallPattern = {
+      id: "four-independent-chains",
+      minimumSupports: 3,
+      limbs: [0, 1, 2, 3].map((index: number) => ({
+        bone: `support-${index}`,
+        chain: [`upper-${index}`, `lower-${index}`, `support-${index}`],
+        reach: {
+          root: `upper-${index}`,
+          middle: `lower-${index}`,
+          tip: `support-${index}`,
+        },
+        phase: index / 4,
+        duty: 0.75,
+        offset: { forward: 0, left: 0 },
+        stride: [{ speed: 0, length: 0.6 }],
+      })),
+    };
+    function anchor(child: string): IAutoMovieVector3 {
+      const joint = quadrupod.joints.find((j) => j.child === child)!;
+      return AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+        joint.parentFrame.position,
+      )(rest[joint.parent]!);
+    }
+    let reached: boolean = true;
+    for (const reach of [0.2, 0.45]) {
+      const target: IAutoMovieVector3 = {
+        ...rest["support-0"]!.position,
+        x: rest["support-0"]!.position.x + reach,
+      };
+      const planned = AutoMovieEnginePhysics.preparePlanPhysicalSupportTargets({
+        profile: quadrupod,
+        pattern: quadruped,
+        iterations: 48,
+        tolerance: 0.0001,
+      })({
+        targets: rest,
+        goals: { "support-0": target },
+        maximumRootDrop: MAXIMUM_DROP,
+      });
+      const drop: number = Math.max(
+        0,
+        anchor("upper-0").y -
+          anchor("support-0").y -
+          Math.sqrt(0.81 - reach ** 2),
+      );
+      reached &&=
+        reach > 0.2 === drop > 0 &&
+        Math.abs(planned.rootDrop - drop) <= ANCHOR &&
+        quadruped.limbs.every(
+          (limb): boolean =>
+            AutoMovieEngineVector3.distance(
+              planned.targets[limb.bone]!.position,
+              limb.bone === "support-0" ? target : rest[limb.bone]!.position,
+            ) <= ENDPOINT,
+        ) &&
+        articulated(quadrupod, planned.targets);
+    }
+    assert.ok(reached, "the quadrupod's reach");
+  });
+});
+
+describe("AutoMovieEnginePhysics.prepareProjectPhysicalJointVelocity", (): void => {
+  /**
+   * How far a projected joint may stand past its maximum after one step, radians:
+   * the step's 1e-5 s times rates of order a thousand radians a second in
+   * rounding, under 1e-8.
+   */
+  const PROJECTED: number = 1e-8;
+
+  /**
+   * Motor intent respects the actual differential of compound twist limits.
+   *
+   * Scenarios:
+   *
+   * 1. A bend at a transverse limit rejects outward coupled velocity, including
+   *    quaternion sign equivalence.
+   * 2. An interior velocity remains unchanged, and a full-turn axis remains free.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Explains coupled boundary projection for compound twist and equivalent quaternion signs, while interior and full-turn axes remain free.
+   * @evidence contracts/development/testing.md#behavioral-verification Projects an outward bend at a transverse limit and repeats with the quaternion negated, an interior fixture and a full-turn limit.
+   * @evidence contracts/development/testing.md#independent-expectations The independently perturbed compound coordinate goes outward before projection. The projected derivative stays tangent and the unconstrained command stays equal.
+   */
+  test("rejects outward coupled velocity at a limit", (): void => {
+    const axis: IAutoMoviePhysicalJointAxis = {
+      axis: "y",
+      minimum: -0.7,
+      maximum: 0.7,
+      stiffness: 10,
+      damping: 1,
+      maximumTorque: 10,
+      channel: "transverse",
+    };
+    const raw: IAutoMovieQuaternion = {
+      x: Math.tan(1.1),
+      y: Math.tan(0.35),
+      z: Math.tan(0.2),
+      w: 1,
+    };
+    const norm: number = Math.hypot(raw.x, raw.y, raw.z, raw.w);
+    const current: IAutoMovieQuaternion = {
+      x: raw.x / norm,
+      y: raw.y / norm,
+      z: raw.z / norm,
+      w: 1 / norm,
+    };
+    const requested: IAutoMovieVector3 = { x: 5, y: 0, z: 0 };
+    const dt: number = 1e-5;
+    const axes: IAutoMoviePhysicalJointAxis[] = [
+      axis,
+      ...(["x", "z"] as const).map(
+        (coordinate: "x" | "z"): IAutoMoviePhysicalJointAxis => ({
+          ...axis,
+          axis: coordinate,
+          minimum: -Math.PI,
+          maximum: Math.PI,
+        }),
+      ),
+    ];
+    const project = AutoMovieEnginePhysics.prepareProjectPhysicalJointVelocity(
+      axes,
+      dt,
+    );
+    const projected: IAutoMovieVector3 = project(current, requested);
+    const opposite: IAutoMovieVector3 = project(
+      { x: -current.x, y: -current.y, z: -current.z, w: -current.w },
+      requested,
+    );
+    function advance(velocity: IAutoMovieVector3): number {
+      const speed: number = AutoMovieEngineVector3.length(velocity);
+      const after: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.prepareAxisAngle(
+          AutoMovieEngineVector3.scale(velocity, 1 / speed),
+        )((speed * dt * 180) / Math.PI),
+        current,
+      );
+      return 2 * Math.atan2(after.y, after.w);
+    }
+    assert.ok(
+      advance(requested) > axis.maximum + PhysicalTolerance.CONVERGED,
+      "plain bend velocity drives the transverse coordinate outside its bound",
+    );
+    assert.ok(
+      advance(projected) <= axis.maximum + PROJECTED &&
+        Math.abs(projected.x - requested.x) > 0.1,
+      "projected intent is tangent to the compound boundary",
+    );
+    assert.ok(
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(projected, opposite),
+      ) < PhysicalTolerance.ACCUMULATED,
+      "quaternion sign cannot change the velocity policy",
+    );
+    const free: IAutoMovieVector3 =
+      AutoMovieEnginePhysics.prepareProjectPhysicalJointVelocity(
+        [{ ...axis, minimum: -Math.PI, maximum: Math.PI }],
+        dt,
+      )(AutoMovieEngineQuaternion.identity(), requested);
+    const interior: IAutoMovieVector3 =
+      AutoMovieEnginePhysics.prepareProjectPhysicalJointVelocity([axis], dt)(
+        AutoMovieEngineQuaternion.identity(),
+        requested,
+      );
+    assert.ok(
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(free, requested),
+      ) < PhysicalTolerance.ACCUMULATED &&
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(interior, requested),
+        ) < PhysicalTolerance.ACCUMULATED,
+      "interior and full-turn intent stay unchanged",
+    );
+  });
+});
+
+describe("AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets", (): void => {
+  /**
+   * A small geometric lever must continue improving until residual tolerance,
+   * independently of the size of one improvement.
+   *
+   * Scenarios:
+   *
+   * 1. A quarter-millimetre hinge endpoint reaches its admissible target within 0.1
+   *    mm.
+   * 2. The original goals, fixed pivot and locked rotation axes remain unchanged.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Explains convergence at a small physical scale and preservation of authored goals, fixed anchor and locked axes.
+   * @evidence contracts/development/testing.md#behavioral-verification Fits a hinge with a quarter-millimetre endpoint and checks both the resulting residual and original goal data.
+   * @evidence contracts/development/testing.md#independent-expectations The independently reachable target has a 0.1 mm tolerance. A solver stopping merely because each improvement is small leaves an observable residual above that threshold.
+   */
+  test("reaches an admissible hinge target and keeps its goals", (): void => {
+    const sphere: P = PhysicalFixtures.sphere();
+    const segment: IAutoMoviePhysicalSegment = sphere.segments[0]!;
+    const profile: P = {
+      id: "small-lever",
+      mass: 2,
+      centerOfMass: { x: 0, y: 1, z: 0 },
+      provenance:
+        "Two equal rigid bodies joined at their common origin; an observed local point is 0.25 mm from the hinge.",
+      materials: sphere.materials,
+      segments: [
+        { ...structuredClone(segment), bone: "root" },
+        { ...structuredClone(segment), bone: "child" },
+      ],
+      joints: [
+        {
+          id: "hinge",
+          parent: "root",
+          child: "child",
+          parentFrame: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+          childFrame: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+          axes: [
+            {
+              axis: "z",
+              channel: "hinge.angle",
+              minimum: -Math.PI / 2,
+              maximum: Math.PI / 2,
+              stiffness: 1,
+              damping: 1,
+              maximumTorque: 1,
+            },
+          ],
+        },
+      ],
+    };
+    const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({
+      profile,
+      bones: ["child"],
+    });
+    const targets: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+      profile.segments.map(
+        (item: IAutoMoviePhysicalSegment): [string, IAutoMovieRigidTransform] => [
+          item.bone,
+          structuredClone(item.neutral),
+        ],
+      ),
+    );
+    const initial: string = JSON.stringify(targets);
+    const point: V = { x: 0.00025, y: 0, z: 0 };
+    const supportPoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      point,
+    );
+    const goal: V = {
+      x: point.x * Math.cos(0.8),
+      y: 1 + point.x * Math.sin(0.8),
+      z: 0,
+    };
+    const result: IAutoMovieSolvePhysicalArticulationTargets.IResult = solve({
+      targets,
+      iterations: 64,
+      tolerance: 0.0001,
+      measure: (
+        poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
+      ): number[] => {
+        const difference: V = AutoMovieEngineVector3.subtract(
+          supportPoint(poses.child!),
+          goal,
+        );
+        return [difference.x, difference.y, difference.z];
+      },
+    });
+    assert.ok(
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          supportPoint(result.targets.child!),
+          goal,
+        ),
+      ) <= 0.0001 && result.residual <= 0.0001,
+      "actual residual reaches declared tolerance",
+    );
+    assert.deepEqual(
+      JSON.stringify(targets),
+      initial,
+      "borrowed goals stay intact",
+    );
+    assert.ok(
+      AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            result.targets.root!.position,
+            result.targets.child!.position,
+          ),
+        ) < PhysicalTolerance.ROUNDING &&
+          Math.abs(result.targets.child!.rotation.x) < PhysicalTolerance.ROUNDING &&
+          Math.abs(result.targets.child!.rotation.y) < PhysicalTolerance.ROUNDING,
+      "fixed pivot and locked axes stay intact",
+    );
+  });
+});
+
+describe("AutoMovieEnginePhysics.prepareWarmPhysicalSupportTargets", (): void => {
+  /**
+   * The warm start's task tolerance, metres: a correction under a millimetre
+   * returns to authored, and a kept endpoint stays within it.
+   */
+  const WARM: number = 1e-3;
+
+  /**
+   * How far a null-space zig-zag may move the endpoint, metres: it is fixed to
+   * first order, and its second-order drift over the fixture's small turns stays
+   * under a tenth of a millimetre.
+   */
+  const FIRST_ORDER: number = 1e-4;
+
+  /**
+   * A warm support seed keeps the previous fit's task-space choice while its
+   * support-task null space returns to the authored posture.
+   *
+   * Scenarios:
+   *
+   * 1. Null-space carry: a bent-knee four-support leg whose previous fit hides an
+   *    x-axis zig-zag that leaves the endpoint fixed to first order: the cross
+   *    product of the endpoint's y and z rows over the hip, knee and ankle pivots
+   *    read from the fixture's joint anchors, so the analytic null direction is
+   *    independent of the solver, scaled to α at its largest. The seed returns to
+   *    the authored coordinates. Red: a seed that transports the whole previous
+   *    correction keeps an offset of order α.
+   * 2. Task-space carry: a previous hip rotation that moves the endpoint keeps that
+   *    endpoint within the fit's 1 mm tolerance, the budget the returned
+   *    directions' linearized effects may spend, while the seed differs from the
+   *    previous fit because the hip rotation's null component returns. Red:
+   *    projecting the whole difference to authored moves the endpoint by about
+   *    1.8 mm.
+   * 3. Non-redundant carry: when only the hip's two coordinates are fitted, no null
+   *    space exists and a task-moving previous hip rotation is retained exactly,
+   *    preserving the chosen bend branch.
+   * 4. Tolerance budget: a 0.5 mrad previous hip rotation moves the endpoint by
+   *    about 0.48 mm, within the fit's 1 mm tolerance, so returning it is cheaper
+   *    than the fit already accepts and the seed returns fully to authored. Red:
+   *    a rank cutoff keeps it because its singular value is large.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Explains carrying earlier task-space correction while restoring authored motion in the null space and within the fit tolerance.
+   * @evidence contracts/development/testing.md#behavioral-verification Builds warm seeds with a redundant leg's zig-zag, a mixed hip correction, a nonredundant fit and a sub-tolerance previous displacement.
+   * @evidence contracts/development/testing.md#independent-expectations An independent cross product constructs the endpoint Jacobian's null direction. The 1 mm budget preserves significant task correction but lets a 0.48 mm displacement return to authored.
+   */
+  test("carries a previous fit into the next", (): void => {
+    const profile: P = PhysicalModelFixtures.quadrupod();
+    const body: IAutoMoviePhysicalSimulationInput.IBody =
+      PhysicalSupportFixtures.body(profile, 1 / 120);
+    const limb: IAutoMovieFootfallPattern["limbs"][number] =
+      body.balance!.pattern.limbs.find(
+        (candidate: IAutoMovieFootfallPattern["limbs"][number]): boolean =>
+          candidate.bone === "support-0",
+      )!;
+    const pattern: IAutoMovieFootfallPattern = {
+      ...body.balance!.pattern,
+      limbs: [limb],
+    };
+    const joints: Map<string, IAutoMoviePhysicalJoint> = new Map(
+      profile.joints.map(
+        (joint: IAutoMoviePhysicalJoint): [string, IAutoMoviePhysicalJoint] => [
+          joint.child,
+          joint,
+        ],
+      ),
+    );
+    const descendants: Map<string, readonly string[]> = new Map(
+      profile.segments.map(
+        (segment: IAutoMoviePhysicalSegment): [string, string[]] => [
+          segment.bone,
+          subtree(segment.bone),
+        ],
+      ),
+    );
+    const authored: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+      profile.segments.map(
+        (
+          segment: IAutoMoviePhysicalSegment,
+        ): [string, IAutoMovieRigidTransform] => [
+          segment.bone,
+          structuredClone(segment.neutral),
+        ],
+      ),
+    );
+    const chain: readonly string[] = ["upper-0", "lower-0", "support-0"];
+
+    // 1. A pure first-order null-space zig-zag returns to the authored posture.
+    // The x-axis rotations' endpoint rows from the fixture's own pivots: an
+    // x-axis turn theta at pivot p moves the endpoint e by theta (0, -(e - p).z,
+    // (e - p).y), so the null direction is the cross product of the y and z
+    // rows over the three joints, scaled to alpha at its largest.
+    const alpha: number = 0.005;
+    const tip: IAutoMovieRigidTransform["position"] = endpoint(authored);
+    const pivots: IAutoMovieRigidTransform["position"][] = chain.map((bone) => {
+      const joint: IAutoMoviePhysicalJoint = joints.get(bone)!;
+      const parent: IAutoMovieRigidTransform = authored[joint.parent]!;
+      return AutoMovieEngineVector3.add(
+        parent.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation,
+          joint.parentFrame.position,
+        ),
+      );
+    });
+    const rowY: number[] = pivots.map((p) => -(tip.z - p.z));
+    const rowZ: number[] = pivots.map((p) => tip.y - p.y);
+    const direction: number[] = [
+      rowY[1]! * rowZ[2]! - rowY[2]! * rowZ[1]!,
+      rowY[2]! * rowZ[0]! - rowY[0]! * rowZ[2]!,
+      rowY[0]! * rowZ[1]! - rowY[1]! * rowZ[0]!,
+    ];
+    const largest: number = Math.max(...direction.map(Math.abs));
+    const zigzag: Record<string, IAutoMovieRigidTransform> = pose(
+      Object.fromEntries(
+        chain.map((bone, i): [string, number] => [
+          bone,
+          (alpha * direction[i]!) / largest,
+        ]),
+      ),
+    );
+    const returned: Record<string, IAutoMovieRigidTransform> = warm(
+      zigzag,
+      chain,
+    );
+    assert.ok(
+      vclose(endpoint(zigzag), endpoint(authored), FIRST_ORDER),
+      "null-space zig-zag leaves the endpoint fixed to first order",
+    );
+    assert.ok(
+      chain.every(
+        (bone: string): boolean =>
+          Math.abs(angle(returned, bone)) <= 0.02 * 2 * alpha,
+      ),
+      "null-space zig-zag returns to the authored coordinates",
+    );
+
+    // 2. A task-moving hip rotation keeps its endpoint while its null part returns.
+    const beta: number = 0.002;
+    const hip: Record<string, IAutoMovieRigidTransform> = pose({
+      "upper-0": beta,
+    });
+    const kept: Record<string, IAutoMovieRigidTransform> = warm(hip, chain);
+    assert.ok(
+      !vclose(endpoint(hip), endpoint(authored), WARM),
+      "the previous task-space endpoint is meaningfully away from authored",
+    );
+    // The returned directions' linearized effects stay within the fit's 1 mm
+    // tolerance (`resolvePhysicalSupportRedundancy`), so the seed keeps the
+    // endpoint within that budget and second order, short of the 1.8 mm a full
+    // return of the hip would move it.
+    assert.ok(
+      Math.hypot(
+          endpoint(kept).x - endpoint(hip).x,
+          endpoint(kept).y - endpoint(hip).y,
+          endpoint(kept).z - endpoint(hip).z,
+        ) <=
+          WARM + PhysicalTolerance.CONTACT_TIME,
+      "task-space hip correction keeps its endpoint within the fit tolerance",
+    );
+    assert.ok(
+      Math.abs(angle(kept, "lower-0")) > 0.1 * beta,
+      "the hip correction's null component returns toward authored",
+    );
+
+    // 3. Without redundancy the previous coordinates stay exactly warm.
+    const branch: Record<string, IAutoMovieRigidTransform> = warm(hip, [
+      "upper-0",
+    ]);
+    assert.ok(
+      Math.abs(angle(branch, "upper-0") - beta) <= PhysicalTolerance.ROUNDING &&
+        Math.abs(angle(branch, "lower-0")) <= PhysicalTolerance.ROUNDING,
+      "a non-redundant fit keeps its previous coordinates",
+    );
+
+    // 4. A previous correction cheaper than the fit tolerance returns fully.
+    const small: Record<string, IAutoMovieRigidTransform> = warm(
+      pose({ "upper-0": 0.0005 }),
+      chain,
+    );
+    assert.ok(
+      chain.every(
+        (bone: string): boolean =>
+          Math.abs(angle(small, bone)) <= PhysicalTolerance.ROUNDING,
+      ),
+      "a sub-tolerance task correction returns to authored",
+    );
+
+    /** World support endpoint of the tested limb. */
+    function endpoint(
+      poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
+    ): IAutoMovieRigidTransform["position"] {
+      return AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint)(
+        poses[limb.bone]!,
+      );
+    }
+
+    /** Run the warm seed with identical current and preceding authored poses. */
+    function warm(
+      previous: Readonly<Record<string, IAutoMovieRigidTransform>>,
+      selected: readonly string[],
+    ): Record<string, IAutoMovieRigidTransform> {
+      const ordered = profile.segments.flatMap(({ bone }) => {
+        const joint = joints.get(bone);
+        return joint ? [joint] : [];
+      });
+      return AutoMovieEnginePhysics.prepareWarmPhysicalSupportTargets({
+        joints: ordered,
+        descendants: ordered.map((joint) => descendants.get(joint.child)!),
+        selected,
+        pattern,
+        planted: [],
+        tolerance: WARM,
+      })({ targets: authored, before: authored, previous });
+    }
+
+    /**
+     * Authored neutral with the given x-axis twist coordinates, applied
+     * parent-first.
+     */
+    function pose(
+      angles: Readonly<Record<string, number>>,
+    ): Record<string, IAutoMovieRigidTransform> {
+      let result: Record<string, IAutoMovieRigidTransform> =
+        structuredClone(authored);
+      for (const bone of chain)
+        if (angles[bone] !== undefined)
+          result = AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
+            joints.get(bone)!,
+            descendants.get(bone)!,
+          )(
+            result,
+            AutoMovieEngineQuaternion.normalize({
+              x: Math.tan(angles[bone]! / 2),
+              y: 0,
+              z: 0,
+              w: 1,
+            }),
+          );
+      return result;
+    }
+
+    /** Independent x-axis twist coordinate of one joint, read from world poses. */
+    function angle(
+      poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
+      bone: string,
+    ): number {
+      const joint: IAutoMoviePhysicalJoint = joints.get(bone)!;
+      const relative: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEngineQuaternion.multiply(
+            poses[joint.parent]!.rotation,
+            joint.parentFrame.rotation,
+          ),
+        ),
+        AutoMovieEngineQuaternion.multiply(
+          poses[bone]!.rotation,
+          joint.childFrame.rotation,
+        ),
+      );
+      return (
+        2 * Math.atan2(relative.x * Math.sign(relative.w), Math.abs(relative.w))
+      );
+    }
+
+    /** The bone and every descendant, parent first. */
+    function subtree(bone: string): string[] {
+      return [
+        bone,
+        ...profile.joints
+          .filter(
+            (joint: IAutoMoviePhysicalJoint): boolean => joint.parent === bone,
+          )
+          .flatMap((joint: IAutoMoviePhysicalJoint): string[] =>
+            subtree(joint.child),
+          ),
+      ];
+    }
   });
 });
