@@ -124,6 +124,14 @@ jobs:
       - name: Smoke test
         run: pnpm --filter @automovie/website smoke
 
+      # The job runs past a failed scene part so the bake and smoke logs stay
+      # readable, but it must not pass while any part failed.
+      - name: Require every scene part
+        if: ${{ !cancelled() && needs.scenes.result != 'success' }}
+        run: |
+          echo "::error::a scenes part ended ${{ needs.scenes.result }}"
+          exit 1
+
       - name: Deploy
         if: ${{ success() && needs.scenes.result == 'success' && github.event_name != 'pull_request' }}
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
