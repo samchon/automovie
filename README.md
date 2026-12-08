@@ -46,11 +46,12 @@ A short film replaces the settings, treatments and scripts with a single brief.
 
 The screenplay is staged in 3D from ready-made actions and objects, then rendered.
 
-- 3D animation: the staged film, in low detail.
-  - People: block figures.
-  - Objects: simple shapes.
-- Motion hint: the low-detail render, as it is.
-- Detailed 3D: realistic people and detailed objects in place of the figures and shapes.
+- 3D animation: every person, object, motion and camera of the film, written as TypeScript.
+  - People: block figures over a human skeleton, performing actions such as walking, sitting or punching.
+  - Objects: simple shapes of everything the scenes use, from chairs to cars and horses.
+- Motion hint: the 3D animation rendered as it is, in low detail.
+- Detailed 3D: the same animation with realistic people and detailed objects.
+- Final film: the picture a video diffusion model draws over the motion hint, or the detailed 3D rendered.
 
 ## Setup
 
