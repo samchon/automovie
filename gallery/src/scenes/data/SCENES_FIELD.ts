@@ -16,10 +16,7 @@ const SWIM_POOL: Readonly<{
   freeboard: number;
 }> = { x: 1.2, z: 0.5, water: 1.1, length: 13, edgeWidth: 2.5, freeboard: 0.3 };
 
-/**
- * The sport scenes of the lexicon's football, basketball, gymnastics and
- * swimming rows.
- */
+/** The sport scenes of football, basketball, gymnastics and swimming. */
 export const SCENES_FIELD: readonly IScene[] = [
   scene(
     {
@@ -91,7 +88,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         ),
         act("thighTrap"),
         act("kickLeft", { ball: "ball" }, { anchor: "shot" }),
-        act("fistPump"),
+        act("selfAction", { kind: "fistPump" }),
       ]),
       person("dag", "m1", 0, 11, 180, [
         act("gesture", { kind: "clap", count: 2 }),
@@ -128,19 +125,23 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("pickUp", { prop: "ball", handle: "grip", lift: 0.15 }),
         act("look", { recruit: "trunk", target: at("fen", "face") }),
         act(
-          "ballSport",
+          "chestPass",
           {
-            kind: "chestPass",
             prop: "ball",
             at: { x: 0, y: 1.3, z: 3.45 },
             flightDuration: 0.42,
           },
           { anchor: "chest" },
         ),
-        act("defensiveSlide"),
+        // A defensive slide: one sideways step and its follow.
+        act("sideShuffle", {
+          travel: { x: 0.5, y: 0, z: 0 },
+          leadSeconds: 0.3,
+          followSeconds: 0.3,
+        }),
         act(
-          "ballSport",
-          { kind: "highHandContest", at: { x: 0, y: 1.9, z: 4 } },
+          "highHandContest",
+          { at: { x: 0, y: 1.9, z: 4 } },
           {
             anchor: "contest",
             sync: {
@@ -168,7 +169,12 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("gesture", { kind: "raiseHand", hand: "left" }),
         act(
           "stageCatch",
-          { partner: "chest", ball: "ball", intercept: 0.42 },
+          {
+            partner: "chest",
+            ball: "ball",
+            hands: ["left", "right"],
+            intercept: 0.42,
+          },
           { sync: { of: "chest" } },
         ),
         // Both players' strokes use the same pass cue. The ring centre is
@@ -191,7 +197,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             },
           },
         ),
-        act("fistPump"),
+        act("selfAction", { kind: "fistPump" }),
       ]),
     ],
     [
