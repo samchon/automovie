@@ -3,6 +3,14 @@ import { describe, test } from "vitest";
 
 import { MotionInventory } from "./MotionInventory";
 
+/**
+ * The type check fails here when the package exports a public action template
+ * `PUBLIC_NAMES` does not name, so binding it is part of the change that
+ * exports it, as CI's test build checks this file.
+ */
+const complete: MotionInventory.IPublicNamesComplete =
+  MotionInventory.PUBLIC_NAMES;
+
 describe("MotionInventory.templates", () => {
   /**
    * Every public action template plays under its own gallery name.
@@ -15,7 +23,7 @@ describe("MotionInventory.templates", () => {
    */
   test("binds each public template under its own name", () => {
     const wrong: string[] = [];
-    for (const [owner, members] of Object.entries(MotionInventory.PUBLIC_NAMES))
+    for (const [owner, members] of Object.entries(complete))
       for (const [member, name] of Object.entries(
         members as Record<string, string>,
       )) {

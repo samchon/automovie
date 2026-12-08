@@ -356,10 +356,13 @@ export namespace MotionInventory {
   /**
    * The gallery name of every public action template, by owner and member.
    *
-   * Its type is derived from the package's exports, so a public template the
-   * gallery does not name fails the type check. A member name is the gallery
-   * name, except where several public owners declare it; there each owner
-   * prefixes it.
+   * It satisfies a shape derived from the package's exports, so a name for a
+   * template the package no longer exports fails the type check. A public
+   * template it does not name yet fails `MotionInventory.test.ts` against
+   * `IPublicNamesComplete`, in CI's test build, so a template exported but
+   * not yet committed in a shared checkout breaks no other package's build. A
+   * member name is the gallery name, except where several public owners
+   * declare it; there each owner prefixes it.
    */
   export const PUBLIC_NAMES = {
     AutoMovieMotionHumanAerial: {
@@ -450,6 +453,11 @@ export namespace MotionInventory {
       dealCard: "dealCard",
       countMoney: "countMoney",
     },
+    AutoMovieMotionHumanFirearm: {
+      present: "present",
+      fire: "fire",
+      surrender: "surrender",
+    },
     AutoMovieMotionHumanFloor: {
       crawlDown: "crawlDown",
       crawl: "crawl",
@@ -530,6 +538,10 @@ export namespace MotionInventory {
       sideShuffle: "sideShuffle",
       crouchWalk: "crouchWalk",
       routeWithStop: "routeWithStop",
+    },
+    AutoMovieMotionHumanMat: {
+      pushUp: "pushUp",
+      plank: "plank",
     },
     AutoMovieMotionHumanMovingSupport: {
       supportTransfer: "movingSupportSupportTransfer",
@@ -644,6 +656,7 @@ export namespace MotionInventory {
       rideMechanicalBull: "rideMechanicalBull",
       rideMotorcycle: "rideMotorcycle",
       rideScooter: "rideScooter",
+      rideSeated: "rideSeated",
     },
     AutoMovieMotionHumanWardrobe: {
       dressHat: "dressHat",
@@ -663,6 +676,13 @@ export namespace MotionInventory {
       hangRings: "hangRings",
     },
   } as const satisfies {
+    readonly [O in TemplateOwner]?: {
+      readonly [K in TemplateMember<Exports[O]>]?: string;
+    };
+  };
+
+  /** `PUBLIC_NAMES` naming every public template the package exports. */
+  export type IPublicNamesComplete = {
     readonly [O in TemplateOwner]: {
       readonly [K in TemplateMember<Exports[O]>]: string;
     };
@@ -674,15 +694,22 @@ export namespace MotionInventory {
 
   type Names = typeof PUBLIC_NAMES;
 
-  /** Each public template's gallery name with its inputs. */
+  /** The template an owner exports under a member name. */
+  type Exported<O, K> = O extends keyof Exports
+    ? K extends keyof Exports[O]
+      ? Exports[O][K]
+      : never
+    : never;
+
+  /** Each bound public template's gallery name with its inputs. */
   type PublicEntry = {
-    [O in TemplateOwner]: {
-      [K in TemplateMember<Exports[O]>]: {
-        name: K extends keyof Names[O] ? Names[O][K] : never;
-        params: TemplateParams<Exports[O][K]>;
+    [O in keyof Names]: {
+      [K in keyof Names[O]]: {
+        name: Names[O][K];
+        params: TemplateParams<Exported<O, K>>;
       };
-    }[TemplateMember<Exports[O]>];
-  }[TemplateOwner];
+    }[keyof Names[O]];
+  }[keyof Names];
 
 
   const publicActions: IBinding[] = Object.entries(PUBLIC_NAMES).flatMap(
