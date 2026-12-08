@@ -898,6 +898,18 @@ export namespace IAutoMovieMotionHumanBase {
     base: IAutoMovieMotionHumanPreparedPart;
   }
 
+  /** The phases and base of a seated ride on a moving support. */
+  export interface IPreparedSeatedRide {
+    /** The ride's clock: one fixed `riding` span from `start` to `end`. */
+    phases: IAutoMovieMotionHumanPhases<"start" | "riding" | "end">;
+
+    /**
+     * The base part that carries the seated body with the support, with any
+     * hands on their grips and feet on their moving rests.
+     */
+    base: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /** Signed seat-bearing clearances at a bounded height correction. */
   export interface ISeatHeight {
     /** Lower trial, metres. Its clearance must be zero or negative. */

@@ -4,8 +4,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanRide,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { vehicleRidingKitesurf } from "../internal/vehicle-riding/vehicleRidingKitesurf";
 import { vehicleRidingRideElephant } from "../internal/vehicle-riding/vehicleRidingRideElephant";
 import { vehicleRidingRideMechanicalBull } from "../internal/vehicle-riding/vehicleRidingRideMechanicalBull";
@@ -231,5 +234,41 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
   ): IAutoMovieMotionHumanPrepared {
     return vehicleRidingRideScooter(context);
+  }
+
+  /**
+   * Ride a car, a bicycle or a horse seated on it.
+   *
+   * Enter seated on the support, as `sit` on its seat leaves the body. The
+   * seat carries the body for `duration` seconds; named feet stay on their
+   * pedals or stirrups and named hands take their grips or reins by 0.6 s.
+   * `rising` posts to a trot. The head, hands, arms and the trunk's turn are
+   * yielded, so looking, waving, steering and aiming from the saddle play
+   * over the ride, and any action may cut into it with an inertialized blend.
+   *
+   * @param context The seated occurrence and the support, feet and hands.
+   * @returns The prepared ride, one `riding` span with no decisive instant.
+   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanBase.seatedRide`.
+   * @see AutoMovieMotionHumanBase.seatedRide
+   * @mechanics delegated
+   */
+  export function rideSeated(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { phases, base } = AutoMovieMotionHumanBase.seatedRide(
+      context,
+      context.params,
+    );
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [],
+      interrupts: {
+        any: [
+          { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
+        ],
+      },
+      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"],
+    });
   }
 }

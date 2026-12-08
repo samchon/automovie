@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanRide,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanTravelCar,
@@ -78,6 +79,7 @@ import { prepareTimedCrabWalk } from "../internal/floor-support/travel/prepareTi
 import { prepareBaseTumble } from "../internal/gymnastics/prepareBaseTumble";
 import { prepareBaseRopeTranslation } from "../internal/jump-rope/prepareBaseRopeTranslation";
 import { prepareBaseRopeTraverse } from "../internal/jump-rope/prepareBaseRopeTraverse";
+import { prepareBaseSeatedRide } from "../internal/rider-placement/riding/prepareBaseSeatedRide";
 import { prepareBaseCarEntry } from "../internal/vehicle-transfers/prepareBaseCarEntry";
 import { fitHeight as humanSeatingFitHeight } from "../internal/locomotion/human-seating/fitHeight";
 import { measure as humanSeatingMeasure } from "../internal/locomotion/human-seating/measure";
@@ -1529,6 +1531,42 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanTravelCar.IParams,
   ): IAutoMovieMotionHumanBase.IPreparedCarEntry {
     return prepareBaseCarEntry(context, props);
+  }
+
+  /**
+   * Ride a moving support seated on it: a car, a bicycle or a horse.
+   *
+   * Enter seated on the support's seat, as `sitDown` on it leaves the body.
+   * The seated posture is carried rigidly with the support for `duration`
+   * seconds, turning, leaning and pitching as it does, so the pelvis keeps
+   * its place on the seat. With `seat` the pelvis instead stays on that
+   * moving point of the support, such as a saddle on a horse's trunk. Each
+   * foot named in `feet` stays on its moving rest, a pedal on its crank or a
+   * stirrup, and `placeFeet` first acquires those rests over 0.6 s. Each hand
+   * named in `hands` reaches its grip, rein or rim by 0.6 s and follows it,
+   * the trunk leaning as far as the hands need. `rising` posts to a trot once
+   * a stride, and `equestrian` adds saddle-relative strides, jumps or a look
+   * back.
+   *
+   * The clock is one fixed `riding` span of `duration` seconds, which the
+   * manner does not scale. A skilled rider's hands set off together; a
+   * novice's take the left grip and then the right, and the seed varies each
+   * reach's time.
+   *
+   * @param context The seated occurrence on the support.
+   * @param props The support, the seconds and the seat, feet and hands.
+   * @returns The ride's clock and its base part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` at zero or
+   *   below, or below the 0.6 s acquisition with `placeFeet`; `base` on
+   *   `base` for an entry that is not seated (sit on the support first);
+   *   `affordance` on `rising` when a foot rests on no stirrup, or on `seat`
+   *   when the support declares no such point.
+   */
+  export function seatedRide(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanRide.IParams,
+  ): IAutoMovieMotionHumanBase.IPreparedSeatedRide {
+    return prepareBaseSeatedRide(context, props);
   }
 
   /**
