@@ -199,8 +199,11 @@ export async function drawCallParts(
     ...(loaded.packedBuffer === undefined
       ? {}
       : { packedBuffer: loaded.packedBuffer }),
+    ...(loaded.downsampler === undefined
+      ? {}
+      : { downsampler: loaded.downsampler }),
   });
-  loaded.readBuffer = parts.readBuffer;
+  if (parts.readBuffer !== undefined) loaded.readBuffer = parts.readBuffer;
   loaded.packedBuffer = parts.rawPixels;
   inspection.complete();
   return parts;

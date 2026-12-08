@@ -107,7 +107,11 @@ export async function renderVideoImplementation(
     });
   }
 
+  const jobs: number = props.jobs ?? 1;
+  if (!Number.isSafeInteger(jobs) || jobs < 1)
+    throw new Error(`Render jobs "${jobs}" must be a positive integer`);
   let session: AutoMovieCliRender.IRenderVideoSession | undefined;
+  const workers: AutoMovieCliRender.IRenderVideoSession[] = [];
   let mountFailure: unknown;
   let checkpoint: Awaited<ReturnType<typeof openRenderCheckpoint>> | undefined;
   function open(): Promise<AutoMovieCliRender.IRenderVideoSession> {
@@ -244,9 +248,23 @@ export async function renderVideoImplementation(
               installed: path.join(out, "controls"),
             };
       if (controls !== null) await fs.mkdir(controls.staged);
+      if (checkpoint === undefined && jobs > 1) {
+        const extraCount: number = jobs - 1;
+        await Promise.all(
+          Array.from(
+            { length: extraCount },
+            async (): Promise<void> => {
+              const worker: AutoMovieCliRender.IRenderVideoSession =
+                await open();
+              workers.push(worker);
+            },
+          ),
+        );
+      }
       const result =
         await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
           session,
+          ...(workers.length === 0 ? {} : { workers }),
           spec: SPEC,
           frameDir: scratch.split(path.sep).join("/"),
           outputPath: candidate,
@@ -480,6 +498,10 @@ export async function renderVideoImplementation(
   } finally {
     await Promise.all([
       ...(session === undefined ? [] : [session.close()]),
+      ...workers.map(
+        (worker: AutoMovieCliRender.IRenderVideoSession): Promise<void> =>
+          worker.close(),
+      ),
       ...(staging === undefined ? [] : [fs.rm(staging, { recursive: true })]),
       ...(scratch === undefined ? [] : [fs.rm(scratch, { recursive: true })]),
       ...(reservationTicket === undefined

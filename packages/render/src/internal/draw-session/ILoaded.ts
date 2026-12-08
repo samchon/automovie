@@ -4,6 +4,7 @@ import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
+import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { createDrawInspection } from "./createDrawInspection";
 
@@ -60,4 +61,7 @@ export interface ILoaded {
 
   /** Reusable QOI compression buffer sized to the output raster. */
   qoiBuffer?: Uint8Array;
+
+  /** Lazy WebGL2 GPU 2x2 downsample pass for supersampled beauty readback. */
+  downsampler?: IDrawDownsampler;
 }

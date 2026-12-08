@@ -15,6 +15,7 @@ describe("readRenderOptions", () => {
       timeout: 120_000,
       background: "scene",
       checkpoint: null,
+      jobs: 1,
       request: new Map(),
     };
     assert.deepEqual(
@@ -36,6 +37,7 @@ describe("readRenderOptions", () => {
       ["background", "transparent"],
       ["checkpoint-dir", "media/cache"],
       ["checkpoint-identity", identity],
+      ["jobs", "4"],
     ];
     const expected: AutoMovieCliRenderTypes.Options = {
       module: "scene.ts",
@@ -45,6 +47,7 @@ describe("readRenderOptions", () => {
       timeout: 600_000,
       background: "transparent",
       checkpoint: { directory: "media/cache", identity },
+      jobs: 4,
       request: new Map([["subject", "starter"], ["at", "1"]]),
     };
     assert.deepEqual(readRenderOptions(new Map(input)), expected);
@@ -72,6 +75,10 @@ describe("readRenderOptions", () => {
         [module, ["checkpoint-dir", "frames"], ["checkpoint-identity", "other"]],
         /64 lowercase SHA-256 digits/u,
       ],
+      [[module, ["jobs", "0"]], /positive integer/u],
+      [[module, ["jobs", "-2"]], /positive integer/u],
+      [[module, ["jobs", "1.5"]], /positive integer/u],
+      [[module, ["jobs", "abc"]], /positive integer/u],
     ];
     for (const [input, reason] of cases)
       assert.throws(() => readRenderOptions(new Map(input)), reason);

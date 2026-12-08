@@ -27,9 +27,11 @@ import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
 import { DRAW_PACKED_METHOD } from "./DRAW_PACKED_METHOD";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import type { ILoaded } from "./ILoaded";
+import { createDrawDownsampler } from "./createDrawDownsampler";
 import { createDrawInspection } from "./createDrawInspection";
 import { createDrawPlacement } from "./createDrawPlacement";
 import { describeDrawScene } from "./describeDrawScene";
+import { disposeDrawDownsampler } from "./disposeDrawDownsampler";
 import { drawCall } from "./drawCall";
 import { drawCallPacked } from "./drawCallPacked";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
@@ -167,6 +169,7 @@ export function installDraw<Props = unknown>(
         },
         resolveView: prepareInspectionCameraViewResolver(),
         resolvePreparedView: prepareInspectionCameraViewResolver(),
+        downsampler: createDrawDownsampler(renderer),
       };
     }));
   }
@@ -219,6 +222,10 @@ export function installDraw<Props = unknown>(
             (): void => restoreDrawPlacement(loaded.placement),
             (): void => loaded.scene.dispose(),
             (): void => disposeDrawBeauty(loaded.beauty),
+            (): void => {
+              if (loaded.downsampler !== undefined)
+                disposeDrawDownsampler(loaded.downsampler);
+            },
             // The renderer owns the scene's transmission targets.
             (): void => loaded.renderer.dispose(),
           ]);

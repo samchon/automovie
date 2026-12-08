@@ -15,6 +15,7 @@ import { packDrawPixels } from "../raster-processing/packDrawPixels";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
 import type { IReadDrawResultProps } from "./IReadDrawResultProps";
+import { downsampleDrawCanvas } from "./downsampleDrawCanvas";
 
 /**
  * Read the drawn canvas back into top-down output RGBA bytes and assemble all
@@ -24,29 +25,42 @@ export function readDrawResultParts(
   props: IReadDrawResultProps,
 ): IReadDrawResultParts {
   const { call, width, height, handle }: typeof props = props;
-  const context: WebGLRenderingContext | WebGL2RenderingContext =
-    props.renderer.getContext();
-  const readLength: number = width * height * 4;
-  const bytes: Uint8Array =
-    props.readBuffer !== undefined && props.readBuffer.length === readLength
-      ? props.readBuffer
-      : new Uint8Array(readLength);
-  context.readPixels(
-    0,
-    0,
-    width,
-    height,
-    context.RGBA,
-    context.UNSIGNED_BYTE,
-    bytes,
-  );
-  const rawPixels: Uint8Array = packDrawPixels(
-    bytes,
-    width,
-    height,
-    props.factor,
-    props.packedBuffer,
-  );
+  let rawPixels: Uint8Array | undefined =
+    props.factor === 2 && props.downsampler !== undefined
+      ? downsampleDrawCanvas(
+          props.downsampler,
+          props.renderer,
+          width,
+          height,
+          props.packedBuffer,
+        )
+      : undefined;
+  let bytes: Uint8Array | undefined = props.readBuffer;
+  if (rawPixels === undefined) {
+    const context: WebGLRenderingContext | WebGL2RenderingContext =
+      props.renderer.getContext();
+    const readLength: number = width * height * 4;
+    bytes =
+      props.readBuffer !== undefined && props.readBuffer.length === readLength
+        ? props.readBuffer
+        : new Uint8Array(readLength);
+    context.readPixels(
+      0,
+      0,
+      width,
+      height,
+      context.RGBA,
+      context.UNSIGNED_BYTE,
+      bytes,
+    );
+    rawPixels = packDrawPixels(
+      bytes,
+      width,
+      height,
+      props.factor,
+      props.packedBuffer,
+    );
+  }
   const placement: IAutoMovieInspectionLabelPlacement = handle.labels(
     props.resolved.camera,
     call.width,
@@ -115,5 +129,9 @@ export function readDrawResultParts(
             view: call.view,
           }),
   };
-  return { metadata, rawPixels, readBuffer: bytes };
+  return {
+    metadata,
+    rawPixels,
+    ...(bytes === undefined ? {} : { readBuffer: bytes }),
+  };
 }

@@ -96,14 +96,18 @@ export async function runRenderCommand(
           async session(
             sessionProps: IAutoMovieCliCaptureSessionInput,
           ): Promise<AutoMovieCliRender.IRenderVideoSession> {
-            owner.host = await AutoMovieCliCaptureHost.open({
+            owner.opening ??= AutoMovieCliCaptureHost.open({
               root,
               module: options.module,
               backend: options.backend,
               timeout: options.timeout,
               env: props.env,
+            }).then((host: AutoMovieCliCaptureHost): AutoMovieCliCaptureHost => {
+              owner.host = host;
+              return host;
             });
-            return owner.host.session(sessionProps);
+            const host: AutoMovieCliCaptureHost = await owner.opening;
+            return host.session(sessionProps);
           },
         },
         root,
@@ -114,6 +118,7 @@ export async function runRenderCommand(
         passes,
         background: options.background,
         ...(checkpoint === undefined ? {} : { checkpoint }),
+        ...(options.jobs === 1 ? {} : { jobs: options.jobs }),
         observe,
       });
     process.stdout.write(
@@ -147,5 +152,6 @@ interface IProductionRenderDraw {
 }
 
 interface IProductionRenderOwner {
+  opening?: Promise<AutoMovieCliCaptureHost>;
   host?: AutoMovieCliCaptureHost;
 }

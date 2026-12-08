@@ -44,6 +44,12 @@ export interface IAutoMovieRenderDrawnVideoProps {
   frameWritten?: (frame: IAutoMovieDrawnVideoResult["frames"][number]) => void;
   /** Receive the available scene audit when drawing stops before encoding. */
   incompleteAudit?: (audit: IAutoMovieInspectionDiagnostics.IAudit) => void;
+  /**
+   * Additional draw sessions used to render contiguous frame chunks in
+   * parallel while preserving exact sequential receipts, diagnostics, lip sync
+   * and encoded output.
+   */
+  workers?: readonly Pick<AutoMovieRenderDrawSession, "frame" | "speak">[];
 }
 
 /** The guide-pass output of a drawn video. */

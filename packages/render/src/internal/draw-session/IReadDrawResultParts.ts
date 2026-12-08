@@ -8,6 +8,6 @@ export interface IReadDrawResultParts {
   /** Packed top-down output RGBA bytes. */
   readonly rawPixels: Uint8Array;
 
-  /** Reused `gl.readPixels` buffer for the next draw call. */
-  readonly readBuffer: Uint8Array;
+  /** Reused `gl.readPixels` buffer for the next draw call, when CPU readback ran. */
+  readonly readBuffer?: Uint8Array;
 }

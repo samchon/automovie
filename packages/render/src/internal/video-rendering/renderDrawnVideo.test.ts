@@ -220,4 +220,112 @@ describe("renderDrawnVideo", (): void => {
       "frame 0.25 beauty delivery undefined beauty",
     ]);
   });
+
+  test("renders contiguous chunks across workers with bit-exact sequential parity", async (): Promise<void> => {
+    const sevenFrames: IAutoMovieCaptureSubject = {
+      ...SUBJECT,
+      durationSeconds: 1.75,
+    };
+    const drawFrame = async (
+      seconds: number,
+      passes: readonly IAutoMovieDrawnPass["pass"][],
+      delayMs: number,
+    ): Promise<IAutoMovieDrawnPass[]> => {
+      if (delayMs > 0)
+        await new Promise((resolve: () => void): void => {
+          setTimeout(resolve, delayMs);
+        });
+      const v: number = Math.round(seconds * 100) & 0xff;
+      return passes.map((pass: IAutoMovieDrawnPass["pass"]): IAutoMovieDrawnPass => ({
+        pass,
+        picture: {
+          width: 2,
+          height: 2,
+          pixels: new Uint8ClampedArray([
+            v, 10, 20, 255, 30, v, 40, 255,
+            50, 60, v, 255, v, v, v, 255,
+          ]),
+        },
+        ...(pass === "beauty"
+          ? {
+              diagnostics: {
+                time: { filmTime: seconds },
+                findings: [],
+                coverage: [],
+              },
+            }
+          : {}),
+      }));
+    };
+
+    const sequentialFiles: Map<string, Uint8Array> = new Map();
+    const sequentialWritten: number[] = [];
+    const sequential: IAutoMovieDrawnVideoResult = await renderDrawnVideo({
+      ...host(sevenFrames, {
+        controls: { passes: ["depth"], frameDir: "controls" },
+        write: async (file: string, data: Uint8Array): Promise<void> => {
+          sequentialFiles.set(file, data);
+        },
+        frameWritten: (
+          frame: IAutoMovieDrawnVideoResult["frames"][number],
+        ): void => {
+          sequentialWritten.push(frame.index);
+        },
+      }).props,
+      session: {
+        subject: sevenFrames,
+        frame: (seconds, passes) => drawFrame(seconds, passes, 0),
+        speak: async (): Promise<void> => undefined,
+      },
+    });
+
+    const parallelFiles: Map<string, Uint8Array> = new Map();
+    const parallelWritten: number[] = [];
+    const chunks: number[][] = [[], [], []];
+    const makeWorker = (
+      workerId: number,
+      delayMs: number,
+    ): Pick<IAutoMovieRenderDrawnVideoProps["session"], "frame" | "speak"> => ({
+      frame: async (seconds, passes): Promise<IAutoMovieDrawnPass[]> => {
+        chunks[workerId]!.push(Math.round(seconds * 4));
+        return drawFrame(seconds, passes, delayMs);
+      },
+      speak: async (): Promise<void> => undefined,
+    });
+    const primary: Pick<
+      IAutoMovieRenderDrawnVideoProps["session"],
+      "frame" | "speak"
+    > = makeWorker(0, 15);
+    const parallel: IAutoMovieDrawnVideoResult = await renderDrawnVideo({
+      ...host(sevenFrames, {
+        controls: { passes: ["depth"], frameDir: "controls" },
+        write: async (file: string, data: Uint8Array): Promise<void> => {
+          parallelFiles.set(file, data);
+        },
+        frameWritten: (
+          frame: IAutoMovieDrawnVideoResult["frames"][number],
+        ): void => {
+          parallelWritten.push(frame.index);
+        },
+      }).props,
+      session: {
+        subject: sevenFrames,
+        ...primary,
+      },
+      workers: [makeWorker(1, 5), makeWorker(2, 0)],
+    });
+
+    assert.deepEqual(chunks, [
+      [0, 1, 2],
+      [3, 4],
+      [5, 6],
+    ]);
+    assert.deepEqual(parallelWritten, sequentialWritten);
+    assert.deepEqual(parallel.frames, sequential.frames);
+    assert.deepEqual(parallel.diagnostics, sequential.diagnostics);
+    assert.deepEqual(parallel.controls, sequential.controls);
+    assert.equal(parallelFiles.size, sequentialFiles.size);
+    for (const [file, bytes] of sequentialFiles)
+      assert.deepEqual(parallelFiles.get(file), bytes);
+  });
 });
