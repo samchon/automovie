@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { nclose } from "@automovie/config";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
+import {
+  AutoMovieMotionHumanAerial,
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRefusal,
+} from "../index";
+import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { motionActionContext } from "../internal/test/motions/motionActionContext";
+
+/** Play a standing take-off template, then the landing, on one performer. */
+function perform<P extends AutoMovieMotionHumanAerial.IJump>(
+  body: IAutoMovieMotionHumanBody,
+  name: string,
+  template: (
+    context: IAutoMovieMotionHumanActionContext<P>,
+  ) => IAutoMovieMotionHumanPrepared,
+  params: P,
+): AutoMovieMotionHumanPerformance {
+  return new AutoMovieMotionHumanPerformance({
+    seed: name,
+    performers: [{ subject: "j", body, at: { x: 0, y: 0, z: 0 }, yaw: 0 }],
+    composition: AutoMovieMotionHumanChain.subject("j")
+      .play({ name, params, template })
+      .play({
+        name: "land",
+        params: { recover: 0.6 },
+        template: AutoMovieMotionHumanAerial.land,
+      }).node,
+  });
+}
+
+describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
+  /**
+   * Jump, somersault and land from standing.
+   *
+   * Scenarios:
+   *
+   * 1. A 0.4 m jump leaves at `takeoff` and flies `sqrt(8 apex / g)` seconds
+   *    to the end; the hips rise 0.4 m above their take-off height and come
+   *    back to it. The landing touches down at its start and stands by
+   *    `stood`, the hips back within 2 cm of their standing height.
+   * 2. A standing back tuck of 0.7 m turns the body upside down at the middle
+   *    of its flight and lands with the head above the hips again.
+   * 3. An apex of no height refuses before any motion is planned.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the rise, the inverted middle of the salto, the stand and the refusal.
+   * @evidence contracts/development/testing.md#behavioral-verification The public templates play in a performance and the displayed bones are read by film second.
+   * @evidence contracts/development/testing.md#independent-expectations Projectile flight fixes the flight time and the rise; half a somersault fixes the inverted middle.
+   */
+  test("jumps, somersaults and lands from standing", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const g: number = AutoMovieEngineGravity.STANDARD;
+    const hips = (take: AutoMovieMotionHumanPerformance) => {
+      const bones = take.bones("j");
+      return (t: number): number =>
+        bones(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    };
+    const event = (segment: IAutoMovieMotionHumanSegment, name: string): number =>
+      segment.offset + segment.motion.events.find((e) => e.name === name)!.time;
+
+    const apex: number = 0.4;
+    const jump = perform(body, "jump", AutoMovieMotionHumanAerial.jump, {
+      apex,
+      push: 0.5,
+    });
+    const [up, down] = jump.segments("j");
+    const takeoff: number = event(up!, "takeoff");
+    assert.ok(nclose(up!.offset + up!.motion.end - takeoff, Math.sqrt((8 * apex) / g), 1e-6));
+    const y = hips(jump);
+    const standing: number = y(0);
+    const left: number = y(takeoff);
+    assert.ok(
+      nclose(y(takeoff + Math.sqrt((2 * apex) / g)) - left, apex, 0.01),
+      `rise ${y(takeoff + Math.sqrt((2 * apex) / g)) - left} m`,
+    );
+    assert.ok(nclose(event(down!, "touchdown"), down!.offset, 1e-9));
+    assert.ok(event(down!, "stood") > event(down!, "touchdown"));
+    assert.ok(
+      nclose(y(down!.offset + down!.motion.end), standing, 0.02),
+      `stands at ${y(down!.offset + down!.motion.end)} m against ${standing} m`,
+    );
+
+    const tuck = perform(body, "salto", AutoMovieMotionHumanAerial.salto, {
+      apex: 0.7,
+      push: 0.5,
+      somersaults: -1,
+      shape: "tuck",
+    });
+    const [turn, landed] = tuck.segments("j");
+    const bones = tuck.bones("j");
+    const upright = (t: number): number =>
+      bones(t)[AutoMovieEngineBoneIndex.head]!.worldPosition.y -
+      bones(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    const flightStart: number = event(turn!, "takeoff");
+    const flightEnd: number = turn!.offset + turn!.motion.end;
+    assert.ok(upright((flightStart + flightEnd) / 2) < 0, "upside down mid-flight");
+    assert.ok(upright(landed!.offset + landed!.motion.end) > 0, "upright after landing");
+
+    assert.ok(
+      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        AutoMovieMotionHumanAerial.jump(
+          motionActionContext(body, { apex: 0, push: 0.5 }),
+        ),
+      ) !== null,
+    );
+  });
+});
