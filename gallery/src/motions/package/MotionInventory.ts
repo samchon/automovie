@@ -412,6 +412,9 @@ export namespace MotionInventory {
       fasten: "dressingFasten",
       separatingZip: "separatingZip",
     },
+    AutoMovieMotionHumanDrill: {
+      drill: "drillDrill",
+    },
     AutoMovieMotionHumanEveryday: {
       leanOn: "leanOn",
       brace: "brace",
@@ -640,7 +643,7 @@ export namespace MotionInventory {
       openJar: "openJar",
       openBottle: "openBottle",
       wrenchTurn: "wrenchTurn",
-      drill: "drill",
+      drill: "utensilTasksDrill",
     },
     AutoMovieMotionHumanVehicleCabin: {
       drive: "drive",
