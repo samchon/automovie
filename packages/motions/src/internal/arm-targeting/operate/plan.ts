@@ -16,20 +16,23 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanArmPhraseStroke } from "../../arm-motion-phrases/humanArmPhraseStroke";
-import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
 import { prepareHumanLeanInto } from "../../balance-reading/prepareHumanLeanInto";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
+import { HUMAN_OPERATE_DWELL } from "../../object-affordances/operation/HUMAN_OPERATE_DWELL";
 import { HUMAN_OPERATE_PACE } from "../../object-affordances/operation/HUMAN_OPERATE_PACE";
+import { HUMAN_OPERATE_RATE } from "../../object-affordances/operation/HUMAN_OPERATE_RATE";
 import { HUMAN_OPERATE_REACH } from "../../object-affordances/operation/HUMAN_OPERATE_REACH";
 import { HUMAN_OPERATE_STOOP } from "../../object-affordances/operation/HUMAN_OPERATE_STOOP";
 import { HUMAN_OPERATE_UPRIGHT } from "../../object-affordances/operation/HUMAN_OPERATE_UPRIGHT";
@@ -56,6 +59,7 @@ import { prepareHumanArmTargetOrigin } from "../prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../prepareHumanArmTargetPoint";
 import type { IPlanStroke } from "./IPlanStroke";
 import { balance as operateBalance } from "./balance";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Plan an operation.
@@ -76,7 +80,7 @@ export function plan(
   const body: IAutoMovieMotionHumanBody = context.body;
   const mechanism: IAutoMovieMotionHumanOperate.IMechanism =
     context.params.kind;
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, context.params.hand);
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,
@@ -105,8 +109,13 @@ export function plan(
       ? operateDriveHinge(context, mechanism, part)
       : undefined;
 
-  // The movement's length by the mechanism's pace.
-  const operating: number = ((): number => {
+  // The movement's length by the mechanism's pace, at this performer's and
+  // this take's rate.
+  const rate: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, {
+      range: HUMAN_OPERATE_RATE,
+    });
+  const nominal: number = ((): number => {
     switch (mechanism.kind) {
       case "button":
         return HUMAN_OPERATE_PACE.press;
@@ -124,6 +133,7 @@ export function plan(
         return operateInsertTravel(mechanism) / HUMAN_OPERATE_PACE.slide;
     }
   })();
+  const operating: number = nominal / rate.value;
 
   const inserted: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
     mechanism.kind === "insert"
@@ -149,15 +159,32 @@ export function plan(
       prepareHumanArmTargetPoint(origin)(context.entry.posture),
     ),
   );
+  // The hand reaches the part and leaves it in the aimed time to its width;
+  // it dwells on the part before and after working it, at this performer's
+  // and this take's dwell.
   const reach: number = prepareHumanTimingAimed(
     HUMAN_OPERATE_WIDTH[mechanism.kind],
   )(distance);
+  const [before, after]: IAutoMovieMotionHumanVariation.IQuantified[] = [
+    0, 1,
+  ].map(
+    (repeat: number): IAutoMovieMotionHumanVariation.IQuantified =>
+      AutoMovieMotionHumanVariation.quantity(context, {
+        range: HUMAN_OPERATE_DWELL,
+        repeat,
+      }),
+  );
+  const variations: readonly IAutoMovieMotionHumanVariation.IUse[] = [
+    rate.use,
+    before!.use,
+    after!.use,
+  ];
   const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClockPhrase({
       prepare: reach,
-      delay: HUMAN_TIMING_PAUSES.brief,
+      delay: before!.value,
       attack: operating,
-      hold: HUMAN_TIMING_PAUSES.brief,
+      hold: after!.value,
       retract: reach,
     }),
     modifiers,
@@ -270,6 +297,7 @@ export function plan(
   );
   const declared = {
     ...humanPhysicsDeclared(context.params, window),
+    variations,
     ...(part === undefined
       ? {}
       : { drives: [operateDriveDrive(part, clock)] }),

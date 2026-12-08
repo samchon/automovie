@@ -15,6 +15,7 @@ import type { IConstants as IOperateInsertRouteConstants } from "./operate-inser
 import type { IRouted as IOperateInsertRouteRouted } from "./operate-insert-route/IRouted";
 import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
 import { operateLongInsert } from "./operateLongInsert";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Route an operation: an insertion's depth resolved from its socket when not
@@ -65,7 +66,7 @@ export function operateInsertRoute(
   };
   const routed: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams> =
     { ...context, params: { ...context.params, kind: resolved } };
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, context.params.hand);
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = operateInsertTool(
     routed,
     resolved,

@@ -48,6 +48,7 @@ import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
 import { prepareKneelWrite } from "./prepareKneelWrite";
 import { solveKneelKeys } from "./solveKneelKeys";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Plan a kneel.
@@ -63,7 +64,7 @@ export function planKneel(
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const kind: IAutoMovieMotionHumanKneel.Kind = context.params.kind ?? "one";
-  const k: AutoMovieHumanSide = context.params.knee ?? "right";
+  const k: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(context, context.params.knee);
   const hold: number = context.params.hold ?? 1.5;
   const rise: boolean = context.params.rise ?? true;
   AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");

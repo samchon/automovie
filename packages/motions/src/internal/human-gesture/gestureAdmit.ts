@@ -19,6 +19,8 @@ import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
  *
  * @param p The gesture's parameters.
  * @param rhythm The kind's rhythm.
+ * @param dominant The performer's dominant hand, the one hand that moves when
+ * the author names none.
  * @returns The admitted counts and the moving sides.
  * @throws {AutoMovieMotionHumanRefusal} For a bad count, hold or depth, a point without a
  * target, or an aim without a shape.
@@ -26,6 +28,7 @@ import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
 export function gestureAdmit(
   p: IAutoMovieMotionHumanGesture.IParams,
   rhythm: IGestureStrokeRhythm,
+  dominant: AutoMovieHumanSide,
 ): IAdmittedGesture {
   const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
     "count",
@@ -65,7 +68,7 @@ export function gestureAdmit(
     return which === "both"
       ? ["left", "right"]
       : which === "one"
-        ? [p.hand ?? "right"]
+        ? [p.hand ?? dominant]
         : [];
   })();
   return { cycles, hold, depth, sides };

@@ -31,6 +31,7 @@ import type { ICarryPlaces } from "./carry/ICarryPlaces";
 import { carryBetween } from "./carry/carryBetween";
 import { carryPlaces } from "./carry/carryPlaces";
 import { loadedWalkPace } from "./loadedWalkPace";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
@@ -77,7 +78,7 @@ export function carry(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanCarry.IParams = context.params;
   const how: IAutoMovieMotionHumanCarry.How = p.kind;
-  const loaded: AutoMovieHumanSide = p.hand ?? "right";
+  const loaded: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, p.hand);
   // A tenth of the body's mass when the author names none, the contract's
   // default (`IAutoMovieMotionHumanCarry.IParams.load`).
   const load: number = p.load ?? 0.1;

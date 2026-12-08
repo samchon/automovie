@@ -33,6 +33,7 @@ import type { IClock as IStepOverPathClock } from "./step-over-path/IClock";
 import type { IOfFootAtResult } from "./step-over-path/IOfFootAtResult";
 import type { IPlan as IStepOverPathPlan } from "./step-over-path/IPlan";
 import type { IWindow } from "./step-over-path/IWindow";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * The footprints, timing and swings of a step over.
@@ -52,7 +53,7 @@ export function stepOverPath(
 ): IStepOverPathPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const lead: AutoMovieHumanSide = context.params.lead ?? "right";
+  const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(context, context.params.lead);
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const yaw: number = context.entry.posture.yaw;
   const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> =

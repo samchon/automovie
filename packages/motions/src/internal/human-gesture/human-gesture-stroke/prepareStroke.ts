@@ -67,6 +67,7 @@ import type { IBound } from "./IBound";
 import type { IStroke as IHumanGestureStrokeStroke } from "./IStroke";
 import { JOINT_TRANSPORT as HUMAN_GESTURE_STROKE_JOINT_TRANSPORT } from "./JOINT_TRANSPORT";
 import { TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_TRANSPORT_SPEED } from "./TRANSPORT_SPEED";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /*
  * A communicative gesture while standing: the hand, head or trunk moves through
@@ -144,6 +145,7 @@ export function prepareStroke(
   const { cycles, hold, depth, sides }: IAdmittedGesture = gestureAdmit(
     p,
     rhythm,
+    AutoMovieMotionHumanDominance.hand(context, undefined),
   );
   // Only the wave's free oscillation spends this gain. Its starting place,
   // contact-free stroke duration and ending place are unchanged.
