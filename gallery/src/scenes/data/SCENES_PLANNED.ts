@@ -166,6 +166,15 @@ function armoured(knight: string): IPlaygroundComposition.IObject[] {
 }
 
 /**
+ * The knights' feet apart at the start, metres: the sabre bout's distance,
+ * out of reach until a step closes it.
+ */
+const KNIGHT_GAP: number = 1.55;
+
+/** The armoured step ser closes by before his cut, metres. */
+const KNIGHT_STEP: number = 0.35;
+
+/**
  * Turn to the report, after the performer's own drawn reaction time.
  *
  * @returns The look, synced to the square's `shot` cue.
@@ -469,6 +478,13 @@ export const SCENES_PLANNED: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordS", duration: 1 }),
+        // The knights stand out of distance; ser closes in armour before the
+        // cut, as the sabre bout's fencer steps in before his.
+        act("stageBladeFootwork", {
+          style: "armoured",
+          direction: "forward",
+          distance: KNIGHT_STEP,
+        }),
         act(
           "cut",
           {
@@ -492,7 +508,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         ),
         act("enGarde", { blade: "swordS", duration: 1.5 }),
       ]),
-      person("tor", "m1", 0, 1.8, 180, [
+      person("tor", "m1", 0, KNIGHT_GAP, 180, [
         act("pickUp", {
           prop: "swordT",
           handle: "grip",
