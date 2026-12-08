@@ -185,7 +185,7 @@ export function toolUtensilCases(
             trigger: "triggerPad",
             bit: "tip",
             work: ahead(-0.2, m.chestHeight, 0.55),
-            ready: pose(0, 0, -0.01, IDENTITY),
+            ready: { x: 0, y: 0, z: -0.01 },
             depth: { x: 0, y: 0, z: 0.012 },
             squeezeSeconds: 0.3,
             feedSeconds: 0.6,
