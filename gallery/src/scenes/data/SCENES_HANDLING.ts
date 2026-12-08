@@ -18,6 +18,12 @@ const CONTROL_HEIGHT: number = 1.065;
 const CONTROL_TRAVEL: number = 0.003;
 
 /**
+ * A standing reception desk's top, metres: the bar counter's 42 in, which
+ * brings a standing typist's home row to the elbows (ANSI/HFES 100-2007).
+ */
+const RECEPTION_TOP: number = 1.067;
+
+/**
  * A world point, as a look's or a touch's target.
  *
  * @param x To the left of a person facing +Z.
@@ -85,7 +91,10 @@ export const SCENES_HANDLING: readonly IScene[] = [
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.53, 180),
+      // A bar counter's top is about 0.3 m deeper than a kitchen counter's, so
+      // its centre stands half that further off to keep its front edge
+      // where it was before the receptionist.
+      object("counter", "createTable", "bar", 0, 0.68, 180),
 
       // The keyboard's front faces local +Z; turning it toward the
       // receptionist makes its home-row layout face the approaching hands.
@@ -96,7 +105,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         0,
         0.36,
         180,
-        SceneBuild.COUNTER_TOP,
+        RECEPTION_TOP,
       ),
     ],
   ),
@@ -231,7 +240,12 @@ export const SCENES_HANDLING: readonly IScene[] = [
             ],
           },
         ),
-        act("look", { target: point(-0.18, 0.91, 2.3), duration: 1 }),
+        // The fallen remote lies beside her, past the head's own turn.
+        act("look", {
+          recruit: "trunk",
+          target: point(-0.18, 0.91, 2.3),
+          duration: 1,
+        }),
         act("gestureNod", { count: 1 }),
       ]),
       person("photographer", "m1", 0, 0, 0, [
