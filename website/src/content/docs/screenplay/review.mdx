@@ -2,60 +2,52 @@
 title: Independent review
 ---
 
-import { Callout } from "nextra/components";
-
 # Independent review
 
-The evidence graph proves that every obligation was answered. It cannot prove that an answer is true or that the writing works. Independent review covers that: a reader in a separate context reads each layer as its recipient and records findings. Each review is tied to the text it read, and a changed passage must be read again.
+Evidence checks that every question has an answer. Independent review checks whether the work reads well to the person it is written for. A reviewer who did not write the text reads it as that person first, then checks it against the decisions above it.
 
-<Callout type="info">
-A passing check means every selected obligation was answered. Whether the writing and the delivered video are good is decided by this review and by delivery review.
-</Callout>
+## A fresh reader
 
-## Separate contexts
+The reviewer starts in a new session, with the same model as the writer but without the writer's conversation or memory. It receives the task, the intended reader and the text, with no annotations. It sees the Evidence answers, the earlier verdicts and the writer's notes only after its first reading.
 
-The production keeps three roles apart:
-
-| Role | Does |
-| --- | --- |
-| Author | A writer subagent drafts and revises the layer |
-| Evidence answerer | A separate subagent writes the answers and returns gaps to the author |
-| Independent reviewer | A fresh subagent reads the layer and owns the verdict |
-
-The main agent is the director. It assigns these roles, inspects each handoff against the commission and returns work that falls short, even after it passed validation or review. A fresh context starts with the job and the input paths, without inherited conversation or memory. If isolation is unavailable, the agent reports the review as unperformed.
-
-## Reading as the recipient
-
-The reviewer receives the task, the recipient and the annotation-free body before parents, contracts or earlier verdicts, and never the Evidence answers. It reads every unit and locks its first response and the concrete losses before reading other records.
-
-Each layer is read as the person who receives it:
+Each layer is read as its next user would read it:
 
 | Layer | Read as |
 | --- | --- |
-| Settings | Treatment writer and designer |
-| Brief | Screenplay writer and designer |
-| Treatments | Script writer |
-| Scripts | Screenplay writer and performer |
-| Screenplay | Audience, then filmmaker |
+| Settings | The treatment writer and the designer |
+| Brief | The screenplay writer and the designer |
+| Treatments | The script writer |
+| Scripts | The screenplay writer, following the story from scene to scene |
+| Screenplay | The audience, then the filmmaker |
 
-Only then does the reviewer compare decisions, names, notation, quotations, action, picture and sound with the parents and contracts. A loss the recipient suffers stays a finding even when upstream knowledge explains it, and a defective parent is reported with its earliest owner.
+## How it reads
+
+The reviewer reads every section and records its first response before reading anything else. For every section it quotes the text and gives its location, even where the section reads clearly, so a verdict cannot rest on a passage it never read.
+
+Then it compares the text with what it inherits: the brief or the script, your requirements, the cited studies and the contracts. For the screenplay it reads the dialogue and action in context, and compares recurring forms and voices across the whole film.
+
+A loss the audience would feel counts even when an earlier layer explains it. A defect that starts in an earlier layer goes back to that layer.
 
 ## Findings and decisions
 
-The author records acceptance or refusal of each finding, with reasons. The reviewer withdraws a finding or rebuts the refusal, and the author's decision after a rebuttal stands. A settled finding reopens only with new evidence from the body, a parent or a source.
+Each finding names the passage, quotes it, and states the loss. The writer decides each one and records the reason:
 
-The author repairs the accepted findings by cause, at their owners, and the answerer brings the affected answers up to date. On the long route a pass runs at most two rounds. A short takes one review, after which its brief and screenplay stages return to disabled, so the repairs that follow owe no story answers.
+1. The writer accepts the finding, or refuses it with grounds.
+2. The reviewer withdraws a refused finding, or rebuts it.
+3. The writer's final response closes the exchange.
 
-## Delivery review and the acceptance record
+A loss still in dispute goes to the director. A settled finding is reopened only on new evidence from the text, its sources or its parent layers. The writer repairs only accepted findings, and the reviewer rereads the changed sections and the passages that depend on them.
 
-A film or a whole motion hint has its own acceptance, judged on stills in two passes: stills drawn from the film's source, and stills extracted from the delivered file at matching times. Each film keeps one `docs/acceptance/<film>.md` across revisions. It records:
+On the short route, one reviewer reads the screenplay and compares it with the brief. If a repair changes the order of causes or the overall rhythm, the reviewer rereads the whole screenplay. On the long route, each layer runs at most two rounds, each with a fresh reviewer.
 
-- technical file completion;
-- a separate verdict on the depicted practice;
-- rejected requirements and any exclusion you adopted;
-- every scene and beat seen, with on-model entities, contacts, presences, camera and continuity;
-- the measures;
-- the views and passes reviewed;
-- what you watched or heard, and what nobody did.
+## The records
 
-Playback and sound are yours to judge, because stills cannot show them. `pnpm run review` records the inspector's playback as a video for you, and [Capture, render and review](/docs/delivery/capture-render-review) describes it.
+The review records mirror the text: one review per section, and one verdict for the whole layer that holds the findings and the writer's decisions. They are kept in `docs/review/draft/`, which Git ignores. The acceptance record in `docs/acceptance/` keeps the review coverage and the accepted revision.
+
+A review applies to the exact text it read. When a reviewed section changes, its review expires, and the Evidence check names the section to read again.
+
+## Review of the film
+
+The finished film is reviewed the same way. An independent viewer watches the exact cut continuously at normal speed and records what the audience would understand and miss before reading any plan or repair note. Separately, every visible actor is followed on decoded frames, and each defect is recorded with its frame and time. A film is accepted only after both.
+
+When no agent can watch at normal speed, the director asks you. [Watching and notes](/docs/film/watching) describes what to look for.

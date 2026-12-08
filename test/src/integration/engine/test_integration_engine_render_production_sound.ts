@@ -12,12 +12,6 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { createDialogueReceiptFixture } from "../../internal/engine/createDialogueReceiptFixture";
-import { createInteriorAcousticTestInputs } from "../../internal/engine/audio/createInteriorAcousticTestInputs";
-import { createProductionSoundAssetTestInputs } from "../../internal/engine/audio/createProductionSoundAssetTestInputs";
-import { createSoundPropagationTestInputs } from "../../internal/engine/audio/createSoundPropagationTestInputs";
-import { namedFacts } from "../../internal/archetypes/namedFacts";
-import { test12ValuesClose } from "../../internal/engine/test12ValuesClose";
 import { joinDialogueVisemes } from "../../../../packages/engine/src/internal/dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes } from "../../../../packages/engine/src/internal/dialogue-visemes/phonemesToVisemes";
 import { deriveInteriorAcousticResponse } from "../../../../packages/engine/src/internal/interior-acoustics/deriveInteriorAcousticResponse";
@@ -25,6 +19,12 @@ import { createLoudnessMeter } from "../../../../packages/engine/src/internal/lo
 import { deriveProductionSoundPlan } from "../../../../packages/engine/src/internal/sound-planning/deriveProductionSoundPlan";
 import { deriveSoundPropagation } from "../../../../packages/engine/src/internal/sound-propagation/deriveSoundPropagation";
 import { renderProductionSound } from "../../../../packages/engine/src/internal/sound-rendering/renderProductionSound";
+import { namedFacts } from "../../internal/archetypes/namedFacts";
+import { createInteriorAcousticTestInputs } from "../../internal/engine/audio/createInteriorAcousticTestInputs";
+import { createProductionSoundAssetTestInputs } from "../../internal/engine/audio/createProductionSoundAssetTestInputs";
+import { createSoundPropagationTestInputs } from "../../internal/engine/audio/createSoundPropagationTestInputs";
+import { createDialogueReceiptFixture } from "../../internal/engine/createDialogueReceiptFixture";
+import { test12ValuesClose } from "../../internal/engine/test12ValuesClose";
 
 /**
  * Verify production sound rendering preserves direct-path receipts, decoded
@@ -51,12 +51,16 @@ export function test_integration_engine_render_production_sound(): void {
       profile: profile(),
     });
 
-    assert.deepEqual({
+    assert.deepEqual(
+      {
         arrival: carried.arrivalFrame,
         boundary: carried.boundary,
         gain: nclose(carried.distanceGain, 0.2),
         high: nclose(carried.highFrequencyGain!, 0.1),
-      }, { arrival: 4, boundary: "carried-across-cut", gain: true, high: true }, "declared propagation keeps emission separate from cross-cut arrival");
+      },
+      { arrival: 4, boundary: "carried-across-cut", gain: true, high: true },
+      "declared propagation keeps emission separate from cross-cut arrival",
+    );
 
     const zero: ReturnType<typeof deriveSoundPropagation> =
       deriveSoundPropagation({
@@ -303,7 +307,8 @@ export function test_integration_engine_render_production_sound(): void {
       );
     }
 
-    assert.deepEqual(namedFacts([
+    assert.deepEqual(
+      namedFacts([
         [
           "aTrimLeavingTheDeclaredSource",
           (): boolean => refused({ sourceOffsetFrame: 1 }),
@@ -317,14 +322,17 @@ export function test_integration_engine_render_production_sound(): void {
           (): boolean =>
             refused({ startFrame: TOTAL_FRAMES - DURATION_FRAMES + 1 }),
         ],
-      ]), {
+      ]),
+      {
         aTrimLeavingTheDeclaredSource: true,
         anEmptySpan: true,
         anEmptySource: true,
         aStartBeforeTheFilm: true,
         aNegativeOffset: true,
         aSpanPastTheFilm: true,
-      }, "a cue that contradicts its source or its film is refused by name");
+      },
+      "a cue that contradicts its source or its film is refused by name",
+    );
   }
 
   // "a shorter decoded generation preserves the last reached sample within 1e-6 and leaves its adjacent unreached final tick exactly silent"
@@ -579,10 +587,17 @@ export function test_integration_engine_render_production_sound(): void {
       renderProductionSound({
         plan: soundPlan(across),
       });
-    assert.ok(dry.pcm[0]! > 0 && dry.pcm[1]! > 0 && dry.analysis.samplePeak < 0.95, "the arranged dry impulse is audible and below the master limiter");
+    assert.ok(
+      dry.pcm[0]! > 0 && dry.pcm[1]! > 0 && dry.analysis.samplePeak < 0.95,
+      "the arranged dry impulse is audible and below the master limiter",
+    );
     assert.ok(nclose(wet.pcm[0]!, dry.pcm[0]! * 0.1) &&
         nclose(wet.pcm[1]!, dry.pcm[1]! * 0.1), "the declared transmission gain reaches both native stereo samples");
-    assert.deepEqual({ length: wet.pcm.length, sampleRate: wet.analysis.sampleRate }, { length: 2, sampleRate: 48_000 }, "one native sample frame carries the declared clock");
+    assert.deepEqual(
+      { length: wet.pcm.length, sampleRate: wet.analysis.sampleRate },
+      { length: 2, sampleRate: 48_000 },
+      "one native sample frame carries the declared clock",
+    );
   }
 
   // "cue and dialogue ingress distinguish invalid empty spans from bounded decoded native PCM placed at unit rate"
@@ -695,7 +710,8 @@ export function test_integration_engine_render_production_sound(): void {
       ]),
     });
 
-    assert.deepEqual({
+    assert.deepEqual(
+      {
         decodedFirstSample: nclose(decodedCue.pcm[0]!, 1e-6, 1e-12),
         decodedPastEndIsSilent: nclose(decodedCue.pcm[2]!, 0, 0),
         subGateLoudness: decodedCue.analysis.integratedLoudness,
@@ -710,13 +726,16 @@ export function test_integration_engine_render_production_sound(): void {
         resampledDialogueAudible: resampledDialogue.pcm.some(
           (sample: number): boolean => sample !== 0,
         ),
-      }, {
+      },
+      {
         decodedFirstSample: true,
         decodedPastEndIsSilent: true,
         subGateLoudness: null,
         emptyDialogueIsRefused: true,
         resampledDialogueAudible: true,
-      }, "decoded generation extents, absolute loudness gate and unit-rate dialogue placement remain explicit");
+      },
+      "decoded generation extents, absolute loudness gate and unit-rate dialogue placement remain explicit",
+    );
 
     const emptyFilm: IAutoMovieProductionSoundPlan = {
       ...eventPlan(),
@@ -724,24 +743,30 @@ export function test_integration_engine_render_production_sound(): void {
       totalFrames: 0,
       events: [],
     };
-    assert.ok(throwsError(
+    assert.ok(
+      throwsError(
         (): ReturnType<typeof renderProductionSound> =>
           renderProductionSound({ plan: emptyFilm }),
         ["generated production mix", "empty PCM"],
-      ), "a film yielding no native samples cannot claim a valid mix");
+      ),
+      "a film yielding no native samples cannot claim a valid mix",
+    );
     const oneFrame: ReturnType<
       typeof renderProductionSound
     > = renderProductionSound({
       plan: { ...emptyFilm, totalFrames: 1 },
     });
-    assert.ok(test12ValuesClose(
+    assert.ok(
+      test12ValuesClose(
         {
           samples: Array.from(oneFrame.pcm),
           sampleRate: oneFrame.analysis.sampleRate,
           peak: oneFrame.analysis.samplePeak,
         },
         { samples: [0, 0], sampleRate: 48_000, peak: 0 },
-      ), "the adjacent one-sample native clock remains supported");
+      ),
+      "the adjacent one-sample native clock remains supported",
+    );
   }
 
   // "the mixer levels each dialogue line to the dialogue target from its loudness as placed"
@@ -805,7 +830,10 @@ export function test_integration_engine_render_production_sound(): void {
         quiet.loudness.source === "ebu-r128-default" &&
         quiet.loudness.dialogueLufs === -23, "a line placed at −31.0 LUFS gets +8.0 dB and lands on −23 LUFS");
 
-    assert.ok(throwsError(() => mix(tone(3, -41)), ['"line"', "-41.0", "18.0"]), "a line placed at −41.0 LUFS needs +18.0 dB and is refused");
+    assert.ok(
+      throwsError(() => mix(tone(3, -41)), ['"line"', "-41.0", "18.0"]),
+      "a line placed at −41.0 LUFS needs +18.0 dB and is refused",
+    );
 
     const mono: Float32Array = tone(3, -34 + 10 * Math.log10(2));
     const monoMeter: IAutoMovieLoudnessMeter =
@@ -832,7 +860,10 @@ export function test_integration_engine_render_production_sound(): void {
       maximumTruePeakDbtp: -2,
       dialogueLufs: -27,
     };
-    const declared: IAutoMovieRenderedProductionSound = mix(tone(3, -31), intent);
+    const declared: IAutoMovieRenderedProductionSound = mix(
+      tone(3, -31),
+      intent,
+    );
     assert.ok(declared.loudness.source === "declared" &&
         declared.loudness.dialogueLufs === -27 &&
         nclose(declared.loudness.lines[0]!.gainDb, 4, 0.02) &&
@@ -840,14 +871,17 @@ export function test_integration_engine_render_production_sound(): void {
     // Scenarios:
     // 1. Default and declared targets still produce their requested gains.
     // 2. A negative tolerance refuses before mixing.
-    assert.ok(throwsError(
+    assert.ok(
+      throwsError(
         (): IAutoMovieRenderedProductionSound =>
           renderProductionSound({
             plan: { ...plan(1), dialogue: [] },
             loudness: { ...intent, toleranceLu: -1 },
           }),
         ["loudness intent's toleranceLu", "nonnegative"],
-      ), "loudness intent refuses a negative toleranceLu");
+      ),
+      "loudness intent refuses a negative toleranceLu",
+    );
   }
 
   // "a dialogue line plays at its own length and pitch, and its span drives captions, ducking and visemes"
@@ -902,7 +936,10 @@ export function test_integration_engine_render_production_sound(): void {
     );
     // 24 fps at 48 kHz is 2000 samples a frame.
     const end: number = Math.ceil(worked.length / 2000);
-    assert.ok(worked.length === 96_000 && end === 48, "the worked line spans 96 000 samples and ends on frame 48");
+    assert.ok(
+      worked.length === 96_000 && end === 48,
+      "the worked line spans 96 000 samples and ends on frame 48",
+    );
 
     const master: Float32Array = renderProductionSound({
       plan: plan(end),
@@ -928,9 +965,7 @@ export function test_integration_engine_render_production_sound(): void {
       ),
     );
     const pitched: Float32Array = renderProductionSound({
-      plan: plan(
-        Math.ceil(sine.length / 2000),
-      ),
+      plan: plan(Math.ceil(sine.length / 2000)),
       dialogue: new Map([["line", sine]]),
     }).pcm;
     let crossings: number = 0;
@@ -1434,7 +1469,9 @@ export function test_integration_engine_render_production_sound(): void {
         },
         scoreDucking: policy,
       });
-    const singleLine: ReadonlyMap<string, Float32Array> = new Map([["a", tone]]);
+    const singleLine: ReadonlyMap<string, Float32Array> = new Map([
+      ["a", tone],
+    ]);
     // At 48 kHz the exact frame period is 1,601.6 samples. Rounding the
     // absolute anchors gives 1,602 to 3,203 and 6,406 to 9,610.
     const ntscPcm: Float32Array = mix(ntsc, singleLine);

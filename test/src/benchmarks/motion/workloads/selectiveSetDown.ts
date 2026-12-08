@@ -1,8 +1,8 @@
-import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieArchetypeDie,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
+import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,

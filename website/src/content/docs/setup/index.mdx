@@ -1,0 +1,167 @@
+---
+title: Install and start
+---
+
+import { Steps, Tabs } from "nextra/components";
+
+# Install and start
+
+This page installs what AutoMovie needs and creates your first production, the folder of one film. It assumes you have never used a terminal. If you already use Node.js and pnpm, read [In short](#in-short) and skip the rest.
+
+## In short
+
+You need Node.js 22.23.2 or later, pnpm, Git, and a coding agent that reads `AGENTS.md` and can start subagents.
+
+```bash
+npx automovie create my-film
+cd my-film
+pnpm install
+pnpm run review:setup
+pnpm run dev
+```
+
+`review:setup` installs the headless Chromium and FFmpeg that capture and render use. `dev` serves the page that plays the production's films. Open the folder in your coding agent and continue at [Your first film](/docs/first-film). For several films that share instructions and code, see [Several films](/docs/setup/workspace).
+
+## Step by step
+
+<Steps>
+
+### Open a terminal
+
+A terminal is a window where you type commands. You type a command, press Enter, and the computer prints its answer below it. A gray box on this page holds commands unless the text says otherwise: type each line, or copy it, and press Enter after each.
+
+<Tabs items={["Windows", "macOS", "Linux"]}>
+  <Tabs.Tab>
+    Press the Windows key, type `PowerShell`, and open Windows PowerShell.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    Press Command and Space, type `Terminal`, and press Enter.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    Open the Terminal application from your applications menu. On Ubuntu, Ctrl+Alt+T opens it.
+  </Tabs.Tab>
+</Tabs>
+
+### Install Node.js
+
+Node.js runs JavaScript programs outside a web browser. AutoMovie's commands and its packages run on it, and it comes with npm, which installs such programs.
+
+Open [nodejs.org](https://nodejs.org/), download the LTS version for your system and run the installer with its default options. On Linux, the download page gives the commands for your distribution.
+
+Close the terminal and open a new one, so it finds the new program. Then check the version:
+
+```bash
+node --version
+```
+
+It prints a version such as `v24.11.1`. AutoMovie needs 22.23.2 or later.
+
+### Install pnpm
+
+pnpm downloads the packages a production uses and keeps their versions fixed. Install it with npm:
+
+```bash
+npm install --global pnpm
+pnpm --version
+```
+
+The second command prints pnpm's version. If either command fails, see [When something fails](#when-something-fails).
+
+### Install Git
+
+Git keeps every version of the production's files. The agent keeps earlier decisions in Git's history, and AutoMovie's records name the Git revision they were made from.
+
+<Tabs items={["Windows", "macOS", "Linux"]}>
+  <Tabs.Tab>
+    Download the installer from [git-scm.com](https://git-scm.com/downloads) and run it with its default options. Then open a new terminal.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    Run `git --version`. If Git is missing, macOS offers to install the command line developer tools, which include Git.
+  </Tabs.Tab>
+  <Tabs.Tab>
+    Install the `git` package with your distribution's package manager, such as `sudo apt install git` on Debian or Ubuntu.
+  </Tabs.Tab>
+</Tabs>
+
+### Install a coding agent
+
+The coding agent does the work, and AutoMovie gives it the instructions. Choose one that can:
+
+- work in a folder on your computer and run commands there;
+- read `AGENTS.md`, the instruction file every production starts with, directly or through its own instruction file;
+- start subagents, which are separate AI sessions it assigns tasks to.
+
+Subagents matter because the workflow gives the writer, the Evidence answerer and the reviewer separate sessions, so the one who checks a text did not write it. An agent that cannot start them reports those steps as not performed.
+
+[Claude Code](https://github.com/anthropics/claude-code) and [Codex](https://github.com/openai/codex) both qualify. Follow the installation in its README. Each needs an account with its provider, which bills the use.
+
+### Create the production
+
+Choose the folder that will hold your films, and move the terminal into it with `cd`, which means change directory. For example, your Documents folder:
+
+```bash
+cd Documents
+```
+
+Create the production. `my-film` is the new folder's name; choose your own:
+
+```bash
+npx automovie create my-film
+```
+
+npx downloads the `automovie` command and runs it. The first time, it asks `Ok to proceed?`; type `y` and press Enter. The command refuses a folder that already holds files, so choose a new name.
+
+Move into the new folder and install its packages:
+
+```bash
+cd my-film
+pnpm install
+```
+
+Make the folder a Git repository, so its history is kept:
+
+```bash
+git init
+```
+
+### Install the capture browser
+
+The agent judges the film on still pictures it draws in a headless Chromium, a web browser without a window, and records video with FFmpeg. Install both once per production:
+
+```bash
+pnpm run review:setup
+```
+
+### Play the empty film
+
+```bash
+pnpm run dev
+```
+
+The command prints an address such as `http://localhost:5173/`. Open it in your web browser. The page plays the production's films; a new production has only `starter`, an empty film that shows the page works.
+
+The command keeps running while the page is open. Press Ctrl+C in the terminal to stop it.
+
+### Open the production in your agent
+
+Start your coding agent in the production's folder. In a terminal, that is `cd my-film` followed by the agent's command, such as `claude` or `codex`.
+
+Claude Code reads its instructions from `CLAUDE.md`. For Claude Code, create a file named `CLAUDE.md` in the production's folder holding this one line, which loads `AGENTS.md`. This box is the file's content, not a command:
+
+```markdown
+@AGENTS.md
+```
+
+Then tell the agent what film you want. [Your first film](/docs/first-film) follows that conversation.
+
+</Steps>
+
+## When something fails
+
+| What you see | Why | What to do |
+| --- | --- | --- |
+| `node`, `npm` or `pnpm` is not recognized, or `command not found` | The terminal was opened before the program was installed | Open a new terminal. If it persists, install the program again |
+| `running scripts is disabled on this system`, in PowerShell | PowerShell's execution policy blocks the scripts npm installs | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then open a new terminal |
+| `EACCES: permission denied` during `npm install --global` | Node.js was installed into a folder your user cannot write | Install pnpm with the standalone script on [pnpm.io/installation](https://pnpm.io/installation) |
+| An error or warning that names the Node.js version | Node.js is older than 22.23.2 | Install the current LTS version from nodejs.org |
+| `... is not empty; pass --force to write into it` | The target folder already holds files | Run `create` with a new folder name |

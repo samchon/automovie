@@ -1,0 +1,59 @@
+---
+title: The motion hint
+---
+
+# The motion hint
+
+The motion hint is the staged film rendered for a video model. It tells the model who is where, what they do, what they touch and when, and leaves the model to draw what they look like. This page explains what the hint contains and how a video model takes it.
+
+## What it contains
+
+The hint is a video of the whole film, drawn with the polygon man and simple shapes, and the guide channels the chosen model accepts. Every channel is rendered from the same performance and camera, so they line up frame for frame.
+
+| Channel | Shows | For a model that takes |
+| --- | --- | --- |
+| `beauty` | The shaded picture itself | A video to edit, or a reference video |
+| `pose` | Each figure's bones over black | Pose guidance |
+| `depth` | Distance from the camera, as gray | Depth guidance |
+| `normal` | Which way each surface faces | Normal-map guidance |
+| `outline` | White silhouette edges on black | Edge or line guidance |
+| `mask` | Each subject in a flat color of its own | Segmentation or regional control |
+| `albedo` | Each surface's base color, unlit | Material guidance |
+| `graphics` | Screens, signs and flat lettering alone, over transparency | Compositing legible text over the finished picture |
+
+The agent renders only the channels your model needs, and records them in `PROJECT.md`. A mask is rendered from the scene, never estimated from pictures, so each subject keeps one color through the whole film.
+
+A complete hint covers every required scene of the film, assembled with its cuts and transitions. Stills and short clips do not complete it.
+
+## How a model takes the hint
+
+Video models accept a hint in different roles, and each role keeps different things:
+
+| Role | Keeps |
+| --- | --- |
+| Editing the hint video | Positions, timing and camera; the model redraws the surfaces |
+| A reference video | Blocking and camera movement, more loosely |
+| A gray layout with a first frame | The camera path and placements; the model draws over the simple forms |
+| Control channels such as pose or depth | The guided cue, such as a gesture's pose or an object's screen position, at the strength the request sets |
+| A first or last frame | The instant that frame shows; the prompt states what changes between |
+
+A stronger control keeps the cue more firmly and may also keep unwanted features of the hint, such as the simple shapes. The agent starts with the simplest hint that can carry each required cue and adds control only where a take loses it.
+
+The agent reads your model's documentation for the roles it accepts, their limits and their formats. The shipped instructions compare editing, reference, layout and control models, with links to each provider's guide.
+
+## How it is checked
+
+Before a hint goes to a model, the agent checks the channels against each other on matched frames: the same frame of every channel, at the same camera, crop and time. It checks the depth range and clipping, the normal convention, and that mask colors identify subjects. Depth, normal and mask values carry no exposure, tone mapping or overlays.
+
+The agent cannot prove that a model will read the hint as intended until it sees a take. Without a chosen model, it reports compatibility as unverified.
+
+## The handoff
+
+A whole motion hint is handed off with:
+
+- the accepted revision and the identity of each rendered file;
+- a shot list: each shot's name, frame range, camera and lens;
+- the commands that reproduce it;
+- the checks that ran, who observed what, and the limits that remain.
+
+[Generating the video](/docs/video/generation) continues from here.

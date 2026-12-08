@@ -14,51 +14,6 @@ import { humanFixture } from "../../internal/human/fixtures/humanFixture";
 // A horizontal shift of the whole rig and every collider, metres.
 const OFFSET: IAutoMovieVector3 = { x: 0.5, y: 0, z: -0.3 };
 
-function shifted({
-  skeleton,
-  profile,
-}: Pick<IHumanFixture, "skeleton" | "profile">): Pick<
-  IHumanFixture,
-  "skeleton" | "profile"
-> {
-  return {
-    skeleton: {
-      ...skeleton,
-      bones: skeleton.bones.map((bone: IAutoMovieBone): IAutoMovieBone =>
-        bone.parent === null
-          ? {
-              ...bone,
-              rest: {
-                ...bone.rest,
-                translation: {
-                  x: bone.rest.translation.x + OFFSET.x,
-                  y: bone.rest.translation.y + OFFSET.y,
-                  z: bone.rest.translation.z + OFFSET.z,
-                },
-              },
-            }
-          : bone,
-      ),
-    },
-    profile: {
-      ...profile,
-      segments: profile.segments.map(
-        (segment: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment => ({
-          ...segment,
-          neutral: {
-            ...segment.neutral,
-            position: {
-              x: segment.neutral.position.x + OFFSET.x,
-              y: segment.neutral.position.y + OFFSET.y,
-              z: segment.neutral.position.z + OFFSET.z,
-            },
-          },
-        }),
-      ),
-    },
-  };
-}
-
 /**
  * Verify humanoid body measurements remain shift-invariant, agree with
  * precomputed neutral bounds, and keep anatomical heights ordered.
@@ -105,4 +60,49 @@ export function test_integration_engine_measure_humanoid_body(): void {
   ];
   for (let i: number = 1; i < heights.length; ++i)
     assert.ok(heights[i - 1]! < heights[i]!, `height ${i}`);
+}
+
+function shifted({
+  skeleton,
+  profile,
+}: Pick<IHumanFixture, "skeleton" | "profile">): Pick<
+  IHumanFixture,
+  "skeleton" | "profile"
+> {
+  return {
+    skeleton: {
+      ...skeleton,
+      bones: skeleton.bones.map((bone: IAutoMovieBone): IAutoMovieBone =>
+        bone.parent === null
+          ? {
+              ...bone,
+              rest: {
+                ...bone.rest,
+                translation: {
+                  x: bone.rest.translation.x + OFFSET.x,
+                  y: bone.rest.translation.y + OFFSET.y,
+                  z: bone.rest.translation.z + OFFSET.z,
+                },
+              },
+            }
+          : bone,
+      ),
+    },
+    profile: {
+      ...profile,
+      segments: profile.segments.map(
+        (segment: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment => ({
+          ...segment,
+          neutral: {
+            ...segment.neutral,
+            position: {
+              x: segment.neutral.position.x + OFFSET.x,
+              y: segment.neutral.position.y + OFFSET.y,
+              z: segment.neutral.position.z + OFFSET.z,
+            },
+          },
+        }),
+      ),
+    },
+  };
 }

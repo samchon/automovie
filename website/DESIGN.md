@@ -25,7 +25,7 @@ Rejected:
 
 ## The frame
 
-Nextra draws the navigation bar: the logo, Docs, Reference and Gallery, then the search, the repository link and the theme switch. The guide at `/docs/` serves the person who makes a film and the reference at `/reference/` whoever writes against the packages, each with its own sidebar; the search covers both. The reference's sidebar lists the catalogues a film is composed from (Motions, Archetypes, Scene studies) after its pages, and an Appendix with the TypeDoc API and the example productions; the guide's sidebar ends with an Appendix linking the Reference and the API. The scenes on this site are studies of what the motion grammar composes, not films, so a showcase of finished films gets a place of its own when there are films to show.
+Nextra draws the navigation bar: the logo, Docs and Gallery, then the search, the repository link and the theme switch. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with an Appendix linking the TypeDoc API and the example productions. The sidebar does not list the catalogues: the Gallery in the navigation bar holds them, and its Overview, Scene studies, Motions and Archetypes share one section navigation. The scenes on this site are studies of what the motion grammar composes, not films, so a showcase of finished films gets a place of its own when there are films to show.
 
 The footer holds the brand line and three columns of links: Learn, Catalogues and Project.
 
@@ -76,7 +76,7 @@ The same layout as the motions: an index of the families beside a section per fa
 
 ## Gallery
 
-The gallery introduces the motions and archetype catalogues and a grid of short composed takes. Both catalogues keep their established addresses and show the same section navigation. A saved composition address opens the gallery with an explicit control to load its take.
+The gallery introduces the scene studies, the motions and archetype catalogues and a grid of short composed takes. The three keep their established addresses and show the gallery's section navigation. A saved composition address opens the gallery with an explicit control to load its take.
 
 For a focused review, bake the desired takes with `pnpm run bake -- --only '^(scene collect-and-shoot|motion cartwheelLeft)$'`. Export and serve the site, then run `pnpm run gallery:stills -- http://127.0.0.1:4173/automovie/ collect-and-shoot` to capture named views and source frames around the scene's events.
 

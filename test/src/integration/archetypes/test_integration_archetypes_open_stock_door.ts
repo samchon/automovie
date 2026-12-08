@@ -60,34 +60,6 @@ const PULL: IAutoMovieVector3 = AutoMovieEngineVector3.add(
   ),
 );
 
-/** The worst distance of the right wrist from its grip at FROM carried rigidly with the leaf, at `fps`. */
-const carriedGripError = (
-  wrist: (time: number) => IAutoMovieVector3,
-  swing: { degrees: number; to: number },
-  fps: number,
-): number => {
-  const first: IAutoMovieVector3 = wrist(FROM);
-  const samples: number = Math.round((swing.to - FROM) * fps);
-  let worst: number = 0;
-  for (let i: number = samples; i >= 0; --i) {
-    const u: number = i / samples;
-    const angle: number = ((swing.degrees * Math.PI) / 180) * share(u);
-    const carried: IAutoMovieVector3 = {
-      x: first.x * Math.cos(angle) + first.z * Math.sin(angle),
-      y: first.y,
-      z: first.z * Math.cos(angle) - first.x * Math.sin(angle),
-    };
-    worst = Math.max(
-      worst,
-      AutoMovieEngineVector3.distance(
-        wrist(FROM + u * (swing.to - FROM)),
-        carried,
-      ),
-    );
-  }
-  return worst;
-};
-
 /**
  * The archetypes' stock plate door and the motions door template meet only in
  * a production. The template reads the door's pull affordance and its moving
@@ -236,3 +208,31 @@ export async function test_integration_archetypes_open_stock_door(): Promise<voi
     }
   }
 }
+
+/** The worst distance of the right wrist from its grip at FROM carried rigidly with the leaf, at `fps`. */
+const carriedGripError = (
+  wrist: (time: number) => IAutoMovieVector3,
+  swing: { degrees: number; to: number },
+  fps: number,
+): number => {
+  const first: IAutoMovieVector3 = wrist(FROM);
+  const samples: number = Math.round((swing.to - FROM) * fps);
+  let worst: number = 0;
+  for (let i: number = samples; i >= 0; --i) {
+    const u: number = i / samples;
+    const angle: number = ((swing.degrees * Math.PI) / 180) * share(u);
+    const carried: IAutoMovieVector3 = {
+      x: first.x * Math.cos(angle) + first.z * Math.sin(angle),
+      y: first.y,
+      z: first.z * Math.cos(angle) - first.x * Math.sin(angle),
+    };
+    worst = Math.max(
+      worst,
+      AutoMovieEngineVector3.distance(
+        wrist(FROM + u * (swing.to - FROM)),
+        carried,
+      ),
+    );
+  }
+  return worst;
+};

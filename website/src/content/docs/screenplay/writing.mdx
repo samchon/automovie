@@ -1,0 +1,62 @@
+---
+title: How the agent writes
+---
+
+# How the agent writes
+
+The screenplay is written in layers. Each layer decides one kind of thing and hands its decisions to the next, so no layer has to invent what an earlier one should have decided. This page describes the layers, the research behind them, and the order in which they are written and checked.
+
+## Two routes
+
+| Route | For | Layers |
+| --- | --- | --- |
+| Short | A film of a few minutes whose events fit in one screenplay, including several shorts that share a world | Brief, then screenplay |
+| Long | A story whose causes, setups and payoffs span many scenes or episodes | Settings, treatments, scripts, then screenplay |
+
+The agent records the route in `PROJECT.md`. In a [workspace](/docs/setup/workspace), a production under `movies/shorts/` takes the short route and one under `movies/series/` the long route.
+
+## The layers
+
+| Layer | Decides | Hands on |
+| --- | --- | --- |
+| Settings, long route | The world and its rules, the cast, crowds, props and sets, the camera style and the sound palette | Facts, each with one address |
+| Brief, short route | The facts a short relies on: each character, location, important prop and rule | Facts with addresses the screenplay cites |
+| Treatments | The events, their causes and effects, and when each secret is revealed | A sequence of events that needs no invented decisive event later |
+| Scripts | The first draft of each scene and exchange, grouped into episodes or parts | Scenes the screenplay realizes one for one |
+| Screenplay | What the audience sees and hears, in viewing order | The complete text the film is staged from |
+
+The settings and the brief own what later layers must keep true. A character's stance, a room's layout or a rule of the world is decided once, there, and cited wherever it matters. A later layer that finds such a fact missing sends it back to that layer instead of deciding it on the spot.
+
+## Research
+
+The agent studies what the film shows before it writes about it. A fight, a surgery or a dance is studied from original sources: rulebooks, teaching texts, measurements, practitioner footage or production accounts. Each study is kept under `docs/research/` with its sources indexed, and the writing cites the observations it uses.
+
+A skilled performance is studied even when AutoMovie's motion vocabulary already has the actions. The vocabulary computes how a hook is thrown. The study records when a fighter throws it, how fast the exchange runs, and what an opponent at that level does in reply.
+
+## The short route
+
+1. Discovery. The agent assigns each of your requirements and each delegated choice to the layer that owns it.
+2. Brief. The writer writes one record per character, location and important prop, and each rule the story depends on.
+3. Screenplay. The writer writes the whole screenplay, one file per scene, and repairs the brief where the draft shows a fact missing or wrong.
+4. Evidence. The Evidence answerer checks the brief and the screenplay together, and the writer fills the gaps it returns.
+5. Independent review. A fresh reviewer reads the whole screenplay as its audience, then compares it with the brief.
+6. Acceptance. The director reads the revised screenplay in order and accepts it.
+
+## The long route
+
+The long route writes one layer at a time, and each layer closes before the next builds on it. Each layer runs the same pass:
+
+1. Construction. The writer finishes the whole layer. A separate classifier, who sees neither the writer's explanations nor earlier verdicts, checks it against the layer's questions; in the screenplay it classifies every sentence. The writer repairs what it finds.
+2. Evidence. The Evidence answerer answers the layer's questions and returns the gaps.
+3. Review. An independent reviewer reads the layer and how it hands on to the next.
+4. Repair. The writer decides each finding and repairs the accepted ones.
+
+A pass runs at most two review rounds. If the writer accepts no finding, the pass closes. Otherwise a fresh reviewer reads the repaired layer once more, and the pass closes when that round's accepted findings are repaired.
+
+Discovery runs before the settings, again after them, before the film is staged if staging is commissioned, and after the output is reviewed. Each time it looks for what the work needs that nobody planned.
+
+## After a layer closes
+
+A closed layer can still change. When a later stage finds a defect that starts in it, such as a staged scene that shows a missing story decision, the repair goes to the earliest layer that owns the decision. The agent then rechecks every layer and scene that depends on the changed text.
+
+Addresses never change. A removed scene, section or beat keeps its heading over the word `OMITTED`, and an inserted one takes a new address. So everything that cites the old text still finds it, and the check reports each citation that must change.

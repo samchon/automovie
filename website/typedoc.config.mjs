@@ -33,7 +33,6 @@ const config = {
   githubPages: false,
   navigationLinks: {
     Docs: "https://samchon.github.io/automovie/docs/",
-    Reference: "https://samchon.github.io/automovie/reference/",
     GitHub: "https://github.com/samchon/automovie",
   },
   validation: { notExported: false, invalidLink: false },

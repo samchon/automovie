@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 
+import { GalleryNav } from "../components/gallery/GalleryNav";
 import { SceneCard } from "../components/scenes/SceneCard";
 import { SCENES, IScene } from "@automovie/gallery";
 import { SceneFacts } from "../scenes/SceneFacts";
@@ -109,6 +110,7 @@ export default function ScenesMovie(props: {
           timeline and the code that writes it.
         </p>
       </header>
+      <GalleryNav current="scenes" />
 
       <div className="am-catalogue-bar" role="search">
         <div className="am-chips" role="group" aria-label="Setting">

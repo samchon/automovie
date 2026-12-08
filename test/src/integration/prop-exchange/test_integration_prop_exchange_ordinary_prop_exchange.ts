@@ -14,60 +14,6 @@ import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
 import { registerTestModule } from "../../internal/registerTestModule.mts";
 import { workspaceSourcePlugins } from "../../internal/workspaceSourcePlugins.mts";
 
-interface IOrdinaryPropExchangeModule {
-  exchangeChecks(
-    prepare: () => unknown,
-    dependencies: readonly string[],
-  ): {
-    checks: readonly { id: string }[];
-  };
-  prepareExchange(input: {
-    body: ReturnType<typeof AutoMovieMotionHumanBody.create>;
-    carton: ReturnType<typeof AutoMovieMotionHumanObject.prop>;
-    passage?: string;
-  }): unknown;
-  prepareIndependentSetup(
-    body: ReturnType<typeof AutoMovieMotionHumanBody.create>,
-  ): unknown;
-  transferWitness(prepared: unknown): {
-    placed: number;
-    released: number;
-    closed: number;
-    lifted: number;
-    join: number;
-    liftMetres: number;
-  };
-}
-
-async function loadOrdinaryPropExchange(): Promise<IOrdinaryPropExchangeModule> {
-  const samplePath: string = path.resolve(
-    __dirname,
-    "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
-  );
-  const { outputFiles } = await build({
-    stdin: {
-      contents: fs.readFileSync(samplePath, "utf8"),
-      resolveDir: __dirname,
-      loader: "ts",
-    },
-    bundle: true,
-    write: false,
-    format: "esm",
-    platform: "node",
-    target: "node22",
-    plugins: workspaceSourcePlugins,
-  });
-  const mod = registerTestModule(
-    path.join(__dirname, ".ordinary-prop-exchange.mjs"),
-    outputFiles[0]!.text,
-  );
-  try {
-    return (await import(mod.url)) as IOrdinaryPropExchangeModule;
-  } finally {
-    mod.deregister();
-  }
-}
-
 /**
  * The scaffold ships the ordinary prop exchange as an instruction a production
  * follows: a Motions performance hands over a carton that Archetypes builds.
@@ -129,9 +75,7 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
 
   assert.throws(
     () =>
-      transferWitness(
-        prepareExchange({ body, carton, passage: "withdraw" }),
-      ),
+      transferWitness(prepareExchange({ body, carton, passage: "withdraw" })),
     /set-down or take occurrence/u,
   );
   assert.throws(
@@ -142,4 +86,58 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     /receiver participant/u,
   );
   assert.throws(() => prepareIndependentSetup(body));
+}
+
+interface IOrdinaryPropExchangeModule {
+  exchangeChecks(
+    prepare: () => unknown,
+    dependencies: readonly string[],
+  ): {
+    checks: readonly { id: string }[];
+  };
+  prepareExchange(input: {
+    body: ReturnType<typeof AutoMovieMotionHumanBody.create>;
+    carton: ReturnType<typeof AutoMovieMotionHumanObject.prop>;
+    passage?: string;
+  }): unknown;
+  prepareIndependentSetup(
+    body: ReturnType<typeof AutoMovieMotionHumanBody.create>,
+  ): unknown;
+  transferWitness(prepared: unknown): {
+    placed: number;
+    released: number;
+    closed: number;
+    lifted: number;
+    join: number;
+    liftMetres: number;
+  };
+}
+
+async function loadOrdinaryPropExchange(): Promise<IOrdinaryPropExchangeModule> {
+  const samplePath: string = path.resolve(
+    __dirname,
+    "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
+  );
+  const { outputFiles } = await build({
+    stdin: {
+      contents: fs.readFileSync(samplePath, "utf8"),
+      resolveDir: __dirname,
+      loader: "ts",
+    },
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "node",
+    target: "node22",
+    plugins: workspaceSourcePlugins,
+  });
+  const mod = registerTestModule(
+    path.join(__dirname, ".ordinary-prop-exchange.mjs"),
+    outputFiles[0]!.text,
+  );
+  try {
+    return (await import(mod.url)) as IOrdinaryPropExchangeModule;
+  } finally {
+    mod.deregister();
+  }
 }

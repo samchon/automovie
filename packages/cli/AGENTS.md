@@ -10,7 +10,7 @@ Keep edits to an existing production confined to `AGENTS.md` and `.agents/**`, a
 
 ## Commands
 
-Give each command a topic folder under `src/` with command types in `src/command/` and private helpers under `src/internal/`. Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the [CLI reference](../../website/src/content/reference/cli.mdx) in sync. `AutoMovieCliCommand.run` returns 0 or 1; `src/bin.ts` runs unconditionally without a `require.main === module` guard so `ttsx` executes it, and sets `process.exitCode`.
+Give each command a topic folder under `src/` with command types in `src/command/` and private helpers under `src/internal/`. Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the help text in `src/internal/command/CLI_USAGE.ts` in sync. `AutoMovieCliCommand.run` returns 0 or 1; `src/bin.ts` runs unconditionally without a `require.main === module` guard so `ttsx` executes it, and sets `process.exitCode`.
 
 ## Verify
 

@@ -12,54 +12,6 @@ import { humanFixture } from "../../internal/human/fixtures/humanFixture";
 // A horizontal shift of the whole rig and every collider, metres.
 const OFFSET: IAutoMovieVector3 = { x: 0.5, y: 0, z: -0.3 };
 
-function shifted({
-  skeleton,
-  profile,
-}: Pick<IHumanFixture, "skeleton" | "profile">): Pick<
-  IHumanFixture,
-  "skeleton" | "profile"
-> {
-  const plus = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
-    x: v.x + OFFSET.x,
-    y: v.y + OFFSET.y,
-    z: v.z + OFFSET.z,
-  });
-  return {
-    skeleton: {
-      ...skeleton,
-      bones: skeleton.bones.map((bone: IAutoMovieBone): IAutoMovieBone =>
-        bone.parent === null
-          ? { ...bone, rest: { ...bone.rest, translation: plus(bone.rest.translation) } }
-          : bone,
-      ),
-    },
-    profile: {
-      ...profile,
-      segments: profile.segments.map(
-        (segment: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment => ({
-          ...segment,
-          neutral: {
-            ...segment.neutral,
-            position: plus(segment.neutral.position),
-          },
-        }),
-      ),
-    },
-  };
-}
-
-function close(
-  actual: IAutoMovieVector3,
-  expected: IAutoMovieVector3,
-  label: string,
-): void {
-  for (const axis of ["x", "y", "z"] as const)
-    assert.ok(
-      Math.abs(actual[axis] - expected[axis]) <= 1e-9,
-      `${label}.${axis}: received ${actual[axis]}, expected ${expected[axis]}`,
-    );
-}
-
 /**
  * Verify rayed humanoid surface offset resolution stays shift-invariant,
  * responds to tangent offsets, and refuses non-rayed regions.
@@ -128,4 +80,55 @@ export function test_integration_engine_prepare_resolve_humanoid_surface_offset(
       ),
     /The region palmLeft is not placed by a ray/,
   );
+}
+
+function shifted({
+  skeleton,
+  profile,
+}: Pick<IHumanFixture, "skeleton" | "profile">): Pick<
+  IHumanFixture,
+  "skeleton" | "profile"
+> {
+  const plus = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
+    x: v.x + OFFSET.x,
+    y: v.y + OFFSET.y,
+    z: v.z + OFFSET.z,
+  });
+  return {
+    skeleton: {
+      ...skeleton,
+      bones: skeleton.bones.map((bone: IAutoMovieBone): IAutoMovieBone =>
+        bone.parent === null
+          ? {
+              ...bone,
+              rest: { ...bone.rest, translation: plus(bone.rest.translation) },
+            }
+          : bone,
+      ),
+    },
+    profile: {
+      ...profile,
+      segments: profile.segments.map(
+        (segment: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment => ({
+          ...segment,
+          neutral: {
+            ...segment.neutral,
+            position: plus(segment.neutral.position),
+          },
+        }),
+      ),
+    },
+  };
+}
+
+function close(
+  actual: IAutoMovieVector3,
+  expected: IAutoMovieVector3,
+  label: string,
+): void {
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(
+      Math.abs(actual[axis] - expected[axis]) <= 1e-9,
+      `${label}.${axis}: received ${actual[axis]}, expected ${expected[axis]}`,
+    );
 }
