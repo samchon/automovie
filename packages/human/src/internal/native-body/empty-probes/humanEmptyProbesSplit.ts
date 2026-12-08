@@ -42,8 +42,9 @@ export function humanEmptyProbesSplit(name: string, a: ISide, b: ISide): AutoMov
     wall: bWall,
     reflected: b.reflected,
   };
-  const face = (station: number): IHumanProbeWallGap =>
-    readFacingHumanProbeWallGap(left, station, right);
+  function face(station: number): IHumanProbeWallGap {
+    return readFacingHumanProbeWallGap(left, station, right);
+  }
   let below: number = first;
   let widest: IHumanProbeWallGap | null = null;
   for (let station: number = first; station <= last; station += STEP_MM) {

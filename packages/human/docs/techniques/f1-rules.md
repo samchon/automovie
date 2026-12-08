@@ -15,13 +15,16 @@ F1 is an experimental specimen only. Under [parameterization and formulas](../..
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| Segment frames and joint axes | `AutoMovieHumanF1Frames` | Source: ISB (Wu et al. 2002, 2005); landmarks own |
-| Segment lengths and the hip breadth | `AutoMovieHumanF1SegmentLengths` | Own |
-| Toes carried by the foot's length and breadth | `AutoMovieHumanF1SegmentLengths.stretch` | Source: MakeHuman's foot targets scale the foot with its toes |
-| Neutral rotations | `AutoMovieHumanF1Placement` | Source: the Neutral-0 position |
-| The resting arm's abduction | `AutoMovieHumanF1NeutralShoulder` | Derived: the least that clears the hip. Its 2 mm gap is an ESTIMATE |
-| The thumb's rest at the carpometacarpal joint | `AutoMovieHumanF1NeutralThumb` | Derived from its own skins |
-| Bind shares at the shoulder, hip, ankle and thumb | `AutoMovieHumanF1Bind` | Source: least-squares fits to MPFB2's default weights on HM08 |
+| Segment frames and joint axes | `buildHumanSegmentFrames` (preset: `HUMAN_F1_SEGMENT_FRAME_PARAMS`, wrapper: `AutoMovieHumanF1Frames`) | Source: ISB (Wu et al. 2002, 2005); landmarks `Own` |
+| Segment lengths and the hip breadth | `readHumanSegmentLengths`, `scaleHumanSegmentLengthChain`, `standHumanSkeletonChain`, `solveHumanElbowOffsetOnRun` (preset: `HUMAN_F1_SEGMENT_LENGTH_SPEC`, wrapper: `AutoMovieHumanF1SegmentLengths`) | `Derived` kinematics; F1 specimen lengths `Own` |
+| Toes carried by the foot's length and breadth | `stretchHumanFootDirection` (wrapper: `AutoMovieHumanF1SegmentLengths.stretch`) | Source: MakeHuman's foot targets scale the foot with its toes |
+| Neutral rotations and segment placement | `resolveHumanPlacementFrame`, `resolveHumanPlacementPath`, `reposeHumanPlacementFamily`, `createHumanNeutralPose`, `createHumanNeutralTarget` (presets: `HUMAN_F1_PLACING_TABLE`, `HUMAN_F1_NEUTRAL_POSE_POLICY`, wrapper: `AutoMovieHumanF1Placement`) | Source: Neutral-0 position (`Derived` kinematic frame transport) |
+| The resting arm's abduction | `computeHumanNeutralShoulderRotation`, `solveHumanShoulderClearanceAngle` (preset: `HUMAN_F1_NEUTRAL_SHOULDER_PARAMS`, wrapper: `AutoMovieHumanF1NeutralShoulder`) | `Derived`: least abduction clearing the hip; 2 mm clearance gap is an `ESTIMATE` |
+| The thumb's rest at the carpometacarpal joint | `solveHumanNeutralThumbRotation` (preset: `HUMAN_F1_NEUTRAL_THUMB_PARAMS`, wrapper: `AutoMovieHumanF1NeutralThumb`) | `Derived` minimal-arc skin clearance law; `footToleranceMm` and zero-margin tangency `ESTIMATE` |
+| Bind shares at the shoulder, hip, ankle and thumb | `applyHumanCapsuleBind`, `evaluateHumanCapsuleBindWeight` (wrapper: `AutoMovieHumanF1Bind`) | Source: partition-of-unity capsule-contest linear-blend skinning; F1 radii least-squares fit to MPFB2's default weights on HM08 |
+| Anatomical dividing planes and landmarked partitions | `createHumanDivideSurfaces` (preset: `HUMAN_F1_DIVIDE_REACH_PARAMS`, wrapper: `AutoMovieHumanF1Divide`) | `Derived` oriented half-spaces and capsule tubes; planar reach radii `ESTIMATE` |
+| Skin-and-bone datum transport | `readHumanBoneOrigin`, `attachHumanSkinFrame`, `mapHumanSkinOrBoneDatum` (wrapper: `AutoMovieHumanF1Datums`) | `Derived` tangent-normal-binormal frame attachment |
+| Jointed-turn minimum half-length and section centre-line | `computeHumanTurnHalfLeast`, `computeHumanSectionCentreLine` (wrapper: `AutoMovieHumanF1PathLaw`) | `Derived` quintic-smoothstep regular-offset bound `(15/16) * theta * r` and arclength-weighted Gaussian guide-centroid smoothing |
 
 ## Connections
 
@@ -30,17 +33,16 @@ F1 is an experimental specimen only. Under [parameterization and formulas](../..
 | A digit and an arm run into their parent and merge where they cross | `AutoMovieHumanRootMerge` | Source: HM08's arrangement of a limb's lines and a web's |
 | The crossing marched by arclength where a child lies along its parent | `AutoMovieEngineSolidIntersectionWalk` | Source: OpenCascade's walking intersection |
 | Chords that give way where they do not fit | `AutoMovieEngineSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are ESTIMATES, checked on 23 changed persons |
-| Each child's chords, reaches and places | `AutoMovieHumanF1DigitRoots`, `AutoMovieHumanF1ArmRoot` | ESTIMATE, within what the surfaces' curvatures admit |
-| Proximal arm curvature at the shoulder's split quarter | `AutoMovieHumanF1Arm`, `AutoMovieHumanConicSection.matchShoulders` | Derived from the two actual conics. The station window is an ESTIMATE based on the observed shoulder rail. |
-| Axillary floor between the arm and trunk rails | `AutoMovieHumanRootMerge` | Derived from the retained trunk and arm surfaces and their receiving rails. |
-| An arm port around a contact that turns back in the arm's phase | `AutoMovieHumanF1.constructionFrom` | Derived from the live contact and host chart metric when the merge fails. The 4 mm enclosure and the fairing of its rail are ESTIMATES. |
-| The thumb's ray over the thenar | `AutoMovieHumanF1FingerThumb` | ESTIMATE for the four sections inside the hand, own for the rest |
-| The crotch's fork and its arch | `AutoMovieHumanF1.CROTCH` | Source for the arrangement: HM08's strip between the thighs. Depths own |
-| The upper boundary of the outer thigh loft | `AutoMovieHumanF1.constructionFrom` | ESTIMATE, an 18 mm peak rise along the host station. Both forks and their first two phase derivatives stay at the original end ring. |
-| Separation of opposing thigh sections in a native figure | `AutoMovieHumanF1ThighSeparation` | Derived from each section's medial support in the median plane. The 0.5 mm clearance per thigh is an ESTIMATE for a narrow, measurable gap. |
-| The wrist's band | `AutoMovieHumanF1.WRIST` | Own |
-| The breast's port, rail and fill | `AutoMovieHumanF1.mammary`, `AutoMovieHumanF1.constructionFrom` | F1 port and fan location, with the projection scaled by the person's fields |
-| The ear as one loft of rings | `AutoMovieHumanF1Auricle` | Source: HM08's rings; radii and heights own |
+| Each child's chords, reaches and places | `buildHumanArmRootChords` (preset: `HUMAN_F1_ARM_ROOT_CHORDS_PARAMS` in `AutoMovieHumanF1ArmRoot`), `IHumanDigitRootSetParams` / `scaleHumanDigitRootChords` (preset: `AutoMovieHumanF1DigitRoots`) | `ESTIMATE`, within what the surfaces' curvatures admit |
+| Proximal arm curvature at the shoulder's split quarter | `blendHumanCurvatureMatch`, `humanCurvatureMatchSpec`, `AutoMovieHumanConicSection.matchShoulders` (preset in `AutoMovieHumanF1Arm`) | `Derived` geometric-mean conic law; station window (`[24, 36, 42, 65] mm`) is an `ESTIMATE` |
+| Axillary floor between the arm and trunk rails | `AutoMovieHumanRootMerge`, `createHumanArmscyeContact`, `createHumanArmscyeSurface` (preset: `HUMAN_F1_ARMSCYE_PARAMS`) | `Derived` from the retained trunk and arm surfaces and their receiving rails; landmarks `Own`, fairing and enclosure `ESTIMATE` |
+| An arm port around a contact that turns back in the arm's phase | `AutoMovieHumanF1.constructionFrom`, `buildHumanPortLoopFromOutline`, `createHumanStraightTrunkChart` (preset: `HUMAN_F1_ARMSCYE_PARAMS`, `HUMAN_F1_CONSTRUCTION_PARAMS`) | `Derived` from the live contact and host chart metric when the merge fails. The 4 mm enclosure and rail fairing are `ESTIMATE` |
+| The thumb's ray over the thenar | `AutoMovieHumanF1FingerThumb` | `ESTIMATE` for the four sections inside the hand, `Own` for the rest |
+| The crotch's fork, its arch, and the upper outer-thigh host cut | `scaleHumanCrotchProfile`, `buildHumanCrotchHostCut`, `evaluateHumanCrotchHostCutRise` (preset: `HUMAN_F1_CROTCH_SPLIT_PARAMS`) | Source for arrangement: HM08's strip between the thighs; arch depths `Own`; 18 mm `sin^4` peak rise `ESTIMATE` |
+| Separation of opposing thigh sections in a native figure | `separateHumanThighSections`, `humanSmoothPositiveJet` (preset: `HUMAN_F1_THIGH_SEPARATION_PARAMS`, wrapper: `AutoMovieHumanF1ThighSeparation`) | `Derived` from each section's medial support in the median plane; 0.5 mm clearance per thigh is an `ESTIMATE` |
+| The wrist's band | `AutoMovieHumanF1.constructionFrom` (preset: `HUMAN_F1_CONSTRUCTION_PARAMS.bands.wrist`) | `Own` |
+| The breast's port, rail, attachment sharing and fan fill | `prepareHumanBreastProjection`, `planHumanBreastAttachment`, `carryHumanBreastMound`, `buildHumanBreastFanFill`, `createHumanBreastFootprint`, `createHumanBreastFrame` (preset: `HUMAN_F1_BREAST_PROJECTION_PARAMS`) | F1 port and fan address `Own` / `ESTIMATE`, projection scaled by the person's fields (`Derived` affine scaling + MPFB2 superior chest-wall reference) |
+| The ear as one loft of rings | `AutoMovieHumanF1Auricle` | Source: HM08's rings; radii and heights `Own` |
 
 At 40.3 mm of proximal arm station, circumferential curvature at the affected median changes from about -0.01247 to -0.06052 per mm across the two observed rays. The existing conic rule takes both endpoint curvatures toward their geometric mean, changing the positive rational weights while keeping the endpoints, tangents and control triangles. The full correction covers stations 36 through 42 mm and fades to zero at 24 and 65 mm. The measured neutral tape change stays below 0.21 mm at the tested stations. The thin upper shelf clears in a matched neutral oblique crop. [Historical neutral inspection](https://github.com/samchon/automovie/issues/3171#issuecomment-6876575198).
 
@@ -64,7 +66,7 @@ The native thigh separation reads the source surface up to its knee site. It tra
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril` | Construction: a loft, a port and a cut. Every section, rail and profile number is own |
+| The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril`, `retractHumanSectionExtremes`, `stretchHumanCutterMouth`, `computeHumanNosePortRetreat` (preset: `HUMAN_F1_CONSTRUCTION_PARAMS`) | Construction: a loft, a port, a parallel-retracted cutter and a cut (`Derived` parallel offset & retreat smoothstep; section, rail and threshold constants `Own` / `ESTIMATE`) |
 | Outer lids | `trunk.eyes` | F1 outer-skin height net with eyelid feature-line fairing |
 | Eyelid bands | `attachHumanEyelidPort` (preset: `HUMAN_F1_EYE_PARAMS`) | Injectable frontal arch parameters; F1 preset values are `Own` / `ESTIMATE` |
 | Orbital pockets | `cutHumanEyeOrbit`, `buildHumanEyeGlobes` (preset: `HUMAN_F1_EYE_PARAMS`) | Injectable globe/gap parameters over biometric `AutoMovieHumanEyeGlobe`; F1 preset values are `Own` / `ESTIMATE` |
@@ -92,22 +94,24 @@ A net is f1's own surface stored as numbers. It scales with its site, so a chang
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| A fingertip's and a toe's dome over its reach | `AutoMovieHumanTipDome` | Own: fingers 1.36 to 1.78, thumb 1.09, toes 0.73 to 1.08 |
-| A fingernail's width, radius, length and thickness | `AutoMovieHumanF1Nails` | Source: Jung 2015, Bellinato 2023, as means over their samples |
-| A plate's wrap round the digit | `AutoMovieHumanF1Nails` | Source: Ha 2024 |
-| A toenail's width and length | `AutoMovieHumanF1Nails` | Source: MakeHuman's `toenails` group |
-| The hallux plate thickness | `AutoMovieHumanF1Nails` | Source: longitudinal ultrasound of healthy left halluces in 38 women, mean 0.60 mm. [López Ripado et al. 2024, Table 3](https://doi.org/10.1002/ca.24145) |
-| The lesser toes' plate thickness, the fold's depth and the lunula | `AutoMovieHumanF1Nails` | ESTIMATE |
-| A nail's roll against its segment's frame | `AutoMovieHumanNail` | Own spread, ESTIMATE as a prior |
+| A fingertip's and a toe's dome over its reach | `humanTipDomeStart`, `applyHumanDigitTipDome` (preset: `AutoMovieHumanF1DigitTipDomes`, wrapper: `AutoMovieHumanTipDome`) | `Derived` half-ellipsoid profile; F1 group ratios `Own` / `ESTIMATE` (fingers 1.36 to 1.78, thumb 1.09, toes 0.73 to 1.08) |
+| A fingernail's width, radius, length and thickness | `buildHumanNail`, `buildHumanDigitNail`, `applyHumanNailBed` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | Source: Jung 2015, Bellinato 2023, as means over their samples |
+| A plate's wrap round the digit | `buildHumanDigitNail` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | Source: Ha 2024 |
+| A toenail's width and length | `buildHumanDigitNail` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | Source: MakeHuman's `toenails` group |
+| The hallux plate thickness | `buildHumanDigitNail` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | Source: longitudinal ultrasound of healthy left halluces in 38 women, mean 0.60 mm. [López Ripado et al. 2024, Table 3](https://doi.org/10.1002/ca.24145) |
+| The lesser toes' plate thickness, the fold's depth and the lunula | `buildHumanDigitNail` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | `ESTIMATE` |
+| A nail's roll against its segment's frame | `buildHumanNail`, `AutoMovieHumanNail` (preset: `HUMAN_F1_NAILS_PARAMS`) | `Own` spread (`rollPriorSpreadRad: 0.145`, `skinFitRmsMm: 0.17`), `ESTIMATE` as a prior |
 
 ## Persons
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| A site's depth and breadth scale its sections about the skeleton | `AutoMovieHumanF1NativeLaw` | Derived |
-| In tissue-only changes the arm and breast retain their placed courses and the leg starts on the pelvis | `AutoMovieHumanF1NativeRoots` | Derived from the placed skeleton and held leg material stations |
-| The trunk's breadth at the shoulder's joint follows the joints, not the chest's tissue | `AutoMovieHumanF1NativeBuild` | Source: MakeHuman's weight targets, 0.3 to 0.8 % there against 4.5 to 6 % at the chest. No coefficient of its own |
-| Stations follow the bones | `AutoMovieHumanConicPose`, `AutoMovieHumanF1TrunkLength` | Derived |
+| A site's depth and breadth scale its sections about the skeleton | `AutoMovieHumanF1NativeLaw`, `resolveHumanSourceScope`, `reflectHumanViewAxis`, `computeHumanEyeChamberShift` | `Derived` skeletal-axis section scaling and conservative posterior-bound rigid orbital transport |
+| In tissue-only changes the arm and breast retain their placed courses and the leg starts on the pelvis | `AutoMovieHumanF1NativeRoots` | `Derived` from the placed skeleton and held leg material stations |
+| The trunk's breadth at the shoulder's joint follows the joints, not the chest's tissue | `buildHumanWallScaleProfile` (called by `buildHumanF1Native`) | Source: MakeHuman's weight targets, 0.3 to 0.8 % there against 4.5 to 6 % at the chest. No coefficient of its own |
+| Trunk centre-line, neck source, and stations following the bones | `AutoMovieHumanConicPose`, `buildHumanTrunkCentreLine`, `recentreHumanTrunkFamily` (preset: `HUMAN_F1_TRUNK_CENTRE_PARAMS`), `buildHumanTrunkLengthMap`, `buildHumanNeckLengthReliefs`, `solveHumanTrunkSegmentOffset` (preset: `HUMAN_F1_TRUNK_LENGTH_PARAMS`), `buildHumanNeckSource` | `Derived` |
+| Native bare-source anatomical tape measurement and bust projection inversion | `readHumanNativeTapes` (preset: `HUMAN_F1_NATIVE_TAPE_PARAMS`), `solveHumanProjectionConstraint` (preset: `HUMAN_F1_PROJECTION_CONSTRAINT_PARAMS`) | Source: ISO 8559-1 taut convex-hull perimeter (`Derived` root inversion; bracket grid & site heights `Own` / `ESTIMATE`) |
+| Survey endpoint drivers and engineering perturbation cases | `resolveHumanEngineeringCases` (preset: `HUMAN_F1_ENGINEERING_PARAMS`, wrapper: `AutoMovieHumanF1Engineering`) | Source: ANSUR II / ANSUR 1988 mixed-protocol survey CVs and conditional regression (`ESTIMATE` / provisional `P`) |
 | How weight changes each site | `FamilyConicBodyCaseResolve` | Source: MakeHuman's weight targets. The skull, neck, hands and feet do not move; the breast was not read; the forearm's least, 1.017, is held at 1 |
 | The length cases' ratios | `FamilyConicBodyCases` | The native round's own, 0.9 and 1.1 |
 

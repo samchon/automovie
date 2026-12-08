@@ -11,7 +11,6 @@ import type {
   IAutoMovieLoftRelief,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -45,10 +44,14 @@ import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-p
 import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
 import { humanF1TrunkLengthPreimage } from "../../trunk/f1-trunk-length/humanF1TrunkLengthPreimage";
 import { humanF1TrunkLengthReliefs } from "../../trunk/f1-trunk-length/humanF1TrunkLengthReliefs";
+import { scaleHumanCrotchProfile } from "../../trunk-connections/crotch-split/scaleHumanCrotchProfile";
 import { humanF1NativePathCreate } from "../f1-native-path/humanF1NativePathCreate";
 import { humanF1NativePathTrunk } from "../f1-native-path/humanF1NativePathTrunk";
 import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
 import { HUMAN_F1_PLACING_POINTS } from "../f1-placing/HUMAN_F1_PLACING_POINTS";
+import { buildHumanWallScaleProfile } from "../native-scaling/buildHumanWallScaleProfile";
+import { computeHumanEyeChamberShift } from "../native-scaling/computeHumanEyeChamberShift";
+import { reflectHumanViewAxis } from "../native-scaling/reflectHumanViewAxis";
 import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
 import { humanNostrilAdvanceMm } from "../nostril-advance/humanNostrilAdvanceMm";
 import type { HumanF1NativeBuildRequest } from "./HumanF1NativeBuildRequest";
@@ -123,29 +126,21 @@ export function buildHumanF1Native(
   // At the shoulder's joint the trunk is as broad as the joints stand apart: its wall there is the girdle's, not the chest's tissue.
   // MakeHuman's weight targets hold it so: from the average to the greatest weight the trunk's side moves 4.5 to 6 % at the chest and
   // 0.3 to 0.8 % at the joint's height, and the joint not at all.
-  const joint = (frames: IAutoMovieHumanF1.IAssembly["frames"]): number =>
-    humanF1PlacementFrame("humerus", frames).origin[2];
+  function shoulderJointZ(
+    frames: IAutoMovieHumanF1.IAssembly["frames"],
+  ): number {
+    return humanF1PlacementFrame("humerus", frames).origin[2];
+  }
   const shoulder: number = stationOf(
     humanF1PlacementFrame("humerus", original.frames)
       .origin as AutoMovieVector3Tuple,
   );
-  const wall: (station: number) => AutoMovieVector2Tuple = humanNativeScaleProfileCreate(
-    [
-      ...sites,
-      [
-        shoulder,
-        [
-          humanNativeScaleProfileCreate(sites)(shoulder)[0],
-          joint(bone.frames) / joint(original.frames),
-        ],
-      ] satisfies [number, AutoMovieVector2Tuple],
-    ].sort(
-      (
-        p: readonly [number, AutoMovieVector2Tuple],
-        q: readonly [number, AutoMovieVector2Tuple],
-      ): number => p[0] - q[0],
-    ),
-  );
+  const wall: (station: number) => AutoMovieVector2Tuple =
+    buildHumanWallScaleProfile(
+      sites,
+      shoulder,
+      shoulderJointZ(bone.frames) / shoulderJointZ(original.frames),
+    );
   /**
    * Retained wall-only datum prior for the ear and original fill datums.
    */
@@ -227,45 +222,7 @@ export function buildHumanF1Native(
       throw new Error("native requested source absent: " + name);
     return result;
   }
-  /**
-   * The declared bilateral chart map carries source axes and physical2
-   * together.
-   */
-  function reflectedAxis(
-    axis: IAutoMovieViewAxis.IAxis,
-  ): IAutoMovieViewAxis.IAxis {
-    function flip(
-      p: AutoMovieVector3Tuple,
-      sign: number,
-    ): AutoMovieVector3Tuple {
-      return [sign * p[0], sign * p[1], -sign * p[2]];
-    }
-    function frame(
-      p: IAutoMovieLoftSectionFrame,
-    ): IAutoMovieLoftSectionFrame {
-      return {
-        origin: flip(p.origin, 1),
-        u: flip(p.u, 1),
-        v: flip(p.v, -1),
-      };
-    }
-    return {
-      at: (s: number): IAutoMovieLoftSectionFrame => frame(axis.at(s)),
-      jet: (
-        s: number,
-        p: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1],
-      ): IAutoMovieViewAxisJet.IJet | null => {
-        const j: IAutoMovieViewAxisJet.IJet | null = axis.jet?.(s, p) ?? null;
-        return j === null
-          ? null
-          : {
-              value: frame(j.value),
-              first: frame(j.first),
-              second: frame(j.second),
-            };
-      },
-    };
-  }
+  // Bilateral reflection across z = 0 delegated to `reflectHumanViewAxis`.
   /**
    * Generate one family and register its original physical station map in
    * this invocation.
@@ -331,7 +288,7 @@ export function buildHumanF1Native(
         prior.name + ".mirror",
         humanNativeSourceLawCreate(
           mirror,
-          reflectedAxis(axis),
+          reflectHumanViewAxis(axis),
           scale,
           humanConicLoftMirror(
             { ...prior, reliefs: features },
@@ -733,20 +690,7 @@ export function buildHumanF1Native(
     zero.wall.hipSkin,
   );
   const crotchProfile: IAutoMovieHumanF1.IAssembly["crotchProfile"] =
-    hip[0] === 1 && hip[1] === 1
-      ? original.crotchProfile
-      : {
-          ...original.crotchProfile,
-          knots: original.crotchProfile.knots.map(
-            ({
-              alongM,
-              depthM,
-            }: IAutoMovieHumanF1.ICrotchProfile["knots"][number]): IAutoMovieHumanF1.ICrotchProfile["knots"][number] => ({
-              alongM: alongM * hip[0],
-              depthM: depthM * Math.sqrt(hip[0] * hip[1]),
-            }),
-          ),
-        };
+    scaleHumanCrotchProfile(original.crotchProfile, hip[0], hip[1]);
   // Conservative posterior-bound rigid orbit transport: evaluate cranial-wall
   // tissue displacement at both anterior chamber landmarks (`apex` and `lens`)
   // and take the lesser forward component along head +X. Under head depth
@@ -758,23 +702,16 @@ export function buildHumanF1Native(
   // landmarks, or exophthalmometry.
   const [apex, lens]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
     readHumanEyeChamberLandmarks(bone, eyeParams);
-  const apexShift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-    personSkinPoint(apex),
-    apex,
-  );
-  const lensShift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-    personSkinPoint(lens),
-    lens,
-  );
   const forward: AutoMovieVector3Tuple = humanF1PlacementFrame(
     "head",
     bone.frames,
   ).axes[0];
-  const eyeShift: AutoMovieVector3Tuple =
-    AutoMovieEngineSolidVector.dot(apexShift, forward) <=
-    AutoMovieEngineSolidVector.dot(lensShift, forward)
-      ? apexShift
-      : lensShift;
+  const eyeShift: AutoMovieVector3Tuple = computeHumanEyeChamberShift(
+    apex,
+    lens,
+    personSkinPoint,
+    forward,
+  );
   const eye: IAutoMovieHumanSegmentFrame = humanF1PlacementFrame(
     "eye",
     bone.frames,
