@@ -4,9 +4,12 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import { observePlacedInspectionCamera } from "../camera-inspection/observePlacedInspectionCamera";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
+import { createPersistentCollisionWorld } from "../collision-inspection/createPersistentCollisionWorld";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
+import { observePersistentLayerCollisions } from "../collision-inspection/observePersistentLayerCollisions";
 import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
+import { syncPersistentCollisionWorld } from "../collision-inspection/syncPersistentCollisionWorld";
 import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionMotionInstant";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { observePlacedScene } from "../inspection-identity/observePlacedScene";
@@ -108,27 +111,76 @@ export function inspectFilmProduction(
           );
   const settledEnd: Map<string, IObserveLayerSettled> | undefined =
     canReuseSettled ? new Map() : undefined;
-  const collision: Pick<
+
+  const collisionProps: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
+    time: sample.time,
+    layers,
+    geometry,
+    // Region bounds gave the same findings and coverage as group bounds and
+    // were faster on sparse and 2,048 and 8,192 member formation scenes.
+    refinement: "region",
+    limits: PLACED_COLLISION_LIMITS[sample.mode],
+  };
+
+  let collision: Pick<
     IAutoMovieInspectionDiagnostics,
     "findings" | "coverage"
-  > = observePlacedSceneCollisions(
-    {
-      time: sample.time,
-      layers,
-      geometry,
-      // Region bounds gave the same findings and coverage as group bounds and
-      // were faster on sparse and 2,048 and 8,192 member formation scenes.
-      refinement: "region",
-      limits: PLACED_COLLISION_LIMITS[sample.mode],
-    },
-    collectSettled,
-    settledEnd === undefined
-      ? undefined
-      : (settled: IObserveLayerSettled): void => {
-          settledEnd.set(settled.layerId, settled);
-        },
-    canReuseSettled ? cache.pairCache : undefined,
-  );
+  >;
+  const singleLayer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer | undefined =
+    canReuseSettled && layers.length === 1 ? layers[0] : undefined;
+  const canUsePersistentWorld: boolean =
+    singleLayer !== undefined &&
+    singleLayer.opaque === undefined &&
+    singleLayer.ownership === undefined &&
+    (singleLayer.allowances?.length ?? 0) === 0 &&
+    (singleLayer.sweeps?.length ?? 0) === 0;
+
+  if (canUsePersistentWorld && singleLayer !== undefined) {
+    if (
+      cache.world === undefined ||
+      cache.world.root !== singleLayer.root ||
+      cache.world.layerId !== singleLayer.id ||
+      !syncPersistentCollisionWorld(cache.world)
+    )
+      cache.world = createPersistentCollisionWorld(
+        singleLayer.root,
+        singleLayer.id,
+        cache.readings,
+      );
+    if (!cache.world.unsupportedForPersistent) {
+      const observed: ReturnType<typeof observePersistentLayerCollisions> =
+        observePersistentLayerCollisions(
+          cache.world,
+          collisionProps,
+          singleLayer,
+        );
+      collision = observed.result;
+      settledEnd?.set(observed.settled.layerId, observed.settled);
+    } else {
+      collision = observePlacedSceneCollisions(
+        collisionProps,
+        collectSettled,
+        settledEnd === undefined
+          ? undefined
+          : (settled: IObserveLayerSettled): void => {
+              settledEnd.set(settled.layerId, settled);
+            },
+        cache.pairCache,
+      );
+    }
+  } else {
+    collision = observePlacedSceneCollisions(
+      collisionProps,
+      collectSettled,
+      settledEnd === undefined
+        ? undefined
+        : (settled: IObserveLayerSettled): void => {
+            settledEnd.set(settled.layerId, settled);
+          },
+      canReuseSettled ? cache.pairCache : undefined,
+    );
+  }
+
   const previous: IFilmProductionCollisionCache["previous"] = cache.previous;
   const previousInstant: ICollisionMotionInstant | undefined =
     canReuseSettled &&
@@ -175,6 +227,8 @@ export function inspectFilmProduction(
       true,
       collectSettled,
       settledEnd,
+      undefined,
+      previousInstant,
     );
   cache.previous =
     canReuseSettled &&

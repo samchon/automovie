@@ -28,6 +28,7 @@ export function readInstant(
     collectCollisionParts,
   settled?: ReadonlyMap<string, IObserveLayerSettled>,
   activeIds?: ReadonlySet<string>,
+  previousInstant?: ICollisionMotionInstant,
 ): ICollisionMotionInstant {
   const states: Map<string, ILayerState> = new Map();
   for (const layer of layers) {
@@ -38,12 +39,20 @@ export function readInstant(
         : undefined;
     const collected: AutoMovieRenderInspectionGeometry.IResult =
       reuse !== undefined ? reuse.collected : collect(layer, budget);
+    const prevLayer: ILayerState | undefined = previousInstant?.layers.get(
+      layer.id,
+    );
     const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
     const motion: Map<string, ICollisionMotionPose> = new Map();
     for (const part of collected.parts) {
       parts.set(part.id, part);
       if (readMotion && (activeIds === undefined || activeIds.has(part.id))) {
-        const pose: ICollisionMotionPose | null = readCollisionMotion(part);
+        const prevPose: ICollisionMotionPose | undefined =
+          prevLayer !== undefined && prevLayer.parts.get(part.id) === part
+            ? prevLayer.motion.get(part.id)
+            : undefined;
+        const pose: ICollisionMotionPose | null =
+          prevPose !== undefined ? prevPose : readCollisionMotion(part);
         if (pose !== null) motion.set(part.id, pose);
       }
     }

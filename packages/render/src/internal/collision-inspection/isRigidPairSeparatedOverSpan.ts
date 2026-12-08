@@ -2,40 +2,37 @@ import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
-import type { IHierarchy } from "./IHierarchy";
-import type { IPosedSurface } from "./IPosedSurface";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
-import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
-import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
-import { areSurfacesSeparated } from "./areSurfacesSeparated";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
 
-interface IRigidSpanKinematics {
+interface IRigidInterpKinematics {
   readonly c0x: number;
   readonly c0y: number;
   readonly c0z: number;
-  readonly c1x: number;
-  readonly c1y: number;
-  readonly c1z: number;
+  readonly vx: number;
+  readonly vy: number;
+  readonly vz: number;
+  readonly lcx: number;
+  readonly lcy: number;
+  readonly lcz: number;
+  readonly sx: number;
+  readonly sy: number;
+  readonly sz: number;
+  readonly hx: number;
+  readonly hy: number;
+  readonly hz: number;
   readonly radius: number;
-  readonly theta: number;
+  readonly omega: number;
+  readonly axisX: number;
+  readonly axisY: number;
+  readonly axisZ: number;
+  readonly wx: number;
+  readonly wy: number;
+  readonly wz: number;
   /** Orthonormal 3x3 column basis of `world0` (9 floats, column-major). */
-  readonly r0: readonly [
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-  ];
-  /** Orthonormal 3x3 column basis of `world1` (9 floats, column-major). */
-  readonly r1: readonly [
+  readonly u0: readonly [
     number,
     number,
     number,
@@ -51,30 +48,40 @@ interface IRigidSpanKinematics {
 const SCRATCH_INV: THREE.Matrix4 = new THREE.Matrix4();
 const SCRATCH_REL0: THREE.Matrix4 = new THREE.Matrix4();
 const SCRATCH_REL1: THREE.Matrix4 = new THREE.Matrix4();
+const SCRATCH_MA: THREE.Matrix4 = new THREE.Matrix4();
+const SCRATCH_MB: THREE.Matrix4 = new THREE.Matrix4();
+const SCRATCH_UA: Float64Array = new Float64Array(9);
+const SCRATCH_UB: Float64Array = new Float64Array(9);
+
+const MAX_OBB_CA_ITERS: number = 16;
+const MAX_MESH_CA_ITERS: number = 8;
 
 /**
- * Prove that two rigid closed surface snapshots cannot cross on a span whose
- * endpoints are already known clear, using Conservative Advancement.
+ * Prove that two rigid closed surface snapshots cannot cross on `[t0, t1]`
+ * (whose endpoints are already known clear) using iterative directional
+ * Conservative Advancement.
  *
- * Implements the motion-bound separation test of Mirtich (1996), FCL
- * `MeshConservativeAdvancementTraversalNode` (`ae86ecd`,
- * `include/fcl/narrowphase/detail/traversal/distance/mesh_conservative_advancement_traversal_node-inl.h:59-83`,
- * BSD-3-Clause), Bullet3 `btContinuousConvexCollision` (`d3afe761`,
- * `src/BulletCollision/NarrowPhaseCollision/btContinuousConvexCollision.cpp:125-133`,
- * zlib) and Box2D `b2TimeOfImpact` (`8c66146`, `src/distance.c:1271-1286`, MIT):
+ * Ports Bullet3 `btContinuousConvexCollision::calcTimeOfImpact` (`d3afe76132fc`,
+ * `src/BulletCollision/NarrowPhaseCollision/btContinuousConvexCollision.cpp:90-185`,
+ * zlib license), FCL `InterpMotion` & `MeshConservativeAdvancementTraversalNode`
+ * (`ae86ecde7880`, `include/fcl/math/motion/interp_motion-inl.h:129-204`,
+ * `include/fcl/narrowphase/detail/traversal/distance/mesh_conservative_advancement_traversal_node-inl.h:112-230`,
+ * BSD-3-Clause), and Mirtich (1996):
  *
- * 1. Exact SE(3) co-moving invariance: when both rigid bodies undergo the same
- *    rigid transform (`M_A(t0)^-1 M_B(t0) == M_A(t1)^-1 M_B(t1)`), their
+ * 1. Exact E(3) co-moving invariance: when `M_A(t0)^-1 M_B(t0) == M_A(t1)^-1 M_B(t1)`,
  *    relative separation is constant over `[t0, t1]`.
- * 2. Relative-motion half-span / full-span conservative bound: every point pair
- *    `(x_A(t), x_B(t))` changes separation from `t0` (or `t1`) by at most
- *    `0.5 * ||v_rel|| + 2 * r_A * sin(theta_A / 4) + 2 * r_B * sin(theta_B / 4)`
- *    on its half-span (`[t0, mid]` or `[mid, t1]`), and at most
- *    `||v_rel|| + 2 * r_A * sin(theta_A / 2) + 2 * r_B * sin(theta_B / 2)`
- *    over `[t0, t1]`. Strict separation beyond that margin—checked first by
- *    OBB face-axis SAT (`areRigidBoxesSeparated`) and optionally by exact
- *    dual-BVH triangle distance (`areSurfacesSeparated`)—proves clearance with
- *    zero false negatives under the half-turn motion law.
+ * 2. Tier 1 (Convex OBB Directional Conservative Advancement): steps `t` from
+ *    `0` toward `1` by testing the 15 OBB SAT axes plus the center-to-center
+ *    axis at `(M_A(t), M_B(t))`, computing each axis's exact directional
+ *    closing-speed upper bound `mu(n) = (v_A - v_B)·n + ||w_A x n||*r_A + ||w_B x n||*r_B`,
+ *    and advancing by the largest safe `dt = gap(n) / mu(n)`. Works identically
+ *    for proper rotations (`det = +1`) and reflected rigid placements
+ *    (`det = -1`) because `U1 * U0^T` is always in `SO(3)`.
+ * 3. Tier 2 (Local-Space Dual-BVH Mesh Conservative Advancement): when OBBs
+ *    overlap at some `t < 1` and `useSurfaceCheck` is enabled, evaluates exact
+ *    surface separation directly on cached local triangle BVHs via
+ *    `areLocalRigidSurfacesSeparated` without posing full vertex buffers or
+ *    refitting world BVHs.
  */
 export function isRigidPairSeparatedOverSpan(
   surfA0: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
@@ -110,6 +117,7 @@ export function isRigidPairSeparatedOverSpan(
     snapB1 === undefined
   )
     return false;
+
   const sameTopologyA: boolean =
     snapA0.topology === snapA1.topology ||
     (snapA0.topology.positions === snapA1.topology.positions &&
@@ -130,12 +138,12 @@ export function isRigidPairSeparatedOverSpan(
   )
     return false;
 
-  const kinA: IRigidSpanKinematics | null = readRigidSpanKinematics(
+  const kinA: IRigidInterpKinematics | null = readRigidInterpKinematics(
     snapA0.topology.bounds,
     snapA0.world,
     snapA1.world,
   );
-  const kinB: IRigidSpanKinematics | null = readRigidSpanKinematics(
+  const kinB: IRigidInterpKinematics | null = readRigidInterpKinematics(
     snapB0.topology.bounds,
     snapB0.world,
     snapB1.world,
@@ -151,11 +159,6 @@ export function isRigidPairSeparatedOverSpan(
     )
   )
     return true;
-
-  const dvx: number = kinB.c1x - kinB.c0x - (kinA.c1x - kinA.c0x);
-  const dvy: number = kinB.c1y - kinB.c0y - (kinA.c1y - kinA.c0y);
-  const dvz: number = kinB.c1z - kinB.c0z - (kinA.c1z - kinA.c0z);
-  const vRel: number = Math.hypot(dvx, dvy, dvz);
 
   const boxA0: IAutoMovieSubjectBox = readCollisionWorldBox(
     snapA0.topology.bounds,
@@ -201,104 +204,306 @@ export function isRigidPairSeparatedOverSpan(
     Math.abs(boxB1.max.z),
   );
   const eps: number = 64 * 2 ** -23 * scale;
-  let dHalf: number =
-    0.5 * vRel +
-    2 * kinA.radius * Math.sin(kinA.theta * 0.25) +
-    2 * kinB.radius * Math.sin(kinB.theta * 0.25);
-  if (kinA.theta <= 0.5 && kinB.theta <= 0.5) {
-    const thetaRel: number = relativeRotationAngle(kinA, kinB);
-    dHalf = Math.min(
-      dHalf,
-      coRotatingHalfSpanBound(kinA, kinB, vRel, thetaRel),
-      coRotatingHalfSpanBound(kinB, kinA, vRel, thetaRel),
-    );
+
+  // Tier 1: Iterative directional OBB Conservative Advancement.
+  let t: number = 0;
+  for (let iter: number = 0; iter < MAX_OBB_CA_ITERS; ++iter) {
+    const dt: number = obbConservativeStep(kinA, kinB, t, eps);
+    if (dt < 0) return true;
+    if (dt === 0) break;
+    t += dt;
+    if (t >= 1) return true;
   }
-  const mHalf: number = dHalf + eps;
-  const mFull: number =
-    Math.min(
-      vRel +
-        2 * kinA.radius * Math.sin(kinA.theta * 0.5) +
-        2 * kinB.radius * Math.sin(kinB.theta * 0.5),
-      2 * dHalf,
-    ) + eps;
-
-  const localA: THREE.Box3 = snapA0.topology.bounds;
-  const localB: THREE.Box3 = snapB0.topology.bounds;
-
-  // Tier 1: OBB face-axis SAT (JoltPhysics / FCL).
-  const obb0Half: boolean = areRigidBoxesSeparated(
-    localA,
-    snapA0.world,
-    localB,
-    snapB0.world,
-    mHalf,
-  );
-  const obb1Half: boolean = areRigidBoxesSeparated(
-    localA,
-    snapA1.world,
-    localB,
-    snapB1.world,
-    mHalf,
-  );
-  if (obb0Half && obb1Half) return true;
-  if (
-    obb0Half &&
-    areRigidBoxesSeparated(localA, snapA0.world, localB, snapB0.world, mFull)
-  )
-    return true;
-  if (
-    obb1Half &&
-    areRigidBoxesSeparated(localA, snapA1.world, localB, snapB1.world, mFull)
-  )
-    return true;
 
   if (!useSurfaceCheck) return false;
 
-  // Tier 2: Dual-BVH triangle separation (FCL Conservative Advancement).
-  function surfaceSeparatedAt(
-    first: AutoMovieRenderInspectionGeometry.IPartSurface,
-    second: AutoMovieRenderInspectionGeometry.IPartSurface,
-    margin: number,
-  ): boolean {
-    const readA: CollisionSurfaceRead = first.read();
-    if (!readA.success || !readA.surface.closed) return false;
-    const readB: CollisionSurfaceRead = second.read();
-    if (!readB.success || !readB.surface.closed) return false;
-    const posedA: IPosedSurface = readA.surface;
-    const posedB: IPosedSurface = readB.surface;
-    const treeA: IHierarchy =
-      posedA[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(posedA);
-    const treeB: IHierarchy =
-      posedB[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(posedB);
-    return areSurfacesSeparated(
-      posedA,
-      treeA,
-      posedB,
-      treeB,
-      margin + posedA.error + posedB.error,
+  // Tier 2: Local-space dual-BVH Mesh Conservative Advancement over `[t, 1]`.
+  const dvx: number = kinB.vx - kinA.vx;
+  const dvy: number = kinB.vy - kinA.vy;
+  const dvz: number = kinB.vz - kinA.vz;
+  const vMax: number =
+    Math.hypot(dvx, dvy, dvz) +
+    kinA.omega * kinA.radius +
+    kinB.omega * kinB.radius;
+  const poseSlack: number = 64 * 2 ** -23 * scale;
+  const surfMarginBase: number = eps + poseSlack;
+
+  if (vMax <= 1e-12) {
+    return (
+      areLocalRigidSurfacesSeparated(
+        snapA0.topology,
+        snapA0.world,
+        snapB0.topology,
+        snapB0.world,
+        surfMarginBase,
+      ) !== null
     );
   }
 
-  const surf0Half: boolean =
-    obb0Half || surfaceSeparatedAt(surfA0, surfB0, mHalf);
-  const surf1Half: boolean =
-    obb1Half || surfaceSeparatedAt(surfA1, surfB1, mHalf);
-  if (surf0Half && surf1Half) return true;
-  if (surf0Half && surfaceSeparatedAt(surfA0, surfB0, mFull)) return true;
-  if (surf1Half && surfaceSeparatedAt(surfA1, surfB1, mFull)) return true;
+  // Symmetric endpoint half-span check first (zero matrix interpolation when
+  // `[0, 1]` is already cleared by the endpoint surface distances).
+  const remainFull: number = (1 - t) * vMax;
+  const halfMargin: number = 0.5 * remainFull + surfMarginBase;
+  writeInterpolatedMatrix(kinA, t, SCRATCH_MA);
+  writeInterpolatedMatrix(kinB, t, SCRATCH_MB);
+  const atStartFull: number | null = areLocalRigidSurfacesSeparated(
+    snapA0.topology,
+    SCRATCH_MA,
+    snapB0.topology,
+    SCRATCH_MB,
+    remainFull + surfMarginBase,
+  );
+  if (atStartFull !== null) return true;
+
+  const atStartHalf: boolean =
+    areLocalRigidSurfacesSeparated(
+      snapA0.topology,
+      SCRATCH_MA,
+      snapB0.topology,
+      SCRATCH_MB,
+      halfMargin,
+    ) !== null;
+  const atEndHalf: boolean =
+    areLocalRigidSurfacesSeparated(
+      snapA0.topology,
+      snapA1.world,
+      snapB0.topology,
+      snapB1.world,
+      halfMargin,
+    ) !== null;
+  if (atStartHalf && atEndHalf) return true;
+  if (
+    atEndHalf &&
+    areLocalRigidSurfacesSeparated(
+      snapA0.topology,
+      snapA1.world,
+      snapB0.topology,
+      snapB1.world,
+      remainFull + surfMarginBase,
+    ) !== null
+  )
+    return true;
+
+  // Iterative Conservative Advancement over `[t, 1]` using local-space dual-BVH
+  // distance lower bounds.
+  let meshT: number = t;
+  for (let iter: number = 0; iter < MAX_MESH_CA_ITERS; ++iter) {
+    writeInterpolatedMatrix(kinA, meshT, SCRATCH_MA);
+    writeInterpolatedMatrix(kinB, meshT, SCRATCH_MB);
+    const dist: number | null = areLocalRigidSurfacesSeparated(
+      snapA0.topology,
+      SCRATCH_MA,
+      snapB0.topology,
+      SCRATCH_MB,
+      surfMarginBase,
+    );
+    if (dist === null) return false;
+    const effectiveDist: number =
+      dist < 1e30 ? dist : surfMarginBase + 0.05 * (1 - meshT) * vMax;
+    const step: number = (effectiveDist - surfMarginBase) / vMax;
+    if (step <= 1e-4) return false;
+    meshT += step;
+    if (meshT >= 1) return true;
+    const tailRemain: number = (1 - meshT) * vMax;
+    if (
+      areLocalRigidSurfacesSeparated(
+        snapA0.topology,
+        snapA1.world,
+        snapB0.topology,
+        snapB1.world,
+        tailRemain + surfMarginBase,
+      ) !== null
+    )
+      return true;
+  }
+
   return false;
 }
 
 /**
- * Extract rigid-body center displacement, bounding radius and rotation angle
- * over a span from two affine world transforms, or null when the placement
- * shears, scales across the span, flips handedness or is non-affine.
+ * Evaluate `U(t) = Rodrigues(axis, t * omega) * U0` into a 9-float column-major
+ * scratch buffer. Preserves exact orthonormality for both `det = +1` and
+ * reflected `det = -1` placements.
  */
-function readRigidSpanKinematics(
+function evalBasisAt(
+  kin: IRigidInterpKinematics,
+  t: number,
+  out: Float64Array,
+): void {
+  const u0: IRigidInterpKinematics["u0"] = kin.u0;
+  const angle: number = kin.omega * t;
+  if (angle <= 1e-12) {
+    for (let i: number = 0; i < 9; ++i) out[i] = u0[i]!;
+    return;
+  }
+  const c: number = Math.cos(angle);
+  const s: number = Math.sin(angle);
+  const omc: number = 1 - c;
+  const kx: number = kin.axisX;
+  const ky: number = kin.axisY;
+  const kz: number = kin.axisZ;
+
+  const r00: number = c + kx * kx * omc;
+  const r01: number = kx * ky * omc - kz * s;
+  const r02: number = kx * kz * omc + ky * s;
+  const r10: number = ky * kx * omc + kz * s;
+  const r11: number = c + ky * ky * omc;
+  const r12: number = ky * kz * omc - kx * s;
+  const r20: number = kz * kx * omc - ky * s;
+  const r21: number = kz * ky * omc + kx * s;
+  const r22: number = c + kz * kz * omc;
+
+  for (let col: number = 0; col < 3; ++col) {
+    const base: number = col * 3;
+    const x: number = u0[base]!;
+    const y: number = u0[base + 1]!;
+    const z: number = u0[base + 2]!;
+    out[base] = r00 * x + r01 * y + r02 * z;
+    out[base + 1] = r10 * x + r11 * y + r12 * z;
+    out[base + 2] = r20 * x + r21 * y + r22 * z;
+  }
+}
+
+/** Write the interpolated world transform `M(t)` into `out`. */
+function writeInterpolatedMatrix(
+  kin: IRigidInterpKinematics,
+  t: number,
+  out: THREE.Matrix4,
+): void {
+  evalBasisAt(kin, t, SCRATCH_UA);
+  const e: number[] = out.elements;
+  const cx: number = kin.c0x + kin.vx * t;
+  const cy: number = kin.c0y + kin.vy * t;
+  const cz: number = kin.c0z + kin.vz * t;
+
+  e[0] = SCRATCH_UA[0]! * kin.sx;
+  e[1] = SCRATCH_UA[1]! * kin.sx;
+  e[2] = SCRATCH_UA[2]! * kin.sx;
+  e[3] = 0;
+  e[4] = SCRATCH_UA[3]! * kin.sy;
+  e[5] = SCRATCH_UA[4]! * kin.sy;
+  e[6] = SCRATCH_UA[5]! * kin.sy;
+  e[7] = 0;
+  e[8] = SCRATCH_UA[6]! * kin.sz;
+  e[9] = SCRATCH_UA[7]! * kin.sz;
+  e[10] = SCRATCH_UA[8]! * kin.sz;
+  e[11] = 0;
+  e[12] = cx - (e[0] * kin.lcx + e[4] * kin.lcy + e[8] * kin.lcz);
+  e[13] = cy - (e[1] * kin.lcx + e[5] * kin.lcy + e[9] * kin.lcz);
+  e[14] = cz - (e[2] * kin.lcx + e[6] * kin.lcy + e[10] * kin.lcz);
+  e[15] = 1;
+}
+
+/**
+ * Compute the largest safe conservative time advance `dt` from instant `t`
+ * across all 15 OBB SAT axes plus the center-to-center axis.
+ *
+ * Returns `-1` when a separating axis proves non-closing separation for
+ * the remainder of `[t, 1]`, `0` when the OBBs are within `eps`, or a positive
+ * safe step `dt`.
+ */
+function obbConservativeStep(
+  kinA: IRigidInterpKinematics,
+  kinB: IRigidInterpKinematics,
+  t: number,
+  eps: number,
+): number {
+  evalBasisAt(kinA, t, SCRATCH_UA);
+  evalBasisAt(kinB, t, SCRATCH_UB);
+
+  const dx: number = kinB.c0x + kinB.vx * t - (kinA.c0x + kinA.vx * t);
+  const dy: number = kinB.c0y + kinB.vy * t - (kinA.c0y + kinA.vy * t);
+  const dz: number = kinB.c0z + kinB.vz * t - (kinA.c0z + kinA.vz * t);
+  const rvx: number = kinA.vx - kinB.vx;
+  const rvy: number = kinA.vy - kinB.vy;
+  const rvz: number = kinA.vz - kinB.vz;
+
+  const ua: Float64Array = SCRATCH_UA;
+  const ub: Float64Array = SCRATCH_UB;
+  let bestDt: number = 0;
+
+  function testAxis(ax: number, ay: number, az: number): boolean {
+    const len: number = Math.hypot(ax, ay, az);
+    if (len <= 1e-10) return false;
+    let nx: number = ax / len;
+    let ny: number = ay / len;
+    let nz: number = az / len;
+    let centerDist: number = nx * dx + ny * dy + nz * dz;
+    if (centerDist < 0) {
+      nx = -nx;
+      ny = -ny;
+      nz = -nz;
+      centerDist = -centerDist;
+    }
+    const rA: number =
+      kinA.hx * Math.abs(nx * ua[0]! + ny * ua[1]! + nz * ua[2]!) +
+      kinA.hy * Math.abs(nx * ua[3]! + ny * ua[4]! + nz * ua[5]!) +
+      kinA.hz * Math.abs(nx * ua[6]! + ny * ua[7]! + nz * ua[8]!);
+    const rB: number =
+      kinB.hx * Math.abs(nx * ub[0]! + ny * ub[1]! + nz * ub[2]!) +
+      kinB.hy * Math.abs(nx * ub[3]! + ny * ub[4]! + nz * ub[5]!) +
+      kinB.hz * Math.abs(nx * ub[6]! + ny * ub[7]! + nz * ub[8]!);
+    const gap: number = centerDist - rA - rB - eps;
+    if (gap <= 0) return false;
+
+    const linClose: number = rvx * nx + rvy * ny + rvz * nz;
+    const wAx: number = kinA.wy * nz - kinA.wz * ny;
+    const wAy: number = kinA.wz * nx - kinA.wx * nz;
+    const wAz: number = kinA.wx * ny - kinA.wy * nx;
+    const wBx: number = kinB.wy * nz - kinB.wz * ny;
+    const wBy: number = kinB.wz * nx - kinB.wx * nz;
+    const wBz: number = kinB.wx * ny - kinB.wy * nx;
+    const mu: number =
+      linClose +
+      Math.hypot(wAx, wAy, wAz) * kinA.radius +
+      Math.hypot(wBx, wBy, wBz) * kinB.radius;
+    if (mu <= 1e-12) return true;
+    const dt: number = gap / mu;
+    if (dt > bestDt) bestDt = dt;
+    return false;
+  }
+
+  // 6 face axes (A then B) + center-to-center axis.
+  if (
+    testAxis(ua[0]!, ua[1]!, ua[2]!) ||
+    testAxis(ua[3]!, ua[4]!, ua[5]!) ||
+    testAxis(ua[6]!, ua[7]!, ua[8]!) ||
+    testAxis(ub[0]!, ub[1]!, ub[2]!) ||
+    testAxis(ub[3]!, ub[4]!, ub[5]!) ||
+    testAxis(ub[6]!, ub[7]!, ub[8]!) ||
+    testAxis(dx, dy, dz)
+  )
+    return -1;
+
+  // 9 edge-cross axes `uA_i x uB_j`.
+  for (let i: number = 0; i < 3; ++i) {
+    const ai: number = i * 3;
+    const ax: number = ua[ai]!;
+    const ay: number = ua[ai + 1]!;
+    const az: number = ua[ai + 2]!;
+    for (let j: number = 0; j < 3; ++j) {
+      const bj: number = j * 3;
+      const bx: number = ub[bj]!;
+      const by: number = ub[bj + 1]!;
+      const bz: number = ub[bj + 2]!;
+      if (testAxis(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx))
+        return -1;
+    }
+  }
+
+  return bestDt;
+}
+
+/**
+ * Extract constant-velocity linear and angular `InterpMotion` kinematics from
+ * two affine rigid world transforms, or null when scale changes, shear occurs,
+ * handedness flips, or matrices are non-affine.
+ */
+function readRigidInterpKinematics(
   localBox: THREE.Box3,
   world0: THREE.Matrix4,
   world1: THREE.Matrix4,
-): IRigidSpanKinematics | null {
+): IRigidInterpKinematics | null {
   const e0: readonly number[] = world0.elements;
   const e1: readonly number[] = world1.elements;
   if (
@@ -344,7 +549,6 @@ function readRigidSpanKinematics(
   const u0z0: number = e0[8]! / sz0;
   const u0z1: number = e0[9]! / sz0;
   const u0z2: number = e0[10]! / sz0;
-
   if (
     Math.abs(u0x0 * u0y0 + u0x1 * u0y1 + u0x2 * u0y2) > 1e-4 ||
     Math.abs(u0x0 * u0z0 + u0x1 * u0z1 + u0x2 * u0z2) > 1e-4 ||
@@ -361,7 +565,6 @@ function readRigidSpanKinematics(
   const u1z0: number = e1[8]! / sz1;
   const u1z1: number = e1[9]! / sz1;
   const u1z2: number = e1[10]! / sz1;
-
   if (
     Math.abs(u1x0 * u1y0 + u1x1 * u1y1 + u1x2 * u1y2) > 1e-4 ||
     Math.abs(u1x0 * u1z0 + u1x1 * u1z1 + u1x2 * u1z2) > 1e-4 ||
@@ -379,117 +582,108 @@ function readRigidSpanKinematics(
     u1x2 * (u1y0 * u1z1 - u1y1 * u1z0);
   if (det0 * det1 <= 0.5) return null;
 
-  const trace: number =
-    u0x0 * u1x0 +
-    u0x1 * u1x1 +
-    u0x2 * u1x2 +
-    u0y0 * u1y0 +
-    u0y1 * u1y1 +
-    u0y2 * u1y2 +
-    u0z0 * u1z0 +
-    u0z1 * u1z1 +
-    u0z2 * u1z2;
+  // Compute proper world-space relative rotation R = U1 * U0^T in SO(3).
+  const r00: number = u1x0 * u0x0 + u1y0 * u0y0 + u1z0 * u0z0;
+  const r01: number = u1x0 * u0x1 + u1y0 * u0y1 + u1z0 * u0z1;
+  const r02: number = u1x0 * u0x2 + u1y0 * u0y2 + u1z0 * u0z2;
+  const r10: number = u1x1 * u0x0 + u1y1 * u0y0 + u1z1 * u0z0;
+  const r11: number = u1x1 * u0x1 + u1y1 * u0y1 + u1z1 * u0z1;
+  const r12: number = u1x1 * u0x2 + u1y1 * u0y2 + u1z1 * u0z2;
+  const r20: number = u1x2 * u0x0 + u1y2 * u0y0 + u1z2 * u0z0;
+  const r21: number = u1x2 * u0x1 + u1y2 * u0y1 + u1z2 * u0z1;
+  const r22: number = u1x2 * u0x2 + u1y2 * u0y2 + u1z2 * u0z2;
+
+  const trace: number = r00 + r11 + r22;
   const cosTheta: number = Math.max(-1, Math.min(1, (trace - 1) * 0.5));
-  const theta: number = Math.acos(cosTheta);
+  const omega: number = Math.acos(cosTheta);
+
+  let axisX: number = 1;
+  let axisY: number = 0;
+  let axisZ: number = 0;
+  if (omega > 1e-10) {
+    const sxAxis: number = r21 - r12;
+    const syAxis: number = r02 - r20;
+    const szAxis: number = r10 - r01;
+    const sLen: number = Math.hypot(sxAxis, syAxis, szAxis);
+    if (sLen > 1e-7) {
+      axisX = sxAxis / sLen;
+      axisY = syAxis / sLen;
+      axisZ = szAxis / sLen;
+    } else {
+      // Half-turn (`omega` near `pi`): extract unit eigenvector of `(R + I)/2`.
+      const d0: number = Math.max(0, (r00 + 1) * 0.5);
+      const d1: number = Math.max(0, (r11 + 1) * 0.5);
+      const d2: number = Math.max(0, (r22 + 1) * 0.5);
+      if (d0 >= d1 && d0 >= d2 && d0 > 1e-12) {
+        axisX = Math.sqrt(d0);
+        axisY = (r01 + r10) / (4 * axisX);
+        axisZ = (r02 + r20) / (4 * axisX);
+      } else if (d1 >= d2 && d1 > 1e-12) {
+        axisY = Math.sqrt(d1);
+        axisX = (r01 + r10) / (4 * axisY);
+        axisZ = (r12 + r21) / (4 * axisY);
+      } else if (d2 > 1e-12) {
+        axisZ = Math.sqrt(d2);
+        axisX = (r02 + r20) / (4 * axisZ);
+        axisY = (r12 + r21) / (4 * axisZ);
+      }
+      const norm: number = Math.hypot(axisX, axisY, axisZ);
+      if (norm > 1e-12) {
+        axisX /= norm;
+        axisY /= norm;
+        axisZ /= norm;
+      }
+    }
+  }
 
   const lcx: number = 0.5 * (localBox.min.x + localBox.max.x);
   const lcy: number = 0.5 * (localBox.min.y + localBox.max.y);
   const lcz: number = 0.5 * (localBox.min.z + localBox.max.z);
-  const hx: number = 0.5 * (localBox.max.x - localBox.min.x);
-  const hy: number = 0.5 * (localBox.max.y - localBox.min.y);
-  const hz: number = 0.5 * (localBox.max.z - localBox.min.z);
+  const sx: number = Math.max(sx0, sx1);
+  const sy: number = Math.max(sy0, sy1);
+  const sz: number = Math.max(sz0, sz1);
+  const hx: number = sx * 0.5 * (localBox.max.x - localBox.min.x);
+  const hy: number = sy * 0.5 * (localBox.max.y - localBox.min.y);
+  const hz: number = sz * 0.5 * (localBox.max.z - localBox.min.z);
+
+  const c0x: number = e0[0]! * lcx + e0[4]! * lcy + e0[8]! * lcz + e0[12]!;
+  const c0y: number = e0[1]! * lcx + e0[5]! * lcy + e0[9]! * lcz + e0[13]!;
+  const c0z: number = e0[2]! * lcx + e0[6]! * lcy + e0[10]! * lcz + e0[14]!;
+  const c1x: number = e1[0]! * lcx + e1[4]! * lcy + e1[8]! * lcz + e1[12]!;
+  const c1y: number = e1[1]! * lcx + e1[5]! * lcy + e1[9]! * lcz + e1[13]!;
+  const c1z: number = e1[2]! * lcx + e1[6]! * lcy + e1[10]! * lcz + e1[14]!;
 
   return {
-    c0x: e0[0]! * lcx + e0[4]! * lcy + e0[8]! * lcz + e0[12]!,
-    c0y: e0[1]! * lcx + e0[5]! * lcy + e0[9]! * lcz + e0[13]!,
-    c0z: e0[2]! * lcx + e0[6]! * lcy + e0[10]! * lcz + e0[14]!,
-    c1x: e1[0]! * lcx + e1[4]! * lcy + e1[8]! * lcz + e1[12]!,
-    c1y: e1[1]! * lcx + e1[5]! * lcy + e1[9]! * lcz + e1[13]!,
-    c1z: e1[2]! * lcx + e1[6]! * lcy + e1[10]! * lcz + e1[14]!,
-    radius: Math.hypot(
-      Math.max(sx0, sx1) * hx,
-      Math.max(sy0, sy1) * hy,
-      Math.max(sz0, sz1) * hz,
-    ),
-    theta,
-    r0: [u0x0, u0x1, u0x2, u0y0, u0y1, u0y2, u0z0, u0z1, u0z2],
-    r1: [u1x0, u1x1, u1x2, u1y0, u1y1, u1y2, u1z0, u1z1, u1z2],
+    c0x,
+    c0y,
+    c0z,
+    vx: c1x - c0x,
+    vy: c1y - c0y,
+    vz: c1z - c0z,
+    lcx,
+    lcy,
+    lcz,
+    sx,
+    sy,
+    sz,
+    hx,
+    hy,
+    hz,
+    radius: Math.hypot(hx, hy, hz),
+    omega,
+    axisX,
+    axisY,
+    axisZ,
+    wx: axisX * omega,
+    wy: axisY * omega,
+    wz: axisZ * omega,
+    u0: [u0x0, u0x1, u0x2, u0y0, u0y1, u0y2, u0z0, u0z1, u0z2],
   };
 }
 
 /**
- * Relative-frame half-span displacement bound of body `other` observed in
- * `frame`'s co-rotating orthonormal basis. Cancels shared parent rotation
- * (e.g. a limb moving with a turning torso) while retaining exact second-order
- * arc sagitta and Lie-commutator bounds for independent motions.
- */
-function coRotatingHalfSpanBound(
-  frame: IRigidSpanKinematics,
-  other: IRigidSpanKinematics,
-  vRel: number,
-  thetaRel: number,
-): number {
-  const d0x: number = other.c0x - frame.c0x;
-  const d0y: number = other.c0y - frame.c0y;
-  const d0z: number = other.c0z - frame.c0z;
-  const d1x: number = other.c1x - frame.c1x;
-  const d1y: number = other.c1y - frame.c1y;
-  const d1z: number = other.c1z - frame.c1z;
-  const r0 = frame.r0;
-  const r1 = frame.r1;
-  // Project center offsets into `frame`'s orthonormal basis: p = R^T * d.
-  const p0x: number = r0[0] * d0x + r0[1] * d0y + r0[2] * d0z;
-  const p0y: number = r0[3] * d0x + r0[4] * d0y + r0[5] * d0z;
-  const p0z: number = r0[6] * d0x + r0[7] * d0y + r0[8] * d0z;
-  const p1x: number = r1[0] * d1x + r1[1] * d1y + r1[2] * d1z;
-  const p1y: number = r1[3] * d1x + r1[4] * d1y + r1[5] * d1z;
-  const p1z: number = r1[6] * d1x + r1[7] * d1y + r1[8] * d1z;
-  const relCenterDisp: number = Math.hypot(p1x - p0x, p1y - p0y, p1z - p0z);
-  const maxOffset: number = Math.max(
-    Math.hypot(d0x, d0y, d0z),
-    Math.hypot(d1x, d1y, d1z),
-  );
-  const sinQuarter: number = Math.sin(frame.theta * 0.25);
-  return (
-    0.5 * relCenterDisp +
-    2 * maxOffset * sinQuarter * sinQuarter +
-    vRel * sinQuarter +
-    other.radius *
-      (2 * Math.sin(thetaRel * 0.25) + 0.5 * frame.theta * other.theta)
-  );
-}
-
-/** Rotation angle between `R_A0^T * R_B0` and `R_A1^T * R_B1` in `[0, pi]`. */
-function relativeRotationAngle(
-  a: IRigidSpanKinematics,
-  b: IRigidSpanKinematics,
-): number {
-  const a0: IRigidSpanKinematics["r0"] = a.r0;
-  const b0: IRigidSpanKinematics["r0"] = b.r0;
-  const a1: IRigidSpanKinematics["r1"] = a.r1;
-  const b1: IRigidSpanKinematics["r1"] = b.r1;
-  // Compute trace((A0^T B0)^T (A1^T B1)) = sum_{i,j} (A0^T B0)_{ij} (A1^T B1)_{ij}.
-  let trace: number = 0;
-  for (let i: number = 0; i < 3; ++i) {
-    const ai: number = i * 3;
-    for (let j: number = 0; j < 3; ++j) {
-      const bj: number = j * 3;
-      const m0: number =
-        a0[ai]! * b0[bj]! + a0[ai + 1]! * b0[bj + 1]! + a0[ai + 2]! * b0[bj + 2]!;
-      const m1: number =
-        a1[ai]! * b1[bj]! + a1[ai + 1]! * b1[bj + 1]! + a1[ai + 2]! * b1[bj + 2]!;
-      trace += m0 * m1;
-    }
-  }
-  const cosTheta: number = Math.max(-1, Math.min(1, (trace - 1) * 0.5));
-  return Math.acos(cosTheta);
-}
-
-/**
  * Whether two rigid snapshots share an identical relative placement at both
- * span endpoints (`M_A(t0)^-1 * M_B(t0) === M_A(t1)^-1 * M_B(t1)`). Under
- * constant-screw rigid motion (`M(t) = exp(t * xi) * M(0)`), identical
- * relative endpoints imply `M_A(t)^-1 * M_B(t)` is invariant for all `t`.
+ * span endpoints (`M_A(t0)^-1 * M_B(t0) === M_A(t1)^-1 * M_B(t1)`).
  */
 function hasInvariantRelativePlacement(
   worldA0: THREE.Matrix4,

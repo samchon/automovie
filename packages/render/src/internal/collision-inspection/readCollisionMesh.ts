@@ -14,7 +14,6 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
-import type { ICachedRigidMesh } from "./ICachedRigidMesh";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
@@ -25,7 +24,6 @@ import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
 import { readSkin } from "./readSkin";
-import { sameMatrix16 } from "./sameMatrix16";
 
 /**
  * Read one ordinary drawn mesh: an exact box, a closed static surface or a
@@ -92,61 +90,10 @@ export function readCollisionMesh(
       mesh.geometry,
       (rigid = readRigidDisplayedGeometry(mesh.geometry)),
     );
-  // Cross-frame rigid mesh cache (JoltPhysics `NON_MOVING` / Bullet3 `btDbvt`
-  // dirty-transform pattern): when a rigid mesh's world matrix, versioned
-  // geometry, material and identity are unchanged under an unbounded surface
-  // budget, reuse its immutable part, box and warm lazy surface snapshot.
-  const singleMaterial: THREE.Material | undefined = Array.isArray(
-    mesh.material,
-  )
-    ? undefined
-    : mesh.material;
-  const canCacheRigid: boolean =
-    readings.rigidMeshes !== undefined &&
-    budget.posedVertices > 1e12 &&
-    singleMaterial !== undefined;
-  if (canCacheRigid) {
-    const cached: ICachedRigidMesh | undefined = readings.rigidMeshes!.get(
-      mesh,
-    );
-    if (
-      cached !== undefined &&
-      cached.geometry === mesh.geometry &&
-      cached.material === singleMaterial &&
-      cached.rigid === rigid &&
-      cached.id === identity.id &&
-      cached.groupKind === identity.group?.kind &&
-      cached.groupId === identity.group?.id &&
-      cached.region === identity.region &&
-      sameMatrix16(cached.world.elements, mesh.matrixWorld.elements)
-    )
-      return add(cached.part, cached.surface, cached.reason);
-  }
   // A rigid mesh's surface is its fixed topology under its world matrix,
   // copied here, so a lazy read poses it where it stood at collection even
   // after the scene has been placed at another instant.
   const world: THREE.Matrix4 = mesh.matrixWorld.clone();
-  function emitRigid(
-    part: IAutoMovieSceneCollision.IPart,
-    surface?: ICollisionPartSurface,
-    reason?: string,
-  ): void {
-    if (canCacheRigid && singleMaterial !== undefined)
-      readings.rigidMeshes!.set(mesh, {
-        geometry: mesh.geometry,
-        material: singleMaterial,
-        rigid: rigid!,
-        world,
-        id: identity.id,
-        groupKind: identity.group?.kind,
-        groupId: identity.group?.id,
-        region: identity.region,
-        part,
-        surface,
-        reason,
-      });
-    add(part, surface, reason);
-  }
   const { topology, localBox }: IRigidGeometry = rigid;
   function placed(vertex: number, target: THREE.Vector3): THREE.Vector3 {
     return target
@@ -172,7 +119,7 @@ export function readCollisionMesh(
       };
       RIGID_SURFACE_SNAPSHOTS.set(surface, { topology, world });
     }
-    return emitRigid(
+    return add(
       {
         ...identity,
         geometry: { kind: "shape", basis: "displayed", collider: box },
@@ -180,16 +127,13 @@ export function readCollisionMesh(
       surface,
     );
   }
-  if (topology === null)
-    return emitRigid({ ...identity, geometry: null }, undefined, "no-displayed-geometry");
-  if (!topology.closed)
-    return emitRigid({ ...identity, geometry: null }, undefined, "open-surface");
+  if (topology === null) return withoutGeometry("no-displayed-geometry");
+  if (!topology.closed) return withoutGeometry("open-surface");
   const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(
     topology.bounds,
     world,
   );
-  if (bounds === null)
-    return emitRigid({ ...identity, geometry: null }, undefined, "no-displayed-geometry");
+  if (bounds === null) return withoutGeometry("no-displayed-geometry");
   const surface: ICollisionPartSurface = {
     read: prepareLazyCollisionSurface(
       budget,
@@ -203,5 +147,5 @@ export function readCollisionMesh(
     snapshot: true,
   };
   RIGID_SURFACE_SNAPSHOTS.set(surface, { topology, world });
-  emitRigid({ ...identity, geometry: { kind: "envelope", bounds } }, surface);
+  add({ ...identity, geometry: { kind: "envelope", bounds } }, surface);
 }

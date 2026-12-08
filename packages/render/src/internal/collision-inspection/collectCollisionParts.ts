@@ -27,16 +27,6 @@ import { readCollisionInstances } from "./readCollisionInstances";
 import { readCollisionJointedBody } from "./readCollisionJointedBody";
 import { readCollisionMesh } from "./readCollisionMesh";
 
-interface ICachedAssemblyMap {
-  readonly path: string;
-  readonly assembly: ICollectCollisionPartsAssembly;
-}
-
-const ASSEMBLY_MAP_CACHE: WeakMap<
-  readonly ReadonlySet<THREE.Object3D>[],
-  ICachedAssemblyMap
-> = new WeakMap();
-
 /**
  * Read every visible drawn object of one placed layer as collision parts.
  *
@@ -107,25 +97,18 @@ export function collectCollisionParts(
     let assembly: ICollectCollisionPartsAssembly | undefined = outer;
     if (grouped !== undefined) {
       const path: string = entityPath();
-      const cachedAssembly: ICachedAssemblyMap | undefined =
-        ASSEMBLY_MAP_CACHE.get(grouped);
-      if (cachedAssembly !== undefined && cachedAssembly.path === path) {
-        assembly = cachedAssembly.assembly;
-      } else {
-        const groups: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> =
-          new Map();
-        grouped.forEach(
-          (members: ReadonlySet<THREE.Object3D>, k: number): void => {
-            const group: IAutoMovieSceneCollision.IGroup = {
-              id: k === 0 ? path : `${path}#${k}`,
-              kind: "rigid-assembly",
-            };
-            for (const member of members) groups.set(member, group);
-          },
-        );
-        assembly = { groups };
-        ASSEMBLY_MAP_CACHE.set(grouped, { path, assembly });
-      }
+      const groups: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> =
+        new Map();
+      grouped.forEach(
+        (members: ReadonlySet<THREE.Object3D>, k: number): void => {
+          const group: IAutoMovieSceneCollision.IGroup = {
+            id: k === 0 ? path : `${path}#${k}`,
+            kind: "rigid-assembly",
+          };
+          for (const member of members) groups.set(member, group);
+        },
+      );
+      assembly = { groups };
     }
     if (isMesh(object)) {
       const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(
