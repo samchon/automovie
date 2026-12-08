@@ -6,11 +6,13 @@
 
 AutoMovie, a 3D film production tool for coding agents.
 
-Tell your coding agent the story you want, and it writes the screenplay with you. It studies how the people in your story would really look, move and act, settles the characters, places and props, and writes the screenplay scene by scene.
+Tell your coding agent the story you want. It writes the screenplay with you, stages it in 3D and renders it as the film.
 
-Then it makes the film. It stages the screenplay in 3D and renders it, then keeps the render as the finished film or hands it to a video diffusion model.
-
-It is built for long work. Every episode of a series is written from the same settings, and every scene is staged from ready-made human motions and objects, from walking and punching to riding a horse.
+- Long series: every episode is written from the same settings, and a check fails while any scene cites nothing.
+- Ready-made motion: scenes are staged from built-in human actions and objects, from walking and punching to riding a horse.
+- Exact motion: the same code computes the same frames every time, so a defect is fixed at its cause, not regenerated.
+- Low cost: given the screenplay and the motion hint, a video diffusion model gets almost every shot right on the first take. From prompts alone, a long film is regenerated 10 to 20 times over, and an hour of high-quality video can cost tens of thousands of dollars.
+- Your choice of finish: keep the 3D render as the film, or hand it to a video diffusion model as a motion hint.
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
 
