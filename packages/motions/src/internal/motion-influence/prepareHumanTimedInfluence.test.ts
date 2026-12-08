@@ -58,6 +58,22 @@ test("refuses ramps that are negative or overrun the window together, the rise f
   );
 });
 
+test("admits ramps that meet at an inner instant past the window's rounding, trimming the fall", () => {
+  // A punch's trunk turn rises from the start to the impact and falls from
+  // the impact to the end; read as two spans, these instants sum 1.1e-16 s
+  // past the window, as the kickboxing round's novice uppercut did.
+  const instants = { start: 0.3, impact: 0.9, end: 1.1 };
+  const at = (instant: keyof typeof instants): number => instants[instant];
+  const rise: number = instants.impact - instants.start;
+  const fall: number = instants.end - instants.impact;
+  const window: number = instants.end - instants.start;
+  assert.ok(rise + fall > window, "the case must overshoot its window by rounding");
+  const influence = prepareHumanTimedInfluence(at, { start: "start", end: "end", rise, fall });
+  assert.equal(influence.rise, rise);
+  assert.equal(influence.fall, window - rise);
+  assert.ok(influence.rise + influence.fall <= window);
+});
+
 test("refuses a peak outside zero to one", () => {
   assert.throws(
     (): unknown => prepareHumanTimedInfluence(AT, { start: "open", end: "close", peak: 1.5 }),
