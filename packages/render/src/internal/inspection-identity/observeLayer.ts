@@ -157,10 +157,7 @@ export function observeLayer(
       );
       continue;
     }
-    if (outcome.success && outcome.type === "clear") {
-      report(identity, "checked", "", required, location);
-      continue;
-    }
+    if (outcome.success && outcome.type === "clear") continue;
     const confirmed: boolean = outcome.success && outcome.type === "witness";
     report(
       identity,
