@@ -47,6 +47,12 @@ import { walkPaceIntegral } from "./walkPaceIntegral";
  * the pelvis path itself (`IProps.travel`), so each step is as long as the
  * path goes in that time.
  *
+ * The cruise holds the asked speed. A gait whose cadence is neither called nor
+ * set by its path plans its period from its cruising step: the longest step
+ * first, then scaled by the cruise's share of the asked speed until the
+ * cruise holds it, so a way the whole steps divide into shorter ones is
+ * crossed at a quicker cadence, not a slower speed.
+ *
  * Parameter props: The distance in metres, the number of steps, the longest
  * step in metres, the asked speed in m/s, the swing in step periods, and the
  * realised period for a planned one.
@@ -54,6 +60,33 @@ import { walkPaceIntegral } from "./walkPaceIntegral";
  */
 export function prepareWalkPace(
   props: IAutoMovieMotionHumanWalkPace.IProps & IWalkPaceProps,
+): IWalkPace {
+  let pace: IWalkPace = paceAt(props, props.longest);
+  if (
+    props.travel !== undefined ||
+    props.called === true ||
+    props.distance <= WALK_PACE_FLOOR
+  )
+    return pace;
+  // The planned step scales by the cruise's share of the asked speed: a
+  // shorter one gives a shorter period and a quicker cruise.
+  let step: number = props.longest;
+  for (let k: number = 0; k < WALK_PACE_PASSES; k++) {
+    const cruise: number = pace.stride / pace.period;
+    if (Math.abs(cruise - props.speed) <= WALK_PACE_SETTLED * props.speed)
+      break;
+    step *= cruise / props.speed;
+    pace = paceAt(props, step);
+  }
+  return pace;
+}
+
+/*
+ * The timing whose cruise is planned at `step` metres a period.
+ */
+function paceAt(
+  props: IAutoMovieMotionHumanWalkPace.IProps & IWalkPaceProps,
+  step: number,
 ): IWalkPace {
   // The first toe-off at a period: a standing start's initiation, or a
   // gait in stride's next footfall one period after the standing foot's
@@ -67,9 +100,7 @@ export function prepareWalkPace(
   }
   const n: number = props.steps;
   const floor: number = WALK_PACE_FLOOR;
-  const base: number = props.period(
-    Math.max(props.longest, floor) / props.speed,
-  );
+  const base: number = props.period(Math.max(step, floor) / props.speed);
   const front: number =
     props.ratio > 1
       ? Math.max(
