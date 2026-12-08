@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Ins
 
 ## Example
 
+Decode a WAVE file into samples.
+
 ```ts
 import { AutoMovieIngestAudio } from "@automovie/ingest";
 import fs from "node:fs";
@@ -22,5 +24,7 @@ const rain = AutoMovieIngestAudio.decodeAsset({
 Unsupported or malformed input throws with its reason.
 
 ## Learn more
+
+Where to see and read more.
 
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_ingest.html)

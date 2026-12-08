@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Ins
 
 ## Example
 
+Check a model and print each violation.
+
 ```ts
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieModel } from "@automovie/interface";
@@ -23,5 +25,7 @@ export function checkModel(model: IAutoMovieModel): void {
 A failure lists every violation, each with the JSON path of the value and the condition it missed.
 
 ## Learn more
+
+Where to see and read more.
 
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_engine.html)

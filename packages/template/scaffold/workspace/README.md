@@ -4,6 +4,8 @@ An AutoMovie workspace: several films that share instructions, package versions 
 
 ## Add a film
 
+Each film is its own production.
+
 ```bash
 pnpm install
 pnpm automovie add shorts/my-film
@@ -13,6 +15,8 @@ pnpm install
 Use `series/<name>` for a long film. Each film is a folder under `movies/shorts/` or `movies/series/`. Open that folder in your coding agent and follow its README.
 
 ## Where things are
+
+What the films keep apart and what they share.
 
 | What | Where |
 | --- | --- |

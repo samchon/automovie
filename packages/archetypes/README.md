@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Ins
 
 ## Example
 
+Make a dining chair and read where its seat is.
+
 ```ts
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 
@@ -18,6 +20,8 @@ const seat = chair.affordance("seat").frame;
 The seed draws the dimensions the parameters leave free, so the same parameters and seed make the same chair.
 
 ## Learn more
+
+Where to see and read more.
 
 - [Archetypes](https://samchon.github.io/automovie/archetypes/): every object, drawn
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_archetypes.html)

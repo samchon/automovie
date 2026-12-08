@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Its
 
 ## Example
 
+The `evidence.config.ts` of a production on the short route.
+
 ```ts
 import { AutoMovieEvidenceConfig } from "@automovie/evidence";
 
@@ -24,6 +26,8 @@ export default AutoMovieEvidenceConfig.create({
 The coding agent opens each stage as the production reaches it. Add your own questions with the `claims` option.
 
 ## Learn more
+
+Where to see and read more.
 
 - [Evidence](https://samchon.github.io/automovie/docs/screenplay/evidence/): what the checks ask and why
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_evidence.html)

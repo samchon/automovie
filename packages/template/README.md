@@ -8,6 +8,8 @@ The `automovie create` and `automovie add` commands write these files. Install t
 
 ## Example
 
+Generate the files of a production named `my-film`.
+
 ```ts
 import { AutoMovieTemplateScaffold } from "@automovie/template";
 
@@ -20,6 +22,8 @@ const files: Record<string, string> = AutoMovieTemplateScaffold.create({
 AutoMovie owns `AGENTS.md` and `.agents/` in the written files, and replaces them on update. Every other file belongs to the production.
 
 ## Learn more
+
+Where to see and read more.
 
 - [Setup](https://samchon.github.io/automovie/docs/setup/): creating a production
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_template.html)

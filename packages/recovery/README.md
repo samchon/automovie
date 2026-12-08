@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Ins
 
 ## Example
 
+Recover curves from a mesh and rebuild the model.
+
 ```ts
 import {
   AutoMovieRecoveryObservation,
@@ -29,5 +31,7 @@ const model = AutoMovieRecoveryReconstruction.reconstructModel(observed.value);
 `observed.value` is the curve record to save. A partial result still carries a usable value, and its diagnostics name what was not resolved.
 
 ## Learn more
+
+Where to see and read more.
 
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_recovery.html)

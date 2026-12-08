@@ -4,6 +4,8 @@ An AutoMovie production: the folder of one film, made with your coding agent.
 
 ## Start
 
+Install, then open this folder in your coding agent.
+
 ```bash
 pnpm install
 pnpm run review:setup
@@ -15,6 +17,8 @@ In a workspace, run `pnpm install` at the workspace root instead. `review:setup`
 Open this folder in your coding agent and tell it the film you want. It asks what you want to decide before it writes.
 
 ## Where to look
+
+Where each part of the film is kept.
 
 | What | Where |
 | --- | --- |

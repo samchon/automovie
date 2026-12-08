@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Ins
 
 ## Example
 
+Build a body from a person's measurements.
+
 ```ts
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
@@ -23,6 +25,8 @@ const body = AutoMovieHumanCanonicalBody.prepare(params, {
 `@automovie/motions` performs actions on this body, and `@automovie/render` draws it.
 
 ## Learn more
+
+Where to see and read more.
 
 - [Staging in 3D](https://samchon.github.io/automovie/docs/film/staging/): how people and objects are built
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_human.html)

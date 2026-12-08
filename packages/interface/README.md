@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Ins
 
 ## Example
 
+Type a script with one beat.
+
 ```ts
 import type { IAutoMovieScript } from "@automovie/interface";
 
@@ -29,5 +31,7 @@ export const script: IAutoMovieScript = {
 A type checks nothing at runtime. `@automovie/engine` validates these records.
 
 ## Learn more
+
+Where to see and read more.
 
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_interface.html)

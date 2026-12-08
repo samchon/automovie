@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Ins
 
 ## Example
 
+Walk a person two metres, then wave.
+
 ```ts
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
@@ -55,6 +57,8 @@ const pose = take.pose("a")(1.5);
 A composition the body cannot perform throws an `AutoMovieMotionHumanRefusal` that names the value to change.
 
 ## Learn more
+
+Where to see and read more.
 
 - [Motions](https://samchon.github.io/automovie/motions/): every action, played
 - [Scene studies](https://samchon.github.io/automovie/scenes/): actions composed into scenes, beside their code

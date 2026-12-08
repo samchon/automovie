@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Its
 
 ## Example
 
+Register an empty film under the name `starter`.
+
 ```ts
 import {
   AutoMovieRenderFilm,
@@ -23,6 +25,8 @@ export const subjects = AutoMovieRenderFilm.subjects({ starter });
 ```
 
 ## Learn more
+
+Where to see and read more.
 
 - [Rendering directly](https://samchon.github.io/automovie/docs/video/rendering/): the render and its checks
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_render.html)

@@ -8,6 +8,8 @@ A production made by `npx automovie create` already depends on this package. Its
 
 ## Example
 
+Mount the inspector on a page.
+
 ```ts
 import { AutoMovieViewerInspector } from "@automovie/viewer";
 
@@ -25,6 +27,8 @@ AutoMovieViewerInspector.mountPage({
 The page keeps its address equal to what it shows, so a link reopens the same frame.
 
 ## Learn more
+
+Where to see and read more.
 
 - [Watching and notes](https://samchon.github.io/automovie/docs/film/watching/): watching a film in the inspector
 - [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_viewer.html)
