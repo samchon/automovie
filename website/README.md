@@ -11,4 +11,4 @@ Use the public site to learn the production workflow, look up APIs and see what 
 | [Motions](https://automovie.dev/motions/) | Try individual actions |
 | [Archetypes](https://automovie.dev/archetypes/) | Inspect props and supports |
 
-Follow the [quick start](../README.md#start-a-production) to try AutoMovie in your own project.
+Follow the [setup](../README.md#setup) to try AutoMovie in your own project.
