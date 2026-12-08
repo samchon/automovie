@@ -83,12 +83,16 @@ export function readCollisionInstances(
     );
     if (cycle === undefined) {
       if (localBox === undefined) {
-        localBox = readings.boxes.get(mesh.geometry);
-        if (localBox === undefined)
-          readings.boxes.set(
-            mesh.geometry,
-            (localBox = readDisplayedBox(mesh.geometry)),
-          );
+        if (readings.readBox !== undefined)
+          localBox = readings.readBox(mesh.geometry);
+        else {
+          localBox = readings.boxes.get(mesh.geometry);
+          if (localBox === undefined)
+            readings.boxes.set(
+              mesh.geometry,
+              (localBox = readDisplayedBox(mesh.geometry)),
+            );
+        }
       }
       const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
         localBox === null ? null : placeDisplayedBox(id, localBox, placement);
@@ -102,7 +106,9 @@ export function readCollisionInstances(
     }
     if (surface === undefined) {
       const topology: ICollisionTopology | null =
-        readCollisionTopology(mesh.geometry);
+        readings.readRigid !== undefined
+          ? readings.readRigid(mesh.geometry).topology
+          : readCollisionTopology(mesh.geometry);
       const local: THREE.Box3 | null =
         topology === null
           ? null

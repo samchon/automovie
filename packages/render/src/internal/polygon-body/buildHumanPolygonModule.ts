@@ -84,6 +84,9 @@ export function buildHumanPolygonModule(
   const group: THREE.Group = new THREE.Group();
   group.name = `human.polygon.${bone.bone}`;
   diagnostic.name = `${group.name}.sections`;
+  const boneX: number = bone.position[0];
+  const boneY: number = bone.position[1];
+  const boneZ: number = bone.position[2];
   for (const ring of rings) {
     if (ring.depth <= 0 || ring.breadth <= 0)
       throw new Error(`Invalid polygon section: ${bone.bone}`);
@@ -101,7 +104,9 @@ export function buildHumanPolygonModule(
               .addScaledVector(u, Math.cos(angle) * ring.depth)
               .addScaledVector(v, Math.sin(angle) * ring.breadth)
           : ring.points[i]!.clone();
-      p.sub(new THREE.Vector3(...bone.position));
+      p.x -= boneX;
+      p.y -= boneY;
+      p.z -= boneZ;
       positions.push(p.x, p.y, p.z);
       loop.push(p);
     }
@@ -134,23 +139,39 @@ export function buildHumanPolygonModule(
   // face loop runs counter clockwise seen from outside, so its fan already
   // faces out. A band the hull does not close over every ring point is left
   // to the walk.
+  function ringNormal(start: number): [number, number, number] {
+    let ax: number = 0;
+    let ay: number = 0;
+    let az: number = 0;
+    for (let i: number = 0; i < sides; ++i) {
+      const a3: number = (start + i) * 3;
+      const b3: number = (start + ((i + 1) % sides)) * 3;
+      const x1: number = positions[a3]!;
+      const y1: number = positions[a3 + 1]!;
+      const z1: number = positions[a3 + 2]!;
+      const x2: number = positions[b3]!;
+      const y2: number = positions[b3 + 1]!;
+      const z2: number = positions[b3 + 2]!;
+      ax += y1 * z2 - z1 * y2;
+      ay += z1 * x2 - x1 * z2;
+      az += x1 * y2 - y1 * x2;
+    }
+    const len: number = Math.hypot(ax, ay, az);
+    return len > 0 ? [ax / len, ay / len, az / len] : [0, 0, 0];
+  }
   function hullBand(layer: number): boolean {
     const first: number = layer * sides;
-    const normals: THREE.Vector3[] = [first, first + sides].map(
-      (start: number): THREE.Vector3 => {
-        const area: THREE.Vector3 = new THREE.Vector3();
-        for (let i: number = 0; i < sides; ++i)
-          area.add(vertex(start + i).cross(vertex(start + ((i + 1) % sides))));
-        return area.normalize();
-      },
-    );
-    if (normals[0]!.clone().cross(normals[1]!).length() <= HUMAN_POLYGON_PARALLEL)
-      return false;
+    const [n0x, n0y, n0z] = ringNormal(first);
+    const [n1x, n1y, n1z] = ringNormal(first + sides);
+    const cx: number = n0y * n1z - n0z * n1y;
+    const cy: number = n0z * n1x - n0x * n1z;
+    const cz: number = n0x * n1y - n0y * n1x;
+    if (Math.hypot(cx, cy, cz) <= HUMAN_POLYGON_PARALLEL) return false;
     const points: IAutoMovieVector3[] = Array.from(
       { length: 2 * sides },
       (_: unknown, k: number): IAutoMovieVector3 => {
-        const p: THREE.Vector3 = vertex(first + k);
-        return { x: p.x, y: p.y, z: p.z };
+        const o: number = 3 * (first + k);
+        return { x: positions[o]!, y: positions[o + 1]!, z: positions[o + 2]! };
       },
     );
     const hull: IAutoMoviePhysicalHullFaces.IHull =
@@ -181,13 +202,6 @@ export function buildHumanPolygonModule(
       for (let i: number = 1; i + 1 < loop.length; ++i)
         indices.push(loop[0]!, loop[i]!, loop[i + 1]!);
     return true;
-  }
-  function vertex(k: number): THREE.Vector3 {
-    return new THREE.Vector3(
-      positions[3 * k]!,
-      positions[3 * k + 1]!,
-      positions[3 * k + 2]!,
-    );
   }
   for (let layer: number = 0; layer < rings.length - 1; ++layer) {
     const lower: readonly number[] | undefined =
@@ -222,12 +236,13 @@ export function buildHumanPolygonModule(
       // parallel; between rings of different proportions such a joining edge
       // cuts inside the hull, by 2 mm across a chest's shoulder ring.
       function direction(from: number, to: number): number {
-        const edge: THREE.Vector3 = new THREE.Vector3(
-          positions[3 * to]! - positions[3 * from]!,
-          positions[3 * to + 1]! - positions[3 * from + 1]!,
-          positions[3 * to + 2]! - positions[3 * from + 2]!,
+        const ex: number = positions[3 * to]! - positions[3 * from]!;
+        const ey: number = positions[3 * to + 1]! - positions[3 * from + 1]!;
+        const ez: number = positions[3 * to + 2]! - positions[3 * from + 2]!;
+        const angle: number = Math.atan2(
+          ex * v.x + ey * v.y + ez * v.z,
+          ex * u.x + ey * u.y + ez * u.z,
         );
-        const angle: number = Math.atan2(edge.dot(v), edge.dot(u));
         return angle < 0 ? angle + 2 * Math.PI : angle;
       }
       // Each ring's vertices from the start of its edge of least direction,
@@ -270,11 +285,9 @@ export function buildHumanPolygonModule(
   }
   for (const end of [0, rings.length - 1]) {
     if (end !== 0 && topPole !== undefined) continue;
-    const centre: THREE.Vector3 = rings[end]!.centre.clone().sub(
-      new THREE.Vector3(...bone.position),
-    );
+    const centre: THREE.Vector3 = rings[end]!.centre;
     const k: number = positions.length / 3;
-    positions.push(centre.x, centre.y, centre.z);
+    positions.push(centre.x - boneX, centre.y - boneY, centre.z - boneZ);
     for (let i: number = 0; i < sides; ++i) {
       const a: number = end * sides + i;
       const b: number = end * sides + ((i + 1) % sides);

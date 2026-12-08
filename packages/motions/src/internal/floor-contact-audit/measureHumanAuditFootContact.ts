@@ -53,6 +53,9 @@ export function measureHumanAuditFootContact(
   const skated: boolean[] = times.map((): boolean => false);
   const bonesAt: (t: number) => IAutoMovieResolvedBones =
     motion.bones(subject);
+  const frames: readonly IAutoMovieResolvedBones[] = times.map(
+    (t: number): IAutoMovieResolvedBones => bonesAt(t),
+  );
   const person: (t: number) => HumanAuditFloor | null =
     prepareHumanAuditFloors(motion, subject, windows);
   for (const side of ["left", "right"] as const) {
@@ -111,7 +114,7 @@ export function measureHumanAuditFootContact(
       prepareHumanFootSockets(body, side);
     for (let i: number = 0; i < times.length; i++) {
       const t: number = times[i]!;
-      const bones: IAutoMovieResolvedBones = bonesAt(t);
+      const bones: IAutoMovieResolvedBones = frames[i]!;
       const sole: IAutoMovieMotionHumanFoot.ISocket[] = sockets(bones);
       const last: number = i === 0 ? 0 : times[i - 1]!;
       const span: number = before === null ? 0 : t - last;

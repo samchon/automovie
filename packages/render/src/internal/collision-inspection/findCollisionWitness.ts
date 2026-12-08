@@ -1,9 +1,16 @@
+import type { IAutoMovieSubjectBox } from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
+import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
+import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
+import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
+import { readCollisionWorldBox } from "./readCollisionWorldBox";
 import { searchDirection } from "./searchDirection";
+import { spendTriangles } from "./spendTriangles";
 
 /**
  * Search the drawn surface of each part of a candidate pair for a point inside
@@ -23,8 +30,83 @@ export function findCollisionWitness(
   props: IFindCollisionWitnessProps,
 ): CollisionWitnessOutcome {
   const { pair, surfaces, solidOf, allowance, budget } = props;
+  // Rigid OBB early rejection (JoltPhysics `AABox::Transformed` / FCL `OBB::overlap`):
+  // when both parts are closed rigid snapshots whose local bounding boxes are
+  // strictly separated in either part's local frame, clear the pair without
+  // posing vertices or building triangle hierarchies.
+  const firstSurface: AutoMovieRenderInspectionGeometry.IPartSurface | undefined =
+    surfaces.get(pair.first);
+  const secondSurface: AutoMovieRenderInspectionGeometry.IPartSurface | undefined =
+    surfaces.get(pair.second);
+  if (
+    firstSurface !== undefined &&
+    secondSurface !== undefined &&
+    firstSurface.owns === undefined &&
+    secondSurface.owns === undefined
+  ) {
+    const snapA: IRigidSurfaceSnapshot | undefined =
+      RIGID_SURFACE_SNAPSHOTS.get(firstSurface);
+    const snapB: IRigidSurfaceSnapshot | undefined =
+      RIGID_SURFACE_SNAPSHOTS.get(secondSurface);
+    if (
+      snapA !== undefined &&
+      snapB !== undefined &&
+      snapA.topology.closed &&
+      snapB.topology.closed
+    ) {
+      const boxA: IAutoMovieSubjectBox = readCollisionWorldBox(
+        snapA.topology.bounds,
+        snapA.world,
+      );
+      const boxB: IAutoMovieSubjectBox = readCollisionWorldBox(
+        snapB.topology.bounds,
+        snapB.world,
+      );
+      const scale: number = Math.max(
+        1,
+        Math.abs(boxA.min.x),
+        Math.abs(boxA.min.y),
+        Math.abs(boxA.min.z),
+        Math.abs(boxA.max.x),
+        Math.abs(boxA.max.y),
+        Math.abs(boxA.max.z),
+        Math.abs(boxB.min.x),
+        Math.abs(boxB.min.y),
+        Math.abs(boxB.min.z),
+        Math.abs(boxB.max.x),
+        Math.abs(boxB.max.y),
+        Math.abs(boxB.max.z),
+      );
+      const minAllowance: number = Math.min(
+        allowance(pair.first, undefined, undefined),
+        allowance(pair.second, undefined, undefined),
+      );
+      const worldMargin: number =
+        Math.max(0, -minAllowance) + 64 * 2 ** -23 * scale;
+      if (
+        areRigidBoxesSeparated(
+          snapA.topology.bounds,
+          snapA.world,
+          snapB.topology.bounds,
+          snapB.world,
+          worldMargin,
+        )
+      ) {
+        const cost: number =
+          Math.min(
+            snapA.topology.triangles.length,
+            snapB.topology.triangles.length,
+          ) / 3;
+        if (budget.comparisons === 0 || !spendTriangles(budget, cost))
+          return { success: false, type: "budget" };
+        --budget.comparisons;
+        return { success: true, type: "clear" };
+      }
+    }
+  }
   let limited: boolean = false;
   let complete: boolean = true;
+  let separatedMargin: number | undefined;
   for (const [mover, holder] of [
     [pair.first, pair.second],
     [pair.second, pair.first],
@@ -60,6 +142,11 @@ export function findCollisionWitness(
       solid: holderSolid.solid,
       allowance,
       budget,
+      ...(separatedMargin === undefined ? {} : { separatedMargin }),
+      onSeparated: (margin: number): void => {
+        if (separatedMargin === undefined || margin > separatedMargin)
+          separatedMargin = margin;
+      },
     });
     if (found.success && found.type === "witness") return found;
     if (!found.success && found.type === "budget") limited = true;

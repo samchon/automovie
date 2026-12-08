@@ -1,5 +1,8 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type {
+  IAutoMovieSceneCollision,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
@@ -27,6 +30,68 @@ export function witnessAt(
     state.collected.reasons.get(b) === COLLISION_BOUND_BUDGET_REASON
   )
     return { kind: "limit", reason: "motion-posed-vertex-limit" };
+  if (state.settledOutcomes !== undefined) {
+    const key: string = a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
+    return state.settledOutcomes.get(key) ?? { kind: "clear" };
+  }
+  if (
+    first.geometry?.kind === "envelope" &&
+    second.geometry?.kind === "envelope" &&
+    (first.group === undefined ||
+      second.group === undefined ||
+      first.group.id !== second.group.id ||
+      first.group.kind !== second.group.kind)
+  ) {
+    const ab: IAutoMovieSubjectBox = first.geometry.bounds;
+    const bb: IAutoMovieSubjectBox = second.geometry.bounds;
+    if (
+      ab.min.x <= ab.max.x &&
+      ab.min.y <= ab.max.y &&
+      ab.min.z <= ab.max.z &&
+      bb.min.x <= bb.max.x &&
+      bb.min.y <= bb.max.y &&
+      bb.min.z <= bb.max.z
+    ) {
+      const mA: number =
+        32 *
+        2 ** -23 *
+        Math.max(
+          1,
+          Math.abs(ab.min.x),
+          Math.abs(ab.min.y),
+          Math.abs(ab.min.z),
+          Math.abs(ab.max.x),
+          Math.abs(ab.max.y),
+          Math.abs(ab.max.z),
+        );
+      const mB: number =
+        32 *
+        2 ** -23 *
+        Math.max(
+          1,
+          Math.abs(bb.min.x),
+          Math.abs(bb.min.y),
+          Math.abs(bb.min.z),
+          Math.abs(bb.max.x),
+          Math.abs(bb.max.y),
+          Math.abs(bb.max.z),
+        );
+      const pad: number = mA + mB;
+      if (
+        ab.max.x + pad < bb.min.x ||
+        bb.max.x + pad < ab.min.x ||
+        ab.max.y + pad < bb.min.y ||
+        bb.max.y + pad < ab.min.y ||
+        ab.max.z + pad < bb.min.z ||
+        bb.max.z + pad < ab.min.z
+      ) {
+        if (budget.comparisons < 1)
+          return { kind: "limit", reason: "motion-comparison-limit" };
+        --budget.comparisons;
+        return { kind: "clear" };
+      }
+    }
+  }
   const result: IAutoMovieSceneCollision.IResult =
     AutoMovieEngineCollision.measureSceneCollision({
       parts: [first, second],

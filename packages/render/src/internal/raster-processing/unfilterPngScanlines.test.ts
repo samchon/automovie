@@ -35,6 +35,51 @@ describe("unfilterPngScanlines", (): void => {
     assert.deepEqual(undone([1, 200, 100], 2, 1), [1, 200, 44]);
   });
 
+  test("restores multi-row RGB scanlines across all five PNG filters", (): void => {
+    // Raw 3-pixel RGB rows (stride = 9, step = 3):
+    // Row 0 (Sub):     [10, 20, 30, 40, 50, 60, 70, 80, 90]
+    // Row 1 (Average): [15, 25, 35, 55, 65, 75, 95, 105, 115]
+    // Row 2 (Paeth):   [12, 22, 32, 52, 62, 72, 92, 102, 112]
+    // Row 3 (Up):      [12, 22, 32, 60, 70, 80, 100, 110, 120]
+    // Row 4 (None):    [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    const raw: readonly (readonly number[])[] = [
+      [10, 20, 30, 40, 50, 60, 70, 80, 90],
+      [15, 25, 35, 55, 65, 75, 95, 105, 115],
+      [12, 22, 32, 52, 62, 72, 92, 102, 112],
+      [12, 22, 32, 60, 70, 80, 100, 110, 120],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    ];
+    const filters: readonly number[] = [1, 3, 4, 2, 0];
+    const filtered: number[] = [];
+    for (let y: number = 0; y < raw.length; y++) {
+      const filter: number = filters[y]!;
+      filtered.push(filter);
+      for (let x: number = 0; x < 9; x++) {
+        const cur: number = raw[y]![x]!;
+        const left: number = x >= 3 ? raw[y]![x - 3]! : 0;
+        const up: number = y > 0 ? raw[y - 1]![x]! : 0;
+        const corner: number = y > 0 && x >= 3 ? raw[y - 1]![x - 3]! : 0;
+        let pred: number = 0;
+        if (filter === 1) pred = left;
+        else if (filter === 2) pred = up;
+        else if (filter === 3) pred = Math.floor((left + up) / 2);
+        else if (filter === 4) {
+          const p: number = left + up - corner;
+          const pa: number = Math.abs(p - left);
+          const pb: number = Math.abs(p - up);
+          const pc: number = Math.abs(p - corner);
+          pred = pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
+        }
+        filtered.push((cur - pred) & 0xff);
+      }
+    }
+    const expected: number[] = raw.flatMap((row: readonly number[], y: number): number[] => [
+      filters[y]!,
+      ...row,
+    ]);
+    assert.deepEqual(undone(filtered, 9, 3), expected);
+  });
+
   test("refuses an unknown filter, naming its row, after undoing the rows above", (): void => {
     const rows: Uint8Array = Uint8Array.from([1, 4, 4, 5, 1, 1]);
     assert.throws((): void => unfilterPngScanlines(rows, 2, 1), { message: "PNG row 1 has an unknown filter 5" });

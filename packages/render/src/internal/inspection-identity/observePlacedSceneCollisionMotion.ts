@@ -4,8 +4,12 @@ import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspe
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
+import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
+import type { ICollisionGeometryReadings } from "../collision-inspection/ICollisionGeometryReadings";
+import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
+import type { ICollisionMotionReuse } from "./ICollisionMotionReuse";
 import type { ILayerState } from "./ILayerState";
 import type { IOutcome } from "./IOutcome";
 import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
@@ -39,6 +43,7 @@ export function observePlacedSceneCollisionMotion(
   props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
   collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
     collectCollisionParts,
+  reuse?: ICollisionMotionReuse,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
@@ -97,11 +102,28 @@ export function observePlacedSceneCollisionMotion(
   const budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = {
     ...props.limits,
   };
+  const readings: ICollisionGeometryReadings =
+    reuse?.readings ?? createVersionedGeometryReadings();
+  const collectPlaced: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
+    (layer, layerBudget) =>
+      collectCollisionParts(
+        layer,
+        layerBudget,
+        readCollisionInstances,
+        readings,
+        activeMidpointIds !== undefined,
+      );
   const instants: Map<number, ICollisionMotionInstant> = new Map();
   let placed: ICollisionMotionInstant;
-  function place(seconds: number, readMotion: boolean): ICollisionMotionInstant | "budget" {
+  let placedDirty: boolean = false;
+  let activeMidpointIds: Set<string> | undefined;
+  function place(
+    seconds: number,
+    readMotion: boolean,
+  ): ICollisionMotionInstant | "budget" {
     if (budget.placements === 0) return "budget";
     --budget.placements;
+    placedDirty = true;
     props.place(seconds);
     return (placed = readInstant(
       seconds,
@@ -109,6 +131,9 @@ export function observePlacedSceneCollisionMotion(
       budget,
       props.geometry,
       readMotion,
+      collectPlaced,
+      undefined,
+      readMotion ? activeMidpointIds : undefined,
     ));
   }
   function exact(state: ILayerState): ILayerState | "budget" | undefined {
@@ -139,9 +164,18 @@ export function observePlacedSceneCollisionMotion(
       props.geometry,
       true,
       collectEnd,
+      reuse?.settledEnd,
     ));
     instants.set(to, end);
-    const start: ICollisionMotionInstant | "budget" = at(from);
+    reuse?.onEndInstant?.(end);
+    const start: ICollisionMotionInstant | "budget" =
+      reuse?.previousInstant !== undefined &&
+      reuse.previousInstant.seconds === from
+        ? (() => {
+            instants.set(from, reuse.previousInstant!);
+            return reuse.previousInstant!;
+          })()
+        : at(from);
     if (start === "budget") {
       layerRow("deferred", "motion-placement-limit");
       return { findings, coverage };
@@ -155,7 +189,22 @@ export function observePlacedSceneCollisionMotion(
       }
       if (first.collected.boundsDeferred || last.collected.boundsDeferred)
         limited.set(id, "motion-posed-vertex-limit");
-      for (const candidate of candidates(first, last, budget)) {
+      const unboundedBudget: boolean = budget.comparisons > 1e12;
+      const iterable: Iterable<readonly [string, string] | "budget"> =
+        unboundedBudget
+          ? (() => {
+              const collected: (readonly [string, string] | "budget")[] = [];
+              for (const candidate of candidates(first, last, budget)) {
+                collected.push(candidate);
+                if (candidate === "budget") break;
+                activeMidpointIds ??= new Set();
+                activeMidpointIds.add(candidate[0]);
+                activeMidpointIds.add(candidate[1]);
+              }
+              return collected;
+            })()
+          : candidates(first, last, budget);
+      for (const candidate of iterable) {
         if (candidate === "budget") {
           limited.set(id, "motion-comparison-limit");
           break;
@@ -202,7 +251,7 @@ export function observePlacedSceneCollisionMotion(
       }
     }
   } finally {
-    props.place(to);
+    if (placedDirty) props.place(to);
     if (props.spent !== undefined)
       for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
         const limit: number | undefined = props.limits[kind];

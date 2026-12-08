@@ -17,9 +17,9 @@ import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
 import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+import { prepareHumanPolygonFront } from "./prepareHumanPolygonFront";
 import { prepareHumanPolygonPose } from "./prepareHumanPolygonPose";
 import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentation";
-import { readHumanPolygonFront } from "./readHumanPolygonFront";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
 import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
 
@@ -293,6 +293,8 @@ export function buildHumanPolygon(
     dispose({ error });
     throw error;
   }
+  const frontAt: (y: number, z: number) => number | undefined =
+    prepareHumanPolygonFront(headMesh.geometry, headBox);
   const drawing: IHumanPolygonDrawing = {
     object,
     surface,
@@ -308,8 +310,7 @@ export function buildHumanPolygon(
       object: headObject,
       min: [headBox.min.x, headBox.min.y, headBox.min.z],
       max: [headBox.max.x, headBox.max.y, headBox.max.z],
-      frontAt: (y: number, z: number): number | undefined =>
-        readHumanPolygonFront(headMesh.geometry, headBox, y, z),
+      frontAt,
       ...(headAnchors === undefined ? {} : { anchors: headAnchors }),
     },
     dispose,

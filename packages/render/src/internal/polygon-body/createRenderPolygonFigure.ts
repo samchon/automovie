@@ -4,9 +4,12 @@ import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRender
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
+import type { ICartoonFaceInputSnapshot } from "./ICartoonFaceInputSnapshot";
 import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 import { buildHumanPolygon } from "./buildHumanPolygon";
+import { cloneCartoonFaceInput } from "./cloneCartoonFaceInput";
 import { declareHumanPolygonFace } from "./declareHumanPolygonFace";
+import { sameCartoonFaceInput } from "./sameCartoonFaceInput";
 
 /**
  * A posed polygon figure with its cartoon face: the original polygon drawing
@@ -41,7 +44,7 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
   let body: AutoMovieRenderCollisionSource.IJointedBody | undefined =
     readCollisionJointedBody(drawing.object);
   let face: AutoMovieRenderHumanCartoon.IFace | null = null;
-  let key: string | null = null;
+  let snapshot: ICartoonFaceInputSnapshot | null = null;
   let disposed: boolean = false;
   const figure: AutoMovieRenderHumanPolygon.IFigure = {
     object: drawing.object,
@@ -54,8 +57,8 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
     ): void => {
       if (disposed) throw new Error("The polygon figure is disposed");
       drawing.setPose(output);
-      const next: string = JSON.stringify([head ?? null, expression ?? null]);
-      if (next === key) return;
+      if (snapshot !== null && sameCartoonFaceInput(snapshot, head, expression))
+        return;
       const built: AutoMovieRenderHumanCartoon.IFace =
         buildHumanCartoonFace(drawing.head, expression, head);
       declareHumanPolygonFace(
@@ -69,7 +72,7 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
         face.dispose();
       }
       face = built;
-      key = next;
+      snapshot = cloneCartoonFaceInput(head, expression);
       drawing.head.object.add(built.object);
       figure.unsupported = built.unsupported;
     },
@@ -77,6 +80,7 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
       if (disposed) return;
       disposed = true;
       body = undefined;
+      snapshot = null;
       if (face !== null) {
         drawing.head.object.remove(face.object);
         face.dispose();

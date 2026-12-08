@@ -23,6 +23,34 @@ describe("hashRasterImage", (): void => {
     assert.notEqual(hashRasterImage(raster(2, 1, pixels)), hashRasterImage(raster(1, 2, pixels)));
   });
 
+  test("matches pure-JS SHA-256 across multi-chunk streaming boundaries", (): void => {
+    // 200x100 = 20,000 pixels crosses the 16,384-pixel streaming chunk boundary.
+    const width: number = 200;
+    const height: number = 100;
+    const count: number = width * height;
+    const pixels: Uint8ClampedArray = new Uint8ClampedArray(count * 4);
+    const raw: Uint8Array = new Uint8Array(8 + count * 3);
+    const header: DataView = new DataView(raw.buffer);
+    header.setUint32(0, width);
+    header.setUint32(4, height);
+    for (let i: number = 0; i < count; i++) {
+      const r: number = (i * 13) & 255;
+      const g: number = (i * 29 + 7) & 255;
+      const b: number = (i * 47 + 19) & 255;
+      pixels[i * 4] = r;
+      pixels[i * 4 + 1] = g;
+      pixels[i * 4 + 2] = b;
+      pixels[i * 4 + 3] = i & 255;
+      raw[8 + i * 3] = r;
+      raw[8 + i * 3 + 1] = g;
+      raw[8 + i * 3 + 2] = b;
+    }
+    assert.equal(
+      hashRasterImage({ width, height, pixels }),
+      AutoMovieEnginePicture.digestAutoMovieBytes(raw),
+    );
+  });
+
   test("refuses pixels that do not match the size", (): void => {
     assert.throws(() => hashRasterImage(raster(2, 1, [1, 2, 3, 4])), /^Error: Raster pixels do not match its size$/);
   });

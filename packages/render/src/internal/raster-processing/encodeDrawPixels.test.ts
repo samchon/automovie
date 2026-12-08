@@ -50,6 +50,31 @@ describe("draw pixel encoding", () => {
     );
   });
 
+  test("matches exact rounded division across every 2x2 opaque sum and mixed-alpha blocks", () => {
+    // 1021 distinct opaque 2x2 blocks cover every possible channel sum 0..1020.
+    const width: number = 2042;
+    const height: number = 2;
+    const samples: Uint8Array = new Uint8Array(width * height * 4);
+    const expected: number[] = [];
+    for (let sum: number = 0; sum <= 1020; sum++) {
+      const a: number = Math.min(255, sum);
+      const b: number = Math.min(255, sum - a);
+      const c: number = Math.min(255, sum - a - b);
+      const d: number = sum - a - b - c;
+      const topRow: number = (1 * width + sum * 2) * 4;
+      const bottomRow: number = (0 * width + sum * 2) * 4;
+      samples.set([a, b, c, 255, b, c, d, 255], topRow);
+      samples.set([c, d, a, 255, d, a, b, 255], bottomRow);
+      const rounded: number = Math.min(255, Math.round((sum * 255) / 1020));
+      expected.push(rounded, rounded, rounded, 255);
+    }
+    const decoded: Buffer = Buffer.from(
+      encodeDrawPixels(samples, width, height, 2),
+      "base64",
+    );
+    assert.deepEqual([...decoded], expected);
+  });
+
   test("refuses short RGBA data and indivisible sample dimensions", () => {
     assert.throws(() => encodeDrawPixels(new Uint8Array(3), 1, 1, 1), /needs 4/u);
     assert.throws(

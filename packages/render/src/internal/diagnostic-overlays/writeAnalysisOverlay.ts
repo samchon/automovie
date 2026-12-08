@@ -10,18 +10,17 @@ import { markChanged } from "./markChanged";
 export function writeAnalysisOverlay(entry: IBuiltAnalysisOverlay): void {
   let line: number = 0;
   let dot: number = 0;
+  const lines: Float32Array = entry.lines;
   function segment(values: readonly number[], a: number, b: number): void {
-    entry.lines.set(
-      [
-        values[a * 3]!,
-        values[a * 3 + 1]!,
-        values[a * 3 + 2]!,
-        values[b * 3]!,
-        values[b * 3 + 1]!,
-        values[b * 3 + 2]!,
-      ],
-      line * 6,
-    );
+    const out: number = line * 6;
+    const a3: number = a * 3;
+    const b3: number = b * 3;
+    lines[out] = values[a3]!;
+    lines[out + 1] = values[a3 + 1]!;
+    lines[out + 2] = values[a3 + 2]!;
+    lines[out + 3] = values[b3]!;
+    lines[out + 4] = values[b3 + 1]!;
+    lines[out + 5] = values[b3 + 2]!;
     line++;
   }
   for (const mark of entry.marks) {
@@ -43,6 +42,6 @@ export function writeAnalysisOverlay(entry: IBuiltAnalysisOverlay): void {
       }
   }
 
-  for (const object of [entry.strokes, entry.points])
-    if (object !== null) markChanged(object.geometry);
+  if (entry.strokes !== null) markChanged(entry.strokes.geometry);
+  if (entry.points !== null) markChanged(entry.points.geometry);
 }

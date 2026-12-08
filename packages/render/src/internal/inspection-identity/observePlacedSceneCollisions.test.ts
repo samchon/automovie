@@ -149,7 +149,18 @@ void test("confirms a witness inside equally directed nested shells and clears a
   try {
     assert.ok(observe().findings.some(({ category }) => category === "error"));
     host.geometry = cavity;
-    assert.deepEqual(observe().findings, []);
+    const clear = observe();
+    assert.deepEqual(clear.findings, []);
+    assert.ok(
+      clear.coverage.some(
+        (row) => row.key === JSON.stringify(["main", "layer"]) && row.success,
+      ),
+    );
+    assert.deepEqual(
+      clear.coverage.filter((row) => row.basis === "static" && row.success),
+      [],
+      "clear broadphase pairs emit no redundant per-pair coverage row",
+    );
   } finally {
     for (const disposable of [nested, cavity, probeBox, material]) disposable.dispose();
   }

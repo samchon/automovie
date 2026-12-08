@@ -14,4 +14,11 @@ export interface ISearchDirection {
   solid: ICollisionSolid;
   allowance: IFindCollisionWitnessProps["allowance"];
   budget: IFindCollisionWitnessProps["budget"];
+  /**
+   * Symmetric separation margin already proven between the pair's two closed
+   * boundary surfaces during an earlier direction of the same witness search.
+   */
+  separatedMargin?: number;
+  /** Callback recording a newly proven symmetric boundary separation margin. */
+  onSeparated?: (margin: number) => void;
 }

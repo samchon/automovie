@@ -27,41 +27,47 @@ export function measureHumanAuditPartnerPair(
   meets: Uint8Array,
 ): IAutoMovieMotionHumanAuditPartner.IResult {
   const pairs: IAutoMovieMotionHumanAuditPartner.IPair[] = [];
-  const directions: IHumanAuditPartnerDirection[] = [
+  const pairIndex: Map<string, number> = new Map();
+  let sampleIndex: number = 0;
+  const directions: readonly (IHumanAuditPartnerDirection & {
+    readonly isDue: (index: number) => boolean;
+  })[] = [
     [one, other],
     [other, one],
-  ].map(
-    ([from, to]: IHumanAuditPartnerPlaced[]): IHumanAuditPartnerDirection => ({
+  ].map(([from, to]: IHumanAuditPartnerPlaced[]) => {
+    const records: (IHumanAuditPartnerRecord | undefined)[] = new Array(
+      from!.model.parts.length * to!.model.parts.length,
+    );
+    return {
       from: from!,
       to: to!,
       read: prepareEnteringReadings(from!.model, to!.model),
-      records: new Array(from!.model.parts.length * to!.model.parts.length),
-    }),
-  );
+      records,
+      isDue: (index: number): boolean =>
+        sampleIndex >= (records[index]?.due ?? 0),
+    };
+  });
   for (let k: number = 0; k < times.length; k++) {
     if (meets[k] === 0) continue;
+    sampleIndex = k;
     for (const direction of directions) {
-      const { from, to, read, records }: IHumanAuditPartnerDirection = direction;
-      for (const { index, base, apart, depth, pair } of read(
-        from.frames[k]!,
-        to.frames[k]!,
-        (index: number): boolean => k >= (records[index]?.due ?? 0),
-      )) {
+      const { from, to, read, records, isDue } = direction;
+      const readings = read(from.frames[k]!, to.frames[k]!, isDue);
+      for (let r: number = 0; r < readings.length; ++r) {
+        const { index, base, apart, depth, pair } = readings[r]!;
         // A pair read here cannot add to its record while both segments
         // travel less than its base plus the depth recorded for it (the
         // nanometre a depth must pass to be recorded at all, before any); a
         // pair whose bounding spheres were apart is not read before the two
         // travel the gap between them.
-        const record: IHumanAuditPartnerRecord = (records[index] ??= prepareHumanAuditPartnerRecord(
-          direction,
-          index,
-          times.length,
-        ));
+        const record: IHumanAuditPartnerRecord = (records[index] ??=
+          prepareHumanAuditPartnerRecord(direction, index, times.length));
         record.recorded = Math.max(record.recorded, depth);
         record.due = record.advance(k, apart ? base : base + record.recorded);
         if (pair === undefined) continue;
+        const subject: string = from.person.subject;
         const found: IAutoMovieMotionHumanAuditPartner.IPair = {
-          subject: from.person.subject,
+          subject,
           part: pair.a,
           other: to.person.subject,
           into: pair.b,
@@ -69,14 +75,14 @@ export function measureHumanAuditPartnerPair(
           time: times[k]!,
         };
         // A subject's part is kept once for the bone of the other it enters.
-        const place: number = pairs.findIndex(
-          (p: IAutoMovieMotionHumanAuditPartner.IPair): boolean =>
-            p.subject === found.subject &&
-            p.part === found.part &&
-            p.into === found.into,
-        );
-        if (place < 0) pairs.push(found);
-        else if (depth > pairs[place]!.depth) pairs[place] = found;
+        const key: string = `${subject}\0${pair.a}\0${pair.b}`;
+        const place: number | undefined = pairIndex.get(key);
+        if (place === undefined) {
+          pairIndex.set(key, pairs.length);
+          pairs.push(found);
+        } else if (depth > pairs[place]!.depth) {
+          pairs[place] = found;
+        }
       }
     }
   }

@@ -33,35 +33,44 @@ export function prepareAssembleSelectedHumanPosture(
       index: AutoMovieEngineBoneIndex[bone],
     }),
   );
+  const boneCount: number = bones.length;
   return (
     posture: IAutoMovieMotionHumanPosture,
     base?: IAutoMoviePose,
   ): ISelected => {
-    const kept: (IAutoMovieJointPose | undefined)[] = [];
-    for (const joint of base?.joints ?? [])
-    kept[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+    let kept: (IAutoMovieJointPose | undefined)[] | undefined;
+    if (base !== undefined) {
+      kept = [];
+      const baseJoints: readonly IAutoMovieJointPose[] = base.joints;
+      for (let i: number = 0; i < baseJoints.length; ++i) {
+        const joint: IAutoMovieJointPose = baseJoints[i]!;
+        kept[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+      }
+    }
 
-  // The turn first, so a goal the turn refuses is refused before any clamp.
+    // The turn first, so a goal the turn refuses is refused before any clamp.
     const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
-    turnHumanPosture(posture);
-    const root: NonNullable<IAutoMoviePose["root"]> = AutoMovieEngineTransform.of(
-      { ...turned.position },
-      turned.rotation,
-    );
+      turnHumanPosture(posture);
+    const root: NonNullable<IAutoMoviePose["root"]> =
+      AutoMovieEngineTransform.of({ ...turned.position }, turned.rotation);
 
-  // A direct joint's clamped record is made from its three angles; a base
-  // record and a joint left at zero go through the record clamp.
-    const joints: IAutoMovieJointPose[] = bones.map(
-    ({ bone, index }: IDirect): IAutoMovieJointPose => {
+    // A direct joint's clamped record is made from its three angles; a base
+    // record and a joint left at zero go through the record clamp.
+    const sourceJoints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
+    const joints: IAutoMovieJointPose[] = new Array<IAutoMovieJointPose>(
+      boneCount,
+    );
+    for (let i: number = 0; i < boneCount; ++i) {
+      const { bone, index }: IDirect = bones[i]!;
       const set: readonly [number, number, number] | undefined =
-        posture.joints[bone];
-      return set === undefined
-        ? projection.joints(
-            kept[index] ?? { bone, flexion: 0, abduction: 0, twist: 0 },
-          )
-        : projection.values(bone, set[0], set[1], set[2]);
-    },
-  );
+        sourceJoints[bone];
+      joints[i] =
+        set === undefined
+          ? projection.joints(
+              kept?.[index] ?? { bone, flexion: 0, abduction: 0, twist: 0 },
+            )
+          : projection.values(bone, set[0], set[1], set[2]);
+    }
     return {
       posture,
       pose: { skeleton, root, joints },

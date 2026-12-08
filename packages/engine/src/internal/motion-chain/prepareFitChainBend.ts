@@ -59,13 +59,13 @@ export function prepareFitChainBend(
   // The chain's two joints are read on the same clinical bases and frames by
   // every candidate of every target, and compared with the same reference.
   const composeUpper: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-      workspace.rig.jointBasis(source.chain.upper, "jointToQuaternion axes"),
+    workspace.rig.composer(
+      source.chain.upper,
       source.restFrames?.[source.chain.upper],
     );
   const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-      workspace.rig.jointBasis(source.chain.lower, "jointToQuaternion axes"),
+    workspace.rig.composer(
+      source.chain.lower,
       source.restFrames?.[source.chain.lower],
     );
   const turnUpper: (rotation: IAutoMovieQuaternion) => number = prepareTurn(

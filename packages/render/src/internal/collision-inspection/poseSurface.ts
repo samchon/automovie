@@ -1,15 +1,22 @@
+import { AutoMovieEngineGeometry } from "@automovie/engine";
 import * as THREE from "three";
 
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IDrawnEdges } from "./IDrawnEdges";
 import type { IPosedSurface } from "./IPosedSurface";
 import type { ITriangleHierarchy } from "./ITriangleHierarchy";
+import { POSED_COMPONENTS } from "./POSED_COMPONENTS";
 import { POSED_EDGES } from "./POSED_EDGES";
 import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { POSED_WINDING } from "./POSED_WINDING";
 import { buildDrawnEdges } from "./buildDrawnEdges";
+import { buildSurfaceComponents } from "./buildSurfaceComponents";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { countCrossings } from "./countCrossings";
 import { prepareCollisionWindingRay } from "./prepareCollisionWindingRay";
+import { readRigidTopologyCache } from "./readRigidTopologyCache";
+import { safeCoordinates } from "./safeCoordinates";
+import { triangleEntry } from "./triangleEntry";
 
 /**
  * Pose every vertex, keep nondegenerate drawn triangles and their vertices.
@@ -19,6 +26,7 @@ export function poseSurface(
   pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
   error: number,
   labels: ((vertex: number) => string | undefined) | undefined,
+  rigid: boolean = false,
 ): IPosedSurface {
   const values: THREE.Vector3[] = Array.from(
     { length: topology.positions.count },
@@ -53,11 +61,22 @@ export function poseSurface(
   for (const vertex of drawn) bounds.expandByPoint(values[vertex]!);
   const posedTriangles: Uint32Array = Uint32Array.from(triangles);
   const positioned = { values, triangles: posedTriangles };
+  const reuseLocal: boolean =
+    rigid && posedTriangles.length === topology.triangles.length;
+  const localCache = reuseLocal ? readRigidTopologyCache(topology) : undefined;
   let edges: IDrawnEdges | undefined;
   let hierarchy: ITriangleHierarchy | undefined;
   let winding: ReturnType<typeof prepareCollisionWindingRay> | null;
-  const readTriangles = (): ITriangleHierarchy =>
-    (hierarchy ??= buildTriangleHierarchy(positioned));
+  let components: Uint32Array | undefined;
+  const readTriangles = (): ITriangleHierarchy => {
+    if (hierarchy !== undefined) return hierarchy;
+    if (localCache !== undefined)
+      return (hierarchy = AutoMovieEngineGeometry.refitMeshQueryHierarchy(
+        localCache.hierarchy(),
+        (entry) => triangleEntry(positioned, entry.ordinal),
+      ));
+    return (hierarchy = buildTriangleHierarchy(positioned));
+  };
   return {
     ...positioned,
     drawn: Uint32Array.from(drawn),
@@ -65,16 +84,36 @@ export function poseSurface(
     closed: topology.closed,
     bounds,
     [POSED_EDGES]: (): IDrawnEdges =>
-      (edges ??= buildDrawnEdges(posedTriangles)),
+      (edges ??=
+        localCache !== undefined
+          ? localCache.edges()
+          : buildDrawnEdges(posedTriangles)),
     [POSED_TRIANGLES]: readTriangles,
     [POSED_WINDING]: () => {
-      // A vertex may settle the pair before its first edge. Borrow the index
-      // only after a crossing query has already paid to prepare it.
       if (hierarchy === undefined) return undefined;
-      if (winding === undefined)
-        winding = prepareCollisionWindingRay(positioned, hierarchy) ?? null;
+      if (winding === undefined) {
+        if (
+          localCache !== undefined &&
+          !bounds.isEmpty() &&
+          safeCoordinates(bounds.min) &&
+          safeCoordinates(bounds.max) &&
+          localCache.directedCycle()
+        ) {
+          const tree: ITriangleHierarchy = hierarchy;
+          winding = (point): number | undefined =>
+            safeCoordinates(point)
+              ? countCrossings(positioned, tree, point)
+              : undefined;
+        } else
+          winding = prepareCollisionWindingRay(positioned, hierarchy) ?? null;
+      }
       return winding ?? undefined;
     },
+    [POSED_COMPONENTS]: (): Uint32Array =>
+      (components ??=
+        localCache !== undefined
+          ? localCache.components()
+          : buildSurfaceComponents(posedTriangles, values.length)),
     ...(labels === undefined ? {} : { label: labels }),
   };
 }

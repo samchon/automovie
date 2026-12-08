@@ -1,11 +1,5 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
-import type {
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
-} from "@automovie/interface";
+import { AutoMovieEngineKinematics } from "@automovie/engine";
+import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
@@ -40,44 +34,69 @@ export function declareHumanPolygonBody(
   parts: ReadonlyMap<string, THREE.Mesh>,
   profile: IAutoMoviePhysicalProfile,
 ): void {
-  const carrier: Map<string, string> = new Map();
-  for (const segment of profile.segments)
+  const segmentIndex: Map<string, number> = new Map();
+  let segmentCount: number = 0;
+  function segmentId(name: string): number {
+    let id: number | undefined = segmentIndex.get(name);
+    if (id === undefined) {
+      id = segmentCount++;
+      segmentIndex.set(name, id);
+    }
+    return id;
+  }
+  const carrier: Map<string, number> = new Map();
+  for (const segment of profile.segments) {
+    const id: number = segmentId(segment.bone);
     for (const shape of segment.shapes) {
       const dot: number = shape.id.indexOf(".");
       const name: string = dot < 0 ? shape.id : shape.id.slice(0, dot);
-      if (!carrier.has(name)) carrier.set(name, segment.bone);
+      if (!carrier.has(name)) carrier.set(name, id);
     }
-  const bones: Set<string> = new Set(
-    profile.segments.map(
-      (segment: IAutoMoviePhysicalSegment): string => segment.bone,
-    ),
-  );
-  const owned: [THREE.Mesh, string][] = [];
+  }
+  const ownedMeshes: THREE.Mesh[] = [];
+  const ownedSegments: number[] = [];
   for (const [bone, mesh] of parts) {
-    const segment: string | undefined =
-      carrier.get(bone) ?? (bones.has(bone) ? bone : undefined);
-    if (segment !== undefined) owned.push([mesh, segment]);
+    const seg: number | undefined =
+      carrier.get(bone) ?? segmentIndex.get(bone);
+    if (seg !== undefined) {
+      ownedMeshes.push(mesh);
+      ownedSegments.push(seg);
+    }
   }
 
-  const judged: Map<string, boolean> = new Map();
-  function excluded(a: string, b: string): boolean {
-    const key: string = a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
-    let found: boolean | undefined = judged.get(key);
-    if (found === undefined) {
-      found = AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
-        profile,
-        a,
-        b,
-      );
-      judged.set(key, found);
+  // Pre-index excluded segment pairs into a flat symmetric byte matrix in
+  // O(|joints| + |exclusions|) with zero pair-string allocations, matching
+  // MuJoCo's body pair filter (`filterBodyPair`, mujoco `da8449a`,
+  // `src/engine/engine_collision_driver.c:514-557`, Apache-2.0) and
+  // `AutoMovieEnginePhysics.isPhysicalProfilePairExcluded`.
+  const excluded: Uint8Array = new Uint8Array(segmentCount * segmentCount);
+  for (let s: number = 0; s < segmentCount; ++s)
+    excluded[s * segmentCount + s] = 1;
+  for (const joint of profile.joints) {
+    const a: number | undefined = segmentIndex.get(joint.parent);
+    const b: number | undefined = segmentIndex.get(joint.child);
+    if (a !== undefined && b !== undefined) {
+      excluded[a * segmentCount + b] = 1;
+      excluded[b * segmentCount + a] = 1;
     }
-    return found;
+  }
+  for (const pair of profile.collisionExclusions ?? []) {
+    const a: number | undefined = segmentIndex.get(pair.a);
+    const b: number | undefined = segmentIndex.get(pair.b);
+    if (a !== undefined && b !== undefined) {
+      excluded[a * segmentCount + b] = 1;
+      excluded[b * segmentCount + a] = 1;
+    }
   }
   const exclusions: [THREE.Object3D, THREE.Object3D][] = [];
-  for (let i: number = 0; i < owned.length; ++i)
-    for (let j: number = i + 1; j < owned.length; ++j)
-      if (excluded(owned[i]![1], owned[j]![1]))
-        exclusions.push([owned[i]![0], owned[j]![0]]);
+  const ownedCount: number = ownedMeshes.length;
+  for (let i: number = 0; i < ownedCount; ++i) {
+    const meshA: THREE.Mesh = ownedMeshes[i]!;
+    const row: number = ownedSegments[i]! * segmentCount;
+    for (let j: number = i + 1; j < ownedCount; ++j)
+      if (excluded[row + ownedSegments[j]!] === 1)
+        exclusions.push([meshA, ownedMeshes[j]!]);
+  }
   bindCollisionJointedBody(root, {
     parts: [...parts.values()],
     exclusions,

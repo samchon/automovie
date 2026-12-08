@@ -11,6 +11,12 @@ import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { ICollisionDepth } from "./ICollisionDepth";
 import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";
 import type { IEdgeQueryResult } from "./IEdgeQueryResult";
+import type { IPosedSurface } from "./IPosedSurface";
+import type { ITriangleHierarchy } from "./ITriangleHierarchy";
+import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
+import { POSED_WINDING } from "./POSED_WINDING";
+import { areSurfacesSeparated } from "./areSurfacesSeparated";
+import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { closedDeepest } from "./closedDeepest";
 import { closedDistance } from "./closedDistance";
 import { convexDeepest } from "./convexDeepest";
@@ -48,21 +54,38 @@ export function prepareCollisionSolid(
   const posed: CollisionSurfaceRead = surface.read();
   if (!posed.success) return posed;
   if (!posed.surface.closed) return { success: false, type: "incomplete" };
-  const native: AutoMovieRenderInspectionGeometry.ISurface = posed.surface;
+  const native: IPosedSurface = posed.surface;
   return {
     success: true,
     solid: {
       bounds: native.bounds,
       error: native.error,
       cost: native.triangles.length / 3,
-      distance: (point: THREE.Vector3): ICollisionDepth =>
-        closedDistance(native, point),
+      hasLabels: native.label !== undefined,
+      separateFrom: (other: IPosedSurface, margin: number): boolean => {
+        const nativeTree: ITriangleHierarchy =
+          native[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(native);
+        if (native[POSED_WINDING]?.() === undefined) return false;
+        return areSurfacesSeparated(
+          other,
+          other[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(other),
+          native,
+          nativeTree,
+          margin,
+        );
+      },
+      distance: (
+        point: THREE.Vector3,
+        outsideCutoff?: boolean,
+      ): ICollisionDepth => closedDistance(native, point, outsideCutoff),
       deepest: (
         a: THREE.Vector3,
         b: THREE.Vector3,
         limit: number,
         budget: ICollisionWitnessBudget,
-      ): IEdgeQueryResult => closedDeepest(native, a, b, -limit, budget),
+        outsideHint?: boolean,
+      ): IEdgeQueryResult =>
+        closedDeepest(native, a, b, -limit, budget, outsideHint),
     },
   };
 }

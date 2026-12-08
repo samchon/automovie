@@ -29,6 +29,7 @@ import { openRenderCheckpoint } from "./openRenderCheckpoint";
 import { publishRenderAttempt } from "./publishRenderAttempt";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
+import { writeRenderReportJson } from "./writeRenderReportJson";
 
 /**
  * Renders one subject and publishes an approved film beside its shared report.
@@ -219,10 +220,7 @@ export async function renderVideoImplementation(
     };
     async function writeReport(): Promise<void> {
       progress.elapsedMilliseconds = performance.now() - started;
-      await fs.writeFile(
-        pendingReport,
-        JSON.stringify(attempt, null, 2) + "\n",
-      );
+      await writeRenderReportJson(pendingReport, attempt);
     }
     let phase: string = "mount";
     const soundtrack: string | null = transparent
@@ -323,23 +321,29 @@ export async function renderVideoImplementation(
       const createLoudnessMeter =
         props.host.render.createAutoMovieLoudnessMeter ??
         AutoMovieEngineSound.createLoudnessMeter;
-      const streams = await decodeDelivery(
-        props.ffmpeg,
-        candidate,
-        expected,
-        thresholds,
-        run,
-        createLoudnessMeter,
-      );
-      // The drawn frames and the soundtrack as the encoder read them, measured
-      // the same way, before the frame scratch is released.
-      const reference = await runDeliveryReferenceDecode(
-        props.ffmpeg,
-        attempt.args,
-        expected,
-        thresholds,
-        run,
-      );
+      // Decode the staged delivery and its drawn/soundtrack reference in
+      // parallel: both read immutable inputs before the frame scratch is
+      // released.
+      const [streams, reference]: [
+        Awaited<ReturnType<typeof decodeDelivery>>,
+        Awaited<ReturnType<typeof runDeliveryReferenceDecode>>,
+      ] = await Promise.all([
+        decodeDelivery(
+          props.ffmpeg,
+          candidate,
+          expected,
+          thresholds,
+          run,
+          createLoudnessMeter,
+        ),
+        runDeliveryReferenceDecode(
+          props.ffmpeg,
+          attempt.args,
+          expected,
+          thresholds,
+          run,
+        ),
+      ]);
       attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent(
         {
           source: attempt.source,
@@ -664,8 +668,5 @@ async function writeControlRecord(
   folder: string,
   record: IAutoMovieControlRecord,
 ): Promise<void> {
-  await fs.writeFile(
-    path.join(folder, "record.json"),
-    JSON.stringify(record, null, 2) + "\n",
-  );
+  await writeRenderReportJson(path.join(folder, "record.json"), record);
 }

@@ -16,7 +16,9 @@ import type { AddCollisionPart } from "./AddCollisionPart";
 import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { ICollisionTopology } from "./ICollisionTopology";
+import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
 import { admitCollisionVertices } from "./admitCollisionVertices";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
@@ -83,7 +85,10 @@ export function readCollisionMesh(
   // copied here, so a lazy read poses it where it stood at collection even
   // after the scene has been placed at another instant.
   const world: THREE.Matrix4 = mesh.matrixWorld.clone();
-  let rigid: IRigidGeometry | undefined = readings.rigid.get(mesh.geometry);
+  let rigid: IRigidGeometry | undefined =
+    readings.readRigid !== undefined
+      ? readings.readRigid(mesh.geometry)
+      : readings.rigid.get(mesh.geometry);
   if (rigid === undefined)
     readings.rigid.set(
       mesh.geometry,
@@ -97,19 +102,31 @@ export function readCollisionMesh(
   }
   const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
     localBox === null ? null : placeDisplayedBox(identity.id, localBox, world);
-  if (box !== null)
+  if (box !== null) {
+    let surface: ICollisionPartSurface | undefined;
+    if (topology !== null) {
+      surface = {
+        read: prepareLazyCollisionSurface(
+          budget,
+          topology,
+          placed,
+          0,
+          undefined,
+          false,
+          true,
+        ),
+        snapshot: true,
+      };
+      RIGID_SURFACE_SNAPSHOTS.set(surface, { topology, world });
+    }
     return add(
       {
         ...identity,
         geometry: { kind: "shape", basis: "displayed", collider: box },
       },
-      topology === null
-        ? undefined
-        : {
-            read: prepareLazyCollisionSurface(budget, topology, placed),
-            snapshot: true,
-          },
+      surface,
     );
+  }
   if (topology === null) return withoutGeometry("no-displayed-geometry");
   if (!topology.closed) return withoutGeometry("open-surface");
   const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(
@@ -117,11 +134,18 @@ export function readCollisionMesh(
     world,
   );
   if (bounds === null) return withoutGeometry("no-displayed-geometry");
-  add(
-    { ...identity, geometry: { kind: "envelope", bounds } },
-    {
-      read: prepareLazyCollisionSurface(budget, topology, placed),
-      snapshot: true,
-    },
-  );
+  const surface: ICollisionPartSurface = {
+    read: prepareLazyCollisionSurface(
+      budget,
+      topology,
+      placed,
+      0,
+      undefined,
+      false,
+      true,
+    ),
+    snapshot: true,
+  };
+  RIGID_SURFACE_SNAPSHOTS.set(surface, { topology, world });
+  add({ ...identity, geometry: { kind: "envelope", bounds } }, surface);
 }

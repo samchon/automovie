@@ -13,12 +13,23 @@ export function multiplyMotionKeyFractions(
       numerator: a.numerator * a.numerator,
       denominator: a.denominator * a.denominator,
     };
+  if (a.denominator === 1n && b.denominator === 1n)
+    return {
+      numerator: a.numerator * b.numerator,
+      denominator: 1n,
+    };
   // CPython v3.13.0 Lib/fractions.py (_mul): cancel across the two
   // fractions before forming their products.
-  const left: bigint = gcd(a.numerator, b.denominator);
-  const right: bigint = gcd(b.numerator, a.denominator);
+  const left: bigint =
+    b.denominator === 1n ? 1n : gcd(a.numerator, b.denominator);
+  const right: bigint =
+    a.denominator === 1n ? 1n : gcd(b.numerator, a.denominator);
+  const na: bigint = left === 1n ? a.numerator : a.numerator / left;
+  const nb: bigint = right === 1n ? b.numerator : b.numerator / right;
+  const da: bigint = right === 1n ? a.denominator : a.denominator / right;
+  const db: bigint = left === 1n ? b.denominator : b.denominator / left;
   return {
-    numerator: (a.numerator / left) * (b.numerator / right),
-    denominator: (a.denominator / right) * (b.denominator / left),
+    numerator: na * nb,
+    denominator: da * db,
   };
 }

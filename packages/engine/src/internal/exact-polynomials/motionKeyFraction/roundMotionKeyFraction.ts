@@ -1,7 +1,8 @@
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
-import { absMotionKeyFraction } from "./absMotionKeyFraction";
 import { exponent } from "./exponent";
 import { onGrid } from "./onGrid";
+
+const MAX_SAFE_BIGINT: bigint = 0x1fffffffffffffn;
 
 /**
  * Round a fraction to binary64.
@@ -15,22 +16,40 @@ export function roundMotionKeyFraction(
   direction: -1 | 0 | 1 = 0,
 ): number {
   if (a.numerator === 0n) return 0;
-  if (a.numerator < 0n)
-    return -roundMotionKeyFraction(
-      absMotionKeyFraction(a),
-      direction === 0 ? 0 : direction === 1 ? -1 : 1,
-    );
-  const grid: number = Math.max(-1074, exponent(a) - 52);
-  if (grid > 971) return direction < 0 ? Number.MAX_VALUE : Infinity;
-  const { numerator, denominator }: IMotionKeyFraction = onGrid(a, grid);
+  const negative: boolean = a.numerator < 0n;
+  const absNum: bigint = negative ? -a.numerator : a.numerator;
+  if (a.denominator === 1n && absNum <= MAX_SAFE_BIGINT)
+    return negative ? -Number(absNum) : Number(absNum);
+  const absDir: -1 | 0 | 1 = negative
+    ? direction === 0
+      ? 0
+      : direction === 1
+        ? -1
+        : 1
+    : direction;
+  const positive: IMotionKeyFraction = negative
+    ? { numerator: absNum, denominator: a.denominator }
+    : a;
+  const grid: number = Math.max(-1074, exponent(positive) - 52);
+  if (grid > 971) {
+    const bound: number = absDir < 0 ? Number.MAX_VALUE : Infinity;
+    return negative ? -bound : bound;
+  }
+  const { numerator, denominator }: IMotionKeyFraction = onGrid(positive, grid);
   let mantissa: bigint = numerator / denominator;
-  const remainder: bigint = numerator % denominator;
-  if (
-    (direction > 0 && remainder !== 0n) ||
-    (direction === 0 &&
-      (2n * remainder > denominator ||
-        (2n * remainder === denominator && (mantissa & 1n) !== 0n)))
-  )
-    ++mantissa;
-  return Number(mantissa) * 2 ** grid;
+  const remainder: bigint = numerator - mantissa * denominator;
+  if (remainder !== 0n) {
+    if (absDir > 0) {
+      ++mantissa;
+    } else if (absDir === 0) {
+      const twice: bigint = remainder << 1n;
+      if (
+        twice > denominator ||
+        (twice === denominator && (mantissa & 1n) !== 0n)
+      )
+        ++mantissa;
+    }
+  }
+  const value: number = Number(mantissa) * 2 ** grid;
+  return negative ? -value : value;
 }

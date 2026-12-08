@@ -49,10 +49,10 @@ export function preparePlantPreparedPosture(
   const boneSettled: Uint8Array = new Uint8Array(boneCount);
   const boneLimbMask: Uint8Array = new Uint8Array(boneCount);
   const joints: IJoint[] = [];
+  const projectJoint: IAutoMovieClampPose.IJoints = body.projection.joints;
   const projectValues: IAutoMovieClampPose.IJoints["values"] =
-    body.projection.joints.values;
-  const standardProjection: boolean =
-    body.projection.joints.values === body.projection.values;
+    projectJoint.values;
+  const standardProjection: boolean = projectValues === body.projection.values;
   const zeroTuple: readonly [number, number, number] = Object.freeze([0, 0, 0]);
   let neutralUnchanged: boolean = true;
   for (let i: number = 0; i < boneCount; ++i) {
@@ -77,7 +77,7 @@ export function preparePlantPreparedPosture(
       settled,
       write: prepareMixPreparedJoint(body, bone, limb !== undefined),
     };
-    if (standardProjection && !settled) {
+    if (standardProjection && neutralUnchanged) {
       const kept: IAutoMovieJointPose = projectValues(bone, 0, 0, 0);
       if (
         !(
@@ -92,6 +92,20 @@ export function preparePlantPreparedPosture(
     }
   }
   const canUseNeutralFastPath: boolean = standardProjection && neutralUnchanged;
+  // Reusable probe avoids per-joint IAutoMovieJointPose allocation whenever
+  // the ROM clamp accepts the joint untouched and returns the input reference.
+  const probe: {
+    bone: AutoMovieHumanoidBone;
+    flexion: number;
+    abduction: number;
+    twist: number;
+  } = {
+    bone: boneNames[0] ?? "hips",
+    flexion: 0,
+    abduction: 0,
+    twist: 0,
+  };
+  let probeBusy: boolean = false;
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
     const poseJoints: IAutoMovieJointPose[] =
       new Array<IAutoMovieJointPose>(boneCount);
@@ -122,45 +136,67 @@ export function preparePlantPreparedPosture(
   ): IPlanted => {
     const placed: IAutoMovieMotionHumanPosture["joints"] = {};
     let changedLimbMask: number = 0;
-    if (plain) {
+    if (plain || standardProjection) {
       const sourceJoints: IAutoMovieMotionHumanPosture["joints"] =
         posture.joints;
-      for (let i: number = 0; i < boneCount; ++i) {
-        const bone: AutoMovieHumanoidBone = boneNames[i]!;
-        const tuple: readonly [number, number, number] | undefined =
-          sourceJoints[bone];
-        if (boneSettled[i] === 1) {
-          placed[bone] = tuple ?? zeroTuple;
-          continue;
+      const useProbe: boolean = standardProjection && !probeBusy;
+      if (useProbe) probeBusy = true;
+      try {
+        for (let i: number = 0; i < boneCount; ++i) {
+          const bone: AutoMovieHumanoidBone = boneNames[i]!;
+          const tuple: readonly [number, number, number] | undefined =
+            sourceJoints[bone];
+          if (plain && boneSettled[i] === 1) {
+            placed[bone] = tuple ?? zeroTuple;
+            continue;
+          }
+          const f: number = tuple !== undefined ? tuple[0] : 0;
+          const a: number = tuple !== undefined ? tuple[1] : 0;
+          const tw: number = tuple !== undefined ? tuple[2] : 0;
+          if (
+            canUseNeutralFastPath &&
+            f === 0 &&
+            a === 0 &&
+            tw === 0 &&
+            1 / f > 0 &&
+            1 / a > 0 &&
+            1 / tw > 0
+          ) {
+            placed[bone] = tuple ?? zeroTuple;
+            continue;
+          }
+          let kept: IAutoMovieJointPose;
+          if (useProbe) {
+            probe.bone = bone;
+            probe.flexion = f;
+            probe.abduction = a;
+            probe.twist = tw;
+            kept = projectJoint(probe);
+            if (kept === probe) {
+              placed[bone] = tuple ?? zeroTuple;
+              continue;
+            }
+          } else {
+            kept = projectValues(bone, f, a, tw);
+          }
+          if (
+            kept.bone === bone &&
+            Object.is(kept.flexion, f) &&
+            Object.is(kept.abduction, a) &&
+            Object.is(kept.twist, tw)
+          ) {
+            placed[bone] = tuple ?? zeroTuple;
+          } else {
+            placed[bone] = [
+              kept.flexion ?? 0,
+              kept.abduction ?? 0,
+              kept.twist ?? 0,
+            ];
+            changedLimbMask |= boneLimbMask[i]!;
+          }
         }
-        const f: number = tuple !== undefined ? tuple[0] : 0;
-        const a: number = tuple !== undefined ? tuple[1] : 0;
-        const tw: number = tuple !== undefined ? tuple[2] : 0;
-        if (
-          canUseNeutralFastPath &&
-          Object.is(f, 0) &&
-          Object.is(a, 0) &&
-          Object.is(tw, 0)
-        ) {
-          placed[bone] = tuple ?? zeroTuple;
-          continue;
-        }
-        const kept: IAutoMovieJointPose = projectValues(bone, f, a, tw);
-        if (
-          kept.bone === bone &&
-          Object.is(kept.flexion, f) &&
-          Object.is(kept.abduction, a) &&
-          Object.is(kept.twist, tw)
-        ) {
-          placed[bone] = tuple ?? zeroTuple;
-        } else {
-          placed[bone] = [
-            kept.flexion ?? 0,
-            kept.abduction ?? 0,
-            kept.twist ?? 0,
-          ];
-          changedLimbMask |= boneLimbMask[i]!;
-        }
+      } finally {
+        if (useProbe) probeBusy = false;
       }
     } else {
       const clamped: IAutoMoviePose = body.projection(pose(posture));

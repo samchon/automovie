@@ -20,6 +20,14 @@ export function makimaMotionKeyTangent(
   c: IMotionKeyFraction,
   d: IMotionKeyFraction,
 ): number {
+  // Equal adjacent slopes always yield that exact slope regardless of weights.
+  if (b.numerator === c.numerator && b.denominator === c.denominator) {
+    if (b.numerator === 0n) return 0;
+    const nearest: number = roundMotionKeyFraction(b);
+    return Math.abs(nearest) === Infinity
+      ? Math.sign(nearest) * Number.MAX_VALUE
+      : nearest;
+  }
   function weight(next: IMotionKeyFraction, prev: IMotionKeyFraction): IMotionKeyFraction {
     return addMotionKeyFractions(
       absMotionKeyFraction(subtractMotionKeyFractions(next, prev)),

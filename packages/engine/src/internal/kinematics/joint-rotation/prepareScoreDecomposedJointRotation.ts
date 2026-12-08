@@ -10,10 +10,8 @@ import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { GIMBAL_COSINE_EPSILON } from "./GIMBAL_COSINE_EPSILON";
 import type { IJointBasisHandedness } from "./IJointBasisHandedness";
 import type { IJointRotationScore } from "./IJointRotationScore";
-import { jointColumnDot } from "./jointColumnDot";
 import { prepareLiftJointAngles } from "./prepareLiftJointAngles";
 import { readJointBasisHandedness } from "./readJointBasisHandedness";
-import { rotateJointAxisInto } from "./rotateJointAxisInto";
 
 /**
  * Prepare the clinical decomposition of a bone-local rotation with the ROM
@@ -21,7 +19,10 @@ import { rotateJointAxisInto } from "./rotateJointAxisInto";
  *
  * The closed-form Euler extraction reads the entries of `Mᵀ R M`, `M` the
  * basis matrix, in the basis's rotation order, and pins an outer angle where
- * the projected cosine falls to `GIMBAL_COSINE_EPSILON`.
+ * the projected cosine falls to `GIMBAL_COSINE_EPSILON`. Basis components and
+ * rotation order are bound at preparation and evaluated in stack scalars with
+ * zero heap allocations, following gl-matrix scalar quaternion rotation
+ * (`toji/gl-matrix`, MIT).
  */
 export function prepareScoreDecomposedJointRotation(
   basis: IAutoMovieJointAxes,
@@ -35,57 +36,112 @@ export function prepareScoreDecomposedJointRotation(
     readJointBasisHandedness(basis);
   const lift: (rig: IAutoMovieResolvedJointAngles) => IJointRotationScore =
     prepareLiftJointAngles(basis, handed, frame, domain);
-  return (q: IAutoMovieQuaternion): IJointRotationScore => {
-    // The three rotated axes in nine cells.
-    const columns: Float64Array = new Float64Array(9);
-    rotateJointAxisInto(q, basis.flexion, columns, 0);
-    rotateJointAxisInto(q, basis.abduction, columns, 3);
-    rotateJointAxisInto(q, twistAxis, columns, 6);
+  const fx: number = basis.flexion.x;
+  const fy: number = basis.flexion.y;
+  const fz: number = basis.flexion.z;
+  const ax: number = basis.abduction.x;
+  const ay: number = basis.abduction.y;
+  const az: number = basis.abduction.z;
+  const tx: number = twistAxis.x;
+  const ty: number = twistAxis.y;
+  const tz: number = twistAxis.z;
 
-    // Entries of R' = Mᵀ R M (M = [flex|abd|twist]): R'[i][j] = axisᵢ · (R axisⱼ).
-    if (basis.rotationOrder === "flexion-abduction-twist") {
+  if (basis.rotationOrder === "flexion-abduction-twist") {
+    return (q: IAutoMovieQuaternion): IJointRotationScore => {
+      const qx: number = q.x;
+      const qy: number = q.y;
+      const qz: number = q.z;
+      const qw: number = q.w;
+      // Column 2: R * twistAxis.
+      const t2x: number = 2 * (qy * tz - qz * ty);
+      const t2y: number = 2 * (qz * tx - qx * tz);
+      const t2z: number = 2 * (qx * ty - qy * tx);
+      const c2x: number = tx + qw * t2x + (qy * t2z - qz * t2y);
+      const c2y: number = ty + qw * t2y + (qz * t2x - qx * t2z);
+      const c2z: number = tz + qw * t2z + (qx * t2y - qy * t2x);
+      // Column 1: R * abduction.
+      const t1x: number = 2 * (qy * az - qz * ay);
+      const t1y: number = 2 * (qz * ax - qx * az);
+      const t1z: number = 2 * (qx * ay - qy * ax);
+      const c1x: number = ax + qw * t1x + (qy * t1z - qz * t1y);
+      const c1y: number = ay + qw * t1y + (qz * t1x - qx * t1z);
+      const c1z: number = az + qw * t1z + (qx * t1y - qy * t1x);
+
       // R = Rx(f)·Ry(a)·Rz(h*t) in the same right-handed basis.
-      const m02: number = jointColumnDot(basis.flexion, columns, 6);
-      const m12: number = jointColumnDot(basis.abduction, columns, 6);
-      const m22: number = jointColumnDot(twistAxis, columns, 6);
+      const m02: number = fx * c2x + fy * c2y + fz * c2z;
+      const m12: number = ax * c2x + ay * c2y + az * c2z;
+      const m22: number = tx * c2x + ty * c2y + tz * c2z;
       const cosine: number = Math.hypot(m12, m22);
-      return lift(
-        cosine <= GIMBAL_COSINE_EPSILON
-          ? {
-              // With the last angle pinned, the rotated abduction axis gives flexion.
-              flexion:
-                Math.atan2(
-                  jointColumnDot(twistAxis, columns, 3),
-                  jointColumnDot(basis.abduction, columns, 3),
-                ) * RAD2DEG,
-              abduction: m02 > 0 ? 90 : -90,
-              twist: 0,
-            }
-          : {
-              flexion: Math.atan2(-m12, m22) * RAD2DEG,
-              abduction: Math.atan2(m02, cosine) * RAD2DEG,
-              twist:
-                handed *
-                Math.atan2(
-                  -jointColumnDot(basis.flexion, columns, 3),
-                  jointColumnDot(basis.flexion, columns, 0),
-                ) *
-                RAD2DEG,
-            },
-      );
-    }
-    if (basis.twistPlacement === "distal") {
+      if (cosine <= GIMBAL_COSINE_EPSILON) {
+        return lift({
+          // With the last angle pinned, the rotated abduction axis gives flexion.
+          flexion:
+            Math.atan2(
+              tx * c1x + ty * c1y + tz * c1z,
+              ax * c1x + ay * c1y + az * c1z,
+            ) * RAD2DEG,
+          abduction: m02 > 0 ? 90 : -90,
+          twist: 0,
+        });
+      }
+      // Column 0: R * flexion (needed only outside gimbal).
+      const t0x: number = 2 * (qy * fz - qz * fy);
+      const t0y: number = 2 * (qz * fx - qx * fz);
+      const t0z: number = 2 * (qx * fy - qy * fx);
+      const c0x: number = fx + qw * t0x + (qy * t0z - qz * t0y);
+      const c0y: number = fy + qw * t0y + (qz * t0x - qx * t0z);
+      const c0z: number = fz + qw * t0z + (qx * t0y - qy * t0x);
+      return lift({
+        flexion: Math.atan2(-m12, m22) * RAD2DEG,
+        abduction: Math.atan2(m02, cosine) * RAD2DEG,
+        twist:
+          handed *
+          Math.atan2(
+            -(fx * c1x + fy * c1y + fz * c1z),
+            fx * c0x + fy * c0y + fz * c0z,
+          ) *
+          RAD2DEG,
+      });
+    };
+  }
+
+  if (basis.twistPlacement === "distal") {
+    return (q: IAutoMovieQuaternion): IJointRotationScore => {
+      const qx: number = q.x;
+      const qy: number = q.y;
+      const qz: number = q.z;
+      const qw: number = q.w;
+      // Column 0: R * flexion.
+      const t0x: number = 2 * (qy * fz - qz * fy);
+      const t0y: number = 2 * (qz * fx - qx * fz);
+      const t0z: number = 2 * (qx * fy - qy * fx);
+      const c0x: number = fx + qw * t0x + (qy * t0z - qz * t0y);
+      const c0y: number = fy + qw * t0y + (qz * t0x - qx * t0z);
+      const c0z: number = fz + qw * t0z + (qx * t0y - qy * t0x);
+      // Column 1: R * abduction.
+      const t1x: number = 2 * (qy * az - qz * ay);
+      const t1y: number = 2 * (qz * ax - qx * az);
+      const t1z: number = 2 * (qx * ay - qy * ax);
+      const c1x: number = ax + qw * t1x + (qy * t1z - qz * t1y);
+      const c1y: number = ay + qw * t1y + (qz * t1x - qx * t1z);
+      const c1z: number = az + qw * t1z + (qx * t1y - qy * t1x);
+      // Column 2: R * twistAxis.
+      const t2x: number = 2 * (qy * tz - qz * ty);
+      const t2y: number = 2 * (qz * tx - qx * tz);
+      const t2z: number = 2 * (qx * ty - qy * tx);
+      const c2x: number = tx + qw * t2x + (qy * t2z - qz * t2y);
+      const c2y: number = ty + qw * t2y + (qz * t2x - qx * t2z);
+      const c2z: number = tz + qw * t2z + (qx * t2y - qy * t2x);
+
       // R = Ry(a)·Rx(f)·Rz(t): R12 = −sin f, R02 = sin a cos f, R22 = cos a cos f,
-      // R10 = cos f sin t, R11 = cos f cos t (row i: basis axis i, column j:
-      // basis axis j rotated)
-      const r12: number = jointColumnDot(basis.abduction, columns, 6);
-      const r10: number = jointColumnDot(basis.abduction, columns, 0);
-      const r11: number = jointColumnDot(basis.abduction, columns, 3);
+      // R10 = cos f sin t, R11 = cos f cos t.
+      const r12: number = ax * c2x + ay * c2y + az * c2z;
+      const r10: number = ax * c0x + ay * c0y + az * c0z;
+      const r11: number = ax * c1x + ay * c1y + az * c1z;
       const cosine: number = Math.hypot(r10, r11);
       if (cosine <= GIMBAL_COSINE_EPSILON) {
-        // with abduction pinned to 0, R = Rx(±90°)·Rz(t): R00 = cos t, R01 = −sin t
-        const r00: number = jointColumnDot(basis.flexion, columns, 0);
-        const r01: number = jointColumnDot(basis.flexion, columns, 3);
+        const r00: number = fx * c0x + fy * c0y + fz * c0z;
+        const r01: number = fx * c1x + fy * c1y + fz * c1z;
         return lift({
           flexion: r12 < 0 ? 90 : -90,
           abduction: 0,
@@ -96,30 +152,57 @@ export function prepareScoreDecomposedJointRotation(
         flexion: Math.atan2(-r12, cosine) * RAD2DEG,
         abduction:
           Math.atan2(
-            jointColumnDot(basis.flexion, columns, 6),
-            jointColumnDot(twistAxis, columns, 6),
+            fx * c2x + fy * c2y + fz * c2z,
+            tx * c2x + ty * c2y + tz * c2z,
           ) * RAD2DEG,
         twist: handed * Math.atan2(r10, r11) * RAD2DEG,
       });
-    }
+    };
+  }
 
-    const m00: number = jointColumnDot(basis.flexion, columns, 0);
-    const m10: number = jointColumnDot(basis.abduction, columns, 0);
-    const m20: number = jointColumnDot(twistAxis, columns, 0);
-    const m21: number = jointColumnDot(twistAxis, columns, 3);
-    const m22: number = jointColumnDot(twistAxis, columns, 6);
+  return (q: IAutoMovieQuaternion): IJointRotationScore => {
+    const qx: number = q.x;
+    const qy: number = q.y;
+    const qz: number = q.z;
+    const qw: number = q.w;
+    // Column 0: R * flexion.
+    const t0x: number = 2 * (qy * fz - qz * fy);
+    const t0y: number = 2 * (qz * fx - qx * fz);
+    const t0z: number = 2 * (qx * fy - qy * fx);
+    const c0x: number = fx + qw * t0x + (qy * t0z - qz * t0y);
+    const c0y: number = fy + qw * t0y + (qz * t0x - qx * t0z);
+    const c0z: number = fz + qw * t0z + (qx * t0y - qy * t0x);
+    // Column 1: R * abduction.
+    const t1x: number = 2 * (qy * az - qz * ay);
+    const t1y: number = 2 * (qz * ax - qx * az);
+    const t1z: number = 2 * (qx * ay - qy * ax);
+    const c1x: number = ax + qw * t1x + (qy * t1z - qz * t1y);
+    const c1y: number = ay + qw * t1y + (qz * t1x - qx * t1z);
+    const c1z: number = az + qw * t1z + (qx * t1y - qy * t1x);
+
+    const m00: number = fx * c0x + fy * c0y + fz * c0z;
+    const m10: number = ax * c0x + ay * c0y + az * c0z;
+    const m20: number = tx * c0x + ty * c0y + tz * c0z;
 
     const cosine: number = Math.hypot(m00, m10);
     if (cosine <= GIMBAL_COSINE_EPSILON) {
       // Gimbal: abduction = ±90°, flexion folds into twist. Pin flexion = 0.
-      const m01: number = jointColumnDot(basis.flexion, columns, 3);
-      const m11: number = jointColumnDot(basis.abduction, columns, 3);
-      // Both gimbals leave only (twist ± flexion) determined; with flexion pinned
-      // to 0, twist = −atan2(R'[0][1], R'[1][1]) reconstructs the rotation.
+      const m01: number = fx * c1x + fy * c1y + fz * c1z;
+      const m11: number = ax * c1x + ay * c1y + az * c1z;
       const abduction: number = m20 < 0 ? 90 : -90;
       const twist: number = -Math.atan2(m01, m11) * RAD2DEG;
       return lift({ flexion: 0, abduction, twist: handed * twist });
     }
+
+    // Column 2: R * twistAxis (needed only outside gimbal).
+    const t2x: number = 2 * (qy * tz - qz * ty);
+    const t2y: number = 2 * (qz * tx - qx * tz);
+    const t2z: number = 2 * (qx * ty - qy * tx);
+    const c2x: number = tx + qw * t2x + (qy * t2z - qz * t2y);
+    const c2y: number = ty + qw * t2y + (qz * t2x - qx * t2z);
+    const c2z: number = tz + qw * t2z + (qx * t2y - qy * t2x);
+    const m21: number = tx * c1x + ty * c1y + tz * c1z;
+    const m22: number = tx * c2x + ty * c2y + tz * c2z;
 
     return lift({
       flexion: Math.atan2(m21, m22) * RAD2DEG,

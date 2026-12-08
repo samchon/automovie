@@ -112,10 +112,26 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     assert.ok(Math.abs(left(seen[0]) - 3.975) <= VERTEX_TOLERANCE);
   });
 
-  test("renders without attaching anything when no witness is located", (): void => {
-    const { scene, seen, draw } = harness();
+  test("renders without attaching anything when no witness is located or findings are empty", (): void => {
+    const { scene, seen, draw, overlay } = harness();
     assert.deepEqual(draw([{ x: 1, located: false }]), []);
     assert.deepEqual(seen, [undefined]);
+    assert.equal(scene.children.length, 0);
+    let rendered: number = 0;
+    assert.deepEqual(
+      overlay.render({
+        scene,
+        diagnostics: { scope: "s", time: { filmTime: 1 }, coverage: [], findings: [] },
+        width: 640,
+        height: 360,
+        stroke: 2,
+        render: (): void => {
+          ++rendered;
+        },
+      }),
+      [],
+    );
+    assert.equal(rendered, 1);
     assert.equal(scene.children.length, 0);
   });
 
