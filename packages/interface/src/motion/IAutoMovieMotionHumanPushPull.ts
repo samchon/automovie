@@ -20,19 +20,18 @@ import type { IAutoMovieMotionHumanCustody } from "./IAutoMovieMotionHumanCustod
  * - `drag`: the walk goes forward to `to` with the handles behind the body, the
  *   trunk leaning forward.
  *
- * The lean is the measured one for the declared load at the handles' height
- * (`AutoMovieMotionHumanCustody.haulLean`, Lett and McGill 2006), so a heavier
- * load leans the trunk further. The walk is the walk's `slow` pace, about 0.82
- * m/s at the reference hip ({@link IAutoMovieMotionHumanWalkParams.pace}),
- * whatever the load, its steps shorter than a free walk's; the load's friction
- * does not slow it (not yet modelled). A load that does not move (`moves:
- * false`) is pressed for `seconds` standing in place, the hands bearing on its
- * handles without gripping, so it stays where it stands.
+ * The declared load is the resistance Lett and McGill (2006) measured at its
+ * level, which `AutoMovieMotionHumanCustody.measurePush` balances at the
+ * handles' height into the trunk's lean and the walk's pace, so a heavier load
+ * leans the trunk further and walks it slower, never faster than the walk's
+ * slow gait. A load that does not move (`moves: false`) is pressed for
+ * `duration` seconds standing in place, the hands bearing on its handles
+ * without gripping, so it stays where it stands.
  *
- * First pass, not yet: walking a tall load corner by corner (the load's own
- * pivot on the floor is not modelled), the breakaway and per-step events, the
- * step-to-step pauses a seed draws under heavy loads, and the load's friction
- * slowing the walk.
+ * Not yet: the drag and the press in place (#4896); walking a tall load corner
+ * by corner (the load's own pivot on the floor is not modelled), the breakaway
+ * and per-step events, and the step-to-step pauses a seed draws under heavy
+ * loads.
  */
 export namespace IAutoMovieMotionHumanPushPull {
   /** Parameters. */

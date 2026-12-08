@@ -739,6 +739,67 @@ export namespace AutoMovieMotionHumanDefaults {
       provisional("the radius of a wiping circle divided by forearm length"),
     ),
     entry(
+      "stretch.enter",
+      1.5,
+      "s",
+      provisional("the seconds a static stretch takes to reach, or leave, the end of its range"),
+    ),
+    entry("stretch.hold", 30, "s", {
+      type: "cited",
+      citation:
+        "Bandy, Irion and Briggler 1997, Phys Ther 77:1090: a 30 s static stretch is as effective as 60 s",
+    }),
+    entry(
+      "stretch.mild",
+      0.5,
+      "",
+      provisional("the share of a joint's range a gentle static stretch uses"),
+    ),
+    entry(
+      "stretch.moderate",
+      0.9,
+      "",
+      provisional(
+        "the share of a joint's range a working static stretch uses, to the point of tightness",
+      ),
+    ),
+    entry(
+      "stretch.overheadElbow",
+      15,
+      "degrees",
+      provisional("the elbow flexion of arms extended overhead in a standing side bend"),
+    ),
+    entry(
+      "selfAction.yawn",
+      6,
+      "s",
+      provisional(
+        "the whole duration of a yawn and the stretch it comes with (Provine 1986, Ethology 72:109; unverified)",
+      ),
+    ),
+    entry(
+      "selfAction.yawnRise",
+      0.25,
+      "",
+      provisional(
+        "the share of a yawn's stretch its arms take to rise overhead, and again to come down",
+      ),
+    ),
+    entry(
+      "handstand.entry",
+      1.5,
+      "s",
+      provisional("the seconds a kick-up into a handstand, or the step-down out of it, takes"),
+    ),
+    entry(
+      "handstand.fold",
+      120,
+      "degrees",
+      provisional(
+        "the trunk's pitch over the hands as they reach the floor before a handstand's kick-up",
+      ),
+    ),
+    entry(
       "ride.leanShare",
       0.5,
       "",
