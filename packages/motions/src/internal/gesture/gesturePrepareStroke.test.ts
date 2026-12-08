@@ -17,7 +17,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
 import { prepareFrame as prepareHandFrame } from "../hand-placement/human-hand/prepareFrame";
-import { WAVE_TRANSPORT_SPEED } from "../human-gesture/human-gesture-stroke/WAVE_TRANSPORT_SPEED";
+import { TRANSPORT_SPEED } from "../human-gesture/human-gesture-stroke/TRANSPORT_SPEED";
 import { gesturePrepareStroke } from "./gesturePrepareStroke";
 
 /** A gesture's stroke bound at its natural phases and the bones it displays at a second. */
@@ -72,8 +72,8 @@ for (const side of ["left", "right"] as const satisfies readonly AutoMovieHumanS
     assert.ok(Math.abs(event("strokeEnd") - start - 1.2) <= 1e-9);
     for (const bone of [`${side}LowerArm`, `${side}Hand`] as const) {
       const index: number = AutoMovieEngineBoneIndex[bone];
-      assert.ok(peak(bones, index, 0, start) <= WAVE_TRANSPORT_SPEED, `${bone} rising`);
-      assert.ok(peak(bones, index, event("retract"), motion.end) <= WAVE_TRANSPORT_SPEED, `${bone} returning`);
+      assert.ok(peak(bones, index, 0, start) <= TRANSPORT_SPEED, `${bone} rising`);
+      assert.ok(peak(bones, index, event("retract"), motion.end) <= TRANSPORT_SPEED, `${bone} returning`);
     }
   });
 

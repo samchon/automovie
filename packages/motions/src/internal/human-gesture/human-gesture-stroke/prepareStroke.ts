@@ -45,7 +45,9 @@ import { motionHumanVariation } from "../../seeded-variation/motionHumanVariatio
 import { prepareHumanVariationDuration } from "../../seeded-variation/prepareHumanVariationDuration";
 import { prepareVaryHumanVariationPlace } from "../../seeded-variation/prepareVaryHumanVariationPlace";
 import { preparePlaceHumanTargetGrid } from "../../target-grid/preparePlaceHumanTargetGrid";
+import { GESTURE_AMPLITUDE } from "../GESTURE_AMPLITUDE";
 import { GESTURE_STROKE_RHYTHM } from "../GESTURE_STROKE_RHYTHM";
+import { GESTURE_TEMPO } from "../GESTURE_TEMPO";
 import type { IAdmittedGesture } from "../IAdmittedGesture";
 import type { IGesturePlanningScope } from "../IGesturePlanningScope";
 import type { IGestureStrokeBend } from "../IGestureStrokeBend";
@@ -64,7 +66,7 @@ import { BOW_UP as HUMAN_GESTURE_STROKE_BOW_UP } from "./BOW_UP";
 import type { IBound } from "./IBound";
 import type { IStroke as IHumanGestureStrokeStroke } from "./IStroke";
 import { JOINT_TRANSPORT as HUMAN_GESTURE_STROKE_JOINT_TRANSPORT } from "./JOINT_TRANSPORT";
-import { WAVE_TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_WAVE_TRANSPORT_SPEED } from "./WAVE_TRANSPORT_SPEED";
+import { TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_TRANSPORT_SPEED } from "./TRANSPORT_SPEED";
 
 /*
  * A communicative gesture while standing: the hand, head or trunk moves through
@@ -111,7 +113,10 @@ import { WAVE_TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_WAVE_TRANSPORT_SPEED } fro
  * the moving phases through Effort `time`. Sequencing skill changes the free
  * lateral swing of a wave. This applies the common distal-freezing range
  * without changing the stroke clock or the hand's place at either boundary.
- * `manner.variation` controls additional scatter across repeats.
+ * Each performance draws its size and its preparation and retraction time
+ * about the nominal ones (`GESTURE_AMPLITUDE`, `GESTURE_TEMPO`), a novice's
+ * spread wider than an elite's; `manner.variation` adds the place's scatter
+ * across repeats.
  */
 
 /**
@@ -148,7 +153,16 @@ export function prepareStroke(
           range: AutoMovieMotionHumanVariation.MECHANISMS.freezing,
         })
       : undefined;
-  const extent: number = mods.extent * (1 - (frozen?.value ?? 0));
+  // This performance's size and preparation time, each the performer's own
+  // and this take's draw about the gesture's nominal ones.
+  const amplitude: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, {
+      range: GESTURE_AMPLITUDE,
+    });
+  const pacing: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: GESTURE_TEMPO });
+  const extent: number =
+    mods.extent * amplitude.value * (1 - (frozen?.value ?? 0));
   const aimed: ReturnType<typeof context.prepareAim> | undefined =
     p.target === undefined ? undefined : context.prepareAim(p.target);
   function target(t: number): IAutoMovieVector3 | undefined {
@@ -317,6 +331,7 @@ export function prepareStroke(
   // The retraction keeps the named length; only the preparation varies, so
   // the stroke's start moves and the stroke's own length does not.
   const timed: number =
+    pacing.value *
     T *
     (p.kind === "bow"
       ? depth / HUMAN_GESTURE_STROKE_BOW_DOWN
@@ -340,7 +355,7 @@ export function prepareStroke(
               one.side,
               one[from],
               one.hand,
-              p.kind === "wave" ? HUMAN_GESTURE_STROKE_WAVE_TRANSPORT_SPEED : undefined,
+              HUMAN_GESTURE_STROKE_TRANSPORT_SPEED,
             )(at0, one.stroke(u, input(at0, 0, one.side))),
         ),
       )
@@ -424,7 +439,11 @@ export function prepareStroke(
       input,
       phases,
       events,
-      variations: frozen === undefined ? [] : [frozen.use],
+      variations: [
+        amplitude.use,
+        pacing.use,
+        ...(frozen === undefined ? [] : [frozen.use]),
+      ],
       window,
       base,
       direct,
