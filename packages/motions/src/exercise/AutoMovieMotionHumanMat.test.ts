@@ -180,3 +180,127 @@ describe("exercise mat template plan", () => {
     assert.deepStrictEqual([still?.kind, still?.axis], ["parameter", "hold"], "a zero hold refuses");
   });
 });
+
+/** A standing context for the m-average body and a mat set. */
+async function standing<P extends object>(params: P): Promise<{
+  body: IAutoMovieMotionHumanBody;
+  context: IAutoMovieMotionHumanActionContext<P>;
+}> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  return { body, context: motionActionContext(body, params) };
+}
+
+/**
+ * Pin the floor rows' cues and the poses they reach.
+ *
+ * Scenarios:
+ *
+ * 1. A crunch from standing crouches with the palms behind (`palms`), sits
+ *    (`seated`) and lies back (`lying`) a second each, then curls at `curl1`
+ *    with the shoulders lifted above their lying height while the hips stay
+ *    down, and lies back at `lower1`.
+ * 2. A sit-up brings the head above half its standing height at `up1`.
+ * 3. A bicycle crunch draws the left knee nearer the chest than the right
+ *    at `left1`, the feet off the mat, and the right at `right1`.
+ * 4. A lying leg raise lifts the ankles above half the leg's length at
+ *    `raise1` and lays them down at `lower1`.
+ * 5. A glute bridge lifts the hips above their lying height at `bridge1`.
+ * 6. A Russian twist turns the shoulder line one way at `left1` and the
+ *    other at `right1`.
+ * 7. A bird dog on hands and knees reaches the right wrist ahead of the head
+ *    and lifts the left ankle to the hips' height at `reachRight1`.
+ * 8. A mountain climber drives the left knee ahead of the right at `left1`.
+ * 9. A negative hold refuses on its parameter.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names each row's cues and the pose each reaches.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls each public mat template from a standing entry and samples the prepared posture at its cues.
+ * @evidence contracts/development/testing.md#independent-expectations Cue times are running sums of the authored move seconds; pose bounds come from the body's own heights and segment lengths at the entry and the mat at height zero.
+ */
+describe("exercise mat floor rows", () => {
+  test("A crunch lies back from standing, curls the shoulders and lays them down", async () => {
+    const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.crunch(context);
+    for (const [name, second] of [["palms", 1], ["seated", 2], ["lying", 3], ["curl1", 4], ["lower1", 5]] as const)
+      assert.ok(nclose(at(plan, name), second, SECONDS), `${name} at ${second} s, not ${at(plan, name)}`);
+    const sample = sampler(body, context, plan);
+    const lying: IAutoMovieResolvedBones = sample(3).bones;
+    const curl: IAutoMovieResolvedBones = sample(4).bones;
+    const shoulders = (b: IAutoMovieResolvedBones): number => mid(b, "leftUpperArm", "rightUpperArm").y;
+    assert.ok(shoulders(lying) < 0.3, `the shoulders lie near the mat: ${shoulders(lying)}`);
+    assert.ok(shoulders(curl) - shoulders(lying) > 0.1, "the crunch lifts the shoulders");
+    assert.ok(nclose(joint(curl, "hips").y, joint(lying, "hips").y, 0.05), "the hips stay down");
+    assert.ok(nclose(shoulders(sample(5).bones), shoulders(lying), 0.05), "the shoulders lie back down");
+  });
+
+  test("A sit-up brings the head up toward the knees", async () => {
+    const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.sitUp(context);
+    const sample = sampler(body, context, plan);
+    const stood: number = joint(sample(0).bones, "head").y;
+    assert.ok(joint(sample(at(plan, "up1")).bones, "head").y > stood / 2, "the head rises above half its standing height");
+    assert.ok(joint(sample(at(plan, "down1")).bones, "head").y < 0.35, "the head lies back down");
+  });
+
+  test("A bicycle crunch draws each knee in turn toward the chest", async () => {
+    const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.bicycleCrunch(context);
+    const sample = sampler(body, context, plan);
+    const reach = (b: IAutoMovieResolvedBones, side: "left" | "right"): number =>
+      distance(joint(b, `${side}LowerLeg`), joint(b, "chest"));
+    const left: IAutoMovieResolvedBones = sample(at(plan, "left1")).bones;
+    const right: IAutoMovieResolvedBones = sample(at(plan, "right1")).bones;
+    assert.ok(reach(left, "left") < reach(left, "right") - 0.1, "the left knee is drawn in at left1");
+    assert.ok(reach(right, "right") < reach(right, "left") - 0.1, "the right knee is drawn in at right1");
+    assert.ok(Math.min(joint(left, "leftFoot").y, joint(left, "rightFoot").y) > 0.15, "the feet are off the mat");
+  });
+
+  test("A lying leg raise lifts the straight legs and lays them down", async () => {
+    const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.lyingLegRaise(context);
+    const sample = sampler(body, context, plan);
+    const entry: IAutoMovieResolvedBones = sample(0).bones;
+    const leg: number = distance(joint(entry, "leftUpperLeg"), joint(entry, "leftFoot"));
+    assert.ok(joint(sample(at(plan, "raise1")).bones, "leftFoot").y > leg / 2, "the ankles rise above half the leg");
+    assert.ok(joint(sample(at(plan, "lower1")).bones, "leftFoot").y < 0.2, "the ankles come down");
+  });
+
+  test("A glute bridge lifts the hips off the mat", async () => {
+    const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.gluteBridge(context);
+    const sample = sampler(body, context, plan);
+    const lying: number = joint(sample(at(plan, "lying")).bones, "hips").y;
+    assert.ok(joint(sample(at(plan, "bridge1")).bones, "hips").y - lying > 0.12, "the hips rise more than 12 cm");
+  });
+
+  test("A Russian twist turns the shoulders each way", async () => {
+    const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.russianTwist(context);
+    const sample = sampler(body, context, plan);
+    // The z of the left shoulder less the right's: a turn moves one shoulder ahead.
+    const turn = (b: IAutoMovieResolvedBones): number => joint(b, "leftUpperArm").z - joint(b, "rightUpperArm").z;
+    const left: number = turn(sample(at(plan, "left1")).bones);
+    const right: number = turn(sample(at(plan, "right1")).bones);
+    assert.ok(Math.sign(left) !== Math.sign(right) && Math.min(Math.abs(left), Math.abs(right)) > 0.05, `the shoulders turn each way: ${left}, ${right}`);
+  });
+
+  test("A bird dog reaches one arm ahead and the other leg back", async () => {
+    const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.birdDog(context);
+    const reach: IAutoMovieResolvedBones = sampler(body, context, plan)(at(plan, "reachRight1")).bones;
+    assert.ok(joint(reach, "rightHand").z > joint(reach, "head").z, "the right wrist reaches ahead of the head");
+    assert.ok(nclose(joint(reach, "leftFoot").y, joint(reach, "hips").y, 0.15), "the left ankle lifts to the hips' height");
+  });
+
+  test("A mountain climber drives a knee toward the chest", async () => {
+    const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.mountainClimber(context);
+    const drive: IAutoMovieResolvedBones = sampler(body, context, plan)(at(plan, "left1")).bones;
+    assert.ok(joint(drive, "leftLowerLeg").z - joint(drive, "rightLowerLeg").z > 0.2, "the left knee is driven ahead");
+  });
+
+  test("A negative hold is refused", async () => {
+    const { context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1, hold: -1 });
+    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanMat.crunch(context));
+    assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "hold"]);
+  });
+});
