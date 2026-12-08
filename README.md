@@ -10,13 +10,15 @@ Tell your coding agent the story you want, and it writes the screenplay with you
 
 Then it makes the film. It stages the screenplay in 3D, and either renders it as the finished film or hands it to a video diffusion model as a motion hint.
 
-- Well-structured screenplays without contradictions, even for a series.
-- Any action, staged from 400+ motion primitives and 200+ templates.
-- Any set, furnished from 390+ object archetypes, from chairs to cars and horses.
-- The same frames every time, from a deterministic 3D engine.
-- Fast iteration in TypeScript, with every change played back at once in the browser.
-- The same characters and places in every shot.
-- One video diffusion generation per shot.
+- Screenplay: well-structured and without contradictions, even for a series.
+- 3D staging
+  - Any action, from 400+ motion primitives and 200+ templates.
+  - Any set, from 390+ object archetypes, from chairs to cars and horses.
+  - The same frames every time, from a deterministic engine.
+  - Fast iteration in TypeScript, played back at once in the browser.
+- Video diffusion
+  - The same characters and places in every shot.
+  - One generation per shot.
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
 
