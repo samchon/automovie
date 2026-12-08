@@ -25,8 +25,6 @@ flowchart TB
   subgraph story["Story"]
     direction LR
     settings["Settings"] --> treatments["Treatments"] --> scripts["Scripts"] --> screenplay["Screenplay"]
-    settings --> scripts
-    settings --> screenplay
   end
   subgraph video["Video"]
     direction LR
