@@ -48,7 +48,13 @@ export namespace motionHumanLaw {
     /** The performance itself. */
     performance: IAutoMovieMotionHumanPerformance.IView;
 
-    /** Placed actions with their motion and timing declarations. */
+    /**
+     * Placed actions with their motion and timing declarations.
+     *
+     * @evidence contracts/development/common.md#meaningful-documentation Names the subject's placed actions and the motion and timing declarations each one carries.
+     * @evidenceExclude contracts/development/implementation.md#principled-implementation A method signature on the film interface; `perform` supplies its implementation.
+     * @evidenceExclude contracts/development/implementation.md#efficient-algorithms A method signature on the film interface; `perform` supplies its implementation.
+     */
     segments(subject: string): readonly (
       IAutoMovieMotionHumanAuditMotionType.ISpan & IAutoMovieMotionHumanAuditTiming.ISpan
     )[];
