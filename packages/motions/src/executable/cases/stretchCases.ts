@@ -11,9 +11,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * moderate depth from quiet standing (`IAutoMovieMotionHumanStretch.Kind`).
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot
- * (`everydayVerdicts.standard`), and a centre of mass that stays over the
- * planted feet through the whole stretch. A kind the template refuses shows its
- * refusal.
+ * (`everydayVerdicts.standard`), and a dynamic margin of stability (Hof 2005)
+ * of at least 0 mm inside the planted feet's base through the whole stretch. A
+ * kind the template refuses shows its refusal.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -65,9 +65,9 @@ export function stretchCases(
         verdicts: [
           ...everydayVerdicts.standard(performance, "a", body),
           {
-            name: "centre of mass over the feet",
+            name: "least margin of stability inside the feet's base",
             passed: stable.value >= 0,
-            detail: `${(stable.value * 1000).toFixed(1)} mm at ${stable.time.toFixed(2)} s`,
+            detail: `${(stable.value * 1000).toFixed(1)} mm at ${stable.time.toFixed(2)} s (limit 0.0 mm)`,
           },
         ],
       });
