@@ -1,3 +1,5 @@
+import type { IAutoMovieRenderDrawFrameTransport } from "@automovie/render";
+
 import { findAvailableLoopbackPort } from "../internal/page/findAvailableLoopbackPort";
 import { serveProductionDrawPage } from "../internal/page/serveProductionDrawPage";
 
@@ -36,6 +38,9 @@ export namespace AutoMovieCliPage {
 
     /** Stop the server and delete the build. */
     close: () => Promise<void>;
+
+    /** Optional same-origin binary frame transport hosted on the preview server. */
+    frameTransport?: IAutoMovieRenderDrawFrameTransport;
   }
 
   /**

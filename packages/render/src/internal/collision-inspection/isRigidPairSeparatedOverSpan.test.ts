@@ -162,4 +162,33 @@ describe("isRigidPairSeparatedOverSpan", (): void => {
       box.dispose();
     }
   });
+
+  test("prunes reflected rigid bodies gliding tangentially near a stationary obstacle via directional conservative advancement", (): void => {
+    const floor = new THREE.BoxGeometry(2, 0.1, 2);
+    const foot = new THREE.BoxGeometry(0.1, 0.04, 0.2);
+    try {
+      const f0 = new THREE.Matrix4().makeTranslation(0, -0.05, 0);
+      // Reflected foot (`scale.y = -1`, det = -1) gliding horizontally 0.02 m
+      // above floor while moving 0.25 m along -Z (far larger than 0.02 m gap).
+      const m0 = new THREE.Matrix4()
+        .makeTranslation(0, 0.04, 0.2)
+        .scale(new THREE.Vector3(1, -1, 1));
+      const m1 = new THREE.Matrix4()
+        .makeTranslation(0, 0.05, -0.05)
+        .scale(new THREE.Vector3(1, -1, 1));
+      assert.equal(
+        isRigidPairSeparatedOverSpan(
+          rigidSnapshot(foot, m0),
+          rigidSnapshot(foot, m1),
+          rigidSnapshot(floor, f0),
+          rigidSnapshot(floor, f0),
+          false,
+        ),
+        true,
+      );
+    } finally {
+      floor.dispose();
+      foot.dispose();
+    }
+  });
 });

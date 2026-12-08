@@ -3,9 +3,11 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { ICollisionGeometryReadings } from "../collision-inspection/ICollisionGeometryReadings";
+import { RIGID_SURFACE_SNAPSHOTS } from "../collision-inspection/RIGID_SURFACE_SNAPSHOTS";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
+import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
 import type { IAtOutcome } from "./IAtOutcome";
@@ -16,6 +18,7 @@ import type { IOutcome } from "./IOutcome";
 import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
 import { bisectCollisionMotion } from "./bisectCollisionMotion";
 import { candidates } from "./candidates";
+import { findMotionCandidatePairs } from "./findMotionCandidatePairs";
 import { readInstant } from "./readInstant";
 import { witnessAt } from "./witnessAt";
 
@@ -175,6 +178,8 @@ export function observePlacedSceneCollisionMotion(
       true,
       collectEnd,
       reuse?.settledEnd,
+      undefined,
+      reuse?.previousInstant,
     ));
     instants.set(to, end);
     reuse?.onEndInstant?.(end);
@@ -203,35 +208,110 @@ export function observePlacedSceneCollisionMotion(
       const useSurfaceCheck: boolean =
         budget.posedVertices > 1e12 && budget.surfaceTriangles > 1e12;
       const prunedIndices: Set<number> = new Set();
+      const deformingCandidates: {
+        readonly index: number;
+        readonly a: string;
+        readonly b: string;
+      }[] = [];
+
       const iterable: Iterable<readonly [string, string] | "budget"> =
         unboundedBudget
           ? (() => {
-              const collected: (readonly [string, string] | "budget")[] = [];
-              let index: number = 0;
-              for (const candidate of candidates(first, last, budget)) {
-                collected.push(candidate);
-                if (candidate === "budget") break;
-                const [ca, cb] = candidate;
+              const pairList: readonly (readonly [string, string])[] =
+                findMotionCandidatePairs(first, last);
+              for (let index: number = 0; index < pairList.length; ++index) {
+                const [ca, cb] = pairList[index]!;
+                const sA0:
+                  | AutoMovieRenderInspectionGeometry.IPartSurface
+                  | undefined = first.collected.surfaces.get(ca);
+                const sA1:
+                  | AutoMovieRenderInspectionGeometry.IPartSurface
+                  | undefined = last.collected.surfaces.get(ca);
+                const sB0:
+                  | AutoMovieRenderInspectionGeometry.IPartSurface
+                  | undefined = first.collected.surfaces.get(cb);
+                const sB1:
+                  | AutoMovieRenderInspectionGeometry.IPartSurface
+                  | undefined = last.collected.surfaces.get(cb);
                 if (
                   isRigidPairSeparatedOverSpan(
-                    first.collected.surfaces.get(ca),
-                    last.collected.surfaces.get(ca),
-                    first.collected.surfaces.get(cb),
-                    last.collected.surfaces.get(cb),
+                    sA0,
+                    sA1,
+                    sB0,
+                    sB1,
                     useSurfaceCheck,
                   )
                 ) {
                   prunedIndices.add(index);
+                } else if (
+                  useSurfaceCheck &&
+                  sA0 !== undefined &&
+                  sA1 !== undefined &&
+                  sB0 !== undefined &&
+                  sB1 !== undefined &&
+                  sA0.owns === undefined &&
+                  sB0.owns === undefined &&
+                  (!RIGID_SURFACE_SNAPSHOTS.has(sA0) ||
+                    !RIGID_SURFACE_SNAPSHOTS.has(sB0))
+                ) {
+                  deformingCandidates.push({ index, a: ca, b: cb });
                 } else {
                   activeMidpointIds ??= new Set();
                   activeMidpointIds.add(ca);
                   activeMidpointIds.add(cb);
                 }
-                ++index;
               }
-              return collected;
+
+              // Capture live deforming/skinned endpoint surfaces at their exact
+              // instants before testing Tight-Inclusion CCD over `[from, to]`.
+              if (deformingCandidates.length > 0) {
+                const needFromRead: boolean = deformingCandidates.some(
+                  ({ a, b }): boolean =>
+                    first.collected.surfaces.get(a)?.snapshot !== true ||
+                    first.collected.surfaces.get(b)?.snapshot !== true,
+                );
+                if (needFromRead && placed.seconds !== first.seconds)
+                  exact(first);
+                if (!needFromRead || placed.seconds === first.seconds) {
+                  for (const { a, b } of deformingCandidates) {
+                    first.collected.surfaces.get(a)?.read();
+                    first.collected.surfaces.get(b)?.read();
+                  }
+                }
+                const needToRead: boolean = deformingCandidates.some(
+                  ({ a, b }): boolean =>
+                    last.collected.surfaces.get(a)?.snapshot !== true ||
+                    last.collected.surfaces.get(b)?.snapshot !== true,
+                );
+                if (needToRead && placed.seconds !== last.seconds) exact(last);
+                if (!needToRead || placed.seconds === last.seconds) {
+                  for (const { a, b } of deformingCandidates) {
+                    last.collected.surfaces.get(a)?.read();
+                    last.collected.surfaces.get(b)?.read();
+                  }
+                }
+                for (const { index, a, b } of deformingCandidates) {
+                  if (
+                    isDeformingPairSeparatedOverSpan(
+                      first.collected.surfaces.get(a),
+                      last.collected.surfaces.get(a),
+                      first.collected.surfaces.get(b),
+                      last.collected.surfaces.get(b),
+                      0,
+                    )
+                  ) {
+                    prunedIndices.add(index);
+                  } else {
+                    activeMidpointIds ??= new Set();
+                    activeMidpointIds.add(a);
+                    activeMidpointIds.add(b);
+                  }
+                }
+              }
+              return pairList;
             })()
           : candidates(first, last, budget);
+
       let candidateIndex: number = 0;
       for (const candidate of iterable) {
         const currentIndex: number = candidateIndex++;

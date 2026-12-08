@@ -24,14 +24,15 @@ import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
 import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
-import { DRAW_PACKED_METHOD } from "./DRAW_PACKED_METHOD";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import type { ILoaded } from "./ILoaded";
+import { createDrawDownsampler } from "./createDrawDownsampler";
 import { createDrawInspection } from "./createDrawInspection";
 import { createDrawPlacement } from "./createDrawPlacement";
 import { describeDrawScene } from "./describeDrawScene";
+import { disposeDrawDownsampler } from "./disposeDrawDownsampler";
 import { drawCall } from "./drawCall";
-import { drawCallPacked } from "./drawCallPacked";
+import { drawCallToEndpoint } from "./drawCallToEndpoint";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { selectDrawSubject } from "./selectDrawSubject";
 import { speakDrawPlacement } from "./speakDrawPlacement";
@@ -82,7 +83,7 @@ import { speakDrawPlacement } from "./speakDrawPlacement";
  *    through `renderFilmFrame`, toward alpha 0 over a transparent background
  *    and for the plate, then draws the witness cubes of the shown shot's
  *    diagnostics over the composite at full strength;
- * 6. Reads the picture back and assembles the result by `readDrawResult`.
+ * 6. Reads the picture back and assembles the result by `readDrawResultParts`.
  *
  * It reads the renderer's own canvas back in the same task. Without optics
  * the scene is drawn straight to the canvas, so colour conversion and tone
@@ -167,6 +168,7 @@ export function installDraw<Props = unknown>(
         },
         resolveView: prepareInspectionCameraViewResolver(),
         resolvePreparedView: prepareInspectionCameraViewResolver(),
+        downsampler: createDrawDownsampler(renderer),
       };
     }));
   }
@@ -195,13 +197,12 @@ export function installDraw<Props = unknown>(
     },
     draw: async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
       drawCall(await load(), call),
+    drawToEndpoint: async (
+      call: IAutoMovieDrawCall,
+      endpoint: string,
+    ): Promise<IAutoMovieDrawResult> =>
+      drawCallToEndpoint(await load(), call, endpoint),
   };
-  Reflect.set(
-    draw,
-    DRAW_PACKED_METHOD,
-    async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
-      drawCallPacked(await load(), call),
-  );
   target[DRAW_GLOBALS.draw] = draw;
 
   // Leaving the page releases what it holds.
@@ -219,6 +220,10 @@ export function installDraw<Props = unknown>(
             (): void => restoreDrawPlacement(loaded.placement),
             (): void => loaded.scene.dispose(),
             (): void => disposeDrawBeauty(loaded.beauty),
+            (): void => {
+              if (loaded.downsampler !== undefined)
+                disposeDrawDownsampler(loaded.downsampler);
+            },
             // The renderer owns the scene's transmission targets.
             (): void => loaded.renderer.dispose(),
           ]);

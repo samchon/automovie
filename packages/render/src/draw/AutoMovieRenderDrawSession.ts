@@ -18,6 +18,7 @@ import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
 import { openDrawSession } from "../internal/draw-session/openDrawSession";
 import { speakDrawSession } from "../internal/draw-session/speakDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
+import type { IAutoMovieRenderDrawFrameTransport } from "./IAutoMovieRenderDrawFrameTransport";
 import type { IAutoMovieRenderDrawPage } from "./IAutoMovieRenderDrawPage";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
 
@@ -188,5 +189,11 @@ export namespace AutoMovieRenderDrawSession {
 
     /** Receive requests and acknowledged completions during the session. */
     observe?: (activity: IAutoMovieRenderDrawActivity) => void;
+
+    /**
+     * Optional binary frame transport hosted on the draw page's loopback
+     * server so raw RGBA pixels bypass CDP JSON serialization.
+     */
+    frameTransport?: IAutoMovieRenderDrawFrameTransport;
   }
 }

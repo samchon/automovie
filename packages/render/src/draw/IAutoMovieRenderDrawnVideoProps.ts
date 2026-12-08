@@ -44,9 +44,15 @@ export interface IAutoMovieRenderDrawnVideoProps {
   frameWritten?: (frame: IAutoMovieDrawnVideoResult["frames"][number]) => void;
   /** Receive the available scene audit when drawing stops before encoding. */
   incompleteAudit?: (audit: IAutoMovieInspectionDiagnostics.IAudit) => void;
+  /**
+   * Optional streaming video encoder host (Godot MovieWriter / FFmpeg stdin
+   * pipe lifecycle). When supplied, frames stream straight into the encoder
+   * without writing scratch frame PNGs to disk.
+   */
+  streamEncode?: IAutoMovieRenderDrawnVideoProps.IStreamEncoder;
 }
 
-/** The guide-pass output of a drawn video. */
+/** The guide-pass and streaming-encoder contracts of a drawn video. */
 export namespace IAutoMovieRenderDrawnVideoProps {
   /** The guide passes drawn beside the film and where they are written. */
   export interface IControlOutput {
@@ -60,5 +66,60 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      * `frame_<i>.<pass>.png`.
      */
     frameDir: string;
+  }
+
+  /** Raster, clock and alpha metadata handed to a streaming encoder at start. */
+  export interface IStreamFormat {
+    /** Output frame width in pixels. */
+    readonly width: number;
+    /** Output frame height in pixels. */
+    readonly height: number;
+    /** Exact number of frames to be streamed. */
+    readonly frameCount: number;
+    /** Exact rational presentation rate `[numerator, denominator]`. */
+    readonly frameRate: readonly [number, number];
+    /** True when wrapping straight-alpha PNGs into `.mov`; false for opaque raw RGBA. */
+    readonly transparent: boolean;
+  }
+
+  /** One drawn frame handed to a streaming encoder session. */
+  export interface IStreamFrame {
+    /** Top-down output RGBA bytes (`width * height * 4`). */
+    readonly rgba: Uint8Array;
+    /** Straight-alpha PNG bytes, supplied only for transparent renders. */
+    readonly png?: Uint8Array;
+  }
+
+  /** Active streaming encoder session spanning one film render. */
+  export interface IStreamEncoderSession {
+    /**
+     * Write one frame in index order, resolving once the encoder pipe accepts
+     * it under backpressure.
+     */
+    writeFrame(frame: IStreamFrame): Promise<void>;
+    /**
+     * Close the encoder's input stream, wait for final encoding to finish, and
+     * receive the completed draw record.
+     */
+    end(
+      drawn: Pick<
+        IAutoMovieDrawnVideoResult,
+        "frames" | "diagnostics" | "sound" | "cut" | "controls"
+      >,
+    ): Promise<void>;
+    /** Abort and release the streaming encoder after a draw or write failure. */
+    abort(): Promise<void>;
+  }
+
+  /** Host factory that opens a streaming FFmpeg encoder before frame zero. */
+  export interface IStreamEncoder {
+    /**
+     * Start the encoder with the planned `pipe:0` argument vector and stream
+     * format before any frame is drawn.
+     */
+    begin(
+      args: readonly string[],
+      format: IStreamFormat,
+    ): Promise<IStreamEncoderSession>;
   }
 }

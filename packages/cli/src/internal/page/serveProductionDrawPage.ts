@@ -1,7 +1,10 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import { promisify } from "node:util";
 
 import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
+import type { IFrameTransport } from "./IFrameTransport";
+import { createFrameTransport } from "./createFrameTransport";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { planPageBuildOptions } from "./planPageBuildOptions";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
@@ -47,19 +50,34 @@ export async function serveProductionDrawPage(
 
     const served: (() => void) | undefined = props.begin?.("vite-preview");
     const port: number = await findAvailableLoopbackPort();
+    const transport: IFrameTransport = createFrameTransport(port);
     const server: Awaited<ReturnType<IVite["preview"]>> = await vite.preview({
       root: scratch,
       configFile: false,
       base: "./",
       logLevel: "warn",
       clearScreen: false,
+      plugins: [
+        {
+          name: "automovie-frame-transport",
+          configurePreviewServer(previewServer: IVitePreviewServer): void {
+            previewServer.middlewares.use(
+              "/__automovie/frame",
+              transport.middleware,
+            );
+          },
+        },
+      ],
       build: { outDir },
       preview: { host: "127.0.0.1", port, strictPort: true, open: false },
     });
     served?.();
     return {
       url: `http://127.0.0.1:${port}/index.html`,
+      frameTransport: transport.handle,
       close: async (): Promise<void> => {
+        transport.clear();
+        server.httpServer.closeAllConnections?.();
         await promisify((done: (error?: Error) => void): void =>
           server.httpServer.close(done),
         )();
@@ -78,6 +96,21 @@ interface IVite {
   preview(config: object): Promise<IVitePreviewResult>;
 }
 
+interface IVitePreviewServer {
+  middlewares: IVitePreviewMiddlewares;
+}
+
+interface IVitePreviewMiddlewares {
+  use(
+    route: string,
+    handler: (
+      req: IncomingMessage,
+      res: ServerResponse,
+      next: () => void,
+    ) => void,
+  ): void;
+}
+
 interface IVitePreviewResult {
   resolvedUrls: IVitePreviewResultResolvedUrls | null;
   httpServer: IVitePreviewResultHttpServer;
@@ -89,4 +122,5 @@ interface IVitePreviewResultResolvedUrls {
 
 interface IVitePreviewResultHttpServer {
   close(callback: (error?: Error) => void): void;
+  closeAllConnections?(): void;
 }

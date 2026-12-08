@@ -7,8 +7,11 @@ import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
+import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
+import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import { readRigidTopologyCache } from "./readRigidTopologyCache";
 import { searchDirection } from "./searchDirection";
 import { spendTriangles } from "./spendTriangles";
 
@@ -100,6 +103,46 @@ export function findCollisionWitness(
         if (budget.comparisons === 0 || !spendTriangles(budget, cost))
           return { success: false, type: "budget" };
         --budget.comparisons;
+        return { success: true, type: "clear" };
+      }
+      // Tier 2 local-space dual-BVH separation + Jordan-Brouwer exterior check
+      // (FCL `MeshDistanceTraversalNode`): when both rigid meshes are strictly
+      // separated beyond `worldMargin` and every connected component of each
+      // lies outside the other, clear the pair without posing full vertex
+      // buffers or refitting world-space triangle hierarchies.
+      if (
+        minAllowance >= 0 &&
+        areLocalRigidSurfacesSeparated(
+          snapA.topology,
+          snapA.world,
+          snapB.topology,
+          snapB.world,
+          worldMargin,
+        ) !== null &&
+        isLocalRigidSurfaceOutside(
+          snapA.topology,
+          snapA.world,
+          snapB.topology,
+          snapB.world,
+        ) &&
+        isLocalRigidSurfaceOutside(
+          snapB.topology,
+          snapB.world,
+          snapA.topology,
+          snapA.world,
+        )
+      ) {
+        const compA: number = readRigidTopologyCache(snapA.topology).components()
+          .length;
+        const compB: number = readRigidTopologyCache(snapB.topology).components()
+          .length;
+        const triCost: number =
+          compA * (snapB.topology.triangles.length / 3) +
+          compB * (snapA.topology.triangles.length / 3);
+        const cmpCost: number = compA + compB;
+        if (budget.comparisons < cmpCost || !spendTriangles(budget, triCost))
+          return { success: false, type: "budget" };
+        budget.comparisons -= cmpCost;
         return { success: true, type: "clear" };
       }
     }

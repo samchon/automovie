@@ -23,6 +23,22 @@ describe("auditAlphaSamples", () => {
       });
   });
 
+  test("accepts samples whose bytes match precomputed SHA-256 digests without reading frame files", async () => {
+    await withMovie(oneChunk(false), FRAMES, async ({ path: moviePath }): Promise<void> => {
+      const digests: string[] = FRAMES.map(sha256);
+      assert.deepEqual(await auditAlphaSamples({ path: moviePath, digests }), []);
+      const altered: string[] = [digests[0]!, sha256(Buffer.from("different")), digests[2]!];
+      assert.deepEqual(await auditAlphaSamples({ path: moviePath, digests: altered }), [
+        {
+          media: "video",
+          field: "sample[1].sha256",
+          expected: altered[1]!,
+          observed: digests[1]!,
+        },
+      ]);
+    });
+  });
+
   test("applies each sample-to-chunk run until the next run's first chunk", async () => {
     // Chunk 1 holds two samples and chunk 2 one: runs (1, 2) and (2, 1).
     const layout: IMovieLayout = {

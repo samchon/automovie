@@ -237,7 +237,7 @@ export namespace AutoMovieRenderDraw {
    *    through `renderFilmFrame`, toward alpha 0 over a transparent background
    *    and for the plate, then draws the witness cubes of the shown shot's
    *    diagnostics over the composite at full strength;
-   * 6. Reads the picture back and assembles the result by `readDrawResult`.
+   * 6. Reads the picture back and assembles the result by `readDrawResultParts`.
    *
    * It reads the renderer's own canvas back in the same task. Without optics
    * the scene is drawn straight to the canvas, so colour conversion and tone

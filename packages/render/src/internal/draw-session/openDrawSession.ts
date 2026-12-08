@@ -7,6 +7,9 @@ import type { IDrawSession } from "./IDrawSession";
 import { boundDrawTask } from "./boundDrawTask";
 import { observeDrawActivity } from "./observeDrawActivity";
 
+/** Monotonic session counter keeping binary frame transfer keys unique per server. */
+let NEXT_SESSION_ID: number = 0;
+
 /**
  * Inject the props, load the draw page, wait for its draw function and
  * describe its subject.
@@ -69,5 +72,12 @@ export async function openDrawSession(
     subject: description.subject,
     renderer: description.renderer,
     backend: `${props.backend}; ${description.renderer}`,
+    ...(props.frameTransport === undefined
+      ? {}
+      : {
+          frameTransport: props.frameTransport,
+          sessionId: ++NEXT_SESSION_ID,
+          transferSequence: 0,
+        }),
   };
 }

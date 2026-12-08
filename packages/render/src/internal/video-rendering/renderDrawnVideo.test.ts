@@ -186,6 +186,107 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(files.get("frames/frame_00001.png")?.[COLOUR_TYPE_OFFSET], 6);
   });
 
+  test("streams opaque raw RGBA frames straight to streamEncode with zero disk PNG writes", async (): Promise<void> => {
+    const streamed: IAutoMovieRenderDrawnVideoProps.IStreamFrame[] = [];
+    let begunFormat: IAutoMovieRenderDrawnVideoProps.IStreamFormat | undefined;
+    let endedCount: number = 0;
+    const { events, files, props }: IHost = host(SUBJECT, {
+      streamEncode: {
+        begin: async (
+          args: readonly string[],
+          format: IAutoMovieRenderDrawnVideoProps.IStreamFormat,
+        ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
+          begunFormat = format;
+          events.push(`stream-begin ${args[args.indexOf("-i") + 1]}`);
+          return {
+            writeFrame: async (
+              frame: IAutoMovieRenderDrawnVideoProps.IStreamFrame,
+            ): Promise<void> => {
+              streamed.push(frame);
+              events.push(`stream-frame ${frame.rgba.byteLength}`);
+            },
+            end: async (drawn): Promise<void> => {
+              endedCount = drawn.frames.length;
+              events.push(`stream-end ${drawn.frames.length}`);
+            },
+            abort: async (): Promise<void> => {
+              events.push("stream-abort");
+            },
+          };
+        },
+      },
+    });
+    const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    assert.equal(files.size, 0);
+    assert.deepEqual(begunFormat, {
+      width: 2,
+      height: 2,
+      frameCount: 2,
+      frameRate: [4, 1],
+      transparent: false,
+    });
+    assert.equal(streamed.length, 2);
+    assert.equal(streamed[0]?.png, undefined);
+    assert.equal(endedCount, 2);
+    assert.equal(result.args[result.args.indexOf("-f") + 1], "rawvideo");
+    assert.equal(result.args[result.args.indexOf("-i") + 1], "pipe:0");
+    assert.deepEqual(events, [
+      "stream-begin pipe:0",
+      "frame 0 beauty delivery undefined beauty",
+      "stream-frame 16",
+      "written 0",
+      "frame 0.25 beauty delivery undefined beauty",
+      "stream-frame 16",
+      "written 1",
+      "stream-end 2",
+    ]);
+  });
+
+  test("streams transparent straight-alpha PNGs over image2pipe and aborts streamEncode on draw failure", async (): Promise<void> => {
+    const streamed: IAutoMovieRenderDrawnVideoProps.IStreamFrame[] = [];
+    const { files, props }: IHost = host(SUBJECT, {
+      background: "transparent",
+      outputPath: "out.mov",
+      streamEncode: {
+        begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => ({
+          writeFrame: async (
+            frame: IAutoMovieRenderDrawnVideoProps.IStreamFrame,
+          ): Promise<void> => {
+            streamed.push(frame);
+          },
+          end: async (): Promise<void> => undefined,
+          abort: async (): Promise<void> => undefined,
+        }),
+      },
+    });
+    const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    assert.equal(files.size, 0);
+    assert.equal(result.args[result.args.indexOf("-f") + 1], "image2pipe");
+    assert.equal(result.args[result.args.indexOf("-i") + 1], "pipe:0");
+    assert.equal(streamed[0]?.png?.[COLOUR_TYPE_OFFSET], 6);
+
+    let aborted: boolean = false;
+    const failing: IHost = host(
+      SUBJECT,
+      {
+        streamEncode: {
+          begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => ({
+            writeFrame: async (): Promise<void> => undefined,
+            end: async (): Promise<void> => undefined,
+            abort: async (): Promise<void> => {
+              aborted = true;
+            },
+          }),
+        },
+      },
+      0.25,
+    );
+    await assert.rejects(renderDrawnVideo(failing.props), {
+      message: "frame refused",
+    });
+    assert.equal(aborted, true);
+  });
+
   test("refuses a sound list beside a soundtrack before any effect", async (): Promise<void> => {
     const { events, props }: IHost = host(
       { ...SUBJECT, sound: { lines: [], cues: [], speakers: [] } },

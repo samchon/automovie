@@ -68,17 +68,21 @@ export async function auditAlphaSamples(
       expected: "absent",
       observed: "present",
     });
-  if (samples.length !== props.frames.length) {
+  const frameCount: number =
+    props.digests !== undefined
+      ? props.digests.length
+      : (props.frames?.length ?? 0);
+  if (samples.length !== frameCount) {
     findings.push({
       media: "video",
       field: "sampleCount",
-      expected: String(props.frames.length),
+      expected: String(frameCount),
       observed: String(samples.length),
     });
     return findings;
   }
 
-  // Each sample against its frame file, stopping at the first difference.
+  // Each sample against its frame digest or frame file, stopping at the first difference.
   let maxSize: number = 0;
   for (const sample of samples)
     if (sample.size > maxSize) maxSize = sample.size;
@@ -86,15 +90,28 @@ export async function auditAlphaSamples(
   const handle: fs.FileHandle = await fs.open(props.path, "r");
   try {
     for (const [index, sample] of samples.entries()) {
-      const [{ bytesRead }, frameBytes]: [
-        fs.FileReadResult<Buffer>,
-        Buffer,
-      ] = await Promise.all([
-        handle.read(bytes, 0, sample.size, sample.offset),
-        fs.readFile(props.frames[index]!),
-      ]);
-      const observed: string = hashBytes(bytes.subarray(0, bytesRead));
-      const expected: string = hashBytes(frameBytes);
+      let observed: string;
+      let expected: string;
+      if (props.digests !== undefined) {
+        const { bytesRead }: fs.FileReadResult<Buffer> = await handle.read(
+          bytes,
+          0,
+          sample.size,
+          sample.offset,
+        );
+        observed = hashBytes(bytes.subarray(0, bytesRead));
+        expected = props.digests[index]!;
+      } else {
+        const [{ bytesRead }, frameBytes]: [
+          fs.FileReadResult<Buffer>,
+          Buffer,
+        ] = await Promise.all([
+          handle.read(bytes, 0, sample.size, sample.offset),
+          fs.readFile(props.frames![index]!),
+        ]);
+        observed = hashBytes(bytes.subarray(0, bytesRead));
+        expected = hashBytes(frameBytes);
+      }
       if (observed !== expected) {
         findings.push({
           media: "video",
@@ -199,9 +216,15 @@ interface IAuditAlphaSamplesProps {
   path: string;
 
   /**
-   * The drawn frame files, in frame order.
+   * The drawn frame files, in frame order (when frames were written to disk).
    */
-  frames: readonly string[];
+  frames?: readonly string[];
+
+  /**
+   * Expected SHA-256 hex digests of each wrapped PNG sample, in frame order
+   * (when frames were streamed directly over `image2pipe`).
+   */
+  digests?: readonly string[];
 }
 
 interface ISampleLocation {

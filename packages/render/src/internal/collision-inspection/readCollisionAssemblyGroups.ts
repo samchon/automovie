@@ -11,7 +11,7 @@ import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
  * Group built parts by root-relative rigid motion in original part order.
  *
  * Update world matrices before reading. Missing parts invalidate the assembly.
- * MuJoCo uses `body_weldid` in `filterBodyPair`, revision `da8449a`,
+ * MuJoCo uses `body_weldid` in `filterBodyPair`, revision `da8449a12f4c`,
  * `src/engine/engine_collision_driver.c:517-523`.
  */
 export function readCollisionAssemblyGroups(
@@ -45,9 +45,9 @@ export function readCollisionAssemblyGroups(
     let group: IAssemblyGroup | undefined = groups.find(
       (g: IAssemblyGroup): boolean =>
         g.motion.every(
-          (value: number, i: number): boolean =>
-            Math.abs(value - moved[i]!) <=
-            2 ** -20 * Math.max(1, Math.abs(value), Math.abs(moved[i]!)),
+          (value: number, index: number): boolean =>
+            Math.abs(value - moved[index]!) <=
+            2 ** -20 * Math.max(1, Math.abs(value), Math.abs(moved[index]!)),
         ),
     );
     if (group === undefined)

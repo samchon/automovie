@@ -3,15 +3,13 @@ import type {
   IAutoMovieRasterImage,
 } from "@automovie/interface";
 
-import { DRAW_QOI_PREFIX } from "../draw-session/DRAW_QOI_PREFIX";
 import type { INodeBufferConstructor } from "./INodeBufferConstructor";
-import { decodeQoiRgba } from "./decodeQoiRgba";
 import { readNodeBuffer } from "./readNodeBuffer";
 
 /**
  * Turn a draw page's picture back into the raster the capture core reads: the
- * base64 RGBA (or QOI-compressed `qoi:` base64 RGBA) bytes of an
- * `IAutoMovieDrawResult`, rows from the top, at the size it states.
+ * base64 RGBA bytes of an `IAutoMovieDrawResult`, rows from the top, at the
+ * size it states.
  *
  * Decodes directly via TC39 `Uint8Array.fromBase64` when available, else
  * Node's native `Buffer.from(..., "base64")`, else `atob`. It throws when the
@@ -27,13 +25,6 @@ export function decodeDrawPixels(
       `The page drew ${result.width}x${result.height} pixels where ${expected.width}x${expected.height} were asked`,
     );
   const expectedLength: number = result.width * result.height * 4;
-  if (result.pixels.startsWith(DRAW_QOI_PREFIX)) {
-    const compressed: Uint8Array = decodeBase64Bytes(
-      result.pixels.slice(DRAW_QOI_PREFIX.length),
-    );
-    const pixels: Uint8ClampedArray = decodeQoiRgba(compressed, expectedLength);
-    return { width: result.width, height: result.height, pixels };
-  }
   const raw: Uint8Array = decodeBase64Bytes(result.pixels);
   if (raw.length !== expectedLength)
     throw new Error(

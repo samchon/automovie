@@ -1,6 +1,7 @@
 import type { IAutoMovieCaptureSubject } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
+import type { IAutoMovieRenderDrawFrameTransport } from "../../draw/IAutoMovieRenderDrawFrameTransport";
 import type { IAutoMovieRenderDrawPage } from "../../draw/IAutoMovieRenderDrawPage";
 
 /**
@@ -27,8 +28,20 @@ export interface IDrawSession {
   readonly renderer: string;
 
   /**
-   * What every drawn row records as its backend: the host's launch
-   * description, then the renderer string.
+   * What every drawn row records as its backend: the host's launch description,
+   * then the renderer string.
    */
   readonly backend: string;
+
+  /**
+   * Optional host binary frame transport so raw RGBA buffers bypass CDP JSON
+   * serialization.
+   */
+  readonly frameTransport?: IAutoMovieRenderDrawFrameTransport;
+
+  /** Monotonic identifier unique to this session for binary frame transfer keys. */
+  readonly sessionId?: number;
+
+  /** Next per-session transfer counter used with `frameTransport`. */
+  transferSequence?: number;
 }

@@ -1,0 +1,46 @@
+import type { IDynamicAabbNode } from "./IDynamicAabbNode";
+import type { IDynamicAabbTree } from "./IDynamicAabbTree";
+
+/**
+ * Visit every leaf proxy in `tree` whose AABB overlaps the query box.
+ *
+ * Iterative stack traversal ported from Bullet3 `btDbvt::collideTV`
+ * (`d3afe76132fc`, `src/BulletCollision/BroadphaseCollision/btDbvt.h:998-1035`,
+ * zlib license) and JoltPhysics `QuadTree::FindCollidingPairs` (`7f019b736a52`,
+ * `Jolt/Physics/Collision/BroadPhase/QuadTree.cpp:1458-1517`, MIT license).
+ * Reuses `stack` across calls to avoid per-query array allocations.
+ */
+export function queryDynamicAabbTree(
+  tree: IDynamicAabbTree,
+  minX: number,
+  minY: number,
+  minZ: number,
+  maxX: number,
+  maxY: number,
+  maxZ: number,
+  stack: IDynamicAabbNode[],
+  onLeaf: (proxyId: number) => void,
+): void {
+  const root: IDynamicAabbNode | null = tree.root;
+  if (root === null) return;
+  let top: number = 0;
+  stack[top++] = root;
+  while (top > 0) {
+    const node: IDynamicAabbNode = stack[--top]!;
+    if (
+      node.maxX < minX ||
+      node.minX > maxX ||
+      node.maxY < minY ||
+      node.minY > maxY ||
+      node.maxZ < minZ ||
+      node.minZ > maxZ
+    )
+      continue;
+    if (node.left === null) {
+      onLeaf(node.proxyId);
+    } else {
+      stack[top++] = node.left;
+      stack[top++] = node.right!;
+    }
+  }
+}

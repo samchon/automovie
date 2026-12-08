@@ -4,6 +4,7 @@ import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
+import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { createDrawInspection } from "./createDrawInspection";
 
@@ -58,6 +59,6 @@ export interface ILoaded {
   /** Reusable downsampled top-down RGBA buffer sized to the output raster. */
   packedBuffer?: Uint8Array;
 
-  /** Reusable QOI compression buffer sized to the output raster. */
-  qoiBuffer?: Uint8Array;
+  /** Lazy WebGL2 GPU 1x / 2x2 filter and async PBO readback helper. */
+  downsampler?: IDrawDownsampler;
 }

@@ -97,7 +97,8 @@ export function collectCollisionParts(
     let assembly: ICollectCollisionPartsAssembly | undefined = outer;
     if (grouped !== undefined) {
       const path: string = entityPath();
-      const groups: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> = new Map();
+      const groups: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> =
+        new Map();
       grouped.forEach(
         (members: ReadonlySet<THREE.Object3D>, k: number): void => {
           const group: IAutoMovieSceneCollision.IGroup = {

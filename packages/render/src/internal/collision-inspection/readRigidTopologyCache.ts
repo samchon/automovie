@@ -18,6 +18,7 @@ import { hasDirectedCycle } from "./hasDirectedCycle";
 export function readRigidTopologyCache(
   topology: ICollisionTopology,
 ): {
+  readonly surface: () => ICollisionTriangleSurface;
   readonly hierarchy: () => ITriangleHierarchy;
   readonly components: () => Uint32Array;
   readonly edges: () => IDrawnEdges;
@@ -30,17 +31,17 @@ export function readRigidTopologyCache(
     RIGID_TOPOLOGY_CACHES.set(topology, cache);
   }
   const entry: IRigidTopologyCache = cache;
-  let localSurface: ICollisionTriangleSurface | undefined;
   function readLocalSurface(): ICollisionTriangleSurface {
-    if (localSurface !== undefined) return localSurface;
+    if (entry.localSurface !== undefined) return entry.localSurface;
     const values: THREE.Vector3[] = Array.from(
       { length: topology.positions.count },
       (_: unknown, i: number): THREE.Vector3 =>
         new THREE.Vector3().fromBufferAttribute(topology.positions, i),
     );
-    return (localSurface = { values, triangles: topology.triangles });
+    return (entry.localSurface = { values, triangles: topology.triangles });
   }
   return {
+    surface: readLocalSurface,
     hierarchy: (): ITriangleHierarchy =>
       (entry.localHierarchy ??= buildTriangleHierarchy(readLocalSurface())),
     components: (): Uint32Array =>

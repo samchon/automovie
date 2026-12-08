@@ -10,6 +10,7 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
+import type { IDrawDownsampler } from "./IDrawDownsampler";
 
 /** What reading a drawn picture needs. */
 export interface IReadDrawResultProps {
@@ -92,4 +93,9 @@ export interface IReadDrawResultProps {
    * Optional reusable downsampled RGBA scratch buffer (`call.width * call.height * 4`).
    */
   packedBuffer?: Uint8Array;
+
+  /**
+   * Optional lazy WebGL2 GPU 2x2 area-filter downsampler.
+   */
+  downsampler?: IDrawDownsampler;
 }

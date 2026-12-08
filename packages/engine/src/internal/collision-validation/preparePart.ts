@@ -10,7 +10,9 @@ import type { IPreparedPart } from "./IPreparedPart";
 /**
  * Apply the native query's coordinate-scale allowance before culling.
  */
-export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart | null {
+export function preparePart(
+  part: IAutoMovieSceneCollision.IPart,
+): IPreparedPart | null {
   const source: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
   if (
     source === null ||
@@ -27,9 +29,7 @@ export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart
     else {
       const collider: IAutoMoviePreparePhysicalGeometry.ICollider =
         source.collider;
-      bounds = preparePhysicalShapeBounds(
-        collider.shape,
-      )(collider.pose);
+      bounds = preparePhysicalShapeBounds(collider.shape)(collider.pose);
       shape = { collider, bounds };
     }
   } catch (_error) {
@@ -41,7 +41,6 @@ export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart
     bounds.min.z > bounds.max.z
   )
     return null;
-
   // The same coordinate-scale margin used by preparePhysicalGeometry before
   // its single-precision native query. Ambiguity around a limit stays visible.
   const margin: number =

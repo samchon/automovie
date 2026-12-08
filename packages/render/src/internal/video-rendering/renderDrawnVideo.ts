@@ -29,16 +29,22 @@ import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
+import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
+import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
 
 /**
  * Draw and encode every native frame on the subject's clock.
  *
- * Write each frame through the supplied host before encoding. The host can
- * observe completed writes and a partial scene audit after interrupted
- * drawing. A partial audit counts only observations on the output grid it
- * actually visited. File retention belongs to the host.
+ * When `streamEncode` is provided, opens the streaming FFmpeg encoder before
+ * frame zero and pipes each drawn frame directly (raw RGBA for opaque films,
+ * straight-alpha PNG over `image2pipe` for transparent layers) without writing
+ * scratch frame files to disk. Otherwise writes each frame PNG through `write`
+ * before calling `encode`. The host can observe completed writes and a partial
+ * scene audit after interrupted drawing. A partial audit counts only
+ * observations on the output grid it actually visited. File retention belongs
+ * to the host.
  */
 export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
@@ -67,13 +73,22 @@ export async function renderDrawnVideo(
     : subject.sound === undefined
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
-  const plan: ReturnType<typeof planVideoEncoding> = planVideoEncoding({
-    spec,
-    durationSeconds: subject.durationSeconds,
-    frameDir: props.frameDir,
-    outputPath: props.outputPath,
-    audio: soundtrack,
-  });
+  const streaming: boolean = props.streamEncode !== undefined;
+  const plan: ReturnType<typeof planVideoEncoding> = streaming
+    ? planVideoRawPipeEncoding({
+        spec,
+        durationSeconds: subject.durationSeconds,
+        frameDir: props.frameDir,
+        outputPath: props.outputPath,
+        audio: soundtrack,
+      })
+    : planVideoEncoding({
+        spec,
+        durationSeconds: subject.durationSeconds,
+        frameDir: props.frameDir,
+        outputPath: props.outputPath,
+        audio: soundtrack,
+      });
 
   // The sound list is mixed before any frame is drawn, so a refused receipt
   // or a missing file costs no drawing. A transparent layer writes no
@@ -105,12 +120,11 @@ export async function renderDrawnVideo(
         totalFrames: plan.frameCount,
         read: props.read,
       }));
-    const track: IAutoMovieDialogueMouthTrack =
-      planDialogueMouths({
-        lines,
-        speakers: subject.sound.speakers,
-        frameRate,
-      });
+    const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
+      lines,
+      speakers: subject.sound.speakers,
+      frameRate,
+    });
     await props.session.speak(track);
     speech = { lines, track };
   }
@@ -138,18 +152,48 @@ export async function renderDrawnVideo(
           write: props.write,
         });
 
-  // Every frame of the clock, drawn and written in order.
+  const args: string[] = transparent
+    ? streaming
+      ? planVideoAlphaPipeWrap({
+          outputPath: props.outputPath,
+          frameRate,
+          frameCount: plan.frameCount,
+        })
+      : planVideoAlphaWrap({
+          frameDir: props.frameDir,
+          outputPath: props.outputPath,
+          frameRate,
+          frameCount: plan.frameCount,
+        })
+    : plan.args;
+
+  const stream: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined =
+    props.streamEncode === undefined
+      ? undefined
+      : await props.streamEncode.begin(args, {
+          width: subject.width,
+          height: subject.height,
+          frameCount: plan.frameCount,
+          frameRate: plan.frameRate,
+          transparent,
+        });
+
+  // Every frame of the clock, drawn and streamed (or written) in order.
   const frames: IRenderDrawnVideoFrame[] = [];
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
   try {
     for (const [index, seconds] of times.entries()) {
-      const clock = { frame: index, seconds, frameCount: times.length };
+      const clock: IFrameClock = {
+        frame: index,
+        seconds,
+        frameCount: times.length,
+      };
       // One frame request ties every pass to the same seek and camera.
       const pictures: IAutoMovieDrawnPass[] = await observeDrawActivity(
         props.observe,
         { ...clock, stage: "draw-frame" },
-        () =>
+        (): Promise<IAutoMovieDrawnPass[]> =>
           props.session.frame(
             seconds,
             ["beauty", ...passes],
@@ -186,16 +230,24 @@ export async function renderDrawnVideo(
               seconds,
               pictures.slice(1),
             );
-          await props.write(
-            file,
-            await encodeRasterPng(picture, {
-              alpha: transparent,
-              // Opaque frames in `frameDir` are scratch inputs for FFmpeg, so
-              // RFC 1950 stored blocks avoid ~25-38 ms/frame DEFLATE overhead;
-              // transparent layers wrap the PNG bytes directly into `.mov`.
-              compressionLevel: transparent ? 1 : 0,
-            }),
-          );
+          if (stream !== undefined) {
+            const rgba: Uint8Array = new Uint8Array(
+              picture.pixels.buffer,
+              picture.pixels.byteOffset,
+              picture.pixels.byteLength,
+            );
+            const png: Uint8Array | undefined = transparent
+              ? await encodeRasterPng(picture, { alpha: true })
+              : undefined;
+            await stream.writeFrame(
+              png === undefined ? { rgba } : { rgba, png },
+            );
+          } else {
+            await props.write(
+              file,
+              await encodeRasterPng(picture, { alpha: transparent }),
+            );
+          }
         },
       );
       const receipt: IAutoMovieDrawnVideoResult["frames"][number] = {
@@ -208,16 +260,26 @@ export async function renderDrawnVideo(
       props.frameWritten?.(receipt);
     }
   } catch (cause) {
+    const cleanupErrors: unknown[] = [];
+    if (stream !== undefined) {
+      try {
+        await stream.abort();
+      } catch (abortFailure) {
+        cleanupErrors.push(abortFailure);
+      }
+    }
     if (props.incompleteAudit !== undefined && packets.length !== 0) {
       try {
         props.incompleteAudit(reduceInspectionEpisodes(packets, times.length));
       } catch (auditFailure) {
-        throw new AggregateError(
-          [cause, auditFailure],
-          cause instanceof Error ? cause.message : String(cause),
-        );
+        cleanupErrors.push(auditFailure);
       }
     }
+    if (cleanupErrors.length !== 0)
+      throw new AggregateError(
+        [cause, ...cleanupErrors],
+        cause instanceof Error ? cause.message : String(cause),
+      );
     throw cause;
   }
 
@@ -259,21 +321,17 @@ export async function renderDrawnVideo(
     ...(diagnostics === undefined ? {} : { diagnostics }),
     ...(sound === undefined ? {} : { sound }),
     ...(cut === undefined ? {} : { cut }),
-    ...(channels === undefined ? {} : { controls: finishControlChannels(channels) }),
+    ...(channels === undefined
+      ? {}
+      : { controls: finishControlChannels(channels) }),
   };
-  // A transparent render wraps its PNG files as they are; the opaque film is
-  // encoded on the planned vector.
-  const args: string[] = transparent
-    ? planVideoAlphaWrap({
-        frameDir: props.frameDir,
-        outputPath: props.outputPath,
-        frameRate: {
-          numerator: plan.frameRate[0],
-          denominator: plan.frameRate[1],
-        },
-        frameCount: plan.frameCount,
-      })
-    : plan.args;
-  await props.encode(args, drawn);
+  if (stream !== undefined) await stream.end(drawn);
+  else await props.encode(args, drawn);
   return { ...drawn, args, frameRate: plan.frameRate };
+}
+
+interface IFrameClock {
+  readonly frame: number;
+  readonly seconds: number;
+  readonly frameCount: number;
 }

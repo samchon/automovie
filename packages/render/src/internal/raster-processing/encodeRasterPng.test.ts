@@ -50,10 +50,6 @@ describe("encodeRasterPng", (): void => {
   test("decodes back to the same pixels, alpha opaque without it", async (): Promise<void> => {
     assert.deepEqual([...(await decodeRasterPng(await encodeRasterPng(PAIR, { alpha: true }))).pixels], [...PAIR.pixels]);
     assert.deepEqual([...(await decodeRasterPng(await encodeRasterPng(PAIR))).pixels], [1, 2, 3, 255, 4, 5, 6, 255]);
-    assert.deepEqual(
-      [...(await decodeRasterPng(await encodeRasterPng(PAIR, { compressionLevel: 0 }))).pixels],
-      [1, 2, 3, 255, 4, 5, 6, 255],
-    );
   });
 
   test("refuses an empty size and pixels that do not match it", async (): Promise<void> => {

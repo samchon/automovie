@@ -21,23 +21,7 @@ import { features } from "./features";
  * @param part A collected part.
  * @returns Its pose, or null when the part has no geometry.
  */
-const MOTION_POSE_CACHE: WeakMap<
-  IAutoMovieSceneCollision.IPart,
-  ICollisionMotionPose | null
-> = new WeakMap();
-
 export function readCollisionMotion(
-  part: IAutoMovieSceneCollision.IPart,
-): ICollisionMotionPose | null {
-  const cached: ICollisionMotionPose | null | undefined =
-    MOTION_POSE_CACHE.get(part);
-  if (cached !== undefined) return cached;
-  const pose: ICollisionMotionPose | null = computeCollisionMotion(part);
-  MOTION_POSE_CACHE.set(part, pose);
-  return pose;
-}
-
-function computeCollisionMotion(
   part: IAutoMovieSceneCollision.IPart,
 ): ICollisionMotionPose | null {
   const geometry: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
