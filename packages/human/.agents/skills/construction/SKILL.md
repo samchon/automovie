@@ -1,4 +1,11 @@
-# Human construction
+---
+name: construction
+description: Parameterizes anatomical inputs and formulas, and builds body geometry, joints and skin.
+---
+
+# Construction
+
+This skill adds anatomical and parameterization rules for `packages/human` to [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md).
 
 ## Parameterization and formulas
 
@@ -10,13 +17,13 @@ Formulate every equation in generation logic on a coherent scientific, mathemati
 
 Validating a new general builder on one experimental specimen first is an acceptable interim milestone only while the builder remains fully parameterized, specimen-agnostic and free of embedded specimen constants. Future multi-subject generalization should replace presets or refine principled formulas rather than unwind specimen-specific logic.
 
-Record in code comments beside each formula and parameter structure which terms derive from geometry or published anatomy and which terms remain immature single-specimen approximations (`Own` or `ESTIMATE`), under [formula maturity](research.md#formula-maturity).
+Record in code comments beside each formula and parameter structure which terms derive from geometry or published anatomy and which terms remain immature single-specimen approximations (`Own` or `ESTIMATE`), under [formula maturity](../research/SKILL.md#formula-maturity).
 
 ## Anatomical inputs
 
 Construct and measure each public input (`IAutoMovieHumanParameters`) at its published landmark, site and posture: ISO 8559-1 and ANSUR II for body dimensions and Farkas for head dimensions, in millimetres. Apply published relations in their own covariates and check population bounds. [Anatomical consistency](../../../docs/testing/consistency.md).
 
-Place joint centres from the person's inputs in the parent's anatomical frame. Derive the loft path and section scaling centres independently when their definitions differ. Read each girth on the original surface at its own site and solve only the controls that own it. [Centres and paths](../../../docs/techniques/centres-and-paths.md).
+Place joint centres from the person's inputs in the parent's anatomical frame. Derive the loft path and section scaling centres independently when their definitions differ. Read each girth on the original surface at its own site and solve only the controls that own it. Finish the anatomical neutral and bind before evaluating dependent poses. [Centres and paths](../../../docs/techniques/centres-and-paths.md).
 
 ## Body and surface architecture
 

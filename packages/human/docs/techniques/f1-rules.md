@@ -2,7 +2,7 @@
 
 This records the basis of F1's construction and identifies the controls that still come from one person. `FamilyConicInventory` lists each group of retained controls with its generating owner, meaning, unit, frame, segment and anatomical role. Run `FamilyConicCount` before the inventory and supply its output directory with `--count` to include the stored shape constants and the source locations of their declarations.
 
-F1 is an experimental specimen only. Under [parameterization and formulas](../../.agents/skills/human/construction.md#parameterization-and-formulas) and [formula maturity](../../.agents/skills/human/research.md#formula-maturity), F1 constants belong only in injected parameter presets and provenance comments, never in general generation logic or automated tests. Treat every `Own` and `ESTIMATE` rule below as an immature, single-specimen starting point rather than population ground truth.
+F1 is an experimental specimen only. Under [parameterization and formulas](../../.agents/skills/construction/SKILL.md#parameterization-and-formulas) and [formula maturity](../../.agents/skills/research/SKILL.md#formula-maturity), F1 constants belong only in injected parameter presets and provenance comments, never in general generation logic or automated tests. Treat every `Own` and `ESTIMATE` rule below as an immature, single-specimen starting point rather than population ground truth.
 
 | Basis | Meaning |
 | --- | --- |

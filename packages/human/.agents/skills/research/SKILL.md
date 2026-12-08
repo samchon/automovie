@@ -1,3 +1,8 @@
+---
+name: research
+description: Grounds anatomical formulas in evidence, classifies provenance and tracks formula maturity.
+---
+
 # Research
 
 Establish the anatomical cause, owning builder and mathematical or geometric method before changing human geometry or adding a formula.

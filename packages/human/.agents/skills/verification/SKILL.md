@@ -1,4 +1,11 @@
-# Human verification
+---
+name: verification
+description: Verifies universal anatomical invariants in unit tests and realistic skin through visual capture.
+---
+
+# Verification
+
+This skill adds anatomical test and skin inspection rules for `packages/human` to [visual debugging](../../../../../.agents/skills/visual-debugging/SKILL.md).
 
 ## Automated tests
 
@@ -20,10 +27,10 @@ Judge the shape by anatomy, silhouette, surface continuity, fold flow, clearance
 
 ## Shared connections
 
-Inspect boundary curves, transverse derivatives, clearances and engine admission diagnostics on both sides of a changed connection before running full-figure captures. For a parameterized connection, verify both nominal inputs and boundary perturbations across the affected parameter range through matched views of the connection and its neighbours. [Human connections](construction.md#connections).
+Inspect boundary curves, transverse derivatives, clearances and engine admission diagnostics on both sides of a changed connection before running full-figure captures. For a parameterized connection, verify both nominal inputs and boundary perturbations across the affected parameter range through matched views of the connection and its neighbours. [Connections](../construction/SKILL.md#connections).
 
 ## Sources and capture hygiene
 
 Use explicitly licensed public references (such as pinned HM08) and record asset revision, frame, pose and scale. [Public reference](../../../docs/testing/consistency.md#public-reference).
 
-Keep inspection logic in tracked package tools (`src/capture/`, `src/executable/`). Keep reference assets and capture outputs local and out of commits.
+Keep inspection logic in tracked package tools (`src/capture/`, `src/executable/`). Keep restricted exemplar data, reference assets and capture outputs local and out of commits.

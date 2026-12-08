@@ -1,22 +1,27 @@
-# Human supervision
+---
+name: supervision
+description: Audits and supervises work inside packages/human for parameterization, geometry ownership and visual quality.
+---
 
-Apply these Human-specific checks alongside [supervisor](../../../../../.agents/skills/multi-agent/supervisor.md) and [audits](../../../../../.agents/skills/multi-agent/audits.md) whenever supervising or auditing work in `packages/human`.
+# Supervision
 
-## Human audit checks
+Apply these package-specific checks alongside [supervisor](../../../../../.agents/skills/multi-agent/supervisor.md) and [audits](../../../../../.agents/skills/multi-agent/audits.md) whenever supervising or auditing work in `packages/human`.
 
-At each audit, check these Human-specific invariants on the actual diff, tests and captures:
+## Audit checks
+
+At each audit, check these invariants on the actual diff, tests and captures:
 
 - Parameterization and specimen isolation
-  - Realistic human generation logic embeds no F1-specific or single-specimen constants; specimen numbers live only in injectable parameter presets and provenance comments. [Parameterization and formulas](construction.md#parameterization-and-formulas)
-  - `test/` and `packages/*/src/**/*.test.ts` contain no F1-specific constants, fixtures, presets, logic or references; unit tests verify only universal geometric, mathematical or anatomical invariants. [Automated tests](verification.md#automated-tests)
+  - Realistic human generation logic embeds no F1-specific or single-specimen constants; specimen numbers live only in injectable parameter presets and provenance comments. [Parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas)
+  - `test/` and `packages/*/src/**/*.test.ts` contain no F1-specific constants, fixtures, presets, logic or references; unit tests verify only universal geometric, mathematical or anatomical invariants. [Automated tests](../verification/SKILL.md#automated-tests)
 - Formula soundness and maturity
   - Every added or changed formula expresses a coherent scientific, mathematical, anatomical or algorithmic model rather than ad-hoc specimen offsets.
-  - Code comments record the basis (`Source`, `Derived`, `Own`, `ESTIMATE`) and flag immature single-specimen approximations. [Formula maturity](research.md#formula-maturity)
+  - Code comments record the basis (`Source`, `Derived`, `Own`, `ESTIMATE`) and flag immature single-specimen approximations. [Formula maturity](../research/SKILL.md#formula-maturity)
 - Geometry ownership and structure
   - Defects at joins, seams and folds are fixed at the owning source curve, frame map or shared engine operator rather than masked in blend bands or downstream offsets.
-  - Connection edits remain isolated from wider regional parameterization under [changing a connection](construction.md#changing-a-connection), and no superseded trial path or dead fallback stays in scope.
+  - Connection edits remain isolated from wider regional parameterization under [changing a connection](../construction/SKILL.md#changing-a-connection), and no superseded trial path or dead fallback stays in scope.
 - Visual verification and neighbours
-  - Open matched captures (`pnpm capture`) on the checked revision yourself and verify clay, curve-overlay and close views of every changed region and its unaffected neighbours. [Visual debugging and capture](verification.md#visual-debugging-and-capture)
+  - Open matched captures (`pnpm capture`) on the checked revision yourself and verify clay, curve-overlay and close views of every changed region and its unaffected neighbours. [Visual debugging and capture](../verification/SKILL.md#visual-debugging-and-capture)
   - Check topology diagnostics, clearances and whole-figure consistency for unintended side effects.
 - Cost and packaging
   - Verify retained preparation lifetimes and [pose by time](../../../../../.agents/skills/motion/laws/law-design.md#pose-by-time) compliance; stop and profile any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.

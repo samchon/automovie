@@ -1,6 +1,6 @@
 # Every body part in one shot
 
-Test names in this investigation identify the original diagnostic runs. See [Human verification](../../.agents/skills/human/verification.md) for the current skin checks.
+Test names in this investigation identify the original diagnostic runs. See [Verification](../../.agents/skills/verification/SKILL.md) for the current skin checks.
 
 The investigation that precedes one implementation batch for the form of every part of the f1 figure below the head, between its joints: the neck's surface, the thorax, the abdomen, the back, the pelvis and the buttocks, the breast's mound, the upper arm, the forearm, the palm and the dorsum, every finger's and toe's shaft and tip, the thigh, the shank, the foot, and the height the figure stands at. [Every joint in one shot](joints-one-shot.md) owns how the parts meet; [Centres and paths](centres-and-paths.md) owns how a length reaches a path. This note adds, for every part at once: what it is stored as, how a person's part is made from it today, how it reads against the reference, which of its numbers are f1's, which published measures govern it, and the one construction that answers each cause that repeats down the rows.
 
