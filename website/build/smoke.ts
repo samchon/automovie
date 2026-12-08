@@ -117,32 +117,31 @@ const SAVED: string = compressToEncodedURIComponent(
 const MANIFEST: IBakedManifest = BakedManifest.read();
 
 /**
- * The scene the scene page cases open: the gallery's first scene that the
- * build baked and that has a second take to compute on request.
+ * The scene the scene page cases open, which must play: the build must have
+ * baked its first take, and it has a second take to compute on request.
  */
 const PLAYED: IScene = ((): IScene => {
-  const found: IScene | undefined = SCENES.find(
-    (scene: IScene): boolean =>
-      scene.hidden !== true &&
-      scene.takes.length > 1 &&
-      MANIFEST.scenes[scene.id] !== undefined,
+  const id: string = "farewell";
+  const scene: IScene | undefined = SCENES.find(
+    (each: IScene): boolean => each.id === id,
   );
-  if (found === undefined)
-    throw new Error("The build baked no scene with a second take");
-  return found;
+  if (scene === undefined || MANIFEST.scenes[id] === undefined)
+    throw new Error(`The build did not bake the scene ${id}`);
+  if (scene.takes.length < 2)
+    throw new Error(`The scene ${id} has no second take`);
+  return scene;
 })();
 
 /**
- * The motion the motion cases open: the catalogue's first motion whose page
- * plays its own baked take and links its template's API entry.
+ * The motion the motion cases open, which must play alone: the build must
+ * have baked it, and its page links its template's API entry.
  */
 const MOTION: MotionIndex.IDetail = ((): MotionIndex.IDetail => {
-  for (const name of MotionIndex.names()) {
-    const detail: MotionIndex.IDetail = MotionIndex.detail(name);
-    if (detail.play?.baked === "motion" && detail.namespace !== null)
-      return detail;
-  }
-  throw new Error("The build baked no motion alone with an API entry");
+  const name: string = "rearUppercut";
+  const detail: MotionIndex.IDetail = MotionIndex.detail(name);
+  if (detail.play?.baked !== "motion" || detail.namespace === null)
+    throw new Error(`The build did not bake the motion ${name} alone`);
+  return detail;
 })();
 
 /** A drawn scene view: a canvas inside a view that finished loading. */
