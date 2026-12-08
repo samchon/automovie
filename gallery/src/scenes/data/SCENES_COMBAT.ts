@@ -90,7 +90,6 @@ const SPARRING: SceneBuild.Composition = {
           },
           anchor: "upper",
         },
-        { name: "clinch", params: { partner: "blue", hold: 0.3 } },
         {
           name: "knee",
           params: { at: at("blue", "abdomen") },
@@ -98,8 +97,8 @@ const SPARRING: SceneBuild.Composition = {
         },
         { name: "guard", params: { duration: 1, facing: at("blue", "face") } },
         {
-          name: "pushed",
-          params: { target: at("blue", "soleRight") },
+          name: "give",
+          params: { target: at("blue", "soleRight"), part: "trunk" },
           anchor: "teeped",
         },
         { name: "step", params: { direction: "back", steps: 1 } },
@@ -116,9 +115,21 @@ const SPARRING: SceneBuild.Composition = {
       proficiency: "trained",
       actions: [
         { name: "guard", params: { duration: 1.2, facing: at("red", "face") } },
-        { name: "defend", params: { kind: "parry", against: "jab" } },
-        { name: "defend", params: { kind: "slip", against: "cross" } },
-        { name: "defend", params: { kind: "elbowBlock", against: "body" } },
+        {
+          name: "flinch",
+          params: { target: at("red", "handBackLeft"), intensity: 0.6 },
+          sync: { of: "jab", align: "stroke" },
+        },
+        {
+          name: "give",
+          params: { target: at("red", "handBackRight"), intensity: 0.5 },
+          sync: { of: "cross" },
+        },
+        {
+          name: "give",
+          params: { target: at("red", "shinRight"), part: "trunk" },
+          sync: { of: "body" },
+        },
         {
           name: "punch",
           params: {
@@ -138,10 +149,30 @@ const SPARRING: SceneBuild.Composition = {
           sync: { of: "shell", event: "set", offset: 0.75, align: "impact" },
         },
         { name: "step", params: { direction: "right", steps: 1 } },
-        { name: "defend", params: { kind: "check", against: "low" } },
-        { name: "defend", params: { kind: "roll", against: "hook" } },
-        { name: "defend", params: { kind: "cover", against: "upper" } },
-        { name: "defend", params: { kind: "check", against: "knee" } },
+        {
+          name: "give",
+          params: {
+            target: at("red", "shinRight"),
+            part: "trunk",
+            intensity: 0.5,
+          },
+          sync: { of: "low" },
+        },
+        {
+          name: "give",
+          params: { target: at("red", "handBackLeft") },
+          sync: { of: "hook" },
+        },
+        {
+          name: "flinch",
+          params: { target: at("red", "handBackRight"), intensity: 0.7 },
+          sync: { of: "upper", align: "stroke" },
+        },
+        {
+          name: "give",
+          params: { target: at("red", "kneeRight"), part: "trunk" },
+          sync: { of: "knee" },
+        },
         { name: "step", params: { direction: "back", steps: 1 } },
         {
           name: "kick",
@@ -220,7 +251,7 @@ export const SCENES_COMBAT: readonly IScene[] = [
     id: "sparring",
     title: "Sparring",
     summary:
-      "Two kickboxers trade punches and kicks with parries, checks and counters, then circle off.",
+      "Two kickboxers trade punches and kicks, covering, slipping and riding each blow and countering, then circle off.",
     setting: "combat",
     cast: [
       { subject: "red", role: "kickboxer" },

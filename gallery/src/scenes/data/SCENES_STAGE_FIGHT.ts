@@ -3,7 +3,7 @@ import { SceneBuild } from "./SceneBuild";
 
 const { act, at, person, scene }: typeof SceneBuild = SceneBuild;
 
-/** The combat scenes of the lexicon's stage-fight family: slaps that miss on purpose, a poke and a lean away, a choke, a hold and a hair pull. */
+/** The combat scenes of stage fighting: slaps that miss on purpose, a poke and a lean away, a choke, a hold and a hair pull. */
 export const SCENES_STAGE_FIGHT: readonly IScene[] = [
   scene(
     {
@@ -20,62 +20,83 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
     [
       person("vic", "m1", 0, 0, 0, [
         act(
-          "stageSlap",
-          { target: at("wyn", "cheekLeft") },
+          "punch",
+          {
+            technique: "palmHeel",
+            hand: "rear",
+            at: at("wyn", "cheekLeft"),
+            accuracy: "miss",
+          },
           { anchor: "ss-slap" },
         ),
         act(
-          "backhand",
-          { target: at("wyn", "cheekRight") },
+          "punch",
+          {
+            technique: "backfist",
+            hand: "rear",
+            at: at("wyn", "cheekRight"),
+            accuracy: "miss",
+          },
           { anchor: "ss-back" },
         ),
         act("dontKnow"),
+        act("give", { target: at("wyn", "palmRight") }, { anchor: "ss-sold" }),
         act(
-          "slapped",
-          { target: at("wyn", "palmRight") },
-          { anchor: "ss-sold" },
-        ),
-        act(
-          "poke",
-          { target: at("wyn", "chestLeft"), count: 1 },
+          "touch",
+          { target: at("wyn", "chestLeft"), kind: "tap", count: 1 },
           { anchor: "ss-poke" },
         ),
         act(
-          "leanBack",
+          "flinch",
           { target: at("wyn", "handBackRight") },
           { anchor: "ss-lean" },
         ),
         act(
-          "stageSlap",
-          { target: at("wyn", "cheekLeft") },
+          "punch",
+          {
+            technique: "palmHeel",
+            hand: "rear",
+            at: at("wyn", "cheekLeft"),
+            accuracy: "miss",
+          },
           { anchor: "ss-slap2" },
         ),
         act(
-          "backhand",
-          { target: at("wyn", "cheekRight") },
+          "punch",
+          {
+            technique: "backfist",
+            hand: "rear",
+            at: at("wyn", "cheekRight"),
+            accuracy: "miss",
+          },
           { anchor: "ss-back2" },
         ),
         act("thumbsUp"),
       ]),
       person("wyn", "f1", 0, 0.6, 180, [
         act(
-          "slapped",
+          "give",
           { target: at("vic", "palmRight") },
           { sync: { of: "ss-slap" } },
         ),
         act(
-          "slapped",
+          "give",
           { target: at("vic", "handBackRight") },
           { sync: { of: "ss-back" } },
         ),
         act(
-          "stageSlap",
-          { target: at("vic", "cheekLeft") },
-          { sync: { of: "ss-sold", event: "start", align: "stroke" } },
+          "punch",
+          {
+            technique: "palmHeel",
+            hand: "rear",
+            at: at("vic", "cheekLeft"),
+            accuracy: "miss",
+          },
+          { sync: { of: "ss-sold", event: "start", align: "impact" } },
         ),
         act(
-          "pushed",
-          { target: at("vic", "indexTipRight") },
+          "give",
+          { target: at("vic", "indexTipRight"), part: "trunk", intensity: 0.5 },
           { sync: { of: "ss-poke" } },
         ),
         act(
@@ -84,12 +105,12 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           { sync: { of: "ss-lean", event: "stroke", align: "impact" } },
         ),
         act(
-          "slapped",
+          "give",
           { target: at("vic", "palmRight") },
           { sync: { of: "ss-slap2" } },
         ),
         act(
-          "slapped",
+          "give",
           { target: at("vic", "handBackRight") },
           { sync: { of: "ss-back2" } },
         ),
@@ -112,58 +133,73 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
     [
       person("xia", "m2", 0, 0, 0, [
         act(
-          "poke",
-          { target: at("yan", "chestLeft"), count: 1 },
+          "touch",
+          { target: at("yan", "chestLeft"), kind: "tap", count: 1 },
           { anchor: "ch-poke" },
         ),
         act(
-          "grab",
-          { target: at("yan", "upperArmRight") },
+          "touch",
+          { target: at("yan", "upperArmRight"), kind: "hold", hold: 0.4 },
           { anchor: "ch-grab" },
         ),
         act(
-          "choke",
-          { target: at("yan", "neckLeft"), other: at("yan", "neckRight") },
+          "touch",
+          {
+            target: at("yan", "neckLeft"),
+            other: at("yan", "neckRight"),
+            kind: "squeeze",
+            hold: 1.4,
+          },
           { anchor: "choke" },
         ),
-        act("stand", { hold: 1.4 }),
-        act("pushed", { target: at("yan", "palmRight") }, { anchor: "ch-off" }),
+        act(
+          "give",
+          { target: at("yan", "palmRight"), part: "trunk" },
+          { anchor: "ch-off" },
+        ),
         act("shakeFist"),
         act(
-          "leanBack",
+          "flinch",
           { target: at("yan", "palmRight") },
           { anchor: "ch-lean" },
         ),
       ]),
       person("yan", "m1", 0, 0.5, 180, [
         act(
-          "pushed",
-          { target: at("xia", "indexTipRight") },
+          "give",
+          { target: at("xia", "indexTipRight"), part: "trunk", intensity: 0.5 },
           { sync: { of: "ch-poke" } },
         ),
         act(
-          "grabbed",
-          { target: at("xia", "palmRight") },
+          "give",
+          { target: at("xia", "palmRight"), part: "trunk", way: "toward" },
           { sync: { of: "ch-grab" } },
         ),
         act("halt"),
         act(
-          "struggle",
+          "touch",
           {
             target: at("xia", "forearmLeft"),
             other: at("xia", "forearmRight"),
+            kind: "hold",
+            hold: 0.8,
           },
-          { sync: { of: "choke", event: "strokeStart" } },
+          { sync: { of: "choke" } },
         ),
         act(
-          "shove",
-          { target: at("xia", "chestLeft"), hand: "right" },
-          { sync: { of: "ch-off", event: "start", align: "stroke" } },
+          "punch",
+          { technique: "palmHeel", hand: "rear", at: at("xia", "chestLeft") },
+          { sync: { of: "ch-off", event: "start", align: "impact" } },
         ),
         act(
-          "stageSlap",
-          { target: at("xia", "cheekLeft") },
-          { sync: { of: "ch-lean", event: "stroke", align: "stroke" } },
+          "punch",
+          {
+            technique: "palmHeel",
+            hand: "rear",
+            at: at("xia", "cheekLeft"),
+            accuracy: "miss",
+          },
+          { sync: { of: "ch-lean", event: "stroke", align: "impact" } },
         ),
       ]),
     ],
@@ -173,7 +209,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
       id: "scuffle",
       title: "Scuffle",
       summary:
-        "An attacker clinches a victim and pulls his hair until the victim shoves him off.",
+        "An attacker ties up a victim by the neck and pulls his hair until the victim shoves him off.",
       setting: "combat",
       roles: { zak: "attacker", abe: "victim" },
       needs: [],
@@ -183,16 +219,28 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
     [
       person("zak", "m2", 0, 0, 0, [
         act(
-          "grab",
-          { target: at("abe", "upperArmRight") },
+          "touch",
+          { target: at("abe", "upperArmRight"), kind: "hold", hold: 0.4 },
           { anchor: "sc-grab" },
         ),
-        act("clinch", { partner: "abe", hold: 1.5 }, { anchor: "sc-tie" }),
-        act("hairPull", { target: at("abe", "crown") }, { anchor: "pull" }),
-        act("pushed", { target: at("abe", "palmRight") }, { anchor: "sc-off" }),
+        act(
+          "touch",
+          { target: at("abe", "neckRight"), kind: "hold", hold: 1.5 },
+          { anchor: "sc-tie" },
+        ),
+        act(
+          "touch",
+          { target: at("abe", "crown"), kind: "squeeze", hold: 0.5 },
+          { anchor: "pull" },
+        ),
+        act(
+          "give",
+          { target: at("abe", "palmRight"), part: "trunk" },
+          { anchor: "sc-off" },
+        ),
         act("shakeFist"),
         act(
-          "leanBack",
+          "flinch",
           { target: at("abe", "palmRight") },
           { anchor: "sc-lean" },
         ),
@@ -200,33 +248,40 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
       ]),
       person("abe", "m1", 0, 0.6, 180, [
         act(
-          "grabbed",
-          { target: at("zak", "palmRight") },
+          "give",
+          { target: at("zak", "palmRight"), part: "trunk", way: "toward" },
           { sync: { of: "sc-grab" } },
         ),
-        act("wince"),
+        act("flinch", { intensity: 0.4 }),
         act(
-          "struggle",
+          "touch",
           {
             target: at("zak", "forearmLeft"),
             other: at("zak", "forearmRight"),
+            kind: "hold",
+            hold: 1,
           },
-          { sync: { of: "sc-tie", event: "ready" } },
+          { sync: { of: "sc-tie" } },
         ),
         act(
-          "grabbed",
-          { target: at("zak", "palmRight") },
+          "give",
+          { target: at("zak", "palmRight"), way: "toward" },
           { sync: { of: "pull" } },
         ),
         act(
-          "shove",
-          { target: at("zak", "chestLeft"), hand: "right" },
-          { sync: { of: "sc-off", event: "start", align: "stroke" } },
+          "punch",
+          { technique: "palmHeel", hand: "rear", at: at("zak", "chestLeft") },
+          { sync: { of: "sc-off", event: "start", align: "impact" } },
         ),
         act(
-          "stageSlap",
-          { target: at("zak", "cheekLeft") },
-          { sync: { of: "sc-lean", event: "stroke", align: "stroke" } },
+          "punch",
+          {
+            technique: "palmHeel",
+            hand: "rear",
+            at: at("zak", "cheekLeft"),
+            accuracy: "miss",
+          },
+          { sync: { of: "sc-lean", event: "stroke", align: "impact" } },
         ),
       ]),
     ],
