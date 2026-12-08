@@ -109,7 +109,6 @@ export const MISSING_COMMANDS = {
   spin: 4922,
   underarmTurn: 4922,
   sway: 4923,
-  bounce: 4923,
 
   // Fight and combat.
   defend: 4881,
