@@ -42,12 +42,12 @@ describe("instep sockets", () => {
       AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         sockets[name],
       )(bones[AutoMovieEngineBoneIndex[sockets[name].bone]]!);
-    for (const Side of ["Left", "Right"] as const) {
+    for (const [Side, foot] of [["Left", "leftFoot"], ["Right", "rightFoot"]] as const) {
       const instep = sockets[`instep${Side}`];
-      assert.equal(instep.bone, `${Side.toLowerCase()}Foot`);
+      assert.equal(instep.bone, foot);
       const at: IAutoMovieVector3 = world(`instep${Side}`);
       const ankle: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${Side.toLowerCase()}Foot` as const]]!.worldPosition;
+        bones[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
       assert.ok(at.y > world(`ball${Side}`).y + 0.03, `${Side} instep above the ball`);
       assert.ok(at.y > world(`sole${Side}`).y + 0.03, `${Side} instep above the sole`);
       assert.ok(at.z > ankle.z && at.z < world(`toe${Side}`).z, `${Side} instep between ankle and toe`);

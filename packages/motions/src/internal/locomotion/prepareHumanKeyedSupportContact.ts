@@ -34,6 +34,8 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   if (contact.friction !== undefined && contact.friction < 0)
     throw parameter(`${axis}.friction`, contact.friction, "the friction coefficient must be nonnegative", "give a nonnegative coefficient");
   const effector: IAutoMovieMotionHumanBase.ISupportEffector = contact.effector;
+  if (effector.type === "foot" && effector.point === "instep")
+    throw parameter(`${axis}.effector.point`, effector.point, "a support bears on the sole, ball, heel or toe, not the instep", "name a sole, ball, heel or toe point");
   const shaped: ISurface = surface(context, effector, axis);
   const wholeFoot: boolean = effector.type === "foot" &&
     (effector.point === undefined || effector.point === "sole");
