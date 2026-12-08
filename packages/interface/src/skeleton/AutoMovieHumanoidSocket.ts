@@ -7,6 +7,9 @@
  * `fist*`: front of the closed fist over the knuckles. - `heel*`, `ball*`,
  * `toe*`: sole under the heel, the metatarsophalangeal joints and the toe tip;
  * normal down. - `sole*`: sole centre, normal down, forward toward the toes. -
+ * `instep*`: the dorsum of the foot over the metatarsals, midway from the
+ * ankle to the toe joint, where a kick drives with the laces; normal up,
+ * forward toward the toes. -
  * `seat`: under the ischial tuberosities, normal down. - `back`: posterior
  * trunk centre, normal backward.
  *
@@ -28,5 +31,7 @@ export type AutoMovieHumanoidSocket =
   | "toeRight"
   | "soleLeft"
   | "soleRight"
+  | "instepLeft"
+  | "instepRight"
   | "seat"
   | "back";
