@@ -159,14 +159,11 @@ export namespace AutoMovieMotionHumanDefaults {
       "m",
       provisional("how far the hands give with a caught object after contact"),
     ),
-    entry(
-      "grip.preshapePeak",
-      0.7,
-      "",
-      provisional(
-        "the share of a reach-to-grasp's transport at which the grip aperture peaks",
-      ),
-    ),
+    entry("grip.preshapePeak", 0.65, "", {
+      type: "cited",
+      citation:
+        "Jeannerod 1984, J Mot Behav 16(3):235: the grip aperture peaks at 60 to 70 % of the transport; the band's centre",
+    }),
     entry(
       "grip.closure",
       0.15,
@@ -762,6 +759,12 @@ export namespace AutoMovieMotionHumanDefaults {
       provisional(
         "the share of a joint's range a working static stretch uses, to the point of tightness",
       ),
+    ),
+    entry(
+      "stretch.overheadShoulder",
+      170,
+      "degrees",
+      provisional("the shoulder flexion of arms raised overhead in a standing side bend"),
     ),
     entry(
       "stretch.overheadElbow",

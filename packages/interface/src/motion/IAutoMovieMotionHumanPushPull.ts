@@ -56,12 +56,10 @@ export namespace IAutoMovieMotionHumanPushPull {
 
     /**
      * The load's declared level (`IAutoMovieMotionHumanCustody.IHaulLean`);
-     * `moderate` when absent. It sets the trunk's lean only, not the speed. For
-     * a push (the pull's are in `AutoMovieMotionHumanCustody.haulLean`, a
-     * drag's read as a push's): `light` 45.5 N leans about 7 degrees at the
-     * handles' height, `moderate` 222.5 N about 14 to 17 degrees and `heavy`
-     * 400.5 N about 19 to 25 degrees (Lett and McGill 2006,
-     * `AutoMovieMotionHumanCustody.haulLean`).
+     * `moderate` when absent. It is the resistance Lett and McGill (2006)
+     * measured at that level, `light` 45.5 N, `moderate` 222.5 N and `heavy`
+     * 400.5 N, which `AutoMovieMotionHumanCustody.measurePush` balances at the
+     * handles' height into the trunk's lean and the walk's pace.
      */
     load?: IAutoMovieMotionHumanCustody.IHaulLean["load"];
 

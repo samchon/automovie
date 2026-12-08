@@ -3,14 +3,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStretch,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -20,7 +18,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
@@ -28,20 +26,12 @@ import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
 /** The stretch's instants. */
 type StretchInstant = "start" | "enter" | "reachEnd" | "release" | "end";
 
-/** The bones a standing side bend shares (`AutoMovieMotionHumanTrunk.lean`'s `spine`). */
-const SPINE: readonly AutoMovieHumanoidBone[] = ["spine", "chest", "upperChest"];
-
 /**
- * The turn from the `shoulder` place's frame (+X the body's left, +Y the
- * trunk's up, +Z its forward) to a palm's frame held there (`align: "frame"`,
- * +Y out of the palm, +Z along the fingers): fingers up, the right palm
- * facing the body's left (+Y to +X) and the left palm its right, so the two
- * face.
+ * The joints a standing side bend bends: the lumbar and thoracic joints that
+ * `AutoMovieMotionHumanTrunk.lean`'s `spine` share moves (`trunk.share.lumbar`,
+ * `trunk.share.thoracic`; the cervical share is 0).
  */
-const PALM_IN: Readonly<Record<AutoMovieHumanSide, IAutoMovieQuaternion>> = {
-  right: { x: -0.5, y: -0.5, z: -0.5, w: 0.5 },
-  left: { x: -0.5, y: 0.5, z: 0.5, w: 0.5 },
-};
+const SPINE: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 
 /**
  * A standing static stretch held and released (`IAutoMovieMotionHumanStretch`).
@@ -55,10 +45,11 @@ const PALM_IN: Readonly<Record<AutoMovieHumanSide, IAutoMovieQuaternion>> = {
  *
  * - `neckSide`: the head rolls toward the other shoulder by the share of the
  *   cervical chain's lateral range, the neck and head each within its own.
- * - `overheadSide`: both arms reach overhead from their shoulders, the elbows
- *   flexed by `stretch.overheadElbow`, palms facing; the spine bends toward
- *   the other side by the share of its joints' summed lateral range, the feet
- *   planted and the arms riding the chest.
+ * - `overheadSide`: both arms rise overhead to the shoulder flexion
+ *   `stretch.overheadShoulder` with the elbows at `stretch.overheadElbow`, the
+ *   palms facing in as they hang; the spine bends toward the other side by the
+ *   share of its joints' summed lateral range, the feet planted and the arms
+ *   riding the chest, since their angles are the shoulders' own.
  *
  * Parameter context: The standing entry and the stretch.
  * Returns: The prepared stretch, with `enter`, `reachEnd` and `release`.
@@ -111,11 +102,14 @@ export function stretch(
   // A side bend toward the right is a positive abduction of each cervical and
   // spinal joint (+Z, negative toward the left), so its room is the range's
   // maximum; toward the left, the negated minimum.
-  function lateral(bone: AutoMovieHumanoidBone): number {
+  function lateral(bone: AutoMovieHumanoidBone): number | undefined {
     const range: IAutoMovieMotionHumanLimits.IRange | undefined =
       limits.joints[bone]?.abduction;
-    if (range === undefined) return Infinity;
-    return Math.max(0, toward === "right" ? range.maximum : -range.minimum);
+    // A joint the body leaves free has no measured range: it neither bounds a
+    // shared roll nor adds a share of its own.
+    if (range === undefined) return undefined;
+    const room: number = toward === "right" ? range.maximum : -range.minimum;
+    return Number.isFinite(room) ? Math.max(0, room) : undefined;
   }
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.stand(
     context,
@@ -135,8 +129,8 @@ export function stretch(
             roll:
               share *
               Math.min(
-                lateral("neck") / HUMAN_HEAD_NECK,
-                lateral("head") / (1 - HUMAN_HEAD_NECK),
+                (lateral("neck") ?? Infinity) / HUMAN_HEAD_NECK,
+                (lateral("head") ?? Infinity) / (1 - HUMAN_HEAD_NECK),
               ),
             toward,
           }),
@@ -154,58 +148,38 @@ export function stretch(
         toward: { type: "heading", azimuth: toward === "left" ? 90 : -90 },
         angle:
           share *
-          SPINE.map(lateral).reduce((sum: number, room: number) => sum + room, 0),
+          SPINE.reduce(
+            (sum: number, bone: AutoMovieHumanoidBone): number =>
+              sum + (lateral(bone) ?? 0),
+            0,
+          ),
         share: "spine",
       },
     );
-    // The arms reach from shoulders the lean carries, so their goals are read
-    // on the posture the stand and the lean make.
-    const over: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base, lean]);
-    const { upperArm, forearm, hand, shoulderHalfWidth, handBreadth } =
-      context.body.measure;
+    // The arms rise by their own clinical angles, so they ride the chest the
+    // lean bends: each joint adds what the entry posture leaves to its target.
+    const shoulder: number = read("stretch.overheadShoulder");
     const elbow: number = read("stretch.overheadElbow");
-    // The palm lies half a hand beyond the wrist along the forearm, at the
-    // elbow's flexion from the straight arm (law of cosines).
-    const outer: number = forearm + hand / 2;
-    const reach: number = Math.sqrt(
-      upperArm * upperArm +
-        outer * outer +
-        2 * upperArm * outer * Math.cos((elbow * Math.PI) / 180),
-    );
-    // The palms face a hand's breadth apart over the midline.
-    const inward: number = Math.max(0, shoulderHalfWidth - handBreadth / 2);
-    const height: number = Math.sqrt(
-      Math.max(0, reach * reach - inward * inward),
-    );
-    function arm(
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanReach.IArm<StretchInstant> {
-      const goal: IAutoMovieMotionHumanEffectorGoal = {
-        effector: { type: "hand", side, surface: "palm" },
-        target: {
-          type: "offset",
-          of: { type: "place", name: "shoulder", side },
-          transform: {
-            position: { x: side === "right" ? inward : -inward, y: height, z: 0 },
-            rotation: PALM_IN[side],
-          },
-        },
-        align: "frame",
-        margin: { type: "bend", least: elbow },
-      };
-      return {
-        phases,
-        side,
-        stages: [{ type: "goal", goal, start: "reachEnd", end: "release" }],
-        back: "end",
-        shape: "flat",
-        beneath: base,
-      };
+    const entry: IAutoMovieMotionHumanPosture["joints"] =
+      context.entry.posture.joints;
+    function from(bone: AutoMovieHumanoidBone, target: number): number {
+      return target - (entry[bone]?.[0] ?? 0);
     }
     return [
       lean,
-      AutoMovieMotionHumanReach.both(over, { left: arm("left"), right: arm("right") }),
+      AutoMovieMotionHumanPose.add(context, {
+        phases,
+        start: "start",
+        end: "end",
+        rise,
+        fall,
+        angles: {
+          leftUpperArm: [from("leftUpperArm", shoulder), 0, 0],
+          rightUpperArm: [from("rightUpperArm", shoulder), 0, 0],
+          leftLowerArm: [from("leftLowerArm", elbow), 0, 0],
+          rightLowerArm: [from("rightLowerArm", elbow), 0, 0],
+        },
+      }),
     ];
   }
   return AutoMovieMotionHumanAuthoring.prepare(context, {

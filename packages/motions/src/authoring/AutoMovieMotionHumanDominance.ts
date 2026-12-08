@@ -13,7 +13,11 @@ import { resolveHumanDominance } from "../internal/human-performance-reading/res
  *
  * A law reads its default side here instead of writing `"right"`, so a
  * left-handed character keeps the same hand from action to action and shot to
- * shot. A side the author names keeps precedence. Dominance only mirrors which
+ * shot. A side the author names keeps precedence. A law that defaults a
+ * partner's limb passes that partner's reader (`context.performer(subject)`),
+ * which carries the partner's own dominance, so both partners' laws agree. A
+ * side a later stage needs, such as a played demand's, is read here once, at
+ * the preparation that has the context, and handed down resolved. Dominance only mirrors which
  * limb performs; it changes no outcome, target or contact.
  *
  * No refusal; skill and seed change nothing here.
@@ -27,9 +31,9 @@ import { resolveHumanDominance } from "../internal/human-performance-reading/res
 export namespace AutoMovieMotionHumanDominance {
   /**
    * The performer's resolved dominant hand and foot; right for both on a
-   * context built outside a performance.
+   * context or reader built outside a performance.
    *
-   * @param context The action's context.
+   * @param context The action's context, or a partner's reader.
    * @returns The dominance.
    */
   export function of(
@@ -41,7 +45,7 @@ export namespace AutoMovieMotionHumanDominance {
   /**
    * The hand an action performs with: the named one, else the dominant hand.
    *
-   * @param context The action's context.
+   * @param context The action's context, or a partner's reader.
    * @param named The side the author named; none when absent.
    * @returns The side.
    */
@@ -56,7 +60,7 @@ export namespace AutoMovieMotionHumanDominance {
    * The foot an action performs or leads with: the named one, else the
    * dominant foot.
    *
-   * @param context The action's context.
+   * @param context The action's context, or a partner's reader.
    * @param named The side the author named; none when absent.
    * @returns The side.
    */
@@ -72,7 +76,7 @@ export namespace AutoMovieMotionHumanDominance {
    * hand held at the rear (`orthodox` for a right-hander, `southpaw` for a
    * left-hander).
    *
-   * @param context The action's context.
+   * @param context The action's context, or a partner's reader.
    * @param named The stance the author named; none when absent.
    * @returns The stance.
    */

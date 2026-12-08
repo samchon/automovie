@@ -187,6 +187,7 @@ export namespace IAutoMovieMotionHumanDefault {
     | "stretch.hold"
     | "stretch.mild"
     | "stretch.moderate"
+    | "stretch.overheadShoulder"
     | "stretch.overheadElbow"
     | "selfAction.yawn"
     | "selfAction.yawnRise"

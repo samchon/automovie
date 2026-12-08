@@ -30,6 +30,7 @@ export function prepareHumanPerformancePerformer(
   );
   return {
     body,
+    dominance: person.dominance,
     prepareBones:
       own ??
       ((requested?: readonly AutoMovieHumanoidBone[]) =>

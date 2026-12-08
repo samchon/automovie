@@ -22,9 +22,10 @@ export namespace AutoMovieMotionHumanStretching {
    *
    * - `neckSide`: the head rolls toward the other shoulder, the neck and the
    *   head each within its own lateral range.
-   * - `overheadSide`: both arms reach overhead, palms facing and elbows soft
-   *   (`stretch.overheadElbow`), while the spine bends toward the other side
-   *   over planted feet, the arms riding the chest.
+   * - `overheadSide`: both arms rise overhead by their own joint angles
+   *   (`stretch.overheadShoulder`, `stretch.overheadElbow`), the palms facing
+   *   in, while the spine bends toward the other side over planted feet, the
+   *   arms riding the chest.
    *
    * Events: `enter`, `reachEnd` and `release`. A cut to any action blends
    * smoothly at any second.
@@ -34,9 +35,9 @@ export namespace AutoMovieMotionHumanStretching {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for
    *   `crossBody`, `quadriceps` and `tree`, which wait on their own-body
    *   contact laws (#4892), and on `hold` when negative; `base` on a
-   *   nonstanding entry; `reach` when the overhead palms are out of reach.
-   * @mechanics local the depth's share of the summed lateral ranges and the
-   *   overhead palm goals on the shoulders (`stretch`)
+   *   nonstanding entry.
+   * @mechanics local the depth's share of each joint's lateral range
+   *   (`stretch`)
    */
   export function stretch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
