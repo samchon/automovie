@@ -107,23 +107,33 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
   ]),
 ]);
 
+/**
+ * The dance circle's planted figures, metres the hips travel on each beat: a
+ * small knee bounce and a slightly wider side-to-side sway, a social dancer's
+ * easy groove. A staging choice for this scene, not a measurement.
+ */
+const BOUNCE: number = 0.04;
+
+/** See `BOUNCE`. */
+const SWAY: number = 0.05;
+
 const DANCE_CIRCLE: SceneBuild.Composition = scene("dance-circle", [
   person("ny", "f1", 0, 0, 0, [
-    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6, excursion: BOUNCE } },
     { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
-    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
+    { name: "sway", params: { bpm: 112, count: 6, excursion: SWAY } },
     { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
   ]),
   person("ol", "m1", 1.04, 1.8, 240, [
-    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
-    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "sway", params: { bpm: 112, count: 6, excursion: SWAY } },
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6, excursion: BOUNCE } },
     { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
     { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
   ]),
   person("pia", "f2", -1.04, 1.8, 120, [
     { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
-    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
-    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "sway", params: { bpm: 112, count: 6, excursion: SWAY } },
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6, excursion: BOUNCE } },
     { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
   ]),
 ]);
@@ -205,6 +215,7 @@ export const SCENES_SPORT: readonly IScene[] = [
     camera: { view: "three-quarter" },
     needs: [],
     featured: 3,
+    refusedUntil: 4924,
   },
   {
     id: "dance-circle",
@@ -222,6 +233,7 @@ export const SCENES_SPORT: readonly IScene[] = [
     camera: { view: "three-quarter" },
     needs: [],
     featured: 4,
+    refusedUntil: 4923,
   },
   {
     id: "court-drills",
@@ -239,6 +251,7 @@ export const SCENES_SPORT: readonly IScene[] = [
     takes: SceneTakes.of(COURT),
     camera: { view: "front" },
     needs: [],
+    refusedUntil: 4934,
   },
   {
     id: "gymnastics-floor",
@@ -254,6 +267,7 @@ export const SCENES_SPORT: readonly IScene[] = [
     takes: SceneTakes.of(GYMNASTICS),
     camera: { view: "side" },
     needs: [],
+    refusedUntil: 4930,
   },
   {
     id: "pool",
