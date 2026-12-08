@@ -30,43 +30,67 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           lift: 0.02,
         }),
         act("wardrobe", { kind: "jacketOn", prop: "jacket", hand: "left" }),
-        act("wardrobe", { kind: "sleeveIn", prop: "jacket", side: "left" }),
+        act("thread", {
+          kind: "sleeveIn",
+          prop: "jacket",
+          side: "left",
+          approach: 1,
+          passage: 0.8,
+          recover: 0.5,
+        }),
         act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right" }),
-        // The shoe is taken by the side of its heel counter toward the
-        // actor's left, the grip that presents it to the left foot.
+        // The left hand takes the shoe by its rear pull, the grip the
+        // donning presents to the right foot.
         act("pickUp", {
           prop: "shoe",
-          handle: "heelLeft",
+          handle: "hold",
           hand: "left",
           lift: 0.04,
         }),
         act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
-        // The hand that holds the shoe dons its own side's foot, the
-        // one-handed technique whose arm never crosses the body.
-        act("wardrobe", {
+        // The hand that holds the shoe dons the opposite foot.
+        act("thread", {
           kind: "footwearOn",
           prop: "shoe",
-          side: "left",
-          hand: "left",
+          side: "right",
+          approach: 2.2,
+          passage: 0.7,
+          recover: 1.35,
         }),
-        act("rise"),
+        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
         act("stand", { hold: 0.35 }),
         act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
-        act("wardrobe", {
+        act("thread", {
           kind: "footwearOff",
           prop: "shoe",
-          side: "left",
-          hand: "left",
+          side: "right",
+          approach: 2.2,
+          passage: 0.7,
+          recover: 1.35,
         }),
-        act("rise"),
+        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
         act("putDown", {
           prop: "shoe",
           to: { x: 0.43, y: DESK_TOP, z: 0.25 },
           hand: "left",
         }),
         act("wardrobe", { kind: "openZip", prop: "jacket", side: "right" }),
-        act("wardrobe", { kind: "sleeveOut", prop: "jacket", side: "right" }),
-        act("wardrobe", { kind: "sleeveOut", prop: "jacket", side: "left" }),
+        act("thread", {
+          kind: "sleeveOut",
+          prop: "jacket",
+          side: "right",
+          approach: 1,
+          passage: 0.8,
+          recover: 0.5,
+        }),
+        act("thread", {
+          kind: "sleeveOut",
+          prop: "jacket",
+          side: "left",
+          approach: 1,
+          passage: 0.8,
+          recover: 0.5,
+        }),
         act("pickUp", {
           prop: "jacket",
           handle: "hold",

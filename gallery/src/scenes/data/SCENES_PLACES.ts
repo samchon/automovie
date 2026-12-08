@@ -279,7 +279,12 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("gesture", { kind: "wave", count: 2 }),
       ]),
       person("eve", "m1", 0.5, 0, 0, [
-        act("climbLadder", { ladder: "ladder", rungs: LADDER.rungs }),
+        // Eight seconds, the clock the ladder template's own climb admits.
+        act("climbLadder", {
+          ladder: "ladder",
+          rungs: LADDER.rungs,
+          seconds: 8,
+        }),
       ]),
       person("fin", "m2", 2, -1, 0, [
         // Stop 0.285 m before the kerb's near side (`KERB`), so every cast's

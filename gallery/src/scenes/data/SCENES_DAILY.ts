@@ -200,15 +200,20 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
         act("rubEyes"),
         // The thinker's pose is a standing rest, so she gets up first.
-        act("rise"),
+        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
         act("thinking", { hold: 1.5 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
-        act("shift", { by: 0.1 }),
+        act("shift", {
+          by: 0.1,
+          seatOff: 0.16,
+          seatContact: 0.71,
+          seconds: 0.9,
+        }),
         act("handToFace", { contact: { type: "phone" } }),
-        act("rise"),
+        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
         act("approach", {
           target: { kind: "prop", subject: "switch", point: "press" },
           at: 0.15,
