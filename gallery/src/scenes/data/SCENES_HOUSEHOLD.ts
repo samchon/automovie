@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
@@ -8,6 +12,21 @@ const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /** Height of the fixed kitchen and laundry worktops, metres. */
 const TOP: number = SceneBuild.COUNTER_TOP;
+
+/** The world frame the mop's stroke poses are authored in. */
+const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
+  type: "world",
+  transform: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+};
+
+/** The mop standing upright on its pad where the scene places it. */
+const MOP_PARKED: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0.41 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /** Refer to a placed object's own contact site. */
 function site(subject: string, point: string): SceneBuild.PropTarget {
@@ -177,13 +196,35 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
     "mop-the-floor",
     [
       person("resident", "f1", 0, 0, 0, [
-        act("pushPull", {
+        // Both hands take the standing mop where it stands: the right low on
+        // the shaft, then the left high as a steadying grip.
+        act("pickUp", {
           prop: "mop",
-          way: "push",
-          left: "upperGrip",
-          right: "lowerGrip",
-          load: "light",
-          to: to(0, 0.38),
+          handle: "lowerGrip",
+          hand: "right",
+          lift: 0,
+        }),
+        act("pickUp", {
+          prop: "mop",
+          handle: "upperGrip",
+          hand: "left",
+          lift: 0,
+        }),
+        // One pass: the pad slides 0.25 m on with the shaft leaning back 20
+        // degrees toward her, and comes back to stand where it was.
+        act("mop", {
+          tool: "mop",
+          frame: MOP_FRAME,
+          ready: MOP_PARKED,
+          far: {
+            position: { x: 0, y: 0, z: 0.66 },
+            rotation: { x: -0.17365, y: 0, z: 0, w: 0.98481 },
+          },
+          recovered: MOP_PARKED,
+          strokeSeconds: 1,
+          recoverSeconds: 0.8,
+          leftGrip: "upperGrip",
+          rightGrip: "lowerGrip",
         }),
         act("stand", { hold: 0.35 }),
       ]),
