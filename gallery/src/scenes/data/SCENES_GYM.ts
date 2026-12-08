@@ -41,24 +41,26 @@ export const SCENES_GYM: readonly IScene[] = [
       ]),
       person("di", "f2", 0.6, 0, 0, [
         act("pullUp", {
+          bar: { type: "site", entity: "pullBar", site: "bar" },
           count: 3,
           stay: true,
-          on: { prop: "pullBar", affordance: "bar" },
         }),
-        act("kneeRaise", {
+        act("hangingKneeRaise", {
+          bar: { type: "site", entity: "pullBar", site: "bar" },
           count: 2,
-          on: { prop: "pullBar", affordance: "bar" },
         }),
       ]),
       person("ed", "m1", 1.8, 0, 0, [
         act("dip", {
+          left: { type: "site", entity: "dips", site: "barLeft" },
+          right: { type: "site", entity: "dips", site: "barRight" },
           count: 4,
           stay: true,
-          on: { prop: "dips", affordance: "barLeft", other: "barRight" },
         }),
-        act("kneeRaise", {
+        act("supportedKneeRaise", {
+          left: { type: "site", entity: "dips", site: "barLeft" },
+          right: { type: "site", entity: "dips", site: "barRight" },
           count: 1,
-          on: { prop: "dips", affordance: "barLeft", other: "barRight" },
         }),
       ]),
       person("fe", "m2", 3, -1, 0, [
@@ -68,7 +70,8 @@ export const SCENES_GYM: readonly IScene[] = [
       ]),
     ],
     [
-      object("pullBar", "createPullUpBar", "gym", 0.6, 0),
+      // Low enough for the shorter lifter to take from her toes.
+      object("pullBar", "createPullUpBar", "gym", 0.6, 0, 0, 0, { height: 2.05 }),
       object("dips", "createParallelBars", "dipStation", 1.8, 0),
     ],
   ),
@@ -135,7 +138,7 @@ export const SCENES_GYM: readonly IScene[] = [
       ]),
       person("ha", "m1", -0.5, 0, 0, [
         act("birdDog", { count: 2, hold: 0.3, stay: true }),
-        act("plank", { count: 1, hold: 3 }),
+        act("plank", { hold: 3 }),
       ]),
       person("io", "f2", 0.5, 0, 0, [
         act("russianTwist", { count: 6, hold: 0.2, stay: true }),
