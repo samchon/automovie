@@ -10,6 +10,7 @@ import { Head } from "nextra/components";
 import type { ReactElement, ReactNode } from "react";
 
 import { SITE_BASE } from "../SITE_BASE";
+import { SITE_ORIGIN } from "../SITE_ORIGIN";
 import "./site.css";
 
 const title: string = "AutoMovie";
@@ -48,7 +49,7 @@ const script: NextFontWithVariable = Courier_Prime({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://automovie.dev"),
+  metadataBase: new URL(SITE_ORIGIN),
   title: {
     default: `${title}: a 3D film production tool for coding agents`,
     template: "%s | AutoMovie",
