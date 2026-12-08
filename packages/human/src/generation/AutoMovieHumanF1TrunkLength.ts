@@ -19,7 +19,9 @@ import { humanF1TrunkLengthMap } from "../internal/trunk/f1-trunk-length/humanF1
 import { humanF1TrunkLengthOffset } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthOffset";
 import { humanF1TrunkLengthPreimage } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthPreimage";
 import { humanF1TrunkLengthReliefs } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthReliefs";
+import type { IHumanTrunkLengthParams } from "../internal/trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "./f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 
 /**
  * How the trunk's length from the hip centres' midpoint to suprasternale
@@ -202,8 +204,9 @@ export namespace AutoMovieHumanF1TrunkLength {
   export function map(
     frames: IAutoMovieHumanF1Placement.IFrames,
     crown?: AutoMovieVector3Tuple,
+    params: IHumanTrunkLengthParams = HUMAN_F1_TRUNK_LENGTH_PARAMS,
   ): AutoMovieHumanPathRuns.IMap {
-    return humanF1TrunkLengthMap(frames, crown);
+    return humanF1TrunkLengthMap(frames, crown, params);
   }
 
   /**
@@ -216,8 +219,9 @@ export namespace AutoMovieHumanF1TrunkLength {
    */
   export function reliefs(
     frames: IAutoMovieHumanF1Placement.IFrames,
+    params: IHumanTrunkLengthParams = HUMAN_F1_TRUNK_LENGTH_PARAMS,
   ): IAutoMovieLoftRelief[] {
-    return humanF1TrunkLengthReliefs(frames);
+    return humanF1TrunkLengthReliefs(frames, params);
   }
 
   /**

@@ -3,6 +3,7 @@ import type { IAutoMovieHumanBreastFootprint } from "@automovie/interface";
 import { HUMAN_BREAST_FOOTPRINT_REACH } from "../internal/chest/breast-footprint/HUMAN_BREAST_FOOTPRINT_REACH";
 import { HUMAN_BREAST_FOOTPRINT_UPPER } from "../internal/chest/breast-footprint/HUMAN_BREAST_FOOTPRINT_UPPER";
 import { humanBreastFootprintCreate } from "../internal/chest/breast-footprint/humanBreastFootprintCreate";
+import type { IHumanBreastFootprintParams } from "../internal/trunk-connections/breast-geometry/IHumanBreastFootprintParams";
 
 /**
  * The breast's footprint on the chest wall, in the breast's frame about the
@@ -33,7 +34,8 @@ export namespace AutoMovieHumanBreastFootprint {
   export function create(
     lateral: number,
     lower: number,
+    params?: IHumanBreastFootprintParams,
   ): IAutoMovieHumanBreastFootprint.IFootprint {
-    return humanBreastFootprintCreate(lateral, lower);
+    return humanBreastFootprintCreate(lateral, lower, params);
   }
 }
