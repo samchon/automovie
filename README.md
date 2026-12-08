@@ -49,8 +49,8 @@ The screenplay is staged in 3D from ready-made actions and objects, then rendere
 - 3D animation: the staged film, in low detail.
   - People: block figures.
   - Objects: simple shapes.
-- Motion hint: the 3D animation rendered as it is, for a video diffusion model to draw the final film over.
-- Detailed 3D: the same animation with realistic people and detailed objects, rendered as the final film.
+- Motion hint: the low-detail render, as it is.
+- Detailed 3D: realistic people and detailed objects in place of the figures and shapes.
 
 ## Setup
 
