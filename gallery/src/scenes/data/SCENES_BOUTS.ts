@@ -231,7 +231,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act("step", { direction: "back", steps: 1, guard: "boxing" }),
         act("guard", { duration: 1.5, style: "boxing" }),
       ]),
-      person("bea", "f2", 0, 1.55, 180, [
+      person("bea", "f2", 0, 1.45, 180, [
         act("guard", {
           duration: 1.4,
           style: "boxing",
@@ -597,7 +597,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { anchor: "br-drop" },
         ),
       ]),
-      person("ned", "m1", 0, 0.9, 180, [
+      person("ned", "m1", 0, 0.6, 180, [
         act("guard", { duration: 0.8, facing: at("rex", "face") }),
         act(
           "flinch",
