@@ -15,9 +15,10 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanCar,
-  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -100,7 +101,7 @@ function getIn(
  *    chest breadth as the feasible minimum.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the stock door, the four entry events and the chest-width refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public template on the stock sedan, reads its events, decisive instant and refusal, and plays it to read the displayed hips and feet.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public template on the stock sedan, reads its events, decisive instant and refusal, and reads the displayed hips and feet from its plan by second.
  * @evidence contracts/development/testing.md#independent-expectations The event order follows Komaris et al. (2020): one foot pivots, the lead leg goes in, the pelvis lands, then the trailing leg swings; the seat's front edge, depth and heading and the door's sill and across direction come from the archetype; the width bound is the body's own chest breadth.
  */
 describe("AutoMovieMotionHumanCar.getIn", () => {
@@ -121,24 +122,17 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
     assert.equal(prepared.decisive, "seated");
     assert.ok(nclose(prepared.end, order[3]!, 1e-9));
 
-    // The displayed body, played where the car trip stands the driver.
-    const performance: AutoMovieMotionHumanPerformance =
-      new AutoMovieMotionHumanPerformance({
-        seed: "car-entry",
-        performers: [
-          { subject: "drv", body, at: entry(body, params), yaw: 90, proficiency: { type: "level", level: "trained" } },
-        ],
-        props: [AutoMovieMotionHumanObject.prop("car", model, placement)],
-        composition: AutoMovieMotionHumanChain.subject("drv").play({
-          name: "getIn",
-          template: AutoMovieMotionHumanCar.getIn,
-          params,
-          anchor: "in",
-        }).node,
-      });
-    const bonesAt = performance
-      .preparePerformer("drv")
-      .prepareBones(["hips", "leftFoot", "rightFoot"]);
+    // The displayed body, read from the plan by film second.
+    const context = motionActionContext(body, params, { at: entry(body, params), yaw: 90 });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const inputs = prepared.inputs.map(({ target }) =>
+      AutoMovieMotionHumanFrame.prepareSample(context, { target }),
+    );
+    const bonesAt = (t: number) =>
+      body.poseResolution.resolveMap(
+        display(read(t, inputs.map((input) => input(t)), undefined, context.entry.posture)),
+      );
     const { seat, through } = params;
     // The seat's frame: forward is +Z turned by the seat's yaw, and its
     // surface runs back from the front edge `at` by its depth.
