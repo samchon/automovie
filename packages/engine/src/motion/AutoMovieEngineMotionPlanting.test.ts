@@ -1,7 +1,8 @@
-import { nclose, vclose } from "@automovie/config";
+import { nclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
+  IAutoMovieContactMask,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
   IAutoMovieSkeleton,
@@ -11,6 +12,7 @@ import {
 } from "@automovie/interface";
 
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionPlanting,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineSpace,
@@ -192,5 +194,58 @@ describe("AutoMovieEngineMotionPlanting.preparePlantStanceFeet", (): void => {
           }),
         ), "planted foot clears measured ground");
     }
+  });
+});
+
+describe("AutoMovieEngineMotionPlanting.prepareContactMask", (): void => {
+  /** A foot position at a height. */
+  function leftFoot(y: number): IAutoMovieContactMask.IResolvedPosition[] {
+    const bones: IAutoMovieContactMask.IResolvedPosition[] = [];
+    bones[AutoMovieEngineBoneIndex.leftFoot] = {
+      worldPosition: { x: 0, y, z: 0 },
+    };
+    return bones;
+  }
+
+  /**
+   * `prepareContactMask` marks each sample in which the effector is at or below
+   * the ground plus a tolerance.
+   *
+   * Scenarios:
+   *
+   * 1. Over flat ground at 0 with tolerance 0.05, heights 0.04, 0.05 and 0.06
+   *    give contact, contact, no contact.
+   * 2. A frame without the effector is not in contact.
+   * 3. A negative tolerance is refused.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the contact threshold and its equality case, missing effector, and invalid tolerance.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls `contactMask` with typed effector frames, flat ground, and explicit tolerances. It checks the whole returned mask and the diagnostic for a negative tolerance.
+   * @evidence contracts/development/testing.md#independent-expectations With a ground height of 0 m and tolerance 0.05 m, 0.04 and 0.05 m qualify and 0.06 m does not. A missing left foot produces false because the frame contains no point to compare.
+   */
+  test("marks each sample at or below the ground plus a tolerance", (): void => {
+    const contact: ReturnType<
+      typeof AutoMovieEngineMotionPlanting.prepareContactMask
+    > = AutoMovieEngineMotionPlanting.prepareContactMask({
+      effector: "leftFoot",
+      groundAt: (): number => 0,
+      tolerance: 0.05,
+    });
+    assert.deepEqual(
+      contact([leftFoot(0.04), leftFoot(0.05), leftFoot(0.06), []]),
+      [true, true, false, false],
+      "against the tolerance",
+    );
+    assert.ok(
+      throwsError(
+        () =>
+          AutoMovieEngineMotionPlanting.prepareContactMask({
+            effector: "leftFoot",
+            groundAt: (): number => 0,
+            tolerance: -1,
+          }),
+        "non-negative",
+      ),
+      "a negative tolerance",
+    );
   });
 });

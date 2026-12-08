@@ -1,8 +1,6 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineKinematicsJointRotation,
-  AutoMovieEngineMotionJointProjection,
-} from "@automovie/engine";
+import { nclose, qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,
@@ -13,94 +11,98 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineMotionJointProjection,
+} from "../index";
 
-/**
- * A caller-supplied clamp wrapper may retain every incoming clinical record.
- * Private candidate storage must never overwrite those observable inputs.
- *
- * Scenarios:
- *
- * 1. A genuine box clamp wrapped by an owned retaining function keeps each input
- *    and exact scalar/key snapshot. Every retained record stays unchanged after
- *    its query and after later A/B/A targets, without imposing a count or
- *    requiring knowledge of the producer's candidate enumeration. An ordinary
- *    wrapper keeps the original props receiver; a live getter supplying a
- *    genuine factory first and a wrapper later keeps that same
- *    retention/receiver contract whenever the wrapper is actually called.
- * 2. Flexion[-30,30] with clinical neutral10 permits rig[-40,20]. Pure X60
- *    therefore selects clinical30/rig20; X-60 selects clinical-30/rig-40. The
- *    actual paired quaternion must realize that independent endpoint.
- * 3. Editing an earlier issued winner joint/quaternion cannot change later winners
- *    or retained callback inputs, nor can a later query repair those caller
- *    edits. Known native clamp provenance never transfers to a wrapper.
- * 4. Null rest against numeric neutral: with a twist frame of neutral 90, an
- *    explicit-null-rest projector and the ordinary numeric clamp each keep
- *    their own independently derived optimum (pure X at 90 for null rest; the
- *    boundary 120 or 2 atan(1/2) degrees for numeric zero), across q, -q and q
- *    and alternating contracts, and a general swing gate keeps the same
- *    contracts.
- * 5. Another unknown wrapper returns the actual clamp's values in one reused
- *    output record. Boundary and interior targets must retain the correct
- *    selected clinical joint/raw quaternion pair after later probes overwrite
- *    that callback scratch. The box path and a general 90-degree swing cone
- *    share these literal optima because the cone never binds flexion±30. No
- *    ownership after the callback's scope is assumed.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two clamp ownership cases, independently known physical winners, retained inputs and edited results, and explicit rest variants.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the prepared joint projector with clinical demands and public clamp callbacks that either retain inputs or reuse an output object. It verifies preserved receiver, arguments and issued results across sequential queries and both the box and constrained projection paths.
- * @evidence contracts/development/testing.md#independent-expectations A clinical flexion interval [-30, 30] about neutral 10 gives rig X limits [-40, 20]. Opposite 60-degree demands select those endpoints. With a 90-degree twist frame, explicit null rest and numeric zero have separate analytic optima, exercised with both signs of the demanded quaternion.
- */
-export function test_engine_motion_prepare_joint_rotation_projection(): void {
-  nullAffineFrames();
-  const constraint: IAutoMovieJointConstraint = {
-    flexion: { min: -30, max: 30 },
-    abduction: null,
-    twist: null,
-  };
-  const basis: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
-    {
-      flexion: { x: 1, y: 0, z: 0 },
-      abduction: { x: 0, y: 1, z: 0 },
-      twist: { x: 0, y: 0, z: 1 },
-    },
-    "retained clamp basis",
-  );
-  const skeleton: IAutoMovieSkeleton = {
-    id: "retained-clamp-kernel",
-    bones: [
+describe("AutoMovieEngineMotionJointProjection.prepare", (): void => {
+  /**
+   * A caller-supplied clamp wrapper may retain every incoming clinical record.
+   * Private candidate storage must never overwrite those observable inputs.
+   *
+   * Scenarios:
+   *
+   * 1. A genuine box clamp wrapped by an owned retaining function keeps each input
+   *    and exact scalar/key snapshot. Every retained record stays unchanged after
+   *    its query and after later A/B/A targets, without imposing a count or
+   *    requiring knowledge of the producer's candidate enumeration. An ordinary
+   *    wrapper keeps the original props receiver; a live getter supplying a
+   *    genuine factory first and a wrapper later keeps that same
+   *    retention/receiver contract whenever the wrapper is actually called.
+   * 2. Flexion[-30,30] with clinical neutral10 permits rig[-40,20]. Pure X60
+   *    therefore selects clinical30/rig20; X-60 selects clinical-30/rig-40. The
+   *    actual paired quaternion must realize that independent endpoint.
+   * 3. Editing an earlier issued winner joint/quaternion cannot change later winners
+   *    or retained callback inputs, nor can a later query repair those caller
+   *    edits. Known native clamp provenance never transfers to a wrapper.
+   * 4. Null rest against numeric neutral: with a twist frame of neutral 90, an
+   *    explicit-null-rest projector and the ordinary numeric clamp each keep
+   *    their own independently derived optimum (pure X at 90 for null rest; the
+   *    boundary 120 or 2 atan(1/2) degrees for numeric zero), across q, -q and q
+   *    and alternating contracts, and a general swing gate keeps the same
+   *    contracts.
+   * 5. Another unknown wrapper returns the actual clamp's values in one reused
+   *    output record. Boundary and interior targets must retain the correct
+   *    selected clinical joint/raw quaternion pair after later probes overwrite
+   *    that callback scratch. The box path and a general 90-degree swing cone
+   *    share these literal optima because the cone never binds flexion±30. No
+   *    ownership after the callback's scope is assumed.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the two clamp ownership cases, independently known physical winners, retained inputs and edited results, and explicit rest variants.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls the prepared joint projector with clinical demands and public clamp callbacks that either retain inputs or reuse an output object. It verifies preserved receiver, arguments and issued results across sequential queries and both the box and constrained projection paths.
+   * @evidence contracts/development/testing.md#independent-expectations A clinical flexion interval [-30, 30] about neutral 10 gives rig X limits [-40, 20]. Opposite 60-degree demands select those endpoints. With a 90-degree twist frame, explicit null rest and numeric zero have separate analytic optima, exercised with both signs of the demanded quaternion.
+   */
+  test("keeps each clamp contract and its caller-owned records", (): void => {
+    nullAffineFrames();
+    const constraint: IAutoMovieJointConstraint = {
+      flexion: { min: -30, max: 30 },
+      abduction: null,
+      twist: null,
+    };
+    const basis: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
       {
-        bone: "spine",
-        parent: null,
-        axes: basis,
-        constraint,
-        rest: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: turn(0),
-          scale: { x: 1, y: 1, z: 1 },
-        },
+        flexion: { x: 1, y: 0, z: 0 },
+        abduction: { x: 0, y: 1, z: 0 },
+        twist: { x: 0, y: 0, z: 1 },
       },
-    ],
-  };
-  const actual: ReturnType<typeof AutoMovieEngineKinematics.prepareClampJointToSkeletonOf> =
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("spine", skeleton);
-  for (const changing of [false, true])
-    observe(actual, constraint, basis, changing);
-  returnedScratch(actual, constraint, basis);
-  const cone: IAutoMovieJointConstraint = { ...constraint, swingDeg: 90 };
-  const general: IAutoMovieSkeleton = {
-    ...skeleton,
-    bones: [{ ...skeleton.bones[0]!, constraint: cone }],
-  };
-  returnedScratch(
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("spine", general),
-    cone,
-    basis,
-  );
-}
+      "retained clamp basis",
+    );
+    const skeleton: IAutoMovieSkeleton = {
+      id: "retained-clamp-kernel",
+      bones: [
+        {
+          bone: "spine",
+          parent: null,
+          axes: basis,
+          constraint,
+          rest: {
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: turn(0),
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        },
+      ],
+    };
+    const actual: ReturnType<typeof AutoMovieEngineKinematics.prepareClampJointToSkeletonOf> =
+      AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("spine", skeleton);
+    for (const changing of [false, true])
+      observe(actual, constraint, basis, changing);
+    returnedScratch(actual, constraint, basis);
+    const cone: IAutoMovieJointConstraint = { ...constraint, swingDeg: 90 };
+    const general: IAutoMovieSkeleton = {
+      ...skeleton,
+      bones: [{ ...skeleton.bones[0]!, constraint: cone }],
+    };
+    returnedScratch(
+      AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("spine", general),
+      cone,
+      basis,
+    );
+  });
+});
 
 /**
  * Numeric scores must remain paired with their selected values despite a
@@ -140,8 +142,7 @@ function returnedScratch(
   ] as const) {
     const result: IAutoMoviePrepareJointRotationProjection.IProjection =
       project.withQuaternion(turn(desired));
-    TestValidator.predicate(
-      `mutable foreign output retains its actual selected pair at cone=${constraint.swingDeg}, demand${desired}, clinical=${result.joint.flexion}`,
+    assert.ok(
       nclose(result.joint.flexion!, clinical, 1e-6) &&
         qclose(result.quaternion, turn(shown), 1e-12) &&
         qclose(
@@ -149,6 +150,7 @@ function returnedScratch(
           result.quaternion,
           1e-12,
         ),
+      `mutable foreign output retains its actual selected pair at cone=${constraint.swingDeg}, demand${desired}, clinical=${result.joint.flexion}`,
     );
   }
 }
@@ -171,9 +173,9 @@ function observe(
   const marker: object = {};
   const wrapped: AutoMovieEngineMotionJointProjection.IProps["clamp"] =
     function (this: object, input: IAutoMovieJointPose): IAutoMovieJointPose {
-      TestValidator.predicate(
-        "an arbitrary clamp keeps its original public props receiver",
+      assert.ok(
         this === props && props.marker === marker,
+        "an arbitrary clamp keeps its original public props receiver",
       );
       retained.push({
         input,
@@ -208,15 +210,14 @@ function observe(
   ] as const) {
     const result: IAutoMoviePrepareJointRotationProjection.IProjection =
       project.withQuaternion(turn(desired));
-    TestValidator.predicate(
-      "retaining clamp still projects to the independent physical endpoint",
+    assert.ok(
       nclose(result.joint.flexion!, clinical, 1e-6) &&
         result.joint.abduction === 0 &&
         result.joint.twist === 0 &&
         qclose(result.quaternion, turn(shown), 1e-12),
+      "retaining clamp still projects to the independent physical endpoint",
     );
-    TestValidator.predicate(
-      "every caller-retained clamp input keeps its original exact clinical fields",
+    assert.ok(
       retained.every(
         (entry: {
           input: IAutoMovieJointPose;
@@ -229,21 +230,21 @@ function observe(
           Object.is(entry.input.twist, entry.snapshot.twist) &&
           Object.keys(entry.input).join("|") === entry.keys.join("|"),
       ),
+      "every caller-retained clamp input keeps its original exact clinical fields",
     );
     if (previous !== undefined)
-      TestValidator.predicate(
-        "a later winner cannot borrow or repair the caller's earlier edited result",
+      assert.ok(
         result.joint !== previous.joint &&
           result.quaternion !== previous.quaternion &&
           Object.is(previous.joint.flexion, 999) &&
           Object.is(previous.quaternion.x, 888),
+        "a later winner cannot borrow or repair the caller's earlier edited result",
       );
     result.joint.flexion = 999;
     result.quaternion.x = 888;
     previous = result;
   }
-  TestValidator.predicate(
-    "issued-result edits never alter callback-retained inputs after the final query",
+  assert.ok(
     retained.length > 0 &&
       retained.every(
         (entry: {
@@ -255,6 +256,7 @@ function observe(
           Object.is(entry.input.abduction, entry.snapshot.abduction) &&
           Object.is(entry.input.twist, entry.snapshot.twist),
       ),
+    "issued-result edits never alter callback-retained inputs after the final query",
   );
 }
 
@@ -390,8 +392,7 @@ function nullAffineFrames(): void {
         const result: IAutoMoviePrepareJointRotationProjection.IProjection =
           project.withQuaternion(target);
         const angle: number | null = result.joint.flexion;
-        TestValidator.predicate(
-          "null and numeric affine axes retain their independently derived optima",
+        assert.ok(
           result.joint.bone === "spine" &&
             angle !== null &&
             nclose(
@@ -402,6 +403,7 @@ function nullAffineFrames(): void {
             (fixed
               ? result.joint.abduction === 0 && result.joint.twist === 0
               : result.joint.abduction === null && result.joint.twist === null),
+          "null and numeric affine axes retain their independently derived optima",
         );
         if (angle === null) continue;
         const s: number = Math.sin((angle * Math.PI) / 360);
@@ -420,18 +422,18 @@ function nullAffineFrames(): void {
             result.quaternion.z * target.z +
             result.quaternion.w * target.w,
         );
-        TestValidator.predicate(
-          "paired winner is its actual clinical articulation and maximum physical dot",
+        assert.ok(
           qclose(result.quaternion, expected, 1e-12) &&
             nclose(dot, fixed ? scenario.numericDot : scenario.restDot, 1e-12),
+          "paired winner is its actual clinical articulation and maximum physical dot",
         );
         if (earlier !== undefined)
-          TestValidator.predicate(
-            "alternating domains cannot borrow or repair an earlier caller result",
+          assert.ok(
             earlier.joint.flexion === 456 &&
               earlier.quaternion.x === 123 &&
               result.joint !== earlier.joint &&
               result.quaternion !== earlier.quaternion,
+            "alternating domains cannot borrow or repair an earlier caller result",
           );
         result.joint.flexion = 456;
         result.quaternion.x = 123;
@@ -486,13 +488,13 @@ function generalFallback(basis: IAutoMovieJointAxes): void {
       const result: IAutoMoviePrepareJointRotationProjection.IProjection =
         project.withQuaternion(target);
       const angle: number | null = result.joint.flexion;
-      TestValidator.predicate(
-        "general projection keeps each actual fixed-coordinate contract",
+      assert.ok(
         angle !== null &&
           nclose(angle, rest ? 90 : 0, rest ? angularRoundoff : 1e-6) &&
           (rest
             ? result.joint.abduction === null && result.joint.twist === null
             : result.joint.abduction === 0 && result.joint.twist === 0),
+        "general projection keeps each actual fixed-coordinate contract",
       );
       if (angle === null) continue;
       const expected: IAutoMovieQuaternion = rest
@@ -509,10 +511,10 @@ function generalFallback(basis: IAutoMovieJointAxes): void {
           result.quaternion.z * target.z +
           result.quaternion.w * target.w,
       );
-      TestValidator.predicate(
-        "general fallback scores actual articulation against the original physical demand",
+      assert.ok(
         qclose(result.quaternion, expected, 1e-12) &&
           nclose(dot, rest ? Math.SQRT1_2 : 1, 1e-12),
+        "general fallback scores actual articulation against the original physical demand",
       );
     }
   }

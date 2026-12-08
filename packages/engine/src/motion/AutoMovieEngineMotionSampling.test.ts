@@ -1,4 +1,4 @@
-import { nclose, throwsError } from "@automovie/config";
+import { nclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
@@ -10,6 +10,8 @@ import {
   type IAutoMovieMotion,
   type IAutoMovieMotionInterval,
   IAutoMoviePose,
+  type IAutoMoviePoseState,
+  type IAutoMoviePoseVelocity,
   type IAutoMovieQuaternion,
   type IAutoMovieSuperposeMinimumJerk,
   IAutoMovieTransform,
@@ -17,11 +19,14 @@ import {
 } from "@automovie/interface";
 
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling as Sampling,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineMotionTrajectory,
 } from "../index";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
+import { bolloOffset } from "../internal/test/engine/bolloOffset";
 import { joint } from "../internal/test/engine/joint";
 import { makePose } from "../internal/test/engine/makePose";
 
@@ -934,5 +939,336 @@ describe("AutoMovieEngineMotionSampling.prepareMinimumJerk", (): void => {
             { ...units[1]!, end: units[1]!.start },
           ])(origin, 1),
       ), "a unit of no duration is refused");
+  });
+});
+
+describe("AutoMovieEngineMotionSampling.prepareSamplePoseVelocity", (): void => {
+  /** Agreement of a one-sided difference with an exact slope, units per second. */
+  const SLOPE: number = 1e-6;
+
+  /**
+   * A knee flexing at 33.7 degrees a second from 10, rounded to hundredths or
+   * not.
+   */
+  function knee(t: number, rounded: boolean): IAutoMoviePose {
+    const flexion: number = 10 + 33.7 * t;
+    return {
+      skeleton: "knee",
+      root: null,
+      joints: [
+        {
+          bone: "leftLowerLeg",
+          flexion: rounded ? Math.round(flexion * 100) / 100 : flexion,
+          abduction: 0,
+          twist: 0,
+        },
+      ],
+    };
+  }
+
+  /**
+   * A root with a kink at 0 s: x = max(t, 0) + t², z = t, turned about +Y by 2
+   * max(t, 0) radians (the quaternion of half angle max(t, 0)).
+   */
+  function kinked(t: number): IAutoMoviePose {
+    const a: number = Math.max(t, 0);
+    return {
+      skeleton: "root",
+      joints: [],
+      root: {
+        translation: { x: a + t * t, y: 0, z: t },
+        rotation: { x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    };
+  }
+
+  /**
+   * `samplePoseVelocity` reads a shown pose and its rates by a one-sided or
+   * centred difference over a step: a continuation reader, when given, supplies
+   * the rate without replacing the shown pose, and `tolerance` is the rounding a
+   * continuation may carry, `0.01 h 3125 / (8 · 256 · T)` for a step h over a
+   * decay T.
+   *
+   * Scenarios:
+   *
+   * 1. A knee shown rounded to hundredths, continued exactly: the shown flexion is
+   *    the rounded one and the rate is 33.7; read from the rounded pose alone the
+   *    rate is off by more than a degree a second.
+   * 2. The tolerance at h = 1e-3 and T = 0.4 is the closed form; a step or decay of
+   *    zero is refused.
+   * 3. The kinked root: before 0 s it moves at (0, 0, 1) turning at 0, after it at
+   *    (1, 0, 1) turning at 2 rad/s (the quaternion's half angle), at 0.5 s at
+   *    (2, 0, 1); centred at the kink it reads the mean, 0.5 and 1.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names continuation-based rates, the rounding budget, rejected zero parameters, and one-sided and centered readings at a kink.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls the public sampler with a rounded pose source and an exact continuation, then without the continuation and on a piecewise-linear root. The tolerance helper receives valid and zero parameters directly.
+   * @evidence contracts/development/testing.md#independent-expectations A linear knee continuation gives 33.7 degrees per second despite a hundredth-degree display quantization. The stated quintic budget gives the expected tolerance at a 0.001 s step and 0.4 s decay. The centered difference at the kink averages its two translational and rotational rates.
+   */
+  test("reads a shown pose and its rates by a difference over a step", (): void => {
+    // 1. A continuation.
+    function shown(t: number): IAutoMoviePose {
+      return knee(t, true);
+    }
+    const codec = AutoMovieEngineKinematics.preparePoseJointCodec();
+    const after = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+      codec,
+      0.001,
+      "after",
+    );
+    const continued = after(shown, 0.4, (t: number): IAutoMoviePose =>
+      knee(t, false),
+    );
+    const kneeIndex: number = AutoMovieEngineBoneIndex.leftLowerLeg;
+    assert.equal(
+      continued.pose.joints[0]!.flexion,
+      shown(0.4).joints[0]!.flexion,
+      "the shown pose is the rounded one",
+    );
+    assert.ok(
+      nclose(continued.velocity.joints[kneeIndex]![0], 33.7, 1e-9),
+      "the continuation's rate",
+    );
+    assert.ok(
+      Math.abs(after(shown, 0.4).velocity.joints[kneeIndex]![0] - 33.7) > 1,
+      "the rounded pose alone misreads the rate",
+    );
+
+    // 2. The tolerance.
+    assert.ok(
+      nclose(
+        AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(0.001, 0.4),
+        (0.01 * 0.001 * 3125) / (8 * 256 * 0.4),
+        1e-18,
+      ),
+      "the continuation tolerance",
+    );
+    assert.ok(
+      throwsError((): number =>
+        AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(0, 0.4),
+      ),
+      "a zero step is refused",
+    );
+    assert.ok(
+      throwsError((): number =>
+        AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(0.001, 0),
+      ),
+      "a zero decay is refused",
+    );
+
+    // 3. One-sided and centred at a kink.
+    const before = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+      codec,
+      0.001,
+      "before",
+    );
+    const both = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(codec);
+    function read(
+      t: number,
+      side: "before" | "after" | "both",
+    ): IAutoMoviePoseVelocity {
+      return (side === "before" ? before : side === "after" ? after : both)(
+        kinked,
+        t,
+      ).velocity;
+    }
+    const cases: readonly (readonly [
+      number,
+      "before" | "after",
+      number,
+      number,
+    ])[] = [
+      [0, "before", 0, 0],
+      [0, "after", 1, 2],
+      [0.5, "after", 2, 2],
+    ];
+    for (const [t, side, dx, turn] of cases) {
+      const v: IAutoMoviePoseVelocity = read(t, side);
+      assert.ok(nclose(v.linear.x, dx, SLOPE), `x rate ${side} ${t} s`);
+      assert.ok(nclose(v.linear.z, 1, SLOPE), `z rate ${side} ${t} s`);
+      assert.ok(nclose(v.angular.y, turn, SLOPE), `turn rate ${side} ${t} s`);
+    }
+    assert.ok(nclose(read(0, "both").linear.x, 0.5, SLOPE), "centred x rate");
+    assert.ok(
+      nclose(read(0, "both").angular.y, 1, SLOPE),
+      "centred turn rate",
+    );
+  });
+});
+
+describe("AutoMovieEngineMotionSampling.prepareInertializePose", (): void => {
+  /** The requested decay time, seconds. */
+  const DECAY: number = 0.3;
+
+  /** Rounding of a rotation round trip through the joint chart, degrees. */
+  const ANGLE: number = 1e-9;
+
+  /** Rounding of the quintic's few products, metres. */
+  const ROUNDING: number = 1e-12;
+
+  /** The displayed pose of a transition for an elapsed time and a target pose. */
+  type Blend = (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
+
+  function pose(flexion: number, x: number): IAutoMoviePose {
+    return {
+      skeleton: "knee",
+      root: {
+        translation: { x, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      joints: [{ bone: "leftLowerLeg", flexion, abduction: 0, twist: 0 }],
+    };
+  }
+  function state(
+    flexion: number,
+    x: number,
+    rate: number,
+  ): IAutoMoviePoseState {
+    return {
+      pose: pose(flexion, x),
+      velocity: {
+        joints: [],
+        spins: [],
+        linear: { x: rate, y: 0, z: 0 },
+        angular: { x: 0, y: 0, z: 0 },
+      },
+    };
+  }
+  function knee(shown: IAutoMoviePose): number[] {
+    return shown.joints
+      .filter(
+        (joint: IAutoMovieJointPose): boolean => joint.bone === "leftLowerLeg",
+      )
+      .flatMap((joint: IAutoMovieJointPose): number[] => [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ]);
+  }
+  function bent(shown: IAutoMoviePose, flexion: number): boolean {
+    const angles: number[] = knee(shown);
+    return (
+      angles.length === 3 &&
+      nclose(angles[0]!, flexion, ANGLE) &&
+      nclose(angles[1]!, 0, ANGLE) &&
+      nclose(angles[2]!, 0, ANGLE)
+    );
+  }
+  function root(shown: IAutoMoviePose): IAutoMovieVector3 {
+    return shown.root!.translation;
+  }
+
+  /**
+   * `inertializePose` shows the target pose plus the source's offset from it at
+   * the cut, decayed on Bollo's quintic (GDC 2018): a joint's rotation offset
+   * about its own axis and the root translation per axis.
+   *
+   * The states are synthetic. Without a rig every joint is a ball joint, so a
+   * knee bent 40° at the cut over a target of 10° carries a 30° offset about the
+   * flexion axis; at rest its quintic is `3 x0 / 16` at half the decay (`(3 x0 +
+   * v0 t1 / 2) / 16` with `v0 = 0`), so the knee shows 10 + 5.625°. The root
+   * translation decays per axis with its rate, by the same quintic
+   * (`bolloOffset`).
+   *
+   * Scenarios:
+   *
+   * 1. At the cut the knee shows the source's 40°; at half the decay 15.625° about
+   *    the same axis; from the decay time on exactly the target's angles,
+   *    whatever the target pose does then.
+   * 2. Equal source and target joints show the target's angles at once.
+   * 3. A root 0.2 m off with a rate of 1.5 m/s away from the target starts at the
+   *    source's place and slope and reaches the target at the decay time.
+   * 4. A root 0.01 m off closing at 24 m/s stops at the target within its clamped
+   *    decay, and passes through it when asked to, by the quintic over the whole
+   *    decay.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the knee's carry from the cut, moving target once settled, zero initial angle offset, and the root's clamp and pass-through variants.
+   * @evidence contracts/development/testing.md#behavioral-verification Creates synthetic pose and rate records, builds `inertializePose` continuations, and reads their knee articulation and root position during and after transition.
+   * @evidence contracts/development/testing.md#independent-expectations A 30-degree zero-rate knee offset leaves 3/16 of its size halfway through, above a 10-degree target at 15.625 degrees. The root continuation starts 0.2 m away at 1.5 m/s. A scalar Bollo quintic supplies comparisons for the root's carried offset and allowed crossing.
+   */
+  test("decays the source's offset from the target on Bollo's quintic", (): void => {
+    const codec = AutoMovieEngineKinematics.preparePoseJointCodec();
+    function prepareBlend(
+      source: IAutoMoviePoseState,
+      target: IAutoMoviePoseState,
+      through: boolean = false,
+    ): Blend {
+      return AutoMovieEngineMotionSampling.prepareInertializePose(
+        source,
+        target,
+        DECAY,
+        through,
+        codec,
+      );
+    }
+
+    // 1. The knee's rotation offset.
+    const knees: Blend = prepareBlend(state(40, 0, 0), state(10, 0, 0));
+    assert.ok(bent(knees(0, pose(10, 0)), 40), "the cut shows the source");
+    assert.ok(
+      bent(knees(DECAY / 2, pose(10, 0)), 10 + (3 * 30) / 16),
+      "half the decay shows 3/16 of the offset",
+    );
+    assert.deepEqual(
+      [knee(knees(DECAY, pose(10, 0))), knee(knees(0.5, pose(0, 0)))],
+      [
+        [10, 0, 0],
+        [0, 0, 0],
+      ],
+      "the decay time shows the target's own angles",
+    );
+
+    // 2. No joint offset.
+    assert.deepEqual(
+      knee(prepareBlend(state(10, 0, 0), state(10, 0, 0))(0, pose(25, 0))),
+      [25, 0, 0],
+      "equal joints show the target at once",
+    );
+
+    // 3. The root moving away from its target.
+    const away: Blend = prepareBlend(state(10, 0.2, 1.5), state(10, 0, 0));
+    const h: number = 1e-6;
+    assert.ok(
+      vclose(root(away(0, pose(10, 0))), { x: 0.2, y: 0, z: 0 }, ROUNDING),
+      "the root starts at the source's place",
+    );
+    assert.ok(
+      nclose((root(away(h, pose(10, 0))).x - 0.2) / h, 1.5, 1e-4),
+      "the root starts at the source's slope",
+    );
+    assert.ok(
+      nclose(
+        root(away(DECAY / 2, pose(10, 0))).x,
+        bolloOffset(0.2, 1.5, DECAY, DECAY / 2),
+        ROUNDING,
+      ),
+      "the root decays by the quintic",
+    );
+    assert.equal(
+      root(away(DECAY, pose(10, 0))).x,
+      0,
+      "the root reaches the target at the decay time",
+    );
+
+    // 4. The root closing on its target.
+    function closing(through: boolean): number {
+      return root(
+        prepareBlend(state(10, 0.01, -24), state(10, 0, 0), through)(
+          0.01,
+          pose(10, 0),
+        ),
+      ).x;
+    }
+    assert.equal(
+      closing(false),
+      0,
+      "a closing root stops at the target within its clamped decay",
+    );
+    assert.ok(
+      nclose(closing(true), bolloOffset(0.01, -24, DECAY, 0.01), ROUNDING),
+      "passing through follows the whole decay",
+    );
+    assert.ok(closing(true) < 0, "passing through crosses the target");
   });
 });
