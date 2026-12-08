@@ -334,6 +334,13 @@ const RIDE_BUILDERS: Readonly<
         trajectory,
       ),
     ),
+  createCarriage: (model, trajectory) =>
+    archetypeRide(
+      archetypes.AutoMovieArchetypeRide.along(
+        model as Parameters<typeof archetypes.AutoMovieArchetypeRide.along>[0],
+        trajectory,
+      ),
+    ),
 };
 
 /** Resolve and run the live trajectory builder for a producer. */

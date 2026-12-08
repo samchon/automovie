@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { SCENES } from "../../scenes/SCENES";
+import { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import type { IScene } from "../../scenes/structures/IScene";
+import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
+
+/**
+ * Every scene object given a trajectory names a producer the playground rides.
+ *
+ * The registry shows a trajectory's expression and the playground builds its
+ * ride from two tables kept by producer. A scene that gives a trajectory to a
+ * producer missing from either crashed only in the bake, as street-carriage's
+ * carriage did, while every unit suite passed.
+ *
+ * Scenarios:
+ *
+ * 1. The catalog gives at least one object a trajectory, so an emptied scan
+ *    cannot pass.
+ * 2. Each such object's producer has a displayed trajectory expression, and
+ *    its trajectory builds on the object's rest model.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the two tables, the crash they let through and the two resolutions.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds each authored ride through `playgroundVehicleTrajectory` on the model `SceneArchetype.model` makes, as the bake does.
+ * @evidence contracts/development/testing.md#independent-expectations Each object is a record the catalog authors; the expectation is that the playground rides it at all.
+ */
+describe("playgroundVehicleTrajectory", (): void => {
+  test("rides every producer a scene gives a trajectory", (): void => {
+    const ridden: [string, IPlaygroundComposition.IObject][] = SCENES.flatMap(
+      (scene: IScene): [string, IPlaygroundComposition.IObject][] =>
+        (scene.composition?.objects ?? [])
+          .filter((object: IPlaygroundComposition.IObject): boolean => object.trajectory !== undefined)
+          .map((object: IPlaygroundComposition.IObject): [string, IPlaygroundComposition.IObject] => [scene.id, object]),
+    );
+    assert.ok(ridden.length > 0, "the catalog rides at least one object");
+    const failures: string[] = [];
+    for (const [scene, object] of ridden) {
+      const at: string = `${scene} ${object.subject} (${object.producer})`;
+      try {
+        ArchetypeRegistry.trajectoryExpression(object.producer);
+        assert.ok(playgroundVehicleTrajectory(object, SceneArchetype.model(object)) !== undefined);
+      } catch (error: unknown) {
+        failures.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    assert.deepEqual(failures, []);
+  });
+});
