@@ -78,7 +78,7 @@ The same layout as the motions: an index of the families beside a section per fa
 
 The gallery introduces the scene studies, the motions and archetype catalogues and a grid of short composed takes. The three keep their established addresses and show the gallery's section navigation. A saved composition address opens the gallery with an explicit control to load its take.
 
-For a focused review, bake the desired takes with `pnpm run bake -- --only '^(scene collect-and-shoot|motion cartwheelLeft)$'`. Export and serve the site, then run `pnpm run gallery:stills -- http://127.0.0.1:4173/automovie/ collect-and-shoot` to capture named views and source frames around the scene's events.
+For a focused review, bake the desired takes with `pnpm run bake -- --only '^(scene collect-and-shoot|motion cartwheelLeft)$'`. Export and serve the site, then run `pnpm run gallery:stills -- http://127.0.0.1:4173/ collect-and-shoot` to capture named views and source frames around the scene's events.
 
 ## The player
 

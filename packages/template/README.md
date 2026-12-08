@@ -1,6 +1,6 @@
 # `@automovie/template`
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/template.svg)](https://www.npmjs.com/package/@automovie/template) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/template.svg)](https://www.npmjs.com/package/@automovie/template) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/template.svg)](https://www.npmjs.com/package/@automovie/template) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/template.svg)](https://www.npmjs.com/package/@automovie/template) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
 The files of a new AutoMovie production or workspace, as a map from path to text.
 
@@ -23,4 +23,4 @@ AutoMovie owns `AGENTS.md` and `.agents/` in the written files, and replaces the
 
 ## Learn more
 
-[Setup](https://samchon.github.io/automovie/docs/setup/) explains creating a production. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_template.html) list every export.
+[Setup](https://automovie.dev/docs/setup/) explains creating a production. The [API documents](https://automovie.dev/api/modules/_automovie_template.html) list every export.

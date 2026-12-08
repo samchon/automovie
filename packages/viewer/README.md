@@ -1,6 +1,6 @@
 # `@automovie/viewer`
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/viewer.svg)](https://www.npmjs.com/package/@automovie/viewer) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/viewer.svg)](https://www.npmjs.com/package/@automovie/viewer) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/viewer.svg)](https://www.npmjs.com/package/@automovie/viewer) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/viewer.svg)](https://www.npmjs.com/package/@automovie/viewer) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
 Plays and inspects AutoMovie films in a browser, as an inspector page, a React component or a canvas loop. React 19 is a peer dependency.
 
@@ -28,4 +28,4 @@ The page keeps its address equal to what it shows, so a link reopens the same fr
 
 ## Learn more
 
-[Watching and notes](https://samchon.github.io/automovie/docs/film/watching/) explains watching a film in the inspector. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_viewer.html) list every export.
+[Watching and notes](https://automovie.dev/docs/film/watching/) explains watching a film in the inspector. The [API documents](https://automovie.dev/api/modules/_automovie_viewer.html) list every export.

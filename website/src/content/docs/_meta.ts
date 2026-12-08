@@ -23,7 +23,7 @@ const meta: MetaRecord = {
   // Next does not prefetch as a route.
   api: {
     title: "⇲ API documents",
-    href: "https://samchon.github.io/automovie/api/",
+    href: "https://automovie.dev/api/",
   },
 };
 export default meta;

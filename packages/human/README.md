@@ -1,6 +1,6 @@
 # `@automovie/human`
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/human.svg)](https://www.npmjs.com/package/@automovie/human) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/human.svg)](https://www.npmjs.com/package/@automovie/human) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/human.svg)](https://www.npmjs.com/package/@automovie/human) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/human.svg)](https://www.npmjs.com/package/@automovie/human) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
 Builds a person's body from measurements: the skeleton, the surfaces that touch the world and the body's proportions. AutoMovie draws this body as the polygon man.
 
@@ -26,4 +26,4 @@ const body = AutoMovieHumanCanonicalBody.prepare(params, {
 
 ## Learn more
 
-[Staging in 3D](https://samchon.github.io/automovie/docs/film/staging/) explains how people and objects are built. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_human.html) list every export.
+[Staging in 3D](https://automovie.dev/docs/film/staging/) explains how people and objects are built. The [API documents](https://automovie.dev/api/modules/_automovie_human.html) list every export.

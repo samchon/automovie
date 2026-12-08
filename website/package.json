@@ -2,7 +2,7 @@
   "private": true,
   "name": "@automovie/website",
   "version": "0.5.1",
-  "description": "The AutoMovie guide, reference, scene studies and 3D gallery at https://samchon.github.io/automovie/",
+  "description": "The AutoMovie guide, reference, scene studies and 3D gallery at https://automovie.dev/",
   "scripts": {
     "test": "vitest run",
     "build": "pnpm run build:prepare && pnpm run build:export",
@@ -35,7 +35,7 @@
     "type": "git",
     "url": "https://github.com/samchon/automovie"
   },
-  "homepage": "https://samchon.github.io/automovie/",
+  "homepage": "https://automovie.dev/",
   "dependencies": {
     "@automovie/archetypes": "workspace:^",
     "@automovie/engine": "workspace:^",

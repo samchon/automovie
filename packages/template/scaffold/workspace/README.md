@@ -24,4 +24,4 @@ Each film keeps its own folder; the rest is shared.
 | Code several films share | `packages/` |
 | Instructions every film's agent follows | `AGENTS.md`, `.agents/skills/` |
 
-The [guide](https://samchon.github.io/automovie/docs/setup/workspace/) explains workspaces and the difference between shorts and series.
+The [guide](https://automovie.dev/docs/setup/workspace/) explains workspaces and the difference between shorts and series.

@@ -48,7 +48,7 @@ const script: NextFontWithVariable = Courier_Prime({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://samchon.github.io"),
+  metadataBase: new URL("https://automovie.dev"),
   title: {
     default: `${title}: write the film, program the motion`,
     template: "%s | AutoMovie",

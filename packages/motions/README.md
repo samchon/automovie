@@ -1,6 +1,6 @@
 # `@automovie/motions`
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
 Plans a person's actions on their body and reads the pose at any second of the film. An action is a template the package ships, such as `walk` or `gesture`, played with parameters; the package fits it to the performer's body, skill and seed.
 
@@ -58,4 +58,4 @@ A composition the body cannot perform throws an `AutoMovieMotionHumanRefusal` th
 
 ## Learn more
 
-[Motions](https://samchon.github.io/automovie/motions/) plays every action, and the [scene studies](https://samchon.github.io/automovie/scenes/) show actions composed into scenes beside their code. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_motions.html) list every template and its parameters.
+[Motions](https://automovie.dev/motions/) plays every action, and the [scene studies](https://automovie.dev/scenes/) show actions composed into scenes beside their code. The [API documents](https://automovie.dev/api/modules/_automovie_motions.html) list every template and its parameters.

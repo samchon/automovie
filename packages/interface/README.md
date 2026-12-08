@@ -1,6 +1,6 @@
 # `@automovie/interface`
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/interface.svg)](https://www.npmjs.com/package/@automovie/interface) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/interface.svg)](https://www.npmjs.com/package/@automovie/interface) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/interface.svg)](https://www.npmjs.com/package/@automovie/interface) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/interface.svg)](https://www.npmjs.com/package/@automovie/interface) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
 The TypeScript types of AutoMovie records: models, scripts, staging, shots, sequences and motion. It holds types only, so import it with `import type`.
 
@@ -32,4 +32,4 @@ A type checks nothing at runtime. `@automovie/engine` validates these records.
 
 ## Learn more
 
-The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_interface.html) list every type.
+The [API documents](https://automovie.dev/api/modules/_automovie_interface.html) list every type.

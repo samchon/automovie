@@ -26,4 +26,4 @@ Where each part of the film is kept.
 
 AutoMovie owns `AGENTS.md` and `.agents/`, and replaces them when you update AutoMovie. Every other file is yours.
 
-The [guide](https://samchon.github.io/automovie/docs/first-film/) explains each step, from the first conversation to the finished video.
+The [guide](https://automovie.dev/docs/first-film/) explains each step, from the first conversation to the finished video.
