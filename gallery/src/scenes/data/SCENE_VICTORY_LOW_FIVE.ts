@@ -17,8 +17,8 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
   "victory",
   [
     person("w1", "m1", 0, 0, 0, [
-      act("selfAction", { kind: "fistPump" }),
-      act("selfAction", { kind: "victory" }),
+      act("fistPump"),
+      act("victory"),
       act("lowFive", { partner: "w2" }),
     ]),
     // Both slap with the right hand, so the runner-up stands at the winner's

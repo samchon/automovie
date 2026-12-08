@@ -1,91 +1,8 @@
-import type {
-  IAutoMovieMotionHumanHandToFace,
-  IAutoMovieMotionHumanHandToFaceRows,
-} from "@automovie/interface";
-
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
   SceneBuild;
-
-/** A forefinger held upright on the lips: hush. */
-const HUSH: IAutoMovieMotionHumanHandToFaceRows.IRow = {
-  region: "mouth",
-  effector: {
-    surface: "indexTip",
-    shape: "point",
-    tool: { fingers: -0.2, thumb: 0.05 },
-    facing: "thumb",
-    along: "fingers",
-  },
-  kind: "hold",
-  count: 1,
-  hold: 1,
-  tangent: "up",
-  // The lips face down as well as forward; the finger stands upright.
-  level: true,
-  head: 0,
-  at: "atLips",
-};
-
-/** A lipstick held in the fist, its tip rubbed twice across the lips. */
-const LIPSTICK: IAutoMovieMotionHumanHandToFaceRows.IRow = {
-  region: "mouth",
-  effector: {
-    surface: "grip",
-    shape: "fist",
-    tool: { thumb: 0.3 },
-    facing: "thumb",
-    along: "palm",
-  },
-  kind: "rub",
-  count: 2,
-  hold: 0.2,
-  tangent: "across",
-  head: 0,
-  at: "atLips",
-};
-
-/** A flat palm held over the nose as with a tissue, the head bowed a little. */
-const BLOW_NOSE: IAutoMovieMotionHumanHandToFaceRows.IRow = {
-  region: "nose",
-  effector: { surface: "palm", shape: "flat" },
-  kind: "hold",
-  count: 1,
-  hold: 1,
-  tangent: "up",
-  head: 10,
-  at: "atNose",
-};
-
-/** A held camera raised to the eye by its grip, the other hand under it. */
-const PHOTOGRAPH: IAutoMovieMotionHumanHandToFace.IParams = {
-  prop: "camera",
-  point: "screen",
-  grasp: { handle: "grip", line: "across" },
-  other: "support",
-  kind: {
-    type: "row",
-    row: {
-      region: "noseBridge",
-      other: "noseBridge",
-      effector: {
-        surface: "grip",
-        shape: "fist",
-        tool: { palm: 0.4, fingers: -0.2 },
-        facing: "-fingers",
-        along: "thumb",
-      },
-      kind: "hold",
-      count: 1,
-      hold: 1.5,
-      tangent: "up",
-      head: 0,
-      at: "atEye",
-    },
-  },
-};
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
@@ -137,7 +54,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
           effector: "palm",
           kind: "hold",
         }),
-        act("handToFace", { kind: { type: "row", row: HUSH } }),
+        // Hush: a fingertip held on the lips.
+        act("handToFace", { contact: { type: "touch", region: "mouth" } }),
         act("halt"),
       ]),
     ],
@@ -155,15 +73,15 @@ export const SCENES_GESTURES: readonly IScene[] = [
     "powder-room",
     [
       person("dot", "f2", -0.5, 0, 0, [
-        act("handToFace", { kind: { type: "row", row: LIPSTICK } }),
+        act("applyLipstick"),
         act("gesture", { kind: "touchFace" }),
         act("look", { target: at("eli", "face"), cue: "seen" }),
         act("gesture", { kind: "shakeHead" }),
-        act("handToFace", { kind: "washFace", count: 2 }),
+        act("applyCream"),
         act("checkWatch"),
       ]),
       person("eli", "m1", 0.5, 0, 0, [
-        act("handToFace", { kind: { type: "row", row: BLOW_NOSE } }),
+        act("blowNose"),
         act("rubEyes"),
         act("touch", {
           target: { kind: "self", region: "nape" },
@@ -195,14 +113,14 @@ export const SCENES_GESTURES: readonly IScene[] = [
           handle: "grip",
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
-        act("handToFace", PHOTOGRAPH, { anchor: "sn-shot1" }),
+        act("photograph", { prop: "camera" }, { anchor: "sn-shot1" }),
         // Keep the camera steady as Fay silently asks for a different pose.
         act(
           "stand",
           { hold: 2.05, sway: 0 },
           { anchor: "sn-no", over: [act("gesture", { kind: "shakeHead" })] },
         ),
-        act("handToFace", PHOTOGRAPH, { anchor: "sn-shot2" }),
+        act("photograph", { prop: "camera" }, { anchor: "sn-shot2" }),
         act("comeHere", { hand: "left" }, { anchor: "sn-come" }),
         act("look", { target: at("gil", "face"), duration: 1 }),
       ]),

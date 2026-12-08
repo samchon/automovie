@@ -434,7 +434,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "exercise-grapple-singleLeg",
     [
       person("red", "m1", 0, -2, 0, [
-        act("dance", { kind: "bounce", count: 7 }),
+        act("bounce", { count: 7 }),
         act("walk", { to: to(0, -0.21), face: 0 }),
         act("handshake", { partner: "blue" }, { anchor: "wr-shake" }),
         act("crouch", { hold: 0.6 }),
@@ -535,9 +535,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "ride",
     [
       person("rid", "f1", 0, -0.6, 90, [
-        act("everydaySit", { seat: seat("horse") }),
+        // Mount astride from the near side, then ride seated.
+        act("sitCarried", { seat: seat("horse") }),
         act(
-          "ride",
+          "rideSeated",
           { on: "horse", duration: 10 },
           {
             over: [
@@ -595,8 +596,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         0,
         [
           act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right" }),
-          act("everydaySit", { seat: seat(`h${k}`) }),
-          act("ride", {
+          act("sitCarried", { seat: seat(`h${k}`) }),
+          act("rideSeated", {
             on: `h${k}`,
             duration: 1,
             hands: { left: "leftRein" },
@@ -677,7 +678,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("gesture", { kind: "nod" }),
       ]),
       person("pas", "f1", -1.6, -3.4, 0, [
-        act("handToFace", { kind: "read", hold: 2 }),
+        act("checkPhone", { hold: 2 }),
         act("walk", { to: to(-1.15, -0.2), face: 90 }),
         act("openDoor", {
           door: "car",
@@ -749,27 +750,15 @@ export const SCENES_PARTNER: readonly IScene[] = [
       person("w3", "m2", 1.5, -1, 0, [
         act("carry", { to: to(1.5, 2), kind: "twoHands" }),
         act("carry", { to: to(1.5, -1), kind: "push" }),
-        // A haul: both hands carry a quarter of the body mass at a slow walk.
-        act("carry", {
-          to: to(1.5, 1.2),
-          kind: "twoHands",
-          pace: "slow",
-          load: 0.25,
-        }),
+        act("haul", { to: to(1.5, 1.2) }),
         act("gesture", { kind: "nod" }),
       ]),
       person("w4", "f2", -2.5, 1, 0, [
         act("carry", { to: to(-2.5, 1.8), kind: "twoHands" }),
-        act("carry", { to: to(-2.5, 2.5), kind: "hip" }),
+        act("carryOnHip", { to: to(-2.5, 2.5) }),
         act("toss", { target: at("w3", "sternum") }),
         act("walk", { to: to(-2.5, 1.3) }),
-        // A haul: both hands carry a quarter of the body mass at a slow walk.
-        act("carry", {
-          to: to(-2.5, 2.2),
-          kind: "twoHands",
-          pace: "slow",
-          load: 0.25,
-        }),
+        act("haul", { to: to(-2.5, 2.2) }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
       ]),
     ],

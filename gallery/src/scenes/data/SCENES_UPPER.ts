@@ -95,7 +95,10 @@ export const SCENES_UPPER: readonly IScene[] = [
           count: 2,
           hold: 0.2,
         }),
-        act("handToFace", { kind: "wipeMouth", hand: "right", count: 1 }),
+        act("handToFace", {
+          contact: { type: "wipe", region: "mouth" },
+          hand: "right",
+        }),
         act("selfAction", { kind: "neckRoll", count: 2 }),
         act("selfAction", { kind: "shoulderRoll", count: 2 }),
         act("rest", { left: "hip", hold: 0.8 }),
