@@ -26,7 +26,4 @@ export const subjects = AutoMovieRenderFilm.subjects({ starter });
 
 ## Learn more
 
-Where to see and read more.
-
-- [Rendering directly](https://samchon.github.io/automovie/docs/video/rendering/): the render and its checks
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_render.html)
+[Rendering directly](https://samchon.github.io/automovie/docs/video/rendering/) explains the render and its checks. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_render.html) list every export.

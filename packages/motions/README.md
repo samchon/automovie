@@ -58,8 +58,4 @@ A composition the body cannot perform throws an `AutoMovieMotionHumanRefusal` th
 
 ## Learn more
 
-Where to see and read more.
-
-- [Motions](https://samchon.github.io/automovie/motions/): every action, played
-- [Scene studies](https://samchon.github.io/automovie/scenes/): actions composed into scenes, beside their code
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_motions.html)
+[Motions](https://samchon.github.io/automovie/motions/) plays every action, and the [scene studies](https://samchon.github.io/automovie/scenes/) show actions composed into scenes beside their code. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_motions.html) list every template and its parameters.

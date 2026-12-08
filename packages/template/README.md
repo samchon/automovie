@@ -23,7 +23,4 @@ AutoMovie owns `AGENTS.md` and `.agents/` in the written files, and replaces the
 
 ## Learn more
 
-Where to see and read more.
-
-- [Setup](https://samchon.github.io/automovie/docs/setup/): creating a production
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_template.html)
+[Setup](https://samchon.github.io/automovie/docs/setup/) explains creating a production. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_template.html) list every export.

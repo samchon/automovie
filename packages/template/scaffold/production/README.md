@@ -12,9 +12,7 @@ pnpm run review:setup
 pnpm run dev
 ```
 
-In a workspace, run `pnpm install` at the workspace root instead. `review:setup` installs the browser and encoder that stills and videos use, and `dev` serves the page that plays your films.
-
-Open this folder in your coding agent and tell it the film you want. It asks what you want to decide before it writes.
+In a workspace, run `pnpm install` at the workspace root instead. `dev` opens a page that plays your films. Tell your agent the film you want; it asks what you want to decide before it writes.
 
 ## Where to look
 

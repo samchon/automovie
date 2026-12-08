@@ -21,7 +21,4 @@ The seed draws the dimensions the parameters leave free, so the same parameters 
 
 ## Learn more
 
-Where to see and read more.
-
-- [Archetypes](https://samchon.github.io/automovie/archetypes/): every object, drawn
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_archetypes.html)
+[Archetypes](https://samchon.github.io/automovie/archetypes/) draws every object. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_archetypes.html) list each producer and its parameters.

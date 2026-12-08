@@ -26,7 +26,4 @@ const body = AutoMovieHumanCanonicalBody.prepare(params, {
 
 ## Learn more
 
-Where to see and read more.
-
-- [Staging in 3D](https://samchon.github.io/automovie/docs/film/staging/): how people and objects are built
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_human.html)
+[Staging in 3D](https://samchon.github.io/automovie/docs/film/staging/) explains how people and objects are built. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_human.html) list every export.

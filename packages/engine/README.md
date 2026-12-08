@@ -26,6 +26,4 @@ A failure lists every violation, each with the JSON path of the value and the co
 
 ## Learn more
 
-Where to see and read more.
-
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_engine.html)
+The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_engine.html) list every export.

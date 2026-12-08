@@ -25,6 +25,4 @@ Unsupported or malformed input throws with its reason.
 
 ## Learn more
 
-Where to see and read more.
-
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_ingest.html)
+The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_ingest.html) list every format and its limits.

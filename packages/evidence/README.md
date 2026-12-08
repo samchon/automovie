@@ -27,7 +27,4 @@ The coding agent opens each stage as the production reaches it. Add your own que
 
 ## Learn more
 
-Where to see and read more.
-
-- [Evidence](https://samchon.github.io/automovie/docs/screenplay/evidence/): what the checks ask and why
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_evidence.html)
+[Evidence](https://samchon.github.io/automovie/docs/screenplay/evidence/) explains what the checks ask and why. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_evidence.html) list every option.

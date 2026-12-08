@@ -16,7 +16,7 @@ Use `series/<name>` for a long film. Each film is a folder under `movies/shorts/
 
 ## Where things are
 
-What the films keep apart and what they share.
+Each film keeps its own folder; the rest is shared.
 
 | What | Where |
 | --- | --- |

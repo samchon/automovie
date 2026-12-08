@@ -32,6 +32,4 @@ const model = AutoMovieRecoveryReconstruction.reconstructModel(observed.value);
 
 ## Learn more
 
-Where to see and read more.
-
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_recovery.html)
+The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_recovery.html) list every export.

@@ -28,7 +28,4 @@ The page keeps its address equal to what it shows, so a link reopens the same fr
 
 ## Learn more
 
-Where to see and read more.
-
-- [Watching and notes](https://samchon.github.io/automovie/docs/film/watching/): watching a film in the inspector
-- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_viewer.html)
+[Watching and notes](https://samchon.github.io/automovie/docs/film/watching/) explains watching a film in the inspector. The [API documents](https://samchon.github.io/automovie/api/modules/_automovie_viewer.html) list every export.
