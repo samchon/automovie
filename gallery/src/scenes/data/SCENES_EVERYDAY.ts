@@ -114,10 +114,13 @@ const FALL: SceneBuild.Composition = {
       proficiency: "trained",
       actions: [
         { name: "walk", params: { to: to(0, 1) } },
-        // A shove from behind that the feet catch with recovery steps.
+        // A shove from behind that the feet catch with recovery steps: about
+        // 0.75 to 0.9 m/s on either checked body, which carries the
+        // extrapolated centre some 0.25 m forward, past what the base
+        // absorbs and well inside one step's reach.
         {
           name: "balanceRecovery",
-          params: { impulse: { x: 0, y: 0, z: 40 }, wait: 0.2, recover: 1.2 },
+          params: { impulse: { x: 0, y: 0, z: 70 }, wait: 0.2, recover: 1.2 },
         },
         { name: "knockdown", params: { hold: 1 } },
         { name: "getUp", params: {} },
