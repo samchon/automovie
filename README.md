@@ -46,7 +46,7 @@ A short film replaces the settings, treatments and scripts with a single brief.
 
 The screenplay is staged in 3D from ready-made actions and objects, then rendered.
 
-- 3D animation: every person, object, motion and camera, with people as the polygon man and objects as simple shapes.
+- 3D animation: every person, object, motion and camera, with people as plain block figures and objects as simple shapes.
 - Motion hint: the 3D animation rendered as it is, for a video diffusion model to draw the final film over.
 - Detailed 3D: the same animation with realistic people and detailed objects, rendered as the final film.
 
