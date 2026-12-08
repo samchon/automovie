@@ -1053,7 +1053,7 @@ function solveLinear3(
     );
   }
   const whole: number = det(matrix);
-  if (whole === 0 || Math.abs(whole) === Infinity) return null;
+  if (whole === 0) return null;
   return [0, 1, 2].map(
     (k: number): number =>
       det(
