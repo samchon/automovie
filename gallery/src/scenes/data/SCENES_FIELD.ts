@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -5,6 +7,18 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
+
+/** One side shuffle's foot timing: the shoot-around's defensive slide. */
+const SLIDE: { leadSeconds: number; followSeconds: number } = {
+  leadSeconds: 0.3,
+  followSeconds: 0.3,
+};
+
+/** The keeper's shuffle to his own left, facing the pitch along -Z. */
+const KEEPER_LEFT: IAutoMovieVector3 = { x: -0.5, y: 0, z: 0 };
+
+/** The keeper's shuffle to his own right, facing the pitch along -Z. */
+const KEEPER_RIGHT: IAutoMovieVector3 = { x: 0.5, y: 0, z: 0 };
 
 /** World-space centre and dimensions of the Swim Strokes pool, in metres. */
 const SWIM_POOL: Readonly<{
@@ -93,13 +107,15 @@ export const SCENES_FIELD: readonly IScene[] = [
       person("dag", "m1", 0, 11, 180, [
         act("gesture", { kind: "clap", count: 2 }),
         act("gesture", { kind: "point", target: at("bea", "face") }),
-        act("step", { direction: "left", steps: 1 }),
-        act("step", { direction: "right", steps: 2 }),
-        act("step", { direction: "left", steps: 1 }),
+        // The keeper shuffles across the goal mouth half a metre at a time.
+        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
+        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
         act("gesture", { kind: "clap", count: 2 }),
         act("gesture", { kind: "stopPalm" }),
-        act("step", { direction: "right", steps: 1 }),
-        act("step", { direction: "left", steps: 1 }),
+        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
         act("goalkeeperDiveRight", {}, { sync: { of: "shot" } }),
         act("getUp"),
       ]),
