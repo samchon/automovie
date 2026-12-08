@@ -12,9 +12,11 @@ A coding agent is an AI assistant that works inside a folder on your computer: i
 
 ## What you do
 
-You decide the story. Tell the agent what you want: an event, the characters, a place, a mood, an ending, a running time. Decide yourself what matters to you, and let the agent decide the rest. The agent asks before it starts writing, and writes your answers down.
+You decide the story, then read and watch.
 
-After that you read and watch. You can read the screenplay before anything is animated. The agents judge the animation on still frames, so you watch it at normal speed for its pace and listen to its sound, and you tell the agent what to change.
+Tell the agent what you want: an event, the characters, a place, a mood, an ending, a running time. Decide what matters to you and let the agent decide the rest. The agent asks before it starts writing and writes your answers down.
+
+You can read the screenplay before anything is animated. The agents judge the animation on still frames, so you watch it at normal speed for its pace and sound, and tell the agent what to change.
 
 ## What you get
 
@@ -30,18 +32,22 @@ A motion hint tells a video model where each person stands, what they do, what t
 
 ## Why it works this way
 
+The motion is computed before the picture is drawn.
+
 A video model given only a prompt decides the motion itself. A prompt can describe a fight, but it cannot put a fist on a jaw at 4.2 seconds or keep both feet on the floor through a turn. AutoMovie computes those facts in a 3D scene first, and the video model draws the picture from them.
 
-The 3D scene is computed from the screenplay, so the screenplay has to decide every action first. An AI writer left alone tends to explain feelings, repeat the point and forget earlier facts. AutoMovie checks each scene against written questions that name those failures, answered by an agent that did not write the scene. [Evidence](/docs/screenplay/evidence) explains these checks.
+The 3D scene is computed from the screenplay, so the screenplay decides every action first. An AI writer left alone tends to explain feelings, repeat the point and forget earlier facts. AutoMovie checks each scene against written questions that name those failures, answered by an agent that did not write the scene. [Evidence](/docs/screenplay/evidence) explains these checks.
 
 ## What AutoMovie is
 
-AutoMovie is a set of npm packages, which are code libraries for Node.js. The command `npx automovie create` makes a production, the folder of one film. A production holds:
+A set of npm packages, which are code libraries for Node.js.
 
-- `AGENTS.md` and `.agents/skills/`, the instructions your coding agent follows;
-- `PROJECT.md`, where the agent records what you commissioned and decided;
-- the checks that run on the screenplay and the code;
-- a page that plays the 3D film in your browser.
+The command `npx automovie create` makes a production, the folder of one film. A production holds:
+
+- `AGENTS.md` and `.agents/skills/`: the instructions your coding agent follows.
+- `PROJECT.md`: what you commissioned and decided.
+- The checks that run on the screenplay and the code.
+- A page that plays the 3D film in your browser.
 
 AutoMovie contains no AI model and runs no server. You bring the coding agent. A video model, if you want a generated video, comes from a provider you choose. Everything else runs on your computer.
 

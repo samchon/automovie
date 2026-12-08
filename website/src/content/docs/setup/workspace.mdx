@@ -8,6 +8,8 @@ A workspace is one folder that holds several productions. They share one copy of
 
 ## Create a workspace
 
+Create the workspace, then add a production to it.
+
 ```bash
 npx automovie create my-studio --workspace
 cd my-studio
@@ -25,7 +27,7 @@ pnpm install
 
 ## Shorts and series
 
-The folder a production sits in decides how its screenplay is written:
+The folder a production sits in decides how its screenplay is written.
 
 | Folder | Route | Layers |
 | --- | --- | --- |
@@ -35,6 +37,8 @@ The folder a production sits in decides how its screenplay is written:
 Use the long route when causes, setups and payoffs span many scenes or episodes. Use the short route for a film of a few minutes whose events fit in one screenplay, including several shorts that share a world. [How the agent writes](/docs/screenplay/writing) describes both routes.
 
 ## What the workspace holds
+
+The productions share everything outside their own folders.
 
 | Path | Holds |
 | --- | --- |
@@ -46,6 +50,8 @@ Use the long route when causes, setups and payoffs span many scenes or episodes.
 
 ## Where commands run
 
-Open the workspace's root folder in your coding agent, so it reads the shared `AGENTS.md`. Each production's own commands, such as `pnpm run dev`, run in its own folder.
+Open the workspace's root folder in your coding agent, so it reads the shared `AGENTS.md`.
+
+Each production's own commands, such as `pnpm run dev`, run in its own folder.
 
 At the root, `pnpm lint`, `pnpm run evidence` and `pnpm test` check every production together. `pnpm --filter <name> <script>` runs one production's script, where `<name>` is the `name` in its `package.json`.

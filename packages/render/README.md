@@ -1,10 +1,14 @@
-# @automovie/render
+# `@automovie/render`
 
-Draws AutoMovie films with three.js and plans their stills and video exports. It reaches pages, files and processes only through hosts, which `@automovie/viewer` and the `automovie` CLI provide.
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/render.svg)](https://www.npmjs.com/package/@automovie/render) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/render.svg)](https://www.npmjs.com/package/@automovie/render) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
-## Register films
+Draws AutoMovie films with three.js and plans their stills and video exports. A film is registered by name once, so the inspector, the stills and the video draw the same film.
 
-A film is an `IAutoMovieRenderFilm`: its duration, frame rate, raster and a `create` that returns a three.js scene, a camera and `seek(seconds)`. Register films by name with `AutoMovieRenderFilm.subjects`, so the inspector, captures and exports draw the same subjects.
+A production made by `npx automovie create` already depends on this package. Its `src/subjects.ts` registers the production's films with this package.
+
+## Example
+
+Register an empty film under the name `starter`.
 
 ```ts
 import {
@@ -20,19 +24,6 @@ const starter: IAutoMovieRenderFilm = AutoMovieRenderFilm.empty({
 export const subjects = AutoMovieRenderFilm.subjects({ starter });
 ```
 
-The `automovie capture` and `automovie render` commands import `subjects` from the file `--module` names, such as `src/subjects.ts`. Build scenes with the `three` version `@automovie/render` depends on.
+## Learn more
 
-## Entry points
-
-| Entry | Use |
-| --- | --- |
-| `AutoMovieRenderFilm.subjects` | Register films by name for every host |
-| `AutoMovieRenderFilm.empty` | Start a film with no scene objects |
-| `AutoMovieRenderSceneLayout.buildModel` | Build a model's three.js object |
-| `AutoMovieRenderHumanPolygon.build` | Draw a skeleton as the polygon man |
-| `AutoMovieRenderDraw.installAutoMovieDraw` | Install the draw-only page |
-| `AutoMovieRenderCapture.plan`, `run` | Plan, draw and record stills |
-| `AutoMovieRenderVideo.renderDrawnVideo` | Draw and encode a video |
-| `AutoMovieRenderInspectionRequest.parseRequest` | Read an inspection request |
-
-The inspector address and the CLI share the [capture request keys](https://github.com/samchon/automovie/blob/master/packages/render/docs/capture-requests.md).
+[Rendering directly](https://automovie.dev/docs/video/rendering/) explains the render and its checks. The [API documents](https://automovie.dev/api/modules/_automovie_render.html) list every export.

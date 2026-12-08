@@ -8,6 +8,8 @@ The screenplay is written in layers. Each layer decides one kind of thing and ha
 
 ## Two routes
 
+A short film and a long story are written in different layers.
+
 | Route | For | Layers |
 | --- | --- | --- |
 | Short | A film of a few minutes whose events fit in one screenplay, including several shorts that share a world | Brief, then screenplay |
@@ -16,6 +18,8 @@ The screenplay is written in layers. Each layer decides one kind of thing and ha
 The agent records the route in `PROJECT.md`. In a [workspace](/docs/setup/workspace), a production under `movies/shorts/` takes the short route and one under `movies/series/` the long route.
 
 ## The layers
+
+Each layer decides one kind of thing.
 
 | Layer | Decides | Hands on |
 | --- | --- | --- |
@@ -29,11 +33,15 @@ The settings and the brief own what later layers must keep true. A character's s
 
 ## Research
 
-The agent studies what the film shows before it writes about it. A fight, a surgery or a dance is studied from original sources: rulebooks, teaching texts, measurements, practitioner footage or production accounts. Each study is kept under `docs/research/` with its sources indexed, and the writing cites the observations it uses.
+The agent studies what the film shows before it writes about it.
+
+A fight, a surgery or a dance is studied from original sources: rulebooks, teaching texts, measurements, practitioner footage or production accounts. Each study is kept under `docs/research/` with its sources indexed, and the writing cites the observations it uses.
 
 A skilled performance is studied even when AutoMovie's motion vocabulary already has the actions. The vocabulary computes how a hook is thrown. The study records when a fighter throws it, how fast the exchange runs, and what an opponent at that level does in reply.
 
 ## The short route
+
+Six steps, from your requirements to the accepted screenplay.
 
 1. Discovery. The agent assigns each of your requirements and each delegated choice to the layer that owns it.
 2. Brief. The writer writes one record per character, location and important prop, and each rule the story depends on.
@@ -44,7 +52,9 @@ A skilled performance is studied even when AutoMovie's motion vocabulary already
 
 ## The long route
 
-The long route writes one layer at a time, and each layer closes before the next builds on it. Each layer runs the same pass:
+Each layer closes before the next builds on it.
+
+Each layer runs the same pass:
 
 1. Construction. The writer finishes the whole layer. A separate classifier, who sees neither the writer's explanations nor earlier verdicts, checks it against the layer's questions; in the screenplay it classifies every sentence. The writer repairs what it finds.
 2. Evidence. The Evidence answerer answers the layer's questions and returns the gaps.
@@ -57,6 +67,8 @@ Discovery runs before the settings, again after them, before the film is staged 
 
 ## After a layer closes
 
-A closed layer can still change. When a later stage finds a defect that starts in it, such as a staged scene that shows a missing story decision, the repair goes to the earliest layer that owns the decision. The agent then rechecks every layer and scene that depends on the changed text.
+A closed layer can still change.
+
+When a later stage finds a defect that starts in it, such as a staged scene that shows a missing story decision, the repair goes to the earliest layer that owns the decision. The agent then rechecks every layer and scene that depends on the changed text.
 
 Addresses never change. A removed scene, section or beat keeps its heading over the word `OMITTED`, and an inserted one takes a new address. So everything that cites the old text still finds it, and the check reports each citation that must change.

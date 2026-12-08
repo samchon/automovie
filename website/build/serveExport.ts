@@ -2,8 +2,10 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 
+import { SITE_BASE } from "../src/SITE_BASE";
+
 /** The path the site is built under, as `next.config.ts` sets it. */
-const BASE: string = "/automovie";
+const BASE: string = SITE_BASE;
 
 /** The media type of each file extension the export holds. */
 const TYPES: Readonly<Record<string, string>> = {
@@ -21,8 +23,8 @@ const TYPES: Readonly<Record<string, string>> = {
 /**
  * Serve the static export as GitHub Pages does.
  *
- * `out/` is served under `/automovie/`, the base path the site is built
- * with, on 127.0.0.1. A path that names a directory serves its `index.html`,
+ * `out/` is served under the base path the site is built with, on
+ * 127.0.0.1. A path that names a directory serves its `index.html`,
  * and a path that names nothing serves `404.html` with status 404.
  *
  * @param port The port to listen on; 0 takes a free one.

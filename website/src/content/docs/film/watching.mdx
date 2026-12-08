@@ -8,6 +8,8 @@ The agents judge the film on still frames. What a still cannot show, you judge: 
 
 ## Three ways to watch
 
+The page, a recording of it, or the rendered file.
+
 | Way | Command | Use it for |
 | --- | --- | --- |
 | The inspector page | `pnpm run dev` | Playing, pausing and scrubbing any film while it is being made |
@@ -22,7 +24,9 @@ You need not run these commands yourself. Ask the agent for the recording or the
 
 ## What to watch for
 
-Watch the whole cut once, without stopping, before you read any plan or note. Then watch the passages that bothered you.
+Watch the whole cut once without stopping, then the passages that bothered you.
+
+Watch before you read any plan or note.
 
 - Is the pace right? Does a moment hold too long, or pass before you understand it?
 - Can you tell who does what to whom, and what changed?
@@ -34,7 +38,9 @@ Note how far you watched and what you did not check. The acceptance record keeps
 
 ## Giving a note
 
-Give the time, what you saw, and what you expected. The time lets the agent find the frames:
+Give the time, what you saw, and what you expected.
+
+The time lets the agent find the frames:
 
 > At 0:42 Kai drops his guard before Ren's feint, so the knockdown looks like Kai's mistake rather than Ren's skill.
 
@@ -51,7 +57,7 @@ After the repair, the agent rechecks the passage and its joins, and asks you to 
 
 ## Marking the rendered file
 
-For the rendered film, a note can be attached to the file itself at the exact time:
+A note can be attached to the rendered file at the exact time.
 
 ```bash
 pnpm run review --file media/automovie/<film>/videos/film.mp4 --at 42 --note "Kai drops his guard before the feint"

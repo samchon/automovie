@@ -146,7 +146,7 @@ const REFUSED_SCENE: IScene | undefined = SCENES.find(
 
 /** A baked still on a card. */
 function STILL(kind: "scenes" | "motions"): string {
-  return `img[src*="/automovie/baked/${kind}/"]`;
+  return `img[src*="/baked/${kind}/"]`;
 }
 
 /**
@@ -180,7 +180,7 @@ const CASES: readonly ICase[] = [
       '.am-script-stage .am-figure-canvas[data-state="playing"] canvas',
       '.am-script-beats li[data-active="true"]',
       ".am-graph svg",
-      'a[href="/automovie/scenes/"]',
+      'a[href="/scenes/"]',
       ".am-motion-code .am-line-mark",
     ],
     lacks: [".am-scene-view"],
@@ -369,11 +369,11 @@ const CASES: readonly ICase[] = [
     path: "gallery/",
     shows: [
       ".am-gallery-hub h1",
-      '.am-gallery-nav a[href="/automovie/motions/"]',
-      '.am-gallery-nav a[href="/automovie/archetypes/"]',
+      '.am-gallery-nav a[href="/motions/"]',
+      '.am-gallery-nav a[href="/archetypes/"]',
       `.am-gallery-hub .am-scene-card ${STILL("scenes")}`,
     ],
-    lacks: ['a[href="/automovie/playground/"]', ".am-gallery-saved"],
+    lacks: ['a[href="/playground/"]', ".am-gallery-saved"],
     contexts: 1,
     check: hoverCard,
   },

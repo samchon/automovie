@@ -8,7 +8,9 @@ The motion hint is the staged film rendered for a video model. It tells the mode
 
 ## What it contains
 
-The hint is a video of the whole film, drawn with the polygon man and simple shapes, and the guide channels the chosen model accepts. Every channel is rendered from the same performance and camera, so they line up frame for frame.
+A video of the whole film and the guide channels your model accepts.
+
+The video draws people as block figures and objects as simple shapes. Every channel is rendered from the same performance and camera, so they line up frame for frame.
 
 | Channel | Shows | For a model that takes |
 | --- | --- | --- |
@@ -27,7 +29,7 @@ A complete hint covers every required scene of the film, assembled with its cuts
 
 ## How a model takes the hint
 
-Video models accept a hint in different roles, and each role keeps different things:
+Each role a model takes the hint in keeps different things.
 
 | Role | Keeps |
 | --- | --- |
@@ -43,7 +45,9 @@ The agent reads your model's documentation for the roles it accepts, their limit
 
 ## How it is checked
 
-Before a hint goes to a model, the agent checks the channels against each other on matched frames: the same frame of every channel, at the same camera, crop and time. It checks the depth range and clipping, the normal convention, and that mask colors identify subjects. Depth, normal and mask values carry no exposure, tone mapping or overlays.
+The channels are checked against each other before a model sees them.
+
+The agent compares them on matched frames: the same frame of every channel, at the same camera, crop and time. It checks the depth range and clipping, the normal convention, and that mask colors identify subjects. Depth, normal and mask values carry no exposure, tone mapping or overlays.
 
 The agent cannot prove that a model will read the hint as intended until it sees a take. Without a chosen model, it reports compatibility as unverified.
 
@@ -51,9 +55,9 @@ The agent cannot prove that a model will read the hint as intended until it sees
 
 A whole motion hint is handed off with:
 
-- the accepted revision and the identity of each rendered file;
-- a shot list: each shot's name, frame range, camera and lens;
-- the commands that reproduce it;
-- the checks that ran, who observed what, and the limits that remain.
+- The accepted revision and the identity of each rendered file.
+- A shot list: each shot's name, frame range, camera and lens.
+- The commands that reproduce it.
+- The checks that ran, who observed what, and the limits that remain.
 
 [Generating the video](/docs/video/generation) continues from here.

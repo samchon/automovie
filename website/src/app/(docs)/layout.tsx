@@ -43,11 +43,6 @@ const COLUMNS: readonly {
         external: true,
       },
       {
-        label: "Examples",
-        href: "https://github.com/samchon/automovie-examples",
-        external: true,
-      },
-      {
         label: "Issues",
         href: "https://github.com/samchon/automovie/issues",
         external: true,
@@ -71,7 +66,7 @@ const footer: ReactElement = (
           <span>AutoMovie</span>
         </span>
         <p>
-          Write the film. Program the motion. Get the same frames every time.
+          A 3D film production tool for coding agents.
         </p>
         <p className="am-footer-legal">
           MIT License. Copyright {new Date().getFullYear()}{" "}
