@@ -44,18 +44,20 @@ export function cloneCartoonFaceInput(
     expression?.mouth?.lips;
   if (rawLips !== undefined) {
     for (const key in rawLips) {
-      const value:
-        | number
-        | AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
-        | undefined = rawLips[key as keyof typeof rawLips];
-      if (value === undefined) continue;
-      if (lips === null) lips = new Map();
-      lips.set(
-        key,
-        typeof value === "number"
-          ? value
-          : { left: value.left, right: value.right },
-      );
+      if (Object.prototype.hasOwnProperty.call(rawLips, key)) {
+        const value:
+          | number
+          | AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
+          | undefined = rawLips[key as keyof typeof rawLips];
+        if (value === undefined) continue;
+        if (lips === null) lips = new Map();
+        lips.set(
+          key,
+          typeof value === "number"
+            ? value
+            : { left: value.left, right: value.right },
+        );
+      }
     }
   }
   return {

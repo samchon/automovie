@@ -42,26 +42,28 @@ export function sameCartoonFaceInput(
   if (rawLips === undefined) return snapshot.lips === null;
   let seen: number = 0;
   for (const key in rawLips) {
-    const value:
-      | number
-      | AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
-      | undefined = rawLips[key as keyof typeof rawLips];
-    if (value === undefined) continue;
-    if (snapshot.lips === null) return false;
-    const prior:
-      | number
-      | AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
-      | undefined = snapshot.lips.get(key);
-    if (prior === undefined) return false;
-    if (typeof value === "number") {
-      if (prior !== value) return false;
-    } else if (
-      typeof prior === "number" ||
-      prior.left !== value.left ||
-      prior.right !== value.right
-    )
-      return false;
-    ++seen;
+    if (Object.prototype.hasOwnProperty.call(rawLips, key)) {
+      const value:
+        | number
+        | AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
+        | undefined = rawLips[key as keyof typeof rawLips];
+      if (value === undefined) continue;
+      if (snapshot.lips === null) return false;
+      const prior:
+        | number
+        | AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
+        | undefined = snapshot.lips.get(key);
+      if (prior === undefined) return false;
+      if (typeof value === "number") {
+        if (prior !== value) return false;
+      } else if (
+        typeof prior === "number" ||
+        prior.left !== value.left ||
+        prior.right !== value.right
+      )
+        return false;
+      ++seen;
+    }
   }
   return seen === (snapshot.lips?.size ?? 0);
 }

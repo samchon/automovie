@@ -14,10 +14,11 @@ export function buildSurfaceComponents(
   parent.fill(-1);
   function find(x: number): number {
     let root: number = x;
-    while (parent[root]! !== root) {
-      const next: number = parent[root]!;
+    let next: number = parent[root]!;
+    while (next !== root) {
       parent[root] = parent[next]!;
       root = next;
+      next = parent[root]!;
     }
     return root;
   }
