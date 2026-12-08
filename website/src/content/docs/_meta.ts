@@ -3,9 +3,8 @@ import type { MetaRecord } from "nextra";
 /**
  * The guide's pages, for the person who makes a film with a coding agent, in
  * the order its sidebar lists them: what AutoMovie is and how to install it,
- * then the making of a film from the conversation to the video. The commands,
- * formats and APIs are in the reference, and the catalogues in the gallery,
- * each a tree of its own.
+ * then the making of a film from the conversation to the video. The APIs are in
+ * the TypeDoc documents, and the catalogues in the gallery, a tree of its own.
  */
 const meta: MetaRecord = {
   index: "Introduction",
@@ -20,7 +19,6 @@ const meta: MetaRecord = {
   faq: "FAQ",
 
   "-- appendix": { type: "separator", title: "Appendix" },
-  reference: { title: "⇲ Reference", href: "/reference/" },
   // Static TypeDoc pages, not a route of this app: a full address, which
   // Next does not prefetch as a route.
   api: {

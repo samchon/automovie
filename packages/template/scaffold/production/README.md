@@ -37,4 +37,4 @@ Use your film's subject name when it is ready. Capture writes stills and `record
 | `pnpm run check --subject <id>` | Read the production's authored checks |
 | `pnpm run candidate <command>` | Record a [first candidate]({{skills}}/review/delivery-review.md#first-candidate-record) |
 
-Consult the [CLI reference](https://samchon.github.io/automovie/reference/cli/) for capture options and the [delivery review]({{skills}}/review/delivery-review.md) for film acceptance. See the [source layout]({{skills}}/development/source-layout.md) for where to put entities, actions and scenes.
+Run `pnpm automovie --help` for capture options and the [delivery review]({{skills}}/review/delivery-review.md) for film acceptance. See the [source layout]({{skills}}/development/source-layout.md) for where to put entities, actions and scenes.

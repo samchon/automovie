@@ -39,7 +39,7 @@ Run production scripts from the directory with `PROJECT.md`.
 | `pnpm run capture` | Save stills and their capture record |
 | `pnpm run render` | Export a film and its render report |
 
-See the [production README](https://github.com/samchon/automovie/blob/master/packages/template/scaffold/production/README.md), [CLI reference](https://samchon.github.io/automovie/reference/cli/) and [example productions](https://github.com/samchon/automovie-examples).
+See the [production README](https://github.com/samchon/automovie/blob/master/packages/template/scaffold/production/README.md) and [example productions](https://github.com/samchon/automovie-examples). `npx automovie --help` lists the commands and their options.
 
 ## Packages
 
