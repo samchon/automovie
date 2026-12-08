@@ -1,0 +1,393 @@
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefenceOutcome,
+  IAutoMovieMotionHumanDefend,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionTarget,
+} from "@automovie/interface";
+
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanReach,
+} from "../../authoring/AutoMovieMotionHumanReach";
+import {
+  AutoMovieMotionHumanTrunk,
+} from "../../authoring/AutoMovieMotionHumanTrunk";
+import {
+  AutoMovieMotionHumanVariation,
+} from "../../authoring/AutoMovieMotionHumanVariation";
+import {
+  AutoMovieMotionHumanWeapon,
+} from "../../authoring/AutoMovieMotionHumanWeapon";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
+import { DEFEND_FORM } from "./DEFEND_FORM";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
+
+/** The instants of a defence, in the order its timing puts them. */
+type Instant = "wait" | "read" | "set" | "contact" | "release";
+
+/** The head's regions, which a cover meets with the gloves. */
+const HEAD: ReadonlySet<AutoMovieHumanoidRegion> = new Set<AutoMovieHumanoidRegion>([
+  "crown",
+  "forehead",
+  "face",
+  "noseBridge",
+  "nose",
+  "mouth",
+  "chin",
+  "jawLeft",
+  "jawRight",
+  "cheekLeft",
+  "cheekRight",
+  "templeLeft",
+  "templeRight",
+  "earLeft",
+  "earRight",
+  "headBack",
+]);
+
+/**
+ * Prepares a defence against one placed strike: its timing decided by
+ * `AutoMovieMotionHumanWeapon.defend` from the strike's launch, contact and
+ * telegraph, its geometry by the kind on the defender's own struck region.
+ */
+export function prepareHumanStrikeDefend(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const p: IAutoMovieMotionHumanDefend.IParams = context.params;
+  const strike: IAutoMovieMotionHumanPlacedAction = context.action(p.against);
+  const at: IAutoMovieMotionTarget | undefined = (
+    strike.params as { at?: IAutoMovieMotionTarget }
+  ).at;
+  if (at?.kind !== "person" || at.subject !== context.subject)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "against",
+      value: p.against,
+      reason: "a defence answers a strike aimed at a region of the defender's own body",
+      fix: "name the anchor of a strike whose target is this performer",
+    });
+  const telegraph: number | undefined = telegraphOf(strike);
+  if (telegraph === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "against",
+      value: strike.name,
+      feasible: {
+        kind: "alternatives",
+        values: ["punch", "kick", "knee", "closeStrike", "footStrike"],
+      },
+      reason: `a ${strike.name} is not a strike a defence reads`,
+      fix: "name the anchor of a punch, kick, knee or close strike",
+    });
+  // The strike's contact on its own clock: the event its decisive instant
+  // names, a feint's shown point, or its contact.
+  const local: number | undefined = (
+    strike.motion.events.find(
+      (event) =>
+        event.name === "contact" ||
+        event.name === "shown" ||
+        event.name === "passed",
+    ) ??
+    strike.motion.events.find((event) => event.name === strike.motion.decisive)
+  )?.time;
+  if (local === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "against",
+      value: p.against,
+      reason: "the strike names no contact to defend against",
+      fix: "name the anchor of a strike that lands, misses or is shown",
+    });
+  const movement: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.defendMovement,
+    });
+  const decision: IAutoMovieMotionHumanDefenceOutcome.IDecision =
+    AutoMovieMotionHumanWeapon.defend(context, {
+      attack: {
+        launch: strike.offset,
+        hit: strike.offset + local,
+        telegraph,
+      },
+      movement: movement.value,
+      ...(p.outcome === undefined ? {} : { forced: p.outcome }),
+    });
+  // The defence's instants on its own clock: it reads at its start, is set
+  // one movement later, meets the contact, and holds one movement past the
+  // later of the set and the contact.
+  const read: number = decision.start - context.offset;
+  if (read <= 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "against",
+      value: decision.start,
+      feasible: {
+        kind: "range",
+        minimum: context.offset,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
+      },
+      reason: `the defence starts at ${decision.start.toFixed(3)} s, before its action opens at ${context.offset.toFixed(3)} s`,
+      fix: "place the defence earlier, beside the strike's launch",
+    });
+  const set: number = read + movement.value;
+  const contact: number = decision.hit - context.offset;
+  const release: number = Math.max(set, contact) + movement.value;
+  const marks: [Instant, number][] = (
+    [
+      ["read", read],
+      ["set", set],
+      ["contact", contact],
+    ] as [Instant, number][]
+  ).sort((x, y) => x[1] - y[1]);
+  const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
+    range: STRIKING_RANGES.punchRecovery,
+  }).value;
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    ...(p.manner === undefined ? {} : { manner: p.manner }),
+    phases: [
+      { name: "wait" as Instant, length: read, still: true, event: false },
+      ...marks.map(([name, time], i) => ({
+        name,
+        length: (marks[i + 1]?.[1] ?? release) - time,
+        fixed: true,
+      })),
+      { name: "release" as Instant, length: recovery },
+    ],
+    names: { end: "recovered" },
+  });
+
+  // The struck side: the region's own, or the side the attacking limb comes
+  // in on, facing it (an attacker's right lands on the defender's left).
+  const region: AutoMovieHumanoidRegion = at.region;
+  const lateral: AutoMovieHumanSide | undefined = sideOf(region);
+  const weapon: string | undefined = strike.motion.weapons[0]?.bone;
+  const incoming: AutoMovieHumanSide | undefined =
+    weapon === undefined
+      ? undefined
+      : weapon.startsWith("left")
+        ? "right"
+        : weapon.startsWith("right")
+          ? "left"
+          : undefined;
+  const attacked: AutoMovieHumanSide = lateral ?? incoming ?? "left";
+  const m = context.body.measure;
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.entered(context, { phases });
+  function own(target: AutoMovieHumanoidRegion): IAutoMovieMotionFrameTarget {
+    return AutoMovieMotionHumanFrame.of(context, {
+      target: { kind: "self", region: target },
+    });
+  }
+  // The limbs the defence moves into the strike's line, each offered to the
+  // contact resolution from the read until the release so it holds where it
+  // meets the attacker rather than passing through the fist or the shin.
+  const limbs: ("leftArm" | "rightArm" | "leftLeg" | "rightLeg")[] = [];
+  function arm(
+    side: AutoMovieHumanSide,
+    effector: IAutoMovieMotionHumanEffector,
+    target: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieMotionHumanPreparedPart {
+    limbs.push(`${side}Arm`);
+    return AutoMovieMotionHumanReach.arm(context, {
+      phases,
+      side,
+      stages: [
+        {
+          type: "goal",
+          goal: { effector, target, align: "contact", track: "live" },
+          start: "set",
+          end: "release",
+        },
+      ],
+      start: "read",
+      back: "end",
+    });
+  }
+  function lean(azimuth: number, angle: number): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanTrunk.lean(context, {
+      phases,
+      toward: { type: "heading", azimuth },
+      angle,
+      share: azimuth === 0 ? "rhythm" : "hips",
+      start: "read",
+      end: "end",
+      rise: movement.value,
+      fall: recovery,
+    });
+  }
+  // The head's height over the hips, about which a slip, roll or sway tilts.
+  const lever: number = m.headHeight - m.hipHeight;
+  // A slip or sway clears the head's radius, the fist's and the margin.
+  const clear: number = Math.asin(
+    Math.min(1, (m.headRadius + m.handBreadth / 2 + DEFEND_FORM.slipMargin) / lever),
+  ) * (180 / Math.PI);
+  const ribs = (side: AutoMovieHumanSide): AutoMovieHumanoidRegion =>
+    side === "left" ? "ribsLeft" : "ribsRight";
+  const parts: IAutoMovieMotionHumanPreparedPart[] = ((): IAutoMovieMotionHumanPreparedPart[] => {
+    switch (p.kind) {
+      case "cover":
+        // The glove's back over the attacked head region, the palm toward the
+        // line, both gloves for a central one; a body region is covered by
+        // the elbow dropped over it.
+        return HEAD.has(region)
+          ? lateral === undefined
+            ? (["left", "right"] as const).map((side) =>
+                arm(
+                  side,
+                  { type: "hand", side, surface: "handBack" },
+                  own(side === "left" ? "cheekLeft" : "cheekRight"),
+                ),
+              )
+            : [arm(lateral, { type: "hand", side: lateral, surface: "handBack" }, own(region))]
+          : [
+              arm(
+                attacked,
+                { type: "elbow", side: attacked },
+                own(lateral === undefined ? ribs(attacked) : region),
+              ),
+            ];
+      case "elbowBlock":
+        return [
+          arm(
+            attacked,
+            { type: "elbow", side: attacked },
+            own(HEAD.has(region) || lateral === undefined ? ribs(attacked) : region),
+          ),
+        ];
+      case "highBlock":
+        return [
+          arm(
+            attacked,
+            { type: "forearm", side: attacked, at: DEFEND_FORM.blockAt },
+            own(attacked === "left" ? "templeLeft" : "templeRight"),
+          ),
+        ];
+      case "parry": {
+        // The glove on the incoming side meets the fist a forearm ahead of
+        // the region, on its outward normal.
+        const side: AutoMovieHumanSide = incoming ?? attacked;
+        return [
+          arm(side, { type: "hand", side, surface: "palm" }, {
+            type: "offset",
+            of: own(region),
+            transform: {
+              position: { x: 0, y: DEFEND_FORM.parryAt * m.forearm, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          }),
+        ];
+      }
+      case "slip":
+        // Toward the attacked side, outside the incoming arm.
+        return [lean(attacked === "left" ? 90 : -90, clear)];
+      case "sway":
+        return [lean(180, clear)];
+      case "roll":
+        // Forward until the head drops by two of its radii.
+        return [
+          lean(
+            0,
+            Math.acos(Math.max(-1, 1 - (2 * m.headRadius) / lever)) * (180 / Math.PI),
+          ),
+        ];
+      case "check":
+        // The attacked side's knee up and out, the shin turned into the kick.
+        limbs.push(`${attacked}Leg`);
+        return [
+          AutoMovieMotionHumanReach.leg(context, {
+            phases,
+            side: attacked,
+            stages: [
+              {
+                type: "goal",
+                goal: {
+                  effector: { type: "knee", side: attacked },
+                  target: {
+                    type: "offset",
+                    of: { type: "root" },
+                    transform: {
+                      position: {
+                        x: (attacked === "left" ? 1 : -1) * DEFEND_FORM.checkOut * m.thigh,
+                        y: 0,
+                        z: DEFEND_FORM.checkAhead * m.thigh,
+                      },
+                      rotation: { x: 0, y: 0, z: 0, w: 1 },
+                    },
+                  },
+                  track: "live",
+                },
+                start: "set",
+                end: "release",
+              },
+            ],
+            start: "read",
+            back: "end",
+          }),
+        ];
+    }
+  })();
+  const offers: IAutoMovieMotionHumanPreparedPart[] = limbs.map((limb) =>
+    AutoMovieMotionHumanWeapon.offer(context, {
+      phases,
+      weapon: { type: "limb", limb },
+      start: "read",
+      end: "release",
+    }),
+  );
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {},
+    phases,
+    base,
+    parts: [...parts, ...offers],
+    decisive: "set",
+  });
+}
+
+/** A region's own side; none for a central region. */
+function sideOf(region: AutoMovieHumanoidRegion): AutoMovieHumanSide | undefined {
+  return region.endsWith("Left") ? "left" : region.endsWith("Right") ? "right" : undefined;
+}
+
+/**
+ * How much of a strike its preparation shows (`IAutoMovieMotionHumanDefend`):
+ * a round kick 1, any other kick or close strike 0.8, a lead straight 0.4, any
+ * other punch 0.6; none for an action that is no strike.
+ */
+function telegraphOf(strike: IAutoMovieMotionHumanPlacedAction): number | undefined {
+  const params = strike.params as { technique?: string; hand?: string };
+  switch (strike.family) {
+    case "kick":
+      return params.technique === "round" ? 1 : 0.8;
+    case "knee":
+    case "closeStrike":
+    case "footStrike":
+      return 0.8;
+    case "punch":
+      return params.technique === "straight" && params.hand !== "rear" ? 0.4 : 0.6;
+    default:
+      return undefined;
+  }
+}
