@@ -212,9 +212,12 @@ export namespace AutoMovieMotionHumanVariation {
    * by the striking limb's end point scatter, and spread by
    * `manner.variation`. It is narrower across a known travel direction
    * (`along`), and shrunk by one factor of at most 1 until every draw the
-   * truncation allows lies within the radius, so a refusal judged on the
-   * region's own point never depends on the seed. Each key draws once per
-   * instance, so repeats differ and the same seed replays. No spread, the
+   * truncation allows to a novice at `variation` 1, the widest performer,
+   * lies within the radius. Every performer shrinks alike, so an elite stays
+   * narrower than a novice by the spread's ratio however small the region,
+   * and a refusal judged on the region's own point never depends on the
+   * seed. Each key draws once per instance, so repeats differ and the same
+   * seed replays. No spread, the
    * region's own point, without a manner variation or a positive radius.
    *
    * @param context The occurrence's skill and series.

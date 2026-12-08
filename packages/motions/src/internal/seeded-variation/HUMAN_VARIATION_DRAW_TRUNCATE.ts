@@ -6,8 +6,10 @@
  * values truncated at `TRUNCATE` spreads, or a point of a disc of `TRUNCATE`
  * spreads. A bound rule turns a slot's room into the largest offset: the cell
  * rule keeps a value in its name's cell, and the scalar offset shrinks a spread
- * until `TRUNCATE` spreads fit a bound. `motionHumanVariation` states
- * what a slot, a spread and a stream are.
+ * until `TRUNCATE` spreads fit a bound. A slot shrinks every performer by the
+ * factor that fits the widest source (`humanVariationWidest`), so a bound
+ * never erases skill's ratio or `variation`'s proportion.
+ * `motionHumanVariation` states what a slot, a spread and a stream are.
  */
 
 /**
