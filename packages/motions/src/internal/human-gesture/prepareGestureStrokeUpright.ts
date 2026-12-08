@@ -16,6 +16,7 @@ import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
+import { CHEER_PUMP } from "./CHEER_PUMP";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { STOP_PLACE } from "./STOP_PLACE";
 import { WAVE_PLACE } from "./WAVE_PLACE";
@@ -155,7 +156,7 @@ export function prepareGestureStrokeUpright(
         });
         const low: number = (m.stature + m.hand) / m.stature;
         const pump: number =
-          kind === "cheer" ? (0.08 * e * Math.max(0, wave) * L) / m.stature : 0;
+          kind === "cheer" ? (CHEER_PUMP * e * Math.max(0, wave) * L) / m.stature : 0;
         return {
           surface: kind === "cheer" ? "fist" : "palm",
           shape: kind === "cheer" ? "fist" : "flat",

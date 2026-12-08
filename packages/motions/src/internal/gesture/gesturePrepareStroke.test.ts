@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanEvaluator } from "../../index";
 
+import type { humanFixture } from "../test/human/fixtures/humanFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -21,13 +22,16 @@ import { TRANSPORT_SPEED } from "../human-gesture/human-gesture-stroke/TRANSPORT
 import { gesturePrepareStroke } from "./gesturePrepareStroke";
 
 /** A gesture's stroke bound at its natural phases and the bones it displays at a second. */
-async function stroke(params: IAutoMovieMotionHumanGesture.IParams): Promise<{
+async function stroke(
+  params: IAutoMovieMotionHumanGesture.IParams,
+  name: humanFixture.Name = "m-average",
+): Promise<{
   body: IAutoMovieMotionHumanBody;
   motion: IAutoMovieMotionHumanPrepared;
   event: (name: string) => number;
   bones: (seconds: number) => IAutoMovieResolvedBones;
 }> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, params);
   const { motion } = preparePaceHumanMotion((paced) => {
     const prepared: IAutoMovieMotionHumanGesture.IPreparedStroke = gesturePrepareStroke(paced, params);
@@ -60,6 +64,38 @@ function peak(bones: (seconds: number) => IAutoMovieResolvedBones, bone: number,
   }
   return fastest;
 }
+
+// #4874. The raised hand clears the crown on the smallest body, where a cheer
+// at full extent stood 0.4 mm under it and a smaller extent far lower, while
+// the place mixed from the shoulder to overhead by the extent.
+for (const name of ["f-small", "m-average"] as const satisfies readonly humanFixture.Name[])
+  for (const kind of ["raiseHand", "cheer"] as const)
+    test(`holds the ${kind} hand over the crown on ${name}`, async () => {
+      const { body, event, bones } = await stroke({ kind, hand: "right" }, name);
+      const middle: IAutoMovieResolvedBones = bones((event("strokeStart") + event("strokeEnd")) / 2);
+      const crown = body.surfaces.regions.crown;
+      const top: number = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(crown)(
+        middle[AutoMovieEngineBoneIndex[crown.bone]]!,
+      ).point.y;
+      const hand: number = middle[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
+      assert.ok(hand > top, `wrist ${(1000 * (hand - top)).toFixed(1)} mm above the crown`);
+    });
+
+// #4874. On the average and the one-below-average woman the arm raised
+// overhead carried its elbow at 124.7 and 127.6 mm a frame (3.0 m/s) while
+// only the wave's preparation was floored by the transport rate; every
+// gesture's preparation and retraction now keep both joints under it.
+for (const name of ["f-average", "f-minus-one"] as const satisfies readonly humanFixture.Name[])
+  test(`carries the raised hand overhead within the transport rate on ${name}`, async () => {
+    const { motion, event, bones } = await stroke({ kind: "raiseHand", hand: "right" }, name);
+    for (const bone of ["rightLowerArm", "rightHand"] as const) {
+      const index: number = AutoMovieEngineBoneIndex[bone];
+      const rising: number = peak(bones, index, 0, event("strokeStart"));
+      const returning: number = peak(bones, index, event("retract"), motion.end);
+      assert.ok(rising <= TRANSPORT_SPEED, `${bone} rising at ${rising.toFixed(2)} m/s`);
+      assert.ok(returning <= TRANSPORT_SPEED, `${bone} returning at ${returning.toFixed(2)} m/s`);
+    }
+  });
 
 for (const side of ["left", "right"] as const satisfies readonly AutoMovieHumanSide[])
   test(`carries the ${side} hand to and from its wave within the transport rate around a 1.2 s stroke`, async () => {
