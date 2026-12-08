@@ -330,9 +330,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
       roles: { red: "wrestler", blue: "wrestler" },
       needs: [],
       skill: "novice",
-      // The grappling mutual's `grapple` law has no template, and its grips
-      // wait on the clinch template #4908 rebuilds.
-      refusedUntil: 4908,
+      // The grappling mutual's `grapple` law has no template until #4942
+      // ships it.
+      refusedUntil: 4942,
 
       // The alternate cast cannot reach the staged grips at these marks.
       bodySwap: false,
