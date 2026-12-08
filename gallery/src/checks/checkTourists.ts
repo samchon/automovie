@@ -63,7 +63,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     .segments("ivy")
     .find(
       ({ name }: IAutoMovieMotionHumanSegment): boolean =>
-        name === "photograph",
+        name === "handToFace",
     )!;
   const support: IAutoMovieMotionHumanPreparedContact = photo.motion.contacts.find(
     ({ part, support }: IAutoMovieMotionHumanPreparedContact): boolean =>
