@@ -72,7 +72,7 @@ const MEETING: SceneBuild.Composition = {
       yaw: 0,
       proficiency: "trained",
       actions: [
-        { name: "checkPhone", params: { hold: 1.5 } },
+        { name: "handToFace", params: { kind: "read", hold: 1.5 } },
         {
           name: "approach",
           params: { target: at("ben", "face"), at: "social" },
@@ -113,8 +113,11 @@ const FALL: SceneBuild.Composition = {
       proficiency: "trained",
       actions: [
         { name: "walk", params: { to: to(0, 1) } },
-        // The swapped body's recovery limit on this approach is 0.85 m/s.
-        { name: "stagger", params: { speed: 0.8 } },
+        // A shove from behind that the feet catch with recovery steps.
+        {
+          name: "balanceRecovery",
+          params: { impulse: { x: 0, y: 0, z: 40 }, wait: 0.2, recover: 1.2 },
+        },
         { name: "knockdown", params: { hold: 1 } },
         { name: "getUp", params: {} },
       ],

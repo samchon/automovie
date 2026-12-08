@@ -51,10 +51,10 @@ const BODIES: readonly number[] = [0, 2];
  * 1. Dee's fist rests on her chin while her palm supports the other elbow
  *    after she rises. The office's rocker reaches its native limit and its
  *    lamp follows the press cue at the endpoint and when rewinding.
- * 2. On both published body combinations Dee's stagger is caught and her rise ends
- *    on both feet planted on the floor.
+ * 2. On both published body combinations Dee's first recovery step lands on
+ *    both soles, and her rise ends on both feet planted on the floor.
  * 3. Eve's palm holds her hip between the rise and the wipe.
- * 4. The original 1.2 m/s push still refuses on the stagger's speed.
+ * 4. A push far beyond the feet's capture range refuses on the impulse.
  *
  * Scenarios 1 to 3 read the office's first take and the two Fall and Rise takes
  * as their jobs play them; the probe plays scenario 4.
@@ -84,17 +84,21 @@ export namespace checkEverydayScenes {
         )!
         .actions.find(
           (action: IPlaygroundComposition.IAction): boolean =>
-            action.name === "stagger",
-        )!.params = { speed: 1.2 };
+            action.name === "balanceRecovery",
+        )!.params = {
+        impulse: { x: 0, y: 0, z: 1500 },
+        wait: 0.2,
+        recover: 1,
+      };
       const refused: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
         composition,
         SCENE_FPS,
       );
       assert(
         !("track" in refused) &&
-          refused.act === "stagger" &&
-          refused.axis === "speed",
-        choice.label + " refuses the 1.2 m/s push",
+          refused.act === "balanceRecovery" &&
+          refused.axis === "impulse",
+        choice.label + " refuses the push beyond capture",
       );
     }
   }
@@ -218,17 +222,17 @@ function checkRecovery(
 ): void {
   const dee: readonly IAutoMovieMotionHumanSegment[] =
     performance.segments("dee");
-  const stagger: IAutoMovieMotionHumanSegment = named(dee, "stagger");
+  const recovery: IAutoMovieMotionHumanSegment = named(dee, "balanceRecovery");
   const rise: IAutoMovieMotionHumanSegment = named(dee, "getUp");
   const feet = (["left", "right"] as const).map((side) => ({
     side,
     read: AutoMovieMotionHumanFoot.prepareDisplayedSockets(
-      stagger.context.body,
+      recovery.context.body,
       side,
     ),
   }));
   for (const [seconds, beat] of [
-    [cue(stagger, "caught"), "caught"],
+    [cue(recovery, "capture1"), "caught"],
     [rise.end, "risen"],
   ] as const) {
     const bones: IAutoMovieResolvedBones =
