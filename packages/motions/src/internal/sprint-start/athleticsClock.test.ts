@@ -18,7 +18,7 @@ const NEUTRAL: IAutoMovieMotionManner.IModifiers = {
 };
 
 test("times the crouch and drive by tempo and the set by hold", () => {
-  const clock: IAutoMovieMotionClock = athleticsClock(0.8, 0.6, {
+  const clock: IAutoMovieMotionClock = athleticsClock(1.5, 0.8, 0.6, {
     ...NEUTRAL,
     tempo: 0.8,
     hold: 1.5,
@@ -34,7 +34,7 @@ test("times the crouch and drive by tempo and the set by hold", () => {
 });
 
 test("leaves the block exits absent in a held set without a drive", () => {
-  const clock: IAutoMovieMotionClock = athleticsClock(0.8, undefined, NEUTRAL);
+  const clock: IAutoMovieMotionClock = athleticsClock(1.5, 0.8, undefined, NEUTRAL);
   assert.equal(clock.time("set"), 1.5);
   assert.ok(Math.abs(clock.time("gun") - 2.3) < 1e-12);
   assert.ok(Math.abs(clock.end - 2.301) < 1e-12);

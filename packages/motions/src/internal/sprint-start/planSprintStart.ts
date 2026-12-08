@@ -15,10 +15,12 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
@@ -37,6 +39,7 @@ import { motionManner } from "../phase-clock/motionManner";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
 import type { ISprintStartPrimitives } from "./ISprintStartPrimitives";
+import { SPRINT_START_CROUCH_SECONDS } from "./SPRINT_START_CROUCH_SECONDS";
 import type { SprintStartFlexedBone } from "./SprintStartFlexedBone";
 import { athleticsClock } from "./athleticsClock";
 import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
@@ -61,7 +64,8 @@ import { sprintStartSet } from "./sprintStartSet";
  * freedom the measured posture needs. Hip height and the trunk's inclination
  * are results of that shared constrained fit.
  *
- * The crouch takes 1.5 s (provisional): the front foot steps back to its block
+ * The crouch takes the runner's own seconds, a novice's longer and less
+ * regular than an elite's (`SPRINT_START_CROUCH_SECONDS`): the front foot steps back to its block
  * over the first half, the rear foot over the second, while the hips travel and
  * the trunk pitches down. With an authored drive, the hands leave at the gun,
  * the rear foot leaves next, and the front foot pushes to block exit. Slawinski
@@ -104,7 +108,16 @@ export function planSprintStart(
     p.sex ?? "male",
     blocks?.feet,
   );
-  const clock: IAutoMovieMotionClock = athleticsClock(hold, p.drive, modifiers);
+  const crouch: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, {
+      range: SPRINT_START_CROUCH_SECONDS,
+    });
+  const clock: IAutoMovieMotionClock = athleticsClock(
+    crouch.value,
+    hold,
+    p.drive,
+    modifiers,
+  );
   const gun: number = clock.time("gun");
   const end: number = clock.end;
   const rearOff: number = gun + (end - gun) / 2;
@@ -317,7 +330,7 @@ export function planSprintStart(
   // Feet on a placed block bear on that prop, so its frame carries them.
   const footSupport: IAutoMovieMotionHumanContactWindow["support"] =
     p.on === undefined ? { kind: "ground" } : { kind: "prop", subject: p.on };
-  return composeMotionHumanAction({
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: humanBaseStill(clock.end, entry, [
       {
         part: "leftFoot",
@@ -352,4 +365,8 @@ export function planSprintStart(
     primitives,
     contact: "set",
   });
+  return {
+    ...composed,
+    variations: [...(composed.variations ?? []), crouch.use],
+  };
 }
