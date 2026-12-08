@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanSit,
+  IAutoMovieMotionHumanTravelCar,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -77,6 +78,7 @@ import { prepareTimedCrabWalk } from "../internal/floor-support/travel/prepareTi
 import { prepareBaseTumble } from "../internal/gymnastics/prepareBaseTumble";
 import { prepareBaseRopeTranslation } from "../internal/jump-rope/prepareBaseRopeTranslation";
 import { prepareBaseRopeTraverse } from "../internal/jump-rope/prepareBaseRopeTraverse";
+import { prepareBaseCarEntry } from "../internal/vehicle-transfers/prepareBaseCarEntry";
 import { fitHeight as humanSeatingFitHeight } from "../internal/locomotion/human-seating/fitHeight";
 import { measure as humanSeatingMeasure } from "../internal/locomotion/human-seating/measure";
 import { standEntry as readStandEntry } from "../internal/locomotion/standEntry";
@@ -1493,6 +1495,40 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return baseGetUp<Instant>(context, props);
+  }
+
+  /**
+   * Get from standing beside a car's open door onto its seat, leg first.
+   *
+   * Enter standing beside the door, facing about the seat's way. The trailing
+   * foot steps beside the sill at `pivot` and pivots on its ball while the
+   * leg nearer the car goes in over the sill (`leadIn`). The pelvis lands on
+   * the seat at `seated`, and the trailing leg swings in as the pelvis turns
+   * to the seat's heading (`swung`, the end). Each foot ends on the rest the
+   * seat declares on its side, or free for the action after to place. The
+   * hand away from the door takes the seat's declared handhold as the pelvis
+   * comes down. The head ducks under the opening's top throughout: the
+   * spine, chest, neck and head each flex by a share of their remaining
+   * range wherever the crown would come within 0.03 m of the top.
+   *
+   * Most drivers enter leg first (26 of 30 in Chateauroux and Wang 2010); the
+   * buttocks reach the seat 1.2 to 1.9 s after the descent begins (Komaris et
+   * al. 2020). The base ends seated on the car's seat. Skill and seed change
+   * nothing.
+   *
+   * @param context The standing occurrence beside the door.
+   * @param props The seat and the door's opening.
+   * @returns The entry's clock and its base part.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `aperture` for an opening
+   *   narrower than the chest, or so low that the crown stays above its top
+   *   with the bowing joints flexed to the end of their range; each reports
+   *   the size it needs.
+   */
+  export function carEntry(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanTravelCar.IParams,
+  ): IAutoMovieMotionHumanBase.IPreparedCarEntry {
+    return prepareBaseCarEntry(context, props);
   }
 
   /**

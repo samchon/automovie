@@ -883,6 +883,21 @@ export namespace IAutoMovieMotionHumanBase {
     base: IAutoMovieMotionHumanPreparedPart;
   }
 
+  /** The phases and base of a leg-first car entry on its own clock. */
+  export interface IPreparedCarEntry {
+    /**
+     * The entry's clock: the trailing foot's step beside the sill (`pivot`),
+     * the leading leg in (`leadIn`), the pelvis on the seat (`seated`) and the
+     * trailing leg in, at its end (`swung`).
+     */
+    phases: IAutoMovieMotionHumanPhases<
+      "start" | "pivot" | "leadIn" | "seated" | "swung" | "end"
+    >;
+
+    /** The base part that carries the body from standing onto the seat. */
+    base: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /** Signed seat-bearing clearances at a bounded height correction. */
   export interface ISeatHeight {
     /** Lower trial, metres. Its clearance must be zero or negative. */
