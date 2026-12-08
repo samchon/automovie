@@ -1,10 +1,93 @@
+import type {
+  IAutoMovieMotionHumanHandToFace,
+  IAutoMovieMotionHumanHandToFaceRows,
+} from "@automovie/interface";
+
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
   SceneBuild;
 
-/** The everyday scenes of the lexicon's emblems, habits and resting poses, and of its social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
+/** A forefinger held upright on the lips: hush. */
+const HUSH: IAutoMovieMotionHumanHandToFaceRows.IRow = {
+  region: "mouth",
+  effector: {
+    surface: "indexTip",
+    shape: "point",
+    tool: { fingers: -0.2, thumb: 0.05 },
+    facing: "thumb",
+    along: "fingers",
+  },
+  kind: "hold",
+  count: 1,
+  hold: 1,
+  tangent: "up",
+  // The lips face down as well as forward; the finger stands upright.
+  level: true,
+  head: 0,
+  at: "atLips",
+};
+
+/** A lipstick held in the fist, its tip rubbed twice across the lips. */
+const LIPSTICK: IAutoMovieMotionHumanHandToFaceRows.IRow = {
+  region: "mouth",
+  effector: {
+    surface: "grip",
+    shape: "fist",
+    tool: { thumb: 0.3 },
+    facing: "thumb",
+    along: "palm",
+  },
+  kind: "rub",
+  count: 2,
+  hold: 0.2,
+  tangent: "across",
+  head: 0,
+  at: "atLips",
+};
+
+/** A flat palm held over the nose as with a tissue, the head bowed a little. */
+const BLOW_NOSE: IAutoMovieMotionHumanHandToFaceRows.IRow = {
+  region: "nose",
+  effector: { surface: "palm", shape: "flat" },
+  kind: "hold",
+  count: 1,
+  hold: 1,
+  tangent: "up",
+  head: 10,
+  at: "atNose",
+};
+
+/** A held camera raised to the eye by its grip, the other hand under it. */
+const PHOTOGRAPH: IAutoMovieMotionHumanHandToFace.IParams = {
+  prop: "camera",
+  point: "screen",
+  grasp: { handle: "grip", line: "across" },
+  other: "support",
+  kind: {
+    type: "row",
+    row: {
+      region: "noseBridge",
+      other: "noseBridge",
+      effector: {
+        surface: "grip",
+        shape: "fist",
+        tool: { palm: 0.4, fingers: -0.2 },
+        facing: "-fingers",
+        along: "thumb",
+      },
+      kind: "hold",
+      count: 1,
+      hold: 1.5,
+      tangent: "up",
+      head: 0,
+      at: "atEye",
+    },
+  },
+};
+
+/** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
   scene(
     {
@@ -32,16 +115,29 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("thumbsDown"),
         act("countFour"),
         act("countFive"),
-        act("facepalm"),
+        act("touch", {
+          target: { kind: "self", region: "forehead" },
+          effector: "palm",
+          kind: "hold",
+        }),
         act("dontKnow"),
         act("okSign"),
         act("victorySign"),
       ]),
       person("cat", "m2", 0.4, 1.2, 200, [
         act("shakeFist"),
-        act("coverEars"),
-        act("coverMouth"),
-        act("hush"),
+        act("touch", {
+          target: { kind: "self", region: "earRight" },
+          other: { kind: "self", region: "earLeft" },
+          effector: "palm",
+          kind: "hold",
+        }),
+        act("touch", {
+          target: { kind: "self", region: "mouth" },
+          effector: "palm",
+          kind: "hold",
+        }),
+        act("handToFace", { kind: { type: "row", row: HUSH } }),
         act("halt"),
       ]),
     ],
@@ -59,20 +155,25 @@ export const SCENES_GESTURES: readonly IScene[] = [
     "powder-room",
     [
       person("dot", "f2", -0.5, 0, 0, [
-        act("applyLipstick"),
+        act("handToFace", { kind: { type: "row", row: LIPSTICK } }),
         act("gesture", { kind: "touchFace" }),
         act("look", { target: at("eli", "face"), cue: "seen" }),
         act("gesture", { kind: "shakeHead" }),
-        act("applyCream"),
+        act("handToFace", { kind: "washFace", count: 2 }),
         act("checkWatch"),
       ]),
       person("eli", "m1", 0.5, 0, 0, [
-        act("blowNose"),
+        act("handToFace", { kind: { type: "row", row: BLOW_NOSE } }),
         act("rubEyes"),
-        act("scratchNape", { hand: "left" }),
+        act("touch", {
+          target: { kind: "self", region: "nape" },
+          effector: "fingertips",
+          kind: "scratch",
+          hand: "left",
+        }),
         act("look", { target: at("dot", "face"), cue: "seen" }),
         act("gesture", { kind: "shrug" }),
-        act("fanSelf"),
+        act("gesture", { kind: "wave", count: 6 }),
       ]),
     ],
   ),
@@ -94,14 +195,14 @@ export const SCENES_GESTURES: readonly IScene[] = [
           handle: "grip",
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
-        act("photograph", { prop: "camera" }, { anchor: "sn-shot1" }),
+        act("handToFace", PHOTOGRAPH, { anchor: "sn-shot1" }),
         // Keep the camera steady as Fay silently asks for a different pose.
         act(
           "stand",
           { hold: 2.05, sway: 0 },
           { anchor: "sn-no", over: [act("gesture", { kind: "shakeHead" })] },
         ),
-        act("photograph", { prop: "camera" }, { anchor: "sn-shot2" }),
+        act("handToFace", PHOTOGRAPH, { anchor: "sn-shot2" }),
         act("comeHere", { hand: "left" }, { anchor: "sn-come" }),
         act("look", { target: at("gil", "face"), duration: 1 }),
       ]),
@@ -154,14 +255,14 @@ export const SCENES_GESTURES: readonly IScene[] = [
       person("hal", "m1", -1.2, -2, 0, [
         act("walk", { to: to(-1.2, 0) }),
         act("kneel", { kind: "one", hold: 2, rise: true }),
-        act("neckRoll", { count: 1 }),
+        act("selfAction", { kind: "neckRoll", count: 1 }),
         act("look", { target: at("ida", "face"), cue: "seen" }),
         act("gesture", { kind: "nod" }),
         act("walk", { to: to(-1.2, 2) }),
       ]),
       person("ida", "f1", 0, 2.6, 180, [
         act("walk", { to: to(0, 0.6) }),
-        act("fanSelf"),
+        act("gesture", { kind: "wave", count: 6 }),
         act("look", { target: at("hal", "face"), cue: "seen" }),
         act("gesture", { kind: "nod" }),
         act("sitSideways"),
@@ -234,7 +335,6 @@ export const SCENES_GESTURES: readonly IScene[] = [
       setting: "everyday",
       roles: { val: "host", wes: "guest", xio: "friend", yeo: "friend" },
       needs: [],
-      refusedUntil: 3528,
     },
     "wine-toast",
     [
@@ -293,7 +393,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("sit", { seat: seat("chairT"), hold: 1 }),
       ]),
       person("uri", "m2", 0, 0.45, 180, [
-        act("armsCrossed", { hold: 1.5 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1.5 }),
         act("gesture", { kind: "chinLift" }),
         act("gesture", { kind: "beckon" }),
         act("sit", { seat: seat("chairU"), hold: 1 }),

@@ -125,7 +125,7 @@ const GOODNIGHT_STEP: { height: number; depth: number } = {
   depth: 0.254,
 };
 
-/** The partner, riding and work scenes composed from the lexicon of #3392. */
+/** The partner, riding and work scenes of #3392. */
 export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
@@ -188,7 +188,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "dance",
     [
       person("lea", "m1", 0, 0, 0, [
-        act("closedHold", { hold: 0.4 }),
+        act("workout", { kind: "closedHold", hold: 0.4 }),
         act("spin"),
         act(
           "gesture",
@@ -200,12 +200,16 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "dance-arch" },
         ),
-        act("danceLead", { to: to(0, 2.2) }, { anchor: "dance-walk" }),
+        act(
+          "walk",
+          { to: to(0, 2.2), pace: "slow" },
+          { anchor: "dance-walk" },
+        ),
         act("handOnHeart"),
         act("gesture", { kind: "nod" }),
       ]),
       person("fol", "f1", 0, 0.45, 180, [
-        act("closedHold", { hold: 0.4 }),
+        act("workout", { kind: "closedHold", hold: 0.4 }),
         act("spin"),
         act(
           "underarmTurn",
@@ -223,7 +227,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
           from: "right",
           at: 0.2,
         }),
-        act("danceHold", { target: at("lea", "shoulderRight") }),
+        act("touch", {
+          target: at("lea", "shoulderRight"),
+          effector: "palm",
+          kind: "hold",
+          hold: 1.5,
+          hand: "left",
+        }),
       ]),
     ],
   ),
@@ -338,9 +348,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("gst", "f1", 0, 0.35, 180, [
-        act("fanSelf"),
+        act("gesture", { kind: "wave", count: 6 }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
-        act("wince"),
+        act("flinch", { intensity: 0.4 }),
         act(
           "borne",
           { partner: "fir", carry: "overShoulder", hold: 6.5, lift: 1 },
@@ -422,7 +432,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "exercise-grapple-singleLeg",
     [
       person("red", "m1", 0, -2, 0, [
-        act("bounce", { count: 7 }),
+        act("dance", { kind: "bounce", count: 7 }),
         act("walk", { to: to(0, -0.21), face: 0 }),
         act("handshake", { partner: "blue" }, { anchor: "wr-shake" }),
         act("crouch", { hold: 0.6 }),
@@ -485,7 +495,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("hur", "f1", 0, 1.6, 180, [
-        act("wince"),
+        act("flinch", { intensity: 0.4 }),
         act("touch", {
           target: { kind: "self", region: "hipRight" },
           kind: "hold",
@@ -495,7 +505,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         // fastest rescuer the takes cast reaches her: `borne` starts on the
         // rescuer's clock, and a hold cannot be cut into it.
         act("gesture", { kind: "wave", count: 3 }),
-        act("wince"),
+        act("flinch", { intensity: 0.4 }),
         act("touch", {
           target: { kind: "self", region: "hipRight" },
           kind: "hold",
@@ -569,7 +579,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           `trooper ${k + 1}`,
         ]),
       ),
-      needs: [3913],
+      needs: [],
       view: "side",
     },
     "ride",
@@ -665,7 +675,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("gesture", { kind: "nod" }),
       ]),
       person("pas", "f1", -1.6, -3.4, 0, [
-        act("checkPhone", { hold: 2 }),
+        act("handToFace", { kind: "read", hold: 2 }),
         act("walk", { to: to(-1.15, -0.2), face: 90 }),
         act("openDoor", {
           door: "car",
@@ -699,19 +709,24 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // into them.
       person("w1", "m2", -0.95, 0, 0, [
         taken("hammerA", "hammer"),
-        act("hammer", { prop: "hammerA", on: work(-1.05) }),
+        act("useTool", { tool: "hammer", prop: "hammerA", on: work(-1.05) }),
         act("putDown", {
           prop: "hammerA",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
         }),
         taken("sawA", "saw"),
-        act("saw", { prop: "sawA", on: work(-1.05), count: 5 }),
+        act("useTool", {
+          tool: "saw",
+          prop: "sawA",
+          on: work(-1.05),
+          count: 5,
+        }),
         act("putDown", {
           prop: "sawA",
           to: { ...SAW_A, y: SceneBuild.COUNTER_TOP },
         }),
         taken("hammerA", "hammer"),
-        act("hammer", { prop: "hammerA", on: work(-1.05) }),
+        act("useTool", { tool: "hammer", prop: "hammerA", on: work(-1.05) }),
         act("putDown", {
           prop: "hammerA",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
@@ -732,15 +747,27 @@ export const SCENES_PARTNER: readonly IScene[] = [
       person("w3", "m2", 1.5, -1, 0, [
         act("carryBox", { to: to(1.5, 2) }),
         act("pushCart", { to: to(1.5, -1) }),
-        act("haul", { to: to(1.5, 1.2) }),
+        // A haul: both hands carry a quarter of the body mass at a slow walk.
+        act("carry", {
+          to: to(1.5, 1.2),
+          kind: "twoHands",
+          pace: "slow",
+          load: 0.25,
+        }),
         act("gesture", { kind: "nod" }),
       ]),
       person("w4", "f2", -2.5, 1, 0, [
         act("carry", { to: to(-2.5, 1.8), kind: "twoHands" }),
-        act("carryOnHip", { to: to(-2.5, 2.5) }),
+        act("carry", { to: to(-2.5, 2.5), kind: "hip" }),
         act("toss", { target: at("w3", "sternum") }),
         act("walk", { to: to(-2.5, 1.3) }),
-        act("haul", { to: to(-2.5, 2.2) }),
+        // A haul: both hands carry a quarter of the body mass at a slow walk.
+        act("carry", {
+          to: to(-2.5, 2.2),
+          kind: "twoHands",
+          pace: "slow",
+          load: 0.25,
+        }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
       ]),
     ],
@@ -765,7 +792,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
     [
       person("w5", "f1", 0, 0, 0, [
         taken("driver", "screwdriver"),
-        act("screw", {
+        act("useTool", {
+          tool: "screwdriver",
           prop: "driver",
           on: { kind: "prop", subject: "bench", point: "top" },
         }),

@@ -35,10 +35,10 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const NAIL: SceneBuild.PointTarget = point(-0.1, SceneBuild.COUNTER_TOP, 0.4);
 
 /**
- * The seven upper-body lexicon families in four everyday sequences: a speaker's
- * explanation, a worker's break at a bench, a hat chosen and worn, and a nail
- * driven with a held hammer. Open targets are finite world points, and prop
- * rows follow the pick-up that establishes their hold.
+ * Upper-body gestures, rests, touches and tool use in four everyday sequences:
+ * a speaker's explanation, a worker's break at a bench, a hat chosen and worn,
+ * and a nail driven with a held hammer. Open targets are finite world points,
+ * and prop rows follow the pick-up that establishes their hold.
  */
 export const SCENES_UPPER: readonly IScene[] = [
   scene(
@@ -56,8 +56,9 @@ export const SCENES_UPPER: readonly IScene[] = [
       person("sam", "m1", 0, 0, 0, [
         act("gestureWave", { count: 2 }),
         act("gesturePalmsUp", { hold: 0.3 }),
-        act("pointAt", {
-          target: point(-0.18, 1.35, 0.45, { x: 0, y: 0, z: -1 }),
+        act("gesture", {
+          kind: "point",
+          target: point(-0.18, 1.35, 0.45),
           hand: "right",
         }),
         act("countOne"),
@@ -65,7 +66,7 @@ export const SCENES_UPPER: readonly IScene[] = [
         act("countThree"),
         act("gestureNod", { count: 2 }),
         act("thumbsUp"),
-        act("restSide", { hold: 0.8 }),
+        act("rest", { hold: 0.8 }),
       ]),
     ],
   ),
@@ -82,23 +83,26 @@ export const SCENES_UPPER: readonly IScene[] = [
     "upper-bench-break",
     [
       person("lee", "f1", 0, 0, 0, [
-        act("wipeAcross", {
-          target: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
+        act("wipe", {
+          on: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
           hand: "right",
         }),
-        act("touchTap", {
+        act("touch", {
           target: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
+          kind: "tap",
           effector: "palm",
           hand: "right",
           count: 2,
           hold: 0.2,
         }),
-        act("faceWipeMouth", { hand: "right", count: 1 }),
-        act("selfNeckRoll", { count: 2 }),
-        act("selfShoulderRoll", { count: 2 }),
-        act("handOnHip", { hand: "left" }),
-        act("patOn", {
+        act("handToFace", { kind: "wipeMouth", hand: "right", count: 1 }),
+        act("selfAction", { kind: "neckRoll", count: 2 }),
+        act("selfAction", { kind: "shoulderRoll", count: 2 }),
+        act("rest", { left: "hip", hold: 0.8 }),
+        act("touch", {
           target: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
+          kind: "pat",
+          effector: "palm",
           hand: "right",
         }),
       ]),
@@ -119,7 +123,7 @@ export const SCENES_UPPER: readonly IScene[] = [
     [
       person("tai", "f2", 0, 0, 0, [
         act("look", { target: point(0.18, 1, 0.3), duration: 1 }),
-        act("chinOnFist", { hand: "right" }),
+        act("rest", { right: "chinRest", hold: 1 }),
         act("pickUp", {
           prop: "hat",
           handle: "hold",
@@ -135,12 +139,12 @@ export const SCENES_UPPER: readonly IScene[] = [
 
         // A mirror would stand ahead of her: she checks the hat in it.
         act("look", { target: point(0, 1.6, 1.2), duration: 1 }),
-        act("handOnHip", { hand: "left" }),
+        act("rest", { left: "hip", hold: 0.8 }),
         act("gestureChinLift"),
         act("gestureBow", { depth: 20 }),
         act("victorySign"),
         act("gestureNod", { count: 1 }),
-        act("restSide", { hold: 0.8 }),
+        act("rest", { hold: 0.8 }),
       ]),
     ],
     [
@@ -176,24 +180,29 @@ export const SCENES_UPPER: readonly IScene[] = [
           hand: "right",
           use: { tip: "face", line: "square" },
         }),
-        act("toolHammer", {
+        act("useTool", {
+          tool: "hammer",
           prop: "hammer",
           hand: "right",
           on: NAIL,
           count: 2,
         }),
         act("look", { target: NAIL, duration: 0.8 }),
-        act("toolHammer", {
+        act("useTool", {
+          tool: "hammer",
           prop: "hammer",
           hand: "right",
           on: NAIL,
           count: 7,
         }),
-        act("rubOn", {
+        act("touch", {
           target: point(-0.1, SceneBuild.COUNTER_TOP, 0.4, UP),
+          kind: "rub",
+          effector: "palm",
           hand: "left",
         }),
-        act("toolHammer", {
+        act("useTool", {
+          tool: "hammer",
           prop: "hammer",
           hand: "right",
           on: NAIL,

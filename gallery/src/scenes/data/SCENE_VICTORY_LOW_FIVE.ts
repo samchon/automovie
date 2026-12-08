@@ -17,19 +17,19 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
   "victory",
   [
     person("w1", "m1", 0, 0, 0, [
-      act("fistPump"),
-      act("victory"),
+      act("selfAction", { kind: "fistPump" }),
+      act("selfAction", { kind: "victory" }),
       act("lowFive", { partner: "w2" }),
     ]),
     // Both slap with the right hand, so the runner-up stands at the winner's
     // right and faces him: neither right forearm crosses its own trunk.
     person("w2", "f1", -0.72, 0.3, 120, [
-      act("handsOnHips"),
+      act("rest", { left: "hip", right: "hip" }),
       act("lowFive", { partner: "w1" }),
       act("thumbsUp"),
     ]),
     person("w3", "m2", 0.55, 0.05, 270, [
-      act("handsBehindHead"),
+      act("rest", { left: "behindHead", right: "behindHead" }),
       // Still the right hand that pressed from the winner's other side.
       act("firmPress", { hand: "right", target: at("w1", "shoulderLeft") }),
     ]),
