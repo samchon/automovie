@@ -17,7 +17,7 @@ const SPARRING: SceneBuild.Composition = {
       proficiency: "trained",
       actions: [
         {
-          name: "guard",
+          name: "strikeGuard",
           params: { duration: 0.8, facing: at("blue", "face") },
         },
         { name: "step", params: { direction: "forward", steps: 1 } },
@@ -49,7 +49,7 @@ const SPARRING: SceneBuild.Composition = {
           anchor: "body",
         },
         {
-          name: "guard",
+          name: "strikeGuard",
           params: { duration: 1.4, facing: at("blue", "face") },
           anchor: "shell",
         },
@@ -95,7 +95,7 @@ const SPARRING: SceneBuild.Composition = {
           params: { at: at("blue", "abdomen") },
           anchor: "knee",
         },
-        { name: "guard", params: { duration: 1, facing: at("blue", "face") } },
+        { name: "strikeGuard", params: { duration: 1, facing: at("blue", "face") } },
         {
           name: "give",
           params: { target: at("blue", "soleRight"), part: "trunk" },
@@ -103,7 +103,7 @@ const SPARRING: SceneBuild.Composition = {
         },
         { name: "step", params: { direction: "back", steps: 1 } },
         { name: "step", params: { direction: "right", steps: 2 } },
-        { name: "guard", params: { duration: 1, facing: at("blue", "face") } },
+        { name: "strikeGuard", params: { duration: 1, facing: at("blue", "face") } },
       ],
     },
     {
@@ -114,7 +114,7 @@ const SPARRING: SceneBuild.Composition = {
       yaw: 180,
       proficiency: "trained",
       actions: [
-        { name: "guard", params: { duration: 1.2, facing: at("red", "face") } },
+        { name: "strikeGuard", params: { duration: 1.2, facing: at("red", "face") } },
         {
           name: "flinch",
           params: { target: at("red", "handBackLeft"), intensity: 0.6 },
@@ -184,7 +184,7 @@ const SPARRING: SceneBuild.Composition = {
           sync: { of: "teeped", event: "start", align: "impact" },
         },
         { name: "step", params: { direction: "left", steps: 2 } },
-        { name: "guard", params: { duration: 1, facing: at("red", "face") } },
+        { name: "strikeGuard", params: { duration: 1, facing: at("red", "face") } },
       ],
     },
   ],

@@ -486,7 +486,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           distance: KNIGHT_STEP,
         }),
         act(
-          "cut",
+          "strikeCut",
           {
             blade: "swordS",
             target: at("tor", "crown"),

@@ -45,7 +45,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { anchor: "lunge" },
         ),
         act(
-          "cut",
+          "strikeCut",
           {
             blade: "swordR",
             target: at("blu", "chestRight"),

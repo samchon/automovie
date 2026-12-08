@@ -465,6 +465,11 @@ export namespace MotionInventory {
       dealCard: "dealCard",
       countMoney: "countMoney",
     },
+    AutoMovieMotionHumanFencing: {
+      guard: "fencingGuard",
+      cut: "fencingCut",
+      thrust: "thrust",
+    },
     AutoMovieMotionHumanFirearm: {
       present: "present",
       fire: "fire",
@@ -601,14 +606,14 @@ export namespace MotionInventory {
     AutoMovieMotionHumanStrike: {
       stageBladeFootwork: "stageBladeFootwork",
       enGarde: "enGarde",
-      cut: "cut",
+      cut: "strikeCut",
       lunge: "lunge",
       parry: "parry",
       bind: "bind",
       riposte: "riposte",
       taken: "taken",
       step: "step",
-      guard: "guard",
+      guard: "strikeGuard",
       knee: "knee",
       punch: "punch",
       closeStrike: "closeStrike",

@@ -202,9 +202,9 @@ export const SCENES_GYM: readonly IScene[] = [
       person("coa", "m2", 0, 1.0, 180, [
         act("jab", { at: at("m2", "face") }),
         act("cross", { at: at("m2", "face") }),
-        act("guard"),
+        act("strikeGuard"),
         act("frontKick", { at: at("m2", "abdomen") }),
-        act("guard", { duration: 0.3 }),
+        act("strikeGuard", { duration: 0.3 }),
         act("exercise", {
           kind: "jumpingJack",
           count: 4,
