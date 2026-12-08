@@ -86,15 +86,25 @@ describe("affordanceOperate", () => {
         },
       },
     };
+    // The arms the operation drives, as its posture tracks declare them: an
+    // arm only hung or swung is left out of `driven`.
     function arms(hand: "left" | "right"): string[] {
       const motion: IAutoMovieMotionHumanPrepared = affordanceOperate({
         ...motionActionContext<IAutoMovieMotionHumanOperate.IParams>(body, params, { seed: "take" }),
         dominance: { hand, foot: hand },
       });
-      return motion.tracks.flatMap((t) => (t.type === "limb" ? [t.limb] : []));
+      return [
+        ...new Set(
+          motion.tracks.flatMap((t) =>
+            t.type === "posture"
+              ? t.driven.filter((c): boolean => c === "leftArm" || c === "rightArm")
+              : [],
+          ),
+        ),
+      ];
     }
-    assert.ok(arms("left").includes("leftArm") && !arms("left").includes("rightArm"), `${arms("left")}`);
-    assert.ok(arms("right").includes("rightArm") && !arms("right").includes("leftArm"), `${arms("right")}`);
+    assert.deepEqual(arms("left"), ["leftArm"]);
+    assert.deepEqual(arms("right"), ["rightArm"]);
   });
 
   test("dwells longer and scatters more for a novice than an elite", async () => {
