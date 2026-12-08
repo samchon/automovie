@@ -39,7 +39,6 @@ export function encodeDrawPixels(
   // Flip to rows from the top while averaging each factor-by-factor block.
   const outWidth: number = width / factor;
   const outHeight: number = height / factor;
-  const area: number = factor * factor;
   const out: Uint8Array = new Uint8Array(outWidth * outHeight * 4);
   if (factor === 1) {
     const stride: number = width * 4;
@@ -52,13 +51,90 @@ export function encodeDrawPixels(
     for (let at: number = 0; at < out.length; at += 4) {
       const alpha: number = out[at + 3]!;
       if (alpha === 255) continue;
-      for (let channel: number = 0; channel < 3; channel++)
-        out[at + channel] =
-          alpha === 0
-            ? 0
-            : Math.min(255, Math.round((out[at + channel]! * 255) / alpha));
+      if (alpha === 0) {
+        out[at] = 0;
+        out[at + 1] = 0;
+        out[at + 2] = 0;
+      } else {
+        out[at] = Math.min(255, Math.round((out[at]! * 255) / alpha));
+        out[at + 1] = Math.min(255, Math.round((out[at + 1]! * 255) / alpha));
+        out[at + 2] = Math.min(255, Math.round((out[at + 2]! * 255) / alpha));
+      }
     }
-  } else
+  } else if (factor === 2) {
+    // Specialized 2x2 area filter for beauty supersampling: when all four
+    // samples are opaque (alpha = 1020), (sum * 255) / 1020 = sum / 4, whose
+    // round-half-up integer value is identically (sum + 2) >> 2.
+    const rowStride: number = width * 4;
+    const outStride: number = outWidth * 4;
+    for (let row: number = 0; row < outHeight; row++) {
+      let topRow: number = (height - 1 - row * 2) * rowStride;
+      let bottomRow: number = topRow - rowStride;
+      let destination: number = row * outStride;
+      const end: number = destination + outStride;
+      while (destination < end) {
+        const alpha: number =
+          bytes[topRow + 3]! +
+          bytes[topRow + 7]! +
+          bytes[bottomRow + 3]! +
+          bytes[bottomRow + 7]!;
+        if (alpha === 1020) {
+          out[destination] =
+            (bytes[topRow]! +
+              bytes[topRow + 4]! +
+              bytes[bottomRow]! +
+              bytes[bottomRow + 4]! +
+              2) >>
+            2;
+          out[destination + 1] =
+            (bytes[topRow + 1]! +
+              bytes[topRow + 5]! +
+              bytes[bottomRow + 1]! +
+              bytes[bottomRow + 5]! +
+              2) >>
+            2;
+          out[destination + 2] =
+            (bytes[topRow + 2]! +
+              bytes[topRow + 6]! +
+              bytes[bottomRow + 2]! +
+              bytes[bottomRow + 6]! +
+              2) >>
+            2;
+          out[destination + 3] = 255;
+        } else if (alpha !== 0) {
+          const red: number =
+            bytes[topRow]! +
+            bytes[topRow + 4]! +
+            bytes[bottomRow]! +
+            bytes[bottomRow + 4]!;
+          const green: number =
+            bytes[topRow + 1]! +
+            bytes[topRow + 5]! +
+            bytes[bottomRow + 1]! +
+            bytes[bottomRow + 5]!;
+          const blue: number =
+            bytes[topRow + 2]! +
+            bytes[topRow + 6]! +
+            bytes[bottomRow + 2]! +
+            bytes[bottomRow + 6]!;
+          out[destination] = Math.min(255, Math.round((red * 255) / alpha));
+          out[destination + 1] = Math.min(
+            255,
+            Math.round((green * 255) / alpha),
+          );
+          out[destination + 2] = Math.min(
+            255,
+            Math.round((blue * 255) / alpha),
+          );
+          out[destination + 3] = (alpha + 2) >> 2;
+        }
+        topRow += 8;
+        bottomRow += 8;
+        destination += 4;
+      }
+    }
+  } else {
+    const area: number = factor * factor;
     for (let row: number = 0; row < outHeight; row++)
       for (let column: number = 0; column < outWidth; column++) {
         let red: number = 0;
@@ -87,6 +163,7 @@ export function encodeDrawPixels(
         }
         out[at + 3] = Math.round(alpha / area);
       }
+  }
 
   return encodeDrawBase64(out);
 }

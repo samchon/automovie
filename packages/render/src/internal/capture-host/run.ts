@@ -1,4 +1,3 @@
-import { AutoMovieEnginePicture } from "@automovie/engine";
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellRecord,
@@ -22,6 +21,7 @@ import { matchInspectionPath } from "../inspection-identity/matchInspectionPath"
 import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
 import { createRasterSheet } from "../raster-processing/createRasterSheet";
+import { digestRasterBytes } from "../raster-processing/digestRasterBytes";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { stampRasterLabel } from "../raster-processing/stampRasterLabel";
@@ -247,7 +247,7 @@ export async function run(
       success: true,
       file,
       hash: hashRasterImage(picture),
-      fileSha256: AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice(
+      fileSha256: digestRasterBytes(bytes).slice(
         "sha256:".length,
       ),
       backend: drawing.backend ?? null,
