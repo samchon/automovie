@@ -30,10 +30,12 @@ export function prepareLane(
   const positions: IMotionKeyFraction[] = input.values.map(toMotionKeyFraction);
   const slopes: IMotionKeyFraction[] = spans.map(
     (h: IMotionKeyFraction, i: number): IMotionKeyFraction =>
-      divideMotionKeyFractions(
-        subtractMotionKeyFractions(positions[i + 1]!, positions[i]!),
-        h,
-      ),
+      input.values[i + 1] === input.values[i]
+        ? MOTION_KEY_ZERO
+        : divideMotionKeyFractions(
+            subtractMotionKeyFractions(positions[i + 1]!, positions[i]!),
+            h,
+          ),
   );
   const n: number = input.values.length;
   const first: IMotionKeyFraction = slopes[0] ?? MOTION_KEY_ZERO;
@@ -87,6 +89,7 @@ export function prepareLane(
       incoming[next] = 0;
       outgoing[next] = 0;
     }
+    if (outgoing[k] === 0 && incoming[next] === 0) continue;
     const a: IMotionKeyFraction = squareMotionKeyFraction(
       toMotionKeyFraction(outgoing[k]!),
     );

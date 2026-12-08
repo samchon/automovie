@@ -62,4 +62,42 @@ describe("readHumanMotionVerdicts", async () => {
     assert.deepEqual(partner.map(({ subject }) => subject), ["p0+p1"]);
     assert.ok(partner[0]!.value > body.measure.chestDepth / 4);
   });
+
+  test("evaluates bones and poses once per shared 24fps grid sample across all checks", () => {
+    const boneReads: Map<string, number> = new Map();
+    const poseReads: Map<string, number> = new Map();
+    const performance: IAutoMovieMotionHumanVerdicts.IPerformance = {
+      end: 1,
+      performers: [
+        { subject: "a", body },
+        { subject: "b", body },
+      ],
+      segments: () => [],
+      pose: (subject: string): ((t: number) => IAutoMoviePose) => {
+        return (): IAutoMoviePose => {
+          poseReads.set(subject, (poseReads.get(subject) ?? 0) + 1);
+          return pose;
+        };
+      },
+      bones: (subject: string): ((t: number) => IAutoMovieResolvedBones) => {
+        const shift: IAutoMovieVector3 =
+          subject === "a" ? { x: 0, y: 0, z: 0 } : { x: 2, y: 0, z: 0 };
+        const read = auditStanceMotion(body, { shift: () => shift }).bones(subject);
+        return (t: number): IAutoMovieResolvedBones => {
+          boneReads.set(subject, (boneReads.get(subject) ?? 0) + 1);
+          return read(t);
+        };
+      },
+      prop: () => () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+      flights: () => [],
+    };
+    const report: IAutoMovieMotionHumanVerdicts.IReport =
+      readHumanMotionVerdicts(performance, 24);
+    assert.equal(report.clean, true);
+    // 1 second at 24fps has 25 shared grid samples [0, 1/24, ..., 1].
+    assert.equal(boneReads.get("a"), 25);
+    assert.equal(boneReads.get("b"), 25);
+    assert.equal(poseReads.get("a"), 25);
+    assert.equal(poseReads.get("b"), 25);
+  });
 });

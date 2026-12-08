@@ -78,6 +78,20 @@ export function prepareChainFitAt(
     return { ...props.pose, joints: [...retainedJoints, upper, lower] };
   }
 
+  let orientReader:
+    | ReturnType<typeof prepareOrientChainEffector>
+    | undefined;
+  const orient: ReturnType<typeof prepareOrientChainEffector> = (
+    fitted,
+    near,
+    capture,
+  ): IAutoMoviePose =>
+    (orientReader ??= prepareOrientChainEffector(
+      props,
+      prepared ?? undefined,
+      rig,
+    ))(fitted, near, capture);
+
   return {
     props,
     prepared,
@@ -104,7 +118,7 @@ export function prepareChainFitAt(
     pose,
     clampUpper: rig.clamp(props.chain.upper),
     clampLower: rig.clamp(props.chain.lower),
-    orient: prepareOrientChainEffector(props, prepared ?? undefined, rig),
+    orient,
     authored,
     referenceLower: (): IAutoMovieResolvedBone =>
       stage.readReference(pose(referenceJoints.upper, referenceJoints.lower))[

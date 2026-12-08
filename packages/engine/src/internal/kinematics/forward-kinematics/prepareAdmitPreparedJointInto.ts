@@ -122,6 +122,168 @@ export function prepareAdmitPreparedJointInto(
     !Object.is(z3x, -0) && !Object.is(z3y, -0) && !Object.is(z3z, -0);
   const cleanZero23: boolean =
     !Object.is(z23x, -0) && !Object.is(z23y, -0) && !Object.is(z23z, -0);
+  // Fast specialized path for unit-axis joints (covering all canonical
+  // humanoid joints, including those with negative axis components or rest
+  // frames): eliminates unit/axis-existence checks and uses exact * 0.5 scaling.
+  if (a1 && a2 && a3 && unit1 && unit2 && unit3) {
+    const hasAnyFrame: boolean = hasFFrame || hasAFrame || hasTFrame;
+    return (
+      rows: Float64Array,
+      at: number,
+      flexion: number | null,
+      abduction: number | null,
+      twist: number | null,
+    ): void => {
+      if (at < 0) return;
+      let rF: number;
+      let rA: number;
+      let rT: number;
+      if (hasAnyFrame) {
+        rF =
+          flexion === null
+            ? 0
+            : hasFFrame
+              ? (flexion - fNeutral) / fSign
+              : flexion;
+        rA =
+          abduction === null
+            ? 0
+            : hasAFrame
+              ? (abduction - aNeutral) / aSign
+              : abduction;
+        rT =
+          twist === null ? 0 : hasTFrame ? (twist - tNeutral) / tSign : twist;
+      } else {
+        rF = flexion === null ? 0 : flexion;
+        rA = abduction === null ? 0 : abduction;
+        rT = twist === null ? 0 : twist;
+      }
+      const deg1: number = order === 0 ? rF : order === 1 ? rA : rT;
+      const deg2: number = order === 1 ? rF : rA;
+      const deg3: number = order === 2 ? rF : rT;
+
+      const nz1: boolean = deg1 !== 0 || 1 / deg1 < 0;
+      const nz2: boolean = deg2 !== 0 || 1 / deg2 < 0;
+      const nz3: boolean = deg3 !== 0 || 1 / deg3 < 0;
+
+      if (!nz1 && !nz2 && !nz3) {
+        rows[at] = z123x;
+        rows[at + 1] = z123y;
+        rows[at + 2] = z123z;
+        rows[at + 3] = z123w;
+        return;
+      }
+
+      if (nz1 && !nz2 && !nz3) {
+        const h1: number = deg1 * DEG2RAD * 0.5;
+        const s1: number = Math.sin(h1);
+        const q1w: number = Math.cos(h1);
+        const q1x: number = d1x * s1;
+        const q1y: number = d1y * s1;
+        const q1z: number = d1z * s1;
+        if (cleanZero23 && (q1w > 0 || (q1w === 0 && 1 / q1w > 0))) {
+          rows[at] = q1x + 0;
+          rows[at + 1] = q1y + 0;
+          rows[at + 2] = q1z + 0;
+          rows[at + 3] = q1w;
+          return;
+        }
+        rows[at] = q1w * z23x + q1x * z23w + q1y * z23z - q1z * z23y;
+        rows[at + 1] = q1w * z23y - q1x * z23z + q1y * z23w + q1z * z23x;
+        rows[at + 2] = q1w * z23z + q1x * z23y - q1y * z23x + q1z * z23w;
+        rows[at + 3] = q1w * z23w - q1x * z23x - q1y * z23y - q1z * z23z;
+        return;
+      }
+
+      let bx: number;
+      let by: number;
+      let bz: number;
+      let bw: number;
+      if (nz2 && nz3) {
+        const h2: number = deg2 * DEG2RAD * 0.5;
+        const s2: number = Math.sin(h2);
+        const q2x: number = d2x * s2;
+        const q2y: number = d2y * s2;
+        const q2z: number = d2z * s2;
+        const q2w: number = Math.cos(h2);
+
+        const h3: number = deg3 * DEG2RAD * 0.5;
+        const s3: number = Math.sin(h3);
+        const q3x: number = d3x * s3;
+        const q3y: number = d3y * s3;
+        const q3z: number = d3z * s3;
+        const q3w: number = Math.cos(h3);
+
+        bx = q2w * q3x + q2x * q3w + q2y * q3z - q2z * q3y;
+        by = q2w * q3y - q2x * q3z + q2y * q3w + q2z * q3x;
+        bz = q2w * q3z + q2x * q3y - q2y * q3x + q2z * q3w;
+        bw = q2w * q3w - q2x * q3x - q2y * q3y - q2z * q3z;
+      } else if (nz2) {
+        const h2: number = deg2 * DEG2RAD * 0.5;
+        const s2: number = Math.sin(h2);
+        const q2x: number = d2x * s2;
+        const q2y: number = d2y * s2;
+        const q2z: number = d2z * s2;
+        const q2w: number = Math.cos(h2);
+        if (cleanZero3 && (q2w > 0 || (q2w === 0 && 1 / q2w > 0))) {
+          bx = q2x + 0;
+          by = q2y + 0;
+          bz = q2z + 0;
+          bw = q2w;
+        } else {
+          bx = q2w * z3x + q2x + q2y * z3z - q2z * z3y;
+          by = q2w * z3y - q2x * z3z + q2y + q2z * z3x;
+          bz = q2w * z3z + q2x * z3y - q2y * z3x + q2z;
+          bw = q2w - q2x * z3x - q2y * z3y - q2z * z3z;
+        }
+      } else {
+        const h3: number = deg3 * DEG2RAD * 0.5;
+        const s3: number = Math.sin(h3);
+        const q3x: number = d3x * s3;
+        const q3y: number = d3y * s3;
+        const q3z: number = d3z * s3;
+        const q3w: number = Math.cos(h3);
+        if (cleanZero2 && (q3w > 0 || (q3w === 0 && 1 / q3w > 0))) {
+          bx = q3x + 0;
+          by = q3y + 0;
+          bz = q3z + 0;
+          bw = q3w;
+        } else {
+          bx = q3x + z2x * q3w + z2y * q3z - z2z * q3y;
+          by = q3y - z2x * q3z + z2y * q3w + z2z * q3x;
+          bz = q3z + z2x * q3y - z2y * q3x + z2z * q3w;
+          bw = q3w - z2x * q3x - z2y * q3y - z2z * q3z;
+        }
+      }
+
+      if (!nz1) {
+        if (cleanZero1 && (bw > 0 || (bw === 0 && 1 / bw > 0))) {
+          rows[at] = bx + 0;
+          rows[at + 1] = by + 0;
+          rows[at + 2] = bz + 0;
+          rows[at + 3] = bw;
+          return;
+        }
+        rows[at] = bx + z1x * bw + z1y * bz - z1z * by;
+        rows[at + 1] = by - z1x * bz + z1y * bw + z1z * bx;
+        rows[at + 2] = bz + z1x * by - z1y * bx + z1z * bw;
+        rows[at + 3] = bw - z1x * bx - z1y * by - z1z * bz;
+        return;
+      }
+
+      const h1: number = deg1 * DEG2RAD * 0.5;
+      const s1: number = Math.sin(h1);
+      const q1x: number = d1x * s1;
+      const q1y: number = d1y * s1;
+      const q1z: number = d1z * s1;
+      const q1w: number = Math.cos(h1);
+
+      rows[at] = q1w * bx + q1x * bw + q1y * bz - q1z * by;
+      rows[at + 1] = q1w * by - q1x * bz + q1y * bw + q1z * bx;
+      rows[at + 2] = q1w * bz + q1x * by - q1y * bx + q1z * bw;
+      rows[at + 3] = q1w * bw - q1x * bx - q1y * by - q1z * bz;
+    };
+  }
 
   return (
     rows: Float64Array,

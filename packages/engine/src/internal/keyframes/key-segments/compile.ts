@@ -63,13 +63,16 @@ export function compile(
     prepareLane(input, clock.spans),
   );
   const admitted: boolean[][] = lanes.map((lane: ILane): boolean[] =>
-    lane.slopes.map((slope: IMotionKeyFraction, i: number): boolean =>
-      isMonotoneHermite(
+    lane.slopes.map((slope: IMotionKeyFraction, i: number): boolean => {
+      const outRate: number = lane.outgoing[i]!;
+      const inRate: number = lane.incoming[i + 1]!;
+      if (outRate === 0 && inRate === 0) return true;
+      return isMonotoneHermite(
         slope,
-        toMotionKeyFraction(lane.outgoing[i]!),
-        toMotionKeyFraction(lane.incoming[i + 1]!),
-      ),
-    ),
+        toMotionKeyFraction(outRate),
+        toMotionKeyFraction(inRate),
+      );
+    }),
   );
   for (let key: number = 0; key < n; ++key)
     for (const side of ["incoming", "outgoing"] as const) {

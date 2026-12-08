@@ -21,19 +21,35 @@ export function prepareMotionKeyBounds(
     }
   | undefined {
   const hulls: IMotionKeyHull[] = position.map(
-    (controls: readonly IMotionKeyFraction[]): IMotionKeyHull => ({
-      range: Object.freeze({
-        low: roundMotionKeyFraction(controls.reduce(minMotionKeyFraction), -1),
-        high: roundMotionKeyFraction(controls.reduce(maxMotionKeyFraction), 1),
-      }),
-      controls,
-    }),
+    (controls: readonly IMotionKeyFraction[]): IMotionKeyHull => {
+      let lowControl: IMotionKeyFraction = controls[0]!;
+      let highControl: IMotionKeyFraction = lowControl;
+      for (let j: number = 1; j < controls.length; ++j) {
+        const control: IMotionKeyFraction = controls[j]!;
+        if (control !== lowControl)
+          lowControl = minMotionKeyFraction(lowControl, control);
+        if (control !== highControl)
+          highControl = maxMotionKeyFraction(highControl, control);
+      }
+      return {
+        range: Object.freeze({
+          low: roundMotionKeyFraction(lowControl, -1),
+          high: roundMotionKeyFraction(highControl, 1),
+        }),
+        controls,
+      };
+    },
   );
   let maximum: IMotionKeyFraction = MOTION_KEY_ZERO;
-  for (let i: number = 0; i < rates[0]!.length; ++i) {
+  const rateCount: number = rates[0]!.length;
+  for (let i: number = 0; i < rateCount; ++i) {
     let sum: IMotionKeyFraction = MOTION_KEY_ZERO;
-    for (const axis of rates) sum = addMotionKeyFractions(sum, multiplyMotionKeyFractions(axis[i]!, axis[i]!));
-    maximum = maxMotionKeyFraction(maximum, sum);
+    for (const axis of rates) {
+      const rate: IMotionKeyFraction = axis[i]!;
+      if (rate.numerator === 0n) continue;
+      sum = addMotionKeyFractions(sum, multiplyMotionKeyFractions(rate, rate));
+    }
+    if (sum.numerator !== 0n) maximum = maxMotionKeyFraction(maximum, sum);
   }
   const speedBound: number = sqrtMotionKeyFraction(maximum, 1);
   if (

@@ -49,6 +49,28 @@ export function measureHumanAuditStatics(
     open: readonly IHumanAuditStaticBearing[],
     t: number,
   ) => IAutoMovieVector3[] = prepareRegion();
+  const bonesCache: (IAutoMovieResolvedBones | undefined)[] = new Array<
+    IAutoMovieResolvedBones | undefined
+  >(times.length);
+  const comCache: (IAutoMovieVector3 | undefined)[] = new Array<
+    IAutoMovieVector3 | undefined
+  >(times.length);
+  function bonesAtIndex(idx: number): IAutoMovieResolvedBones {
+    let cached: IAutoMovieResolvedBones | undefined = bonesCache[idx];
+    if (cached === undefined) {
+      cached = bonesAt(times[idx]!);
+      bonesCache[idx] = cached;
+    }
+    return cached;
+  }
+  function comAtIndex(idx: number): IAutoMovieVector3 {
+    let cached: IAutoMovieVector3 | undefined = comCache[idx];
+    if (cached === undefined) {
+      cached = centre(bonesAtIndex(idx));
+      comCache[idx] = cached;
+    }
+    return cached;
+  }
   let worst: IAutoMovieMotionHumanAuditMeasure = {
     value: 0,
     time: 0,
@@ -67,15 +89,15 @@ export function measureHumanAuditStatics(
     // Held: the extrapolated centre stays within the bound of the centre.
     const before: number = Math.max(0, i - 1);
     const after: number = Math.min(times.length - 1, i + 1);
-    const a: IAutoMovieVector3 = centre(bonesAt(times[before]!));
-    const b: IAutoMovieVector3 = centre(bonesAt(times[after]!));
+    const a: IAutoMovieVector3 = comAtIndex(before);
+    const b: IAutoMovieVector3 = comAtIndex(after);
     const span: number = times[after]! - times[before]!;
     const speed: number =
       span > 0 ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0;
     if (speed * lead > bound) continue;
 
-    const bones: IAutoMovieResolvedBones = bonesAt(t);
-    const here: IAutoMovieVector3 = centre(bones);
+    const bones: IAutoMovieResolvedBones = bonesAtIndex(i);
+    const here: IAutoMovieVector3 = comAtIndex(i);
     const value: number = Math.max(
       0,
       -AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(

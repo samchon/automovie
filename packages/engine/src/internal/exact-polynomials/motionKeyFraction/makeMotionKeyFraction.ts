@@ -7,6 +7,10 @@ export function makeMotionKeyFraction(n: bigint, d: bigint = 1n): IMotionKeyFrac
   if (n === 0n) return MOTION_KEY_ZERO;
   if (d === 1n) return { numerator: n, denominator: d };
   const divisor: bigint = gcd(n, d);
+  if (divisor === 1n)
+    return d < 0n
+      ? { numerator: -n, denominator: -d }
+      : { numerator: n, denominator: d };
   const signed: bigint = d < 0n ? -divisor : divisor;
   return { numerator: n / signed, denominator: d / signed };
 }

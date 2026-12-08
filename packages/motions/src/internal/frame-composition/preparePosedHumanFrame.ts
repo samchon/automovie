@@ -26,17 +26,18 @@ export function preparePosedHumanFrame({
         ? { x: 0, y: 0, z: 0, w: 1 }
         : humanPostureHeading(posture);
     const source: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
-    const joints: IAutoMovieJointPose[] = [];
-    for (const key in source) {
-      if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
-      const bone: AutoMovieHumanoidBone = key as AutoMovieHumanoidBone;
+    const keys: string[] = Object.keys(source);
+    const count: number = keys.length;
+    const joints: IAutoMovieJointPose[] = new Array<IAutoMovieJointPose>(count);
+    for (let i: number = 0; i < count; ++i) {
+      const bone: AutoMovieHumanoidBone = keys[i] as AutoMovieHumanoidBone;
       const tuple: readonly [number, number, number] = source[bone]!;
-      joints.push({
+      joints[i] = {
         bone,
         flexion: tuple[0],
         abduction: tuple[1],
         twist: tuple[2],
-      });
+      };
     }
     return {
       skeleton: id,

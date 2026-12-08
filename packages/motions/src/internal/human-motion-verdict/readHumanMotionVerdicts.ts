@@ -5,13 +5,16 @@ import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPropOutcome,
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanVerdicts,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_PERFORMANCE_INSTANCES } from "../performance-playback/HUMAN_PERFORMANCE_INSTANCES";
 import type { IHumanAuditPartners } from "../collider-audit/IHumanAuditPartners";
 import { measureHumanAuditPartnerPair } from "../collider-audit/measureHumanAuditPartnerPair";
 import { placeHumanAuditPartners } from "../collider-audit/placeHumanAuditPartners";
@@ -92,13 +95,112 @@ export function readHumanMotionVerdicts(
   );
   const { duration, absolute }: ReturnType<typeof prepareHumanAuditFilmTime> =
     prepareHumanAuditFilmTime(start, end);
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
+  const sampleCount: number = times.length;
+  // On an unpatched AutoMovieMotionHumanPerformance, bones(t) is the forward
+  // kinematics of pose(t). Evaluating pose(t) once per shared grid instant and
+  // deriving world bones from that pose serves every audit check without
+  // re-solving postures, IK refits, or forward kinematics.
+  const unifiedPoseBones: boolean =
+    HUMAN_PERFORMANCE_INSTANCES.has(performance) &&
+    !Object.prototype.hasOwnProperty.call(performance, "pose") &&
+    !Object.prototype.hasOwnProperty.call(performance, "bones");
+  interface IGridCache {
+    readonly body: IAutoMovieMotionHumanBody;
+    readPose?: (t: number) => IAutoMoviePose;
+    readBones?: (t: number) => IAutoMovieResolvedBones;
+    readonly poses: (IAutoMoviePose | undefined)[];
+    readonly bones: (IAutoMovieResolvedBones | undefined)[];
+  }
+  const caches: Map<string, IGridCache> = new Map();
+  for (let p: number = 0; p < people.length; ++p) {
+    const person = people[p]!;
+    caches.set(person.subject, {
+      body: person.body,
+      poses: new Array<IAutoMoviePose | undefined>(sampleCount),
+      bones: new Array<IAutoMovieResolvedBones | undefined>(sampleCount),
+    });
+  }
+  function gridPlace(t: number): number {
+    const place: number =
+      t === duration ? sampleCount - 1 : Math.round(t * rate);
+    return times[place] === t ? place : -1;
+  }
+  function readCachedPose(
+    subject: string,
+  ): (t: number) => IAutoMoviePose {
+    const entry: IGridCache | undefined = caches.get(subject);
+    if (entry === undefined) {
+      const read: (t: number) => IAutoMoviePose = performance.pose(subject);
+      return (t: number): IAutoMoviePose => read(absolute(t));
+    }
+    const read: (t: number) => IAutoMoviePose =
+      entry.readPose ?? (entry.readPose = performance.pose(subject));
+    return (t: number): IAutoMoviePose => {
+      const place: number = gridPlace(t);
+      if (place < 0) return read(absolute(t));
+      let value: IAutoMoviePose | undefined = entry.poses[place];
+      if (value === undefined) {
+        value = read(absolute(t));
+        entry.poses[place] = value;
+      }
+      return value;
+    };
+  }
+  function readCachedBones(
+    subject: string,
+  ): (t: number) => IAutoMovieResolvedBones {
+    const entry: IGridCache | undefined = caches.get(subject);
+    if (entry === undefined) return motion.bones(subject);
+    if (unifiedPoseBones) {
+      const readPose: (t: number) => IAutoMoviePose =
+        entry.readPose ?? (entry.readPose = performance.pose(subject));
+      return (t: number): IAutoMovieResolvedBones => {
+        const place: number = gridPlace(t);
+        if (place < 0) {
+          const readBones: (t: number) => IAutoMovieResolvedBones =
+            entry.readBones ?? (entry.readBones = motion.bones(subject));
+          return readBones(t);
+        }
+        let bones: IAutoMovieResolvedBones | undefined = entry.bones[place];
+        if (bones === undefined) {
+          let pose: IAutoMoviePose | undefined = entry.poses[place];
+          if (pose === undefined) {
+            pose = readPose(absolute(t));
+            entry.poses[place] = pose;
+          }
+          bones = entry.body.poseResolution.resolveMap(pose);
+          entry.bones[place] = bones;
+        }
+        return bones;
+      };
+    }
+    const readBones: (t: number) => IAutoMovieResolvedBones =
+      entry.readBones ?? (entry.readBones = motion.bones(subject));
+    return (t: number): IAutoMovieResolvedBones => {
+      const place: number = gridPlace(t);
+      if (place < 0) return readBones(t);
+      let bones: IAutoMovieResolvedBones | undefined = entry.bones[place];
+      if (bones === undefined) {
+        bones = readBones(t);
+        entry.bones[place] = bones;
+      }
+      return bones;
+    };
+  }
+  const cachedMotion: IAutoMovieMotionHumanAuditMotion = {
+    end: motion.end,
+    segments: motion.segments.bind(motion),
+    ...(motion.support === undefined
+      ? {}
+      : { support: motion.support.bind(motion) }),
+    ...(motion.water === undefined ? {} : { water: motion.water.bind(motion) }),
+    bones: readCachedBones,
+  };
   // Range and unloaded read the canonical pose.
   const posed: IAutoMovieMotionHumanAuditRange.IPosed = {
     end: duration,
-    pose: (subject: string): ((t: number) => IAutoMoviePose) => {
-      const read: (t: number) => IAutoMoviePose = performance.pose(subject);
-      return (t: number): IAutoMoviePose => read(absolute(t));
-    },
+    pose: readCachedPose,
   };
   const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
   function measured(
@@ -145,7 +247,7 @@ export function readHumanMotionVerdicts(
         where: fault,
       });
     const report: IAutoMovieMotionHumanAudit.IReport =
-      runHumanMotionAudit(motion, who, person.body, {
+      runHumanMotionAudit(cachedMotion, who, person.body, {
         rate,
         limits: airborne
           ? { floor: null, slip: null, lift: null, balance: null }
@@ -164,17 +266,24 @@ export function readHumanMotionVerdicts(
         start,
         end,
       )) {
-        const piece: IAutoMovieMotionHumanAuditMotion =
-          prepareHumanVerdictsSpan(film, unsolved.start, unsolved.end);
+        const fullSpan: boolean =
+          unsolved.start === start && unsolved.end === end;
+        const piece: IAutoMovieMotionHumanAuditMotion = fullSpan
+          ? cachedMotion
+          : prepareHumanVerdictsSpan(film, unsolved.start, unsolved.end);
         const contact: IAutoMovieMotionHumanAuditContact.IResult =
           measureHumanAuditFootContact(piece, who, person.body, rate);
-        const pose: IAutoMovieMotionHumanAuditRange.IPosed["pose"] = (
-          subject: string,
-        ): ((t: number) => IAutoMoviePose) => {
-          const read: (t: number) => IAutoMoviePose = posed.pose(subject);
-          return (t: number): IAutoMoviePose =>
-            read(unsolved.start - start + t);
-        };
+        const piecePosed: IAutoMovieMotionHumanAuditRange.IPosed = fullSpan
+          ? posed
+          : {
+              end: unsolved.end - unsolved.start,
+              pose: (subject: string): ((t: number) => IAutoMoviePose) => {
+                const read: (t: number) => IAutoMoviePose =
+                  posed.pose(subject);
+                return (t: number): IAutoMoviePose =>
+                  read(unsolved.start - start + t);
+              },
+            };
         for (const [check, reading, limit] of [
           ["skate", contact.skate, HUMAN_AUDIT_PLANT_SPEED],
           ["loose", contact.loose, HUMAN_AUDIT_PLANT_SPEED],
@@ -183,7 +292,7 @@ export function readHumanMotionVerdicts(
             "unloaded",
             measureHumanAuditUnloadedRange(
               piece,
-              { end: unsolved.end - unsolved.start, pose },
+              piecePosed,
               who,
               rate,
             ).overshoot,
@@ -209,7 +318,7 @@ export function readHumanMotionVerdicts(
           place,
           "statics",
           measureHumanAuditStatics(
-            motion,
+            cachedMotion,
             who,
             person.body,
             rate,
@@ -231,17 +340,19 @@ export function readHumanMotionVerdicts(
         who,
         place,
         "turn",
-        measureHumanAuditBoneSpin(motion, who).turn,
+        measureHumanAuditBoneSpin(cachedMotion, who).turn,
         HUMAN_AUDIT_TURN_SNAP,
       ),
     );
+    // Poses are no longer needed after range/unloaded checks finish; keep only
+    // cached world bones for the partner sweep below.
+    caches.get(who)!.poses.length = 0;
   }
   // Each person is placed once at every sample for all their partners; only
   // the pairs whose boxes meet are read, in pair order, as a pair apart at
   // every sample reads no depth.
-  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
   const { placed, candidates }: IHumanAuditPartners = placeHumanAuditPartners(
-    motion,
+    cachedMotion,
     people,
     times,
   );
