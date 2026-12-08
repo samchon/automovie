@@ -11,7 +11,7 @@ Tell your coding agent the story you want, and it writes the screenplay with you
 Then it makes the film. It stages the screenplay in 3D, and either renders it as the finished film or hands it to a video diffusion model as a motion hint.
 
 - Long series: every episode is written from the same settings.
-- Ready-made motion: built-in human actions and objects, from walking to riding a horse.
+- Any motion: 43 action templates and 8 operators that join them compose any human action.
 - Exact motion: the same code computes the same frames every time.
 - Low cost: almost every shot works on the first take, not after 10 to 20 regenerations.
 
