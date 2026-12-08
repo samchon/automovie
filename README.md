@@ -18,15 +18,15 @@ The story is written in layers, then staged and rendered.
 
 ```mermaid
 flowchart TB
-  you([Your idea]) --> story
+  you(("Your idea")) --> story
   subgraph story["Story"]
     direction LR
     settings["Settings"] --> treatments["Treatments"] --> scripts["Scripts"] --> screenplay["Screenplay"]
   end
   subgraph video["Video"]
     direction LR
-    animation["3D animation"] -->|render| hint[("Motion hint")] -->|video diffusion| final(["Final film"])
-    animation -->|detail| detailed[("Detailed 3D")] -->|render| final
+    animation["3D animation"] -->|render| hint(["Motion hint"]) -->|video diffusion| final(("Final film"))
+    animation -->|detail| detailed(["Detailed 3D"]) -->|render| final
   end
   story --> video
 ```
