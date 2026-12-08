@@ -33,7 +33,8 @@ const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
  * `seatOff` to `seatContact`, then the default 0.5 s seated hold. The law
  * publishes no preparation before the buttocks unweight, so the 0.16 s lead
  * is the gallery's own provisional and unsourced choice, the same one its
- * waiting-room example takes.
+ * waiting-room example takes, until #4977 has the template take a published
+ * lead or admit none.
  */
 const SHIFT: AutoMovieMotionHumanSeatedTransitions.IShift = {
   by: 0.1,
