@@ -16,6 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
@@ -45,6 +46,7 @@ import type { IGuard } from "./martial-art-stance-forms/IGuard";
 import type { Kind } from "./martial-art-stance-forms/Kind";
 import { martialArtGuardSite } from "./martialArtGuardSite";
 import { martialArtStanceClock } from "./martialArtStanceClock";
+import { readMartialArtQuantity } from "./readMartialArtQuantity";
 import { prepareHumanPlacedJoint } from "./prepareHumanPlacedJoint";
 import { prepareMartialArtStanceTurn } from "./prepareMartialArtStanceTurn";
 
@@ -80,9 +82,23 @@ export function MartialArtStancePhrase(
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params } = context;
   const m: typeof body.measure = body.measure;
-  const form: IForm = FORM[kind];
+  // The form's blocking, as deep and as quick as this practitioner takes it
+  // in this take.
+  const blocked: IForm = FORM[kind];
+  const depth: number = readMartialArtQuantity(context, "depth");
+  const tempo: number = readMartialArtQuantity(context, "tempo");
+  const form: IForm = {
+    ...blocked,
+    stride: blocked.stride * depth,
+    knee: blocked.knee * depth,
+    step: blocked.step * tempo,
+    shift: [blocked.shift[0] * tempo, blocked.shift[1] * tempo],
+  };
   const karate: boolean = form.arms === "karate";
-  const lead: AutoMovieHumanSide = params.lead ?? "left";
+  // Absent, the lead is the foot opposite the dominant hand.
+  const lead: AutoMovieHumanSide =
+    params.lead ??
+    AutoMovieMotionHumanDominance.other(AutoMovieMotionHumanDominance.hand(context));
   const rear: AutoMovieHumanSide = oppositeHumanSide(lead);
   const feet: ReturnType<typeof readStrikingEntryFeet> =
     readStrikingEntryFeet(entry);

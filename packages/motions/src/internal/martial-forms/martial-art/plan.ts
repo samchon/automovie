@@ -48,10 +48,8 @@ import { humanTrunkPoseSway } from "../../trunk-pose/humanTrunkPoseSway";
 import { MartialArtStancePhrase } from "../MartialArtStancePhrase";
 import { prepareChokuZukiPath } from "../prepareChokuZukiPath";
 import { prepareHumanPlacedJoint } from "../prepareHumanPlacedJoint";
-import { PUNCH as MARTIAL_ART_PUNCH } from "./PUNCH";
-import { PUSH as MARTIAL_ART_PUSH } from "./PUSH";
+import { readMartialArtQuantity } from "../readMartialArtQuantity";
 import { TAI_CHI_READY_REACH } from "./TAI_CHI_READY_REACH";
-import { TAI_CHI_STEP as MARTIAL_ART_TAI_CHI_STEP } from "./TAI_CHI_STEP";
 
 export function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
@@ -115,16 +113,20 @@ export function plan(
       rotation: context.entry.feet.right.rotation,
     },
   };
-  const step: number = p.kind === "taiChiPush" ? MARTIAL_ART_TAI_CHI_STEP : 0.6;
+  // This practitioner's timing and size of the form in this take.
+  const punch: number = readMartialArtQuantity(context, "punch");
+  const push: number = readMartialArtQuantity(context, "taiChiPush");
+  const step: number =
+    p.kind === "taiChiPush" ? readMartialArtQuantity(context, "taiChiStep") : 0.6;
   const middle: number =
     p.kind === "chokuZuki"
-      ? count * 2 * MARTIAL_ART_PUNCH + MARTIAL_ART_PUNCH
+      ? count * 2 * punch + punch
       : hold;
   const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClockPhrase({
       prepare: step,
-      attack: p.kind === "taiChiPush" ? MARTIAL_ART_PUSH : middle,
-      follow: p.kind === "taiChiPush" ? MARTIAL_ART_PUSH : 0,
+      attack: p.kind === "taiChiPush" ? push : middle,
+      follow: p.kind === "taiChiPush" ? push : 0,
       retract: step,
     }),
     modifiers,
@@ -224,9 +226,14 @@ export function plan(
     );
     const out: number = Math.max(
       0,
-      4 * m.shoulderHalfWidth * modifiers.extent - apart,
+      2 *
+        readMartialArtQuantity(context, "horseWidth") *
+        m.shoulderHalfWidth *
+        modifiers.extent -
+        apart,
     );
-    const sink: number = 0.2 * m.thigh * modifiers.extent;
+    const sink: number =
+      readMartialArtQuantity(context, "horseSink") * m.thigh * modifiers.extent;
     primitives.push(
       stepped(
         "left",
@@ -245,11 +252,11 @@ export function plan(
     );
   }
   if (p.kind === "chokuZuki") {
-    // Punch i starts at `ready + 2 i PUNCH`, by the right hand first.
+    // Punch i starts at `ready + 2 i punch`, by the right hand first.
     const ready: number = clock.time("ready");
-    const len: number = MARTIAL_ART_PUNCH * modifiers.tempo;
+    const len: number = punch * modifiers.tempo;
     function start(i: number): number {
-      return ready + 2 * i * MARTIAL_ART_PUNCH * modifiers.tempo;
+      return ready + 2 * i * punch * modifiers.tempo;
     }
     function prepareExtended(
       side: AutoMovieHumanSide,
@@ -353,7 +360,8 @@ export function plan(
     }
   }
   if (p.kind === "taiChiPush") {
-    const stride: number = 0.35 * m.stature * modifiers.extent;
+    const stride: number =
+      readMartialArtQuantity(context, "taiChiStride") * m.stature * modifiers.extent;
     const arm: number = m.upperArm + m.forearm;
     const near: number = TAI_CHI_READY_REACH * arm;
     const far: number = HUMAN_TARGET_GRID_DISTANCES.far * arm;

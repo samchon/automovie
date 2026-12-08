@@ -15,9 +15,6 @@ import {
   HUMAN_STANCE_LEAD_TOE,
 } from "./prepare-human-stance-feet/HUMAN_STANCE_LEAD_TOE";
 import {
-  HUMAN_STANCE_LENGTH,
-} from "./prepare-human-stance-feet/HUMAN_STANCE_LENGTH";
-import {
   HUMAN_STANCE_REAR_TOE,
 } from "./prepare-human-stance-feet/HUMAN_STANCE_REAR_TOE";
 
@@ -27,17 +24,19 @@ import {
  * behind, the lead toe turned toward the body's turn and the rear toe out.
  * Parameter body: The body.
  * Parameter lead: The leading side.
+ * Parameter length: The stance's length along its line, in shoulder widths.
  * Returns: The reader of each foot's placement, flat on the floor, from the
  * line's heading, degrees, and the stance's middle on the floor, world metres.
  */
 export function prepareHumanStanceFeet(
   body: IAutoMovieMotionHumanBody,
   lead: AutoMovieHumanSide,
+  length: number,
 ): (
   line: number,
   centre: IAutoMovieVector3,
 ) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
-  const half: number = HUMAN_STANCE_LENGTH * body.measure.shoulderHalfWidth;
+  const half: number = length * body.measure.shoulderHalfWidth;
   function prepare(
     side: AutoMovieHumanSide,
   ): (
@@ -83,16 +82,19 @@ export function prepareHumanStanceFeet(
  * body (IBA coaching manual pp. 34 to 39 and the kickboxing and Muay Thai
  * guides):
  *
- * - the stance's length along its line 1.2 shoulder widths (guides 1.0 to
- *   1.3), each foot on its own hip's track;
- * - the body turned 30 degrees from the line, lead shoulder forward, the lead
- *   toe 15 degrees toward that turn and the rear toe 45 degrees out;
- * - the root sunk until both knees flex 32 degrees (the 25 to 45 degree band);
- * - the chin tucked 12 degrees and the head turned back by half the body's
- *   turn from the line, so the eyes stay on the line ("tuck your chin down and
- *   look forward", IABA, A Beginner's Guide);
- * - held, the root bounces a third of its sink twice a second (provisional
- *   readings of coaching footage; missing: a measured bounce height and rate).
+ * - the stance's length along its line, each foot on its own hip's track;
+ * - the body turned from the line, lead shoulder forward, the lead toe 15
+ *   degrees toward that turn and the rear toe 45 degrees out;
+ * - the root sunk until both knees flex within the 25 to 45 degree band;
+ * - the chin tucked and the head turned back by half the body's turn from
+ *   the line, so the eyes stay on the line ("tuck your chin down and look
+ *   forward", IABA, A Beginner's Guide);
+ * - held, the root bounces a share of its sink at its rate.
+ *
+ * The length, turn, knee flexion, tuck and bounce are each performer's, read
+ * at the skill with style and scatter (`HUMAN_GUARD_RANGES`): the coached 1.2
+ * shoulder widths, 30 degrees, 32 degrees, 12 degrees and a third of the sink
+ * twice a second at elite skill.
  *
  * The feet step in turn, the rear first so the lead foot stays a support (a
  * foot the entry leaves in the air first), each lifted by the clearance; a

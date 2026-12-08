@@ -52,6 +52,7 @@ export function prepareHumanStrikeGuard(
         : "right";
   const phases: IAutoMovieMotionHumanPhases<"form" | "set" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
         { name: "form", length: GUARD_FORM, event: false },
         {

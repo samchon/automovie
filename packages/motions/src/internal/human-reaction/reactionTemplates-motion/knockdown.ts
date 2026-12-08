@@ -31,6 +31,7 @@ export function knockdown(
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "falling" | "seated" | "stroke" | "down" | "relax" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
+    ...(context.params.manner === undefined ? {} : { manner: context.params.manner }),
     names: { seated: "stroke", down: "relax" },
     phases: [
       {

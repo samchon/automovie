@@ -1,3 +1,4 @@
+import type { IHumanGuardForm } from "./IHumanGuardForm";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -25,6 +26,9 @@ export interface IHumanGuardStanceState {
 
   /** The neck's and the head's turn back to the line, degrees. */
   facing: number;
+
+  /** The stance's own bounce and tuck. */
+  form: IHumanGuardForm;
 
   /** Whether the root bounces once the stance is formed. */
   bounce: boolean;
