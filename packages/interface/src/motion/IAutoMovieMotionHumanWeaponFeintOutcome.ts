@@ -1,7 +1,8 @@
 /**
  * A feinted strike: the delivery is shown up to `share` of its way toward
- * the target and withdrawn, no weapon is offered, and the part emits
- * `shown` at `at` instead of a contact.
+ * the target and withdrawn, and the part emits `shown` at `at` instead of a
+ * contact. The limb is offered up to the shown point, so a guard in its line
+ * holds it where they meet instead of letting it pass through.
  */
 export interface IAutoMovieMotionHumanWeaponFeintOutcome {
   /** The variant's tag. */

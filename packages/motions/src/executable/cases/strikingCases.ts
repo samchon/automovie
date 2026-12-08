@@ -275,7 +275,20 @@ function build(
         continue;
       const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
         StrikingLimb.record(g);
-      const stop: number | undefined = record?.stop(g.end);
+      // A feint carries no strike record: its stop, where a guard held it,
+      // is the performer's first hit within the act.
+      const stop: number | undefined =
+        record?.stop(g.end) ??
+        ((g.params as StrikingVerdicts.IDeclared).feint === undefined
+          ? undefined
+          : performance
+              .hits()
+              .find(
+                (hit) =>
+                  hit.actor === p.id &&
+                  hit.time >= g.entryTime &&
+                  hit.time <= g.end,
+              )?.time);
       const contact: number = stop ?? StrikingVerdicts.peak(g);
       const limb: StrikingLimb.End = StrikingLimb.end(
         performance,
