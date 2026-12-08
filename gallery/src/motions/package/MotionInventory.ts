@@ -367,6 +367,9 @@ export namespace MotionInventory {
   export const PUBLIC_NAMES = {
     AutoMovieMotionHumanAerial: {
       canopyDescent: "canopyDescent",
+      jump: "jump",
+      salto: "salto",
+      land: "land",
     },
     AutoMovieMotionHumanAffordance: {
       operate: "operate",
