@@ -1,6 +1,9 @@
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanHandToFaceRows,
+  IAutoMovieMotionHumanRun,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
@@ -24,6 +27,48 @@ function floor(x: number, z: number): IAutoMovieMotionFrameTargetWorld {
     },
   };
 }
+
+/**
+ * An antalgic limp: the slow walk on steps 0.85 of its own, the right leg
+ * stood on 0.15 of its stance less (provisional, after Perry and Burnfield's
+ * Gait Analysis).
+ */
+const LIMP: Pick<
+  IAutoMovieMotionHumanWalkParams,
+  "pace" | "stride" | "limp"
+> = { pace: "slow", stride: 0.85, limp: { side: "right", share: 0.15 } };
+
+/** A sad walk: slow, small and bound, the motion manner's `sad` preset. */
+const SAD: IAutoMovieMotionManner = {
+  effort: { weight: -0.3, time: -0.6, flow: 0.7 },
+  pace: 0.85,
+  intensity: 0.7,
+};
+
+/** A proud walk: large, free and unhurried, the manner's `proud` preset. */
+const PROUD: IAutoMovieMotionManner = {
+  effort: { weight: 0.5, space: 0.5, flow: -0.6 },
+  pace: 0.95,
+};
+
+/**
+ * Quick time, a normal walk of about 120 steps a minute on steps near the
+ * regulation's 30 inches, the arms swung 17 degrees each way against the walk's
+ * 15 and half a walk's step-to-step unevenness kept (US Army TC 3-21.5).
+ */
+const MARCH: Pick<
+  IAutoMovieMotionHumanWalkParams,
+  "pace" | "armSwing" | "unevenness"
+> = { pace: "normal", armSwing: 17 / 15, unevenness: 0.5 };
+
+/**
+ * Double time, 180 steps a minute on the same 30-inch step: a jog, about 2.3
+ * m/s at 165 steps a minute, on steps 0.91 of its own (TC 3-21.5).
+ */
+const DOUBLE_TIME: Pick<
+  IAutoMovieMotionHumanRun.IParams,
+  "pace" | "stride"
+> = { pace: "jog", stride: 0.91 };
 
 /** A forefinger held upright on the lips: hush. */
 const HUSH: IAutoMovieMotionHumanHandToFaceRows.IRow = {
@@ -109,10 +154,10 @@ export const SCENES_STREET: readonly IScene[] = [
         act("jog", { to: to(-4, 0) }),
       ]),
       person("d", "f2", 4, 1, 270, [
-        act("limp", { to: to(1.5, 1) }),
+        act("walk", { to: to(1.5, 1), ...LIMP }),
         act("flinch", { intensity: 0.4 }),
         act("rest", { left: "hip", right: "hip", hold: 1.5 }),
-        act("limp", { to: to(-2, 1) }),
+        act("walk", { to: to(-2, 1), ...LIMP }),
         act("kneelBriefly"),
         act("flinch", { intensity: 0.4 }),
       ]),
@@ -129,10 +174,10 @@ export const SCENES_STREET: readonly IScene[] = [
         act("gesture", { kind: "wave", count: 3 }),
       ]),
       person("f", "f1", 3, 3, 270, [
-        act("proud", { to: to(0.5, 3) }),
+        act("walk", { to: to(0.5, 3), manner: PROUD }),
         act("gesture", { kind: "squareShoulders" }),
         act("gesture", { kind: "nod" }),
-        act("proud", { to: to(-3.5, 3) }),
+        act("walk", { to: to(-3.5, 3), manner: PROUD }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
@@ -142,7 +187,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.5 }),
       ]),
       person("g", "m2", -3, 4, 90, [
-        act("sad", { to: to(-0.5, 4) }),
+        act("walk", { to: to(-0.5, 4), manner: SAD }),
         act("rubEyes"),
         act("trudge", { to: to(2.5, 4) }),
         act("touch", {
@@ -355,14 +400,17 @@ export const SCENES_STREET: readonly IScene[] = [
           Math.floor(i / 3) * -0.9,
           0,
           [
-            act("march", {
+            act("walk", {
               to: to((i % 3) - 1, 5 + Math.floor(i / 3) * -0.9),
+              ...MARCH,
             }),
-            act("doubleTime", {
+            act("run", {
               to: to((i % 3) - 1, 7.5 + Math.floor(i / 3) * -0.9),
+              ...DOUBLE_TIME,
             }),
-            act("march", {
+            act("walk", {
               to: to((i % 3) - 1, 10 + Math.floor(i / 3) * -0.9),
+              ...MARCH,
             }),
             act("stand", { hold: 0.8, sway: 0 }),
             act("rest", {
