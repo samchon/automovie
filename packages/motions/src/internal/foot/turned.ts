@@ -119,7 +119,8 @@ export function turned<Instant extends string>(
             const added: number = turning.turn(at.time);
             const rotation: IAutoMovieQuaternion = HumanFootRotation(
               attitude.heading + (turning.axis === "heading" ? added : 0),
-              attitude.pitch + (turning.axis === "pitch" ? added : 0),
+              attitude.pitch +
+                (turning.axis === "pitch" ? added : (turning.pitch?.(at.time) ?? 0)),
             );
             return {
               type: at.type,

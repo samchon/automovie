@@ -82,6 +82,10 @@ export namespace AutoMovieMotionHumanDrill {
     context: IAutoMovieMotionHumanActionContext<IDrill>,
   ): IAutoMovieMotionHumanPrepared {
     const { kind, side, ...options }: IDrill = context.params;
-    return prepareDrill(context, mirrorDrillRow(DRILL_ROWS[kind], side ?? "right"), options);
+    return prepareDrill(
+      context,
+      mirrorDrillRow(DRILL_ROWS[kind], side ?? "right"),
+      options,
+    );
   }
 }

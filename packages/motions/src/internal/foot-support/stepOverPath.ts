@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
@@ -52,7 +53,10 @@ export function stepOverPath(
 ): IStepOverPathPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const lead: AutoMovieHumanSide = context.params.lead ?? "right";
+  const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
+    context,
+    context.params.lead,
+  );
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const yaw: number = context.entry.posture.yaw;
   const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> =

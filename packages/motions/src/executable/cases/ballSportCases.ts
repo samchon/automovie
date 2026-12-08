@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -8,26 +9,23 @@ import type {
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanTemplate,
+  IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { prepareHumanTouchEffectorLocal } from "../../internal/touch-placement/prepareHumanTouchEffectorLocal";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-
-// This case waits for its action's prepared entry.
-const TEMPLATE:
-  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanBallSport.IParams>
-  | undefined = undefined;
 
 /*
  * Capture cases of the team ball skills from quiet standing, with an implied
@@ -44,32 +42,39 @@ const TEMPLATE:
  * - `team-ball-set`: both wrists above the crown at `stroke`;
  * - `team-ball-throwIn`: both wrists behind the head at `ready` and, at the
  *   instant the hands move fastest, their path rising between 20 and 40 degrees
- *   (about 30 degrees, Linthorne and Everett 2006).
+ *   (about 30 degrees, Linthorne and Everett 2006);
+ * - `team-ball-<kind>` for `ready`, `highHandContest` and the five volleyball
+ *   strokes: no collider deeper than 10 mm below the floor;
+ * - `team-ball-<kind>` for the court releases (`dribbleRelease`, `chestPass`,
+ *   `bouncePass`, `setShot`, `handballThrow`), each releasing a held
+ *   basketball: no collider deeper than 10 mm below the floor, and the
+ *   displayed ball passing within 10 mm of its aim (a pass's partner chest
+ *   4 m ahead, a set shot's rim 4.6 m ahead and 3.05 m up, a handball throw's
+ *   goal 7 m ahead, a bounce pass's floor spot 2.4 m ahead, met by the ball's
+ *   lowest point); a dribble release only leaves the hand.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function ballSportCases(
+export function* ballSportCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   const kinds = [
     "dribble",
     "dig",
     "set",
     "throwIn",
+    "ready",
+    "highHandContest",
+    "volleyballServe",
+    "volleyballSpike",
+    "volleyballBlock",
+    "volleyballReceive",
+    "volleyballSet",
+    ...COURT,
   ] as const satisfies readonly IAutoMovieMotionHumanBallSport.Kind[];
   for (const id of bodies) {
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    if (TEMPLATE === undefined) {
-      for (const kind of kinds)
-        out.push(
-          FamilyCaseKit.refused(
-            `team-ball-${kind}${suffix}`,
-            "ballSport has no prepared template",
-          ),
-        );
-      continue;
-    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
@@ -92,10 +97,11 @@ export function ballSportCases(
               proficiency: { type: "level", level: "trained" as const },
             },
           ],
+          ...(isCourt(kind) ? { props: [BALL] } : {}),
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "ballSport",
-            template: TEMPLATE,
-            params: { kind },
+            template: AutoMovieMotionHumanSport.ballSport,
+            params: paramsOf(kind, body),
           }).node,
         });
       } catch (error) {
@@ -123,6 +129,67 @@ export function ballSportCases(
         ...everydayVerdicts.standard(performance, "a", body),
       ];
       switch (kind) {
+        case "ready":
+        case "highHandContest":
+        case "volleyballServe":
+        case "volleyballSpike":
+        case "volleyballBlock":
+        case "volleyballReceive":
+        case "volleyballSet":
+        case "dribbleRelease":
+        case "chestPass":
+        case "bouncePass":
+        case "setShot":
+        case "handballThrow": {
+          let deepest: number = Infinity;
+          const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
+            prepareHumanCollidersLowest(body);
+          for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
+            deepest = Math.min(deepest, lowestOf(bonesOf(t)));
+          verdicts.push(
+            everydayVerdicts.within(
+              "deepest point below the floor",
+              Math.max(0, -deepest),
+              0.01,
+              "mm",
+            ),
+          );
+          const aim: IAutoMovieVector3 | undefined = isCourt(kind)
+            ? paramsOf(kind, body).at
+            : undefined;
+          if (aim !== undefined) {
+            const centre: ReturnType<typeof performance.prop> =
+              performance.prop(BALL.subject);
+            const release: number = stroke;
+            let miss: number = Infinity;
+            if (kind === "bouncePass") {
+              // The ball's lowest point, the first time it reaches the floor.
+              let low: number = Infinity;
+              let place: IAutoMovieVector3 = centre(release).position;
+              for (let t: number = release; t <= performance.end; t += 1 / 480) {
+                const y: number = centre(t).position.y - RADIUS;
+                if (y > low + 1e-6) break;
+                low = y;
+                place = centre(t).position;
+              }
+              miss = Math.hypot(place.x - aim.x, place.z - aim.z, low - aim.y);
+            } else
+              for (let t: number = release; t <= performance.end; t += 1 / 480)
+                miss = Math.min(
+                  miss,
+                  AutoMovieEngineVector3.distance(centre(t).position, aim),
+                );
+            verdicts.push(
+              everydayVerdicts.within(
+                "displayed ball passes its aim",
+                miss,
+                0.01,
+                "mm",
+              ),
+            );
+          }
+          break;
+        }
         case "dribble": {
           const palm = { surface: "palm", shape: "flat" } as const;
           const lows: number[] = [];
@@ -264,11 +331,110 @@ export function ballSportCases(
         verdicts,
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*
  * The record of `IBallSportCasesFastest`'s site.
  */
 type IBallSportCasesFastest = { speed: number; v: IAutoMovieVector3 };
+
+/*
+ * The court releases, which throw a held basketball.
+ */
+const COURT = [
+  "dribbleRelease",
+  "chestPass",
+  "bouncePass",
+  "setShot",
+  "handballThrow",
+] as const satisfies readonly IAutoMovieMotionHumanBallSport.Kind[];
+
+function isCourt(
+  kind: IAutoMovieMotionHumanBallSport.Kind,
+): kind is (typeof COURT)[number] {
+  return (COURT as readonly string[]).includes(kind);
+}
+
+/*
+ * A size 7 basketball, 0.12 m in radius and 0.62 kg, held in the right hand.
+ */
+const RADIUS: number = 0.12;
+const BALL: IAutoMovieMotionHumanProp = {
+  subject: "ball",
+  frame: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+  points: {},
+  held: { subject: "a", side: "right", site: "grip" },
+  affordances: [
+    {
+      id: "grip",
+      kind: "handle",
+      frame: AutoMovieEngineTransform.identity(),
+      extent: null,
+      grip: "power",
+      aperture: 2 * RADIUS,
+    },
+  ],
+  shapes: [
+    {
+      id: "ball",
+      kind: "sphere",
+      material: "rubber",
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      radius: RADIUS,
+    },
+  ],
+  body: { mass: 0.62, centerOfMass: null, restitution: 0.76 },
+};
+
+/*
+ * The parameters of a kind: the held ball and the aim of a court release,
+ * the gaze of a contest, and nothing else.
+ */
+function paramsOf(
+  kind: IAutoMovieMotionHumanBallSport.Kind,
+  body: IAutoMovieMotionHumanBody,
+): IAutoMovieMotionHumanBallSport.IParams {
+  switch (kind) {
+    case "dribbleRelease":
+      return { kind, prop: BALL.subject };
+    case "chestPass":
+      return {
+        kind,
+        prop: BALL.subject,
+        at: { x: 0, y: body.measure.chestHeight, z: 4 },
+      };
+    case "bouncePass":
+      return { kind, prop: BALL.subject, at: { x: 0, y: 0, z: 2.4 } };
+    case "setShot":
+      return { kind, prop: BALL.subject, at: { x: 0, y: 3.05, z: 4.6 } };
+    case "handballThrow":
+      return {
+        kind,
+        prop: BALL.subject,
+        at: { x: 0, y: body.measure.chestHeight, z: 7 },
+      };
+    case "highHandContest":
+      return { kind, at: { x: 0, y: body.measure.stature + 0.5, z: 1.5 } };
+    case "dribble":
+    case "dig":
+    case "set":
+    case "ready":
+    case "throwIn":
+    case "volleyballServe":
+    case "volleyballSpike":
+    case "volleyballBlock":
+    case "volleyballReceive":
+    case "volleyballSet":
+      return { kind };
+  }
+}

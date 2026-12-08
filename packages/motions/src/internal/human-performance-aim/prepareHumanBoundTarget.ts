@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readHumanPersonFrameTarget } from "../reference-frames/readHumanPersonFrameTarget";
 import { prepareSite } from "./prepare-human-bound-target/prepareSite";
 
 /**
@@ -18,12 +19,12 @@ export function prepareHumanBoundTarget(
   target: IAutoMovieMotionTarget,
 ): (place: IAutoMovieVector3) => IAutoMovieMotionFrameTarget {
   switch (target.kind) {
-    case "person":
-      return prepareSite({
-        type: "site",
-        entity: target.subject,
-        site: target.region,
-      });
+    case "person": {
+      // A point laid beside the region rides the same surface the aim reads.
+      const frame: IAutoMovieMotionFrameTarget =
+        readHumanPersonFrameTarget(target);
+      return (): IAutoMovieMotionFrameTarget => frame;
+    }
     case "self":
       return prepareSite({ type: "site", site: target.region });
     case "prop":

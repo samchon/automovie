@@ -9,6 +9,7 @@ export * from "./AutoMovieMotionHumanContactFreedom";
 export * from "./AutoMovieMotionHumanCustody";
 export * from "./AutoMovieMotionHumanCut";
 export * from "./AutoMovieMotionHumanDefaults";
+export * from "./AutoMovieMotionHumanDominance";
 export * from "./AutoMovieMotionHumanDuck";
 export * from "./AutoMovieMotionHumanEntry";
 export * from "./AutoMovieMotionHumanFlight";

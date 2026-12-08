@@ -18,7 +18,8 @@ import { prepareAdmitHumanInputs } from "./prepareAdmitHumanInputs";
 
 /** Check composition-wide conflicts before each part's input, weapon and force checks. */
 export function admitHumanParts(
-  context: Pick<IAutoMovieMotionHumanActionContext, "subject">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "subject"> &
+    Partial<Pick<IAutoMovieMotionHumanActionContext, "body">>,
   props: Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "base" | "parts"> & {
     phases: { end: number };
   },
@@ -28,7 +29,14 @@ export function admitHumanParts(
     ...props.parts,
   ];
   const modifiers: readonly string[] = admitHumanModifiers(parts);
-  admitHumanClaims(parts);
+  // Body regions share one vocabulary across performers (the acting body's);
+  // a context without a body knows none, and keeps every site exclusive.
+  admitHumanClaims(
+    parts,
+    (site: string): boolean =>
+      context.body !== undefined &&
+      Object.hasOwn(context.body.surfaces.regions, site),
+  );
   admitHumanWeaponModifiers(parts, modifiers);
   admitHumanBases(props.parts);
   admitHumanTools(parts);

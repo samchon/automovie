@@ -37,9 +37,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function swimCases(
+export function* swimCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   const water: number = 1.2;
   for (const id of bodies) {
@@ -189,6 +189,8 @@ export function swimCases(
         verdicts,
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }

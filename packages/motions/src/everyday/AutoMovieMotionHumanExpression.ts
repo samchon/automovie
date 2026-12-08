@@ -50,22 +50,37 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /**
-   * Roll the neck or both shoulders over the entry posture.
+   * A whole-body self action while standing: a neck or shoulder roll, the
+   * yawn's overhead stretch, victory's raised fists or a fist pump.
    *
-   * Each orbit uses a quarter of the default clinical flexion and
-   * abduction ranges, the historical self-action's provisional excursion.
-   * The default is two one-second orbits. The repeat command varies their
-   * peaks inside the roll window and returns the joints to the underlying
-   * posture at each join. A cut to stand or gesture opens at recovery.
+   * A roll circles its joints over the entry posture, each orbit through a
+   * quarter of the default clinical flexion and abduction ranges, two
+   * one-second orbits by default, their peaks varied by the repeat command and
+   * each joint back on its entry angle at every join. A raise lifts the arm to
+   * a place by its own shoulder over the free-space transport of the hand's
+   * travel at the performer's skill, holds it and lowers it in the same time:
+   * both hands flat overhead for the stretch, which rises and comes down
+   * each over a share of a yawn's length (the defaults keys
+   * `selfAction.yawnRise` and `selfAction.yawn`) and holds for the rest; both fists overhead and
+   * outside the shoulders for victory, held the long pause; one fist at eye
+   * height for the pump, the dominant one unless `hand` names it, dropping a
+   * fifth of the arm by the manner's extent and rising again `count` times,
+   * three by default, one beat each. The two arms of a stretch or victory are
+   * planned together, each on its own side, and sweep up and down through the
+   * arm held level at the shoulder's height. A cut to stand or gesture opens
+   * at recovery.
    *
-   * @param context The entry posture and selected roll.
-   * @returns The roll window, its seeded peak cues and recovery cut.
-   * @throws {AutoMovieMotionHumanRefusal} If the repetition count is not a
-   *   positive integer.
+   * Events: `strokeStart`, `strokeEnd` and `recover`, with a `rollPeak` per
+   * orbit or a `pump` per pump.
+   *
+   * @param context The entry posture and the selected action.
+   * @returns The action's window, its stroke cues and recovery cut.
+   * @throws {AutoMovieMotionHumanRefusal} If the count is not a positive
+   *   whole number, or an arm cannot reach its place.
    * @mechanics delegated
    */
   export function selfAction(
-    context: IAutoMovieMotionHumanActionContext<IRoll>,
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return planHumanSelfAction(context);
   }

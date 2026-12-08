@@ -7,6 +7,7 @@ import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFr
 import type { IAutoMovieMotionContactFreedomCylinder } from "./IAutoMovieMotionContactFreedomCylinder";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionHumanCustody } from "./IAutoMovieMotionHumanCustody";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEffectorHand } from "./IAutoMovieMotionHumanEffectorHand";
@@ -139,6 +140,16 @@ export namespace IAutoMovieMotionHumanGrip {
      * a rail beside it); the middle when absent.
      */
     along?: number | "nearest";
+    /**
+     * On a body site, where the palm lies in the site's tangent plane, from the
+     * site's point (`IAutoMovieMotionFrameTargetSurfacePatch.IOffset`): two palms
+     * either side of one region, as a clinch's on the nape. The site's own point
+     * when absent; refused on a prop site. The tangent plane leaves a curved
+     * surface as the offset grows, so it suits a broad region (the nape, the
+     * back, the abdomen); on a narrow limb the palm cannot seat and the grip
+     * refuses with `reach`.
+     */
+    offset?: IAutoMovieMotionFrameTargetSurfacePatch.IOffset;
     /** The later use the grasp must also hold in; none when absent. */
     use?: IAutoMovieMotionHumanGraspUse.IUse;
     /**

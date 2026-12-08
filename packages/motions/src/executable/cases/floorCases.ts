@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { floorActionCases } from "./floorActionCases";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { floorCaseSpan } from "./internal/floorCaseSpan";
 
@@ -31,12 +32,13 @@ import { floorCaseSpan } from "./internal/floorCaseSpan";
  *   middle of each knee stance; and the displayed lift-offs of the left hand
  *   and the right knee, and of the right hand and the left knee, within 10 % of
  *   a cycle of each other (the issue's diagonal pattern).
+ * - every other floor action (`floorActionCases`).
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function floorCases(
+export function* floorCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   function TRUNK(b: string): boolean {
     return b === "hips" || b === "spine" || b === "chest" || b === "upperChest";
@@ -246,8 +248,11 @@ export function floorCases(
         ],
       });
     }
+    // Release this body's performances before the next body is built.
+    out.push(...floorActionCases(who, suffix));
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

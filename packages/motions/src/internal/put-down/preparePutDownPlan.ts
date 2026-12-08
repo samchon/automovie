@@ -27,6 +27,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -79,7 +80,10 @@ export function preparePutDownPlan(
 ): IAutoMovieMotionHumanActionPlan {
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDownPlacement> =
     { ...input, params: admitPutDown(input.params) };
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
   const body: IAutoMovieMotionHumanBody = context.body;
   const held: IAutoMovieMotionHumanPosture = context.entry.posture;
   const setback: IAutoMovieMotionHumanDefault.INumbered | undefined =

@@ -16,6 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
 import {
@@ -50,7 +51,10 @@ export function operateHand(
 ): IOperateHandResult {
   const mechanism: IAutoMovieMotionHumanOperate.IMechanism =
     context.params.kind;
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
   if (mechanism.kind === "insert") {
     const insertion: ReturnType<typeof operateInsertPrepareMoving> =
       operateInsertPrepareMoving(

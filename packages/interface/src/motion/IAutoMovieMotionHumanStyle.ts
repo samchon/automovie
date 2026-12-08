@@ -14,8 +14,12 @@ import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHuman
  *
  * - `armSwing` fills `walk` and `run`'s own `armSwing`.
  * - `effort` fills the missing `weight`, `space` and `flow` factors of a
- *   `gesture`'s own `effort`. Effort `time` is no style factor: an action's
- *   timing belongs to its cue, its pace and the performer's skill.
+ *   `gesture`'s own `effort`, and of the `manner.effort` of every action
+ *   whose `manner` admits Effort. Effort `time` is no style factor: an
+ *   action's timing belongs to its cue, its pace and the performer's skill.
+ * - `intensity`, `pace` and `variation` fill the same members of the
+ *   `manner` of every action whose `manner` admits them
+ *   (`IAutoMovieMotionManner`), each within that member's bounds.
  *
  * `AutoMovieMotionHumanStyle.reaches` in `@automovie/motions` reports which of
  * those preferences reach an action's parameters. The action still decides
@@ -48,10 +52,32 @@ export interface IAutoMovieMotionHumanStyle {
   armSwing?: number;
 
   /**
-   * Laban Effort weight, space and flow, each in [-1, 1], for a `gesture`.
-   * Omitted factors leave the action's defaults in effect.
+   * Laban Effort weight, space and flow, each in [-1, 1], for a `gesture` and
+   * every action whose `manner` admits Effort. Omitted factors leave the
+   * action's defaults in effect.
    */
   effort?: IAutoMovieMotionHumanStyle.IEffort;
+
+  /**
+   * The character's habitual share of an action's full size, in (0, 1]: a
+   * reserved character's smaller movements (`IAutoMovieMotionManner.intensity`).
+   * None when absent.
+   */
+  intensity?: number;
+
+  /**
+   * The character's habitual rate as a multiple of an action's natural rate,
+   * positive: a brisk or an unhurried character (`IAutoMovieMotionManner.pace`).
+   * None when absent.
+   */
+  pace?: number;
+
+  /**
+   * The character's habitual take-to-take variation, in [0, 1]: the share of
+   * the offset bound a seeded draw takes (`IAutoMovieMotionManner.variation`).
+   * None when absent.
+   */
+  variation?: number;
 }
 
 /** Contracts of a performer's movement style. */
@@ -63,7 +89,12 @@ export namespace IAutoMovieMotionHumanStyle {
   >;
 
   /** A style preference's name. */
-  export type Preference = "armSwing" | "effort";
+  export type Preference =
+    | "armSwing"
+    | "effort"
+    | "intensity"
+    | "pace"
+    | "variation";
 
   /** Whether one preference reaches one action. */
   export type IReach =

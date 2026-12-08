@@ -337,11 +337,12 @@ export namespace AutoMovieMotionHumanFoot {
 
   /**
    * Turns a planted foot about its ball or heel and holds the turn to the
-   * act's end. The chosen socket stays on the floor.
+   * act's end, or undoes it by `back`. The chosen socket stays on the floor.
    *
    * Use it for the rear-foot pivot of a rear-hand punch or a throw, the
-   * support foot of a round kick, and a turn in place before a step. The foot
-   * must enter planted. To raise the heel, use `rock` over another window; to
+   * support foot of a round kick (turned on its ball with the heel raised,
+   * `heel`, and returned, `back`), and a turn in place before a step. The
+   * foot must enter planted. To raise the heel without a turn, use `rock`; to
    * step the foot to a new place, `AutoMovieMotionHumanStep`.
    *
    * `yaw` is the turn at `to` from the entry's heading, degrees about +Y,
@@ -349,11 +350,14 @@ export namespace AutoMovieMotionHumanFoot {
    * either foot, so a left and a right pivot mirror each other. The turn grows
    * on the phases' minimum-jerk progress from `from` to `to` and holds after.
    * The socket keeps its floor point from the entry, within the film's slip
-   * bound, and the foot keeps its entry pitch. A `rock` of the same foot over
+   * bound. The heel rises over the ball by `heel` degrees with the turn
+   * (none when absent), and the foot otherwise keeps its entry pitch. With
+   * `back`, the turn and the rise fall to the entry's attitude on the same
+   * minimum-jerk progress from `to` to `back`. A `rock` of the same foot over
    * the same window replaces the pivot there.
    *
-   * Result: a leg track from `from` to the act's end, keyed at `from`, `to`
-   * and the end, with pass keys between where the turning foot needs them to
+   * Result: a leg track from `from` to the act's end, keyed at `from`, `to`,
+   * `back` and the end, with pass keys between where the turning foot needs them to
    * hold its socket; no event and no default. Skill and seed change nothing
    * here.
    *
@@ -367,8 +371,11 @@ export namespace AutoMovieMotionHumanFoot {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `yaw` beyond the hip's
    *   external (outward) or internal (inward) rotation range, with that range
    *   feasible (fix: turn the pelvis with the foot, `Trunk.turn`, or ask for
-   *   less); `parameter` on `to` when the window does not run forward (fix:
-   *   end it after `from`); `base` on `side` when the foot does not enter
+   *   less); `parameter` on `heel` for a rise below 0, beyond the ankle's
+   *   plantar flexion, or about the heel, with the feasible range (fix: ask
+   *   for less, or pivot on the ball); `parameter` on `to` when the window,
+   *   or the return to `back`, does not run forward (fix: end it after its
+   *   start); `base` on `side` when the foot does not enter
    *   planted (fix: plant it first).
    */
   export function pivot<Instant extends string>(

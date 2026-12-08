@@ -96,6 +96,7 @@ export function prepareHumanFootStrike(
   const phases: IAutoMovieMotionHumanPhases<
     "spin" | "chamber" | "hop" | "impact" | "land" | "start" | "end" | "launch" | "recovered"
   > = AutoMovieMotionHumanPhases.sequence(context, {
+    ...(p.manner === undefined ? {} : { manner: p.manner }),
     phases: [
       { name: "spin", length: p.spin === true ? kick : 0, event: false },
       {

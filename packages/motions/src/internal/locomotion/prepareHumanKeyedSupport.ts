@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
@@ -13,6 +14,8 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,6 +26,9 @@ import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
+import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { DOWN as INWARD } from "../reference-frames/DOWN";
 import { UP } from "../reference-frames/UP";
 import { ZERO } from "../reference-frames/ZERO";
@@ -35,6 +41,7 @@ import { PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM as SITE_MM } from "./PREPARE_HUMAN_
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
 import { prepareHumanKeyedSupportGripCentre as gripCentre } from "./prepareHumanKeyedSupportGripCentre";
 import { prepareHumanKeyedSupportOpeningGripCentre as openingGripCentre } from "./prepareHumanKeyedSupportOpeningGripCentre";
+import { prepareHumanKeyedSupportPlaceSeed } from "./prepareHumanKeyedSupportPlaceSeed";
 import { prepareHumanKeyedSupportPostureAt as postureAt } from "./prepareHumanKeyedSupportPostureAt";
 import { prepareHumanKeyedSupportSwings as prepareSwings } from "./prepareHumanKeyedSupportSwings";
 import { prepareHumanKeyedSupportTracks as tracks } from "./prepareHumanKeyedSupportTracks";
@@ -133,6 +140,13 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     body,
   );
   const hull: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
+  const legGoals: Record<AutoMovieHumanSide, ReturnType<typeof prepareHumanLegGoalAt>> = {
+    left: prepareHumanLegGoalAt(body, "left"),
+    right: prepareHumanLegGoalAt(body, "right"),
+  };
+  const placeSeed: ReturnType<typeof prepareHumanKeyedSupportPlaceSeed> =
+    prepareHumanKeyedSupportPlaceSeed(resolve, frames);
+  const standing: boolean = context.entry.base.kind === "standing";
   const gripOrigin: IAutoMovieVector3 | undefined =
     props.balance === "free" ? openingGripCentre(contacts) : undefined;
   let key: number = 0;
@@ -160,7 +174,15 @@ export function prepareHumanKeyedSupport<Instant extends string>(
           reason: "only static horizontal supports admit a friction coefficient here",
           fix: "omit the coefficient or use a stationary horizontal support",
         });
-    const seed: IAutoMovieMotionHumanPosture = stated === undefined ? preferred : postureAt(preferred, stated.posture, body.measure.stature);
+    // A key's shape is stated about the entry root; from a standing entry
+    // that root is at the floor, so the key is placed on its bearing contacts
+    // before the fit.
+    const seed: IAutoMovieMotionHumanPosture =
+      stated === undefined
+        ? preferred
+        : standing
+          ? placeSeed(postureAt(preferred, stated.posture, body.measure.stature), settled)
+          : postureAt(preferred, stated.posture, body.measure.stature);
     const grip: IAutoMovieVector3 | undefined =
       gripOrigin === undefined ? undefined : gripCentre(goals);
     const start: IAutoMovieMotionHumanPosture =
@@ -215,7 +237,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     if (!result.feasible)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach", axis: `contacts[${active[0]!.index}].target`, value: time,
-        reason: "no fitted posture retains these contacts within its joint and body-clearance limits",
+        reason: `no fitted posture retains these contacts within its joint and body-clearance limits at ${time} s`,
         fix: "adjust the posture or bring its supported parts nearer",
       });
     return {
@@ -233,8 +255,46 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       { name: `support${index + 1}.end`, time: end },
     ]),
   ];
+  // Between keys the root and the joints are interpolated, which would slide
+  // a planted foot, and each key's fit places the foot only within its site
+  // tolerance: each fixed foot support closes its leg on the ankle where its
+  // first key set it down, so the foot stays still on its support throughout.
+  const planted: IAutoMovieMotionHumanPreparedTrack[] = contacts
+    .filter(
+      (contact: IHumanKeyedSupportContact): boolean =>
+        contact.fixed &&
+        contact.window.kind === "plant" &&
+        (contact.window.part === "leftFoot" || contact.window.part === "rightFoot"),
+    )
+    .map((contact: IHumanKeyedSupportContact): IAutoMovieMotionHumanPreparedTrack => {
+      const side: AutoMovieHumanSide = contact.window.part === "leftFoot" ? "left" : "right";
+      const goalAt: ReturnType<typeof prepareHumanLegGoalAt> = legGoals[side];
+      const within: readonly IKey[] = posed.filter(
+        ({ time }: IKey): boolean => contact.start <= time && time <= contact.end,
+      );
+      const foot: IAutoMovieResolvedBone = frames(
+        resolve(within[0]!.posture).pose,
+      )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+      return prepareHumanLimbTrack({
+        body,
+        limb: `${side}Leg`,
+        start: contact.start,
+        end: contact.end,
+        command: "AutoMovieMotionHumanBase.support",
+        ...(context.work === undefined ? {} : { work: context.work }),
+        keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => ({
+          type,
+          time,
+          goal: {
+            ...goalAt(posture, foot.worldPosition, foot.worldRotation, true),
+            rotation: foot.worldRotation,
+          },
+          pose: resolve(posture).pose,
+        })),
+      });
+    });
   return prepareHumanPart({
-    tracks: tracks(posed, end),
+    tracks: [...tracks(posed, end), ...planted],
     contacts: contacts.map(({ window }: IHumanKeyedSupportContact) => window),
     events,
     ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),

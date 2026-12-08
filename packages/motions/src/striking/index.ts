@@ -1,2 +1,2 @@
-export * from "./AutoMovieMotionHumanStrike";
 export * from "./AutoMovieMotionHumanFencing";
+export * from "./AutoMovieMotionHumanStrike";

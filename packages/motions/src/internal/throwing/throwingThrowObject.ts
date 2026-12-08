@@ -23,10 +23,13 @@ import type { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHu
 import { THROW_CUTS } from "./THROW_CUTS";
 
 /**
- * Deliver a sports ball one-handed from planted feet.
+ * Deliver a sports ball one-handed from planted feet, with the parts of a
+ * composing law (the report of the quantities it drew for the delivery's
+ * inputs) joined after the delivery's own.
  */
 export function throwingThrowObject(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanThrowing.IThrow>,
+  extra: readonly IAutoMovieMotionHumanPreparedPart[] = [],
 ): IAutoMovieMotionHumanPrepared {
   const { side, ball, release, velocity, deliver, recover, follow } =
     context.params;
@@ -122,6 +125,7 @@ export function throwingThrowObject(
         shape: "flat",
         start: "release",
       }),
+      ...extra,
     ],
     decisive: "release",
     interrupts: THROW_CUTS,

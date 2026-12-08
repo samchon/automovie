@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionTargetPerson } from "./IAutoMovieMotionTargetPerson";
 import type { IAutoMovieMotionTargetPoint } from "./IAutoMovieMotionTargetPoint";
 import type { IAutoMovieMotionTargetShadow } from "./IAutoMovieMotionTargetShadow";
 
@@ -21,11 +22,18 @@ export interface IAutoMovieMotionFrameTargetSurfacePatch<
 
 /** The placements of an origin in a surface patch. */
 export namespace IAutoMovieMotionFrameTargetSurfacePatch {
-  /** A human surface can also begin at a point or a shadow target's aim. */
+  /**
+   * A human surface can also begin at the aim of a point, a shadow or a
+   * person target. A person target's aim is the surface point its `tangent`
+   * lays beside the region, with its +Y the outward normal there and its +Z
+   * the world up projected into the tangent plane (world forward where that
+   * projection vanishes).
+   */
   export type IHumanCentre =
     | IAutoMovieMotionFrameTarget
     | IAutoMovieMotionTargetPoint
-    | IAutoMovieMotionTargetShadow;
+    | IAutoMovieMotionTargetShadow
+    | IAutoMovieMotionTargetPerson;
 
   /** A displacement in the tangent plane, in world-oriented axes. */
   export interface IOffset {

@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanHand } from "../../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanLadder } from "../../climbing/HumanLadder";
@@ -28,7 +29,8 @@ import { prepareHumanPlan } from "../prepareHumanPlan";
  * the climber stands before it (`admitLadderClimb`). Both hands first reach
  * their rung, each in its shoulder's plane, while the feet stay on the floor
  * (`handsOn`). Then each
- * beat moves one limb up one rung: a hand grips the rung's middle line, a foot
+ * beat moves one limb up one rung: a hand grips the rung's middle line overhand,
+ * its digits closing on the rung as it holds and opening as it lets go, a foot
  * stands with its ball on the rung's crown. The body is the hang base's: each
  * stance is the multi-contact posture nearest the one before, braced square to
  * the rigid ladder so the pelvis stays centred between the rails, and the new
@@ -87,7 +89,7 @@ export function template(
       ladder,
     };
   }
-  const { phases, stances, defaults } = prepareLadderCourse(
+  const { phases, stances, defaults, closes } = prepareLadderCourse(
     context,
     context.params.ladder,
     ladder,
@@ -105,7 +107,23 @@ export function template(
         braced: true,
       }),
       family: "climbLadder",
-      parts: [prepareHumanPart({ defaults })],
+      parts: [
+        prepareHumanPart({ defaults }),
+        // Each hand closes on its hold as it grasps and opens as it lets go.
+        ...closes.map((close) =>
+          AutoMovieMotionHumanHand.close(context, {
+            phases,
+            side: close.side,
+            target: {
+              type: "site",
+              entity: context.params.ladder,
+              site: close.site,
+            },
+            start: close.start,
+            ...(close.end === undefined ? {} : { end: close.end }),
+          }),
+        ),
+      ],
     }),
     ladder,
   };

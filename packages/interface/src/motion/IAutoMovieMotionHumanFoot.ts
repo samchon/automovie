@@ -41,7 +41,10 @@ export namespace IAutoMovieMotionHumanFoot {
 
   /** A footprint pattern repeated through supplied footfall windows. */
   export interface IPattern<Instant extends string> {
-    /** The lead side. Across is positive toward that side. */
+    /**
+     * The lead side. A positive lateral offset steps away from that side,
+     * toward the other foot.
+     */
     lead: AutoMovieHumanSide;
 
     /** The nonempty pattern in shoulder widths, relative to each entry foot. */
@@ -158,6 +161,17 @@ export namespace IAutoMovieMotionHumanFoot {
     start: Instant;
     /** The instant it is complete. */
     end: Instant;
+    /**
+     * The heel's rise over the ball while the foot turns, degrees, reached with
+     * the turn at `end`; none when absent. Only for `point: "ball"`.
+     */
+    heel?: number;
+    /**
+     * The instant the turn and the heel's rise are undone, returning the foot
+     * to its entry attitude on the same socket; the turn holds to the act's
+     * end when absent.
+     */
+    back?: Instant;
   }
 
   /** A foot's world placement. */

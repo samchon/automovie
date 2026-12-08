@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHostageHold,
   IAutoMovieMotionHumanPhases,
@@ -12,6 +13,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -26,6 +28,14 @@ export function hostageHold(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const { partner, arm, weapon, back, speed, duration } = context.params;
+  // The weapon hand, the dominant one when unnamed; the other arm holds.
+  const armed: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    weapon?.hand,
+  );
+  const holding: AutoMovieHumanSide = AutoMovieMotionHumanDominance.other(
+    armed,
+  );
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "reach" | "held" | "loosed" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -37,7 +47,7 @@ export function hostageHold(
           reach: AutoMovieMotionHumanFrame.prepareDistance(context, {
             from: {
               type: "link",
-              link: weapon?.hand === "left" ? "rightHand" : "leftHand",
+              link: `${holding}Hand`,
             },
             to: { type: "site", entity: partner, site: "sternum" },
           })(0),
@@ -96,14 +106,14 @@ export function hostageHold(
       AutoMovieMotionHumanReach.arm(context, {
         phases,
         ...tracking,
-        side: weapon?.hand === "left" ? "right" : "left",
+        side: holding,
         stages: [
           {
             type: "goal",
             goal: {
               effector: {
                 type: "hand",
-                side: weapon?.hand === "left" ? "right" : "left",
+                side: holding,
                 surface: "palm",
               },
               target: {
@@ -117,7 +127,7 @@ export function hostageHold(
                   x: 0,
                   y: 1,
                   z: 0,
-                })(weapon?.hand === "left" ? -90 : 90),
+                })(armed === "left" ? -90 : 90),
               },
               track: "live",
             },
@@ -133,14 +143,14 @@ export function hostageHold(
             AutoMovieMotionHumanCustody.carry(context, {
               phases,
               prop: weapon.prop,
-              sides: [weapon.hand ?? "right"],
+              sides: [armed],
               start: "start",
               end: "end",
             }),
             AutoMovieMotionHumanReach.arm(context, {
               phases,
               ...tracking,
-              side: weapon.hand ?? "right",
+              side: armed,
               stages: [
                 {
                   type: "goal",

@@ -11,6 +11,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { humanWeaponDefenceClassify } from "../../internal/weapon-defence/humanWeaponDefenceClassify";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -205,14 +206,22 @@ function build(
 ): IMotionCaptureCase {
   let s: strikingScenarios.IScenario;
   let performance: IAutoMovieMotionHumanPerformance.IView;
+  let expected: string | undefined;
   try {
-    if (scenario === "striking-kicks" || scenario === "striking-redirect")
-      throw new Error(
-        "The round kick requires a support-foot pivot on the ball through heel lift and return.",
-      );
     s = strikingScenarios(A.body, B.body)[scenario]!();
+    expected = s.refuses;
     performance = perform(s.a);
   } catch (error) {
+    // A refusal the scenario expects is its admission's answer.
+    if (
+      expected !== undefined &&
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.axis === expected
+    )
+      return {
+        ...FamilyCaseKit.refused(name, error),
+        verdicts: [{ name: "refused as expected", passed: true, detail: error.message }],
+      };
     return FamilyCaseKit.refused(name, error);
   }
   function perform(
@@ -266,7 +275,20 @@ function build(
         continue;
       const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
         StrikingLimb.record(g);
-      const stop: number | undefined = record?.stop(g.end);
+      // A feint carries no strike record: its stop, where a guard held it,
+      // is the performer's first hit within the act.
+      const stop: number | undefined =
+        record?.stop(g.end) ??
+        ((g.params as StrikingVerdicts.IDeclared).feint === undefined
+          ? undefined
+          : performance
+              .hits()
+              .find(
+                (hit) =>
+                  hit.actor === p.id &&
+                  hit.time >= g.entryTime &&
+                  hit.time <= g.end,
+              )?.time);
       const contact: number = stop ?? StrikingVerdicts.peak(g);
       const limb: StrikingLimb.End = StrikingLimb.end(
         performance,

@@ -16,8 +16,9 @@ import { humanArmPhraseSwing } from "../arm-motion-phrases/humanArmPhraseSwing";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { SURFACE_SWIM_CYCLE_COORDINATION } from "./SURFACE_SWIM_CYCLE_COORDINATION";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { SURFACE_SWIM_CYCLE_PROPULSIVE } from "./SURFACE_SWIM_CYCLE_PROPULSIVE";
+import { readSurfaceSwimPeriod } from "./readSurfaceSwimPeriod";
+import { readSurfaceSwimStrokeLength } from "./readSurfaceSwimStrokeLength";
 import type { ISurfaceSwimCycleProps } from "./surface-swim-cycle/ISurfaceSwimCycleProps";
 import { prepareSurfaceSwimBreath } from "./surface-swim-cycle/prepareSurfaceSwimBreath";
 import { prepareSurfaceSwimCrawl } from "./surface-swim-cycle/prepareSurfaceSwimCrawl";
@@ -34,8 +35,12 @@ export function planSurfaceSwimCycle(
 ): IAutoMovieMotionHumanActionPlan {
   const { entry, prone, cycles, water, modifiers } = props;
   const body: IAutoMovieMotionHumanBody = context.body;
-  const period: number =
-    (prone ? SURFACE_SWIM_CYCLE_CYCLE : 1) * modifiers.tempo;
+  const cycle: IAutoMovieMotionHumanVariation.IQuantified =
+    readSurfaceSwimPeriod(context, prone);
+  const period: number = cycle.value * modifiers.tempo;
+  const stroke: IAutoMovieMotionHumanVariation.IQuantified | undefined = prone
+    ? readSurfaceSwimStrokeLength(context)
+    : undefined;
   const coordination: IAutoMovieMotionHumanVariation.IQuantified | undefined =
     prone
       ? AutoMovieMotionHumanVariation.quantity(context, {
@@ -76,8 +81,8 @@ export function planSurfaceSwimCycle(
             body,
             entry,
             water,
-            modifiers.tempo,
             period,
+            stroke!.value,
             props.stationary === true,
           )
         : prepareSurfaceSwimUpright(body, entry, water),
@@ -118,6 +123,8 @@ export function planSurfaceSwimCycle(
   });
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [
     ...(phases.uses ?? []),
+    cycle.use,
+    ...(stroke === undefined ? [] : [stroke.use]),
     ...(coordination === undefined ? [] : [coordination.use]),
   ];
   return {

@@ -23,12 +23,15 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../../action-placement/human-segment-clock/STEP";
 import { prepareHumanArmMoveMove } from "../../arm-motion-phrases/prepareHumanArmMoveMove";
@@ -62,6 +65,7 @@ import { prepareCatchSphereHandSupport } from "../prepareCatchSphereHandSupport"
 import { prepareCatchSphereHandSupportIn } from "../prepareCatchSphereHandSupportIn";
 import { prepareHumanPalmOnSpherePlace } from "../prepareHumanPalmOnSpherePlace";
 import { CATCH_GIVE } from "./CATCH_GIVE";
+import { CATCH_GIVE_TIME } from "./CATCH_GIVE_TIME";
 import { CATCH_ROLLS } from "./CATCH_ROLLS";
 import type { ICatchGrip } from "./ICatchGrip";
 import type { ICatchPreferredPalm } from "./ICatchPreferredPalm";
@@ -188,11 +192,17 @@ export function planCatchObject(
     });
 
   const travel: number = prepareHumanTimingAimed(2 * radius)(distance);
+  // The give's length and time, this catcher's at this catch.
+  const giveLength: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: CATCH_GIVE });
+  const giveTime: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: CATCH_GIVE_TIME });
   const clock: IAutoMovieMotionClock = prepareCatchClock(
     contact,
     travel,
     context.tempo ?? 1,
     context.params.partner,
+    giveTime.value,
   );
   const reach: number = clock.time("reach");
   const secured: number = clock.time("secured");
@@ -232,7 +242,7 @@ export function planCatchObject(
   const sides: AutoMovieHumanSide[] =
     (context.params.hands ?? "two") === "two"
       ? ["left", "right"]
-      : [context.params.hand ?? "right"];
+      : [AutoMovieMotionHumanDominance.hand(context, context.params.hand)];
   const pocket: IAutoMovieVector3 | undefined =
     context.params.glove === undefined
       ? undefined
@@ -648,11 +658,11 @@ export function planCatchObject(
     ? Math.max(
         0.05,
         Math.min(
-          CATCH_GIVE,
+          giveLength.value,
           ...palms.map(({ side, at }: ICatchReceivePalm): number => giveReach(side, at)),
         ),
       )
-    : CATCH_GIVE;
+    : giveLength.value;
   const given: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     meet,
     AutoMovieEngineVector3.scale(giveDirection, give),
@@ -983,6 +993,7 @@ export function planCatchObject(
   }
   return {
     ...composed,
+    variations: [...(composed.variations ?? []), giveLength.use, giveTime.use],
     object: path,
   };
 }

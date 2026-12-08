@@ -68,3 +68,19 @@ test("follows a way set from outside", () => {
   assert.equal(pace.progress(2), 2);
   assert.equal(pace.progress(pace.last), 4);
 });
+
+test("cruises a run at the asked speed when the steps divide the way short", () => {
+  // The sprint of the 10 m capture: seven steps under the 1.711 m longest one
+  // leave a 1.47 m cruising step. The cadence quickens to hold the speed.
+  const pace: IWalkPace = prepareWalkPace({
+    distance: 9.95,
+    speed: 6.71,
+    ratio: 1.5,
+    period: (t: number): number => t,
+    steps: 7,
+    longest: 1.711,
+  });
+  assert.ok(pace.stride < 1.711);
+  near(pace.stride / pace.period, 6.71);
+  near(pace.progress(pace.last), 9.95);
+});

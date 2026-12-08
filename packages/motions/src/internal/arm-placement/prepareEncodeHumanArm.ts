@@ -1,6 +1,3 @@
-import {
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -9,6 +6,7 @@ import type {
 import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
 import { prepareClampHumanArmJoint } from "../../internal/arm-trajectory/kinematics/prepareClampHumanArmJoint";
 import { prepareReadHumanArmJointRotation } from "../../internal/arm-trajectory/kinematics/prepareReadHumanArmJointRotation";
+import { prepareHumanArmChart } from "./prepareHumanArmChart";
 
 /**
  * An arm's coordinates.
@@ -18,11 +16,8 @@ import { prepareReadHumanArmJointRotation } from "../../internal/arm-trajectory/
 export function prepareEncodeHumanArm(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
 ): (arm: IAutoMovieMotionHumanArmClearance.IArm) => number[] {
-  const chart: ReturnType<typeof AutoMovieEngineSwingTwistRange.prepareChart> =
-    AutoMovieEngineSwingTwistRange.prepareChart(
-      setup.constraint.upper,
-      setup.joint,
-    );
+  // The shoulder's planning chart, centred forward (`prepareHumanArmChart`).
+  const chart = prepareHumanArmChart(setup).encode;
   const upper: ReturnType<typeof prepareReadHumanArmJointRotation> =
     prepareReadHumanArmJointRotation(setup, setup.bones.upper);
   const lower: ReturnType<typeof prepareClampHumanArmJoint> =

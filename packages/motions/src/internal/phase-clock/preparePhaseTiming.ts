@@ -51,6 +51,18 @@ export function preparePhaseTiming(
     anchors.every((anchor): boolean => anchor === undefined || anchor.pin !== undefined)
       ? new Map()
       : undefined;
+  // A range drawn again is its next trial: each phase counts the earlier
+  // phases that drew the same range key.
+  const drawn: Map<string, number> = new Map();
+  const repeats: readonly number[] = lengths.map(
+    (axis: IPhaseTimingAxis): number => {
+      const length: IAutoMovieMotionHumanPhases.Length = axis.length;
+      if (typeof length === "number" || length.type !== "range") return 0;
+      const repeat: number = drawn.get(length.range.key) ?? 0;
+      drawn.set(length.range.key, repeat + 1);
+      return repeat;
+    },
+  );
   // Opaque cycle callbacks still read each provisional opening in order.
   const first: readonly IPhaseTimingMeasured[] = lengths.map(
     (axis: IPhaseTimingAxis, i: number): IPhaseTimingMeasured => {
@@ -69,6 +81,7 @@ export function preparePhaseTiming(
               IAutoMovieMotionHumanPhases.Length,
               IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt
             >,
+            repeats[i],
           );
     },
   );

@@ -21,6 +21,7 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -76,7 +77,10 @@ export function preparePickUp(
   ) => IAutoMovieMotionHumanPreparedPart,
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
   const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
-  const side: AutoMovieHumanSide = params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    params.hand,
+  );
   const liftPlan: IPickUpLift = resolvePickUpLift(context, side);
   const calibrated: IAutoMovieMotionHumanActionPlan | undefined =
     planCalibratedPickUpGrasp(context, side, liftPlan);

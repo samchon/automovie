@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
@@ -63,7 +64,10 @@ export function planKneel(
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const kind: IAutoMovieMotionHumanKneel.Kind = context.params.kind ?? "one";
-  const k: AutoMovieHumanSide = context.params.knee ?? "right";
+  const k: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
+    context,
+    context.params.knee,
+  );
   const hold: number = context.params.hold ?? 1.5;
   const rise: boolean = context.params.rise ?? true;
   AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");

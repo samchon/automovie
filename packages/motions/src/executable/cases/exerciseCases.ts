@@ -11,6 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { EXERCISE_THIGH } from "../../internal/workout-planning/EXERCISE_THIGH";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -20,10 +21,10 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
-// This case waits for its action's prepared entry.
+// The exercise's public template; a kind its law does not plan yet refuses.
 const TEMPLATE:
   | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanExercise.IParams>
-  | undefined = undefined;
+  | undefined = AutoMovieMotionHumanWorkout.exercise;
 
 /*
  * Capture cases of the standing exercises, three repetitions each from quiet
@@ -46,9 +47,9 @@ const TEMPLATE:
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function exerciseCases(
+export function* exerciseCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   const kinds = [
     "squat",
@@ -266,6 +267,8 @@ export function exerciseCases(
         verdicts,
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }

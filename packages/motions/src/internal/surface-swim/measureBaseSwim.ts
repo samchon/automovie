@@ -7,10 +7,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionManner } from "../phase-clock/motionManner";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
+import { readSurfaceSwimPeriod } from "./readSurfaceSwimPeriod";
 import { period as swimStrokePeriod } from "./swim-stroke/period";
 
 /** Measure the admitted cycles on the selected stroke's clock. */
@@ -28,15 +28,13 @@ export function measureBaseSwim(
     );
     const kind: IAutoMovieMotionHumanSwim.Kind = props.stroke;
     const period: number =
-      kind === "treadWater"
-        ? tempo
-        : kind === "frontCrawl"
-          ? SURFACE_SWIM_CYCLE_CYCLE * tempo
-          : kind === "dogPaddle"
-            ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.paddle * tempo
-            : kind === "falter"
-              ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.falter * tempo
-              : swimStrokePeriod(kind, tempo);
+      kind === "treadWater" || kind === "frontCrawl"
+        ? readSurfaceSwimPeriod(context, kind === "frontCrawl").value * tempo
+        : kind === "dogPaddle"
+          ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.paddle * tempo
+          : kind === "falter"
+            ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.falter * tempo
+            : swimStrokePeriod(kind, tempo);
     return { success: true, cycles, duration: cycles * period };
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;

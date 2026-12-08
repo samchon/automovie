@@ -34,7 +34,7 @@ import { reaches as humanPerformanceStyleReaches } from "../internal/human-perfo
  *     },
  *   );
  *   // [{ type: "inactive", preference: "armSwing", reason: "explicit" },
- *   //  { type: "inactive", preference: "effort", reason: "unsupported" }]
+ *   //  { type: "applied", preference: "effort" }]
  */
 export namespace AutoMovieMotionHumanStyle {
   /**
@@ -48,9 +48,14 @@ export namespace AutoMovieMotionHumanStyle {
    *   values.
    * @param style The performer's style. Its seed affects variation draws and
    *   has no entry in this report.
-   * @returns One entry per stated preference, `armSwing` before `effort`.
-   *   `effort` applies if at least one of its stated factors fills an unset
-   *   action factor. An Effort with no stated factors has no entry.
+   * @returns One entry per stated preference, in the order `armSwing`,
+   *   `effort`, `intensity`, `pace`, `variation`. `effort` applies to a
+   *   `gesture`'s own `effort` and to the `manner.effort` of an action whose
+   *   `manner` admits Effort, if at least one of its stated factors fills an
+   *   unset action factor; an Effort with no stated factors has no entry.
+   *   `intensity`, `pace` and `variation` apply to the same members of an
+   *   action's `manner` where it admits them and leaves them unset. A name
+   *   outside the vocabulary reports every manner preference `unsupported`.
    */
   export function reaches(
     family: AutoMovieMotionHumanActionKey,

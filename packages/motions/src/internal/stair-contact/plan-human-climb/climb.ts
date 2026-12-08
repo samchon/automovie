@@ -16,6 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { on as humanSupportCarryOn } from "../../carrier-support/human-support-carry/on";
@@ -68,7 +69,10 @@ export function climb<Instant extends string>(
   values: IClimbStairsStepValues,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const lead: AutoMovieHumanSide = p.lead ?? "right";
+  const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
+    context,
+    p.lead,
+  );
   // The feet leave the floor from the entry; the treads repeat the settled
   // stance's flat feet (`stand.footprints`).
   const stood: IStandFootprints = standFootprints(context);

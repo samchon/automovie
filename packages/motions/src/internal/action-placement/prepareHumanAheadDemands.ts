@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {
@@ -14,13 +15,14 @@ import {
  * What the performer's next action on a prop demands of the grasp taken
  * before it. Choose the first later playing that names the prop, including a
  * playing with no demand, which ends the lookahead. The selected playing
- * prepares its goal before the candidate grasp search.
+ * prepares its goal before the candidate grasp search. A demand that names no
+ * hand is the performer's dominant hand's.
  */
 export function prepareHumanAheadDemands(
   self: IHumanPerformanceState,
   context: Pick<
     IAutoMovieMotionHumanActionContext,
-    "subject" | "body" | "prop" | "offset"
+    "subject" | "body" | "prop" | "offset" | "dominance"
   >,
   ordinal: number,
 ): NonNullable<IAutoMovieMotionHumanActionContext["prepareDemands"]> {
@@ -37,7 +39,7 @@ export function prepareHumanAheadDemands(
         continue;
       const readers: IAutoMovieMotionHumanActionContext.Demands[] = [];
       for (const demand of demands)
-        if (demand.side === side) {
+        if (AutoMovieMotionHumanDominance.hand(context, demand.side) === side) {
           const read = demand.prepare(context);
           if (read !== undefined) readers.push(read);
         }

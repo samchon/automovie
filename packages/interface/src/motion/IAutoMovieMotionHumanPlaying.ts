@@ -54,8 +54,8 @@ export namespace IAutoMovieMotionHumanPlaying {
     /** The held prop. */
     prop: string;
 
-    /** The holding hand. */
-    side: AutoMovieHumanSide;
+    /** The holding hand; the performer's dominant hand when absent. */
+    side?: AutoMovieHumanSide;
 
     /**
      * Prepare the fixed goal at the earlier action's entry, then read each

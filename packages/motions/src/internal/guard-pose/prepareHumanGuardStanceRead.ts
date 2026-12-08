@@ -1,9 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { HUMAN_STANCE_BOUNCE } from "./HUMAN_STANCE_BOUNCE";
-import { HUMAN_STANCE_RATE } from "./HUMAN_STANCE_RATE";
-import { HUMAN_STANCE_TUCK } from "./HUMAN_STANCE_TUCK";
 import type { IHumanGuardStanceState } from "./IHumanGuardStanceState";
 
 /** Prepare a read of the root, neck and head through the stance clock. */
@@ -21,10 +18,10 @@ export function prepareHumanGuardStanceRead(
     );
     const bounce: number =
       stood.bounce && t > stood.end
-        ? HUMAN_STANCE_BOUNCE *
+        ? stood.form.bounce *
           sink *
           0.5 *
-          (1 - Math.cos(2 * Math.PI * HUMAN_STANCE_RATE * (t - stood.end)))
+          (1 - Math.cos(2 * Math.PI * stood.form.rate * (t - stood.end)))
         : 0;
     return {
       ...entry,
@@ -37,7 +34,7 @@ export function prepareHumanGuardStanceRead(
       joints: {
         ...entry.joints,
         neck: [
-          neck[0] + (HUMAN_STANCE_TUCK - neck[0]) * s,
+          neck[0] + (stood.form.tuck - neck[0]) * s,
           neck[1],
           neck[2] + stood.facing * s,
         ],

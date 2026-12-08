@@ -159,14 +159,11 @@ export namespace AutoMovieMotionHumanDefaults {
       "m",
       provisional("how far the hands give with a caught object after contact"),
     ),
-    entry(
-      "grip.preshapePeak",
-      0.7,
-      "",
-      provisional(
-        "the share of a reach-to-grasp's transport at which the grip aperture peaks",
-      ),
-    ),
+    entry("grip.preshapePeak", 0.65, "", {
+      type: "cited",
+      citation:
+        "Jeannerod 1984, J Mot Behav 16(3):235: the grip aperture peaks at 60 to 70 % of the transport; the band's centre",
+    }),
     entry(
       "grip.closure",
       0.15,
@@ -212,6 +209,10 @@ export namespace AutoMovieMotionHumanDefaults {
         "the width a grip on a hinged part's edge (a door, a lid) spans",
       ),
     ),
+    entry("grip.width.body", 0.05, "m", {
+      type: "cited",
+      citation: "McIntosh et al. 2018: a 5 cm grip taken on a garment or a limb",
+    }),
     entry(
       "place.setback",
       0.05,
@@ -739,6 +740,73 @@ export namespace AutoMovieMotionHumanDefaults {
       provisional("the radius of a wiping circle divided by forearm length"),
     ),
     entry(
+      "stretch.enter",
+      1.5,
+      "s",
+      provisional("the seconds a static stretch takes to reach, or leave, the end of its range"),
+    ),
+    entry("stretch.hold", 30, "s", {
+      type: "cited",
+      citation:
+        "Bandy, Irion and Briggler 1997, Phys Ther 77:1090: a 30 s static stretch is as effective as 60 s",
+    }),
+    entry(
+      "stretch.mild",
+      0.5,
+      "",
+      provisional("the share of a joint's range a gentle static stretch uses"),
+    ),
+    entry(
+      "stretch.moderate",
+      0.9,
+      "",
+      provisional(
+        "the share of a joint's range a working static stretch uses, to the point of tightness",
+      ),
+    ),
+    entry(
+      "stretch.overheadShoulder",
+      170,
+      "degrees",
+      provisional("the shoulder flexion of arms raised overhead in a standing side bend"),
+    ),
+    entry(
+      "stretch.overheadElbow",
+      15,
+      "degrees",
+      provisional("the elbow flexion of arms extended overhead in a standing side bend"),
+    ),
+    entry(
+      "selfAction.yawn",
+      6,
+      "s",
+      provisional(
+        "the whole duration of a yawn and the stretch it comes with (Provine 1986, Ethology 72:109; unverified)",
+      ),
+    ),
+    entry(
+      "selfAction.yawnRise",
+      0.25,
+      "",
+      provisional(
+        "the share of a yawn's stretch its arms take to rise overhead, and again to come down",
+      ),
+    ),
+    entry(
+      "handstand.entry",
+      1.5,
+      "s",
+      provisional("the seconds a kick-up into a handstand, or the step-down out of it, takes"),
+    ),
+    entry(
+      "handstand.fold",
+      120,
+      "degrees",
+      provisional(
+        "the trunk's pitch over the hands as they reach the floor before a handstand's kick-up",
+      ),
+    ),
+    entry(
       "ride.leanShare",
       0.5,
       "",
@@ -764,6 +832,14 @@ export namespace AutoMovieMotionHumanDefaults {
       citation:
         "Pędzich, Mastalerz and Urbanik 2006, Acta Bioeng Biomech 8(1):83; Gavagan and Sayers 2017, PLoS ONE 12(8):e0182645: measured kicks and punches stay in contact for 10 to 20 ms, taken at its middle",
     }),
+    entry(
+      "clinch.hold",
+      2,
+      "s",
+      provisional(
+        "the seconds a clinch grip is held once both hands have closed; no study of a grip's duration was read",
+      ),
+    ),
     entry("strike.impactSpeed.arm", 0.78, "", {
       type: "cited",
       citation:

@@ -15,7 +15,7 @@ import { quantity as humanSkillQuantity } from "../../striking-timing/human-skil
  */
 export function prepareUnevenness(
   context: Pick<IAutoMovieMotionHumanActionContext, "random" | "skill">,
-  gait: IAutoMovieMotionHumanWalkGait,
+  gait: Pick<IAutoMovieMotionHumanWalkGait, "unevenness">,
 ): (index: number) => number {
   const spread: number =
     Math.SQRT2 *

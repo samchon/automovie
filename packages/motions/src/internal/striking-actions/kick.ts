@@ -23,7 +23,15 @@ import { planKick } from "./kick/planKick";
  * (`STRIKING_RANGES`). The round kick lands at the leg's default share of its
  * peak speed (`strike.impactSpeed.leg`, 0.55), the push kick at 0.8, as it
  * drives through. A round kick entered before another round kick's chamber
- * redirects it, landing at what is left of that kick's delivery.
+ * redirects it, landing at what is left of that kick's delivery. The round
+ * kick's support foot turns outward on its ball with its heel raised through
+ * the delivery and returns with the recoil (`AutoMovieMotionHumanFoot.pivot`),
+ * by more at elite skill (`kickPivot`, a share of the support hip's outward
+ * rotation, and `kickHeel`), and the strike is fitted on the body the pivot
+ * carries. A kick at no target
+ * extends to a virtual opponent at the leg's range and the target's line
+ * (`AutoMovieMotionHumanGuard.opponent`), publishing `extended`; a declared
+ * graze or miss passes beside or outside the target, as a punch's does.
  */
 export function kick(
   occurrence: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,

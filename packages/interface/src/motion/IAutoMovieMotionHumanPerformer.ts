@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanDominance } from "./IAutoMovieMotionHumanDominance";
 import type { IAutoMovieMotionHumanStyle } from "./IAutoMovieMotionHumanStyle";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
@@ -57,6 +58,17 @@ export interface IAutoMovieMotionHumanPerformer {
    * it to use the action's defaults and take-seeded variation.
    */
   style?: IAutoMovieMotionHumanStyle;
+
+  /**
+   * The dominant hand and foot ({@link IAutoMovieMotionHumanDominance}), which
+   * perform every action that names no side, hand, lead or stance of its own.
+   * The hand is `right` when absent (about nine in ten people, Gilbert and
+   * Wysocki 1992). The foot is the hand's side when absent: footedness agrees
+   * with handedness in most people, right-handers far more than left-handers
+   * (Porac and Coren 1981), so the hand's side is the likelier foot for both.
+   * An explicit side on an action keeps precedence.
+   */
+  dominance?: Partial<IAutoMovieMotionHumanDominance>;
 
   /**
    * The person's group attributes, each in [0, 1], drawn by an ensemble or

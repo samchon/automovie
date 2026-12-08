@@ -1,5 +1,7 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineChain,
+  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -11,10 +13,14 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
   IAutoMovieMotionTarget,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { ROLL_BONES } from "../../internal/human-expression/ROLL_BONES";
 import { HUMAN_TOUCH_EFFECTORS } from "../../internal/touch-contact/HUMAN_TOUCH_EFFECTORS";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
@@ -33,31 +39,41 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *
  * - Touch rows of the `touch` law on the performer's own regions: a belly pat, a
  *   nape rub, a scratch of the left forearm, a self hug (hands on the opposite
- *   shoulders), both hands over the ears, a hand on the heart, a slap of the
+ *   upper arms), both hands over the ears, a hand on the heart, a slap of the
  *   thigh, a facepalm and a brow wiped with the back of the hand.
- * - Whole-body rows of the `selfAction` law: the stretch, victory arms, a fist
- *   pump, a neck roll and a shoulder roll.
+ * - The `selfAction` rolls: a neck roll and a shoulder roll of two orbits
+ *   each, each orbiting joint back on its entry angle within 1 degree.
+ * - The `selfAction` raises: the stretch's hands above the head with the
+ *   fingers up within 45 degrees, victory's fists above the head and outside the
+ *   shoulders, both at the hold's middle, and the fist pump's fist within a
+ *   hand length of the eyes' height as its three pumps end.
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot. A
- * touch row adds the issue's acceptance for each hand: the effector within 10
+ * touch row adds the issue's acceptance for each hand, a one-hand row's being
+ * the hand nearer its region as the stroke starts: the effector within 10
  * mm of its region's surface through the contact window (along the normal for a
  * moving kind, as a point for a still one), a pat coming down exactly `count`
- * times, and the forearm never deeper than 10 mm into the rest of the body. The
- * stretch and victory rows check both wrists above the crown at `stroke`; the
- * fist pump checks three drops of the fist.
+ * times, and the forearm never deeper than 10 mm into the rest of the body. A
+ * roll adds one `rollPeak` event per orbit and its orbiting joints back at
+ * their entry angles, within 1 degree, at `strokeEnd`.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function selfCases(
+export function* selfCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   function self(region: AutoMovieHumanoidRegion) {
     return { kind: "self", region } as const;
   }
-  const rows: [string, IAutoMovieMotionHumanTouch.IParams][] = [
-    ["pat-belly", { target: self("abdomen"), kind: "pat" }],
-    ["rub-nape", { target: self("nape"), kind: "rub" }],
+  // Each row's acting hand, by the touch's documented rule where the row names
+  // none: the other hand for a region on one arm, the region's side off the
+  // midline, and the dominant hand, right by default, on it (Bryden, Pryde and
+  // Roy 2000). A row whose act fixes the hand names it. A two-hand row's other
+  // hand is the opposite one.
+  const rows: [string, IAutoMovieMotionHumanTouch.IParams, AutoMovieHumanSide][] = [
+    ["pat-belly", { target: self("abdomen"), kind: "pat" }, "right"],
+    ["rub-nape", { target: self("nape"), kind: "rub" }, "right"],
     [
       "scratch-forearm",
       {
@@ -66,12 +82,14 @@ export function selfCases(
         effector: "fingertips",
         count: 4,
       },
+      "right",
     ],
     [
       "hug-self",
       {
-        target: self("shoulderLeft"),
-        other: self("shoulderRight"),
+        hand: "right",
+        target: self("upperArmLeft"),
+        other: self("upperArmRight"),
         kind: "squeeze",
         rests: [
           { hand: "first", part: "lowerArm", on: "leftLowerArm" },
@@ -82,14 +100,24 @@ export function selfCases(
           { hand: "other", part: "upperArm", on: "chest" },
         ],
       },
+      "right",
     ],
     [
       "cover-ears",
       { target: self("earRight"), other: self("earLeft"), kind: "press" },
+      "right",
     ],
-    ["hand-on-heart", { target: self("chestLeft"), kind: "press" }],
-    ["slap-thigh", { target: self("thighFrontRight"), kind: "pat", count: 1 }],
-    ["facepalm", { target: self("forehead"), kind: "hold" }],
+    [
+      "hand-on-heart",
+      { hand: "right", target: self("chestLeft"), kind: "press" },
+      "right",
+    ],
+    [
+      "slap-thigh",
+      { target: self("thighFrontRight"), kind: "pat", count: 1 },
+      "right",
+    ],
+    ["facepalm", { target: self("forehead"), kind: "hold" }, "right"],
     [
       "wipe-brow",
       {
@@ -99,6 +127,7 @@ export function selfCases(
         count: 1,
         tangent: "across",
       },
+      "right",
     ],
   ];
   for (const id of bodies) {
@@ -108,7 +137,7 @@ export function selfCases(
       man.body.profile,
     );
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const [label, params] of rows) {
+    for (const [label, params, acting] of rows) {
       const name: string = `self-${label}${suffix}`;
       const attempted: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
@@ -148,10 +177,10 @@ export function selfCases(
       const other: IAutoMovieMotionTarget | undefined = params.other;
       if (target.kind !== "self") continue;
       const hands: [AutoMovieHumanSide, AutoMovieHumanoidRegion][] = [
-        ["right", target.region],
+        [acting, target.region],
         ...(other?.kind === "self"
           ? [
-              ["left", other.region] satisfies [
+              [acting === "right" ? "left" : "right", other.region] satisfies [
                 AutoMovieHumanSide,
                 AutoMovieHumanoidRegion,
               ],
@@ -185,7 +214,7 @@ export function selfCases(
           );
           const count: number = params.count ?? 3;
           const n: number = TouchVerdicts.touches(
-            off,
+            offAt,
             strokeStart,
             strokeEnd,
             0.01,
@@ -244,22 +273,177 @@ export function selfCases(
       });
     }
 
+    for (const kind of ["neckRoll", "shoulderRoll"] as const) {
+      const name: string = `self-${kind}${suffix}`;
+      const count: number = 2;
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
+        FamilyCaseKit.attempt(out, name, () =>
+          perform(
+            body,
+            AutoMovieMotionHumanChain.subject("a").play({
+              name: "selfAction",
+              template: AutoMovieMotionHumanExpression.selfAction,
+              params: { kind, count },
+            }),
+          ),
+        );
+      // A refused case is already recorded in its place.
+      if (performance === null) continue;
+      const strokeStart: number = TouchVerdicts.event(
+        performance,
+        "a",
+        "strokeStart",
+      );
+      const strokeEnd: number = TouchVerdicts.event(
+        performance,
+        "a",
+        "strokeEnd",
+      );
+      const peaks: number = performance
+        .segments("a")
+        .flatMap((segment) => segment.motion.events)
+        .filter((event) => /^rollPeak\d+$/.test(event.name)).length;
+      // The roll returns each orbiting joint to the posture it entered with.
+      const returned: number = Math.max(
+        ...ROLL_BONES[kind].flatMap((bone) =>
+          ([0, 1] as const).map((axis) =>
+            Math.abs(
+              FamilyCaseKit.angle(performance, "a", strokeEnd, bone, axis) -
+                FamilyCaseKit.angle(performance, "a", strokeStart, bone, axis),
+            ),
+          ),
+        ),
+      );
+      out.push({
+        name,
+        times: TouchVerdicts.times(performance.end, 0.1, [
+          [strokeStart, "strokeStart"],
+          [strokeEnd, "strokeEnd"],
+        ]),
+        performers: [TouchVerdicts.figure(performance, "a", man)],
+        verdicts: [
+          ...everydayVerdicts.standard(performance, "a", body),
+          {
+            name: `rolls ${count} orbits`,
+            passed: peaks === count,
+            detail: `${peaks} rollPeak events`,
+          },
+          {
+            name: "orbiting joints return to the entry posture within 1 degree",
+            passed: returned <= 1,
+            detail: `${returned.toFixed(2)} deg`,
+          },
+        ],
+      });
+    }
     for (const kind of [
       "stretch",
       "victory",
       "fistPump",
-      "neckRoll",
-      "shoulderRoll",
-    ] satisfies IAutoMovieMotionHumanSelfAction.Kind[]) {
-      out.push(
-        FamilyCaseKit.refused(
-          `self-${kind}${suffix}`,
-          "The selfAction action has no prepared template.",
-        ),
+    ] as const satisfies IAutoMovieMotionHumanSelfAction.Kind[]) {
+      const name: string = `self-${kind}${suffix}`;
+      const count: number = kind === "fistPump" ? 3 : 1;
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
+        FamilyCaseKit.attempt(out, name, () =>
+          perform(
+            body,
+            AutoMovieMotionHumanChain.subject("a").play({
+              name: "selfAction",
+              template: AutoMovieMotionHumanExpression.selfAction,
+              params: { kind },
+            }),
+          ),
+        );
+      // A refused case is already recorded in its place.
+      if (performance === null) continue;
+      const strokeStart: number = TouchVerdicts.event(
+        performance,
+        "a",
+        "strokeStart",
       );
+      const strokeEnd: number = TouchVerdicts.event(
+        performance,
+        "a",
+        "strokeEnd",
+      );
+      const held: number = kind === "fistPump"
+        ? strokeEnd
+        : (strokeStart + strokeEnd) / 2;
+      const bones = performance.bones("a")(held);
+      const raised: readonly AutoMovieHumanSide[] =
+        kind === "fistPump" ? ["right"] : ["left", "right"];
+      const crown = body.surfaces.regions.crown;
+      const top: number =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          crown,
+        )(bones[AutoMovieEngineBoneIndex[crown.bone]]!).point.y;
+      const verdicts: IMotionCaptureCase["verdicts"] = [
+        ...everydayVerdicts.standard(performance, "a", body),
+      ];
+      for (const side of raised) {
+        const hand: IAutoMovieVector3 =
+          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
+        const shoulder: IAutoMovieVector3 =
+          bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+        if (kind === "fistPump") {
+          // The fist stands at the eyes' height, a forearm ahead.
+          const eye: number = body.measure.eyeHeight;
+          const fist: number = humanHandPrepareFrame(body, side, "fist", "fist")(
+            bones,
+          ).point.y;
+          verdicts.push({
+            name: `${side} fist within a hand length of the eyes' height`,
+            passed: Math.abs(fist - eye) <= body.measure.hand,
+            detail: `${((fist - eye) * 1000).toFixed(1)} mm`,
+          });
+          continue;
+        }
+        verdicts.push({
+          name: `${side} hand above the head`,
+          passed: hand.y > top,
+          detail: `${((hand.y - top) * 1000).toFixed(1)} mm above`,
+        });
+        if (kind === "stretch") {
+          const up: number = humanHandPrepareFrame(body, side, "palm", "flat")(
+            bones,
+          ).forward.y;
+          verdicts.push({
+            name: `${side} fingers point up within 45 deg`,
+            passed: up >= Math.SQRT1_2,
+            detail: `${((Math.acos(Math.min(1, up)) * 180) / Math.PI).toFixed(1)} deg`,
+          });
+        } else
+          verdicts.push({
+            name: `${side} fist outside its shoulder`,
+            passed: Math.abs(hand.x) > Math.abs(shoulder.x),
+            detail: `${((Math.abs(hand.x) - Math.abs(shoulder.x)) * 1000).toFixed(1)} mm`,
+          });
+      }
+      if (kind === "fistPump") {
+        const pumps: number = performance
+          .segments("a")
+          .flatMap((segment) => segment.motion.events)
+          .filter((event) => /^pump\d+$/.test(event.name)).length;
+        verdicts.push({
+          name: `pumps ${count} times`,
+          passed: pumps === count,
+          detail: `${pumps} pump events`,
+        });
+      }
+      out.push({
+        name,
+        times: TouchVerdicts.times(performance.end, 0.1, [
+          [strokeStart, "strokeStart"],
+          [strokeEnd, "strokeEnd"],
+        ]),
+        performers: [TouchVerdicts.figure(performance, "a", man)],
+        verdicts,
+      });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

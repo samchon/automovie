@@ -7,10 +7,16 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /**
  * Refuse a claim on a slot an earlier part holds at the same time, in part
- * and claim order.
+ * and claim order. Two hands of one holder may grip one body region together,
+ * as a clinch's palms either side of the nape or both hands on a partner's
+ * waist: a region is a surface, not a single handle. A prop's affordance stays
+ * exclusive.
+ * Parameter parts: The act's parts, base first.
+ * Parameter region: Whether a site is a body region.
  */
 export function admitHumanClaims(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
+  region: (site: string) => boolean,
 ): void {
   const held: IAutoMovieMotionSlot.IClaim[] = [];
   parts.forEach((part: IAutoMovieMotionHumanPreparedPart, i: number): void => {
@@ -20,7 +26,8 @@ export function admitHumanClaims(
           other.entity === claim.entity &&
           other.site === claim.site &&
           Math.min(other.end, claim.end) - Math.max(other.start, claim.start) >
-            1e-9,
+            1e-9 &&
+          !shared(other, claim),
       );
       if (clash !== undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -33,4 +40,20 @@ export function admitHumanClaims(
     });
     held.push(...part.claims);
   });
+
+  /** Two hands of one holder gripping one body region. */
+  function shared(
+    a: IAutoMovieMotionSlot.IClaim,
+    b: IAutoMovieMotionSlot.IClaim,
+  ): boolean {
+    return (
+      a.role === "grip" &&
+      b.role === "grip" &&
+      a.holder.entity === b.holder.entity &&
+      a.holder.effector !== undefined &&
+      b.holder.effector !== undefined &&
+      a.holder.effector !== b.holder.effector &&
+      region(a.site)
+    );
+  }
 }

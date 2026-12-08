@@ -17,13 +17,14 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * on the partner's right sleeve at the elbow (`elbowRight`), mirrored for a
  * left-handed grip. Each hand reaches its region in the aimed movement time to
  * a 5 cm grip (McIntosh et al. 2018), holds `hold` seconds and lets go. The
- * feet stay planted. Events: the phrase's `ready` (`grip`, both hands closed),
- * `strokeStart`, `stroke`, `strokeEnd`, `relax` (`release`).
+ * feet stay planted. Events: each hand's `grip` and `release`, `ready` (both
+ * hands closed) and `relax` (they let go).
  *
  * With `under` the clinch is a throw's entry (tsukuri): the body lowers through
  * the reach until its fulcrum region stands at the height of the partner's
- * region that lies on it, the contact the throw turns over; the throw itself is
- * the partner's `perturb` under the pull.
+ * region that lies on it, the contact the throw turns over, and holds there
+ * through the grip; the throw itself is the partner's `perturb` under the
+ * pull.
  *
  * Not yet: pummelling, underhooks and overhooks, and the turn-in's own footwork
  * (Koshida et al. 2016).
@@ -50,7 +51,10 @@ export namespace IAutoMovieMotionHumanClinch {
      */
     grip?: IAutoMovieMotionHumanClinch.Grip;
 
-    /** The collar hand of `collarSleeve`; `right` when absent. */
+    /**
+     * The collar hand of `collarSleeve`; the performer's dominant hand when
+     * absent (`IAutoMovieMotionHumanDominance`).
+     */
     hand?: AutoMovieHumanSide;
 
     /**

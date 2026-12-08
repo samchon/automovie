@@ -250,6 +250,8 @@ export namespace AutoMovieMotionHumanGrip {
    * `variations`). The closure itself, and any refusal, is a function of the
    * site and the body.
    *
+   * `offset` lays the palm beside a body site's point in its tangent plane.
+   *
    * @param context The occurrence's context.
    * @param props The site, the hand, the instants, the stages and the options.
    * @returns The part.
@@ -268,7 +270,8 @@ export namespace AutoMovieMotionHumanGrip {
    *   `affordance` on `use` when no grasp the arm reaches also holds the tool
    *   presented for its use: grip another affordance or name another line; and
    *   `parameter` on `along` for a missing bar length or a share outside
-   *   [0, 1], on `digits.close` for a duplicate or incompatible digit, and
+   *   [0, 1], on `offset` for a prop site, on `digits.close` for a duplicate
+   *   or incompatible digit, and
    *   on `arrive` for a fixture, an independently driven prop, or a site or
    *   stage that cannot supply a moving key;
    *   `reach` when no palm roll seats on the body site or the site velocity

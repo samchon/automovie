@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -77,7 +78,10 @@ export function carry(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanCarry.IParams = context.params;
   const how: IAutoMovieMotionHumanCarry.How = p.kind;
-  const loaded: AutoMovieHumanSide = p.hand ?? "right";
+  const loaded: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    p.hand,
+  );
   // A tenth of the body's mass when the author names none, the contract's
   // default (`IAutoMovieMotionHumanCarry.IParams.load`).
   const load: number = p.load ?? 0.1;

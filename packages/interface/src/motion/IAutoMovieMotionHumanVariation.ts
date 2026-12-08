@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
 /**
@@ -114,6 +115,24 @@ export namespace IAutoMovieMotionHumanVariation {
 
     /** Its weight, relative to the others; positive. */
     weight: number;
+  }
+
+  /**
+   * A quantity an author bounds and the seed draws evenly between, once per
+   * instance: a puff on a cigarette lasting 1.6 to 2.1 s.
+   */
+  export interface IBetween {
+    /** The quantity's key; the draw is keyed by it as a range's is. */
+    key: string;
+
+    /** The least value, in the quantity's own unit. */
+    minimum: number;
+
+    /** The greatest value, in the same unit; at least `minimum`. */
+    maximum: number;
+
+    /** Where the bounds come from. */
+    source: IAutoMovieMotionHumanDefault.ISource;
   }
 
   /**
@@ -585,6 +604,20 @@ export namespace IAutoMovieMotionHumanVariation {
      * runs along the normal.
      */
     along?: IAutoMovieMotionHumanVariation.ITangent;
+  }
+
+  /**
+   * One seeded strike offset within a region (`AutoMovieMotionHumanVariation.strike`):
+   * the region and the end point scatter, the key its draw is read on, and the
+   * manner whose `variation` spreads it and whose `consistency` replaces the
+   * performer's path skill for it.
+   */
+  export interface IStrikeDraw extends IStrike {
+    /** The draw's key; one key per repeat gives each repeat its own offset. */
+    key: string;
+
+    /** The strike's manner; no spread when absent or its `variation` is 0. */
+    manner?: Pick<IAutoMovieMotionManner, "variation" | "consistency">;
   }
 
   /** The spread of one quantity over seeds. */

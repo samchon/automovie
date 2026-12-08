@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import {
   prepareHumanArmAnglesAngles,
 } from "../arm-placement/prepareHumanArmAnglesAngles";
@@ -75,7 +76,10 @@ export function courtStroke(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const profile: ICourtStrokeProfile =
     COURT_STROKE_PROFILES[kind];
-  const side: AutoMovieHumanSide = context.params.side ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.side,
+  );
   const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
   const handed: number = side === "left" ? 1 : -1;
   const size: number = body.measure.stature;

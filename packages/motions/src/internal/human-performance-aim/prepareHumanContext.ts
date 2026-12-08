@@ -154,6 +154,7 @@ export function prepareHumanContext(
     ...(person.performer.style?.seed === undefined
       ? {}
       : { styleSeed: person.performer.style.seed }),
+    dominance: person.dominance,
     ...(person.performer.attributes === undefined
       ? {}
       : { attributes: person.performer.attributes }),

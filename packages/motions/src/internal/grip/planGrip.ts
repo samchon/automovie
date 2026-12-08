@@ -83,6 +83,14 @@ export function planGrip<Instant extends string>(
       reason: "an along grip needs a prop affordance with a length",
       fix: "omit along for a body site",
     });
+  if (props.offset !== undefined && reader !== undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "offset",
+      value: props.offset,
+      reason: "an offset places a palm on a body site; a prop's grasp is its affordance's",
+      fix: "omit offset for a prop site",
+    });
   if (props.take === true && (release !== undefined || prop === undefined))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

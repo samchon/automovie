@@ -29,7 +29,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *
  * It reports foot slip at most 5 mm in the plant windows and no range-of-motion
  * overshoot; each gripping hand's grip socket within 10 mm of its rung's axis
- * through its grip windows (the issue's hand-on-rung bound); and, from
+ * through its grip windows (the issue's hand-on-rung bound), with its index and
+ * middle distal joints off the rung's surface by no more than the finger's
+ * depth there (its intermediate phalanx's diameter on the body); and, from
  * `handsOn` on, at least three limbs on the ladder at every frame (Jensen and
  * Holland 2020's three points of control), a hand counting within 15 mm of a
  * rung's axis and a foot with a sole socket within 15 mm of a rung's top or the
@@ -37,9 +39,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function climbCases(
+export function* climbCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -126,6 +128,22 @@ export function climbCases(
     }
 
     let held: IClimbCasesHeld = { value: 0, where: "none" };
+    // The closed fingers wrap the rung: each gripping hand's index and middle
+    // distal joints stand off the rung's surface by at most the finger's own
+    // depth there (its intermediate phalanx's diameter on this body); an open
+    // hand leaves them a finger's length off it.
+    const depth: (bone: string) => number = (bone: string): number =>
+      2 *
+      Math.max(
+        ...who.body.colliders.segments
+          .filter((s): boolean => s.bone === bone)
+          .flatMap((s) => s.shapes)
+          .map((shape): number =>
+            shape.kind === "capsule" || shape.kind === "sphere" ? shape.radius : 0,
+          ),
+      );
+    // The worst stand-off beyond the finger's depth.
+    let wrapped: IClimbCasesHeld = { value: 0, where: "none" };
     for (const c of segment.motion.contacts) {
       if (c.kind !== "grip") continue;
       const side: AutoMovieHumanSide = c.part === "leftHand" ? "left" : "right";
@@ -137,6 +155,20 @@ export function climbCases(
         const d: number = toRung(grip(side, t));
         if (d > held.value)
           held = { value: d, where: `${side} at ${t.toFixed(2)} s` };
+        const bones = bonesOf(t);
+        for (const digit of ["Index", "Middle"] as const) {
+          const finger: number = depth(`${side}${digit}Intermediate`);
+          const off: number =
+            toRung(
+              bones[AutoMovieEngineBoneIndex[`${side}${digit}Distal`]]!
+                .worldPosition,
+            ) - ladder.radius;
+          if (off - finger > wrapped.value || wrapped.where === "none")
+            wrapped = {
+              value: off - finger,
+              where: `${side} ${digit.toLowerCase()} at ${t.toFixed(2)} s, finger depth ${(finger * 1000).toFixed(1)} mm`,
+            };
+        }
       }
     }
     const handsOn: number = FamilyCaseKit.event(performance, "handsOn");
@@ -176,6 +208,12 @@ export function climbCases(
           0.01,
           "mm",
         ),
+        everydayVerdicts.within(
+          `gripping fingers wrapped on the rung, stand-off beyond the finger's depth (${wrapped.where})`,
+          wrapped.value,
+          0,
+          "mm",
+        ),
         {
           name: "three limbs on the ladder at every frame",
           passed: fewest.value >= 3,
@@ -183,8 +221,10 @@ export function climbCases(
         },
       ],
     });
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

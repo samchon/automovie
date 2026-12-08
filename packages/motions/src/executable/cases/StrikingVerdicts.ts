@@ -47,8 +47,10 @@ export function StrikingVerdicts(
  *
  * - Contact: a strike meant to hit stops with its limb within 15 mm of the other
  *   body's surface, on a part of a declared class when the scenario declares
- *   one; a feint or a declared miss never stops and stays clear of the other
- *   body up to its shown peak; a graze passes within -10 to +15 mm of it; a
+ *   one; a declared miss never stops and stays clear of the other body up to
+ *   its peak; a feint stays clear of it up to its shown peak or stops on the
+ *   guard within 15 mm of its surface; a graze passes within -10 to +15 mm of
+ *   it; a
  *   strike cut before its contact never stops; a strike the reach solve
  *   declared short stands only when its target lay beyond the bare limb's
  *   length from its root at the launch.
@@ -249,11 +251,23 @@ export namespace StrikingVerdicts {
             passed: closest.distance >= -SINK && closest.distance <= TOUCH,
             detail: `a graze, ${measured}; bound -10 to +15 mm`,
           }
-        : {
-            name,
-            passed: strike.stop === undefined && closest.distance > 0,
-            detail: `a ${declared}, ${measured}; bound no stop and above 0 mm`,
-          };
+        : declared === "feint" && strike.stop !== undefined
+          ? ((): IMotionCaptureCase.IVerdict => {
+              // A feint stopped where a guard stood in its line.
+              const touch: StrikingLimb.IGap = gapAt(strike.stop!);
+              const met: Class | undefined =
+                touch.bone === undefined ? undefined : classify(touch.bone);
+              return {
+                name,
+                passed: met === "guard" && Math.abs(touch.distance) <= TOUCH,
+                detail: `a feint, met ${touch.bone ?? "nothing"} (${met ?? "none"}) with its ${touch.part} at ${strike.stop!.toFixed(3)} s, gap ${(1000 * touch.distance).toFixed(1)} mm; bound 15 mm on the guard`,
+              };
+            })()
+          : {
+              name,
+              passed: strike.stop === undefined && closest.distance > 0,
+              detail: `a ${declared}, ${measured}; bound no stop and above 0 mm`,
+            };
     }
     const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
       strike.record;

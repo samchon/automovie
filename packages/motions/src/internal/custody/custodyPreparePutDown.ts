@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { preparePutDownPlan } from "../put-down/preparePutDownPlan";
 import { custodyPutDownPlan } from "./custodyPutDownPlan";
 
@@ -16,6 +17,6 @@ export function custodyPreparePutDown(
   return custodyPutDownPlan(
     context,
     preparePutDownPlan(context),
-    context.params.hand ?? "right",
+    AutoMovieMotionHumanDominance.hand(context, context.params.hand),
   );
 }

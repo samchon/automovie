@@ -50,7 +50,7 @@ export namespace IAutoMovieMotionHumanBallSport {
     /** The skill. */
     kind: IAutoMovieMotionHumanBallSport.Kind;
 
-    /** Dribbling or throwing hand; `right` when absent. */
+    /** Dribbling or throwing hand; the performer's dominant hand when absent. */
     hand?: "left" | "right";
 
     /**
@@ -122,7 +122,7 @@ export namespace IAutoMovieMotionHumanBallSport {
      */
     ball: string;
 
-    /** The dribbling hand; right when absent. */
+    /** The dribbling hand; the performer's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** How many bounces, a whole number of at least 1; 4 when absent. */

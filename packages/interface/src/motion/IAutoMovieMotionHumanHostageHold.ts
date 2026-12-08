@@ -43,7 +43,10 @@ export namespace IAutoMovieMotionHumanHostageHold {
     /** The weapon's point brought to the region, one of its affordance ids. */
     point: string;
 
-    /** The hand that holds it; the right when absent. */
+    /**
+     * The hand that holds it; the performer's dominant hand when absent
+     * (`IAutoMovieMotionHumanDominance`). The other arm holds the hostage.
+     */
     hand?: AutoMovieHumanSide;
 
     /** The hostage's region it is presented at; `templeRight` when absent. */

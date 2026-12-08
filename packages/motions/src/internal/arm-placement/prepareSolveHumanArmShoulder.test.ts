@@ -1,27 +1,43 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineSwingTwistRange,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareHumanArmSetup } from "../arm-trajectory/kinematics/prepareHumanArmSetup";
+import { prepareReadHumanArmJointRotation } from "../arm-trajectory/kinematics/prepareReadHumanArmJointRotation";
 import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
 describe("prepareSolveHumanArmShoulder", () => {
-  test("returns identity at zero coordinates and pulls extreme coordinates back inside 180 deg minus ROM tolerance", async () => {
+  /**
+   * The planning chart is centred on the shoulder's forward direction, the
+   * upper arm at 90 degrees of flexion (`prepareHumanArmChart`), so zero
+   * coordinates point the upper arm there. A place far beyond the range is
+   * drawn back short of the swing from rest's antipode.
+   */
+  test("points the arm forward at zero coordinates and pulls extreme coordinates back inside 180 deg minus ROM tolerance", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const setup = prepareHumanArmSetup(body, "right");
     const solve = prepareSolveHumanArmShoulder(setup);
+    const read = AutoMovieEngineSwingTwistRange.prepareRead(setup.joint);
 
-    const origin = solve([0, 0, 0]);
+    const forward = read(
+      prepareReadHumanArmJointRotation(setup, setup.bones.upper)([90, 0, 0]),
+    ).direction;
+    const origin = read(solve([0, 0, 0])).direction;
     assert.ok(
       nclose(
-        AutoMovieEngineQuaternion.angle(origin, AutoMovieEngineQuaternion.identity()),
+        Math.acos(Math.min(1, AutoMovieEngineVector3.dot(origin, forward))),
         0,
-        1e-9,
+        1e-6,
       ),
     );
 

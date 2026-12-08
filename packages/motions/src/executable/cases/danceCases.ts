@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -34,9 +35,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function danceCases(
+export function* danceCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   const frame: number = 1 / 24;
   for (const id of bodies) {
@@ -70,8 +71,8 @@ export function danceCases(
           ],
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "dance",
-            params: { kind, bpm: 120, count: 8 },
-            template: () => { throw new Error("Dance capture requires a prepared dance template."); },
+            params: { kind: stepped(kind), bpm: 120, count: 8 },
+            template: AutoMovieMotionHumanWorkout.dance,
           }).node,
         });
       } catch (error) {
@@ -196,8 +197,25 @@ export function danceCases(
         verdicts,
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
+}
+
+/*
+ * The stepped figure `AutoMovieMotionHumanWorkout.dance` plays for a kind.
+ * Parameter kind: The vocabulary's dance kind.
+ * Returns: The figure.
+ * Throws: For `bounce` and `sway`, which no shipped template plays yet.
+ */
+function stepped(
+  kind: IAutoMovieMotionHumanDance.Kind,
+): AutoMovieMotionHumanWorkout.IDanceSteps["kind"] {
+  if (kind === "stepTouch" || kind === "boxStep") return kind;
+  throw new Error(
+    `The dance kind "${kind}" has no shipped template: AutoMovieMotionHumanWorkout.dance plays stepTouch and boxStep only.`,
+  );
 }
 
 /*

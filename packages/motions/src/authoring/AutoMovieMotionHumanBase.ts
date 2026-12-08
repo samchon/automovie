@@ -79,14 +79,14 @@ import { prepareTimedCrabWalk } from "../internal/floor-support/travel/prepareTi
 import { prepareBaseTumble } from "../internal/gymnastics/prepareBaseTumble";
 import { prepareBaseRopeTranslation } from "../internal/jump-rope/prepareBaseRopeTranslation";
 import { prepareBaseRopeTraverse } from "../internal/jump-rope/prepareBaseRopeTraverse";
-import { prepareBaseSeatedRide } from "../internal/rider-placement/riding/prepareBaseSeatedRide";
-import { prepareBaseCarEntry } from "../internal/vehicle-transfers/prepareBaseCarEntry";
 import { fitHeight as humanSeatingFitHeight } from "../internal/locomotion/human-seating/fitHeight";
 import { measure as humanSeatingMeasure } from "../internal/locomotion/human-seating/measure";
 import { standEntry as readStandEntry } from "../internal/locomotion/standEntry";
+import { prepareBaseSeatedRide } from "../internal/rider-placement/riding/prepareBaseSeatedRide";
 import { measureBaseSwim } from "../internal/surface-swim/measureBaseSwim";
 import { prepareBaseSwim } from "../internal/surface-swim/prepareBaseSwim";
 import { measureBaseHangingSwing } from "../internal/suspension-exercise/measureBaseHangingSwing";
+import { prepareBaseCarEntry } from "../internal/vehicle-transfers/prepareBaseCarEntry";
 
 /**
  * What carries the body during an act: the whole-body motion every channel

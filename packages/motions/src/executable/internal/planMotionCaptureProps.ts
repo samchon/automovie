@@ -1,4 +1,8 @@
-import type { IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { markMotionCaptureCase } from "../../internal/capture/markMotionCaptureCase";
 import { planMotionCaptureInstants } from "../../internal/capture/planMotionCaptureInstants";
@@ -61,6 +65,16 @@ export function planMotionCaptureProps(
           radius,
           color,
           centres: times.map((t: number): IAutoMovieVector3 => centre(t)),
+        }),
+      ),
+    }),
+    ...(capture.solids === undefined ? {} : {
+      solids: capture.solids.map(
+        ({ id, color, shapes, frame }: IMotionCaptureCase.ISolid): IMotionCaptureProps.ISolid => ({
+          id,
+          color,
+          shapes: [...shapes],
+          frames: times.map((t: number): IAutoMovieRigidTransform => frame(t)),
         }),
       ),
     }),

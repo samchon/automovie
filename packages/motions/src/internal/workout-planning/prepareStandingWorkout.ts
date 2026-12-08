@@ -22,6 +22,7 @@ import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS"
 import { STANDING_WORKOUT_ROWS } from "./standing-workout/STANDING_WORKOUT_ROWS";
 import { STANDING_WORKOUT_UPPER_BODY } from "./standing-workout/STANDING_WORKOUT_UPPER_BODY";
 import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
+import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkoutSteps";
 
 /** Bind the standing repetition and any carried load to the workout clock. */
 export function prepareStandingWorkout(
@@ -36,7 +37,7 @@ export function prepareStandingWorkout(
       enter: { name: "enter", length: row.approach },
       ...(row.approach === 0 ? {} : { first: row.first }),
       count: params.count ?? row.count,
-      steps: row.steps,
+      steps: varyStandingWorkoutSteps(params.kind, row.steps),
       hold: params.hold,
       end: "relax",
       ...(params.stay === true

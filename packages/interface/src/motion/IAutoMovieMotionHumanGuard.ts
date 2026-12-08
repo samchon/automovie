@@ -5,7 +5,9 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieMotionTargetShadow } from "./IAutoMovieMotionTargetShadow";
 
 /**
  * The fighting stance taken and held: from whatever the performer stands in,
@@ -114,7 +116,13 @@ export namespace IAutoMovieMotionHumanGuard {
    * (`AutoMovieMotionHumanGuard.stance`), read from where its feet stand.
    */
   export interface IStance {
-    /** The leading side: the foot that stands farther along the heading. */
+    /**
+     * The leading side: the foot that stands farther along the heading. Feet
+     * level along it lead with the foot opposite the dominant hand (orthodox
+     * for a right-hander, southpaw for a left-hander;
+     * `IAutoMovieMotionHumanDominance`), and with the left foot when the
+     * performer has no dominance.
+     */
     lead: "left" | "right";
 
     /** The other side. */
@@ -168,14 +176,39 @@ export namespace IAutoMovieMotionHumanGuard {
 
   /** A step into reach (`AutoMovieMotionHumanGuard.advance`). */
   export interface IAdvance {
-    /** The striking hand. */
+    /** The striking limb's side. */
     side: AutoMovieHumanSide;
 
-    /** Its surface that must reach. */
+    /**
+     * Its surface that must reach: a hand or elbow (the arm), or a foot, knee
+     * or shin (the leg).
+     */
     effector: IAutoMovieMotionHumanEffector;
 
     /** The point struck. */
     target: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The flexion the limb lands with at its middle joint (the elbow, or the
+     * knee), degrees: a bent limb reaches less, so the stance steps in by what
+     * it lacks bent. Straight (0) when absent.
+     */
+    flexion?: number;
+  }
+
+  /**
+   * The virtual opponent a strike at no target aims at
+   * (`AutoMovieMotionHumanGuard.opponent`).
+   */
+  export interface IOpponent {
+    /**
+     * Its line and range (`IAutoMovieMotionTargetShadow`); the `middle` line
+     * and the technique's own range when absent.
+     */
+    at?: IAutoMovieMotionTargetShadow;
+
+    /** The striking limb; `arm` when absent. */
+    limb?: "arm" | "leg";
   }
 
   /** Parameters. */
@@ -199,5 +232,11 @@ export namespace IAutoMovieMotionHumanGuard {
 
     /** What to face; the entry's line when absent. */
     facing?: IAutoMovieMotionTarget;
+
+    /**
+     * How it is performed (`IAutoMovieMotionManner`): its effort, intensity,
+     * pace and variation; neutral when absent.
+     */
+    manner?: IAutoMovieMotionManner;
   }
 }

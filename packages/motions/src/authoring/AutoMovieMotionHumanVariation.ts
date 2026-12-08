@@ -12,6 +12,9 @@ import { HUMAN_VARIATION_POINT } from "../internal/seeded-variation/HUMAN_VARIAT
 import { HUMAN_VARIATION_STROKES } from "../internal/seeded-variation/HUMAN_VARIATION_STROKES";
 import { HUMAN_VARIATION_STYLE } from "../internal/seeded-variation/HUMAN_VARIATION_STYLE";
 import { chooseHumanVariation } from "../internal/seeded-variation/chooseHumanVariation";
+import { drawHumanVariationBetween } from "../internal/seeded-variation/drawHumanVariationBetween";
+import { humanVariationStrike } from "../internal/seeded-variation/humanVariationStrike";
+import { motionHumanVariation } from "../internal/seeded-variation/motionHumanVariation";
 import { varyHumanAccuracy } from "../internal/seeded-variation/varyHumanAccuracy";
 import { varyHumanAnticipation } from "../internal/seeded-variation/varyHumanAnticipation";
 import { varyHumanCoordination } from "../internal/seeded-variation/varyHumanCoordination";
@@ -162,6 +165,27 @@ export namespace AutoMovieMotionHumanVariation {
   }
 
   /**
+   * A bounded quantity for this occurrence, drawn evenly between the bounds
+   * an author gives, once per instance (keyed like a range's instance draw):
+   * a hold that lasts 1.6 to 2.1 s.
+   *
+   * Use it where a law's parameters state two bounds rather than a skill
+   * range; a quantity that differs with skill is a {@link quantity}.
+   *
+   * @param context The occurrence's context.
+   * @param props The key, the bounds and their source.
+   * @returns The value and its report entry.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `maximum`) for a
+   *   maximum below the minimum.
+   */
+  export function between(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariation.IBetween,
+  ): IAutoMovieMotionHumanVariation.IQuantified {
+    return drawHumanVariationBetween(context, props);
+  }
+
+  /**
    * A categorical quantity for this occurrence: one of its options, drawn
    * by weight once per instance (keyed like a range's instance draw), such
    * as how many cycles a listener's nod takes.
@@ -177,6 +201,41 @@ export namespace AutoMovieMotionHumanVariation {
     props: IAutoMovieMotionHumanVariation.IChoice,
   ): IAutoMovieMotionHumanVariation.IQuantified {
     return chooseHumanVariation(context, props);
+  }
+
+  /**
+   * A seeded aim offset of one strike within the struck region, in the
+   * region's tangent plane, metres.
+   *
+   * The offset is the performer's intent scatter, a share of the region's
+   * radius read at its path skill (`manner.consistency` replacing it), joined
+   * by the striking limb's end point scatter, and spread by
+   * `manner.variation`. It is narrower across a known travel direction
+   * (`along`), and shrunk by one factor of at most 1 until every draw the
+   * truncation allows to a novice at `variation` 1, the widest performer,
+   * lies within the radius. Every performer shrinks alike, so an elite stays
+   * narrower than a novice by the spread's ratio however small the region,
+   * and a refusal judged on the region's own point never depends on the
+   * seed. Each key draws once per instance, so repeats differ and the same
+   * seed replays. No spread, the
+   * region's own point, without a manner variation or a positive radius.
+   *
+   * @param context The occurrence's skill and series.
+   * @param props The region's radius, the scatter, the travel, the key and
+   *   the manner.
+   * @returns The offset, `up` and `out` in the region's tangent plane.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `manner.variation` or
+   *   `manner.consistency` outside 0 to 1.
+   */
+  export function strike(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariation.IStrikeDraw,
+  ): IAutoMovieMotionHumanVariation.ITangent {
+    return humanVariationStrike(
+      motionHumanVariation(context, props.manner),
+      props.key,
+      props,
+    );
   }
 
   /**

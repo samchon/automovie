@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -56,5 +57,11 @@ export namespace IAutoMovieMotionHumanCloseStrike {
 
     /** A feint: the share of the delivery shown before returning, in (0, 1). */
     feint?: number;
+
+    /**
+     * How it is performed (`IAutoMovieMotionManner`): its effort, intensity,
+     * pace and variation; neutral when absent.
+     */
+    manner?: IAutoMovieMotionManner;
   }
 }

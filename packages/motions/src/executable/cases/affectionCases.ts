@@ -47,9 +47,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function affectionCases(
+export function* affectionCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
@@ -374,8 +374,10 @@ export function affectionCases(
         });
       }
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

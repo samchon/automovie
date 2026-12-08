@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
@@ -7,11 +8,13 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
+import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 
 /**
  * Follow a staged limb with the held roll's material site.
@@ -29,16 +32,29 @@ export function prepareHumanBandageWrap(
         { name: "wrapped", length: 0, fixed: true },
       ],
     });
+  const effector: IAutoMovieMotionHumanEffectorHeld = {
+    type: "held",
+    prop: roll,
+    site,
+  };
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
+      // The hand that holds the roll keeps it round the limb.
+      AutoMovieMotionHumanCustody.carry(context, {
+        phases,
+        prop: roll,
+        sides: [humanStrokeSideOf(context, effector)],
+        start: "start",
+        end: "end",
+      }),
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "wrap",
         end: "wrapped",
         frame: limb,
-        effector: { type: "held", prop: roll, site },
+        effector,
         path,
       }),
     ],

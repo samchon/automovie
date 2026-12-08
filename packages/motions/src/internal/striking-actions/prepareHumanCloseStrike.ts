@@ -99,6 +99,7 @@ export function prepareHumanCloseStrike(
   const phases: IAutoMovieMotionHumanPhases<
     "turn" | "take" | "drive" | "impact" | "hold" | "start" | "end" | "launch" | "recovered"
   > = AutoMovieMotionHumanPhases.sequence(context, {
+    ...(p.manner === undefined ? {} : { manner: p.manner }),
     phases: [
       { name: "turn", length: turning, event: false },
       { name: "take", length: take, event: false },

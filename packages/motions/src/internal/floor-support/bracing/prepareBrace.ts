@@ -11,9 +11,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareGroundedBalance } from "../../balance-reading/prepareGroundedBalance";
@@ -68,7 +70,10 @@ import { prepareBraceBody } from "./prepareBraceBody";
  * there as one trajectory planned clear of the body
  * (`AutoMovieMotionHumanArmPlanned`, through `gestureHands.planned`), so no
  * forearm passes through the trunk on the way. Step size, drop and lean have no
- * measured source (Massion describes the adjustments, not these magnitudes).
+ * measured source (Massion describes the adjustments, not these magnitudes);
+ * each is a skill range read with the performer's style and the take's
+ * scatter (`AutoMovieMotionHumanVariation.quantity`), so no two braces stand
+ * alike and a novice's vary more than a practised performer's.
  * The rear foot swings with a 3 cm lift and lands flat at the authored set
  * instant. An unweighted hold reuses that prepared body.
  *
@@ -87,6 +92,12 @@ export function prepareBrace(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const { end, set, balanceWindow }: IBrace = props;
   const window: IAutoMovieMotionHumanBalance.Window = balanceWindow ?? null;
+  const stagger: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: STAGGER });
+  const knee: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: KNEE });
+  const leaning: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: LEAN });
   const yaw: number = context.entry.posture.yaw;
   const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = prepareStandFeet(
     body,
@@ -134,7 +145,7 @@ export function prepareBrace(
   const placed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     feet[back],
     AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(toward, -STAGGER * leg),
+      AutoMovieEngineVector3.scale(toward, -stagger.value * leg),
       AutoMovieEngineVector3.scale(out, widen),
     ),
   );
@@ -188,9 +199,9 @@ export function prepareBrace(
   const bent: number = Math.sqrt(
     m.thigh * m.thigh +
       m.shank * m.shank +
-      2 * m.thigh * m.shank * Math.cos((KNEE * Math.PI) / 180),
+      2 * m.thigh * m.shank * Math.cos((knee.value * Math.PI) / 180),
   );
-  const lean: number = LEAN;
+  const lean: number = leaning.value;
   const forward: number =
     (Math.atan2(toward.x, toward.z) * 180) / Math.PI - yaw;
   const upright: IAutoMovieMotionHumanPosture["joints"] = body.upright.joints;
@@ -328,6 +339,7 @@ export function prepareBrace(
     events: [],
     contacts,
     hands: ["left", "right"],
+    variations: [stagger.use, knee.use, leaning.use],
     ...(balanceWindow === undefined ? {} : { balanceWindow }),
     posture: (t: number): IAutoMovieMotionHumanPosture =>
       written(held !== undefined && t >= set ? held : bodyAt(t), t),

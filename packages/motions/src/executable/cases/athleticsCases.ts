@@ -13,10 +13,8 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { SPRINT_FRONT_KNEE } from "../../internal/sprint-start/SPRINT_FRONT_KNEE";
 import { SPRINT_START_CENTRE_OF_MASS_OFFSET } from "../../internal/sprint-start/SPRINT_START_CENTRE_OF_MASS_OFFSET";
-import { prepareSprintStart } from "../../internal/sprint-start/prepareSprintStart";
-import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
-import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -33,7 +31,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * before block clearance) and no range-of-motion overshoot; through the hold,
  * the front knee's included angle within 10 degrees of 90 and the rear knee's
  * within one standard deviation (11 degrees) of 117 (Cavedon et al. 2019, table
- * 2, anthropometry-driven setting). Both palms stay within 10 mm of the floor,
+ * 2, anthropometry-driven setting). Each bridge hand's thumb and index distal
+ * phalanges, which the set bears on the track, stay within 10 mm of the floor,
  * and the centre of mass stays 22.9 cm behind the line within the limb fit's 1
  * mm (Slawinski et al. 2010, as Valamatos et al. 2022, section 4.1.2, report
  * it). The block settings determine hip height; it is not a fixed level
@@ -41,9 +40,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function athleticsCases(
+export function* athleticsCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
@@ -69,7 +68,7 @@ export function athleticsCases(
         ],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "athletics",
-          template: prepareSprintStart,
+          template: AutoMovieMotionHumanSport.athletics,
           params: {},
         }).node,
       });
@@ -109,7 +108,6 @@ export function athleticsCases(
         "deg",
       );
     }
-    const palm = { surface: "palm", shape: "flat" } as const;
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones("a");
     const verdicts: IMotionCaptureCase.IVerdict[] = [
@@ -117,19 +115,26 @@ export function athleticsCases(
       knee("left", SPRINT_FRONT_KNEE, 10),
       knee("right", 117, 11),
     ];
-    for (const side of ["left", "right"] as const) {
-      const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
-        prepareHumanTouchEffectorPoint(body, side, palm);
-      const pad: number = prepareHumanTouchEffectorPad(body, side)(palm);
-      verdicts.push(
-        TouchVerdicts.within(
-          `${side} palm on the floor`,
-          (t: number): number => Math.abs(pointAt(bonesOf(t)).y - pad),
-          window,
-          0.01,
-        ),
-      );
-    }
+    // The set's bridge hand bears on the thumb's and the index finger's
+    // distal phalanges, its palm raised: the set fit bears each on the track.
+    for (const side of ["left", "right"] as const)
+      for (const digit of ["Thumb", "Index"] as const) {
+        const bone: string = `${side}${digit}Distal`;
+        const lowest: (t: number) => number = FamilyCaseKit.prepareLowest(
+          performance,
+          body,
+          "a",
+          (b: string): boolean => b === bone,
+        );
+        verdicts.push(
+          TouchVerdicts.within(
+            `${side} ${digit.toLowerCase()} on the floor`,
+            (t: number): number => Math.abs(lowest(t)),
+            window,
+            0.01,
+          ),
+        );
+      }
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
     > =
@@ -157,6 +162,8 @@ export function athleticsCases(
       performers: [TouchVerdicts.figure(performance, "a", man)],
       verdicts,
     });
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }

@@ -4,9 +4,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
+import { readHumanPersonSite } from "../reference-frames/readHumanPersonSite";
+
 /**
  * The bone of the performer's own body a target rides (an own link, segment
- * or region, or an offset from one), or none.
+ * or region, a person centre on the performer, or an offset from one), or
+ * none.
  * Parameter context: The occurrence's context.
  * Parameter target: The target.
  * Returns: The bone, or none.
@@ -18,7 +21,9 @@ export function humanReachTrajectoryOwn(
   if (target.type === "offset") return humanReachTrajectoryOwn(context, target.of);
   if (target.type === "surfacePatch")
     return "kind" in target.of
-      ? undefined
+      ? target.of.kind === "person"
+        ? humanReachTrajectoryOwn(context, readHumanPersonSite(target.of))
+        : undefined
       : humanReachTrajectoryOwn(context, target.of);
   if (
     (target.type === "link" || target.type === "segment") &&

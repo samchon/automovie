@@ -8,6 +8,9 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionVariationSource } from "../test/motions/motionVariationSource";
 import { HUMAN_TARGET_GRID_NUDGE } from "../target-grid/HUMAN_TARGET_GRID_NUDGE";
+import { HUMAN_VARIATION_PLACE_DISTANCES } from "./HUMAN_VARIATION_PLACE_DISTANCES";
+import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
+import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 import { prepareVaryHumanVariationPlace } from "./prepareVaryHumanVariationPlace";
 
 describe("prepareVaryHumanVariationPlace", async () => {
@@ -47,5 +50,36 @@ describe("prepareVaryHumanVariationPlace", async () => {
     assert.ok(dHeightArm <= HUMAN_TARGET_GRID_NUDGE + 1e-12);
     assert.ok(dRangeArm <= HUMAN_TARGET_GRID_NUDGE + 1e-12);
     assert.ok(dLatArm <= HUMAN_TARGET_GRID_NUDGE + 1e-12);
+  });
+
+  /**
+   * Across every range from the nearest named distance to the farthest, the
+   * room shrinks toward each cell's edge. Wherever it binds, a novice and an
+   * elite on one seed keep the ratio of their intent spreads on every axis.
+   */
+  test("keeps the novice-to-elite ratio of the offset however tight the room", () => {
+    const novice = motionVariationSource({ seed: "place-room", skill: 0 });
+    const elite = motionVariationSource({ seed: "place-room", skill: 1 });
+    const ratio: number =
+      humanVariationDrawQuantity(novice, "path", HUMAN_VARIATION_SPREADS.place) /
+      humanVariationDrawQuantity(elite, "path", HUMAN_VARIATION_SPREADS.place);
+    const wide = prepareVaryHumanVariationPlace(novice, "place", body, "right");
+    const narrow = prepareVaryHumanVariationPlace(elite, "place", body, "right");
+    const low: number = Math.min(...HUMAN_VARIATION_PLACE_DISTANCES);
+    const high: number = Math.max(...HUMAN_VARIATION_PLACE_DISTANCES);
+    const steps: number = 200;
+    for (let i: number = 0; i <= steps; ++i) {
+      const at: IAutoMovieMotionHumanTarget.IDefault = {
+        ...record,
+        range: low + ((high - low) * i) / steps,
+      };
+      const a = wide(at);
+      const b = narrow(at);
+      for (const key of ["height", "range", "lateral"] as const)
+        assert.ok(
+          Math.abs(a[key]! - at[key]! - ratio * (b[key]! - at[key]!)) <= 1e-12,
+          `range ${at.range}: ${key} ${a[key]! - at[key]!} against ${ratio} x ${b[key]! - at[key]!}`,
+        );
+    }
   });
 });

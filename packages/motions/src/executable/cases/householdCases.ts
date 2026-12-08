@@ -10,6 +10,8 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { wipe } from "../../internal/tasks/wipe";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { householdActionCases } from "./householdActionCases";
+import { householdWorkCases } from "./householdWorkCases";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
 
@@ -21,7 +23,9 @@ import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
  * - `household-wipe`: three circles wiping the counter;
  * - `household-drawer-wipe`: a composed task, a drawer under the counter pulled
  *   0.15 m open, which stops its handle short of the thighs, then the counter
- *   wiped.
+ *   wiped;
+ * - the household actions' rows (`householdActionCases`);
+ * - the work and care rows (`householdWorkCases`).
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot,
  * and that from `strokeStart` to `strokeEnd` of the wipe the palm socket lies
@@ -30,9 +34,9 @@ import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function householdCases(
+export function* householdCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -139,8 +143,12 @@ export function householdCases(
         ],
       });
     }
+    out.push(...householdActionCases(who, suffix));
+    out.push(...householdWorkCases(who, suffix));
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

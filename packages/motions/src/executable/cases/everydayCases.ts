@@ -23,6 +23,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { everydayActionCases } from "./everydayActionCases";
 import { everydayBraceCase } from "./everydayBraceCase";
 import { everydayGestureCases } from "./everydayGestureCases";
 import { everydayPostureCases } from "./everydayPostureCases";
@@ -76,10 +77,10 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Parameter bodies: The sweep bodies to run each case on; `m-average` when absent.
  * Returns: The cases.
  */
-export function everydayCases(
+export function* everydayCases(
   family?: EverydayCasesFamily,
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   function wants(name: string): boolean {
     return family === undefined || family === name;
   }
@@ -302,6 +303,7 @@ export function everydayCases(
     }
 
     out.push(...everydayPostureCases(c, wants));
+    out.push(...everydayActionCases(c, wants));
 
     if (wants("brace")) {
       try {
@@ -312,8 +314,10 @@ export function everydayCases(
     }
 
     if (wants("type")) out.push(...everydayTypeCases(c));
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 const { figure, event, angle, perform, frame } = everydayCaseKit;
 
@@ -329,4 +333,8 @@ type EverydayCasesFamily =
   | "bend"
   | "step"
   | "brace"
-  | "type";
+  | "type"
+  | "stance"
+  | "kneel"
+  | "seated"
+  | "conversation";

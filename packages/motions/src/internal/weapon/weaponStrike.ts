@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanReach,
@@ -29,7 +31,12 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
+import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanWeaponStrikeTracking } from "../reference-frames/prepareHumanWeaponStrikeTracking";
 import { humanWeaponGirthArmRadii } from "../weapon-contact/humanWeaponGirthArmRadii";
 import { humanWeaponGirthLegRadii } from "../weapon-contact/humanWeaponGirthLegRadii";
@@ -196,13 +203,18 @@ export function weaponStrike<Instant extends string>(
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const covered: number = share(contact);
   // The follow-through at a peak speed, metres, and the unit's time from it.
-  // A target the entry posture reaches bounds it by the limb's slack there,
-  // no shorter than the contact's own tolerance (the defaults'
-  // `contact.point`); a target beyond it is brought in by another part of
-  // the act (a step, a lean), whose posture at the contact is not known
-  // here, so its follow-through is the unit's own.
+  // A target the posture at the contact reaches (the entry's, or the body
+  // the parts beneath carry, such as a step in) bounds it by the limb's
+  // slack there, no shorter than the contact's own tolerance (the defaults'
+  // `contact.point`); a target still beyond it is brought in by a part laid
+  // above this one (a lean), whose posture is not known here, so its
+  // follow-through is the unit's own.
+  // An extension meets nothing: toward a point the limb cannot reach at the
+  // contact it stops where its reach ends, short of it by the contact's
+  // tolerance, and follows through within that tolerance.
+  const extended: boolean = outcome.type === "extend" && measured.slack < 0;
   const tolerance: IAutoMovieMotionHumanDefault.INumbered | undefined =
-    measured.slack > 0
+    measured.slack > 0 || extended
       ? AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" })
       : undefined;
   const defaults: readonly IAutoMovieMotionHumanDefault.IUse[] = [
@@ -212,7 +224,9 @@ export function weaponStrike<Instant extends string>(
   const room: number =
     tolerance === undefined
       ? Infinity
-      : Math.max(measured.slack, tolerance.value);
+      : extended
+        ? tolerance.value
+        : Math.max(measured.slack, tolerance.value);
   const longest: number = (time - start) / (2 * contact);
   const run: number = 1.875 * travel;
   const rest: number = 1 - covered;
@@ -281,10 +295,58 @@ export function weaponStrike<Instant extends string>(
     },
     drawn.offset[2] ?? 0,
   );
+  // An extension past the limb's reach stops one contact tolerance short of
+  // it: the limb's end goal the scattered aim asks, its end segment turned as
+  // the goal turns it, read on the body beneath at the contact and drawn
+  // back along the line from the limb's root until it lies the tolerance
+  // within the limb's length.
+  const short: IAutoMovieVector3 = extended
+    ? ((): IAutoMovieVector3 => {
+        const scattered: IAutoMovieMotionFrameTarget = {
+          type: "offset",
+          of: target,
+          transform: { position: place, rotation: IDENTITY },
+        };
+        const posture: IAutoMovieMotionHumanPosture =
+          prepareHumanBeneath(context)(time);
+        const end: IAutoMovieVector3 = (
+          leg ? prepareHumanReachTrajectoryLeg : prepareHumanReachTrajectoryArm
+        )(context, {
+          side,
+          goal: { effector, target: scattered, track: "live" },
+          shape: "relaxed",
+          opening: time,
+          contact: time,
+          back: 0,
+          uses: [],
+          variations: [],
+        })(posture, time).point;
+        const checked: IAutoMovieMotionHumanReach.ICheck = prepareCheckHumanReach(
+          context.body,
+          limb,
+        )(posture, end);
+        const frame: IAutoMovieRigidTransform = prepareHumanFrame(
+          context,
+          scattered,
+        )().at(time);
+        return AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(frame.rotation),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.subtract(checked.root, end),
+            ),
+            Math.max(0, checked.distance - checked.length + tolerance!.value),
+          ),
+        );
+      })()
+    : { x: 0, y: 0, z: 0 };
   const aimed: IAutoMovieMotionFrameTarget = {
     type: "offset",
     of: target,
-    transform: { position: place, rotation: IDENTITY },
+    transform: {
+      position: AutoMovieEngineVector3.add(place, short),
+      rotation: IDENTITY,
+    },
   };
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     effector,
@@ -292,7 +354,9 @@ export function weaponStrike<Instant extends string>(
     track: "live",
   };
 
-  // A feint is a reach to the shown point and back, never a strike.
+  // A feint is a reach to the shown point and back, never a strike. Its limb
+  // is offered up to the shown point, so a guard in its line holds the fist
+  // where it meets it rather than letting it pass through.
   if (outcome.type === "feint") {
     const reached: IAutoMovieMotionHumanPreparedPart = leg
       ? AutoMovieMotionHumanReach.leg(context, {
@@ -318,6 +382,12 @@ export function weaponStrike<Instant extends string>(
         defaults,
         variations,
       }),
+      weaponOffer(context, {
+        phases: props.phases,
+        weapon: { type: "limb", limb },
+        start: props.start,
+        end: props.time,
+      }),
     ]);
   }
   const path: IAutoMovieMotionHumanPreparedPart =
@@ -337,13 +407,21 @@ export function weaponStrike<Instant extends string>(
       ...(props.bend === undefined ? {} : { bend: props.bend }),
       ...(props.windup === undefined ? {} : { windup: props.windup }),
     });
-  const shown: IAutoMovieMotionHumanPreparedPart =
+  // A miss passes its target and an extension meets none: the event at
+  // `time` names what happens there instead of a contact.
+  const passing: string | undefined =
     outcome.type === "miss"
+      ? "passed"
+      : outcome.type === "extend"
+        ? "extended"
+        : undefined;
+  const shown: IAutoMovieMotionHumanPreparedPart =
+    passing !== undefined
       ? {
           ...path,
           events: path.events.map(
             (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent =>
-              event.name === "contact" ? { ...event, name: "passed" } : event,
+              event.name === "contact" ? { ...event, name: passing } : event,
           ),
         }
       : path;

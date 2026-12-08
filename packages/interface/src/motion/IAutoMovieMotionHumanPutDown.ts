@@ -75,7 +75,7 @@ export namespace IAutoMovieMotionHumanPutDown {
      */
     rotation?: IAutoMovieQuaternion;
 
-    /** The holding hand; `right` when absent. */
+    /** The holding hand; the performer's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
   }
 }

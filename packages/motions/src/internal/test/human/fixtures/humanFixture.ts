@@ -24,12 +24,16 @@ export async function humanFixture(
 /** Companion types, people and inputs of {@link humanFixture}. */
 export namespace humanFixture {
   /**
-   * The canonical people: the average man (1.75 m) and the smallest woman of the
-   * sweep (`f-small`, 1.48 m and 38 kg), the two bodies most tests read.
+   * A person of the motion sweep (`MOTION_HUMAN_PEOPLE`): any of its 14
+   * bodies, so a regression that shows only on one body can be tested on it.
    */
-  export type Name = "m-average" | "f-small";
+  export type Name = keyof typeof MOTION_HUMAN_PEOPLE;
 
-  /** The canonical people in fixture order. */
+  /**
+   * The canonical people in fixture order: the average man (1.75 m) and the
+   * smallest woman of the sweep (`f-small`, 1.48 m and 38 kg), the two bodies
+   * most tests read.
+   */
   export const NAMES: readonly Name[] = ["m-average", "f-small"];
 
   /**

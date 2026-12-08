@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionTargetPerson,
   IAutoMovieMotionTargetPoint,
   IAutoMovieMotionTargetShadow,
   IAutoMovieVector3,
@@ -30,7 +31,10 @@ import {
  */
 export function prepareSurfacePatchAim(
   context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionTargetPoint | IAutoMovieMotionTargetShadow,
+  target:
+    | IAutoMovieMotionTargetPoint
+    | IAutoMovieMotionTargetShadow
+    | IAutoMovieMotionTargetPerson,
 ): IEntityStage {
   const resolve = prepareFirstHumanBinding(() =>
     prepareResolveHumanTarget(context, target, HUMAN_TARGET_DEFAULTS.ahead),

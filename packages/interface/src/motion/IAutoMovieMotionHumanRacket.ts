@@ -30,7 +30,7 @@ export namespace IAutoMovieMotionHumanRacket {
     /** The position or stroke. */
     kind: IAutoMovieMotionHumanRacket.Kind;
 
-    /** The racket or lead hand; `right` when absent. */
+    /** The racket or lead hand; the performer's dominant hand when absent. */
     hand?: "left" | "right";
 
     /** Seconds held for a solo position, at least 0; 0.6 when absent. */

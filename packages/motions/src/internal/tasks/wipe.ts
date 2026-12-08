@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -59,7 +60,10 @@ export function wipe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanWipe.IParams = context.params;
-  const side: AutoMovieHumanSide = params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    params.hand,
+  );
   const defaulted = (
     key: IAutoMovieMotionHumanDefault.Key,
   ): IAutoMovieMotionHumanDefault.INumbered =>

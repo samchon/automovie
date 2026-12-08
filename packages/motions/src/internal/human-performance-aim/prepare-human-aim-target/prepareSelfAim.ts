@@ -11,6 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { HumanAimReader } from "../HumanAimReader";
+import { readHumanRegionTangent } from "./readHumanRegionTangent";
 
 /**
  * The aim at the performer's own region.
@@ -18,9 +19,11 @@ import type { HumanAimReader } from "../HumanAimReader";
 export function prepareSelfAim(
   own: IAutoMovieMotionHumanPerformanceAim.IOwn,
   name: AutoMovieHumanoidRegion,
+  tangent?: IAutoMovieHumanoidSurfaces.ITangent,
 ): HumanAimReader {
+  // The region's frame, or the surface point a tangent offset lays beside it.
   const region: IAutoMovieHumanoidSurfaces.IFrame | undefined =
-    own.body.surfaces.regions[name];
+    readHumanRegionTangent(own.body, name, tangent);
   if (region === undefined)
     return (): never => {
     throw new AutoMovieMotionHumanRefusal({

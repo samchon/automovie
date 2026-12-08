@@ -159,3 +159,27 @@ test("refuses a goal in an absent frame and an exact goal past reach", () => {
     ).startsWith("reach keys[1]."),
   );
 });
+
+test("refuses a goal no elbow lays the hand on by its cause, not a degenerate chain", () => {
+  const { body, pose, goal, keys } = scene();
+  // The wrist asked onto its own shoulder: no hinged arm folds that far.
+  const shoulder: IAutoMovieVector3 = preparePoseBones(body, ["leftUpperArm"])(pose)[
+    AutoMovieEngineBoneIndex.leftUpperArm
+  ]!.worldPosition;
+  try {
+    prepareHumanLimbTrack(
+      keys({
+        keys: [
+          { type: "stop", time: 0, goal: goal(0.15, 0.2), pose },
+          { type: "stop", time: 1, goal: { ...goal(0, 0), point: shoulder }, pose },
+        ],
+      }),
+    );
+  } catch (error: unknown) {
+    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.equal(`${error.kind} ${error.axis}`, "reach keys[1].goal");
+    assert.ok(!error.reason.includes("degenerate"), error.reason);
+    return;
+  }
+  assert.fail("a hand goal on its own shoulder was fitted");
+});

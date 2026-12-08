@@ -20,6 +20,7 @@ import { HUMAN_VARIATION_PLACE_LATERALS } from "./HUMAN_VARIATION_PLACE_LATERALS
 import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 import { humanVariationDrawBasis } from "./humanVariationDrawBasis";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
+import { humanVariationWidest } from "./humanVariationWidest";
 import { prepareHumanVariationDrawCell } from "./prepareHumanVariationDrawCell";
 import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 
@@ -45,8 +46,10 @@ import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNor
  * `HUMAN_TARGET_GRID_NUDGE` and the cell rule over that axis's
  * names, and each axis has its own factor, so an axis whose names stand close
  * together flattens the ellipse across it and takes nothing from the other
- * two. An axis with no room, such as the height of a place on the floor,
- * drops out of the offset.
+ * two. An axis's factor fits the widest source's (`humanVariationWidest`)
+ * offset at `TRUNCATE` in its bound, so every performer narrows alike and a
+ * skilled one stays narrower by the spread's ratio. An axis with no room,
+ * such as the height of a place on the floor, drops out of the offset.
  * Parameter source: The action's variation; absent, the record itself is
  * returned.
  * Parameter key: The slot key.
@@ -69,14 +72,34 @@ export function prepareVaryHumanVariationPlace(
     return (
       record: IAutoMovieMotionHumanTarget.IDefault,
     ): IAutoMovieMotionHumanTarget.IDefault => record;
-  const { skill, variation }: IAutoMovieMotionHumanVariation.ISource = source;
   const m = body.measure;
   const arm: number = m.upperArm + m.forearm;
   const sign: number = side === "left" ? 1 : -1;
-  const intent: number = humanVariationDrawQuantity(
-    source,
-    "path",
-    HUMAN_VARIATION_SPREADS.place,
+  // A source's spread along and across an arrival, arm lengths: its intent
+  // joined by its scatter of the travel, times its variation.
+  function prepareSpreads(
+    of: IAutoMovieMotionHumanVariation.ISource,
+  ): (travel?: IAutoMovieMotionHumanVariationPlace.ITravel) => number[] {
+    const intent: number = humanVariationDrawQuantity(
+      of,
+      "path",
+      HUMAN_VARIATION_SPREADS.place,
+    );
+    const scatter: ReturnType<typeof humanSkillPrepareScatter> =
+      humanSkillPrepareScatter(of.skill);
+    return (travel) => {
+      const miss: number =
+        travel === undefined
+          ? 0
+          : scatter(travel.distance, travel.duration) / arm;
+      return [1, HUMAN_VARIATION_ACROSS, HUMAN_VARIATION_ACROSS].map(
+        (a: number): number => of.variation * Math.hypot(intent, a * miss),
+      );
+    };
+  }
+  const own: ReturnType<typeof prepareSpreads> = prepareSpreads(source);
+  const widest: ReturnType<typeof prepareSpreads> = prepareSpreads(
+    humanVariationWidest(source),
   );
   const gridHeight: ReturnType<typeof prepareHumanTargetGridHeight> =
     prepareHumanTargetGridHeight(body);
@@ -89,54 +112,48 @@ export function prepareVaryHumanVariationPlace(
     prepareHumanVariationDrawCell(heights);
   const distanceCell: ReturnType<typeof prepareHumanVariationDrawCell> =
     prepareHumanVariationDrawCell(HUMAN_VARIATION_PLACE_DISTANCES);
-  const scatter: ReturnType<typeof humanSkillPrepareScatter> =
-    humanSkillPrepareScatter(skill);
   const z: readonly number[] = prepareHumanVariationDrawNormals(3)(
     source.series(key),
   );
   return (record, travel) => {
-    const miss: number =
-    travel === undefined ? 0 : scatter(travel.distance, travel.duration) / arm;
-    const spreads: number[] = [
-    1,
-    HUMAN_VARIATION_ACROSS,
-    HUMAN_VARIATION_ACROSS,
-  ].map(
-    (a: number): number => variation * Math.hypot(intent, a * miss),
-  );
     const axes: IAutoMovieVector3[] = humanVariationDrawBasis({
-    x: travel?.direction?.out ?? 0,
-    y: travel?.direction?.up ?? 0,
-    z:
-      travel?.direction?.forward ?? (travel?.direction === undefined ? 1 : 0),
-  });
-  // Each axis's bound in arm lengths: out, up, forward. A place on the
-  // floor has no room upward or downward.
+      x: travel?.direction?.out ?? 0,
+      y: travel?.direction?.up ?? 0,
+      z:
+        travel?.direction?.forward ??
+        (travel?.direction === undefined ? 1 : 0),
+    });
+    // Each axis's bound in arm lengths: out, up, forward. A place on the
+    // floor has no room upward or downward.
     const bounds: IAutoMovieVector3 = {
-    x:
-      (lateralCell(sign * (record.lateral ?? 0)) * m.shoulderHalfWidth) / arm,
-    y:
-      (Math.min(record.height, heightCell(record.height)) * m.stature) / arm,
-    z: distanceCell(record.range),
-  };
-  // Each axis's own factor: 1 while the offset at `TRUNCATE` fits its
-  // bound, the share that fits otherwise, and 0 with no room.
+      x:
+        (lateralCell(sign * (record.lateral ?? 0)) * m.shoulderHalfWidth) /
+        arm,
+      y:
+        (Math.min(record.height, heightCell(record.height)) * m.stature) / arm,
+      z: distanceCell(record.range),
+    };
+    // Each axis's own factor: 1 while the widest source's offset at
+    // `TRUNCATE` fits its bound, the share that fits otherwise, and 0 with
+    // no room.
     function fit(reach: number, bound: number): number {
       const room: number = Math.min(HUMAN_TARGET_GRID_NUDGE, bound);
       return room <= 0 ? 0 : reach > room ? room / reach : 1;
     }
+    const wide: number[] = widest(travel);
     const reach: IAutoMovieVector3 = axes.reduce(
-    (
-      sum: IAutoMovieVector3,
-      e: IAutoMovieVector3,
-      i: number,
-    ): IAutoMovieVector3 => ({
-      x: sum.x + Math.abs(e.x) * spreads[i]!,
-      y: sum.y + Math.abs(e.y) * spreads[i]!,
-      z: sum.z + Math.abs(e.z) * spreads[i]!,
-    }),
-    { x: 0, y: 0, z: 0 },
-  );
+      (
+        sum: IAutoMovieVector3,
+        e: IAutoMovieVector3,
+        i: number,
+      ): IAutoMovieVector3 => ({
+        x: sum.x + Math.abs(e.x) * wide[i]!,
+        y: sum.y + Math.abs(e.y) * wide[i]!,
+        z: sum.z + Math.abs(e.z) * wide[i]!,
+      }),
+      { x: 0, y: 0, z: 0 },
+    );
+    const spreads: number[] = own(travel);
     const drawn: IAutoMovieVector3 = axes.reduce(
       (sum: IAutoMovieVector3, e: IAutoMovieVector3, i: number) =>
         AutoMovieEngineVector3.add(
@@ -151,11 +168,11 @@ export function prepareVaryHumanVariationPlace(
       z: drawn.z * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.z, bounds.z),
     };
     return {
-    ...record,
-    height: record.height + (offset.y * arm) / m.stature,
-    range: record.range + offset.z,
-    lateral:
-      (record.lateral ?? 0) + (sign * offset.x * arm) / m.shoulderHalfWidth,
-  };
+      ...record,
+      height: record.height + (offset.y * arm) / m.stature,
+      range: record.range + offset.z,
+      lateral:
+        (record.lateral ?? 0) + (sign * offset.x * arm) / m.shoulderHalfWidth,
+    };
   };
 }

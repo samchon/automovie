@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCloseStrike,
+  IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKick,
@@ -22,6 +23,7 @@ import { strikeTaken } from "../internal/strike/strikeTaken";
 import { kick as prepareKick } from "../internal/striking-actions/kick";
 import { prepareHumanCloseStrike } from "../internal/striking-actions/prepareHumanCloseStrike";
 import { prepareHumanFootStrike } from "../internal/striking-actions/prepareHumanFootStrike";
+import { prepareHumanStrikeDefend } from "../internal/striking-actions/prepareHumanStrikeDefend";
 import { prepareHumanStrikeGuard } from "../internal/striking-actions/prepareHumanStrikeGuard";
 import { prepareHumanStrikeKnee } from "../internal/striking-actions/prepareHumanStrikeKnee";
 import { prepareHumanStrikePunch } from "../internal/striking-actions/prepareHumanStrikePunch";
@@ -167,6 +169,54 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /**
+   * Defend against one placed strike aimed at this performer
+   * (`IAutoMovieMotionHumanDefend`).
+   *
+   * When: `AutoMovieMotionHumanWeapon.defend` decides the start and outcome
+   * from the strike's launch, its contact (or a feint's shown point) and its
+   * telegraph (a round kick 1, any other kick, knee or close strike 0.8, a lead
+   * straight 0.4, any other punch 0.6), with the defence's movement read at
+   * the skill (`STRIKING_RANGES.defendMovement`). The limb or head moves from
+   * `read` to `set`, holds one movement past the later of `set` and the
+   * strike's `contact`, then returns over one hand recovery. Those instants
+   * are matched to the attacker and keep their lengths under the manner; the
+   * return varies with it.
+   *
+   * Where: on the defender's own struck region. The struck side is the
+   * region's, or for a central region the side the attacking limb comes in on.
+   * `cover`: the glove's back over a head region, both gloves on the cheeks
+   * for a central one, or the elbow over a body region. `elbowBlock`: the
+   * elbow over the ribs, or the struck body region. `highBlock`: the middle of
+   * the forearm beside the temple. `parry`: the incoming side's palm a
+   * forearm ahead of the region on its outward normal. `slip` and `sway`: the
+   * body above the hips tilted to the struck side or back until the head
+   * clears its radius, the fist's and a margin. `roll`: a forward lean until
+   * the head drops two of its radii. `check`: the struck side's knee raised
+   * ahead of the hips and out (`DEFEND_FORM`, provisional). Each moving arm
+   * or leg is offered to the contact resolution (`AutoMovieMotionHumanWeapon.offer`)
+   * from `read` to `release`, so it holds where it meets the attacker's limb
+   * instead of passing through it.
+   *
+   * Events: `read`, `set`, `contact` in the order the timing gives them,
+   * `release` and `recovered` (`end`); `set` is the decisive instant.
+   *
+   * @param context The occurrence, with the `kind`, the strike's anchor
+   *   `against`, the forced `outcome` and the `manner`.
+   * @returns The prepared motion.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `against`) for a
+   *   strike aimed at someone else, an action that is no strike, a strike with
+   *   no contact, or a defence that would start before its action opens;
+   *   `AutoMovieMotionHumanWeapon.defend`'s refusal of a forced outcome no
+   *   plausible timing reaches.
+   * @mechanics delegated
+   */
+  export function defend(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanStrikeDefend(context);
+  }
+
+  /**
    * Drive a knee into a target from the stance, or from a clinch on a person.
    *
    * The thigh lifts through 60 % of the way out and the hips drive in through
@@ -176,8 +226,13 @@ export namespace AutoMovieMotionHumanStrike {
    * those and the 11 % extension), read at the performer's skill; it recoils
    * over the kick's recoil (`AutoMovieMotionHumanWeapon.strike`). The trunk
    * leans 10° back from the target at the contact (provisional readings of
-   * coaching photographs). On a person both palms clinch the neck's far sides
-   * from `drive` to `impact`; else the gloves hold the guard.
+   * coaching photographs). A target beyond the thigh's reach is met by the
+   * stance shuffling in, lead foot first, by what the thigh lacks, at most one
+   * stance length (`AutoMovieMotionHumanGuard.advance`), before the drive,
+   * and the hips drive in over the lead foot by what the knee still lacks at
+   * the contact, plus the contact's tolerance (`contact.point`). On a
+   * person both palms clinch the neck's far sides from `drive` to `impact`;
+   * else the gloves hold the guard.
    *
    * Events: `launch` (`start`), `impact`, the decisive instant, and
    * `recovered` (`end`).
@@ -214,6 +269,15 @@ export namespace AutoMovieMotionHumanStrike {
    * (`STRIKING_RANGES`); a combination leaves a punch at least 0.12 s
    * (provisional, missing: a measured shortest delivery in a combination), and a
    * miss passes 0.15 m clear (Liles, stage combat).
+   *
+   * Variation: a manner's `variation` spreads the point aimed at within a
+   * person's region by the seeded strike offset on its tangent plane
+   * (`AutoMovieMotionHumanVariation.strike`, keyed `point`), read at
+   * `aimSkill` when given and bounded by the region's radius; the plan
+   * carries it as `aimed`. An authored `accuracy` point replaces it. The striking
+   * discipline's `guard.drop` fault lowers the returning arm through the
+   * return, at full depth for a novice and none for an elite, in a seeded
+   * share of punches (`STRIKING_DISCIPLINE`); a feint shows none.
    *
    * Events: `launch` (`start`), `impact`, the decisive instant, and
    * `recovered` (`end`).

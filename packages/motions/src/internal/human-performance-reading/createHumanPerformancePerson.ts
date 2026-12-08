@@ -34,6 +34,7 @@ import { stream as humanSkillStream } from "../striking-timing/human-skill/strea
 import {
   prepareHumanPerformancePosture,
 } from "./prepareHumanPerformancePosture";
+import { resolveHumanDominance } from "./resolveHumanDominance";
 
 /**
  * A performer's person as a performance starts resolving it
@@ -136,6 +137,7 @@ export function createHumanPerformancePerson(
   return {
     performer,
     skill,
+    dominance: resolveHumanDominance(performer),
     segments: [],
     overlays: [],
     intended: [],

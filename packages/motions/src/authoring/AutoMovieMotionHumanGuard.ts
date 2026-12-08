@@ -191,24 +191,30 @@ export namespace AutoMovieMotionHumanGuard {
   }
 
   /**
-   * Read where an opponent's chin stands at punching range, for a strike thrown
-   * at nobody: before the performer along the stance's line, at shoulder height,
-   * at nine tenths of the arm plus half the shoulders' width.
+   * Read where a virtual opponent stands for a strike thrown at nobody: on
+   * the stance's line, at the shadow target's line height (the thigh's
+   * middle, the chest, the chin; `middle` when absent) and at its `range`, or
+   * at the striking limb's own range: where nine tenths of the arm from the
+   * shoulder, or of the leg from the hip, meets that height, plus half the
+   * shoulders' or hips' width the strike turns forward.
    *
-   * Use it as the target of a shadow strike. For an opponent in the scene use
-   * `AutoMovieMotionHumanFrame.of`. No refusal. Skill and seed change nothing
-   * here.
+   * Use it as the target of a shadow strike, with the outcome `extend`. For
+   * an opponent in the scene use `AutoMovieMotionHumanFrame.of`. No refusal.
+   * Skill and seed change nothing here.
    *
    * Source: the punching range of the IBA coaching manual, pp. 42 to 45; the
    * share is provisional.
    *
    * @param context The occurrence's context, whose entry stands the feet.
+   * @param props The shadow target and the striking limb; the middle line
+   *   and the arm when absent.
    * @returns The place, as a frame target.
    */
   export function opponent(
     context: IAutoMovieMotionHumanActionContext,
+    props?: IAutoMovieMotionHumanGuard.IOpponent,
   ): IAutoMovieMotionFrameTarget {
-    return readVirtualHumanGuardContact(context);
+    return readVirtualHumanGuardContact(context, props);
   }
 
   /**

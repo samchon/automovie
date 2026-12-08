@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanGuardForm } from "./IHumanGuardForm";
+
 /** The entry pose, facing and support geometry of the forming stance. */
 export interface IHumanGuardStanceState {
   /** The entry posture. */
@@ -25,6 +27,9 @@ export interface IHumanGuardStanceState {
 
   /** The neck's and the head's turn back to the line, degrees. */
   facing: number;
+
+  /** The stance's own bounce and tuck. */
+  form: IHumanGuardForm;
 
   /** Whether the root bounces once the stance is formed. */
   bounce: boolean;

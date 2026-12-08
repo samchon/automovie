@@ -97,7 +97,10 @@ export function prepareFlightLandingPart(
     const touch: IFlightLanding["feet"]["left"]["touch"] = feet[side].touch;
     if (touch === undefined) return undefined;
     const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-      AutoMovieEngineQuaternion.prepareSlerp(touch.rotation, feet[side].rotation);
+      AutoMovieEngineQuaternion.prepareSlerp(
+        touch.rotation,
+        feet[side].rotation,
+      );
     const goal: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
       body,
       side,
@@ -105,7 +108,9 @@ export function prepareFlightLandingPart(
       true,
     );
     return (posed: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal => {
-      const rotation: IAutoMovieQuaternion = turn(share((t - start) * rollRate));
+      const rotation: IAutoMovieQuaternion = turn(
+        share((t - start) * rollRate),
+      );
       return goal(
         posed,
         AutoMovieEngineVector3.subtract(
@@ -140,8 +145,12 @@ export function prepareFlightLandingPart(
     return {
       ...posed,
       limbs: {
-        leftLeg: rolled && leftRoll !== undefined ? leftRoll(posed, t) : left(posed),
-        rightLeg: rolled && rightRoll !== undefined ? rightRoll(posed, t) : right(posed),
+        leftLeg: rolled && leftRoll !== undefined
+          ? leftRoll(posed, t)
+          : left(posed),
+        rightLeg: rolled && rightRoll !== undefined
+          ? rightRoll(posed, t)
+          : right(posed),
       },
     };
   }

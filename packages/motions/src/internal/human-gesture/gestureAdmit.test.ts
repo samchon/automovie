@@ -16,17 +16,18 @@ const PLACE: IAutoMovieMotionHumanTargetGrid.Place = { height: "eye", lateral: "
 
 describe("gestureAdmit", () => {
   test("takes the rhythm's cycles, no hold and the default bow when they are absent", () => {
-    assert.deepEqual(gestureAdmit({ kind: "nod" }, RHYTHM), { cycles: 3, hold: 0, depth: BOW, sides: [] });
+    assert.deepEqual(gestureAdmit({ kind: "nod" }, RHYTHM, "right"), { cycles: 3, hold: 0, depth: BOW, sides: [] });
   });
 
-  test("moves the named hand for a one-hand gesture, the right when none is named, and both for a two-hand one", () => {
-    assert.deepEqual(gestureAdmit({ kind: "wave" }, RHYTHM).sides, ["right"]);
-    assert.deepEqual(gestureAdmit({ kind: "wave", hand: "left" }, RHYTHM).sides, ["left"]);
-    assert.deepEqual(gestureAdmit({ kind: "clap", hand: "left" }, RHYTHM).sides, ["left", "right"]);
+  test("moves the named hand for a one-hand gesture, the dominant one when none is named, and both for a two-hand one", () => {
+    assert.deepEqual(gestureAdmit({ kind: "wave" }, RHYTHM, "right").sides, ["right"]);
+    assert.deepEqual(gestureAdmit({ kind: "wave" }, RHYTHM, "left").sides, ["left"]);
+    assert.deepEqual(gestureAdmit({ kind: "wave", hand: "left" }, RHYTHM, "right").sides, ["left"]);
+    assert.deepEqual(gestureAdmit({ kind: "clap", hand: "left" }, RHYTHM, "right").sides, ["left", "right"]);
   });
 
   test("admits a bow at its deepest and an authored count and hold", () => {
-    assert.deepEqual(gestureAdmit({ kind: "bow", depth: DEEPEST_BOW, count: 2, hold: 0.5 }, RHYTHM), {
+    assert.deepEqual(gestureAdmit({ kind: "bow", depth: DEEPEST_BOW, count: 2, hold: 0.5 }, RHYTHM, "right"), {
       cycles: 2,
       hold: 0.5,
       depth: DEEPEST_BOW,
@@ -36,7 +37,7 @@ describe("gestureAdmit", () => {
 
   test("admits a fist pump with its authored count and pump", () => {
     const pump: IAutoMovieMotionHumanGesture.IParamsPump = { place: PLACE, drop: 0.2 };
-    assert.deepEqual(gestureAdmit({ kind: "fistPump", count: 2, pump }, RHYTHM), {
+    assert.deepEqual(gestureAdmit({ kind: "fistPump", count: 2, pump }, RHYTHM, "right"), {
       cycles: 2,
       hold: 0,
       depth: BOW,
@@ -56,7 +57,7 @@ describe("gestureAdmit", () => {
       [{ kind: "fistPump", count: 2, pump: { place: PLACE, drop: 0 } }, "pump.drop"],
     ];
     for (const [params, axis] of rows) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => gestureAdmit(params, RHYTHM));
+      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => gestureAdmit(params, RHYTHM, "right"));
       assert.equal(refusal?.axis, axis);
     }
   });

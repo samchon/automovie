@@ -25,6 +25,7 @@ import {
 import {
   AutoMovieMotionHumanCustody,
 } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -95,7 +96,7 @@ export function ballCourt(
   const dribble: boolean = kind === "dribbleRelease";
   const one: boolean = dribble || kind === "handballThrow";
   const hands: readonly AutoMovieHumanSide[] = one
-    ? [params.hand ?? "right"]
+    ? [AutoMovieMotionHumanDominance.hand(context, params.hand)]
     : ["left", "right"];
   const phases: IAutoMovieMotionHumanPhases<BallCourtInstant> =
     ballCourtClock(context, row);

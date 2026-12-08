@@ -9,10 +9,13 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanStandUpright,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
@@ -95,7 +98,8 @@ export function planJump(
     });
   // A symmetric double support must choose the same foot after a rigid move.
   const takeoff: AutoMovieHumanSide =
-    supportFoot ?? prepareJumpTakeoff(body)(entry);
+    supportFoot ??
+    prepareJumpTakeoff(body, AutoMovieMotionHumanDominance.of(context).foot)(entry);
   const left: boolean = takeoff === "left";
   const reaching: AutoMovieHumanSide = left ? "right" : "left";
   const bearing: IAutoMovieMotionHumanEntryState["feet"]["left"] = left
@@ -239,11 +243,20 @@ export function planJump(
     startState,
     endState,
   });
-  return jumpPhases({
+  // The jumper's own push, absorption and rise, each read at their skill.
+  const [push, absorb, rose] = [JUMP_PUSH, JUMP_ABSORB, JUMP_RISE].map(
+    (range: IAutoMovieMotionHumanVariation.IRange) =>
+      AutoMovieMotionHumanVariation.quantity(context, { range }),
+  ) as [
+    IAutoMovieMotionHumanVariation.IQuantified,
+    IAutoMovieMotionHumanVariation.IQuantified,
+    IAutoMovieMotionHumanVariation.IQuantified,
+  ];
+  const plan: IAutoMovieMotionHumanActionPlan = jumpPhases({
     context,
-    PUSH: JUMP_PUSH,
-    ABSORB: JUMP_ABSORB,
-    RISE: JUMP_RISE,
+    PUSH: push.value,
+    ABSORB: absorb.value,
+    RISE: rose.value,
     body,
     model,
     entry,
@@ -278,4 +291,8 @@ export function planJump(
     launch,
     land,
   });
+  return {
+    ...plan,
+    variations: [...(plan.variations ?? []), push.use, absorb.use, rose.use],
+  };
 }

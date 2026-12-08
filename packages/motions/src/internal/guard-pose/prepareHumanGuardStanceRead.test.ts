@@ -23,6 +23,7 @@ describe("prepareHumanGuardStanceRead", () => {
       height: 0.88, // sink = 0.12 m
       turn: -30,
       facing: 15,
+      form: { length: 1.2, turn: 30, knee: 32, tuck: 12, bounce: 1 / 3, rate: 2 },
       bounce: true,
     });
 

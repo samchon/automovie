@@ -17,6 +17,7 @@ import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
+import { CHEER_PUMP } from "./CHEER_PUMP";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { STOP_PLACE } from "./STOP_PLACE";
 import { WAVE_PLACE } from "./WAVE_PLACE";
@@ -142,21 +143,39 @@ export function prepareGestureStrokeUpright(
         };
       }
       case "raiseHand":
-      case "cheer":
+      case "cheer": {
+      // A raised hand is over the head whatever its extent: the least
+      // extent lifts the hand surface one hand's length over the crown, so
+      // the wrist stays above it, and the full extent lifts it overhead or
+      // there, whichever is higher. A smaller raise bends the elbow; it
+      // never lowers the hand past the head. A cheer pumps the fist up on
+      // each beat.
+        const top: IAutoMovieMotionHumanTarget.IDefault = grid({
+          height: "overhead",
+          lateral: "shoulder",
+          distance: "close",
+        });
+        const low: number = (m.stature + m.hand) / m.stature;
+        const pump: number =
+          kind === "cheer"
+            ? (CHEER_PUMP * e * Math.max(0, wave) * L) / m.stature
+            : 0;
         return {
           surface: kind === "cheer" ? "fist" : "palm",
           shape: kind === "cheer" ? "fist" : "flat",
           point: put({
-            between: [
-              { height: "shoulder", lateral: "shoulder", distance: "close" },
-              { height: "overhead", lateral: "shoulder", distance: "close" },
-            ],
-            share: Math.min(1, e),
-            nudge: { up: kind === "cheer" ? 0.08 * e * Math.max(0, wave) : 0 },
+            type: "explicit",
+            explicit: {
+              ...top,
+              height:
+                low + Math.max(0, top.height - low) * Math.min(1, e) + pump,
+            },
+            source: "the raised hand over the crown",
           }),
           rotation: facing("up", "forward"),
           out: 0.2,
         };
+      }
       case "fistPump": {
       // The fist held at the authored place, the knuckles up and the palm
       // in; the trough of each cycle drops it the authored share of the arm

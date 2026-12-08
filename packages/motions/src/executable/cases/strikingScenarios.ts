@@ -21,9 +21,10 @@ import type { StrikingVerdicts } from "./StrikingVerdicts";
  * at the origin facing +Z and subject `b` a gap ahead, facing back.
  *
  * - `striking-jab-cover`: the forced in-time cover. The average-body fixture
- *   refuses the requested outcome at admission.
+ *   refuses the requested outcome at admission, the case's expected answer.
  * - `striking-observed-cover`: the average-body rehearsal with an unforced cover.
- *   First contact precedes the defender's movement.
+ *   First contact precedes the defender's movement, so the jab meets the head
+ *   or the guard the defender already holds before the face.
  * - `striking-crosses`: both throw a rear straight at once; what each meets comes
  *   from the geometry, so nothing is declared.
  * - `striking-kicks`: an orthodox right round kick and a southpaw left round kick
@@ -33,7 +34,7 @@ import type { StrikingVerdicts } from "./StrikingVerdicts";
  *   uninterrupted middle kick as a ghost and the same redirect cut after the
  *   chamber key, which must be refused.
  * - `striking-fooled`: a cover bitten on a jab feint, the real cross landing on
- *   the head.
+ *   the head or the guard.
  * - `striking-knee`: a rear knee to the abdomen from clinch range, meeting the
  *   trunk or the guard.
  * - `striking-air`: a jab and a high round kick at no target, by `a` alone.
@@ -122,6 +123,7 @@ export function strikingScenarios(
         against: "jab",
         outcome: "inTime",
       }),
+      refuses: "outcome",
       gap: strikingScenarios.JAB_RANGE * arm(A),
       ghost: undefined,
       late: undefined,
@@ -133,7 +135,7 @@ export function strikingScenarios(
       gap: strikingScenarios.JAB_RANGE * arm(A),
       ghost: undefined,
       late: undefined,
-      meets: { jab: ["head"] },
+      meets: { jab: ["head", "guard"] },
       coverAfterContact: { seed: "striking-jab-cover", strike: "jab" },
     }),
     "striking-crosses": (): strikingScenarios.IScenario => ({
@@ -213,15 +215,16 @@ export function strikingScenarios(
           anchor: "real",
           discipline: STRIKING_DISCIPLINE,
         }),
+      // Bitten on the feint: the cover answers the jab it reads, as late as
+      // the defender's reaction and movement times make it.
       b: cover(guardB(), {
         kind: "cover",
         against: "fake",
-        outcome: "inTime",
       }),
       gap: strikingScenarios.CROSS_RANGE * arm(A),
       ghost: undefined,
       late: undefined,
-      meets: { real: ["head"] },
+      meets: { real: ["head", "guard"] },
     }),
     "striking-knee": (): strikingScenarios.IScenario => ({
       a: guardA().play({
@@ -270,10 +273,9 @@ export function strikingScenarios(
  * family names and the range shares.
  */
 export namespace strikingScenarios {
-  /** The cover scenarios require a prepared defence template. */
-  export const DEFEND:
-    | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanDefend.IParams>
-    | undefined = undefined;
+  /** The cover scenarios' defence template. */
+  export const DEFEND: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanDefend.IParams> =
+    AutoMovieMotionHumanStrike.defend;
 
   /*
    * One scenario.
@@ -315,6 +317,12 @@ export namespace strikingScenarios {
      * The comparison seed and strike for an observed cover after contact.
      */
     coverAfterContact?: IScenarioCoverAfterContact;
+
+    /**
+     * The refusal axis an admission may answer the scenario with, as its
+     * expected outcome: a forced outcome the bodies' timing cannot reach.
+     */
+    refuses?: string;
   }
 
   /*
@@ -366,10 +374,11 @@ function cover(
   chain: AutoMovieMotionHumanChain,
   params: IAutoMovieMotionHumanDefend.IParams,
 ): AutoMovieMotionHumanChain {
-  const template = strikingScenarios.DEFEND;
-  if (template === undefined)
-    throw new Error("defend has no prepared template");
-  return chain.play({ name: "defend", template, params });
+  return chain.play({
+    name: "defend",
+    template: strikingScenarios.DEFEND,
+    params,
+  });
 }
 
 /*

@@ -55,7 +55,10 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     contact.target,
   );
   const fixed: boolean = contact.target.type === "world";
-  const frames: Map<number, IAutoMovieRigidTransform> = new Map();
+  // A world target never moves: its frame is read once, here.
+  const still: IAutoMovieRigidTransform | undefined = fixed
+    ? read.at(0)
+    : undefined;
   return {
     index,
     start,
@@ -65,14 +68,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     fixed,
     wholeFoot,
     frame: shaped.frame,
-    at: (t: number): IAutoMovieRigidTransform => {
-      const time: number = fixed ? 0 : t;
-      const existing: IAutoMovieRigidTransform | undefined = frames.get(time);
-      if (existing !== undefined) return existing;
-      const frame: IAutoMovieRigidTransform = read.at(time);
-      frames.set(time, frame);
-      return frame;
-    },
+    at: (t: number): IAutoMovieRigidTransform => still ?? read.at(t),
     window: {
       part: shaped.part,
       kind: contact.kind === "grip"

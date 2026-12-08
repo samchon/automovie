@@ -1,8 +1,11 @@
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionTargetPerson,
 } from "@automovie/interface";
 
+import { readHumanPersonSite } from "../reference-frames/readHumanPersonSite";
 import { moving } from "./human-reach-trajectory-tracked/moving";
 import { humanReachTrajectoryLive } from "./humanReachTrajectoryLive";
 
@@ -24,16 +27,23 @@ export function humanReachTrajectoryTracked(
 ): boolean {
   if (target.type === "offset")
     return humanReachTrajectoryTracked(context, target.of);
-  if (target.type === "surfacePatch")
+  if (target.type === "surfacePatch") {
+    // A person centre is its region's site on the subject, so it tracks as
+    // a site does.
+    const of: Exclude<
+      IAutoMovieMotionFrameTargetSurfacePatch.IHumanCentre,
+      IAutoMovieMotionTargetPerson
+    > =
+      "kind" in target.of && target.of.kind === "person"
+        ? readHumanPersonSite(target.of)
+        : target.of;
     return (
-      ("kind" in target.of
-        ? target.of.kind === "none" ||
-          target.of.frame !== "world" ||
-          target.of.normal === undefined
-        : target.of.type === "site" ||
-          humanReachTrajectoryTracked(context, target.of)) ||
+      ("kind" in of
+        ? of.kind === "none" || of.frame !== "world" || of.normal === undefined
+        : of.type === "site" || humanReachTrajectoryTracked(context, of)) ||
       (target.placement.type === "nearest" &&
         humanReachTrajectoryTracked(context, target.placement.toward))
     );
+  }
   return humanReachTrajectoryLive(context, target) || moving(context, target);
 }

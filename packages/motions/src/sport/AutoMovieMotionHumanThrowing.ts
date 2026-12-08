@@ -81,7 +81,7 @@ export namespace AutoMovieMotionHumanThrowing {
   export function throwBall(
     context: IAutoMovieMotionHumanActionContext<IStyledThrow>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStyledSportBallThrow(context, throwObject);
+    return prepareStyledSportBallThrow(context);
   }
 
   /**

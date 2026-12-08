@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineAir,
   AutoMovieEngineGravity,
-  AutoMovieEngineTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -11,44 +10,20 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
+  IAutoMoviePhysicalShapeSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { ORIGIN } from "../../internal/reference-frames/ORIGIN";
 import { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { THROW_CASE_BALL } from "./THROW_CASE_BALL";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
 
-const RADIUS: number = 0.085;
-const BALL: IAutoMovieMotionHumanProp = {
-  subject: "ball",
-  frame: ORIGIN,
-  points: {},
-  held: { subject: "a", side: "right", site: "grip" },
-  affordances: [
-    {
-      id: "grip",
-      kind: "handle",
-      frame: AutoMovieEngineTransform.identity(),
-      extent: null,
-      grip: "power",
-      aperture: 2 * RADIUS,
-    },
-  ],
-  shapes: [
-    {
-      id: "ball",
-      kind: "sphere",
-      material: "rubber",
-      transform: ORIGIN,
-      radius: RADIUS,
-    },
-  ],
-  body: { mass: 0.29, centerOfMass: null, restitution: 0.6 },
-};
+const BALL: IAutoMovieMotionHumanProp = THROW_CASE_BALL;
+const RADIUS: number = (BALL.shapes![0] as IAutoMoviePhysicalShapeSphere).radius;
 
 const STYLES: readonly [AutoMovieMotionHumanThrowing.IStyledThrow["style"], number][] = [
   ["overarm", 6],
@@ -64,9 +39,9 @@ const STYLES: readonly [AutoMovieMotionHumanThrowing.IStyledThrow["style"], numb
  * contact. The measured target and receipt come from the displayed prop,
  * and the release-rate estimate comes from the incoming grip samples.
  */
-export function throwCases(
+export function* throwCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -80,8 +55,10 @@ export function throwCases(
       );
       if (capture !== null) out.push(capture);
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 function build(

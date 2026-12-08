@@ -47,7 +47,10 @@ export namespace IAutoMovieMotionHumanMartialArt {
     /** Seconds the stance is held, at least 0; 1 when absent. */
     hold?: number;
 
-    /** Leading foot of a linked stance phrase or reset. Left when absent. */
+    /**
+     * Leading foot of a linked stance phrase or reset; the foot opposite the
+     * performer's dominant hand when absent (`IAutoMovieMotionHumanDominance`).
+     */
     lead?: "left" | "right";
 
     /** How it is performed. */

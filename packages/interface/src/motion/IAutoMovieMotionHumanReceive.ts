@@ -41,10 +41,10 @@ export namespace IAutoMovieMotionHumanReceive {
     /** The prop's grip affordance taken. */
     handle: string;
 
-    /** The receiver's taking hand; `right` when absent. */
+    /** The receiver's taking hand; the receiver's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** The giver's holding hand; `right` when absent. */
+    /** The giver's holding hand; the giver's dominant hand when absent. */
     giverHand?: AutoMovieHumanSide;
 
     /** The prop's mass, kilograms; 0.09 when absent. */

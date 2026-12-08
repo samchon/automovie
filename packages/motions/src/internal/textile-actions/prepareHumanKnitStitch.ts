@@ -8,11 +8,13 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 
 /**
  * Stage the working needle relative to the resting needle's frame.
@@ -56,15 +58,38 @@ export function prepareHumanKnitStitch(
         1,
       ],
     });
+  // The working hand keeps its needle through the stitch, and the hand that
+  // holds the resting needle keeps it there.
+  const carried: IAutoMovieMotionHumanPreparedPart[] = [
+    AutoMovieMotionHumanCustody.carry(context, { phases, prop: needle, sides: [side], start: "start", end: "end" }),
+    ...(restingNeedle.type === "held"
+      ? [
+          AutoMovieMotionHumanCustody.carry(context, {
+            phases,
+            prop: restingNeedle.prop,
+            sides: [humanStrokeSideOf(context, { type: "held", prop: restingNeedle.prop, site: tip })],
+            start: "start",
+            end: "end",
+          }),
+        ]
+      : []),
+  ];
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
+      ...carried,
       trace,
-      AutoMovieMotionHumanHand.sequence(
-        AutoMovieMotionHumanAuthoring.over(context, [trace]),
-        { phases, side, prop: needle, keys: digits },
-      ),
+      // The fingers move on their own keys only when the author gives some;
+      // without any, the grip holds as the carry set it.
+      ...(digits.length === 0
+        ? []
+        : [
+            AutoMovieMotionHumanHand.sequence(
+              AutoMovieMotionHumanAuthoring.over(context, [trace]),
+              { phases, side, prop: needle, keys: digits },
+            ),
+          ]),
     ],
     decisive: "drawn",
   });

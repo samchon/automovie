@@ -19,6 +19,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { handshakeStance } from "../../internal/partner-exchange/handshakeStance";
 import { readHandshakeGap } from "../../internal/partner-exchange/readHandshakeGap";
@@ -104,7 +105,27 @@ export function handoverCases(): IMotionCaptureCase[] {
           },
         ],
         props: [bottle],
+        // The receiver is placed first: its meeting places the giver whole,
+        // so the offered bottle is where the receiving grip closes on it.
         composition: AutoMovieMotionHumanChain.together([
+          {
+            chain: AutoMovieMotionHumanChain.subject("b").play({
+              name: "stand",
+              template: AutoMovieMotionHumanEveryday.stand,
+              params: { hold: 0.3 },
+            }),
+            playing: {
+              name: "receive",
+              params: {
+                prop: "bottle",
+                partner: "a",
+                handle: "high",
+                hand: "right",
+                giverHand: "right",
+              },
+              template: AutoMovieMotionHumanExchange.receive,
+            },
+          },
           {
             chain: AutoMovieMotionHumanChain.subject("a")
               .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.3 } })
@@ -116,21 +137,9 @@ export function handoverCases(): IMotionCaptureCase[] {
                 handle: "high",
                 hand: "right",
                 receiverHand: "right",
-                mass: 0.5,
+                to: "b",
               },
-              template: unsupportedHandover,
-            },
-          },
-          {
-            chain: AutoMovieMotionHumanChain.subject("b").play({
-              name: "stand",
-              template: AutoMovieMotionHumanEveryday.stand,
-              params: { hold: 0.3 },
-            }),
-            playing: {
-              name: "receive",
-              params: {},
-              template: unsupportedHandover,
+              template: AutoMovieMotionHumanExchange.handOver,
             },
           },
         ] as const).node,
@@ -189,16 +198,32 @@ export function handoverCases(): IMotionCaptureCase[] {
       ),
       0.5,
     );
-    const exchange: number = AutoMovieEngineVector3.distance(
-      centre(closed),
-      middle,
+    // Midway between the partners, across the floor: the meeting's height is
+    // the handover kind's own waist band, not the chests'.
+    const exchange: number = Math.hypot(
+      centre(closed).x - middle.x,
+      centre(closed).z - middle.z,
     );
+    // A jump keeps its size when the interval halves, while motion halves
+    // with it: over each 1/240 s, twice the later half's step less the whole
+    // step is the part of it that does not shrink.
     let jump: number = 0;
-    let previous: IAutoMovieVector3 = bottleAt(0).position;
-    for (let t: number = 1 / 240; t <= performance.end; t += 1 / 240) {
+    let jumpAt: number = 0;
+    const h: number = 1 / 240;
+    for (let t: number = h; t <= performance.end; t += h / 2) {
       const now: IAutoMovieVector3 = bottleAt(t).position;
-      jump = Math.max(jump, AutoMovieEngineVector3.distance(now, previous));
-      previous = now;
+      const whole: number = AutoMovieEngineVector3.distance(
+        now,
+        bottleAt(t - h).position,
+      );
+      const half: number = AutoMovieEngineVector3.distance(
+        now,
+        bottleAt(t - h / 2).position,
+      );
+      if (2 * half - whole > jump) {
+        jump = 2 * half - whole;
+        jumpAt = t;
+      }
     }
     function offset(t: number): IAutoMovieVector3 {
       const hand: IAutoMovieResolvedBone =
@@ -217,6 +242,16 @@ export function handoverCases(): IMotionCaptureCase[] {
         held,
         AutoMovieEngineVector3.distance(offset(t), offset(release)),
       );
+    // The giver's emptied arm hangs by its end: the wrist below the hip
+    // joint and under the shoulder across the floor.
+    const ended: IAutoMovieResolvedBones = bonesA(giving.end);
+    const wrist: IAutoMovieVector3 =
+      ended[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    const endedShoulder: IAutoMovieVector3 =
+      ended[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const hangs: boolean =
+      wrist.y < ended[AutoMovieEngineBoneIndex.hips]!.worldPosition.y &&
+      Math.hypot(wrist.x - endedShoulder.x, wrist.z - endedShoulder.z) <= 0.12;
     let deepest: number = Infinity;
     const deepestBetween: ReturnType<typeof HandOverlap.prepareDeepest> =
       HandOverlap.prepareDeepest(a, b);
@@ -262,7 +297,9 @@ export function handoverCases(): IMotionCaptureCase[] {
         { time: closed, label: "gripClosed" },
         { time: (closed + release) / 2, label: "both hold" },
         { time: release, label: "release" },
-        { time: performance.end, label: "taken" },
+        { time: (release + giving.end) / 2, label: "returning" },
+        { time: giving.end, label: "giver back" },
+        { time: taking.end, label: "taken" },
       ],
       performers: [
         {
@@ -277,6 +314,7 @@ export function handoverCases(): IMotionCaptureCase[] {
           color: 0x7a8fa6,
         },
       ],
+      solids: [FamilyCaseKit.solid(performance, bottle, 0x4a8a5a)],
       trails: [{ color: 0x4a8a5a, points: path }],
       targets: [{ at: middle, radius: 0.02, color: 0x40a040 }],
       verdicts: [
@@ -286,14 +324,14 @@ export function handoverCases(): IMotionCaptureCase[] {
           detail: `release ${release.toFixed(3)} s, gripClosed ${closed.toFixed(3)} s`,
         },
         {
-          name: "the exchange within 0.15 m of the chests' midpoint",
+          name: "the exchange within 0.15 m of the chests' midpoint across the floor",
           passed: exchange <= 0.15,
           detail: `${exchange.toFixed(3)} m`,
         },
         {
-          name: "the bottle never jumps (under 5 mm per 1/240 s)",
+          name: "the bottle never jumps: no step over 5 mm that keeps its size over half of 1/240 s",
           passed: jump < 0.005,
-          detail: `${(jump * 1000).toFixed(2)} mm`,
+          detail: `${(jump * 1000).toFixed(2)} mm at ${jumpAt.toFixed(3)} s`,
         },
         {
           name: "the receiver holds the bottle within 1 mm after the release",
@@ -304,6 +342,11 @@ export function handoverCases(): IMotionCaptureCase[] {
           name: "no hand or forearm capsule enters the other's by more than 10 mm",
           passed: deepest >= -0.01,
           detail: `${(deepest * 1000).toFixed(1)} mm`,
+        },
+        {
+          name: "the giver's emptied arm hangs by its end (wrist below the hip joint, within 0.12 m of the shoulder across the floor)",
+          passed: hangs,
+          detail: `wrist ${((wrist.y - ended[AutoMovieEngineBoneIndex.hips]!.worldPosition.y) * 1000).toFixed(0)} mm above the hip joint, ${(Math.hypot(wrist.x - endedShoulder.x, wrist.z - endedShoulder.z) * 1000).toFixed(0)} mm from the shoulder`,
         },
         {
           name: "ankles move at most 5 mm",
@@ -319,12 +362,6 @@ export function handoverCases(): IMotionCaptureCase[] {
     });
   }
   return out;
-}
-
-function unsupportedHandover(): never {
-  throw new Error(
-    "Handover capture requires prepared handover and receive templates.",
-  );
 }
 
 /*

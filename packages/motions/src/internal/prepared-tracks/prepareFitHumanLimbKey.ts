@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineRomTolerance,
@@ -54,6 +55,7 @@ export function prepareFitHumanLimbKey(
         ? key.goal
         : worldHumanLimbGoal(key.frame, key.goal);
     props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
+    let tried: IAutoMovieSeededChainFit | undefined;
     try {
       if (
         key.fixedWrist === true && (limb === "leftArm" || limb === "rightArm")
@@ -105,6 +107,7 @@ export function prepareFitHumanLimbKey(
         body,
         limb,
       ))(key.pose, goal, key.placed ?? []);
+      tried = fitted;
       if (fitted.seed !== null) {
         if (key.retainFittedWrist !== true)
           return props.wristAngles === true
@@ -166,14 +169,63 @@ export function prepareFitHumanLimbKey(
         fix: error.fix,
       });
     }
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: `keys[${index}].goal`,
-      value: goal.point,
-      reason: `the ${limb} took no swivel at its key: its chain is not hinged or is degenerate there`,
-      fix: "move the goal within the limb's reach, off its root",
-    });
+    throw refuse(index, key, goal, tried);
   };
+
+  /*
+   * The refusal of a key no hinged candidate lays on its goal, by its cause:
+   * the goal beyond the limb's length from its root on the key's pose, every
+   * swivel that reaches it past the joints' range, or the end's asked rotation
+   * out of the joints' reach.
+   */
+  function refuse(
+    index: number,
+    key: IHumanLimbKey,
+    goal: IAutoMovieHumanLimbGoal,
+    tried: IAutoMovieSeededChainFit | undefined,
+  ): AutoMovieMotionHumanRefusal {
+    const chain = body.chains[limb]!.chain;
+    const length: number =
+      AutoMovieEngineVector3.distance(
+        body.rest[AutoMovieEngineBoneIndex[chain.upper]]!,
+        body.rest[AutoMovieEngineBoneIndex[chain.lower]]!,
+      ) +
+      AutoMovieEngineVector3.distance(
+        body.rest[AutoMovieEngineBoneIndex[chain.lower]]!,
+        body.rest[AutoMovieEngineBoneIndex[chain.effector]]!,
+      );
+    const root: IAutoMovieVector3 = prepareFrameHumanBone(body, chain.upper)(
+      body.poseResolution.read(key.pose),
+    ).position;
+    const apart: number = AutoMovieEngineVector3.distance(root, goal.point);
+    const axis: string = `keys[${index}].goal`;
+    if (apart > length + AutoMovieEngineFilmTolerance.REFINEMENT)
+      return new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis,
+        value: apart,
+        feasible: { kind: "range", minimum: 0, maximum: length, unit: "m" },
+        reason: `the ${limb} reaches ${(1000 * length).toFixed(0)} mm from its root and the goal lies ${(1000 * apart).toFixed(0)} mm away`,
+        fix: "bring the goal within the limb's length, or move or turn the body toward it first",
+      });
+    const overshoot: number = tried?.value?.overshoot ?? 0;
+    if (overshoot > 0)
+      return new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis,
+        value: overshoot,
+        feasible: { kind: "range", minimum: 0, maximum: 0, unit: "deg" },
+        reason: `every elbow or knee placement of the ${limb} that lays its end on the goal passes the joints' range by ${overshoot.toFixed(1)} degrees`,
+        fix: "turn or lean the body toward the goal, or give a goal the joints reach",
+      });
+    return new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis,
+      value: goal.point,
+      reason: `no elbow or knee placement of the ${limb} lays its end on the goal${tried?.value === undefined ? "" : ` with the asked rotation, missed by ${tried.value.error.toFixed(1)} degrees at best`}`,
+      fix: "give a goal and rotation the limb reaches from where the body stands",
+    });
+  }
 
   function readWristAngles(fit: IAutoMovieSeededChainFit): IAutoMovieVector3 {
     const hand = body.chains[limb]!.chain.effector;

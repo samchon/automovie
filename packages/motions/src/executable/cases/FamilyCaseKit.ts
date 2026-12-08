@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieProficiency,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -72,7 +73,8 @@ export namespace FamilyCaseKit {
   /*
    * A performance of performers standing at their places.
    * Parameter seed: The chain seed.
-   * Parameter performers: Each subject's body, floor point and heading.
+   * Parameter performers: Each subject's body, floor point, heading and skill
+   * level, trained when absent.
    * Parameter composition: What they do: a composition, or a chain's node.
    * Parameter props: The props, none when absent.
    * Returns: The performance.
@@ -90,7 +92,7 @@ export namespace FamilyCaseKit {
         body: p.body,
         at: p.at ?? { x: 0, y: 0, z: 0 },
         yaw: p.yaw ?? 0,
-        proficiency: { type: "level", level: "trained" as const },
+        proficiency: { type: "level", level: p.level ?? "trained" },
       })),
       props: [...props],
       composition,
@@ -113,6 +115,27 @@ export namespace FamilyCaseKit {
       id,
       body: man.body,
       pose: performance.pose(id),
+    };
+  }
+
+  /*
+   * The drawn solid of a prop: its own shapes, placed where the performance
+   * shows the prop at every drawn second.
+   * Parameter performance: The performance.
+   * Parameter prop: The prop.
+   * Parameter color: Its colour.
+   * Returns: The solid.
+   */
+  export function solid(
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "prop">,
+    prop: IAutoMovieMotionHumanProp,
+    color: number,
+  ): IMotionCaptureCase.ISolid {
+    return {
+      id: prop.subject,
+      color,
+      shapes: prop.shapes ?? [],
+      frame: performance.prop(prop.subject),
     };
   }
 
@@ -410,4 +433,6 @@ type IPerformPerformersItem = {
   body: IAutoMovieMotionHumanBody;
   at?: IAutoMovieVector3;
   yaw?: number;
+  /* The skill level; trained when absent. */
+  level?: IAutoMovieProficiency.Level;
 };

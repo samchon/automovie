@@ -20,6 +20,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   AutoMovieMotionHumanEvaluator,
@@ -77,7 +78,10 @@ export function prepareBaseKneelRise<Instant extends string>(
     first.name === HALF_KNEEL_DESCENT_TRACK
       ? from
       : undefined;
-  const lead: AutoMovieHumanSide = props.lead ?? "right";
+  const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
+    context,
+    props.lead,
+  );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   const motion: IAutoMovieMotionHumanPrepared =

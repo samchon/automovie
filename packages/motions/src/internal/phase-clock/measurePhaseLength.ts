@@ -17,9 +17,15 @@ import { readScaledPhaseLength } from "./readScaledPhaseLength";
  * read at the performer's skill, with every range read. A negative second is
  * refused on its axis.
  *
+ * A range drawn again in one sequence, such as each beat of a ladder climb,
+ * is another trial of the same quantity: `repeat` numbers it, so each
+ * occurrence takes its own instance scatter while the performer's style share
+ * stays the same.
+ *
  * @param context The action's context.
  * @param axis The length's axis.
  * @param length The length.
+ * @param repeat Earlier phases of the sequence that drew the same range.
  * @returns The seconds and the variation reads they made.
  */
 export function measurePhaseLength(
@@ -29,12 +35,16 @@ export function measurePhaseLength(
     IAutoMovieMotionHumanPhases.Length,
     IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt
   >,
+  repeat: number = 0,
 ): IPhaseTimingMeasured {
   if (typeof length === "number")
     return { duration: admitPhaseDuration(axis, length), uses: [] };
   if (length.type === "range") {
     const read: IAutoMovieMotionHumanVariation.IQuantified =
-      AutoMovieMotionHumanVariation.quantity(context, { range: length.range });
+      AutoMovieMotionHumanVariation.quantity(context, {
+        range: length.range,
+        repeat,
+      });
     return { duration: admitPhaseDuration(axis, read.value), uses: [read.use] };
   }
   if (length.type === "scaled")

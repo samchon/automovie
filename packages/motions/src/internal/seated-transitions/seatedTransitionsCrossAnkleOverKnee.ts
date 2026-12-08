@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -22,7 +23,10 @@ import { ANKLE_CROSS_CUTS } from "./ANKLE_CROSS_CUTS";
 export function seatedTransitionsCrossAnkleOverKnee(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossAnkleOverKnee>,
 ): IAutoMovieMotionHumanPrepared {
-  const side: AutoMovieHumanSide = context.params.side ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
+    context,
+    context.params.side,
+  );
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
     "seconds",

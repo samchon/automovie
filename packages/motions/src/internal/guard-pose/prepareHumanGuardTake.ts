@@ -31,13 +31,13 @@ import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrac
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { HUMAN_GUARD_TURNED_JOINTS } from "./HUMAN_GUARD_TURNED_JOINTS";
 import { HUMAN_STANCE_STAY } from "./HUMAN_STANCE_STAY";
-import { HUMAN_STANCE_TURN } from "./HUMAN_STANCE_TURN";
 import type { IHumanGuardStanceKey } from "./IHumanGuardStanceKey";
 import type { IHumanGuardStanceState } from "./IHumanGuardStanceState";
 import { prepareHumanGuardStanceRead } from "./prepareHumanGuardStanceRead";
 import { prepareHumanStanceFeet } from "./prepareHumanStanceFeet";
 import { prepareHumanStanceSink } from "./prepareHumanStanceSink";
 import { readHumanGuardBounceTimes } from "./readHumanGuardBounceTimes";
+import { readHumanGuardForm } from "./readHumanGuardForm";
 import { readHumanGuardHeading } from "./readHumanGuardHeading";
 import { readHumanGuardStance } from "./readHumanGuardStance";
 
@@ -92,16 +92,17 @@ export function prepareHumanGuardTake<Instant extends string>(
     AutoMovieEngineVector3.add(entry.feet.left.ankle, entry.feet.right.ankle),
     0.5,
   );
+  // This performer's stance in this take, read once.
+  const { form, variations } = readHumanGuardForm(context);
   const placed: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
-    prepareHumanStanceFeet(context.body, lead)(line, centre);
-  const turned: number =
-    line + (lead === "left" ? -HUMAN_STANCE_TURN : HUMAN_STANCE_TURN);
+    prepareHumanStanceFeet(context.body, lead, form.length)(line, centre);
+  const turned: number = line + (lead === "left" ? -form.turn : form.turn);
   const stood: IHumanGuardStanceState = {
     entry: entry.posture,
     start,
     end: formed,
     centre,
-    height: prepareHumanStanceSink(context.body)(centre, turned, {
+    height: prepareHumanStanceSink(context.body, form.knee)(centre, turned, {
       left: placed.left.ankle,
       right: placed.right.ankle,
     }),
@@ -110,6 +111,7 @@ export function prepareHumanGuardTake<Instant extends string>(
       -60,
       Math.min(60, 0.5 * AutoMovieEngineMath.wrapDegrees(turned - line)),
     ),
+    form,
     bounce: props.bounce ?? true,
   };
   const stoodAt: (t: number) => IAutoMovieMotionHumanPosture =
@@ -119,7 +121,7 @@ export function prepareHumanGuardTake<Instant extends string>(
   const rest: readonly IHumanGuardStanceKey[] = [
     start,
     formed,
-    ...readHumanGuardBounceTimes(formed, end, stood.bounce),
+    ...readHumanGuardBounceTimes(formed, end, stood.bounce, form.rate),
     ...closing,
   ].map((time: number): IHumanGuardStanceKey => ({ time, posture: stoodAt(time) }));
   const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack({
@@ -229,5 +231,6 @@ export function prepareHumanGuardTake<Instant extends string>(
       ],
     ),
     defaults: [clearance.use],
+    variations,
   });
 }

@@ -16,6 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -237,7 +238,10 @@ export function planBallSport(
   let thrown: ReturnType<typeof throwInRelease> = undefined;
   switch (p.kind) {
     case "dribble": {
-      const side: AutoMovieHumanSide = p.hand ?? "right";
+      const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+        context,
+        p.hand,
+      );
       const waist = prepareHumanPlacedGrid(body, side, {
         height: "waist",
         lateral: "outside",

@@ -12,6 +12,7 @@ import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReferenc
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanComposed } from "./IAutoMovieMotionHumanComposed";
+import type { IAutoMovieMotionHumanDominance } from "./IAutoMovieMotionHumanDominance";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
@@ -129,6 +130,13 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /** The resolved skill. */
     skill: IAutoMovieMotionHumanSkill;
+
+    /**
+     * The resolved dominant hand and foot
+     * (`IAutoMovieMotionHumanPerformer.dominance`, its defaults filled), which
+     * every action of the person reads through its context.
+     */
+    dominance: IAutoMovieMotionHumanDominance;
 
     /**
      * The actions that carry the body the composition gives the person, overlays

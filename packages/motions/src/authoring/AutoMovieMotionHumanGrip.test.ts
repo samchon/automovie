@@ -1,18 +1,10 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
 import {
-  AutoMovieArchetypeBox,
-  AutoMovieArchetypeCyclingHelmet,
-} from "@automovie/archetypes";
-import { nclose, throwsError, vclose } from "@automovie/config";
-import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  describe,
+  test,
+} from "vitest";
 import type {
+  IAutoMovieMotionHumanBody,
   AutoMovieGripKind,
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -20,7 +12,6 @@ import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
@@ -41,20 +32,42 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import {
+  AutoMovieMotionHumanGrip,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "../index";
+import {
+  humanFixtureBody,
+} from "../internal/test/motions/humanFixtureBody";
+import {
+  motionActionContext,
+} from "../internal/test/motions/motionActionContext";
+import {
+  AutoMovieArchetypeBox,
+  AutoMovieArchetypeCyclingHelmet,
+} from "@automovie/archetypes";
+import {
+  nclose,
+  throwsError,
+  vclose,
+} from "@automovie/config";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import {
   prepareReadPreparedScalar,
 } from "../internal/prepared-track-sampling/prepareReadPreparedScalar";
@@ -64,15 +77,58 @@ import {
 import {
   GripGeometryFixture,
 } from "../internal/test/motions/authoring/GripGeometryFixture";
-import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
-import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
-  motionActionContext,
-} from "../internal/test/motions/motionActionContext";
-import { testAffordance } from "../internal/test/motions/testAffordance";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+  pickUpBottle,
+} from "../internal/test/motions/authoring/pickUpBottle";
+import {
+  captureRefusal,
+} from "../internal/test/motions/captureRefusal";
+import {
+  testAffordance,
+} from "../internal/test/motions/testAffordance";
+import {
+  AutoMovieMotionHumanDefaults,
+} from "./AutoMovieMotionHumanDefaults";
+
+describe("AutoMovieMotionHumanGrip.on", () => {
+  test("lays a palm beside a body site's point when an offset is given", async () => {
+    // The right palm lays on the abdomen, a broad region, once on its own
+    // point and once 3 cm across its tangent plane: both seat. A narrow limb
+    // has no room for such an offset, so the test does not use one.
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context = motionActionContext(body, {});
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "reach", length: 1, fixed: true },
+        { name: "contact", length: 1, fixed: true },
+        { name: "release", length: 1, fixed: true },
+      ],
+    });
+    const options = {
+      phases,
+      target: { type: "site", site: "abdomen" },
+      side: "right",
+      time: "contact",
+      release: "release",
+    } as const;
+    let plain: unknown;
+    try {
+      plain = AutoMovieMotionHumanGrip.on(context, options).contacts.length;
+    } catch (error) {
+      plain = String(error);
+    }
+    let beside: unknown;
+    try {
+      beside = AutoMovieMotionHumanGrip.on(context, {
+        ...options,
+        offset: { type: "offset", up: 0, out: 0.03 },
+      }).contacts.length;
+    } catch (error) {
+      beside = String(error);
+    }
+    assert.deepEqual({ plain, beside }, { plain: 1, beside: 1 });
+  });
+});
 
 /**
  * The stock cycling helmet's side walls, its `hold` and its `brace`, each

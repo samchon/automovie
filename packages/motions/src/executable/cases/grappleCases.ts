@@ -13,6 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGrappling } from "../../grappling/AutoMovieMotionHumanGrappling";
 import { preparePlace as clinchPreparePlace } from "../../internal/phase-clock/clinch/preparePlace";
 import { regions as clinchRegions } from "../../internal/phase-clock/clinch/regions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -32,9 +33,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * absent.
  * Returns: The cases.
  */
-export function grappleCases(
+export function* grappleCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -45,8 +46,9 @@ export function grappleCases(
         parts: [
           AutoMovieMotionHumanChain.subject("a").play({
             name: "clinch",
-            params: { partner: "b", grip },
-            template: () => { throw new Error("Grapple capture requires a prepared clinch template."); },
+            // The collar hand the verdict reads (`clinchRegions(grip, "right")`).
+            params: { partner: "b", grip, hand: "right" },
+            template: AutoMovieMotionHumanGrappling.clinch,
           }).node,
           AutoMovieMotionHumanChain.subject("b").play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 4 } }).node,
         ],
@@ -144,8 +146,10 @@ export function grappleCases(
         ],
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

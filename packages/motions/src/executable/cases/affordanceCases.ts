@@ -44,9 +44,9 @@ import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function affordanceCases(
+export function* affordanceCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   const towardPerformer: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
   for (const id of bodies) {
@@ -224,8 +224,10 @@ export function affordanceCases(
         verdicts,
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

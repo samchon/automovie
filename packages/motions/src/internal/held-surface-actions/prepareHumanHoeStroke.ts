@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
@@ -7,10 +8,12 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 
 /**
  * Stage a hoe's lowering, working pull and return above the bed.
@@ -35,16 +38,29 @@ export function prepareHumanHoeStroke(
     ],
   });
   const ratio: (time: number) => number = phases.linear("start", "end");
+  const effector: IAutoMovieMotionHumanEffectorHeld = {
+    type: "held",
+    prop: hoe,
+    site: blade,
+  };
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
+      // The hand that holds the hoe keeps it through the draw.
+      AutoMovieMotionHumanCustody.carry(context, {
+        phases,
+        prop: hoe,
+        sides: [humanStrokeSideOf(context, effector)],
+        start: "start",
+        end: "end",
+      }),
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "start",
         end: "end",
         frame: bed,
-        effector: { type: "held", prop: hoe, site: blade },
+        effector,
         path: { type: "polyline", points: [raised, bite, pullEnd, lifted] },
         ratios: [
           0,

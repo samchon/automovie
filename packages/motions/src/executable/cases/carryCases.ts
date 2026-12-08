@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { carry } from "../../internal/carrying/carry";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { carryActionCases } from "./carryActionCases";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
@@ -33,12 +34,13 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * - For the two-handed holds, the distance between the two hands' surfaces varies
  *   by at most 1 mm once the hold is taken at `held` (a rigid load, the
  *   issue's object-within-1-mm bound).
+ * The rigid rows `carry-box` and `carry-tray` are `carryActionCases`.
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function carryCases(
+export function* carryCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -222,6 +224,9 @@ export function carryCases(
         verdicts,
       });
     }
+    // Release this body's performances before the next body is built.
+    out.push(...carryActionCases(who, suffix));
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }

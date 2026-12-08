@@ -33,8 +33,8 @@ export namespace IAutoMovieMotionHumanDisarm {
     armed?: AutoMovieHumanSide;
 
     /**
-     * The defender's hand that takes the weapon by its grip; the right when
-     * absent.
+     * The defender's hand that takes the weapon by its grip; the performer's
+     * dominant hand when absent (`IAutoMovieMotionHumanDominance`).
      */
     hand?: AutoMovieHumanSide;
 

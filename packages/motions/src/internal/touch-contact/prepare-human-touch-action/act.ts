@@ -1,5 +1,7 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmCarry,
@@ -102,7 +104,36 @@ export function act(
       : context.entry.holds.left === p.prop && context.entry.holds.right !== p.prop
         ? "left"
         : "right";
-  const named: AutoMovieHumanSide | undefined = p.hand ?? heldSide;
+  // A region on one of the performer's own arms is touched by the other hand:
+  // no hand reaches its own forearm or back.
+  const ownRegion: AutoMovieHumanoidRegion | undefined =
+    p.target.kind === "self" ||
+    (p.target.kind === "person" && p.target.subject === context.subject)
+      ? p.target.region
+      : undefined;
+  const ownBone: AutoMovieHumanoidBone | undefined =
+    ownRegion === undefined
+      ? undefined
+      : context.body.surfaces.regions[ownRegion].bone;
+  const ownArm: AutoMovieHumanSide | undefined =
+    ownBone === undefined || !/(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(ownBone)
+      ? undefined
+      : ownBone.startsWith("left")
+        ? "left"
+        : ownBone.startsWith("right")
+          ? "right"
+          : undefined;
+  const freeHand: AutoMovieHumanSide | undefined =
+    ownArm === undefined ? undefined : ownArm === "left" ? "right" : "left";
+  if (freeHand !== undefined && (p.hand ?? heldSide) === ownArm)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "hand",
+      value: ownArm,
+      reason: `the ${ownArm} hand cannot touch the ${ownRegion} on its own arm`,
+      fix: `touch it with the ${freeHand} hand, or omit hand`,
+    });
+  const named: AutoMovieHumanSide | undefined = p.hand ?? heldSide ?? freeHand;
   const probeTarget: IAutoMovieMotionFrameTarget = prepareTarget(
     named ?? "right",
   );
