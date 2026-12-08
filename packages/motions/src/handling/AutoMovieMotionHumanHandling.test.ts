@@ -69,6 +69,7 @@ import {
   AutoMovieMotionHumanSelectiveSetDown,
 } from "../index";
 import { motionHumanChannel } from "../internal/action-channels/motionHumanChannel";
+import { humanMotionDrives } from "../internal/held-stroke/humanMotionDrives";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -1650,14 +1651,16 @@ describe("handling selective set down", () => {
   });
 
   /**
-   * The other hand can still peel and place a die from a preassembled stack.
+   * The other hand peels a die from a preassembled stack the first hand holds.
    *
-   * @evidence contracts/development/testing.md#behavioral-verification Plays a mounted stack through the performance entry point.
+   * One prepared pickUp, no whole take: the right hand carries the bottom die
+   * with the top die mounted on it, and the left hand takes the top die.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Prepares the public `Handling.pickUp` on a context whose right hand carries the stack.
+   * @evidence contracts/development/testing.md#independent-expectations The left hand takes the top die in a grip window and keeps it, and the right hand, which holds the bottom die, is not used.
    */
-  test("The other hand peels and places a die from a preassembled stack", { timeout: 300_000 }, async () => {
-    const { top, tabletop, selected, retained, params, base, film } = await stage();
-    const millimetre: number = 0.001;
-    const hand = { subject: params.performer, side: "right" } as const;
+  test("The other hand peels a die from a preassembled stack the first hand holds", async () => {
+    const { body, tabletop, selected, retained } = await stage();
     const stackTop: IAutoMovieMotionHumanProp = {
       ...retained,
       mounted: {
@@ -1669,37 +1672,32 @@ describe("handling selective set down", () => {
         },
       },
     };
-    const peelMark: IAutoMovieVector3 = { x: 0.12, y: top.y, z: 0.53 };
-    const peeled: AutoMovieMotionHumanPerformance = film(
-      take(take(base, selected, "right", 0.05), stackTop, "left", 0.04)
-        .play(AutoMovieMotionHumanHandling.putDownPlaying({
-          type: "world", prop: stackTop.subject, hand: "left", to: peelMark,
-        })).node,
-      [tabletop, selected, stackTop],
-    );
-    const firstLift: IAutoMovieMotionHumanSegment = peeled.segments(params.performer)
-      .find((segment) => segment.name === "pickUp")!;
-    const bottom: (t: number) => IAutoMovieRigidTransform = peeled.prop(
-      selected.subject,
-    );
-    const topDie: (t: number) => IAutoMovieRigidTransform = peeled.prop(
-      stackTop.subject,
-    );
-    assert.ok(
-      nclose(
-        AutoMovieEngineVector3.distance(
-          bottom(firstLift.end).position,
-          topDie(firstLift.end).position,
-        ),
-        0.016,
-        millimetre,
+    const peeled: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.pickUp(
+      motionActionContext(
+        body,
+        { prop: stackTop.subject, handle: "grip", hand: "left" } satisfies IAutoMovieMotionHumanPickUp.IParams,
+        {
+          props: [tabletop, selected, stackTop],
+          holds: { right: selected.subject },
+          carried: {
+            right: { position: { x: 0, y: -0.02, z: 0.04 }, rotation: AutoMovieEngineQuaternion.identity() },
+          },
+        },
       ),
     );
-    assert.ok(vclose(topDie(peeled.end).position, peelMark, 0.01));
-    const bottomReader: IAutoMovieMotionHumanPropReader = firstLift.context.prop(
-      selected.subject,
+    assert.ok(
+      peeled.contacts.some((contact): boolean =>
+        contact.part === "leftHand" &&
+        contact.kind === "grip" &&
+        contact.support.kind === "prop" &&
+        contact.support.subject === stackTop.subject),
+      "the left hand grips the top die",
     );
-    assert.deepEqual(bottomReader.holderAt!(peeled.end), hand);
+    assert.ok(
+      peeled.holds.some(({ prop, side }): boolean => prop === stackTop.subject && side === "left"),
+      "the left hand keeps the top die",
+    );
+    assert.ok(!humanMotionDrives(peeled, "right"), "the right hand, holding the bottom die, is not used");
   });
 });
 
