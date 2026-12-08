@@ -409,7 +409,7 @@ export namespace AutoMovieMotionHumanHandling {
     /** The frame the site's frame meets. */
     target: IAutoMovieMotionFrameTarget;
     /** How the site's frame meets the target's; `frame` (coincide) when absent. */
-    align?: IAutoMovieMotionGoal["align"];
+    align?: IAutoMovieMotionGoal<IAutoMovieMotionHumanEffectorHeld>["align"];
   }
 
   /** An open-string passage on a staged harp. */
