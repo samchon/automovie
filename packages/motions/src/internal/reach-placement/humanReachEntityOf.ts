@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
+import { readHumanPersonSite } from "../reference-frames/readHumanPersonSite";
 import { HUMAN_REACH_BODY_PLACES } from "./HUMAN_REACH_BODY_PLACES";
 
 /**
  * The entity a target names through any offsets, the acting performer for
- * its own root, link, site or segment, or none for a world frame, a place, a
- * surface or a held prop.
+ * its own root, link, site or segment, the subject of a person centre, or
+ * none for a world frame, a place, a surface or a held prop.
  */
 export function humanReachEntityOf(
   context: IAutoMovieMotionHumanActionContext,
@@ -17,7 +18,9 @@ export function humanReachEntityOf(
   if (target.type === "offset") return humanReachEntityOf(context, target.of);
   if (target.type === "surfacePatch")
     return "kind" in target.of
-      ? undefined
+      ? target.of.kind === "person"
+        ? humanReachEntityOf(context, readHumanPersonSite(target.of))
+        : undefined
       : humanReachEntityOf(context, target.of);
   if (
     target.type === "site" ||
