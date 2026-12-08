@@ -62,7 +62,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         }),
         act("selfAction", { kind: "fistPump", count: 2 }),
         act("jump", { to: to(0, 1.7), apex: 0.25 }),
-        act("selfAction", { kind: "victory" }),
+        act("gesture", { kind: "cheer" }),
       ]),
     ],
     [object("table", "createTable", "coffee", 0, 0.65, 180)],

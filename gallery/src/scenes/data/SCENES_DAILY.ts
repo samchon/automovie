@@ -1,5 +1,8 @@
 import type { IAutoMovieMotionTarget } from "@automovie/interface";
-import type { AutoMovieMotionHumanReaction } from "@automovie/motions";
+import type {
+  AutoMovieMotionHumanReaction,
+  AutoMovieMotionHumanSeatedTransitions,
+} from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -12,6 +15,13 @@ const DINING_TOP: number = 0.736;
 
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
+
+/** A rise from a chair on the SeatedTransitions test's cue seconds. */
+const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
+  seatOff: 0.9,
+  standing: 2.15,
+  seconds: 2.5,
+};
 
 /**
  * A jolt from the front that sends a performer facing +Z back a recovery step:
@@ -200,12 +210,13 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
         act("rubEyes"),
         // The thinker's pose is a standing rest, so she gets up first.
-        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
+        act("rise", RISE),
         act("thinking", { hold: 1.5 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
+        // A shift along the seat on the SeatedTransitions test's cue seconds.
         act("shift", {
           by: 0.1,
           seatOff: 0.16,
@@ -213,7 +224,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           seconds: 0.9,
         }),
         act("handToFace", { contact: { type: "phone" } }),
-        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
+        act("rise", RISE),
         act("approach", {
           target: { kind: "prop", subject: "switch", point: "press" },
           at: 0.15,
@@ -261,7 +272,8 @@ export const SCENES_DAILY: readonly IScene[] = [
     "morning",
     [
       person("fay", "f1", 0, 0, 0, [
-        act("selfAction", { kind: "stretch" }),
+        // The waking stretch: both arms overhead, bending to one side.
+        act("stretch", { kind: "overheadSide", depth: "mild", hold: 1 }),
         act("rubEyes"),
         act("touch", {
           target: { kind: "self", region: "jawRight" },

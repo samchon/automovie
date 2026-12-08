@@ -1,3 +1,5 @@
+import type { AutoMovieMotionHumanSeatedTransitions } from "@automovie/motions";
+
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -5,6 +7,34 @@ const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
 /** Height of the desk surface that bears the shoe, metres. */
 const DESK_TOP: number = 0.73;
+
+/** A rise from the chair on the SeatedTransitions test's cue seconds. */
+const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
+  seatOff: 0.9,
+  standing: 2.15,
+  seconds: 2.5,
+};
+
+/**
+ * A sleeve's approach, passage and return, seconds: the Wardrobe thread
+ * test's clock for this same stage jacket, whose 4 cm sleeve clears in an
+ * eighth of a second.
+ */
+const SLEEVE_PHASES: {
+  approach: number;
+  passage: number;
+  recover: number;
+} = { approach: 1, passage: 0.125, recover: 0.5 };
+
+/**
+ * A seated shoe's approach, passage and return, seconds: the Wardrobe
+ * thread test's admitted donning clock.
+ */
+const SHOE_PHASES: {
+  approach: number;
+  passage: number;
+  recover: number;
+} = { approach: 2.1552, passage: 0.7056, recover: 1.34 };
 
 /** One complete wardrobe change and restoration using the displayed props. */
 export const SCENES_WARDROBE: readonly IScene[] = [
@@ -34,9 +64,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           kind: "sleeveIn",
           prop: "jacket",
           side: "left",
-          approach: 1,
-          passage: 0.8,
-          recover: 0.5,
+          ...SLEEVE_PHASES,
         }),
         act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right" }),
         // The left hand takes the shoe by its rear pull, the grip the
@@ -53,22 +81,18 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           kind: "footwearOn",
           prop: "shoe",
           side: "right",
-          approach: 2.2,
-          passage: 0.7,
-          recover: 1.35,
+          ...SHOE_PHASES,
         }),
-        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
+        act("rise", RISE),
         act("stand", { hold: 0.35 }),
         act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
         act("thread", {
           kind: "footwearOff",
           prop: "shoe",
           side: "right",
-          approach: 2.2,
-          passage: 0.7,
-          recover: 1.35,
+          ...SHOE_PHASES,
         }),
-        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
+        act("rise", RISE),
         act("putDown", {
           prop: "shoe",
           to: { x: 0.43, y: DESK_TOP, z: 0.25 },
@@ -79,17 +103,13 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           kind: "sleeveOut",
           prop: "jacket",
           side: "right",
-          approach: 1,
-          passage: 0.8,
-          recover: 0.5,
+          ...SLEEVE_PHASES,
         }),
         act("thread", {
           kind: "sleeveOut",
           prop: "jacket",
           side: "left",
-          approach: 1,
-          passage: 0.8,
-          recover: 0.5,
+          ...SLEEVE_PHASES,
         }),
         act("pickUp", {
           prop: "jacket",

@@ -73,6 +73,13 @@ const LADDER: {
 } = { rungs: 4, placed: 8, spacing: 0.3, start: 0.15 };
 
 /**
+ * The climb's window, seconds: the ladder template's slowest measured cadence,
+ * 17 rungs a minute (Barron et al. 2017), takes the novice 14.1 s over the
+ * four rungs, and the rest leaves time for the hands' first reach.
+ */
+const LADDER_SECONDS: number = 16;
+
+/**
  * The everyday scenes at a door, a dressing table, a counter and a flight of
  * stairs, each placed object sized by the same record its action reads.
  */
@@ -279,11 +286,10 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("gesture", { kind: "wave", count: 2 }),
       ]),
       person("eve", "m1", 0.5, 0, 0, [
-        // Eight seconds, the clock the ladder template's own climb admits.
         act("climbLadder", {
           ladder: "ladder",
           rungs: LADDER.rungs,
-          seconds: 8,
+          seconds: LADDER_SECONDS,
         }),
       ]),
       person("fin", "m2", 2, -1, 0, [
