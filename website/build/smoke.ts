@@ -29,7 +29,14 @@ import {
 
 import { SCENES, SCENE_FPS, SceneTake } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
-import { SceneStatus, TakeCompute } from "@automovie/gallery/compute";
+import {
+  MotionInventory,
+  SceneStatus,
+  TakeCompute,
+} from "@automovie/gallery/compute";
+import { BakedManifest } from "../src/baked/BakedManifest";
+import type { IBakedManifest } from "../src/baked/IBakedManifest";
+import { MotionIndex } from "../src/motions/package/MotionIndex";
 import { archetypeSmokeCases } from "./catalogue/archetypeSmokeCases";
 import { serveExport } from "./serveExport";
 
@@ -60,6 +67,9 @@ interface ICase {
   check?: (page: Page, problems: string[]) => Promise<void>;
 }
 
+/** The action the refused composition names, which the vocabulary lacks. */
+const UNKNOWN: string = "levitate";
+
 /** A composition whose second action the vocabulary lacks. */
 const REFUSED: string = compressToEncodedURIComponent(
   JSON.stringify({
@@ -75,7 +85,7 @@ const REFUSED: string = compressToEncodedURIComponent(
         proficiency: "trained",
         actions: [
           { name: "stand", params: { seconds: 1 } },
-          { name: "levitate", params: {} },
+          { name: UNKNOWN, params: {} },
         ],
       },
     ],
@@ -102,6 +112,38 @@ const SAVED: string = compressToEncodedURIComponent(
     mutuals: [],
   }),
 );
+
+/** What the build baked, which the pages below play. */
+const MANIFEST: IBakedManifest = BakedManifest.read();
+
+/**
+ * The scene the scene page cases open: the gallery's first scene that the
+ * build baked and that has a second take to compute on request.
+ */
+const PLAYED: IScene = ((): IScene => {
+  const found: IScene | undefined = SCENES.find(
+    (scene: IScene): boolean =>
+      scene.hidden !== true &&
+      scene.takes.length > 1 &&
+      MANIFEST.scenes[scene.id] !== undefined,
+  );
+  if (found === undefined)
+    throw new Error("The build baked no scene with a second take");
+  return found;
+})();
+
+/**
+ * The motion the motion cases open: the catalogue's first motion whose page
+ * plays its own baked take and links its template's API entry.
+ */
+const MOTION: MotionIndex.IDetail = ((): MotionIndex.IDetail => {
+  for (const name of MotionIndex.names()) {
+    const detail: MotionIndex.IDetail = MotionIndex.detail(name);
+    if (detail.play?.baked === "motion" && detail.namespace !== null)
+      return detail;
+  }
+  throw new Error("The build baked no motion alone with an API entry");
+})();
 
 /** A drawn scene view: a canvas inside a view that finished loading. */
 const DRAWN: string = '.am-scene-view[aria-busy="false"] canvas';
@@ -203,7 +245,7 @@ const CASES: readonly ICase[] = [
   },
   {
     name: "a scene page plays its baked take, its code and its takes",
-    path: "scenes/meeting/",
+    path: `scenes/${PLAYED.id}/`,
     shows: [`.am-scene-page ${DRAWN}`, ".am-transport", ".am-code"],
     lacks: [".am-scene-view-note.am-danger-text"],
     contexts: 1,
@@ -234,7 +276,7 @@ const CASES: readonly ICase[] = [
       ]),
   {
     name: "a scene page under reduced motion renders as the server did",
-    path: "scenes/meeting/",
+    path: `scenes/${PLAYED.id}/`,
     shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
     lacks: [".am-scene-view-note.am-danger-text"],
     reduced: true,
@@ -303,25 +345,23 @@ const CASES: readonly ICase[] = [
     check: async (page: Page, problems: string[]): Promise<void> => {
       await page
         .getByRole("searchbox", { name: "Search motions" })
-        .fill("cartwheelLeft");
-      await page.getByRole("link", { name: /^cartwheelLeft/ }).click();
+        .fill(MOTION.name);
+      await page
+        .getByRole("link", { name: new RegExp(`^${MOTION.name}\\b`) })
+        .click();
       await page
         .locator(`.am-motion-page ${DRAWN}`)
         .waitFor({ state: "attached", timeout: COMPUTE_LIMIT });
       if (
-        (await page.getByRole("heading", { name: "cartwheelLeft" }).count()) !==
-        1
+        (await page.getByRole("heading", { name: MOTION.name }).count()) !== 1
       )
-        problems.push("the catalogue did not open the cartwheel");
+        problems.push(`the catalogue did not open ${MOTION.name}`);
     },
   },
   {
     name: "a motion's page plays its baked take and links its API entry",
-    path: "motions/cartwheelLeft/",
-    shows: [
-      `.am-scene-page ${DRAWN}`,
-      'a[href$="/api/variables/_automovie_motions.HumanSportThrow.cartwheelLeft.html"]',
-    ],
+    path: `motions/${MOTION.name}/`,
+    shows: [`.am-scene-page ${DRAWN}`, `a[href$="${MOTION.api}"]`],
     lacks: [".am-scene-view-note.am-danger-text"],
     contexts: 1,
   },
@@ -360,8 +400,8 @@ const CASES: readonly ICase[] = [
   },
   {
     name: "the API reference opens an action's entry",
-    path: "api/classes/_automovie_motions.AutoMovieMotionHumanChain.html#punch",
-    shows: ["#punch"],
+    path: MOTION.api.slice(1),
+    shows: [`h1:has-text("${MOTION.expression.split(".").pop()}")`],
     lacks: [],
   },
   {
@@ -409,7 +449,7 @@ const CASES: readonly ICase[] = [
       await page
         .locator(".am-gallery-saved")
         .getByRole("alert")
-        .filter({ hasText: "no action is named levitate" })
+        .filter({ hasText: MotionInventory.missingAction(UNKNOWN) })
         .waitFor({ state: "visible", timeout: COMPUTE_LIMIT });
     },
   },
