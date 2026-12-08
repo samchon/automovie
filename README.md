@@ -11,8 +11,7 @@ Tell your coding agent the story you want, and it writes the screenplay with you
 Then it makes the film. It stages the screenplay in 3D, and either renders it as the finished film or hands it to a video diffusion model as a motion hint.
 
 - Long series: every episode is written from the same settings.
-- Any motion: 400+ primitives and 43 action templates, combined freely.
-- Exact motion: the same code computes the same frames every time.
+- Motion: 400+ primitives and 43 action templates, combined freely and computed the same every time.
 - Low cost: almost every shot works on the first take, not after 10 to 20 regenerations.
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
