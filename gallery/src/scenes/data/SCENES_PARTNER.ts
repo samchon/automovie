@@ -189,6 +189,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "partner-dance",
+      // The spin and the underarm turn have no public template until #4922.
+      refusedUntil: 4922,
       title: "Partner dance",
       summary:
         "A couple spins, she turns under his arm, they walk a promenade and she closes in.",
@@ -434,6 +436,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "wrestling-reset",
+      // The bounce has no public template until #4923.
+      refusedUntil: 4923,
       title: "Wrestling reset",
       summary:
         "Two wrestlers shake hands and crouch; one shoots a single leg and is stopped.",
@@ -594,6 +598,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "cavalry-charge",
+      // The mounted sabre has no public template until #4946.
+      refusedUntil: 4946,
       title: "Cavalry squadron, walk to charge",
       summary:
         "A squadron of two ranks advances knee to knee from the walk through the trot and canter to the gallop, each horse taking its gait on the trajectory's marks.",
@@ -675,6 +681,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "into-a-car",
+      // Checking the phone has no public template until #4912.
+      refusedUntil: 4912,
       title: "Into a car",
       summary:
         "A driver and a passenger open the front doors, duck in to sit and nod.",
@@ -720,6 +728,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "workshop",
+      // The porter's mimed toss has no public template until #4916.
+      refusedUntil: 4916,
       title: "Workshop",
       summary:
         "Two carpenters hammer and saw at a bench while two porters carry and haul loads.",
@@ -799,6 +809,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           prop: "basket",
           to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
         }),
+        act("toss", { target: at("w3", "sternum") }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
       ]),
     ],

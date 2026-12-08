@@ -108,6 +108,8 @@ export const SCENES_INTERACTION: readonly IScene[] = [
   scene(
     {
       id: "stuck-sled",
+      // Pushing a stuck sled has no public template until #4944.
+      refusedUntil: 4944,
       title: "A sled that will not move",
       summary:
         "An athlete pushes a sled harder and harder, then pulls it, but it never moves.",

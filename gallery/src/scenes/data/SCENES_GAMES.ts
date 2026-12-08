@@ -4,11 +4,48 @@ import { SceneBuild } from "./SceneBuild";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
+/**
+ * A two-foot leap to a floor spot, then the landing.
+ *
+ * The crouch and push take the 672 ms of a measured countermovement to
+ * take-off (Ferreira et al. 2023, Int J Exerc Sci 16(4):1038, Table 2). The
+ * 0.3 m apex is these scenes' choice, and the landing's 0.6 s recovery is
+ * provisional.
+ *
+ * @param x The landing spot, world metres.
+ * @param z The landing spot, world metres.
+ * @param yaw The leaper's heading, degrees about +Y.
+ * @returns The jump and the landing.
+ */
+function leap(
+  x: number,
+  z: number,
+  yaw: number,
+): ReturnType<typeof SceneBuild.act>[] {
+  const half: number = (yaw * Math.PI) / 360;
+  return [
+    act("jump", {
+      apex: 0.3,
+      push: 0.672,
+      to: {
+        type: "world",
+        transform: {
+          position: { x, y: 0, z },
+          rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+        },
+      },
+    }),
+    act("land", { recover: 0.6 }),
+  ];
+}
+
 /** The sport scenes of #3392: games, athletics, gymnastics and forms. */
 export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "tennis-rally",
+      // The racket stroke has no public template until #4933.
+      refusedUntil: 4933,
       title: "Tennis feed",
       summary:
         "A feeder hand-feeds a ball over the net and the receiver drives it back with a forehand.",
@@ -173,6 +210,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "at-bat",
+      // The pitch has no public template until #4935.
+      refusedUntil: 4935,
       title: "At bat",
       summary:
         "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
@@ -227,6 +266,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "volleyball",
+      // The volleyball strokes have no public template until #4934.
+      refusedUntil: 4934,
       title: "Volleyball rehearsal",
       summary:
         "Four players rehearse digs, overhead sets, arm swings and timed jumps.",
@@ -352,6 +393,9 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "penalty",
+      // The kick has no public template until #4921, nor the bounce until
+      // #4923.
+      refusedUntil: 4921,
       title: "Penalty",
       summary:
         "A kicker scores high past a keeper diving the wrong way; a defender slides in late.",
@@ -418,6 +462,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "golf",
+      // The golf strokes have no public template until #4933.
+      refusedUntil: 4933,
       title: "Golf",
       summary:
         "One golfer takes his driver, addresses the ball and drives it down the fairway; another reads the green and holes her putt.",
@@ -480,6 +526,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "gymnastics-hall",
+      // The tumbling elements have no public template until #4930.
+      refusedUntil: 4930,
       title: "Gymnastics hall",
       summary:
         "Three gymnasts tumble: cartwheels and handsprings, rolls and a handstand, leaps and saltos.",
@@ -510,10 +558,10 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gesture", { kind: "cheer" }),
       ]),
       person("g3", "m1", -3, 4, 90, [
-        act("leap", { to: to(-1.5, 4) }),
+        ...leap(-1.5, 4, 90),
         act("backSalto", { to: to(-2.2, 4) }),
         act("frontSalto", { to: to(0, 4) }),
-        act("leap", { to: to(1.5, 4) }),
+        ...leap(1.5, 4, 90),
         act("frontSalto", { to: to(3.2, 4) }),
         act("backSalto", { to: to(2.5, 4) }),
         act("cartwheelRight"),
@@ -525,6 +573,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "high-jump",
+      // The Fosbury flop has no public template until #4931.
+      refusedUntil: 4931,
       title: "High jump and sprint",
       summary:
         "A jumper warms up and clears the bar with a Fosbury flop; a sprinter dashes and cheers.",
@@ -588,6 +638,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "relay",
+      // The baton exchange has no public template until #4932.
+      refusedUntil: 4932,
       title: "Relay",
       summary:
         "Four runners pass a mimed baton down the track, and the anchor runs it in and celebrates.",
@@ -733,6 +785,9 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "ball-yard",
+      // The pitch has no public template until #4935, nor the kicks until
+      // #4921.
+      refusedUntil: 4935,
       title: "Ball yard",
       summary:
         "A catcher takes a throw and passes it to a kicker, who catches it and kicks two balls.",
@@ -746,7 +801,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("pitch", { target: at("ca", "sternum") }, { anchor: "th" }),
         act("run", { to: to(0, 1.6), pace: "jog" }),
         act("gestureBeckon"),
-        act("leap", { to: to(0, 1.8) }),
+        ...leap(0, 1.8, 0),
         act("jog", { to: to(-1.5, 2.6), face: 45 }),
         act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
@@ -759,7 +814,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { anchor: "by-pass" },
         ),
         act("gestureClap"),
-        act("leap", { to: to(0, 4.6) }),
+        ...leap(0, 4.6, 180),
         act("jog", { to: to(-0.8, 5.4), face: 180 }),
         act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
@@ -788,6 +843,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "martial-forms",
+      // The front stance has no public template until #4947.
+      refusedUntil: 4947,
       title: "Martial arts forms",
       summary:
         "Three students run punches, blocks and stances in different orders, then bow together.",
@@ -829,6 +886,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "throwing-circle",
+      // The hammer turn has no public template until #4931.
+      refusedUntil: 4931,
       title: "Throwing circle",
       summary:
         "A hammer thrower rehearses two turns, throws with three and watches the mimed hammer.",

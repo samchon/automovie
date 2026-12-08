@@ -103,6 +103,8 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
   scene(
     {
       id: "night-out",
+      // The drunk sway has no public template until #4923.
+      refusedUntil: 4923,
       title: "Night out",
       summary:
         "Outside a bar one drunk staggers, a friend limps after, and another argues with a stranger.",
