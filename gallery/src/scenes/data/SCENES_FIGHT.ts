@@ -7,7 +7,7 @@ import { SceneBuild } from "./SceneBuild";
 const { act, at, counter, object, person, scene, sheathed }: typeof SceneBuild =
   SceneBuild;
 
-/** A fencing step's length, metres: within what an advance and a retreat accept for every site body (the smallest takes up to 0.366). */
+/** A fencing advance and retreat, metres: under the stage footwork's cap of 0.23 of the stature, as the sabre bout plays it. */
 const STEP: number = 0.35;
 
 /** The combat scenes of the lexicon's blade, stage-fight and firearm families. */
@@ -34,7 +34,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordR" }),
-        act("step", { direction: "forward", length: STEP }),
+        act("stageBladeFootwork", { style: "fencing", direction: "forward", distance: STEP }),
         act(
           "lunge",
           {
@@ -54,7 +54,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { anchor: "wind" },
         ),
         act("enGarde", { blade: "swordR", duration: 1 }),
-        act("step", { direction: "back", length: STEP }),
+        act("stageBladeFootwork", { style: "fencing", direction: "back", distance: STEP }),
       ]),
       person("blu", "m2", 0, 2.2, 180, [
         act("pickUp", {
@@ -84,7 +84,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           target: at("red", "chestRight"),
           advance: "lunge",
         }),
-        act("step", { direction: "back", length: 0.3 }),
+        act("stageBladeFootwork", { style: "fencing", direction: "back", distance: 0.3 }),
         act("enGarde", { blade: "swordB" }),
       ]),
     ],

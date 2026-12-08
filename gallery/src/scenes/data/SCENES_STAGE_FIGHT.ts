@@ -246,7 +246,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
         ),
         act("dontKnow"),
       ]),
-      person("abe", "m1", 0, 0.6, 180, [
+      person("abe", "m1", 0, 0.56, 180, [
         act(
           "give",
           { target: at("zak", "palmRight"), part: "trunk", way: "toward" },
