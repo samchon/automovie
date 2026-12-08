@@ -46,7 +46,8 @@ export function* grappleCases(
         parts: [
           AutoMovieMotionHumanChain.subject("a").play({
             name: "clinch",
-            params: { partner: "b", grip },
+            // The collar hand the verdict reads (`clinchRegions(grip, "right")`).
+            params: { partner: "b", grip, hand: "right" },
             template: AutoMovieMotionHumanGrappling.clinch,
           }).node,
           AutoMovieMotionHumanChain.subject("b").play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 4 } }).node,
