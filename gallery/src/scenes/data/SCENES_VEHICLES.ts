@@ -352,18 +352,21 @@ export const SCENES_VEHICLES: readonly IScene[] = [
     },
     "trolley",
     [
-      person("pusher", "m1", 0, -0.72, 0, [
-        // A light rolling load, 12 kg at a rolling coefficient of 0.02
-        // (provisional, the carrier template's own fixture); shopper and
-        // trolley both go 0.35 m on.
+      // The trolley's push bar lies 0.56 m behind its centre; the shopper
+      // stands 0.35 m behind the bar, so the hands reach it ahead of the
+      // body with the elbows bent rather than cramped against the trunk.
+      person("pusher", "m1", 0, -0.91, 0, [
+        // The empty trolley's 23 kg, the middle of its mass band, rolling at
+        // a coefficient of 0.02 (provisional); shopper and trolley both go
+        // 0.35 m on.
         act("pushCart", {
           carrier: "cart",
           handles: [
             { side: "left", site: "leftHandle" },
             { side: "right", site: "rightHandle" },
           ],
-          resistance: { type: "weight", coefficient: 0.02, load: 12 },
-          to: { x: 0, y: 0, z: -0.37 },
+          resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          to: { x: 0, y: 0, z: -0.56 },
           arrival: {
             position: { x: 0, y: 0, z: 0.35 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
