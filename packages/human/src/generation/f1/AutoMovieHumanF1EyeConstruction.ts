@@ -136,7 +136,7 @@ function globeShape(): Section[] {
     const recession: number =
       angle <= Math.PI / 2
         ? APEX_RECESSION_MM +
-          (equatorOffset - APEX_RECESSION_MM) * radiusShare ** 6
+          (equatorOffset - APEX_RECESSION_MM) * radiusShare ** 2
         : 1.41 - (1.41 - equatorOffset) * radiusShare ** 2;
     const depthMm: number = depth * GLOBE_SCALE - recession;
     return {

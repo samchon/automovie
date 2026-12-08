@@ -1030,7 +1030,7 @@ export namespace AutoMovieHumanF1 {
    * over-shrinking it.
    */
   const NOSTRIL_RIM_MM: number = 1.25;
-  const NOSTRIL_DRAW_IN_MM: number = 0.8;
+  const NOSTRIL_DRAW_IN_MM: number = 0.45;
 
   /**
    * Columns round a nostril's blend and rows across it. At 96 columns by 8 rows

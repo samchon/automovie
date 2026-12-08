@@ -645,8 +645,12 @@ export namespace AutoMovieHumanF1NativeBuild {
     const cutterAxis: IAutoMovieViewAxis.IAxis = rootPrepared
       .get(original.body.nose.name)!
       .cutterAxis(AutoMovieHumanConicLoft.axis(original.nostril));
+    const coupled: number = Math.max(
+      0,
+      Math.min(noseDepth, noseBreadth) - 1,
+    );
     const advance: number =
-      NOSTRIL_ADVANCE_MM * Math.max(0, Math.max(noseDepth, noseBreadth) - 1) +
+      NOSTRIL_ADVANCE_MM * coupled +
       NOSTRIL_EXCESS_ADVANCE_MM * noseDepthExcess;
     const nostril: IAutoMovieHumanConicLoft.IFamily = make(
       original.nostril,
@@ -845,11 +849,11 @@ export namespace AutoMovieHumanF1NativeBuild {
     trunk: IAutoMovieHumanConicLoft.IFamily;
     breast: IAutoMovieHumanConicLoft.IFamily;
   }
-  // F1 estimates for forward placement: 3 mm on coupled caliper growth
-  // (0.6 mm at +20% / +20%) and 5 mm on depth-over-breadth excess (0.5 mm at
-  // breadth -10%, 1.6 mm at depth +20%, 2.1 mm at depth +20% / breadth -10%).
-  const NOSTRIL_ADVANCE_MM: number = 3;
-  const NOSTRIL_EXCESS_ADVANCE_MM: number = 5;
+  // F1 estimates for forward placement: 6.5 mm on coupled caliper growth
+  // (1.30 mm at +20% / +20%) and 8 mm on depth-over-breadth excess (0.80 mm
+  // at breadth -10%, 1.60 mm at depth +20%, 2.40 mm at depth +20% / breadth -10%).
+  const NOSTRIL_ADVANCE_MM: number = 6.5;
+  const NOSTRIL_EXCESS_ADVANCE_MM: number = 8;
 
   type IFields = IAutoMovieHumanF1NativeLaw.IFields;
 

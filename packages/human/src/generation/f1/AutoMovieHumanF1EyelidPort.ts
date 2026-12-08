@@ -15,7 +15,7 @@ import { AutoMovieHumanSegmentFrame as Frame } from "../AutoMovieHumanSegmentFra
 const COLUMNS = 160;
 const F1_CANTHAL_SPAN_MM = 33.00157785415647;
 const RAIL_SCAN_MM = 0.2;
-const RIM_CENTRE: V2 = [-2.0, 0.5];
+const RIM_CENTRE: V2 = [-2.2, 1.5];
 
 interface EyelidArches {
   readonly upper: readonly V2[];
@@ -26,82 +26,93 @@ interface EyelidArches {
 /*
  * F1 +Z palpebral-fissure host loop (`trunk`) in head frontal coordinates
  * relative to `eye.origin` ([dZ, dY] mm; dZ > 0 lateral, dY > 0 up).
- * - Upper arch follows F1's overhanging upper-lid margin.
- * - Lower arch follows the crisp upper-posterior rim of F1's bright upward-
- *   facing lower tarsal shelf (already carried to ~0.05 mm by `trunk.eyes`).
- * - Both arches meet cleanly in sharp acute canthi at the medial caruncle
- *   transition (`z = 19.15`) and lateral canthus (`z = 46.15`).
+ * - Smooth almond medial canthus seated cleanly into F1's caruncle recess
+ *   (`z = 20.58 mm, dY = -4.15 mm`), retaining F1's rolled upper tarsal margin
+ *   and bright lower tarsal shelf with full globe clearance around all 160 columns.
  */
 const HOST_ARCHES: EyelidArches = {
-  tipFilletMm: 0.45,
+  tipFilletMm: 0.70,
   upper: [
-    [-12.38, -6.30], // z = 19.15 medial beak
-    [-11.10, -3.15], // z = 20.43
-    [-9.50, -0.80],  // z = 22.03
-    [-6.86, 1.45],   // z = 24.67
-    [-3.51, 3.00],   // z = 28.02
-    [-0.05, 3.88],   // z = 31.48
-    [3.38, 4.14],    // z = 34.91
-    [6.66, 3.94],    // z = 38.19
-    [9.82, 3.28],    // z = 41.35
-    [12.42, 2.35],   // z = 43.95
-    [13.95, 1.18],   // z = 45.48
-    [14.62, -0.45],  // z = 46.15 lateral canthus tip
+    [-10.95, -4.15], // z = 20.58 smooth almond medial canthus into caruncle recess
+    [-10.60, -3.05], // z = 20.93 gentle medial curve (no elbow or vertical drop!)
+    [-10.13, -1.90], // z = 21.40
+    [-9.53, -1.05],  // z = 22.00
+    [-8.53, -0.25],  // z = 23.00
+    [-7.03, 0.80],   // z = 24.50
+    [-5.03, 1.95],   // z = 26.50
+    [-2.53, 2.80],   // z = 29.00
+    [-0.03, 3.18],   // z = 31.50
+    [2.97, 3.18],    // z = 34.50
+    [5.97, 2.95],    // z = 37.50
+    [8.97, 2.65],    // z = 40.50
+    [11.47, 2.00],   // z = 43.00
+    [12.97, 1.25],   // z = 44.50
+    [13.97, 0.15],   // z = 45.50
+    [14.27, -0.75],  // z = 45.80 lateral canthus tip
   ],
   lower: [
-    [-12.38, -6.30], // z = 19.15 medial beak
-    [-10.50, -6.72], // z = 21.03
-    [-8.00, -7.00],  // z = 23.53
-    [-5.00, -7.25],  // z = 26.53
-    [-2.00, -7.48],  // z = 29.53
-    [1.15, -7.50],   // z = 32.68 (y = 1586.52: top of bright lower tarsal shelf)
-    [4.61, -7.12],   // z = 36.14
-    [7.92, -6.22],   // z = 39.45
-    [10.97, -4.75],  // z = 42.50
-    [12.97, -3.20],  // z = 44.50
-    [14.00, -1.78],  // z = 45.53
-    [14.62, -0.45],  // z = 46.15 lateral canthus tip
+    [-10.95, -4.15], // z = 20.58 smooth almond medial canthus
+    [-10.55, -4.95], // z = 20.98
+    [-10.13, -5.50], // z = 21.40
+    [-9.53, -5.95],  // z = 22.00
+    [-8.53, -6.28],  // z = 23.00
+    [-7.03, -6.65],  // z = 24.50
+    [-5.03, -7.05],  // z = 26.50
+    [-2.53, -7.42],  // z = 29.00
+    [-0.03, -7.60],  // z = 31.50
+    [2.97, -7.42],   // z = 34.50
+    [5.97, -6.88],   // z = 37.50
+    [8.97, -5.85],   // z = 40.50
+    [11.47, -4.35],  // z = 43.00
+    [12.97, -3.00],  // z = 44.50
+    [13.97, -1.65],  // z = 45.50
+    [14.27, -0.75],  // z = 45.80 lateral canthus tip
   ],
 };
 
 /*
  * F1 +Z 360-degree conjunctival-fornix rail on `eye.pocket`.
- * Strictly encloses `HOST_ARCHES` in the frontal (dZ, dY) plane all the way
- * around the palpebral fissure (superior, inferior, medial and lateral
- * fornices) while remaining strictly inside `eye.pocket`'s 15.18 mm frontal
- * reach (max rYZ = 14.88 mm) and strictly behind `trunk` in X at every column.
- * Thus `eyelid.eye.pocket` wraps monotonically over the lid margin and backward
- * into the conjunctival sac with zero folds and zero skin crossings.
+ * Tightly encloses `HOST_ARCHES` in the frontal (dZ, dY) plane so the eyelid
+ * band rolls crisply straight back onto the globe without an open dark canyon
+ * above the upper lid or an over-deep drop beneath the lower tarsal shelf.
  */
 const POCKET_ARCHES: EyelidArches = {
-  tipFilletMm: 0.45,
+  tipFilletMm: 0.70,
   upper: [
-    [-12.75, -6.30], // z = 18.78 medial fornix (rYZ = 14.22 < 15.18 mm)
-    [-11.10, -2.45], // z = 20.43 (above host -3.15 -> superior-medial fornix!)
-    [-9.50, -0.10],  // z = 22.03 (above host -0.80)
-    [-6.86, 2.05],   // z = 24.67 (above host 1.45)
-    [-3.51, 3.60],   // z = 28.02
-    [-0.05, 4.48],   // z = 31.48
-    [3.38, 4.74],    // z = 34.91
-    [6.66, 4.54],    // z = 38.19
-    [9.82, 3.88],    // z = 41.35
-    [12.42, 2.95],   // z = 43.95 (rYZ = 12.77)
-    [14.00, 1.65],   // z = 45.53 (rYZ = 14.10)
-    [14.85, -0.45],  // z = 46.38 lateral fornix (rYZ = 14.86 < 15.18 mm!)
+    [-11.45, -4.15], // medial fornix
+    [-11.05, -2.75],
+    [-10.48, -1.50],
+    [-9.75, -0.55],
+    [-8.65, 0.25],
+    [-7.03, 1.25],
+    [-5.03, 2.38],
+    [-2.53, 3.22],
+    [-0.03, 3.58],
+    [2.97, 3.58],
+    [5.97, 3.35],
+    [8.97, 3.05],
+    [11.47, 2.40],
+    [13.05, 1.62],
+    [14.15, 0.50],
+    [14.68, -0.75], // lateral fornix (rYZ = 14.70 < 15.18 mm)
   ],
   lower: [
-    [-12.75, -6.30], // z = 18.78 medial fornix
-    [-10.50, -7.50], // z = 21.03 (rYZ = 12.90)
-    [-8.00, -8.10],  // z = 23.53
-    [-5.00, -8.50],  // z = 26.53
-    [-2.00, -8.80],  // z = 29.53
-    [1.15, -8.85],   // z = 32.68 (inferior fornix: strictly behind trunk!)
-    [4.61, -8.45],   // z = 36.14
-    [7.92, -7.55],   // z = 39.45
-    [10.97, -6.00],  // z = 42.50
-    [12.97, -4.35],  // z = 44.50 (rYZ = 13.68)
-    [14.15, -2.55],  // z = 45.68 (rYZ = 14.38)
-    [14.85, -0.45],  // z = 46.38 lateral fornix (rYZ = 14.86 < 15.18 mm!)
+    [-11.45, -4.15], // medial fornix
+    [-11.00, -5.25],
+    [-10.48, -5.98],
+    [-9.80, -6.48],
+    [-8.65, -6.88],
+    [-7.03, -7.25],
+    [-5.03, -7.65],
+    [-2.53, -8.02],
+    [-0.03, -8.20],
+    [2.97, -8.02],
+    [5.97, -7.48],
+    [8.97, -6.45],
+    [11.47, -4.95],
+    [13.10, -3.55],
+    [14.18, -2.10],
+    [14.68, -0.75], // lateral fornix
   ],
 };
 
