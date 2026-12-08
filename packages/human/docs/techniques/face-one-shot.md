@@ -1,6 +1,6 @@
 # The face in one shot
 
-F1 tests named below belong to the original investigation. Recheck the captured skin and neighbouring parts on the current build before resuming a fit. [Human verification](../../../../.agents/skills/human/verification.md).
+F1 tests named below belong to the original investigation. Recheck the captured skin and neighbouring parts on the current build before resuming a fit. [Verification](../../.agents/skills/verification/SKILL.md).
 
 The investigation that precedes one implementation batch for the whole head of the f1 figure: the skull's wall, the forehead and brows, the eyes with their lids, the cheeks, the nose, the mouth, the chin and jaw, the auricle, and how each of them meets its neighbours. [Every joint in one shot](joints-one-shot.md) holds the body's joints and the kernel's operators with their premises, and [Centres and paths](centres-and-paths.md) holds how a path follows a person. This note does not repeat them.
 

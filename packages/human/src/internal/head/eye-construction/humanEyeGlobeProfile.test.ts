@@ -1,0 +1,239 @@
+import { nclose, throwsError, vclose } from "@automovie/config";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanEyeGlobe,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
+import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
+import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
+import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
+import type { IHumanEyePlacement } from "./IHumanEyePlacement";
+import { buildHumanEyeGlobes } from "./buildHumanEyeGlobes";
+import { humanEyeGlobeProfile } from "./humanEyeGlobeProfile";
+import { readHumanEyeChamberLandmarks } from "./readHumanEyeChamberLandmarks";
+
+const IDENTITY: AutoMovieMatrix3Tuple = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
+
+function toVec3(tuple: AutoMovieVector3Tuple): {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+} {
+  return { x: tuple[0], y: tuple[1], z: tuple[2] };
+}
+
+function syntheticEyeParams(
+  globeDiameterMm: number,
+  overrides?: Partial<IHumanEyeConstructionParams>,
+): IHumanEyeConstructionParams {
+  return {
+    globeDiameterMm,
+    apexRecessionMm: 0,
+    equatorRecessionMm: 0,
+    posteriorRecessionMm: 0,
+    limbalWidthMm: 3,
+    visibleCapAdvanceMm: 0,
+    capBlendMm: 4,
+    conjunctivalGapMm: 0.25,
+    eyelidPort: {
+      referenceCanthalSpanMm: 30,
+      rimCentreMm: [0, 0],
+      columns: 32,
+      rows: 8,
+      railScanMm: 0.5,
+      hostArches: {
+        tipFilletMm: 0.5,
+        upper: [
+          [-10, 0],
+          [0, 4],
+          [10, 0],
+        ],
+        lower: [
+          [-10, 0],
+          [0, -4],
+          [10, 0],
+        ],
+      },
+      pocketArches: {
+        tipFilletMm: 0.5,
+        upper: [
+          [-11, 0],
+          [0, 4.5],
+          [11, 0],
+        ],
+        lower: [
+          [-11, 0],
+          [0, -4.5],
+          [11, 0],
+        ],
+      },
+    },
+    ...overrides,
+  };
+}
+
+function syntheticPlacement(
+  eyeOrigin: AutoMovieVector3Tuple,
+): Pick<IHumanEyePlacement, "frames"> {
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> = new Map([
+    ["head", { origin: [0, 0, 0], axes: IDENTITY }],
+    ["eye", { origin: eyeOrigin, axes: IDENTITY }],
+  ]);
+  return { frames };
+}
+
+describe("humanEyeGlobeProfile", () => {
+  test("scales equatorial reach and anterior chamber depth proportionally to injected diameter", () => {
+    const derived: IAutoMovieHumanEyeGlobe.IDerived = humanEyeGlobeDerive();
+    for (const diameter of [20, 24, 32]) {
+      const scale: number = diameter / (2 * humanEyeGlobeDimensions.radial);
+      const profile: ReturnType<typeof humanEyeGlobeProfile> =
+        humanEyeGlobeProfile(syntheticEyeParams(diameter));
+
+      assert.strictEqual(profile.sections[0]!.upper, 0);
+      assert.strictEqual(profile.sections.at(-1)!.upper, 0);
+      const maxReach: number = Math.max(
+        ...profile.sections.map((s: IHumanEyeGlobeSection): number => s.upper),
+      );
+      assert.ok(nclose(maxReach, diameter / 2, 1e-12));
+      assert.ok(nclose(profile.cornealApexMm, derived.apex * scale, 1e-12));
+      assert.ok(
+        nclose(
+          profile.cornealApexMm - profile.chamberDatumMm,
+          humanEyeGlobeDimensions.anteriorChamberDepth * scale,
+          1e-12,
+        ),
+      );
+      assert.ok(
+        nclose(
+          profile.cornealApexMm,
+          profile.sections.at(-1)!.station,
+          1e-12,
+        ),
+      );
+      // Stations increase strictly monotonically from posterior pole to corneal apex.
+      for (let i: number = 1; i < profile.sections.length; ++i) {
+        assert.ok(
+          profile.sections[i]!.station > profile.sections[i - 1]!.station,
+        );
+      }
+    }
+  });
+
+  test("preserves strict station monotonicity and exact apex agreement across limbal coincidences and broad cap blends", () => {
+    // At limbalWidthMm = 0.9, sample i = 4 hits radius 6.0 mm (asin(0.5) = pi/6),
+    // which coincides with uniform sample i = 4; deduplication must keep stations strictly increasing.
+    const coincident: ReturnType<typeof humanEyeGlobeProfile> =
+      humanEyeGlobeProfile(
+        syntheticEyeParams(24, {
+          limbalWidthMm: 0.9,
+          visibleCapAdvanceMm: 0.8,
+          capBlendMm: 30,
+        }),
+      );
+    for (let i: number = 1; i < coincident.sections.length; ++i) {
+      assert.ok(
+        coincident.sections[i]!.station > coincident.sections[i - 1]!.station,
+      );
+    }
+    assert.ok(
+      nclose(
+        coincident.cornealApexMm,
+        coincident.sections.at(-1)!.station,
+        1e-12,
+      ),
+    );
+  });
+
+  test("builds symmetric bilateral globe lofts and places world chamber landmarks from injected params", () => {
+    const params: IHumanEyeConstructionParams = syntheticEyeParams(26, {
+      apexRecessionMm: 0.2,
+      equatorRecessionMm: 1.0,
+      posteriorRecessionMm: 1.2,
+      visibleCapAdvanceMm: 0.5,
+    });
+    const origin: AutoMovieVector3Tuple = [80, 1500, 30];
+    const placed: Pick<IHumanEyePlacement, "frames"> =
+      syntheticPlacement(origin);
+
+    const globes: IAutoMovieViewPart[] = buildHumanEyeGlobes(placed, params);
+    assert.strictEqual(globes.length, 2);
+    assert.strictEqual(globes[0]!.name, "eye.globe");
+    assert.strictEqual(globes[1]!.name, "eye.globe.mirror");
+    assert.ok(
+      vclose(
+        toVec3(globes[0]!.axis.at(0).origin),
+        toVec3([80, 1500, 30]),
+        1e-12,
+      ),
+    );
+    assert.ok(
+      vclose(
+        toVec3(globes[1]!.axis.at(0).origin),
+        toVec3([80, 1500, -30]),
+        1e-12,
+      ),
+    );
+
+    const profile: ReturnType<typeof humanEyeGlobeProfile> =
+      humanEyeGlobeProfile(params);
+    const [apex, lens]: readonly [
+      AutoMovieVector3Tuple,
+      AutoMovieVector3Tuple,
+    ] = readHumanEyeChamberLandmarks(placed, params);
+    assert.ok(
+      vclose(
+        toVec3(apex),
+        toVec3([origin[0] + profile.cornealApexMm, origin[1], origin[2]]),
+        1e-12,
+      ),
+    );
+    assert.ok(
+      vclose(
+        toVec3(lens),
+        toVec3([origin[0] + profile.chamberDatumMm, origin[1], origin[2]]),
+        1e-12,
+      ),
+    );
+    assert.ok(apex[0] > lens[0]);
+  });
+
+  test("refuses non-positive diameters, blend spans, or out-of-range limbal widths", () => {
+    assert.ok(
+      throwsError(
+        () => humanEyeGlobeProfile(syntheticEyeParams(0)),
+        "globeDiameterMm",
+      ),
+    );
+    assert.ok(
+      throwsError(
+        () => humanEyeGlobeProfile(syntheticEyeParams(24, { capBlendMm: 0 })),
+        "capBlendMm",
+      ),
+    );
+    assert.ok(
+      throwsError(
+        () =>
+          humanEyeGlobeProfile(syntheticEyeParams(24, { limbalWidthMm: 0 })),
+        "limbalWidthMm",
+      ),
+    );
+    assert.ok(
+      throwsError(
+        () =>
+          humanEyeGlobeProfile(syntheticEyeParams(24, { limbalWidthMm: 12 })),
+        "limbalWidthMm",
+      ),
+    );
+  });
+});

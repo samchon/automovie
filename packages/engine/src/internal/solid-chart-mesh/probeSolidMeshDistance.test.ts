@@ -15,4 +15,9 @@ describe("probeSolidMeshDistance", () => {
     for (const [a, b] of [[[0, 0], [3, 4]], [[3, 4], [0, 0]]] as const)
       assert.ok(Math.abs(probeSolidMeshDistance([0.5, 2], a, b) - 0.8) <= 4 * Number.EPSILON);
   });
+
+  test("returns point-to-point distance when a segment collapses to zero length", () => {
+    assert.equal(probeSolidMeshDistance([3, 4], [0, 0], [0, 0]), 5);
+    assert.equal(probeSolidMeshDistance([1, 2], [1, 2], [1, 2]), 0);
+  });
 });
