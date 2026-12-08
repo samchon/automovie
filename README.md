@@ -25,7 +25,7 @@ flowchart TB
   end
   subgraph video["Video"]
     direction LR
-    animation["3D animation"] -->|render| hint(["Motion hint"]) -->|video diffusion| final(("Final film"))
+    animation["3D animation"] -->|render| hint(["Motion hint"]) -->|video diffusion| final["Final film"]
     animation -->|detail| detailed(["Detailed 3D"]) -->|render| final
   end
   story --> video
