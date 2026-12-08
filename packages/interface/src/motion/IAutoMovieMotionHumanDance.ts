@@ -77,7 +77,7 @@ export namespace IAutoMovieMotionHumanDance {
      */
     lock?: IAutoMovieMotionHumanDance.ILock;
 
-    /** The foot that steps first; `right` when absent. */
+    /** The foot that steps first; the dancer's dominant foot when absent. */
     side?: IAutoMovieMotionHumanDance.Side;
 
     /** Waltz timing and travel for the box step. Omitted keeps the basic square. */

@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanWorkout {
   /** The straight, solo figures of a beat-locked dance. */
   export interface IDance extends Pick<
     IAutoMovieMotionHumanDance.IParams,
-    "bpm" | "count" | "lock" | "side"
+    "bpm" | "count" | "lock" | "side" | "manner"
   > {
     /** The floor pattern walked by the feet. */
     kind: "stepTouch" | "boxStep";
@@ -132,10 +132,14 @@ export namespace AutoMovieMotionHumanWorkout {
   /**
    * Step through a repeating lateral step-touch or six-step box.
    *
-   * Each footprint is placed relative to its own entry foot. The figure
-   * scales to a shoulder width. A foot leaves halfway through the preceding
-   * beat interval and lands on its beat. The last beat opens a settled hold
-   * one beat long and admits cuts to standing, walking or another dance.
+   * Each footprint is placed relative to its own entry foot. A forward step
+   * is 0.35 of the hip height, and the box's side step opens the stance by
+   * half a shoulder width. A foot swings over the last 80 % of the
+   * preceding beat interval, a walking step's swing share, and lands on its
+   * beat. The last beat opens a settled hold
+   * one beat long and admits cuts to standing, walking or another dance. The
+   * figure starts on `side`, else the dancer's dominant foot; the beat fixes
+   * the timing, and the manner's extent scales the swing foot's lift.
    *
    * @param context The standing entry, figure and tempo or score.
    * @returns The prepared figure with one beat and one footfall cue per landing.
