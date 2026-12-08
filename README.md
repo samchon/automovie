@@ -128,10 +128,9 @@ Your [donation](https://github.com/sponsors/samchon) supports AutoMovie's develo
 
 ## References
 
-- [`@wrtnlabs/evidence`](https://github.com/wrtnlabs/evidence): makes every requirement and rule an obligation a check enforces.
 - [three.js](https://threejs.org): a JavaScript 3D library for the web.
-- [ttsc](https://github.com/samchon/ttsc): a `typescript-go` toolchain for compiler-powered plugins and type-safe execution.
-- [typia](https://github.com/samchon/typia): runtime validators generated from TypeScript types.
+- [ttsc](https://github.com/samchon/ttsc): runs TypeScript with type checking.
+- [`@wrtnlabs/evidence`](https://github.com/wrtnlabs/evidence): makes every requirement and rule an obligation a check enforces.
 
 ## License
 
