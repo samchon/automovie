@@ -21,6 +21,8 @@ import {
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanVehicleRiding,
 } from "../index";
+import { HUMAN_MOUNT_RIDER_CENTRE } from "../internal/rider-placement/mount-transfers/HUMAN_MOUNT_RIDER_CENTRE";
+import { HUMAN_MOUNT_RIDER_PALM } from "../internal/rider-placement/mount-transfers/HUMAN_MOUNT_RIDER_PALM";
 import { vehicleRiderFixture } from "../internal/test/motions/fixtures/vehicleRiderFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
@@ -36,15 +38,17 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
    *    0.12 m: the pelvis does not slide on the seat.
    * 2. A left grip declared 5 cm ahead of the resting left palm, on top of a
    *    handlebar capsule across it, is held once the 0.6 s reach has passed:
-   *    the palm centre lies within a hand's length of the grip, and from
-   *    0.8 s to 1.5 s keeps its place on the grip within a site's tolerance
-   *    as the grip travels with the carrier.
+   *    at 0.8 s and 1.5 s the wrist lies where the held palm puts it, half
+   *    the hand's thickness above the grip and the palm's middle behind it
+   *    along the rider's forward fingers (`HUMAN_MOUNT_RIDER_PALM`,
+   *    `HUMAN_MOUNT_RIDER_CENTRE`), within a site's tolerance as the grip
+   *    travels with the carrier, and it keeps that place on the grip.
    * 3. The head, hands, arms and trunk turn are yielded to actions over the
    *    ride, and the ride has no decisive instant.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the carried seat, the moving grip and the yielded channels.
    * @evidence contracts/development/testing.md#behavioral-verification The public template prepares a seated rider on an in-memory moving carrier and samples the displayed body by time.
-   * @evidence contracts/development/testing.md#independent-expectations The carrier's own speed fixes the seat's and grip's travel; the grip's place is set from the entry hand, independent of the ride.
+   * @evidence contracts/development/testing.md#independent-expectations The carrier's own speed fixes the seat's and grip's travel; the grip's place is set from the entry palm, and the wrist's place on it from the held-palm law's published hand proportions.
    */
   test("carries the seat with the support and holds the moving grip", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -121,16 +125,28 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
       vclose(seat1, AutoMovieEngineVector3.add(seat0, travel(1.5)), 1e-3),
       `seat ${JSON.stringify(seat1)} against ${JSON.stringify(seat0)} carried 0.12 m`,
     );
-    // The palm centre's place on the moving grip.
+    // The wrist above the held point: half the hand's thickness along the
+    // grip's +Y normal, and the palm's middle behind it along the fingers,
+    // which point the rider's way while the grip states no axis.
+    const yaw: number = (fixture.posture.yaw * Math.PI) / 180;
+    const behind: number = HUMAN_MOUNT_RIDER_CENTRE * body.measure.hand;
+    const wristOnGrip: IAutoMovieVector3 = {
+      x: -behind * Math.sin(yaw),
+      y: HUMAN_MOUNT_RIDER_PALM * body.measure.hand,
+      z: -behind * Math.cos(yaw),
+    };
     const held = (t: number): IAutoMovieVector3 =>
       AutoMovieEngineVector3.subtract(
-        point(read(t))("palmLeft"),
+        body.poseResolution.resolveMap(display(read(t)))[
+          AutoMovieEngineBoneIndex.leftHand
+        ]!.worldPosition,
         AutoMovieEngineVector3.add(grip, travel(t)),
       );
-    assert.ok(
-      AutoMovieEngineVector3.length(held(0.8)) < body.measure.hand,
-      `the left palm lies ${AutoMovieEngineVector3.length(held(0.8))} m from its grip`,
-    );
+    for (const t of [0.8, 1.5])
+      assert.ok(
+        vclose(held(t), wristOnGrip, AutoMovieEngineFilmTolerance.SITE),
+        `the left wrist at ${t} s lies ${JSON.stringify(held(t))} off its grip against ${JSON.stringify(wristOnGrip)}`,
+      );
     assert.ok(
       vclose(held(1.5), held(0.8), AutoMovieEngineFilmTolerance.SITE),
       `the left palm slides on its grip from ${JSON.stringify(held(0.8))} to ${JSON.stringify(held(1.5))}`,
