@@ -10,6 +10,162 @@ import { queryEntry } from "./queryEntry";
 import { tightInclusionEdgeEdgeCcd } from "./tightInclusionEdgeEdgeCcd";
 import { tightInclusionVertexFaceCcd } from "./tightInclusionVertexFaceCcd";
 
+/**
+ * Prove that two deforming, skinned, or non-rigidly moving closed triangle
+ * surfaces with matching endpoint topologies cannot cross over `[t0, t1]` using
+ * Tight-Inclusion continuous collision detection.
+ *
+ * Builds swept-triangle BVHs over each surface's `[t0, t1]` vertex motion and
+ * tests every overlapping swept triangle pair with exact conservative interval
+ * arithmetic (`tightInclusionVertexFaceCcd` and `tightInclusionEdgeEdgeCcd`,
+ * Wang et al. SIGGRAPH 2021, commit `6f84001a790a`, MIT license). To remain
+ * conservative under non-linear (rotational or dual-quaternion skinning) arc
+ * deviation, callers supply `nonLinearMargin` (such as half the maximum chord
+ * deviation or joint arc sagitta), which is added to both surfaces' pose errors
+ * as Tight-Inclusion's minimum separation `ms`.
+ *
+ * @returns `true` only when every triangle pair is mathematically proven to
+ *   stay strictly separated over `[t0, t1]`; `false` otherwise.
+ */
+export function isDeformingPairSeparatedOverSpan(
+  surfA0: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
+  surfA1: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
+  surfB0: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
+  surfB1: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
+  nonLinearMargin: number = 0,
+): boolean {
+  if (
+    surfA0 === undefined ||
+    surfA1 === undefined ||
+    surfB0 === undefined ||
+    surfB1 === undefined ||
+    surfA0.owns !== undefined ||
+    surfA1.owns !== undefined ||
+    surfB0.owns !== undefined ||
+    surfB1.owns !== undefined
+  )
+    return false;
+
+  const readA0: CollisionSurfaceRead = surfA0.read();
+  if (!readA0.success || !readA0.surface.closed) return false;
+  const readA1: CollisionSurfaceRead = surfA1.read();
+  if (!readA1.success || !readA1.surface.closed) return false;
+  const readB0: CollisionSurfaceRead = surfB0.read();
+  if (!readB0.success || !readB0.surface.closed) return false;
+  const readB1: CollisionSurfaceRead = surfB1.read();
+  if (!readB1.success || !readB1.surface.closed) return false;
+
+  const a0: IPosedSurface = readA0.surface;
+  const a1: IPosedSurface = readA1.surface;
+  const b0: IPosedSurface = readB0.surface;
+  const b1: IPosedSurface = readB1.surface;
+
+  if (
+    a0.triangles.length !== a1.triangles.length ||
+    b0.triangles.length !== b1.triangles.length ||
+    a0.values.length !== a1.values.length ||
+    b0.values.length !== b1.values.length
+  )
+    return false;
+  for (let i: number = 0; i < a0.triangles.length; ++i)
+    if (a0.triangles[i] !== a1.triangles[i]) return false;
+  for (let i: number = 0; i < b0.triangles.length; ++i)
+    if (b0.triangles[i] !== b1.triangles[i]) return false;
+
+  const minSeparation: number =
+    Math.max(a0.error, a1.error) +
+    Math.max(b0.error, b1.error) +
+    Math.max(0, nonLinearMargin);
+  const halfPad: number = 0.5 * minSeparation + 1e-9;
+
+  // Quick swept-surface AABB rejection before building triangle BVHs.
+  const aMinX: number = Math.min(a0.bounds.min.x, a1.bounds.min.x) - halfPad;
+  const aMinY: number = Math.min(a0.bounds.min.y, a1.bounds.min.y) - halfPad;
+  const aMinZ: number = Math.min(a0.bounds.min.z, a1.bounds.min.z) - halfPad;
+  const aMaxX: number = Math.max(a0.bounds.max.x, a1.bounds.max.x) + halfPad;
+  const aMaxY: number = Math.max(a0.bounds.max.y, a1.bounds.max.y) + halfPad;
+  const aMaxZ: number = Math.max(a0.bounds.max.z, a1.bounds.max.z) + halfPad;
+  const bMinX: number = Math.min(b0.bounds.min.x, b1.bounds.min.x) - halfPad;
+  const bMinY: number = Math.min(b0.bounds.min.y, b1.bounds.min.y) - halfPad;
+  const bMinZ: number = Math.min(b0.bounds.min.z, b1.bounds.min.z) - halfPad;
+  const bMaxX: number = Math.max(b0.bounds.max.x, b1.bounds.max.x) + halfPad;
+  const bMaxY: number = Math.max(b0.bounds.max.y, b1.bounds.max.y) + halfPad;
+  const bMaxZ: number = Math.max(b0.bounds.max.z, b1.bounds.max.z) + halfPad;
+  if (
+    aMaxX < bMinX ||
+    bMaxX < aMinX ||
+    aMaxY < bMinY ||
+    bMaxY < aMinY ||
+    aMaxZ < bMinZ ||
+    bMaxZ < aMinZ
+  )
+    return true;
+
+  const treeA: IHierarchy = buildSweptTriangleHierarchy(a0, a1, halfPad);
+  const treeB: IHierarchy = buildSweptTriangleHierarchy(b0, b1, halfPad);
+  const trisA: Uint32Array = a0.triangles;
+  const trisB: Uint32Array = b0.triangles;
+
+  function boxSize(node: Pick<IHierarchy, "low" | "high">): number {
+    return (
+      node.high[0]! -
+      node.low[0]! +
+      (node.high[1]! - node.low[1]!) +
+      (node.high[2]! - node.low[2]!)
+    );
+  }
+
+  function recurse(nodeA: IHierarchy, nodeB: IHierarchy): boolean {
+    if (!boxesOverlap(nodeA, nodeB)) return true;
+    if (nodeA.type === "leaf" && nodeB.type === "leaf") {
+      for (const entryA of nodeA.triangles) {
+        const ia: number = entryA.ordinal * 3;
+        const aIdx0: number = trisA[ia]!;
+        const aIdx1: number = trisA[ia + 1]!;
+        const aIdx2: number = trisA[ia + 2]!;
+        for (const entryB of nodeB.triangles) {
+          if (!boxesOverlap(entryA, entryB)) continue;
+          const ib: number = entryB.ordinal * 3;
+          const bIdx0: number = trisB[ib]!;
+          const bIdx1: number = trisB[ib + 1]!;
+          const bIdx2: number = trisB[ib + 2]!;
+          if (
+            trianglePairImpacts(
+              a0.values[aIdx0]!,
+              a0.values[aIdx1]!,
+              a0.values[aIdx2]!,
+              a1.values[aIdx0]!,
+              a1.values[aIdx1]!,
+              a1.values[aIdx2]!,
+              b0.values[bIdx0]!,
+              b0.values[bIdx1]!,
+              b0.values[bIdx2]!,
+              b1.values[bIdx0]!,
+              b1.values[bIdx1]!,
+              b1.values[bIdx2]!,
+              minSeparation,
+            )
+          )
+            return false;
+        }
+      }
+      return true;
+    }
+    if (
+      nodeB.type === "leaf" ||
+      (nodeA.type === "branch" && boxSize(nodeA) > boxSize(nodeB))
+    ) {
+      if (nodeA.type === "branch")
+        return recurse(nodeA.left, nodeB) && recurse(nodeA.right, nodeB);
+    }
+    if (nodeB.type === "branch")
+      return recurse(nodeA, nodeB.left) && recurse(nodeA, nodeB.right);
+    return true;
+  }
+
+  return recurse(treeA, treeB);
+}
+
 function buildSweptTriangleHierarchy(
   s0: IPosedSurface,
   s1: IPosedSurface,
@@ -192,160 +348,4 @@ function trianglePairImpacts(
     }
   }
   return false;
-}
-
-/**
- * Prove that two deforming, skinned, or non-rigidly moving closed triangle
- * surfaces with matching endpoint topologies cannot cross over `[t0, t1]` using
- * Tight-Inclusion continuous collision detection.
- *
- * Builds swept-triangle BVHs over each surface's `[t0, t1]` vertex motion and
- * tests every overlapping swept triangle pair with exact conservative interval
- * arithmetic (`tightInclusionVertexFaceCcd` and `tightInclusionEdgeEdgeCcd`,
- * Wang et al. SIGGRAPH 2021, commit `6f84001a790a`, MIT license). To remain
- * conservative under non-linear (rotational or dual-quaternion skinning) arc
- * deviation, callers supply `nonLinearMargin` (such as half the maximum chord
- * deviation or joint arc sagitta), which is added to both surfaces' pose errors
- * as Tight-Inclusion's minimum separation `ms`.
- *
- * @returns `true` only when every triangle pair is mathematically proven to
- *   stay strictly separated over `[t0, t1]`; `false` otherwise.
- */
-export function isDeformingPairSeparatedOverSpan(
-  surfA0: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
-  surfA1: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
-  surfB0: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
-  surfB1: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
-  nonLinearMargin: number = 0,
-): boolean {
-  if (
-    surfA0 === undefined ||
-    surfA1 === undefined ||
-    surfB0 === undefined ||
-    surfB1 === undefined ||
-    surfA0.owns !== undefined ||
-    surfA1.owns !== undefined ||
-    surfB0.owns !== undefined ||
-    surfB1.owns !== undefined
-  )
-    return false;
-
-  const readA0: CollisionSurfaceRead = surfA0.read();
-  if (!readA0.success || !readA0.surface.closed) return false;
-  const readA1: CollisionSurfaceRead = surfA1.read();
-  if (!readA1.success || !readA1.surface.closed) return false;
-  const readB0: CollisionSurfaceRead = surfB0.read();
-  if (!readB0.success || !readB0.surface.closed) return false;
-  const readB1: CollisionSurfaceRead = surfB1.read();
-  if (!readB1.success || !readB1.surface.closed) return false;
-
-  const a0: IPosedSurface = readA0.surface;
-  const a1: IPosedSurface = readA1.surface;
-  const b0: IPosedSurface = readB0.surface;
-  const b1: IPosedSurface = readB1.surface;
-
-  if (
-    a0.triangles.length !== a1.triangles.length ||
-    b0.triangles.length !== b1.triangles.length ||
-    a0.values.length !== a1.values.length ||
-    b0.values.length !== b1.values.length
-  )
-    return false;
-  for (let i: number = 0; i < a0.triangles.length; ++i)
-    if (a0.triangles[i] !== a1.triangles[i]) return false;
-  for (let i: number = 0; i < b0.triangles.length; ++i)
-    if (b0.triangles[i] !== b1.triangles[i]) return false;
-
-  const minSeparation: number =
-    Math.max(a0.error, a1.error) +
-    Math.max(b0.error, b1.error) +
-    Math.max(0, nonLinearMargin);
-  const halfPad: number = 0.5 * minSeparation + 1e-9;
-
-  // Quick swept-surface AABB rejection before building triangle BVHs.
-  const aMinX: number = Math.min(a0.bounds.min.x, a1.bounds.min.x) - halfPad;
-  const aMinY: number = Math.min(a0.bounds.min.y, a1.bounds.min.y) - halfPad;
-  const aMinZ: number = Math.min(a0.bounds.min.z, a1.bounds.min.z) - halfPad;
-  const aMaxX: number = Math.max(a0.bounds.max.x, a1.bounds.max.x) + halfPad;
-  const aMaxY: number = Math.max(a0.bounds.max.y, a1.bounds.max.y) + halfPad;
-  const aMaxZ: number = Math.max(a0.bounds.max.z, a1.bounds.max.z) + halfPad;
-  const bMinX: number = Math.min(b0.bounds.min.x, b1.bounds.min.x) - halfPad;
-  const bMinY: number = Math.min(b0.bounds.min.y, b1.bounds.min.y) - halfPad;
-  const bMinZ: number = Math.min(b0.bounds.min.z, b1.bounds.min.z) - halfPad;
-  const bMaxX: number = Math.max(b0.bounds.max.x, b1.bounds.max.x) + halfPad;
-  const bMaxY: number = Math.max(b0.bounds.max.y, b1.bounds.max.y) + halfPad;
-  const bMaxZ: number = Math.max(b0.bounds.max.z, b1.bounds.max.z) + halfPad;
-  if (
-    aMaxX < bMinX ||
-    bMaxX < aMinX ||
-    aMaxY < bMinY ||
-    bMaxY < aMinY ||
-    aMaxZ < bMinZ ||
-    bMaxZ < aMinZ
-  )
-    return true;
-
-  const treeA: IHierarchy = buildSweptTriangleHierarchy(a0, a1, halfPad);
-  const treeB: IHierarchy = buildSweptTriangleHierarchy(b0, b1, halfPad);
-  const trisA: Uint32Array = a0.triangles;
-  const trisB: Uint32Array = b0.triangles;
-
-  function boxSize(node: Pick<IHierarchy, "low" | "high">): number {
-    return (
-      node.high[0]! -
-      node.low[0]! +
-      (node.high[1]! - node.low[1]!) +
-      (node.high[2]! - node.low[2]!)
-    );
-  }
-
-  function recurse(nodeA: IHierarchy, nodeB: IHierarchy): boolean {
-    if (!boxesOverlap(nodeA, nodeB)) return true;
-    if (nodeA.type === "leaf" && nodeB.type === "leaf") {
-      for (const entryA of nodeA.triangles) {
-        const ia: number = entryA.ordinal * 3;
-        const aIdx0: number = trisA[ia]!;
-        const aIdx1: number = trisA[ia + 1]!;
-        const aIdx2: number = trisA[ia + 2]!;
-        for (const entryB of nodeB.triangles) {
-          if (!boxesOverlap(entryA, entryB)) continue;
-          const ib: number = entryB.ordinal * 3;
-          const bIdx0: number = trisB[ib]!;
-          const bIdx1: number = trisB[ib + 1]!;
-          const bIdx2: number = trisB[ib + 2]!;
-          if (
-            trianglePairImpacts(
-              a0.values[aIdx0]!,
-              a0.values[aIdx1]!,
-              a0.values[aIdx2]!,
-              a1.values[aIdx0]!,
-              a1.values[aIdx1]!,
-              a1.values[aIdx2]!,
-              b0.values[bIdx0]!,
-              b0.values[bIdx1]!,
-              b0.values[bIdx2]!,
-              b1.values[bIdx0]!,
-              b1.values[bIdx1]!,
-              b1.values[bIdx2]!,
-              minSeparation,
-            )
-          )
-            return false;
-        }
-      }
-      return true;
-    }
-    if (
-      nodeB.type === "leaf" ||
-      (nodeA.type === "branch" && boxSize(nodeA) > boxSize(nodeB))
-    ) {
-      if (nodeA.type === "branch")
-        return recurse(nodeA.left, nodeB) && recurse(nodeA.right, nodeB);
-    }
-    if (nodeB.type === "branch")
-      return recurse(nodeA, nodeB.left) && recurse(nodeA, nodeB.right);
-    return true;
-  }
-
-  return recurse(treeA, treeB);
 }

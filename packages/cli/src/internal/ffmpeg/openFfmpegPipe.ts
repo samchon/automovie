@@ -2,9 +2,6 @@ import { spawn } from "node:child_process";
 
 import type { IFfmpegPipe } from "./IFfmpegPipe";
 
-/** Lines of FFmpeg's error output kept for a failure message. */
-const TAIL: number = 12;
-
 /**
  * Spawn FFmpeg with a writable `stdin` pipe so frames stream directly from
  * memory with proper Node.js `drain` backpressure and clean termination on
@@ -104,3 +101,6 @@ export function openFfmpegPipe(
 
   return { write, finish, abort };
 }
+
+/** Lines of FFmpeg's error output kept for a failure message. */
+const TAIL: number = 12;

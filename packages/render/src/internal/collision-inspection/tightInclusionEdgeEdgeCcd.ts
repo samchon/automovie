@@ -1,99 +1,5 @@
 import type * as THREE from "three";
 
-const EE_FILTER_ZERO_MS: number = 6.217248937900877e-15;
-const EE_FILTER_POS_MS: number = 7.105427357601002e-15;
-
-function maxLinf4(
-  p1x: number,
-  p1y: number,
-  p1z: number,
-  p2x: number,
-  p2y: number,
-  p2z: number,
-  p3x: number,
-  p3y: number,
-  p3z: number,
-  p4x: number,
-  p4y: number,
-  p4z: number,
-  q1x: number,
-  q1y: number,
-  q1z: number,
-  q2x: number,
-  q2y: number,
-  q2z: number,
-  q3x: number,
-  q3y: number,
-  q3z: number,
-  q4x: number,
-  q4y: number,
-  q4z: number,
-): number {
-  return Math.max(
-    Math.abs(q1x - p1x),
-    Math.abs(q1y - p1y),
-    Math.abs(q1z - p1z),
-    Math.abs(q2x - p2x),
-    Math.abs(q2y - p2y),
-    Math.abs(q2z - p2z),
-    Math.abs(q3x - p3x),
-    Math.abs(q3y - p3y),
-    Math.abs(q3z - p3z),
-    Math.abs(q4x - p4x),
-    Math.abs(q4y - p4y),
-    Math.abs(q4z - p4z),
-  );
-}
-
-function evalEeDim(
-  a00: number,
-  a10: number,
-  b00: number,
-  b10: number,
-  a01: number,
-  a11: number,
-  b01: number,
-  b11: number,
-  t0: number,
-  t1: number,
-  u0: number,
-  u1: number,
-  v0: number,
-  v1: number,
-  epsAndMs: number,
-  outFlags: Int32Array,
-): boolean {
-  let minv: number = Infinity;
-  let maxv: number = -Infinity;
-  const da0: number = a01 - a00;
-  const da1: number = a11 - a10;
-  const db0: number = b01 - b00;
-  const db1: number = b11 - b10;
-  for (let ti: number = 0; ti < 2; ++ti) {
-    const t: number = ti === 0 ? t0 : t1;
-    const ea0: number = da0 * t + a00;
-    const ea1: number = da1 * t + a10;
-    const eb0: number = db0 * t + b00;
-    const eb1: number = db1 * t + b10;
-    const dea: number = ea1 - ea0;
-    const deb: number = eb1 - eb0;
-    const vb0: number = deb * v0 + eb0;
-    const vb1: number = deb * v1 + eb0;
-    for (let ui: number = 0; ui < 2; ++ui) {
-      const va: number = dea * (ui === 0 ? u0 : u1) + ea0;
-      const r0: number = va - vb0;
-      const r1: number = va - vb1;
-      if (r0 < minv) minv = r0;
-      if (r0 > maxv) maxv = r0;
-      if (r1 < minv) minv = r1;
-      if (r1 > maxv) maxv = r1;
-    }
-  }
-  if (minv > epsAndMs || maxv < -epsAndMs) return false;
-  if (minv < -epsAndMs || maxv > epsAndMs) outFlags[0] = 0;
-  return true;
-}
-
 /**
  * Exact conservative continuous collision detection for two moving edges over
  * `t in [0, 1]` with minimum separation `minSeparation`.
@@ -380,4 +286,98 @@ export function tightInclusionEdgeEdgeCcd(
   }
 
   return false;
+}
+const EE_FILTER_ZERO_MS: number = 6.217248937900877e-15;
+
+const EE_FILTER_POS_MS: number = 7.105427357601002e-15;
+
+function maxLinf4(
+  p1x: number,
+  p1y: number,
+  p1z: number,
+  p2x: number,
+  p2y: number,
+  p2z: number,
+  p3x: number,
+  p3y: number,
+  p3z: number,
+  p4x: number,
+  p4y: number,
+  p4z: number,
+  q1x: number,
+  q1y: number,
+  q1z: number,
+  q2x: number,
+  q2y: number,
+  q2z: number,
+  q3x: number,
+  q3y: number,
+  q3z: number,
+  q4x: number,
+  q4y: number,
+  q4z: number,
+): number {
+  return Math.max(
+    Math.abs(q1x - p1x),
+    Math.abs(q1y - p1y),
+    Math.abs(q1z - p1z),
+    Math.abs(q2x - p2x),
+    Math.abs(q2y - p2y),
+    Math.abs(q2z - p2z),
+    Math.abs(q3x - p3x),
+    Math.abs(q3y - p3y),
+    Math.abs(q3z - p3z),
+    Math.abs(q4x - p4x),
+    Math.abs(q4y - p4y),
+    Math.abs(q4z - p4z),
+  );
+}
+
+function evalEeDim(
+  a00: number,
+  a10: number,
+  b00: number,
+  b10: number,
+  a01: number,
+  a11: number,
+  b01: number,
+  b11: number,
+  t0: number,
+  t1: number,
+  u0: number,
+  u1: number,
+  v0: number,
+  v1: number,
+  epsAndMs: number,
+  outFlags: Int32Array,
+): boolean {
+  let minv: number = Infinity;
+  let maxv: number = -Infinity;
+  const da0: number = a01 - a00;
+  const da1: number = a11 - a10;
+  const db0: number = b01 - b00;
+  const db1: number = b11 - b10;
+  for (let ti: number = 0; ti < 2; ++ti) {
+    const t: number = ti === 0 ? t0 : t1;
+    const ea0: number = da0 * t + a00;
+    const ea1: number = da1 * t + a10;
+    const eb0: number = db0 * t + b00;
+    const eb1: number = db1 * t + b10;
+    const dea: number = ea1 - ea0;
+    const deb: number = eb1 - eb0;
+    const vb0: number = deb * v0 + eb0;
+    const vb1: number = deb * v1 + eb0;
+    for (let ui: number = 0; ui < 2; ++ui) {
+      const va: number = dea * (ui === 0 ? u0 : u1) + ea0;
+      const r0: number = va - vb0;
+      const r1: number = va - vb1;
+      if (r0 < minv) minv = r0;
+      if (r0 > maxv) maxv = r0;
+      if (r1 < minv) minv = r1;
+      if (r1 > maxv) maxv = r1;
+    }
+  }
+  if (minv > epsAndMs || maxv < -epsAndMs) return false;
+  if (minv < -epsAndMs || maxv > epsAndMs) outFlags[0] = 0;
+  return true;
 }

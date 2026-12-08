@@ -7,9 +7,11 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
+import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
+import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
-import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
@@ -24,114 +26,9 @@ import { createCollisionFinding } from "./createCollisionFinding";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
 import { resolveCollisionHit } from "./resolveCollisionHit";
-import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
-import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 
 const SCRATCH_INV: THREE.Matrix4 = new THREE.Matrix4();
 const SCRATCH_REL: THREE.Matrix4 = new THREE.Matrix4();
-
-function compareCodeUnits(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function readGive(a: IPersistentBodyProxy, b: IPersistentBodyProxy): number {
-  return a.owner !== undefined &&
-    b.owner !== undefined &&
-    a.owner.body === b.owner.body
-    ? Math.min(a.owner.give, b.owner.give)
-    : 0;
-}
-
-function sameRelativeMatrix(
-  cached: Float64Array,
-  current: readonly number[],
-): boolean {
-  for (let i: number = 0; i < 16; ++i) {
-    const scale: number = Math.max(1, Math.abs(cached[i]!), Math.abs(current[i]!));
-    if (Math.abs(cached[i]! - current[i]!) > 1e-10 * scale) return false;
-  }
-  return true;
-}
-
-function sameScale(a: number, b: number): boolean {
-  return Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(a), Math.abs(b));
-}
-
-function readColumnScales(
-  m: THREE.Matrix4,
-): readonly [number, number, number] {
-  const e: readonly number[] = m.elements;
-  return [
-    Math.hypot(e[0]!, e[1]!, e[2]!),
-    Math.hypot(e[4]!, e[5]!, e[6]!),
-    Math.hypot(e[8]!, e[9]!, e[10]!),
-  ];
-}
-
-function tryReuseCoMovingClearance(
-  pair: IPersistentBroadphasePair,
-  snapA: IRigidSurfaceSnapshot,
-  snapB: IRigidSurfaceSnapshot,
-  give: number,
-  worldMargin: number,
-): boolean {
-  if (
-    pair.outcome === null ||
-    !pair.outcome.success ||
-    pair.outcome.type !== "clear" ||
-    pair.relElements === null ||
-    pair.give !== give ||
-    pair.topologyA !== snapA.topology ||
-    pair.topologyB !== snapB.topology ||
-    pair.certifiedGap <= worldMargin
-  )
-    return false;
-  const [sxA, syA, szA] = readColumnScales(snapA.world);
-  const [sxB, syB, szB] = readColumnScales(snapB.world);
-  if (
-    !sameScale(sxA, pair.scaleAx) ||
-    !sameScale(syA, pair.scaleAy) ||
-    !sameScale(szA, pair.scaleAz) ||
-    !sameScale(sxB, pair.scaleBx) ||
-    !sameScale(syB, pair.scaleBy) ||
-    !sameScale(szB, pair.scaleBz)
-  )
-    return false;
-  if (Math.abs(snapA.world.determinant()) <= 1e-18) return false;
-  SCRATCH_INV.copy(snapA.world).invert();
-  SCRATCH_REL.multiplyMatrices(SCRATCH_INV, snapB.world);
-  return sameRelativeMatrix(pair.relElements, SCRATCH_REL.elements);
-}
-
-function storeRigidClearanceProof(
-  pair: IPersistentBroadphasePair,
-  snapA: IRigidSurfaceSnapshot,
-  snapB: IRigidSurfaceSnapshot,
-  give: number,
-  certifiedGap: number,
-): void {
-  pair.give = give;
-  pair.topologyA = snapA.topology;
-  pair.topologyB = snapB.topology;
-  pair.certifiedGap = certifiedGap;
-  if (Math.abs(snapA.world.determinant()) <= 1e-18) {
-    pair.relElements = null;
-    return;
-  }
-  const [sxA, syA, szA] = readColumnScales(snapA.world);
-  const [sxB, syB, szB] = readColumnScales(snapB.world);
-  pair.scaleAx = sxA;
-  pair.scaleAy = syA;
-  pair.scaleAz = szA;
-  pair.scaleBx = sxB;
-  pair.scaleBy = syB;
-  pair.scaleBz = szB;
-  SCRATCH_INV.copy(snapA.world).invert();
-  SCRATCH_REL.multiplyMatrices(SCRATCH_INV, snapB.world);
-  if (pair.relElements === null)
-    pair.relElements = new Float64Array(SCRATCH_REL.elements);
-  else pair.relElements.set(SCRATCH_REL.elements);
-}
 
 /**
  * Evaluate only dirty overlapping broadphase pairs in a synchronized persistent
@@ -476,7 +373,13 @@ export function observePersistentLayerCollisions(
       "paths" | "basis"
     > = { paths, basis: "static" };
     if (outcome.success && outcome.type === "permitted") {
-      report(identity, "excluded", "named-contact-allowance", required, location);
+      report(
+        identity,
+        "excluded",
+        "named-contact-allowance",
+        required,
+        location,
+      );
       continue;
     }
     const confirmed: boolean = outcome.success && outcome.type === "witness";
@@ -546,4 +449,111 @@ export function observePersistentLayerCollisions(
       settledOutcomes,
     },
   };
+}
+
+function compareCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function readGive(a: IPersistentBodyProxy, b: IPersistentBodyProxy): number {
+  return a.owner !== undefined &&
+    b.owner !== undefined &&
+    a.owner.body === b.owner.body
+    ? Math.min(a.owner.give, b.owner.give)
+    : 0;
+}
+
+function sameRelativeMatrix(
+  cached: Float64Array,
+  current: readonly number[],
+): boolean {
+  for (let i: number = 0; i < 16; ++i) {
+    const scale: number = Math.max(
+      1,
+      Math.abs(cached[i]!),
+      Math.abs(current[i]!),
+    );
+    if (Math.abs(cached[i]! - current[i]!) > 1e-10 * scale) return false;
+  }
+  return true;
+}
+
+function sameScale(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
+function readColumnScales(
+  m: THREE.Matrix4,
+): readonly [number, number, number] {
+  const e: readonly number[] = m.elements;
+  return [
+    Math.hypot(e[0]!, e[1]!, e[2]!),
+    Math.hypot(e[4]!, e[5]!, e[6]!),
+    Math.hypot(e[8]!, e[9]!, e[10]!),
+  ];
+}
+
+function tryReuseCoMovingClearance(
+  pair: IPersistentBroadphasePair,
+  snapA: IRigidSurfaceSnapshot,
+  snapB: IRigidSurfaceSnapshot,
+  give: number,
+  worldMargin: number,
+): boolean {
+  if (
+    pair.outcome === null ||
+    !pair.outcome.success ||
+    pair.outcome.type !== "clear" ||
+    pair.relElements === null ||
+    pair.give !== give ||
+    pair.topologyA !== snapA.topology ||
+    pair.topologyB !== snapB.topology ||
+    pair.certifiedGap <= worldMargin
+  )
+    return false;
+  const [sxA, syA, szA] = readColumnScales(snapA.world);
+  const [sxB, syB, szB] = readColumnScales(snapB.world);
+  if (
+    !sameScale(sxA, pair.scaleAx) ||
+    !sameScale(syA, pair.scaleAy) ||
+    !sameScale(szA, pair.scaleAz) ||
+    !sameScale(sxB, pair.scaleBx) ||
+    !sameScale(syB, pair.scaleBy) ||
+    !sameScale(szB, pair.scaleBz)
+  )
+    return false;
+  if (Math.abs(snapA.world.determinant()) <= 1e-18) return false;
+  SCRATCH_INV.copy(snapA.world).invert();
+  SCRATCH_REL.multiplyMatrices(SCRATCH_INV, snapB.world);
+  return sameRelativeMatrix(pair.relElements, SCRATCH_REL.elements);
+}
+
+function storeRigidClearanceProof(
+  pair: IPersistentBroadphasePair,
+  snapA: IRigidSurfaceSnapshot,
+  snapB: IRigidSurfaceSnapshot,
+  give: number,
+  certifiedGap: number,
+): void {
+  pair.give = give;
+  pair.topologyA = snapA.topology;
+  pair.topologyB = snapB.topology;
+  pair.certifiedGap = certifiedGap;
+  if (Math.abs(snapA.world.determinant()) <= 1e-18) {
+    pair.relElements = null;
+    return;
+  }
+  const [sxA, syA, szA] = readColumnScales(snapA.world);
+  const [sxB, syB, szB] = readColumnScales(snapB.world);
+  pair.scaleAx = sxA;
+  pair.scaleAy = syA;
+  pair.scaleAz = szA;
+  pair.scaleBx = sxB;
+  pair.scaleBy = syB;
+  pair.scaleBz = szB;
+  SCRATCH_INV.copy(snapA.world).invert();
+  SCRATCH_REL.multiplyMatrices(SCRATCH_INV, snapB.world);
+  if (pair.relElements === null)
+    pair.relElements = new Float64Array(SCRATCH_REL.elements);
+  else pair.relElements.set(SCRATCH_REL.elements);
 }

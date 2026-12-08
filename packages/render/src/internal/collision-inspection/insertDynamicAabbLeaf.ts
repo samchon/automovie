@@ -2,25 +2,6 @@ import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IDynamicAabbTree } from "./IDynamicAabbTree";
 
 /**
- * Compute Manhattan proximity between two AABBs (`btDbvtAabbMm::Proximity`).
- */
-function proximity(
-  aMinX: number,
-  aMinY: number,
-  aMinZ: number,
-  aMaxX: number,
-  aMaxY: number,
-  aMaxZ: number,
-  b: IDynamicAabbNode,
-): number {
-  return (
-    Math.abs(aMinX + aMaxX - (b.minX + b.maxX)) +
-    Math.abs(aMinY + aMaxY - (b.minY + b.maxY)) +
-    Math.abs(aMinZ + aMaxZ - (b.minZ + b.maxZ))
-  );
-}
-
-/**
  * Insert a leaf node into a dynamic AABB tree and refit ancestor volumes.
  *
  * Direct port of Bullet3 `insertleaf` and `btDbvt::insert` (`d3afe76132fc`,
@@ -123,4 +104,23 @@ export function insertDynamicAabbLeaf(
     ancestor = ancestor.parent;
   }
   return leaf;
+}
+
+/**
+ * Compute Manhattan proximity between two AABBs (`btDbvtAabbMm::Proximity`).
+ */
+function proximity(
+  aMinX: number,
+  aMinY: number,
+  aMinZ: number,
+  aMaxX: number,
+  aMaxY: number,
+  aMaxZ: number,
+  b: IDynamicAabbNode,
+): number {
+  return (
+    Math.abs(aMinX + aMaxX - (b.minX + b.maxX)) +
+    Math.abs(aMinY + aMaxY - (b.minY + b.maxY)) +
+    Math.abs(aMinZ + aMaxZ - (b.minZ + b.maxZ))
+  );
 }

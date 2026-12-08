@@ -6,61 +6,6 @@ import { captureFramebufferRestore } from "../raster-processing/captureFramebuff
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
 
-const VERTEX_SHADER: string = `precision highp float;
-in vec3 position;
-void main() {
-  gl_Position = vec4(position.xy, 0.0, 1.0);
-}`;
-
-// Bit-exact GLSL3 equivalent of `packDrawPixels` for `factor === 1` and
-// `factor === 2`: flips Y so `readRenderTargetPixelsAsync` reads rows directly
-// in top-down order, sums premultiplied RGBA8 texels in integer domain, and
-// unpremultiplies via exact round-half-up integer division
-// `min(255, (sum.rgb * 510 + alpha) / (alpha * 2))`.
-const FRAGMENT_SHADER: string = `precision highp float;
-precision highp int;
-uniform highp sampler2D source;
-uniform int sourceHeight;
-uniform int factor;
-out vec4 fragColor;
-void main() {
-  int dstX = int(gl_FragCoord.x);
-  int dstY = int(gl_FragCoord.y);
-  ivec4 result;
-  if (factor == 1) {
-    int srcY = sourceHeight - 1 - dstY;
-    ivec4 p = ivec4(floor(texelFetch(source, ivec2(dstX, srcY), 0) * 255.0 + 0.5));
-    int alpha = p.a;
-    if (alpha == 255) {
-      result = p;
-    } else if (alpha > 0) {
-      ivec3 rgb = min(ivec3(255), (p.rgb * 510 + alpha) / (alpha * 2));
-      result = ivec4(rgb, alpha);
-    } else {
-      result = ivec4(0);
-    }
-  } else {
-    int srcX = dstX * 2;
-    int srcYTop = sourceHeight - 1 - dstY * 2;
-    int srcYBottom = srcYTop - 1;
-    ivec4 p00 = ivec4(floor(texelFetch(source, ivec2(srcX, srcYTop), 0) * 255.0 + 0.5));
-    ivec4 p10 = ivec4(floor(texelFetch(source, ivec2(srcX + 1, srcYTop), 0) * 255.0 + 0.5));
-    ivec4 p01 = ivec4(floor(texelFetch(source, ivec2(srcX, srcYBottom), 0) * 255.0 + 0.5));
-    ivec4 p11 = ivec4(floor(texelFetch(source, ivec2(srcX + 1, srcYBottom), 0) * 255.0 + 0.5));
-    ivec4 sum = p00 + p10 + p01 + p11;
-    int alpha = sum.a;
-    if (alpha == 1020) {
-      result = ivec4((sum.rgb + 2) >> 2, 255);
-    } else if (alpha > 0) {
-      ivec3 rgb = min(ivec3(255), (sum.rgb * 510 + alpha) / (alpha * 2));
-      result = ivec4(rgb, (alpha + 2) >> 2);
-    } else {
-      result = ivec4(0);
-    }
-  }
-  fragColor = vec4(result) / 255.0;
-}`;
-
 /**
  * Filter and Y-flip a default framebuffer on the GPU with exact integer 1x or
  * 2x2 area filtering and straight-alpha conversion, then read back top-down
@@ -206,6 +151,61 @@ export async function downsampleDrawCanvas(
   if (reading !== undefined) await reading;
   return out;
 }
+
+const VERTEX_SHADER: string = `precision highp float;
+in vec3 position;
+void main() {
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+// Bit-exact GLSL3 equivalent of `packDrawPixels` for `factor === 1` and
+// `factor === 2`: flips Y so `readRenderTargetPixelsAsync` reads rows directly
+// in top-down order, sums premultiplied RGBA8 texels in integer domain, and
+// unpremultiplies via exact round-half-up integer division
+// `min(255, (sum.rgb * 510 + alpha) / (alpha * 2))`.
+const FRAGMENT_SHADER: string = `precision highp float;
+precision highp int;
+uniform highp sampler2D source;
+uniform int sourceHeight;
+uniform int factor;
+out vec4 fragColor;
+void main() {
+  int dstX = int(gl_FragCoord.x);
+  int dstY = int(gl_FragCoord.y);
+  ivec4 result;
+  if (factor == 1) {
+    int srcY = sourceHeight - 1 - dstY;
+    ivec4 p = ivec4(floor(texelFetch(source, ivec2(dstX, srcY), 0) * 255.0 + 0.5));
+    int alpha = p.a;
+    if (alpha == 255) {
+      result = p;
+    } else if (alpha > 0) {
+      ivec3 rgb = min(ivec3(255), (p.rgb * 510 + alpha) / (alpha * 2));
+      result = ivec4(rgb, alpha);
+    } else {
+      result = ivec4(0);
+    }
+  } else {
+    int srcX = dstX * 2;
+    int srcYTop = sourceHeight - 1 - dstY * 2;
+    int srcYBottom = srcYTop - 1;
+    ivec4 p00 = ivec4(floor(texelFetch(source, ivec2(srcX, srcYTop), 0) * 255.0 + 0.5));
+    ivec4 p10 = ivec4(floor(texelFetch(source, ivec2(srcX + 1, srcYTop), 0) * 255.0 + 0.5));
+    ivec4 p01 = ivec4(floor(texelFetch(source, ivec2(srcX, srcYBottom), 0) * 255.0 + 0.5));
+    ivec4 p11 = ivec4(floor(texelFetch(source, ivec2(srcX + 1, srcYBottom), 0) * 255.0 + 0.5));
+    ivec4 sum = p00 + p10 + p01 + p11;
+    int alpha = sum.a;
+    if (alpha == 1020) {
+      result = ivec4((sum.rgb + 2) >> 2, 255);
+    } else if (alpha > 0) {
+      ivec3 rgb = min(ivec3(255), (sum.rgb * 510 + alpha) / (alpha * 2));
+      result = ivec4(rgb, (alpha + 2) >> 2);
+    } else {
+      result = ivec4(0);
+    }
+  }
+  fragColor = vec4(result) / 255.0;
+}`;
 
 type IDownsampleRenderer = IAutoMovieRenderFramebufferRenderer &
   Pick<

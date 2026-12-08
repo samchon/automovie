@@ -283,8 +283,7 @@ export function observePlacedSceneCollisionMotion(
                     last.collected.surfaces.get(a)?.snapshot !== true ||
                     last.collected.surfaces.get(b)?.snapshot !== true,
                 );
-                if (needToRead && placed.seconds !== last.seconds)
-                  exact(last);
+                if (needToRead && placed.seconds !== last.seconds) exact(last);
                 if (!needToRead || placed.seconds === last.seconds) {
                   for (const { a, b } of deformingCandidates) {
                     last.collected.surfaces.get(a)?.read();

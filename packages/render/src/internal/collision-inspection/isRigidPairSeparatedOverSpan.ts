@@ -53,9 +53,6 @@ const SCRATCH_MB: THREE.Matrix4 = new THREE.Matrix4();
 const SCRATCH_UA: Float64Array = new Float64Array(9);
 const SCRATCH_UB: Float64Array = new Float64Array(9);
 
-const MAX_OBB_CA_ITERS: number = 16;
-const MAX_MESH_CA_ITERS: number = 8;
-
 /**
  * Prove that two rigid closed surface snapshots cannot cross on `[t0, t1]`
  * (whose endpoints are already known clear) using iterative directional
@@ -319,6 +316,9 @@ export function isRigidPairSeparatedOverSpan(
 
   return false;
 }
+const MAX_OBB_CA_ITERS: number = 16;
+
+const MAX_MESH_CA_ITERS: number = 8;
 
 /**
  * Evaluate `U(t) = Rodrigues(axis, t * omega) * U0` into a 9-float column-major

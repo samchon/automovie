@@ -1,98 +1,5 @@
 import type * as THREE from "three";
 
-const VF_FILTER_ZERO_MS: number = 6.661338147750939e-15;
-const VF_FILTER_POS_MS: number = 7.549516567451064e-15;
-
-function maxLinf4(
-  p1x: number,
-  p1y: number,
-  p1z: number,
-  p2x: number,
-  p2y: number,
-  p2z: number,
-  p3x: number,
-  p3y: number,
-  p3z: number,
-  p4x: number,
-  p4y: number,
-  p4z: number,
-  q1x: number,
-  q1y: number,
-  q1z: number,
-  q2x: number,
-  q2y: number,
-  q2z: number,
-  q3x: number,
-  q3y: number,
-  q3z: number,
-  q4x: number,
-  q4y: number,
-  q4z: number,
-): number {
-  return Math.max(
-    Math.abs(q1x - p1x),
-    Math.abs(q1y - p1y),
-    Math.abs(q1z - p1z),
-    Math.abs(q2x - p2x),
-    Math.abs(q2y - p2y),
-    Math.abs(q2z - p2z),
-    Math.abs(q3x - p3x),
-    Math.abs(q3y - p3y),
-    Math.abs(q3z - p3z),
-    Math.abs(q4x - p4x),
-    Math.abs(q4y - p4y),
-    Math.abs(q4z - p4z),
-  );
-}
-
-function evalVfDim(
-  v0: number,
-  f00: number,
-  f10: number,
-  f20: number,
-  v1: number,
-  f01: number,
-  f11: number,
-  f21: number,
-  t0: number,
-  t1: number,
-  u0: number,
-  u1: number,
-  vLo: number,
-  vHi: number,
-  epsAndMs: number,
-  outFlags: Int32Array,
-): boolean {
-  let minv: number = Infinity;
-  let maxv: number = -Infinity;
-  const dv: number = v1 - v0;
-  const df0: number = f01 - f00;
-  const df1: number = f11 - f10;
-  const df2: number = f21 - f20;
-  for (let ti: number = 0; ti < 2; ++ti) {
-    const t: number = ti === 0 ? t0 : t1;
-    const vt: number = dv * t + v0;
-    const a: number = df0 * t + f00;
-    const b: number = df1 * t + f10;
-    const c: number = df2 * t + f20;
-    const ab: number = b - a;
-    const ac: number = c - a;
-    for (let ui: number = 0; ui < 2; ++ui) {
-      const u: number = ui === 0 ? u0 : u1;
-      const base: number = ab * u + a;
-      const r0: number = vt - (ac * vLo + base);
-      const r1: number = vt - (ac * vHi + base);
-      if (r0 < minv) minv = r0;
-      if (r0 > maxv) maxv = r0;
-      if (r1 < minv) minv = r1;
-      if (r1 > maxv) maxv = r1;
-    }
-  }
-  if (minv > epsAndMs || maxv < -epsAndMs) return false;
-  if (minv < -epsAndMs || maxv > epsAndMs) outFlags[0] = 0;
-  return true;
-}
-
 /**
  * Exact conservative continuous collision detection for a moving vertex against
  * a moving triangle over `t in [0, 1]` with minimum separation `minSeparation`.
@@ -380,4 +287,97 @@ export function tightInclusionVertexFaceCcd(
   }
 
   return false;
+}
+const VF_FILTER_ZERO_MS: number = 6.661338147750939e-15;
+
+const VF_FILTER_POS_MS: number = 7.549516567451064e-15;
+
+function maxLinf4(
+  p1x: number,
+  p1y: number,
+  p1z: number,
+  p2x: number,
+  p2y: number,
+  p2z: number,
+  p3x: number,
+  p3y: number,
+  p3z: number,
+  p4x: number,
+  p4y: number,
+  p4z: number,
+  q1x: number,
+  q1y: number,
+  q1z: number,
+  q2x: number,
+  q2y: number,
+  q2z: number,
+  q3x: number,
+  q3y: number,
+  q3z: number,
+  q4x: number,
+  q4y: number,
+  q4z: number,
+): number {
+  return Math.max(
+    Math.abs(q1x - p1x),
+    Math.abs(q1y - p1y),
+    Math.abs(q1z - p1z),
+    Math.abs(q2x - p2x),
+    Math.abs(q2y - p2y),
+    Math.abs(q2z - p2z),
+    Math.abs(q3x - p3x),
+    Math.abs(q3y - p3y),
+    Math.abs(q3z - p3z),
+    Math.abs(q4x - p4x),
+    Math.abs(q4y - p4y),
+    Math.abs(q4z - p4z),
+  );
+}
+
+function evalVfDim(
+  v0: number,
+  f00: number,
+  f10: number,
+  f20: number,
+  v1: number,
+  f01: number,
+  f11: number,
+  f21: number,
+  t0: number,
+  t1: number,
+  u0: number,
+  u1: number,
+  vLo: number,
+  vHi: number,
+  epsAndMs: number,
+  outFlags: Int32Array,
+): boolean {
+  let minv: number = Infinity;
+  let maxv: number = -Infinity;
+  const dv: number = v1 - v0;
+  const df0: number = f01 - f00;
+  const df1: number = f11 - f10;
+  const df2: number = f21 - f20;
+  for (let ti: number = 0; ti < 2; ++ti) {
+    const t: number = ti === 0 ? t0 : t1;
+    const vt: number = dv * t + v0;
+    const a: number = df0 * t + f00;
+    const b: number = df1 * t + f10;
+    const c: number = df2 * t + f20;
+    const ab: number = b - a;
+    const ac: number = c - a;
+    for (let ui: number = 0; ui < 2; ++ui) {
+      const u: number = ui === 0 ? u0 : u1;
+      const base: number = ab * u + a;
+      const r0: number = vt - (ac * vLo + base);
+      const r1: number = vt - (ac * vHi + base);
+      if (r0 < minv) minv = r0;
+      if (r0 > maxv) maxv = r0;
+      if (r1 < minv) minv = r1;
+      if (r1 > maxv) maxv = r1;
+    }
+  }
+  if (minv > epsAndMs || maxv < -epsAndMs) return false;
+  if (minv < -epsAndMs || maxv > epsAndMs) outFlags[0] = 0;
+  return true;
 }

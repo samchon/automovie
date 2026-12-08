@@ -9,19 +9,6 @@ import { measureCollisionDisplacement } from "../collision-inspection/measureCol
 import { queryDynamicAabbTree } from "../collision-inspection/queryDynamicAabbTree";
 import type { ILayerState } from "./ILayerState";
 
-interface ISweptEntry {
-  readonly id: string;
-  readonly minX: number;
-  readonly minY: number;
-  readonly minZ: number;
-  readonly maxX: number;
-  readonly maxY: number;
-  readonly maxZ: number;
-  readonly moved: number;
-  readonly thickness: number;
-  readonly group: string;
-}
-
 /**
  * Find all external motion candidate pairs over `[first, last]` using a 3D
  * dynamic AABB tree (`btDbvt`, Bullet3 `d3afe76132fc`, zlib; active-body query
@@ -117,4 +104,17 @@ export function findMotionCandidatePairs(
       (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0),
   );
   return pairs;
+}
+
+interface ISweptEntry {
+  readonly id: string;
+  readonly minX: number;
+  readonly minY: number;
+  readonly minZ: number;
+  readonly maxX: number;
+  readonly maxY: number;
+  readonly maxZ: number;
+  readonly moved: number;
+  readonly thickness: number;
+  readonly group: string;
 }

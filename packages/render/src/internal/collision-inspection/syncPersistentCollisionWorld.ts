@@ -47,227 +47,6 @@ const SCRATCH_ASM_CUR: THREE.Matrix4 = new THREE.Matrix4();
 const SCRATCH_ASM_FIRST: THREE.Matrix4 = new THREE.Matrix4();
 const SCRATCH_ASM_MOTION: THREE.Matrix4 = new THREE.Matrix4();
 
-function compareCodeUnits(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function sameAssemblyMatrices(entry: IPersistentAssemblyEntry): boolean {
-  if (entry.bound === undefined) return false;
-  const cached: Float64Array = entry.memberElements;
-  if (sameMatrix16(entry.rootElements, entry.root.matrixWorld.elements)) {
-    let allSame: boolean = true;
-    for (let i: number = 0; i < entry.bound.length; ++i) {
-      const elements: readonly number[] =
-        entry.bound[i]!.part.matrixWorld.elements;
-      const base: number = i * 16;
-      for (let j: number = 0; j < 16; ++j)
-        if (cached[base + j] !== elements[j]) {
-          allSame = false;
-          break;
-        }
-      if (!allSame) break;
-    }
-    if (allSame) return true;
-  }
-
-  // A rigid assembly that moves or spins as a single welded body keeps its
-  // exact group assignment as long as every member still shares the same
-  // root-relative motion (`root^-1 * part * inverseBuilt`, matching
-  // `readCollisionAssemblyGroups.ts` / MuJoCo `body_weldid`).
-  if (entry.hinged || Math.abs(entry.root.matrixWorld.determinant()) <= 1e-18)
-    return false;
-  SCRATCH_ASM_INV.copy(entry.root.matrixWorld).invert();
-  const first: readonly number[] = SCRATCH_ASM_FIRST.elements;
-  for (let i: number = 0; i < entry.bound.length; ++i) {
-    const member: IBoundAssemblyPart = entry.bound[i]!;
-    SCRATCH_ASM_CUR.multiplyMatrices(SCRATCH_ASM_INV, member.part.matrixWorld);
-    if (i === 0) {
-      SCRATCH_ASM_FIRST.multiplyMatrices(SCRATCH_ASM_CUR, member.inverseBuilt);
-    } else {
-      SCRATCH_ASM_MOTION.multiplyMatrices(SCRATCH_ASM_CUR, member.inverseBuilt);
-      const moved: readonly number[] = SCRATCH_ASM_MOTION.elements;
-      for (let j: number = 0; j < 16; ++j) {
-        const a: number = first[j]!;
-        const b: number = moved[j]!;
-        if (Math.abs(a - b) > 2 ** -20 * Math.max(1, Math.abs(a), Math.abs(b)))
-          return false;
-      }
-    }
-  }
-  entry.rootElements.set(entry.root.matrixWorld.elements);
-  for (let i: number = 0; i < entry.bound.length; ++i)
-    cached.set(entry.bound[i]!.part.matrixWorld.elements, i * 16);
-  return true;
-}
-
-function updateProxyGeometry(
-  proxy: IPersistentBodyProxy,
-  readings: ICollisionGeometryReadings,
-): void {
-  const mesh: THREE.Mesh = proxy.mesh;
-  const identity: Omit<IAutoMovieSceneCollision.IPart, "geometry"> = {
-    id: proxy.id,
-    ...(proxy.group === undefined ? {} : { group: proxy.group }),
-  };
-  proxy.geometry = mesh.geometry;
-  proxy.material = mesh.material;
-  const elements: readonly number[] = mesh.matrixWorld.elements;
-  for (let i: number = 0; i < 16; ++i) proxy.worldElements[i] = elements[i]!;
-  proxy.motionPose = undefined;
-  proxy.shapeCollider = null;
-  proxy.surface = undefined;
-  proxy.reason = undefined;
-  proxy.bounded = false;
-
-  function setUnbounded(reason: string): void {
-    proxy.part = { ...identity, geometry: null };
-    proxy.reason = reason;
-    proxy.rigid = undefined;
-  }
-
-  function applyBounds(bounds: IAutoMovieSubjectBox): void {
-    if (
-      bounds.min.x > bounds.max.x ||
-      bounds.min.y > bounds.max.y ||
-      bounds.min.z > bounds.max.z
-    ) {
-      proxy.bounded = false;
-      return;
-    }
-    const margin: number =
-      32 *
-      2 ** -23 *
-      Math.max(
-        1,
-        Math.abs(bounds.min.x),
-        Math.abs(bounds.min.y),
-        Math.abs(bounds.min.z),
-        Math.abs(bounds.max.x),
-        Math.abs(bounds.max.y),
-        Math.abs(bounds.max.z),
-      );
-    proxy.rawMinX = bounds.min.x;
-    proxy.rawMinY = bounds.min.y;
-    proxy.rawMinZ = bounds.min.z;
-    proxy.rawMaxX = bounds.max.x;
-    proxy.rawMaxY = bounds.max.y;
-    proxy.rawMaxZ = bounds.max.z;
-    proxy.margin = margin;
-    proxy.padMinX = bounds.min.x - margin;
-    proxy.padMinY = bounds.min.y - margin;
-    proxy.padMinZ = bounds.min.z - margin;
-    proxy.padMaxX = bounds.max.x + margin;
-    proxy.padMaxY = bounds.max.y + margin;
-    proxy.padMaxZ = bounds.max.z + margin;
-    proxy.bounded = true;
-  }
-
-  if (!supportsStockDisplayedMaterial(mesh))
-    return setUnbounded("custom-appearance");
-  if (mesh.geometry.morphAttributes.position?.length)
-    return setUnbounded("morph-targets");
-  const skin: PosedSkinnedMesh | undefined = isAutoMovieSkinnedMesh(mesh)
-    ? mesh
-    : undefined;
-  if (skin === undefined && mesh.constructor !== THREE.Mesh)
-    return setUnbounded("custom-mesh");
-  if (skin !== undefined) {
-    proxy.rigid = undefined;
-    const topology: ICollisionTopology | null = readCollisionTopology(
-      mesh.geometry,
-    );
-    if (topology === null) return setUnbounded("no-displayed-geometry");
-    let admitted: boolean = false;
-    const bounds: IAutoMovieSubjectBox | "budget" | null =
-      readSkinnedDisplayEnvelope(skin, (): boolean => {
-        admitted = true;
-        return true;
-      });
-    if (bounds === null || bounds === "budget")
-      return setUnbounded("no-displayed-geometry");
-    proxy.part = { ...identity, geometry: { kind: "envelope", bounds } };
-    proxy.surface = {
-      read: readSkin(skin, topology, UNBOUNDED_SURFACE_BUDGET, admitted),
-    };
-    applyBounds(bounds);
-    return;
-  }
-
-  let rigid: IRigidGeometry | undefined =
-    readings.readRigid !== undefined
-      ? readings.readRigid(mesh.geometry)
-      : readings.rigid.get(mesh.geometry);
-  if (rigid === undefined) {
-    rigid = readRigidDisplayedGeometry(mesh.geometry);
-    readings.rigid.set(mesh.geometry, rigid);
-  }
-  proxy.rigid = rigid;
-  const world: THREE.Matrix4 = mesh.matrixWorld.clone();
-  const { topology, localBox }: IRigidGeometry = rigid;
-  function placed(vertex: number, target: THREE.Vector3): THREE.Vector3 {
-    return target
-      .fromBufferAttribute(topology!.positions, vertex)
-      .applyMatrix4(world);
-  }
-  const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
-    localBox === null ? null : placeDisplayedBox(proxy.id, localBox, world);
-  if (box !== null) {
-    let surface: ICollisionPartSurface | undefined;
-    if (topology !== null) {
-      surface = {
-        read: prepareLazyCollisionSurface(
-          UNBOUNDED_SURFACE_BUDGET,
-          topology,
-          placed,
-          0,
-          undefined,
-          false,
-          true,
-        ),
-        snapshot: true,
-      };
-      RIGID_SURFACE_SNAPSHOTS.set(surface, { topology, world });
-    }
-    proxy.part = {
-      ...identity,
-      geometry: { kind: "shape", basis: "displayed", collider: box },
-    };
-    proxy.surface = surface;
-    try {
-      const shapeBounds: IAutoMovieSubjectBox =
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(box.shape)(box.pose);
-      proxy.shapeCollider = box;
-      applyBounds(shapeBounds);
-    } catch (_error) {
-      proxy.bounded = false;
-    }
-    return;
-  }
-  if (topology === null) return setUnbounded("no-displayed-geometry");
-  if (!topology.closed) return setUnbounded("open-surface");
-  const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(
-    topology.bounds,
-    world,
-  );
-  if (bounds === null) return setUnbounded("no-displayed-geometry");
-  const surface: ICollisionPartSurface = {
-    read: prepareLazyCollisionSurface(
-      UNBOUNDED_SURFACE_BUDGET,
-      topology,
-      placed,
-      0,
-      undefined,
-      false,
-      true,
-    ),
-    snapshot: true,
-  };
-  RIGID_SURFACE_SNAPSHOTS.set(surface, { topology, world });
-  proxy.part = { ...identity, geometry: { kind: "envelope", bounds } };
-  proxy.surface = surface;
-  applyBounds(bounds);
-}
-
 /**
  * Incrementally synchronize a persistent collision world with the currently
  * placed scene graph.
@@ -547,4 +326,225 @@ export function syncPersistentCollisionWorld(
   }
 
   return true;
+}
+
+function compareCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function sameAssemblyMatrices(entry: IPersistentAssemblyEntry): boolean {
+  if (entry.bound === undefined) return false;
+  const cached: Float64Array = entry.memberElements;
+  if (sameMatrix16(entry.rootElements, entry.root.matrixWorld.elements)) {
+    let allSame: boolean = true;
+    for (let i: number = 0; i < entry.bound.length; ++i) {
+      const elements: readonly number[] =
+        entry.bound[i]!.part.matrixWorld.elements;
+      const base: number = i * 16;
+      for (let j: number = 0; j < 16; ++j)
+        if (cached[base + j] !== elements[j]) {
+          allSame = false;
+          break;
+        }
+      if (!allSame) break;
+    }
+    if (allSame) return true;
+  }
+
+  // A rigid assembly that moves or spins as a single welded body keeps its
+  // exact group assignment as long as every member still shares the same
+  // root-relative motion (`root^-1 * part * inverseBuilt`, matching
+  // `readCollisionAssemblyGroups.ts` / MuJoCo `body_weldid`).
+  if (entry.hinged || Math.abs(entry.root.matrixWorld.determinant()) <= 1e-18)
+    return false;
+  SCRATCH_ASM_INV.copy(entry.root.matrixWorld).invert();
+  const first: readonly number[] = SCRATCH_ASM_FIRST.elements;
+  for (let i: number = 0; i < entry.bound.length; ++i) {
+    const member: IBoundAssemblyPart = entry.bound[i]!;
+    SCRATCH_ASM_CUR.multiplyMatrices(SCRATCH_ASM_INV, member.part.matrixWorld);
+    if (i === 0) {
+      SCRATCH_ASM_FIRST.multiplyMatrices(SCRATCH_ASM_CUR, member.inverseBuilt);
+    } else {
+      SCRATCH_ASM_MOTION.multiplyMatrices(SCRATCH_ASM_CUR, member.inverseBuilt);
+      const moved: readonly number[] = SCRATCH_ASM_MOTION.elements;
+      for (let j: number = 0; j < 16; ++j) {
+        const a: number = first[j]!;
+        const b: number = moved[j]!;
+        if (Math.abs(a - b) > 2 ** -20 * Math.max(1, Math.abs(a), Math.abs(b)))
+          return false;
+      }
+    }
+  }
+  entry.rootElements.set(entry.root.matrixWorld.elements);
+  for (let i: number = 0; i < entry.bound.length; ++i)
+    cached.set(entry.bound[i]!.part.matrixWorld.elements, i * 16);
+  return true;
+}
+
+function updateProxyGeometry(
+  proxy: IPersistentBodyProxy,
+  readings: ICollisionGeometryReadings,
+): void {
+  const mesh: THREE.Mesh = proxy.mesh;
+  const identity: Omit<IAutoMovieSceneCollision.IPart, "geometry"> = {
+    id: proxy.id,
+    ...(proxy.group === undefined ? {} : { group: proxy.group }),
+  };
+  proxy.geometry = mesh.geometry;
+  proxy.material = mesh.material;
+  const elements: readonly number[] = mesh.matrixWorld.elements;
+  for (let i: number = 0; i < 16; ++i) proxy.worldElements[i] = elements[i]!;
+  proxy.motionPose = undefined;
+  proxy.shapeCollider = null;
+  proxy.surface = undefined;
+  proxy.reason = undefined;
+  proxy.bounded = false;
+
+  function setUnbounded(reason: string): void {
+    proxy.part = { ...identity, geometry: null };
+    proxy.reason = reason;
+    proxy.rigid = undefined;
+  }
+
+  function applyBounds(bounds: IAutoMovieSubjectBox): void {
+    if (
+      bounds.min.x > bounds.max.x ||
+      bounds.min.y > bounds.max.y ||
+      bounds.min.z > bounds.max.z
+    ) {
+      proxy.bounded = false;
+      return;
+    }
+    const margin: number =
+      32 *
+      2 ** -23 *
+      Math.max(
+        1,
+        Math.abs(bounds.min.x),
+        Math.abs(bounds.min.y),
+        Math.abs(bounds.min.z),
+        Math.abs(bounds.max.x),
+        Math.abs(bounds.max.y),
+        Math.abs(bounds.max.z),
+      );
+    proxy.rawMinX = bounds.min.x;
+    proxy.rawMinY = bounds.min.y;
+    proxy.rawMinZ = bounds.min.z;
+    proxy.rawMaxX = bounds.max.x;
+    proxy.rawMaxY = bounds.max.y;
+    proxy.rawMaxZ = bounds.max.z;
+    proxy.margin = margin;
+    proxy.padMinX = bounds.min.x - margin;
+    proxy.padMinY = bounds.min.y - margin;
+    proxy.padMinZ = bounds.min.z - margin;
+    proxy.padMaxX = bounds.max.x + margin;
+    proxy.padMaxY = bounds.max.y + margin;
+    proxy.padMaxZ = bounds.max.z + margin;
+    proxy.bounded = true;
+  }
+
+  if (!supportsStockDisplayedMaterial(mesh))
+    return setUnbounded("custom-appearance");
+  if (mesh.geometry.morphAttributes.position?.length)
+    return setUnbounded("morph-targets");
+  const skin: PosedSkinnedMesh | undefined = isAutoMovieSkinnedMesh(mesh)
+    ? mesh
+    : undefined;
+  if (skin === undefined && mesh.constructor !== THREE.Mesh)
+    return setUnbounded("custom-mesh");
+  if (skin !== undefined) {
+    proxy.rigid = undefined;
+    const topology: ICollisionTopology | null = readCollisionTopology(
+      mesh.geometry,
+    );
+    if (topology === null) return setUnbounded("no-displayed-geometry");
+    let admitted: boolean = false;
+    const bounds: IAutoMovieSubjectBox | "budget" | null =
+      readSkinnedDisplayEnvelope(skin, (): boolean => {
+        admitted = true;
+        return true;
+      });
+    if (bounds === null || bounds === "budget")
+      return setUnbounded("no-displayed-geometry");
+    proxy.part = { ...identity, geometry: { kind: "envelope", bounds } };
+    proxy.surface = {
+      read: readSkin(skin, topology, UNBOUNDED_SURFACE_BUDGET, admitted),
+    };
+    applyBounds(bounds);
+    return;
+  }
+
+  let rigid: IRigidGeometry | undefined =
+    readings.readRigid !== undefined
+      ? readings.readRigid(mesh.geometry)
+      : readings.rigid.get(mesh.geometry);
+  if (rigid === undefined) {
+    rigid = readRigidDisplayedGeometry(mesh.geometry);
+    readings.rigid.set(mesh.geometry, rigid);
+  }
+  proxy.rigid = rigid;
+  const world: THREE.Matrix4 = mesh.matrixWorld.clone();
+  const { topology, localBox }: IRigidGeometry = rigid;
+  function placed(vertex: number, target: THREE.Vector3): THREE.Vector3 {
+    return target
+      .fromBufferAttribute(topology!.positions, vertex)
+      .applyMatrix4(world);
+  }
+  const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
+    localBox === null ? null : placeDisplayedBox(proxy.id, localBox, world);
+  if (box !== null) {
+    let surface: ICollisionPartSurface | undefined;
+    if (topology !== null) {
+      surface = {
+        read: prepareLazyCollisionSurface(
+          UNBOUNDED_SURFACE_BUDGET,
+          topology,
+          placed,
+          0,
+          undefined,
+          false,
+          true,
+        ),
+        snapshot: true,
+      };
+      RIGID_SURFACE_SNAPSHOTS.set(surface, { topology, world });
+    }
+    proxy.part = {
+      ...identity,
+      geometry: { kind: "shape", basis: "displayed", collider: box },
+    };
+    proxy.surface = surface;
+    try {
+      const shapeBounds: IAutoMovieSubjectBox =
+        AutoMovieEnginePhysics.preparePhysicalShapeBounds(box.shape)(box.pose);
+      proxy.shapeCollider = box;
+      applyBounds(shapeBounds);
+    } catch (_error) {
+      proxy.bounded = false;
+    }
+    return;
+  }
+  if (topology === null) return setUnbounded("no-displayed-geometry");
+  if (!topology.closed) return setUnbounded("open-surface");
+  const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(
+    topology.bounds,
+    world,
+  );
+  if (bounds === null) return setUnbounded("no-displayed-geometry");
+  const surface: ICollisionPartSurface = {
+    read: prepareLazyCollisionSurface(
+      UNBOUNDED_SURFACE_BUDGET,
+      topology,
+      placed,
+      0,
+      undefined,
+      false,
+      true,
+    ),
+    snapshot: true,
+  };
+  RIGID_SURFACE_SNAPSHOTS.set(surface, { topology, world });
+  proxy.part = { ...identity, geometry: { kind: "envelope", bounds } };
+  proxy.surface = surface;
+  applyBounds(bounds);
 }

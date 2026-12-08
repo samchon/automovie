@@ -48,7 +48,10 @@ export function isLocalRigidSurfaceOutside(
     return false;
 
   const invHolder: THREE.Matrix4 = SCRATCH_INV.copy(holderWorld).invert();
-  const rel: THREE.Matrix4 = SCRATCH_REL.multiplyMatrices(invHolder, moverWorld);
+  const rel: THREE.Matrix4 = SCRATCH_REL.multiplyMatrices(
+    invHolder,
+    moverWorld,
+  );
   const moverCache: ReturnType<typeof readRigidTopologyCache> =
     readRigidTopologyCache(moverTopology);
   const holderCache: ReturnType<typeof readRigidTopologyCache> =

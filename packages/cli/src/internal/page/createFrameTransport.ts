@@ -2,9 +2,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { IFrameTransport } from "./IFrameTransport";
 
-/** Path mounted on the draw page's preview server for raw RGBA uploads. */
-const FRAME_ENDPOINT_PATH: string = "/__automovie/frame";
-
 /**
  * Create a same-origin binary HTTP frame transport bound to `127.0.0.1:<port>`.
  *
@@ -97,3 +94,6 @@ export function createFrameTransport(port: number): IFrameTransport {
     },
   };
 }
+
+/** Path mounted on the draw page's preview server for raw RGBA uploads. */
+const FRAME_ENDPOINT_PATH: string = "/__automovie/frame";
