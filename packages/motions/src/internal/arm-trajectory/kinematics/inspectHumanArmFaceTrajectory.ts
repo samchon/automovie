@@ -6,6 +6,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
+import { prepareHumanArmChart } from "../../arm-placement/prepareHumanArmChart";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
@@ -64,8 +65,10 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
     faceLength,
   ];
   const radians = Math.PI / 180;
-  const table = setup.joint.region.table;
-  const radius = setup.joint.region.greatest * radians;
+  // The planning chart's own boundary bounds its swing rate.
+  const chart = prepareHumanArmChart(setup);
+  const table = chart.table;
+  const radius = chart.greatest * radians;
   const ray = (2 * Math.PI) / table.length;
   let steepest = 0;
   for (let i = 0; i < table.length; ++i)

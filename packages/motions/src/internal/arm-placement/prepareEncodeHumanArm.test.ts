@@ -42,4 +42,39 @@ describe("prepareEncodeHumanArm", () => {
     });
     assert.ok(clamped[3]! > -90);
   });
+
+  test("keeps a reach between a hanging and a forward arm in the sagittal plane", async () => {
+    // #4909: the planner moves the shoulder straight between coordinates. A
+    // chart centred on the rig's T put the midpoint of a hanging arm and an arm
+    // reaching forward and down far out to the side.
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    for (const side of ["left", "right"] as const) {
+      const setup = prepareHumanArmSetup(body, side);
+      const encode = prepareEncodeHumanArm(setup);
+      const decode = prepareDecodeHumanArm(setup);
+      const arm = (flexion: number): IAutoMovieMotionHumanArmClearance.IArm => ({
+        upper: [flexion, 0, 0],
+        lower: [0, 0, 0],
+        hand: [0, 0, 0],
+      });
+      for (const goal of [56, 90, 150]) {
+        const from: number[] = encode(arm(0));
+        const to: number[] = encode(arm(goal));
+        for (const share of [0.25, 0.5, 0.75]) {
+          const middle: number[] = from.map(
+            (v: number, i: number): number => v + (to[i]! - v) * share,
+          );
+          const upper = decode(middle).upper;
+          assert.ok(
+            Math.abs(upper[1]!) <= 1,
+            `${side} ${goal}° at ${share}: abduction ${upper[1]!.toFixed(2)}°`,
+          );
+          assert.ok(
+            upper[0]! > 0 && upper[0]! < goal,
+            `${side} ${goal}° at ${share}: flexion ${upper[0]!.toFixed(2)}°`,
+          );
+        }
+      }
+    }
+  });
 });
