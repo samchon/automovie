@@ -349,16 +349,13 @@ export const SCENES_VEHICLES: readonly IScene[] = [
       setting: "ride",
       roles: { pusher: "shopper" },
       needs: [],
-      // Stepping up to the bar at a stance sized to the arm has no public
-      // command until #4975.
-      refusedUntil: 4975,
     },
     "trolley",
     [
-      // The trolley's push bar lies 0.56 m behind its centre; the shopper
-      // stands behind it and steps up to take it.
+      // The trolley's push bar lies 0.56 m behind its centre and the shopper
+      // stands 0.35 m behind it; pushCart steps up to the bar and sizes the
+      // stance to the arms before taking it (#4975).
       person("pusher", "m1", 0, -0.91, 0, [
-        act("approachCart", { cart: "cart" }),
         // The empty trolley's 23 kg, the middle of its mass band, rolling at
         // a coefficient of 0.02 (provisional); shopper and trolley both go
         // 0.35 m on.
