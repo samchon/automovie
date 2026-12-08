@@ -8,13 +8,21 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
 
-/** One side shuffle's foot timing: the shoot-around's defensive slide. */
+/**
+ * One side shuffle's foot timing: each foot takes the motion defaults'
+ * published `step.period`, 0.35 s, read from the 2 to 3.5 steps a second of
+ * footwork (provisional).
+ */
 const SLIDE: { leadSeconds: number; followSeconds: number } = {
-  leadSeconds: 0.3,
-  followSeconds: 0.3,
+  leadSeconds: 0.35,
+  followSeconds: 0.35,
 };
 
-/** The keeper's shuffle to his own left, facing the pitch along -Z. */
+/**
+ * The keeper's shuffle to his own left, facing the pitch along -Z: half a
+ * metre, a provisional and unsourced length within the shuffle's admitted
+ * range.
+ */
 const KEEPER_LEFT: IAutoMovieVector3 = { x: -0.5, y: 0, z: 0 };
 
 /** The keeper's shuffle to his own right, facing the pitch along -Z. */

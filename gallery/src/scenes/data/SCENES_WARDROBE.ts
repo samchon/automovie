@@ -8,17 +8,22 @@ const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 /** Height of the desk surface that bears the shoe, metres. */
 const DESK_TOP: number = 0.73;
 
-/** A rise from the chair on the SeatedTransitions test's cue seconds. */
+/**
+ * A rise from the 0.42 m chair, about popliteal height, on the rise law's
+ * published clock (IAutoMovieMotionHumanRise): `2 (1 + 0.6 (1 - r))` seconds
+ * at `r = 1`, seat-off by 45 % of it and standing at 85 %.
+ */
 const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
   seatOff: 0.9,
-  standing: 2.15,
-  seconds: 2.5,
+  standing: 1.7,
+  seconds: 2,
 };
 
 /**
- * A sleeve's approach, passage and return, seconds: the Wardrobe thread
- * test's clock for this same stage jacket, whose 4 cm sleeve clears in an
- * eighth of a second.
+ * A sleeve's approach, passage and return, seconds. Provisional and unsourced:
+ * Wardrobe.thread publishes no clock and keeps its measured one internal, so
+ * these repeat the template test's inputs for this same stage jacket until
+ * the template defaults to that measured clock.
  */
 const SLEEVE_PHASES: {
   approach: number;
@@ -27,8 +32,9 @@ const SLEEVE_PHASES: {
 } = { approach: 1, passage: 0.125, recover: 0.5 };
 
 /**
- * A seated shoe's approach, passage and return, seconds: the Wardrobe
- * thread test's admitted donning clock.
+ * A seated shoe's approach, passage and return, seconds. Provisional and
+ * unsourced for the same reason as the sleeve's: the template test's donning
+ * inputs, until Wardrobe.thread defaults to its measured clock.
  */
 const SHOE_PHASES: {
   approach: number;

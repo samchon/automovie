@@ -16,11 +16,27 @@ const DINING_TOP: number = 0.736;
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
 
-/** A rise from a chair on the SeatedTransitions test's cue seconds. */
+/**
+ * A rise from a chair at popliteal height on the rise law's published clock
+ * (IAutoMovieMotionHumanRise): `2 (1 + 0.6 (1 - r))` seconds at `r = 1`,
+ * seat-off by 45 % of it and standing at 85 %.
+ */
 const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
   seatOff: 0.9,
-  standing: 2.15,
-  seconds: 2.5,
+  standing: 1.7,
+  seconds: 2,
+};
+
+/**
+ * A shift of 0.1 m along the seat on the shift law's published clock
+ * (IAutoMovieMotionHumanShift): the slide lasts `0.6 + |d|` seconds from
+ * `seatOff` to `seatContact`, then the default 0.5 s seated hold.
+ */
+const SHIFT: AutoMovieMotionHumanSeatedTransitions.IShift = {
+  by: 0.1,
+  seatOff: 0,
+  seatContact: 0.7,
+  seconds: 1.2,
 };
 
 /**
@@ -216,13 +232,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
-        // A shift along the seat on the SeatedTransitions test's cue seconds.
-        act("shift", {
-          by: 0.1,
-          seatOff: 0.16,
-          seatContact: 0.71,
-          seconds: 0.9,
-        }),
+        act("shift", SHIFT),
         act("handToFace", { contact: { type: "phone" } }),
         act("rise", RISE),
         act("approach", {
