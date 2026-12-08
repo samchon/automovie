@@ -3,8 +3,17 @@ import type { IAutoMovieMotionHumanGraspUse } from "@automovie/interface";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
-  SceneBuild;
+const {
+  act,
+  at,
+  counter,
+  mutual,
+  object,
+  person,
+  scene,
+  seat,
+  to,
+}: typeof SceneBuild = SceneBuild;
 
 /** One trooper's horse's place at the head of the squadron, metres. */
 interface ITrooper {
@@ -159,7 +168,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("gesture", { kind: "palmsUp" }),
         act("gesture", { kind: "nod" }),
       ]),
-      person("b", "m1", 0, 0.45, 180, [
+      // A hair to its right, toward a's left shoulder, so b's clasping arm
+      // passes a's chest clear.
+      person("b", "m1", 0.04, 0.45, 180, [
         act("look", { target: at("a", "face"), duration: 0.6 }),
         act(
           "gesture",
@@ -335,7 +346,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "faint-seen" },
         ),
-        act("hurry", { to: to(0, 0) }),
+        // Stop 0.55 m from her, so the comforting arm clears her body; the
+        // carry then lifts her from where she stands.
+        act("hurry", { to: to(0, -0.2) }),
         // A hand on the outside of her upper arm, the forearm down her side.
         act("comfort", { target: at("gst", "upperArmLeft") }),
         act(
@@ -567,7 +580,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
     ],
-    [object("horse", "createHorse", undefined, 0, 0, 90)],
+    // Wintec's largest, 18 in seat: a seed-drawn smaller seat left the rider's
+    // pelvis no clear bearing region on it.
+    [
+      object("horse", "createHorse", undefined, 0, 0, 90, 0, {
+        seat: "18in",
+      }),
+    ],
   ),
   scene(
     {
@@ -747,18 +766,36 @@ export const SCENES_PARTNER: readonly IScene[] = [
         taken("hammerB", "hammer"),
         act("useTool", { tool: "hammer", prop: "hammerB", on: work(-0.15) }),
       ]),
+      // The hauling porter stands 0.35 m behind the trolley's push bar, which
+      // lies 0.56 m behind its centre, as in park-a-cart, and pushes it 1.2 m
+      // on: the empty trolley's 23 kg rolling at a coefficient of 0.02
+      // (provisional).
       person("w3", "m2", 1.5, -1, 0, [
-        act("carry", { to: to(1.5, 2), kind: "twoHands" }),
-        act("carry", { to: to(1.5, -1), kind: "push" }),
-        act("haul", { to: to(1.5, 1.2) }),
+        act("pushCart", {
+          carrier: "trolley",
+          handles: [
+            { side: "left", site: "leftHandle" },
+            { side: "right", site: "rightHandle" },
+          ],
+          resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          to: to(1.5, 0.2),
+          arrival: {
+            position: { x: 1.5, y: 0, z: 1.11 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        }),
         act("gesture", { kind: "nod" }),
       ]),
+      // The carrying porter takes a basket by its handle from the counter
+      // ahead, turns and carries it to the counter behind, setting it down in
+      // line with the right shoulder.
       person("w4", "f2", -2.5, 1, 0, [
-        act("carry", { to: to(-2.5, 1.8), kind: "twoHands" }),
-        act("carryOnHip", { to: to(-2.5, 2.5) }),
-        act("toss", { target: at("w3", "sternum") }),
-        act("walk", { to: to(-2.5, 1.3) }),
-        act("haul", { to: to(-2.5, 2.2) }),
+        act("pickUp", { prop: "basket", handle: "handle" }),
+        act("walk", { to: to(-2.5, -0.6), face: 180 }),
+        act("putDown", {
+          prop: "basket",
+          to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
+        }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
       ]),
     ],
@@ -767,6 +804,16 @@ export const SCENES_PARTNER: readonly IScene[] = [
       tool("hammerA", "createHammer", HAMMER_A.x, HAMMER_A.z),
       tool("sawA", "createHandSaw", SAW_A.x, SAW_A.z),
       tool("hammerB", "createHammer", HAMMER_B.x, HAMMER_B.z),
+      object("trolley", "createCart", "trolley", 1.5, -0.09),
+      ...counter(
+        "basket-counter",
+        "basket",
+        "createCarryBasket",
+        undefined,
+        -2.5,
+        1,
+      ),
+      object("shelf", "createTable", "counter", -2.5, -1.13),
     ],
   ),
   scene(
