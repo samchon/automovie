@@ -75,7 +75,9 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("braceForImpact"),
         act("balanceRecovery", STUMBLE_BACK),
         act("gesture", { kind: "shakeHead" }),
-        act("step", { direction: "forward", steps: 1 }),
+        // The stumble's recovery step took him back; he walks back onto his
+        // mark (the bound step is the fighting guard's).
+        act("walk", { to: to(0, 0) }),
         act("braceForImpact"),
         act("balanceRecovery", STUMBLE_BACK),
         act("gesture", { kind: "nod" }),
