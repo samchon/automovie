@@ -118,6 +118,30 @@ describe("prepareTimingQuadrupedGaitArchetype", (): void => {
       assert.throws((): unknown => timing(speed), refusesOn("speed"));
   });
 
+  test("reads a single observed row as a point, never an invented band", (): void => {
+    // A 0.6 s cycle with 0.3 s fore and 0.24 s hind support gives duties 1/2 and 2/5.
+    const table: AutoMovieArchetypeQuadrupedGait.ClockSource = source("absolute");
+    const canter: AutoMovieArchetypeQuadrupedGait.IGait | undefined = table.table.gaits.canter;
+    assert.ok(canter !== undefined, "the source has a canter");
+    const point: AutoMovieArchetypeQuadrupedGait.ClockSource = {
+      ...table,
+      table: {
+        ...table.table,
+        gaits: {
+          canter: { ...canter, rows: [{ speed: 2.5, stride: 0.6, deviation: 0, stance: 0.3, hindStance: 0.24 }] },
+        },
+      },
+    };
+    const timing: (speed: number) => AutoMovieArchetypeQuadrupedGait.ITiming =
+      prepareTimingQuadrupedGaitArchetype(point, "canter", 1);
+    const value: AutoMovieArchetypeQuadrupedGait.ITiming = timing(2.5);
+    assert.equal(value.stride, 0.6);
+    assert.equal(value.deviation, 0);
+    assert.ok(Math.abs(value.duty - 1 / 2) <= 1e-15 && Math.abs(value.hindDuty! - 2 / 5) <= 1e-15, JSON.stringify(value));
+    for (const speed of [2.5 - 1e-8, 2.5 + 1e-8])
+      assert.throws((): unknown => timing(speed), refusesOn("speed"));
+  });
+
   test("refuses tempo, height and gait outside the table before any sampling", (): void => {
     for (const tempo of [-1 - 2 ** -52, 2])
       assert.throws(

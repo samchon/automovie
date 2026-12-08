@@ -2,4 +2,8 @@ import {
   AutoMovieMotionHumanWeapon,
 } from "../../../authoring/AutoMovieMotionHumanWeapon";
 
-export type StageKind = AutoMovieMotionHumanWeapon.StagedBlade["type"];
+/** Staged-blade kinds a lexicon stage beat names; a guard is no lexicon beat. */
+export type StageKind = Exclude<
+  AutoMovieMotionHumanWeapon.StagedBlade["type"],
+  "guard"
+>;

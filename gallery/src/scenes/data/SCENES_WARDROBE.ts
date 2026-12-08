@@ -1,3 +1,5 @@
+import type { AutoMovieMotionHumanSeatedTransitions } from "@automovie/motions";
+
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -5,6 +7,17 @@ const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
 /** Height of the desk surface that bears the shoe, metres. */
 const DESK_TOP: number = 0.73;
+
+/**
+ * A rise from the 0.42 m chair, about popliteal height, on the rise law's
+ * published clock (IAutoMovieMotionHumanRise): `2 (1 + 0.6 (1 - r))` seconds
+ * at `r = 1`, seat-off by 45 % of it and standing at 85 %.
+ */
+const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
+  seatOff: 0.9,
+  standing: 1.7,
+  seconds: 2,
+};
 
 /** One complete wardrobe change and restoration using the displayed props. */
 export const SCENES_WARDROBE: readonly IScene[] = [
@@ -17,7 +30,9 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       setting: "everyday",
       roles: { actor: "actor" },
       needs: [],
-      refusedUntil: 4849,
+      // Seating a held jacket on the collar has no public command until
+      // #4974.
+      refusedUntil: 4974,
     },
     "wardrobe-change",
     [
@@ -29,44 +44,52 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           hand: "left",
           lift: 0.02,
         }),
-        act("wardrobe", { kind: "jacketOn", prop: "jacket", hand: "left" }),
-        act("wardrobe", { kind: "sleeveIn", prop: "jacket", side: "left" }),
+        // The left hand swings the jacket onto the shoulders and lets go,
+        // then the left arm threads its sleeve on the template's measured
+        // clock.
+        act("jacketOn", { prop: "jacket", hand: "left" }),
+        act("thread", { kind: "sleeveIn", prop: "jacket", side: "left" }),
         act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right" }),
-        // The shoe is taken by the side of its heel counter toward the
-        // actor's left, the grip that presents it to the left foot.
+        // The left hand takes the shoe by its rear pull, the grip the
+        // donning presents to the right foot.
         act("pickUp", {
           prop: "shoe",
-          handle: "heelLeft",
+          handle: "hold",
           hand: "left",
           lift: 0.04,
         }),
-        act("sit", { seat: seat("chair"), hold: 0.8 }),
-        // The hand that holds the shoe dons its own side's foot, the
-        // one-handed technique whose arm never crosses the body.
-        act("wardrobe", {
+        act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
+        // The hand that holds the shoe dons the opposite foot.
+        act("thread", {
           kind: "footwearOn",
           prop: "shoe",
-          side: "left",
-          hand: "left",
+          side: "right",
         }),
-        act("rise"),
+        act("rise", RISE),
         act("stand", { hold: 0.35 }),
-        act("sit", { seat: seat("chair"), hold: 0.8 }),
-        act("wardrobe", {
+        act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
+        act("thread", {
           kind: "footwearOff",
           prop: "shoe",
-          side: "left",
-          hand: "left",
+          side: "right",
         }),
-        act("rise"),
+        act("rise", RISE),
         act("putDown", {
           prop: "shoe",
           to: { x: 0.43, y: DESK_TOP, z: 0.25 },
           hand: "left",
         }),
         act("wardrobe", { kind: "openZip", prop: "jacket", side: "right" }),
-        act("wardrobe", { kind: "sleeveOut", prop: "jacket", side: "right" }),
-        act("wardrobe", { kind: "sleeveOut", prop: "jacket", side: "left" }),
+        act("thread", {
+          kind: "sleeveOut",
+          prop: "jacket",
+          side: "right",
+        }),
+        act("thread", {
+          kind: "sleeveOut",
+          prop: "jacket",
+          side: "left",
+        }),
         act("pickUp", {
           prop: "jacket",
           handle: "hold",

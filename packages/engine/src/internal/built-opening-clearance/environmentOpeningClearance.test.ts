@@ -42,3 +42,25 @@ void test("reports nothing without pieces", (): void => {
   const environment: IAutoMovieBuiltEnvironment = builtOpeningTestPartition();
   assert.deepEqual(environmentOpeningClearance({ set: [], models: environment.models, buildings: [environment] }), []);
 });
+
+void test("reports the same findings whatever the set and building order", (): void => {
+  const vestibule: IAutoMovieBuiltEnvironment = builtOpeningTestPartition();
+  const annex: IAutoMovieBuiltEnvironment = { ...builtOpeningTestPartition(), id: "annex" };
+  const set: IAutoMovieStageSetPiece[] = [
+    piece("stage/crate", "panel", 1.5, 1, -0.5),
+    piece("stage/box", "panel", 6.5, 1.5, 0),
+    piece("vestibule/door-leaf", "panel", 1.5, 1, -0.5),
+    piece("annex/door-leaf", "panel", 6.5, 1.5, 0),
+  ];
+  const findings: IAutoMovieOpeningClearance[] = environmentOpeningClearance({
+    set,
+    models: vestibule.models,
+    buildings: [vestibule, annex],
+  });
+  assert.ok(findings.length > 0);
+  assert.ok(findings.every(({ building, node }): boolean => !node.startsWith(`${building}/`)));
+  assert.deepEqual(
+    environmentOpeningClearance({ set: [...set].reverse(), models: vestibule.models, buildings: [annex, vestibule] }),
+    findings,
+  );
+});

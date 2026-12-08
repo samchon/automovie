@@ -9,6 +9,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { walkWalking } from "../locomotion/walkWalking";
+import { admitUnsteadyWalk } from "./admitUnsteadyWalk";
 
 /**
  * Prepare a walking route with a named pace and its complete foot schedule.
@@ -18,7 +19,13 @@ export function stepPrepareWalk(
   props: IAutoMovieMotionHumanWalkParams,
 ): IAutoMovieMotionHumanStep.IPreparedWalk {
   const { from, feet }: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
+  admitUnsteadyWalk(props);
+  const unsteady: boolean =
+    props.limp !== undefined ||
+    props.width !== undefined ||
+    props.unevenness !== undefined;
   const useGaitClock: boolean =
+    unsteady ||
     (from?.family === "run" && !feet.left.planted && !feet.right.planted) ||
     props.manner !== undefined ||
     props.station !== undefined ||
@@ -29,7 +36,14 @@ export function stepPrepareWalk(
   const walk: IAutoMovieMotionHumanStep.IGaitPart | IAutoMovieMotionHumanStep.IPreparedLocomotion =
     useGaitClock
       ? AutoMovieMotionHumanStep.gait({ ...context, params: props }, {
-          gait: walkWalking(WALK_FROUDE[props.pace ?? "normal"]),
+          gait: {
+            ...walkWalking(WALK_FROUDE[props.pace ?? "normal"]),
+            ...(props.limp === undefined ? {} : { limp: props.limp }),
+            ...(props.width === undefined ? {} : { width: props.width }),
+            ...(props.unevenness === undefined
+              ? {}
+              : { unevenness: props.unevenness }),
+          },
           ...(props.on === undefined ? {} : { on: props.on }),
         })
       : AutoMovieMotionHumanStep.prepareLocomote(context, {

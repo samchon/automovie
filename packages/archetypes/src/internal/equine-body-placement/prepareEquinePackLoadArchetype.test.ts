@@ -59,6 +59,25 @@ describe("prepareEquinePackLoadArchetype", (): void => {
       assert.throws((): unknown => prepareEquinePackLoadArchetype(horse, each), AutoMovieArchetypeRefusal);
   });
 
+  test("admits a load that exactly fits the narrower pad and refuses a millimetre over on its own axis", (): void => {
+    const right = horse.affordance("rightLoad");
+    const fit: AutoMovieArchetypeEquinePackLoad.ILoad = {
+      ...load,
+      length: Math.min(width, right.width ?? Number.NaN),
+      height: Math.min(depth, right.depth ?? Number.NaN),
+    };
+    prepareEquinePackLoadArchetype(horse, fit);
+    for (const axis of ["length", "height"] as const)
+      assert.throws(
+        (): unknown => prepareEquinePackLoadArchetype(horse, { ...fit, [axis]: fit[axis] + 0.001 }),
+        (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === `load.${axis}`,
+      );
+    assert.throws(
+      (): unknown => prepareEquinePackLoadArchetype(horse, { ...fit, mass: 0 }),
+      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "load.mass",
+    );
+  });
+
   test("refuses a horse under no pack saddle", (): void => {
     assert.throws((): unknown => prepareEquinePackLoadArchetype(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 77), load), AutoMovieArchetypeRefusal);
   });

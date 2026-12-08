@@ -206,6 +206,7 @@ export function prepareStroke(
         extent,
         ...(bent === undefined ? {} : { bend: bent }),
         ...(point === undefined ? {} : { target: point }),
+        ...(p.pump === undefined ? {} : { pump: p.pump }),
         ...(varied === undefined
           ? {}
           : { vary: (): IAutoMovieMotionHumanTarget.IDefault => varied }),

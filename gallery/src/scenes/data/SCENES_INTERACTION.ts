@@ -86,7 +86,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
             FEET,
           ],
         }),
-        act("neckRoll", { count: 1 }),
+        act("selfAction", { kind: "neckRoll", count: 1 }),
         act("support", {
           stances: [
             FEET,
@@ -108,6 +108,8 @@ export const SCENES_INTERACTION: readonly IScene[] = [
   scene(
     {
       id: "stuck-sled",
+      // Pushing a stuck sled has no public template until #4944.
+      refusedUntil: 4944,
       title: "A sled that will not move",
       summary:
         "An athlete pushes a sled harder and harder, then pulls it, but it never moves.",
@@ -128,7 +130,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           moves: false,
           duration: 2,
         }),
-        act("neckRoll", { count: 1 }),
+        act("selfAction", { kind: "neckRoll", count: 1 }),
         act("pushPull", {
           prop: "sled",
           way: "push",
@@ -148,7 +150,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           moves: false,
           duration: 2,
         }),
-        act("handsOnHips", { hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
         act("look", { target: point(0, 0.5, 0.35), duration: 1.6 }),
         act("gesture", { kind: "shrug" }),
       ]),
@@ -183,7 +185,11 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           { over: [act("release", { prop: "mug2", hand: "left" })] },
         ),
         act("look", { target: FLOOR_LEFT, duration: 1.2 }),
-        act("facepalm"),
+        act("touch", {
+          target: { kind: "self", region: "forehead" },
+          effector: "palm",
+          kind: "hold",
+        }),
         act("crouch", { hold: 1 }),
         act("stand", { hold: 0.5 }),
       ]),

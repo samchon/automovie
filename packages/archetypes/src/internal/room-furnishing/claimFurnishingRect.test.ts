@@ -52,3 +52,11 @@ test("refuses an overlap, naming the blocked box and the nearest clear origin", 
   });
   assert.equal(blocked.size, 1);
 });
+
+test("says no clear origin exists when blocked boxes cover every origin", (): void => {
+  const blocked = new Map<string, IFurnishingRectRect>([["floor", { ...ROOM }]]);
+  assert.throws(() => claimFurnishingRect("chair", "chair-1", "chair", locateFurnishingRect(MODEL, UNIT, 5, 3, 0), ROOM, blocked), {
+    axis: "chair",
+    fix: "turn it, free a blocked area or enlarge the room, because no clear origin exists in the room at this heading",
+  });
+});

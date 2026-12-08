@@ -23,7 +23,9 @@ test("seats the bar's axis at the rest height between hooks a rack's width apart
 
 test("stands each upright on the floor at the rack's full height", (): void => {
   const model = createRack({ height: 2 }, 5);
-  for (const upright of model.parts.filter(({ id }) => id.startsWith("upright-"))) {
+  const uprights = model.parts.filter(({ id }) => id.startsWith("upright-"));
+  assert.deepEqual(uprights.map(({ id }) => id), ["upright-left", "upright-right"]);
+  for (const upright of uprights) {
     assert.ok(upright.geometry.type === "primitive" && upright.geometry.shape.type === "box" && upright.transform);
     assert.equal(upright.geometry.shape.height, 2);
     assert.equal(upright.transform.translation.y, 1);

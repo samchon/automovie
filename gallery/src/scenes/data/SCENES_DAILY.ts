@@ -1,3 +1,9 @@
+import type { IAutoMovieMotionTarget } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanReaction,
+  AutoMovieMotionHumanSeatedTransitions,
+} from "@automovie/motions";
+
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -10,7 +16,52 @@ const DINING_TOP: number = 0.736;
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
 
-/** The everyday scenes composed from the lexicon and placed objects. */
+/**
+ * A rise from a chair at popliteal height on the rise law's published clock
+ * (IAutoMovieMotionHumanRise): `2 (1 + 0.6 (1 - r))` seconds at `r = 1`,
+ * seat-off by 45 % of it and standing at 85 %.
+ */
+const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
+  seatOff: 0.9,
+  standing: 1.7,
+  seconds: 2,
+};
+
+/**
+ * A shift of 0.1 m along the seat on the shift law's published clock
+ * (IAutoMovieMotionHumanShift): the slide lasts `0.6 + |d|` seconds from
+ * `seatOff` to `seatContact`, then the default 0.5 s seated hold. The law
+ * publishes no preparation before the buttocks unweight, so the 0.16 s lead
+ * is the gallery's own provisional and unsourced choice, the same one its
+ * waiting-room example takes, until #4977 has the template take a published
+ * lead or admit none.
+ */
+const SHIFT: AutoMovieMotionHumanSeatedTransitions.IShift = {
+  by: 0.1,
+  seatOff: 0.16,
+  seatContact: 0.86,
+  seconds: 1.36,
+};
+
+/**
+ * A jolt from the front that sends a performer facing +Z back a recovery step:
+ * the impulse in world newton-seconds, a moment on the entry footing, and the
+ * time to catch it.
+ */
+const STUMBLE_BACK: AutoMovieMotionHumanReaction.IBalanceRecovery = {
+  impulse: { x: 0, y: 0, z: -30 },
+  wait: 0.2,
+  recover: 1.2,
+};
+
+/** The counter point the smoker taps ash onto and stubs the cigarette out on. */
+const ASHTRAY: IAutoMovieMotionTarget = {
+  kind: "point",
+  at: { x: -0.1, y: SceneBuild.COUNTER_TOP, z: 0.5 },
+  frame: "world",
+};
+
+/** The everyday scenes composed from shipped templates and placed objects. */
 export const SCENES_DAILY: readonly IScene[] = [
   scene(
     {
@@ -25,14 +76,16 @@ export const SCENES_DAILY: readonly IScene[] = [
     "balance-rehearsal",
     [
       person("passenger", "m1", 0, 0, 0, [
-        act("braceImpact"),
-        act("stumble"),
+        act("braceForImpact"),
+        act("balanceRecovery", STUMBLE_BACK),
         act("gesture", { kind: "shakeHead" }),
-        act("step", { direction: "forward", steps: 1 }),
-        act("braceImpact"),
-        act("stumble"),
+        // The stumble's recovery step took him back; he walks back onto his
+        // mark (the bound step is the fighting guard's).
+        act("walk", { to: to(0, 0) }),
+        act("braceForImpact"),
+        act("balanceRecovery", STUMBLE_BACK),
         act("gesture", { kind: "nod" }),
-        act("standClear", { to: to(1, 0) }),
+        act("walk", { to: to(1, 0) }),
       ]),
     ],
   ),
@@ -71,12 +124,36 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("thumbsUp"),
       ]),
       person("partner", "f1", 0.75, 1, 0, [
-        act("coverFace", { hold: 0.8 }),
-        act("wipeTears", { hand: "right" }),
+        act("touch", {
+          target: { kind: "self", region: "face" },
+          effector: "palm",
+          kind: "hold",
+          hold: 0.8,
+        }),
+        act("touch", {
+          target: { kind: "self", region: "cheekRight" },
+          effector: "fingertips",
+          kind: "stroke",
+          hand: "right",
+        }),
         act("look", { target: at("walker", "face") }),
-        act("facepalm"),
-        act("coverFace", { hold: 0.8 }),
-        act("wipeTears", { hand: "left" }),
+        act("touch", {
+          target: { kind: "self", region: "forehead" },
+          effector: "palm",
+          kind: "hold",
+        }),
+        act("touch", {
+          target: { kind: "self", region: "face" },
+          effector: "palm",
+          kind: "hold",
+          hold: 0.8,
+        }),
+        act("touch", {
+          target: { kind: "self", region: "cheekLeft" },
+          effector: "fingertips",
+          kind: "stroke",
+          hand: "left",
+        }),
         act("gesture", { kind: "bow" }),
       ]),
     ],
@@ -90,15 +167,16 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { ana: "friend", ben: "friend", cal: "latecomer" },
       needs: [],
-      refusedUntil: 3528,
+      // checkPhone has no public template until #4912.
+      refusedUntil: 4912,
       featured: 5,
     },
     "cafe",
     [
       person("ana", "f1", -0.66, 1.5, 90, [
-        act("sit", { seat: seat("chairA"), hold: 1 }),
+        act("everydaySit", { seat: seat("chairA"), hold: 1 }),
         act("pickUp", { prop: "mugA", handle: "handle" }),
-        act("toastSip", { prop: "mugA" }),
+        act("handToFace", { contact: { type: "drink", prop: "mugA" } }),
         act("putDown", {
           prop: "mugA",
           to: { x: -0.45, y: DINING_TOP, z: 1.62 },
@@ -107,10 +185,10 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("handOnHeart"),
       ]),
       person("ben", "m1", 0.66, 1.5, 270, [
-        act("sit", { seat: seat("chairB"), hold: 1 }),
+        act("everydaySit", { seat: seat("chairB"), hold: 1 }),
         act("checkPhone", { hold: 2 }),
         act("pickUp", { prop: "mugB", handle: "handle" }),
-        act("toastSip", { prop: "mugB" }),
+        act("handToFace", { contact: { type: "drink", prop: "mugB" } }),
         act("putDown", {
           prop: "mugB",
           to: { x: 0.45, y: DINING_TOP, z: 1.38 },
@@ -118,7 +196,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
       person("cal", "m2", 3, -1, 0, [
         act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)] }),
-        act("handsClasped"),
+        act("rest", { left: "claspedFront", right: "claspedFront" }),
         act("comeHere"),
       ]),
     ],
@@ -152,19 +230,19 @@ export const SCENES_DAILY: readonly IScene[] = [
     "office",
     [
       person("dee", "f2", -1.2, 0.3, 0, [
-        act("sit", { seat: seat("chairD"), hold: 0.5 }),
+        act("everydaySit", { seat: seat("chairD"), hold: 0.5 }),
         act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
         act("rubEyes"),
         // The thinker's pose is a standing rest, so she gets up first.
-        act("rise"),
+        act("rise", RISE),
         act("thinking", { hold: 1.5 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
-        act("sit", { seat: seat("chairE"), hold: 0.5 }),
+        act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
-        act("shift", { by: 0.1 }),
-        act("handToFace", { kind: "phone" }),
-        act("rise"),
+        act("shift", SHIFT),
+        act("handToFace", { contact: { type: "phone" } }),
+        act("rise", RISE),
         act("approach", {
           target: { kind: "prop", subject: "switch", point: "press" },
           at: 0.15,
@@ -208,13 +286,22 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { fay: "early riser" },
       needs: [],
+      // The overhead side stretch has no public template until #4920.
+      refusedUntil: 4920,
     },
     "morning",
     [
       person("fay", "f1", 0, 0, 0, [
-        act("bigStretch"),
+        // The waking stretch: both arms overhead, bending to one side.
+        act("stretch", { kind: "overheadSide", depth: "mild", hold: 1 }),
         act("rubEyes"),
-        act("shave"),
+        act("touch", {
+          target: { kind: "self", region: "jawRight" },
+          kind: "rub",
+          count: 3,
+          hold: 0.2,
+          tangent: "up",
+        }),
         act("checkWatch"),
       ]),
     ],
@@ -228,37 +315,42 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { gus: "smoker", hal: "colleague" },
       needs: [],
+      // smoke and lightCigarette have no public template until #4913.
+      refusedUntil: 4913,
     },
     "smoke",
     [
       person("gus", "m2", 0, 0.12, 0, [
         act("pickUp", { prop: "cig", handle: "grip" }),
         act("smoke", { prop: "cig" }),
-        act("ashTap", {
+        act("touch", {
           prop: "cig",
-          target: {
-            kind: "point",
-            at: { x: -0.1, y: SceneBuild.COUNTER_TOP, z: 0.5 },
-            frame: "world",
-          },
+          point: "flame",
+          target: ASHTRAY,
+          kind: "tap",
+          count: 2,
         }),
         act("smoke", { prop: "cig" }),
-        act("stubOut", {
+        act("touch", {
           prop: "cig",
-          target: {
-            kind: "point",
-            at: { x: -0.1, y: SceneBuild.COUNTER_TOP, z: 0.5 },
-            frame: "world",
-          },
+          point: "flame",
+          target: ASHTRAY,
+          kind: "press",
+          count: 1,
         }),
-        act("scratchNape", { hand: "left" }),
+        act("touch", {
+          target: { kind: "self", region: "nape" },
+          effector: "fingertips",
+          kind: "scratch",
+          hand: "left",
+        }),
       ]),
       person("hal", "m1", 1.1, 0.6, 270, [
         act("lightCigarette"),
-        act("handsInPockets", { hold: 0.9 }),
+        act("rest", { left: "pocket", right: "pocket", hold: 0.9 }),
         act("look", { target: at("gus", "face") }),
         act("gesture", { kind: "palmsUp" }),
-        act("armsCrossed", { hold: 1.1 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1.1 }),
         act("gesture", { kind: "nod" }),
         act("thinking", { hold: 1.1 }),
         act("gesture", { kind: "shrug" }),
@@ -287,12 +379,14 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { ivy: "photographer", jay: "tourist", kit: "tourist" },
       needs: [],
+      // photograph, selfie and checkPhone have no public template until #4912.
+      refusedUntil: 4912,
     },
     "tourists",
     [
       person("ivy", "f2", -1, 0, 0, [
         act("stroll", { to: to(-1, 2) }),
-        act("fanSelf"),
+        act("gesture", { kind: "wave", count: 6 }),
         act("pickUp", {
           prop: "camera",
           handle: "grip",
@@ -304,7 +398,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("jay", "m1", 0, -0.5, 0, [
         act("stroll", { to: to(0, 1.6) }),
         act("selfie"),
-        act("fanSelf"),
+        act("gesture", { kind: "wave", count: 6 }),
       ]),
       person("kit", "f1", 1, 0, 0, [
         act("stroll", { to: to(1, 2.2) }),
@@ -329,12 +423,17 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { lea: "friend", max: "friend", nia: "friend", oto: "friend" },
       needs: [],
-      refusedUntil: 3528,
     },
     "picnic",
     [
-      person("lea", "f1", -1, 0, 45, [act("sitCrossLegged"), act("toastSip")]),
-      person("max", "m1", 1, 0, 315, [act("sitOnFloor"), act("toastSip")]),
+      person("lea", "f1", -1, 0, 45, [
+        act("sitCrossLegged"),
+        act("handToFace", { contact: { type: "drink" } }),
+      ]),
+      person("max", "m1", 1, 0, 315, [
+        act("sitOnFloor"),
+        act("handToFace", { contact: { type: "drink" } }),
+      ]),
       person("nia", "f2", 0, 1.4, 180, [
         act("kneelSit"),
         act("gesture", { kind: "nod" }),
@@ -356,14 +455,16 @@ export const SCENES_DAILY: readonly IScene[] = [
         sue: "passer-by",
       },
       needs: [],
+      // checkPhone has no public template until #4912.
+      refusedUntil: 4912,
     },
     "fright",
     [
       person("pat", "m2", -1.5, 0, 0, [
         act("walk", { to: to(-1.5, 1.5) }),
         act("stand", { hold: 1.5 }),
-        act("startle", {}, { anchor: "fr-bang" }),
-        act("takeCover"),
+        act("flinch", { intensity: 1 }, { anchor: "fr-bang" }),
+        act("crouch", { depth: "full", hold: 1 }),
         act("look", { target: at("ray", "face"), cue: "seen" }),
         act("handOnHeart"),
         act("dontKnow"),
@@ -373,13 +474,17 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("checkPhone", { hold: 1 }),
         act("stand", { hold: 0.6 }),
         act(
-          "wince",
-          {},
+          "flinch",
+          { intensity: 0.4 },
           { sync: { of: "fr-bang", event: "start", offset: 0.1 } },
         ),
         act("braceForImpact"),
         act("look", { target: at("ray", "face"), cue: "seen", duration: 1.2 }),
-        act("coverMouth"),
+        act("touch", {
+          target: { kind: "self", region: "mouth" },
+          effector: "palm",
+          kind: "hold",
+        }),
         act("gesture", { kind: "shakeHead" }),
         act("walk", { to: to(-0.5, 3) }),
       ]),
@@ -399,8 +504,8 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("walk", { to: to(1.5, 1.8) }),
         act("stand", { hold: 3 }),
         act(
-          "stumble",
-          {},
+          "balanceRecovery",
+          STUMBLE_BACK,
           { sync: { of: "fr-bang", event: "start", offset: 0.1 } },
         ),
         act("kneelBriefly"),
@@ -542,14 +647,20 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
       person("xan", "f1", 1.1, 0.4, 270, [
         act("dontKnow"),
-        act("facepalm"),
+        act("touch", {
+          target: { kind: "self", region: "forehead" },
+          effector: "palm",
+          kind: "hold",
+        }),
         act("okSign"),
         act("victorySign"),
       ]),
       person("yui", "m2", 0.4, 1.1, 200, [
         act("comeHere"),
         act("halt"),
-        act("hush"),
+        act("handToFace", {
+          contact: { type: "touch", region: "mouth" },
+        }),
         act("fingerSnap"),
         act("handsUp"),
       ]),

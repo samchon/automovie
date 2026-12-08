@@ -1,12 +1,14 @@
 import { qclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type {
+  IAutoMovieCameraClearanceEnvelope,
   IAutoMovieLight,
   IAutoMovieStageLight,
   IAutoMovieStageLightLegacyDirectional,
 } from "@automovie/interface";
 
+import { AutoMovieEngineViolationCollector } from "../index";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 
 test("light placement chooses a world transform", (): void => {
@@ -79,4 +81,132 @@ test("light placement chooses a world transform", (): void => {
     ],
     "the point's world frame and neutral color",
   );
+});
+
+describe("AutoMovieEngineStaging.validateCameraClearanceEnvelope", (): void => {
+  /**
+   * Camera clearance lowers owned sphere copies and rejects nonpositive radii at
+   * the body or parent-rig field that introduced them.
+   *
+   * Scenarios:
+   *
+   * 1. An accepted envelope retains the authored body and parent coordinates and
+   *    radii even after the authored envelope is mutated.
+   * 2. A zero body size and negative parent-rig size report together. An absent
+   *    parent stays absent and the same valid body still lowers.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name detached sphere geometry, separate body and parent radius failures and the absent parent option.
+   * @evidence contracts/development/testing.md#behavioral-verification The test lowers the actual camera envelope, mutates the authored sphere values, then compares the detached output and paired invalid-radius paths.
+   * @evidence contracts/development/testing.md#independent-expectations The expected centers and radii are copied from fixed input numbers. Zero or negative radius independently violates positive sphere geometry, and omitting a parent leaves no parent sphere to lower.
+   */
+  test("camera clearance lowers owned sphere copies and rejects nonpositive radii at the body or parent-rig field that introduced them", (): void => {
+    const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+    const authored: IAutoMovieCameraClearanceEnvelope = {
+      body: { center: { x: 0, y: 1, z: 0 }, radius: 0.5 },
+      parentRig: { center: { x: 0, y: 0, z: 1 }, radius: 0.25 },
+    };
+    AutoMovieEngineStaging.validateCameraClearanceEnvelope(
+      authored,
+      "$input.clearance",
+      out,
+    );
+    const lowered: IAutoMovieCameraClearanceEnvelope =
+      AutoMovieEngineStaging.lowerCameraClearanceEnvelope(authored);
+    authored.body.center.y = 7;
+    authored.parentRig!.center.z = 8;
+    assert.deepEqual([lowered, out.items], [
+        {
+          body: { center: { x: 0, y: 1, z: 0 }, radius: 0.5 },
+          parentRig: { center: { x: 0, y: 0, z: 1 }, radius: 0.25 },
+        },
+        [],
+      ], "the accepted placement holds both independently authored spheres");
+    AutoMovieEngineStaging.validateCameraClearanceEnvelope(
+      {
+        body: { ...authored.body, radius: 0 },
+        parentRig: { ...authored.parentRig!, radius: -1 },
+      },
+      "$input.clearance",
+      out,
+    );
+    assert.deepEqual(out.items.map(({ kind, path }) => [kind, path]), [
+        ["range", "$input.clearance.body.radius"],
+        ["range", "$input.clearance.parentRig.radius"],
+      ], "both radii must be greater than zero");
+    assert.equal(AutoMovieEngineStaging.lowerCameraClearanceEnvelope({ ...authored, parentRig: null }).parentRig, null, "no parent rig stays absent");
+  });
+});
+
+describe("AutoMovieEngineStaging.validateLightPlacementShape", (): void => {
+  /**
+   * A staged light accepts geometry only for fields its kind can act on.
+   *
+   * Scenarios:
+   *
+   * 1. A directional light of intensity zero with a unit direction is valid.
+   * 2. Negative intensity and a zero direction report at their source fields.
+   * 3. A placed spot refuses a negative range and a zero cone angle.
+   * 4. A shadow map belongs only to an active casting light and requires positive
+   *    size and a strictly ordered clip interval.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the separate geometry, intensity and shadow fields and the valid zero-intensity directional input.
+   * @evidence contracts/development/testing.md#behavioral-verification The test validates actual staged-light records with a source-addressed collector, then compares the complete ordered list of findings from the distinct spot, direction and shadow cases.
+   * @evidence contracts/development/testing.md#independent-expectations The valid direction is a unit vector and intensity zero is nonnegative. Negative intensity and a zero vector each fail their field. Spot range and angle and shadow map size and clip ordering follow their own distinct submitted violations.
+   */
+  test("a staged light accepts geometry only for fields its kind can act on", (): void => {
+    const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+    const key: IAutoMovieStageLight = {
+      node: "fill",
+      role: "fill",
+      type: "directional",
+      intensity: 0,
+      direction: { x: 0, y: -1, z: 0 },
+    };
+    AutoMovieEngineStaging.validateLightPlacementShape(
+      key,
+      "$input.lights[0]",
+      out,
+    );
+    AutoMovieEngineStaging.validateLightPlacementShape(
+      { ...key, intensity: -1, direction: { x: 0, y: 0, z: 0 } },
+      "$input.lights[1]",
+      out,
+    );
+    AutoMovieEngineStaging.validateLightPlacementShape(
+      {
+        ...key,
+        type: "spot",
+        position: { x: 0, y: 3, z: 0 },
+        range: -1,
+        coneAngle: 0,
+      },
+      "$input.lights[2]",
+      out,
+    );
+    AutoMovieEngineStaging.validateLightPlacementShape(
+      { ...key, castShadow: true },
+      "$input.lights[3]",
+      out,
+    );
+    AutoMovieEngineStaging.validateLightPlacementShape(
+      {
+        ...key,
+        castShadow: false,
+        shadow: { mapSize: 0, bias: 0, normalBias: 0, near: 0, far: 0 },
+      },
+      "$input.lights[4]",
+      out,
+    );
+    assert.deepEqual(out.items.map(({ kind, path }) => [kind, path]), [
+        ["range", "$input.lights[1].intensity"],
+        ["range", "$input.lights[1].direction"],
+        ["range", "$input.lights[2].range"],
+        ["range", "$input.lights[2].coneAngle"],
+        ["type", "$input.lights[3].shadow"],
+        ["type", "$input.lights[4].shadow"],
+        ["range", "$input.lights[4].shadow.mapSize"],
+        ["range", "$input.lights[4].shadow.near"],
+        ["range", "$input.lights[4].shadow.far"],
+      ], "source fields identify invalid intensity, geometry and shadow settings");
+  });
 });

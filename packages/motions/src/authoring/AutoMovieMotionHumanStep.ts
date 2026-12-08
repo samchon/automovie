@@ -309,7 +309,10 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence and its displayed entry.
    * @param props The destination, pace, facing and carriage choices.
    * @returns The walk's phases and prepared base.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link gait} or {@link prepareLocomote} refuses.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `limp.share` outside
+   *   (0, 0.2], `width` outside (0, 0.4] or `unevenness` outside [0, 4], which
+   *   each move the walk onto the gait clock; otherwise as {@link gait} or
+   *   {@link prepareLocomote} refuses.
    */
   export function prepareWalk(
     context: IAutoMovieMotionHumanActionContext,

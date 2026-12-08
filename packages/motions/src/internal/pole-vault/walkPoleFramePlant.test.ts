@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { prepareAngle } from "./walk-pole-frame-plant/prepareAngle";
 import { walkPoleFramePlant } from "./walkPoleFramePlant";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 
 const DEG: number = Math.PI / 180;
@@ -24,4 +25,20 @@ test("raises the arm fully when even the highest grip stays under the neutral an
 
 test("refuses a pole too short to reach the floor from the lowest grip", () => {
   assert.equal(walkPoleFramePlant(1.4, 0.6, 0.5, 90, 0), undefined);
+});
+
+test("limits the arm by the authored lean even where the wrist allows it higher", () => {
+  // A 2 m pole leaned 60 degrees from upright stands 30 degrees above the floor;
+  // its grip at 1 m meets a level arm from a shoulder at 1 m.
+  const plant = walkPoleFramePlant(1, 0.25, 2, 90, 60)!;
+  assert.ok(Math.abs(plant.arm) < 1e-10);
+  assert.ok(Math.abs(plant.high - 1) < 1e-10);
+  assert.ok(Math.abs(plant.pole + 30) < 1e-10);
+});
+
+test("plants a vertical pole exactly at the lowest grip and refuses one an ulp shorter", () => {
+  // The arm hangs 0.5 m below a shoulder at 1.25 m: the grip is 0.75 m up.
+  const plant = walkPoleFramePlant(1.25, 0.5, 0.75, 90, 0)!;
+  assertDeepClose([plant.arm, plant.high, plant.pole], [-90, 0.75, -90]);
+  assert.equal(walkPoleFramePlant(1.25, 0.5, 0.75 - 2 ** -53, 90, 0), undefined);
 });

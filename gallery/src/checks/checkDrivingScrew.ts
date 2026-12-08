@@ -23,7 +23,7 @@ const TIP: number = 0.01;
  *
  * Scenarios:
  *
- * 1. The screwdriver is picked up before the screw action begins.
+ * 1. The screwdriver is picked up before its `useTool` action begins.
  * 2. At the screw's `ready` and every `contact` event the tip is at the bench top;
  *    there is more than one such event.
  * 3. The pose at the screw's end resolves.
@@ -45,7 +45,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const segments: readonly IAutoMovieMotionHumanSegment[] =
     performance.segments("w5");
   const screw: IAutoMovieMotionHumanSegment = segments.find(
-    ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "screw",
+    ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "useTool",
   )!;
   assert(
     segments.some(

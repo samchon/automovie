@@ -13,6 +13,7 @@ export * from "./entity";
 export * from "./everyday";
 export * from "./exercise";
 export * from "./expressive";
+export * from "./firearm";
 export * from "./floor";
 export * from "./grammar";
 export * from "./grappling";

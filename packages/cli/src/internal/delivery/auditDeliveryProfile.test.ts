@@ -3,7 +3,7 @@ import type {
   IAutoMovieProductionVideoProfile,
   IAutoMovieResolveProductionVideoProfileProps,
 } from "@automovie/interface";
-import { AutoMovieRenderDelivery } from "@automovie/render";
+import { AutoMovieRenderDelivery, AutoMovieRenderMp4SrgbColour } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -96,6 +96,29 @@ describe("auditDeliveryProfile", () => {
     });
   });
 
+  test("refuses each nonconforming header Render's own policy judges at its own field", async () => {
+    // 241 frames at 24 fps: one header per refusal, each differing from the conforming one in one box.
+    const video = { ...VIDEO, frames: 241, movieDuration: 241 };
+    const render: AutoMovieCliRender.IRenderVideoProfileHost = { AutoMovieRenderMp4SrgbColour, AutoMovieRenderDelivery };
+    async function fields(header: typeof video & Record<string, unknown>): Promise<string[]> {
+      return withFile(writeDeliveryMp4Header({ movieTimescale: 24, video: header }), async (file) =>
+        (await auditDeliveryProfile({ render, path: file, width: 64, height: 48, frameRate: [24, 1], audio: false })).map(
+          (finding: IDeliveryProfileFinding): string => `${finding.media}.${finding.field}`,
+        ),
+      );
+    }
+    assert.deepEqual(
+      [
+        await fields(video),
+        await fields({ ...video, colour: undefined as never }),
+        await fields({ ...video, matrix: [0, 65_536, 0, -65_536, 0, 0, 0, 0, 1_073_741_824] }),
+        await fields({ ...video, edit: { segment: 241, mediaTime: 1024 } }),
+        await fields({ ...video, aspect: [1, 1], offsets: Array.from({ length: 241 }, (): number => 1) }),
+      ],
+      [[], ["video.color.container.kind"], ["video.trackMatrix"], ["video.presentation.edits"], ["video.samples.firstCts"]],
+    );
+  });
+
   test("reports an unreadable file as one probe finding", async () => {
     // Refusing policies would add findings if any profile were checked.
     const host: IHost = createHost({ video: "unsupported-video-profile.width: expected 64, observed 0." });
@@ -161,12 +184,12 @@ function audit(
   });
 }
 
-async function withFile(bytes: Buffer, run: (file: string) => Promise<void>): Promise<void> {
+async function withFile<T>(bytes: Buffer, run: (file: string) => Promise<T>): Promise<T> {
   const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-profile-"));
   try {
     const file: string = path.join(root, "film.mp4");
     await fs.writeFile(file, bytes);
-    await run(file);
+    return await run(file);
   } finally {
     await fs.rm(root, { recursive: true });
   }

@@ -347,8 +347,9 @@ export function Landing(): ReactElement {
           </pre>
           <figcaption className="am-panel-note">
             The code of the round at the top of this page from Kai&apos;s answer
-            on: he rolls under Ren&apos;s hook, and a feint, a liver hook and a
-            head kick put him down. Every instant is computed from these lines.{" "}
+            on: his counters land on Ren&apos;s guard, and a feint, a liver hook
+            and a head kick put him down. Every instant is computed from these
+            lines.{" "}
             <Link className="am-text-link" href={`/scenes/${scene.id}/`}>
               The whole scene
             </Link>

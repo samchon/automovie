@@ -21,8 +21,6 @@
     "../packages/*/src/internal/test/**/*.tsx"
   ],
   "exclude": [
-    "src/executable",
-    "../packages/*/src/**/test_*.test.ts",
-    "../packages/*/src/**/test_*.test.tsx"
+    "src/executable"
   ]
 }

@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { admitQuadrupedLocomotionArchetype } from "./admitQuadrupedLocomotionArchetype";
+import { timingQuadrupedGaitArchetype } from "./timingQuadrupedGaitArchetype";
 
 const WALK: AutoMovieArchetypeQuadrupedGait.IGait = {
   rows: [{ speed: 1, stride: 1, deviation: 0, stance: 0.6 }],
@@ -66,5 +67,54 @@ describe("admitQuadrupedLocomotionArchetype", (): void => {
           error instanceof AutoMovieArchetypeRefusal && error.axis === axis,
         label,
       );
+  });
+});
+
+describe("admitQuadrupedLocomotionArchetype rows", (): void => {
+  // Two walk rows at 2 and 4 m/s; the second separates its hind stance.
+  const walk: AutoMovieArchetypeQuadrupedGait.IGait = {
+    ...WALK,
+    rows: [
+      { speed: 2, stride: 1, deviation: 0.25, stance: 0.5 },
+      { speed: 4, stride: 2, deviation: 0.5, stance: 0.75, hindStance: 1.25 },
+    ],
+  };
+  const table: AutoMovieArchetypeQuadrupedGait.ITable = { limbs: TABLE.limbs, order: ["walk"], gaits: { walk }, reference: 1, hysteresis: 0, follow: { fore: 0, hind: 0.25 } };
+  const withRow = (changes: Partial<AutoMovieArchetypeQuadrupedGait.IGait["rows"][number]>): AutoMovieArchetypeQuadrupedGait.ITable => ({
+    ...table,
+    gaits: { walk: { ...walk, rows: [{ ...walk.rows[0]!, ...changes }, walk.rows[1]!] } },
+  });
+  const refusesOn = (axis: string) => (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === axis;
+
+  test("refuses a row's stride, spread, stance, speed and pair stance on the field that owns it", (): void => {
+    for (const [axis, refused] of [
+      ["table.gaits.walk.rows[0].stride", withRow({ stride: 0 })],
+      ["table.gaits.walk.rows[0].deviation", withRow({ deviation: -0.1 })],
+      ["table.gaits.walk.rows[0]", withRow({ stance: 1 })],
+      ["table.gaits.walk.rows[0].speed", withRow({ speed: 0 })],
+      ["table.gaits.walk.rows[0].stances.fore", withRow({ stances: { fore: 0 } })],
+      ["table.gaits.walk.rows[0].stances.hind", withRow({ stances: { hind: 1 } })],
+      ["table.gaits.walk.rows[0].stances.fore", withRow({ stances: { fore: Number.NaN } })],
+    ] as const)
+      assert.throws((): unknown => admitQuadrupedLocomotionArchetype(refused), refusesOn(axis), axis);
+  });
+
+  test("admits the least positive speed and a negative mass exponent", (): void => {
+    assert.equal(admitQuadrupedLocomotionArchetype(withRow({ speed: Number.MIN_VALUE })).gaits.walk!.rows[0]!.speed, Number.MIN_VALUE);
+    const change = { type: "mass", speed: 5, mass: 20, exponent: -0.25 } as const;
+    const trot: AutoMovieArchetypeQuadrupedGait.IGait = { ...walk, rows: [{ speed: 5, stride: 1, deviation: 0.1, stance: 0.5 }], change };
+    assert.deepEqual(admitQuadrupedLocomotionArchetype({ ...table, order: ["walk", "trot"], gaits: { walk, trot } }).gaits.trot!.change, change);
+  });
+
+  test("keeps each pair's stance override apart from the caller's map, and the omitted pair's stance", (): void => {
+    // At 3 m/s the 1.5 s stride holds the fore (0.25 + 0.75) / 2 = 0.5 s and the hind (0.5 + 1.5) / 2 = 1 s.
+    const low = { fore: 0.25 };
+    const admitted: AutoMovieArchetypeQuadrupedGait.ITable = admitQuadrupedLocomotionArchetype({
+      ...table,
+      gaits: { walk: { ...walk, rows: [{ ...walk.rows[0]!, stances: low }, { ...walk.rows[1]!, stances: { hind: 1.5 } }] } },
+    });
+    low.fore = 0.125;
+    const timing: AutoMovieArchetypeQuadrupedGait.ITiming = timingQuadrupedGaitArchetype({ archetype: "inspection", table: admitted }, "walk", 3);
+    assert.ok(Math.abs(timing.duty - 1 / 3) <= 1e-12 && Math.abs(timing.hindDuty! - 2 / 3) <= 1e-12, JSON.stringify(timing));
   });
 });

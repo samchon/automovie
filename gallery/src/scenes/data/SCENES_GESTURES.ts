@@ -4,7 +4,7 @@ import { SceneBuild } from "./SceneBuild";
 const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
   SceneBuild;
 
-/** The everyday scenes of the lexicon's emblems, habits and resting poses, and of its social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
+/** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
   scene(
     {
@@ -32,16 +32,30 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("thumbsDown"),
         act("countFour"),
         act("countFive"),
-        act("facepalm"),
+        act("touch", {
+          target: { kind: "self", region: "forehead" },
+          effector: "palm",
+          kind: "hold",
+        }),
         act("dontKnow"),
         act("okSign"),
         act("victorySign"),
       ]),
       person("cat", "m2", 0.4, 1.2, 200, [
         act("shakeFist"),
-        act("coverEars"),
-        act("coverMouth"),
-        act("hush"),
+        act("touch", {
+          target: { kind: "self", region: "earRight" },
+          other: { kind: "self", region: "earLeft" },
+          effector: "palm",
+          kind: "hold",
+        }),
+        act("touch", {
+          target: { kind: "self", region: "mouth" },
+          effector: "palm",
+          kind: "hold",
+        }),
+        // Hush: a fingertip held on the lips.
+        act("handToFace", { contact: { type: "touch", region: "mouth" } }),
         act("halt"),
       ]),
     ],
@@ -49,6 +63,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
   scene(
     {
       id: "powder-room",
+      // The face self-care actions have no public template until #4913.
+      refusedUntil: 4913,
       title: "Powder room",
       summary:
         "Two guests freshen up side by side: lipstick and cream, a nose blown and eyes rubbed.",
@@ -69,16 +85,23 @@ export const SCENES_GESTURES: readonly IScene[] = [
       person("eli", "m1", 0.5, 0, 0, [
         act("blowNose"),
         act("rubEyes"),
-        act("scratchNape", { hand: "left" }),
+        act("touch", {
+          target: { kind: "self", region: "nape" },
+          effector: "fingertips",
+          kind: "scratch",
+          hand: "left",
+        }),
         act("look", { target: at("dot", "face"), cue: "seen" }),
         act("gesture", { kind: "shrug" }),
-        act("fanSelf"),
+        act("gesture", { kind: "wave", count: 6 }),
       ]),
     ],
   ),
   scene(
     {
       id: "snapshot",
+      // Taking the photograph has no public template until #4912.
+      refusedUntil: 4912,
       title: "Snapshot",
       summary:
         "A tourist photographs a friend twice as she poses, then waves her over to see the shot.",
@@ -154,14 +177,14 @@ export const SCENES_GESTURES: readonly IScene[] = [
       person("hal", "m1", -1.2, -2, 0, [
         act("walk", { to: to(-1.2, 0) }),
         act("kneel", { kind: "one", hold: 2, rise: true }),
-        act("neckRoll", { count: 1 }),
+        act("selfAction", { kind: "neckRoll", count: 1 }),
         act("look", { target: at("ida", "face"), cue: "seen" }),
         act("gesture", { kind: "nod" }),
         act("walk", { to: to(-1.2, 2) }),
       ]),
       person("ida", "f1", 0, 2.6, 180, [
         act("walk", { to: to(0, 0.6) }),
-        act("fanSelf"),
+        act("gesture", { kind: "wave", count: 6 }),
         act("look", { target: at("hal", "face"), cue: "seen" }),
         act("gesture", { kind: "nod" }),
         act("sitSideways"),
@@ -234,21 +257,22 @@ export const SCENES_GESTURES: readonly IScene[] = [
       setting: "everyday",
       roles: { val: "host", wes: "guest", xio: "friend", yeo: "friend" },
       needs: [],
-      refusedUntil: 3528,
     },
     "wine-toast",
     [
+      // Each takes the glass by its bowl: a precision pinch on the thin stem
+      // closes the thumb inside it.
       person("val", "f1", -0.35, -0.75, 0, [
-        act("pickUp", { prop: "g1", handle: "stem" }),
+        act("pickUp", { prop: "g1", handle: "body" }),
       ]),
       person("wes", "m1", 0.35, -0.75, 0, [
-        act("pickUp", { prop: "g2", handle: "stem" }),
+        act("pickUp", { prop: "g2", handle: "body" }),
       ]),
       person("xio", "m2", -0.35, 0.75, 180, [
-        act("pickUp", { prop: "g3", handle: "stem" }),
+        act("pickUp", { prop: "g3", handle: "body" }),
       ]),
       person("yeo", "f2", 0.35, 0.75, 180, [
-        act("pickUp", { prop: "g4", handle: "stem" }),
+        act("pickUp", { prop: "g4", handle: "body" }),
       ]),
     ],
     [
@@ -277,6 +301,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
   scene(
     {
       id: "arm-wrestle",
+      // Each wrestler's part has no public template until #4945.
+      refusedUntil: 4945,
       title: "Arm wrestle",
       summary:
         "A challenger and a champion size each other up, sit and arm-wrestle; the champion wins.",
@@ -290,13 +316,13 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("gesture", { kind: "rubHands" }),
         act("shakeFist"),
         act("gesture", { kind: "squareShoulders" }),
-        act("sit", { seat: seat("chairT"), hold: 1 }),
+        act("everydaySit", { seat: seat("chairT"), hold: 1 }),
       ]),
       person("uri", "m2", 0, 0.45, 180, [
-        act("armsCrossed", { hold: 1.5 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1.5 }),
         act("gesture", { kind: "chinLift" }),
         act("gesture", { kind: "beckon" }),
-        act("sit", { seat: seat("chairU"), hold: 1 }),
+        act("everydaySit", { seat: seat("chairU"), hold: 1 }),
       ]),
     ],
     [

@@ -45,7 +45,8 @@ export function gripped(
     });
   return {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    // A hand holding a prop stays with its hold unless the touch moves it.
+    base: AutoMovieMotionHumanBase.entered(context, { phases, heldHands: "custody" }),
     decisive: "strokeStart",
     parts: [
       AutoMovieMotionHumanGrip.on(context, {

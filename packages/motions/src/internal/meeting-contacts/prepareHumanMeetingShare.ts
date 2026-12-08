@@ -103,18 +103,28 @@ export function prepareHumanMeetingShare(
       time === undefined ? undefined : { start: time },
     );
   } catch (error: unknown) {
-    if (error instanceof AutoMovieMotionHumanRefusal) throw error;
-    // The context throws a plain error for a performer it cannot find; the
-    // role that names it is the input at fault.
+    // The performance refuses a performer it has none of on `performer`, with
+    // the subject as its value; the role that names that subject is the input
+    // at fault. Every other failure propagates unchanged.
+    if (
+      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      error.kind !== "participant" ||
+      error.axis !== "performer"
+    )
+      throw error;
+    const missing: AutoMovieMotionHumanRefusal = error;
     const index: number = props.roles.findIndex(
       (role: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
-        String(error).includes(role.subject),
+        role.subject === missing.value,
     );
+    if (index === -1) throw missing;
+    const role: IAutoMovieMotionHumanMeeting.IShareRole = props.roles[index]!;
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
-      axis: index === -1 ? "roles" : `roles[${index}].subject`,
-      value: props.roles,
-      reason: error instanceof Error ? error.message : String(error),
+      axis: `roles[${index}].subject`,
+      value: role.subject,
+      feasible: missing.feasible,
+      reason: `the meeting's role "${role.name}" names ${role.subject}, and ${missing.reason}`,
       fix: "name a performer of this performance in each of the meeting's roles",
     });
   }

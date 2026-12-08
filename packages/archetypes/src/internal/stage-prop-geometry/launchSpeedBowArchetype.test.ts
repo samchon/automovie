@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BOW_KOOI } from "./BOW_KOOI";
+import { BOW_UNITS } from "./BOW_UNITS";
 import { launchSpeedBowArchetype } from "./launchSpeedBowArchetype";
 
 function near(actual: number, expected: number, label: string): void {
@@ -54,4 +59,52 @@ describe("launchSpeedBowArchetype", (): void => {
         `${axis} ${mass} ${travel}`,
       );
   });
+
+  test("gives every hand-drawn kind a positive full-draw speed for any positive arrow mass", (): void => {
+    for (const kind of ["longbow", "recurve", "horseBow"] as const) {
+      const bow = AutoMovieArchetypeBow.create({ kind });
+      const stroke: number = bow.affordance("string").travel!;
+      for (const mass of [Number.MIN_VALUE, 0.02, Number.MAX_VALUE]) assert.ok(launchSpeedBowArchetype(bow, mass, stroke) > 0, `${kind} ${mass} kg`);
+      assert.throws(() => launchSpeedBowArchetype(bow, 0.02, -Number.MIN_VALUE), AutoMovieArchetypeRefusal);
+    }
+  });
+
+  test("keeps a representable speed at a vanishing travel where the stored energy underflows", (): void => {
+    const { bow, draw, stroke } = recurve();
+    const q: number = BOW_KOOI.recurve;
+    for (const tiny of [1e-134, 1e-200])
+      near(
+        launchSpeedBowArchetype(bow, 0.02, tiny),
+        ((Math.sqrt(2 * q) * Math.sqrt(draw) * Math.sqrt(stroke)) / Math.sqrt(0.02 + VIRTUAL)) * (tiny / stroke) ** (1 / (2 * q)),
+        `travel ${tiny}`,
+      );
+  });
+
+  test("keeps the full-draw speed of extreme finite forces on reciprocal masses, and refuses a missing or nonpositive force", (): void => {
+    const q: number = BOW_KOOI.recurve;
+    for (const [force, mass] of [
+      [2 ** -1000, Number.MAX_VALUE],
+      [Number.MAX_VALUE, Number.MIN_VALUE],
+    ] as const) {
+      const expected: number = (Math.sqrt(2 * q) * Math.sqrt(force)) / Math.sqrt(mass + VIRTUAL);
+      assert.ok(Math.abs(launchSpeedBowArchetype(forced(force), mass, 1) / expected - 1) <= 1e-12, `${force} N`);
+      assert.equal(launchSpeedBowArchetype(forced(force), mass, 0), 0);
+    }
+    for (const draw of [undefined, 0, -1])
+      assert.throws(
+        () => launchSpeedBowArchetype(forced(draw), 0.02, 0.5),
+        (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "draw",
+        `${draw}`,
+      );
+  });
 });
+
+/** A one-box bow declaring only a draw force and a unit string stroke. */
+function forced(force: number | undefined): AutoMovieArchetype<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension> {
+  const draw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension>("bow", BOW_UNITS, undefined, {});
+  if (force !== undefined) draw.derive("draw", force);
+  return new AutoMovieArchetypeBuilder<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension>({ name: "bow force fixture", material: "composite", draw })
+    .box("body", { x: 1, y: 1, z: 1 }, { x: 0, y: 0, z: 0 })
+    .affordance({ id: "string", kind: "slider", extent: null, travel: 1, parts: ["body"], frame: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }) })
+    .build(1);
+}

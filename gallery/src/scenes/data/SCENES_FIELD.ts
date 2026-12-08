@@ -1,10 +1,54 @@
+import type {
+  IAutoMovieMotionTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IScene } from "../structures/IScene";
+import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
+/**
+ * The shot's aim: low inside the keeper's right post, his right lying toward
+ * +X as he faces the pitch along -Z on the goal line at z 11.
+ */
+const SHOT_TARGET: IAutoMovieMotionTarget = {
+  kind: "point",
+  at: { x: 1.5, y: 0.5, z: 11 },
+  frame: "world",
+};
+
+/**
+ * The instep shot's launch, m/s: the ball leaves at 18 m/s horizontally, the
+ * low end of the 18 to 35 m/s of a maximal instep kick (Kellis and Katis
+ * 2007, J Sports Sci Med 6:154), as a small-sided shot after a trap. The
+ * 1 m/s lift keeps it low (the scene's choice).
+ */
+const SHOT: { speed: number; lift: number } = { speed: 18, lift: 1 };
+
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
+
+/**
+ * One side shuffle's foot timing: each foot takes the motion defaults'
+ * published `step.period`, 0.35 s, read from the 2 to 3.5 steps a second of
+ * footwork (provisional).
+ */
+const SLIDE: { leadSeconds: number; followSeconds: number } = {
+  leadSeconds: 0.35,
+  followSeconds: 0.35,
+};
+
+/**
+ * The keeper's shuffle to his own left, facing the pitch along -Z: half a
+ * metre, a provisional and unsourced length within the shuffle's admitted
+ * range.
+ */
+const KEEPER_LEFT: IAutoMovieVector3 = { x: -0.5, y: 0, z: 0 };
+
+/** The keeper's shuffle to his own right, facing the pitch along -Z. */
+const KEEPER_RIGHT: IAutoMovieVector3 = { x: 0.5, y: 0, z: 0 };
 
 /** World-space centre and dimensions of the Swim Strokes pool, in metres. */
 const SWIM_POOL: Readonly<{
@@ -16,10 +60,7 @@ const SWIM_POOL: Readonly<{
   freeboard: number;
 }> = { x: 1.2, z: 0.5, water: 1.1, length: 13, edgeWidth: 2.5, freeboard: 0.3 };
 
-/**
- * The sport scenes of the lexicon's football, basketball, gymnastics and
- * swimming rows.
- */
+/** The sport scenes of football, basketball, gymnastics and swimming. */
 export const SCENES_FIELD: readonly IScene[] = [
   scene(
     {
@@ -35,6 +76,10 @@ export const SCENES_FIELD: readonly IScene[] = [
         dag: "goalkeeper",
       },
       needs: [],
+      // The throw-in has no public template until #4915, the shot's kickLeft
+      // none until #4921, and the header, traps and keeper's dive none until
+      // #4965.
+      refusedUntil: 4915,
     },
     "five-a-side",
     [
@@ -90,19 +135,30 @@ export const SCENES_FIELD: readonly IScene[] = [
           },
         ),
         act("thighTrap"),
-        act("kickLeft", { ball: "ball" }, { anchor: "shot" }),
-        act("fistPump"),
+        act(
+          "kickLeft",
+          {
+            ball: "ball",
+            target: SHOT_TARGET,
+            speed: SHOT.speed,
+            lift: SHOT.lift,
+          },
+          { anchor: "shot" },
+        ),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
       person("dag", "m1", 0, 11, 180, [
         act("gesture", { kind: "clap", count: 2 }),
         act("gesture", { kind: "point", target: at("bea", "face") }),
-        act("step", { direction: "left", steps: 1 }),
-        act("step", { direction: "right", steps: 2 }),
-        act("step", { direction: "left", steps: 1 }),
+        // The keeper shuffles across the goal mouth half a metre at a time.
+        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
+        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
         act("gesture", { kind: "clap", count: 2 }),
         act("gesture", { kind: "stopPalm" }),
-        act("step", { direction: "right", steps: 1 }),
-        act("step", { direction: "left", steps: 1 }),
+        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
         act("goalkeeperDiveRight", {}, { sync: { of: "shot" } }),
         act("getUp"),
       ]),
@@ -119,6 +175,8 @@ export const SCENES_FIELD: readonly IScene[] = [
       setting: "sport",
       roles: { eli: "guard", fen: "forward" },
       needs: [],
+      // The set shot has no public template until #4915.
+      refusedUntil: 4915,
     },
     "shoot-around",
     [
@@ -128,19 +186,23 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("pickUp", { prop: "ball", handle: "grip", lift: 0.15 }),
         act("look", { recruit: "trunk", target: at("fen", "face") }),
         act(
-          "ballSport",
+          "chestPass",
           {
-            kind: "chestPass",
             prop: "ball",
             at: { x: 0, y: 1.3, z: 3.45 },
             flightDuration: 0.42,
           },
           { anchor: "chest" },
         ),
-        act("defensiveSlide"),
+        // A defensive slide: one sideways step and its follow.
+        act("sideShuffle", {
+          travel: { x: 0.5, y: 0, z: 0 },
+          leadSeconds: 0.3,
+          followSeconds: 0.3,
+        }),
         act(
-          "ballSport",
-          { kind: "highHandContest", at: { x: 0, y: 1.9, z: 4 } },
+          "highHandContest",
+          { at: { x: 0, y: 1.9, z: 4 } },
           {
             anchor: "contest",
             sync: {
@@ -168,15 +230,19 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("gesture", { kind: "raiseHand", hand: "left" }),
         act(
           "stageCatch",
-          { partner: "chest", ball: "ball", intercept: 0.42 },
+          {
+            partner: "chest",
+            ball: "ball",
+            hands: ["left", "right"],
+            intercept: 0.42,
+          },
           { sync: { of: "chest" } },
         ),
         // Both players' strokes use the same pass cue. The ring centre is
         // 0.151 m of clearance and half the 0.45 m opening from the board.
         act(
-          "ballSport",
+          "setShot",
           {
-            kind: "setShot",
             prop: "ball",
             at: { x: 0, y: 3.05, z: -0.474 },
             flightDuration: 1.12,
@@ -191,7 +257,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             },
           },
         ),
-        act("fistPump"),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
     ],
     [
@@ -224,6 +290,8 @@ export const SCENES_FIELD: readonly IScene[] = [
       setting: "sport",
       roles: { eun: "gymnast", flo: "gymnast" },
       needs: [],
+      // cartwheelRight has no public template until #4930.
+      refusedUntil: 4930,
       view: "side",
     },
     "vault-hall",
@@ -266,34 +334,48 @@ export const SCENES_FIELD: readonly IScene[] = [
         lum: "swimmer",
       },
       needs: [],
+      // The water entry into an immersed base has no public template until
+      // #4919.
+      refusedUntil: 4919,
     },
     "swim-strokes",
     [
       person("hed", "f1", -1.2, -4.5, 0, [
         act("breaststroke", { count: 6, water: SWIM_POOL.water }),
-        act("treadWater", { count: 3, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
+        act("treadWater", { cycles: 3, water: SWIM_POOL.water }),
         act("backstroke", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("ivo", "m1", 0, 4.5, 0, [
         act("backstroke", { count: 6, water: SWIM_POOL.water }),
-        act("treadWater", { count: 2, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
+        act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
         act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
       ]),
+      // Treading and floating start immersed, and a surface stroke leaves the
+      // swimmer on a standing base, so each tread after a stroke follows a
+      // water entry (#4919).
       person("jul", "f2", 1.2, -4.5, 0, [
-        act("treadWater", { count: 2, water: SWIM_POOL.water }),
-        act("floating", { count: 3, water: SWIM_POOL.water }),
-        act("treadWater", { count: 2, water: SWIM_POOL.water }),
-        act("breaststroke", { count: 4, water: SWIM_POOL.water }),
+        act("breaststroke", { count: 2, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
+        act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
+        act("floating", { cycles: 3, water: SWIM_POOL.water }),
+        act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
+        act("breaststroke", { count: 2, water: SWIM_POOL.water }),
       ]),
       person("kip", "m2", 2.4, -4.5, 0, [
         act("frontCrawl", { count: 6, water: SWIM_POOL.water }),
-        act("treadWater", { count: 2, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
+        act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
         act("backstroke", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("lum", "f1", 3.6, -4.5, 0, [
-        act("treadWater", { count: 3, water: SWIM_POOL.water }),
-        act("frontCrawl", { count: 5, water: SWIM_POOL.water }),
-        act("treadWater", { count: 5, water: SWIM_POOL.water }),
+        act("frontCrawl", { count: 2, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
+        act("treadWater", { cycles: 3, water: SWIM_POOL.water }),
+        act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
+        act("treadWater", { cycles: 5, water: SWIM_POOL.water }),
       ]),
     ],
     [

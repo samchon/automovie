@@ -63,3 +63,47 @@ describe("bowLimbs", (): void => {
       );
   });
 });
+
+describe("bowLimbs numerics", (): void => {
+  const degrees = (radians: number): number => (radians * 180) / Math.PI;
+  const last = (rows: [number, number][]): [number, number] => rows[rows.length - 1]!;
+
+  test("refuses unrepresentable reach and nock geometry", (): void => {
+    for (const [half, brace, travel] of [
+      [Number.MAX_VALUE, Number.MAX_VALUE, 0],
+      [1, Number.MAX_VALUE, Number.MAX_VALUE],
+      [1, Number.MAX_VALUE, 3],
+    ] as const)
+      assert.throws(
+        () => bowLimbs(half, brace, travel),
+        (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "geometry",
+        `${half} ${brace} ${travel}`,
+      );
+  });
+
+  test("ends a 3-4-5 triangle drawn to its tangent with the limb on the draw axis, in strictly rising rows", (): void => {
+    for (const scale of [1, 2 ** -700]) {
+      const rows = bowLimbs(3 * scale, 4 * scale, 4 * scale);
+      assert.equal(last(rows)[0], 4 * scale);
+      assert.ok(Math.abs(last(rows)[1] - degrees(Math.atan2(3, 4))) <= 1e-12, `scale ${scale}`);
+      for (let k: number = 1; k < rows.length; ++k) assert.ok(rows[k]![0] > rows[k - 1]![0], `row ${k}`);
+    }
+  });
+
+  test("keeps the turn of a 1e-200 triangle whose squared sides underflow", (): void => {
+    const end = last(bowLimbs(3e-200, 4e-200, 1e-200));
+    assert.equal(end[0], 1e-200);
+    assert.ok(Math.abs(end[1] - degrees(Math.asin(41 / 50) - Math.atan2(4, 3))) <= 1e-12);
+  });
+
+  test("keeps a small positive turn, a quarter of brace over half, from underflow and cancellation", (): void => {
+    for (const [half, brace] of [
+      [1, 2 ** -600],
+      [2 ** 50, 1],
+    ] as const) {
+      const turn: number = last(bowLimbs(half, brace, brace))[1];
+      assert.ok(turn > 0 && Math.abs(turn / degrees(brace / half / 4) - 1) <= 1e-12, `${half} ${brace}`);
+    }
+  });
+});
+

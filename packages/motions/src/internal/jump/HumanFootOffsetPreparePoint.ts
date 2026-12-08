@@ -1,1 +1,1 @@
-export type HumanFootOffsetPreparePoint = "heel" | "ball" | "toe" | "sole" | "mtp";
+export type HumanFootOffsetPreparePoint = "heel" | "ball" | "toe" | "sole" | "instep" | "mtp";

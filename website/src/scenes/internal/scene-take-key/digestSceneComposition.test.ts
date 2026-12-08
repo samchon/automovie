@@ -65,10 +65,16 @@ describe("digestSceneComposition", () => {
 
   test("encodes every take of every scene the site holds, and names distinct takes apart", () => {
     const named: Map<string, IPlaygroundComposition> = new Map();
+    let encoded: number = 0;
     for (const scene of SCENES) {
       const composition: IPlaygroundComposition | null = scene.composition;
-      if (composition === null) continue;
+      // Only a planned scene lacks a composition, and it holds no take to encode.
+      if (composition === null) {
+        assert.deepEqual(scene.takes, [], `${scene.id} has takes but no composition`);
+        continue;
+      }
       scene.takes.forEach((take: IScene.ITake, index: number): void => {
+        ++encoded;
         const performed: IPlaygroundComposition = SceneTake.apply(composition, take);
         const digest: string = digestSceneComposition(performed);
         const other: IPlaygroundComposition | undefined = named.get(digest);
@@ -77,6 +83,7 @@ describe("digestSceneComposition", () => {
         else named.set(digest, performed);
       });
     }
+    assert.ok(encoded > 0, "the site holds takes to encode");
   });
 
   test("refuses a value it cannot encode instead of skipping it", () => {

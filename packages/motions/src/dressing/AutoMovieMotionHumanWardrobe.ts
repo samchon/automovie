@@ -124,14 +124,23 @@ export namespace AutoMovieMotionHumanWardrobe {
     /** The arm in the sleeve or the foot in the shoe. */
     side: AutoMovieHumanSide;
 
-    /** Seconds from entry to the opening. */
-    approach: number;
+    /**
+     * Seconds from entry to the opening; the measured passage's own when
+     * absent (`AutoMovieMotionHumanReach.measureThread`).
+     */
+    approach?: number;
 
-    /** Positive seconds from the opening to the clear position. */
-    passage: number;
+    /**
+     * Positive seconds from the opening to the clear position; the measured
+     * passage's own when absent.
+     */
+    passage?: number;
 
-    /** Positive seconds after the passage for the hand or foot to return. */
-    recover: number;
+    /**
+     * Positive seconds after the passage for the hand or foot to return; the
+     * measured passage's own when absent.
+     */
+    recover?: number;
   }
 
   /**
@@ -141,7 +150,9 @@ export namespace AutoMovieMotionHumanWardrobe {
    * seated with the other foot planted. The opposite hand holds the shoe
    * for donning and takes it by the heel counter for removal.
    *
-   * The opening and completion cues keep the authored seconds. The sleeve
+   * The opening and completion cues keep the authored seconds; a length left
+   * out is the one `AutoMovieMotionHumanReach.measureThread` recommends for the
+   * staged garment and limb, the transport time of each key's reach. The sleeve
    * emits `sleeveOpening` and `sleeveClear`. Footwear emits
    * `footwearOpening` and either `footwearWorn` or `footwearClear` at
    * the transfer of custody. `relax` opens the cut after recovery.

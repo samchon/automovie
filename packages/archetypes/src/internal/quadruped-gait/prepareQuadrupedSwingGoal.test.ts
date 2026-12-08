@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { prepareEquineTuck } from "../equine-footing/prepareEquineTuck";
+import { prepareWeightEquineTuck } from "../equine-footing/prepareWeightEquineTuck";
 import { HORSE_STANCE } from "../quadruped-anatomy/HORSE_STANCE";
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
 import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajectoryLegs";
@@ -133,5 +136,96 @@ describe("prepareQuadrupedSwingGoal", (): void => {
     const goal: IQuadrupedRidePoseGoal = read(2);
     near(goal.z, 1.25, "z");
     assert.equal(goal.lift, 0);
+  });
+});
+
+describe("prepareQuadrupedSwingGoal from a standing start", (): void => {
+  /** Roundoff for the two-metre trajectory's quadrature pieces and frame transforms. */
+  const TRACK_ROUNDOFF: number = 32 * Number.EPSILON;
+  const plan: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.timed("hoof", [
+    { time: 0, x: 0, z: 0 },
+    { time: 2, x: 0, z: 2 },
+  ]);
+  const stock: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(AutoMovieArchetypeHorse.create({}, 1));
+  const walk: AutoMovieArchetypeQuadrupedGait.IGait = { ...stock.table.gaits.walk!, lift: { fore: 1 / 8, hind: 1 / 8 } };
+  const species: AutoMovieArchetypeQuadruped.ISpecies = { ...stock, table: { ...stock.table, gaits: { ...stock.table.gaits, walk } } };
+  const rest: readonly IAutoMovieVector3[] = [
+    { x: 1 / 2, y: 1, z: 0 },
+    { x: 1 / 2, y: 3 / 4, z: -1 / 8 },
+    { x: 1 / 2, y: 1 / 2, z: 1 / 8 },
+    { x: 1 / 2, y: 1 / 4, z: 0 },
+    { x: 1 / 2, y: 0, z: 0 },
+  ];
+  const stride: IQuadrupedStridePlanPreparedStride = {
+    gait: "walk",
+    lead: "left",
+    timing: (): AutoMovieArchetypeQuadrupedGait.ITiming => ({ stride: 1, duty: 1 / 2, deviation: 0 }),
+  };
+  // Standing 2 m across and 3 m along, its first touchdown three eighths of a stride before the start.
+  const standing: AutoMovieArchetypeTrajectory.IState = {
+    distance: 0,
+    progress: 0,
+    speed: 0,
+    curvature: 0,
+    reverse: false,
+    placement: { translation: { x: 2, y: 0, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+  };
+  const phase: number = -3 / 8;
+  const strides: IQuadrupedStridePlanPlan = {
+    total: 2,
+    strideOf: (): IQuadrupedStridePlanPreparedStride => stride,
+    phaseAt: (t: number): number => t,
+    secondsAt: (at: number): number => at,
+    landing: (_limb, index: number): number => phase + index,
+    latest: (_limb, at: number): number => Math.floor(at - phase),
+  };
+  const goal: QuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(
+    {
+      species,
+      withers: stock.table.reference,
+      strides,
+      stance: stancesQuadrupedHoofTrack(plan, (at: number): number => at),
+      departure: standing,
+      worldAnchors: true,
+      ground: undefined,
+      trial: false,
+      flight: undefined,
+      takeoff: 0,
+      landing: 0,
+      shown: plan.at,
+      liveLean: false,
+      tuckWeight: prepareWeightEquineTuck(),
+    },
+    {
+      limb: "leftFore",
+      rest,
+      clear: (point: IAutoMovieVector3): IAutoMovieVector3 => point,
+      crossings: undefined,
+      goal: (_t, demand) => demand,
+      tuck: prepareEquineTuck(rest),
+    },
+  );
+  const read = (t: number): ReturnType<QuadrupedSwingGoalRead> => goal(plan.at(t), t, t);
+
+  test("holds the standing frame with zero rolling travel for the touchdown before the start", (): void => {
+    const first = read(0);
+    assert.ok(first.x !== undefined && first.x === 5 / 2 && first.z === 3, JSON.stringify(first));
+    assert.equal(first.lift, 0);
+    assert.equal(first.load, 1);
+  });
+
+  test("releases the standing stance at its remaining eighth of a stride", (): void => {
+    const release = read(1 / 8);
+    assert.ok(Math.abs(release.z + 1 / 8 - 3) <= TRACK_ROUNDOFF, `${release.z}`);
+    assert.equal(release.lift, 0);
+    assert.ok(read(1 / 8 + Number.EPSILON).lift > 0);
+  });
+
+  test("restores the authored travel at the next ordinary touchdown", (): void => {
+    const after = read(5 / 8);
+    assert.ok(after.x !== undefined && after.x === 1 / 2, `${after.x}`);
+    assert.ok(Math.abs(after.z + 5 / 8 - 7 / 8) <= TRACK_ROUNDOFF, `${after.z}`);
+    assert.equal(after.lift, 0);
+    assert.equal(after.load, 1);
   });
 });

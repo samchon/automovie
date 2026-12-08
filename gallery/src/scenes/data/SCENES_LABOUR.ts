@@ -26,7 +26,7 @@ const PAN: SceneBuild.PropTarget = {
   point: "inside",
 };
 
-/** The work scenes of the lexicon's labour rows: a kitchen and a yard. */
+/** The work scenes of the labour templates: a kitchen and a yard. */
 export const SCENES_LABOUR: readonly IScene[] = [
   scene(
     {
@@ -37,6 +37,9 @@ export const SCENES_LABOUR: readonly IScene[] = [
       setting: "work",
       roles: { kat: "cook", lev: "server", mak: "porter", nel: "stable hand" },
       needs: [],
+      // mak's carries with no named prop have no public template until #4917,
+      // and nel's ball-less aimed throw none until #4916.
+      refusedUntil: 4917,
     },
     "kitchen-and-yard",
     [
@@ -46,15 +49,15 @@ export const SCENES_LABOUR: readonly IScene[] = [
           handle: "grip",
           use: { tip: "face", line: "square" },
         }),
-        act("stir", { prop: "spoon", on: PAN }),
+        act("useTool", { tool: "stir", prop: "spoon", on: PAN }),
         act("look", { target: at("lev", "face"), cue: "seen" }),
         act("gesture", { kind: "nod" }),
-        act("stir", { prop: "spoon", on: PAN, count: 6 }),
+        act("useTool", { tool: "stir", prop: "spoon", on: PAN, count: 6 }),
         act("look", { target: at("mak", "face"), cue: "seen" }),
-        act("stir", { prop: "spoon", on: PAN, count: 6 }),
+        act("useTool", { tool: "stir", prop: "spoon", on: PAN, count: 6 }),
       ]),
       person("lev", "m2", 0, 0.12, 0, [
-        act("scrub", { on: point(0, SceneBuild.COUNTER_TOP, 0.45) }),
+        act("wipe", { on: point(0, SceneBuild.COUNTER_TOP, 0.45), count: 6 }),
         act("gesture", { kind: "touchFace" }),
         act("wipe", {
           on: point(-0.1, SceneBuild.COUNTER_TOP, 0.42),
@@ -67,12 +70,17 @@ export const SCENES_LABOUR: readonly IScene[] = [
         }),
       ]),
       person("mak", "m2", 2, -1, 0, [
-        act("carryBag", { to: to(2, 1) }),
-        act("haul", { to: to(2, 2.5) }),
+        act("carryLoad", { kind: "oneHand", to: to(2, 1) }),
+        act("carryLoad", {
+          kind: "twoHands",
+          pace: "slow",
+          load: 0.25,
+          to: to(2, 2.5),
+        }),
         act("gesture", { kind: "touchFace" }),
         act("gesture", { kind: "raiseHand" }, { anchor: "ky-ready" }),
         act("thumbsUp"),
-        act("carryBag", { to: to(2, 4) }),
+        act("carryLoad", { kind: "oneHand", to: to(2, 4) }),
         act("gesture", { kind: "nod" }),
       ]),
       person("nel", "f2", 2, 6, 180, [
@@ -81,8 +89,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
         act("gesture", { kind: "raiseHand" }),
         act("stand", { hold: 1.5 }),
         act(
-          "hurl",
-          { target: at("mak", "sternum") },
+          "throwAimed",
+          { style: "overarm", target: at("mak", "sternum") },
           {
             sync: {
               of: "ky-ready",

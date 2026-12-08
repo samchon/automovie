@@ -6,8 +6,8 @@ const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
 /**
  * The scenes that show how actions compose: one performed over another on
  * other parts of the body (`over`), an action cut short and redirected
- * (`until`), and one timed to another performer's instant (`sync`), with the
- * lexicon's uneven gaits and a confrontation on the street.
+ * (`until`), and one timed to another performer's instant (`sync`), with a
+ * night out's wandering walk and a confrontation on the street.
  */
 export const SCENES_COMPOSITION: readonly IScene[] = [
   scene(
@@ -27,7 +27,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act(
           "walk",
           { to: to(3, 0) },
-          { over: [act("handToFace", { kind: "phone" })] },
+          { over: [act("handToFace", { contact: { type: "phone" } })] },
         ),
       ]),
       person("lou", "m1", 3, 1.5, 270, [
@@ -66,8 +66,8 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           until: { type: "share", ratio: 0.4 },
         }),
         act("walk", { to: to(0, 4) }),
-        act("handsOnHips", { hold: 1.6 }),
-        act("neckRoll", { count: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("selfAction", { kind: "neckRoll", count: 1 }),
         act("look", { target: at("max", "face"), cue: "seen", duration: 1.2 }),
         act("checkWatch"),
         act("run", { to: to(-3.5, 4), pace: "jog" }),
@@ -93,8 +93,8 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
       person("pip", "m1", 0, 0.3, 0, [
         act("stand", { hold: 0.4 }),
         act(
-          "startle",
-          { target: at("ola", "handBackRight") },
+          "flinch",
+          { target: at("ola", "handBackRight"), intensity: 1 },
           { sync: { of: "snap", event: "strokeEnd" } },
         ),
       ]),
@@ -103,6 +103,8 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
   scene(
     {
       id: "night-out",
+      // The drunk sway has no public template until #4923.
+      refusedUntil: 4923,
       title: "Night out",
       summary:
         "Outside a bar one drunk staggers, a friend limps after, and another argues with a stranger.",
@@ -119,24 +121,50 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
     "night-out",
     [
       person("rae", "m1", -3, 0, 90, [
-        act("drunk", { to: to(-0.5, 0) }),
+        // A drunk walks slow, wide and uneven, off its line and back.
+        act("walk", {
+          to: to(-0.5, 0),
+          via: [to(-1.75, 0.15)],
+          pace: "slow",
+          width: 0.25,
+          unevenness: 3,
+        }),
         act("gesture", { kind: "cheer" }),
-        act("stumble"),
-        act("drunk", { to: to(1.5, -0.3) }),
+        act("balanceRecovery", {
+          impulse: { x: 12, y: 0, z: 0 },
+          wait: 0.2,
+          recover: 1.2,
+        }),
+        act("walk", {
+          to: to(1.5, -0.3),
+          via: [to(0.5, 0)],
+          pace: "slow",
+          width: 0.25,
+          unevenness: 3,
+        }),
         act("gesture", { kind: "wave" }),
       ]),
       person("sam", "f1", -3.5, 0.8, 90, [
-        act("stiffLimp", { to: to(-1, 0.8) }),
+        // A limp spares the right leg, stood on briefly at each step.
+        act("walk", {
+          to: to(-1, 0.8),
+          pace: "slow",
+          limp: { side: "right", share: 0.15 },
+        }),
         act("look", { target: at("rae", "face"), cue: "seen", duration: 1.2 }),
         act("gesture", { kind: "beckon" }),
         act("gesture", { kind: "shakeHead" }),
-        act("stiffLimp", { to: to(1.5, 0.6) }),
+        act("walk", {
+          to: to(1.5, 0.6),
+          pace: "slow",
+          limp: { side: "right", share: 0.15 },
+        }),
         act("look", { target: at("rae", "face"), cue: "seen", duration: 1.2 }),
         act("gesture", { kind: "shrug" }),
       ]),
       person("tom", "m2", 1, 3, 180, [
         act("confront", { target: at("uma", "sternum") }, { anchor: "no-up" }),
-        act("armsCrossed", { hold: 1 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1 }),
         act(
           "gesture",
           { kind: "point", target: at("uma", "face") },
@@ -151,8 +179,8 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
       person("uma", "f2", 1, 1.6, 0, [
         act("stand", { hold: 3 }),
         act(
-          "handsOnHips",
-          { hold: 1.6 },
+          "rest",
+          { left: "hip", right: "hip", hold: 1.6 },
           { sync: { of: "no-up", event: "arrive" } },
         ),
         act("stand", { hold: 3 }),

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
+import type {
+  IAutoMovieClassifyPlaybackBoundary,
+  IAutoMovieCut,
+  IAutoMovieFilmOptics,
+  IAutoMovieInteractionEvent,
+  IAutoMovieShot,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -145,5 +152,83 @@ describe("selectFilmSubject", (): void => {
       );
       return true;
     });
+  });
+
+  test("projects played cues through a trim and 2x playback only when playback carries its shots", async (): Promise<void> => {
+    const cue: IAutoMovieInteractionEvent = {
+      id: "offer",
+      kind: "attach",
+      source: "scriptedCue",
+      time: 2,
+      actor: "giver",
+      target: "giver",
+      object: "bottle",
+      point: null,
+      actionIndex: 0,
+      reaction: null,
+    };
+    const shot: IAutoMovieShot = {
+      id: "handoff",
+      name: null,
+      scene: "table",
+      camera: "main",
+      cameraMotion: null,
+      performances: [],
+      objectMotions: [],
+      duration: 4,
+      events: [{ ...cue, id: "before-trim", time: 0.5 }, cue],
+    };
+    const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
+      {
+        sequence: { id: "cut", name: "Handoff" },
+        fps: 24,
+        entries: [
+          {
+            shot: shot.id,
+            trim: { start: 1, duration: 2 },
+            playbackRate: 2,
+            transition: null,
+          },
+        ],
+        requiredEvents: [{ entry: 0, event: cue.id }],
+        pacing: "Lead with the offer.",
+        continuity: "Keep the same object in view.",
+      },
+      [shot],
+    );
+    if (!cut.success) throw new Error("Expected the cue cut to be admitted");
+    const discontinuities: readonly IAutoMovieClassifyPlaybackBoundary.IDiscontinuity[] =
+      [{ shot: shot.id, seconds: 1.625 }];
+    const playback: IAutoMovieRenderFilmProduction["playback"] = {
+      sequence: cut.sequence,
+      timeline: AutoMovieEngineEditorial.sequenceTimeline(cut.sequence, [shot]),
+      discontinuities,
+    };
+    const withShots: IAutoMovieRenderDrawScene =
+      await selectFilmSubject(
+        "film",
+        film({ playback: { ...playback, shots: [shot] } }).film,
+      ).create();
+    try {
+      assert.deepEqual(withShots.playedCues, [
+        { ...cue, entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5 },
+      ]);
+    } finally {
+      withShots.dispose();
+    }
+    const withoutShots: IAutoMovieRenderDrawScene =
+      await selectFilmSubject("film", film({ playback }).film).create();
+    try {
+      assert.deepEqual(withoutShots.cut,
+        playback.timeline,
+      );
+      assert.deepEqual(withoutShots.playedCues,
+        undefined,
+      );
+      assert.ok(withoutShots.trailDiscontinuities === discontinuities,
+      );
+    } finally {
+      withoutShots.dispose();
+    }
   });
 });

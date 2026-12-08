@@ -348,10 +348,22 @@ export namespace AutoMovieMotionHumanReach {
   /**
    * Reach with an open palm, hold the target, and retrace to the entry hand.
    *
+   * With `clasp` the hand shakes another: the digits close to `clasp.fingers`
+   * over the first quarter of the first pump cycle (a quarter of the hold
+   * without a pump) and open again over the last, so the palm arrives and
+   * leaves open. `clasp.pump` raises and lowers the palm by its amplitude for
+   * `count` whole cycles over the hold, on a sine under a sin-squared envelope
+   * so the pump starts and stops at rest; the arm is fitted with the palm at
+   * the target and at each extreme and keyed between those fits.
+   *
    * @param context The occurrence's context.
-   * @param props The hand, palm frame and arrival and departure instants.
+   * @param props The hand, palm frame, arrival and departure instants and clasp.
    * @returns The arm and finger tracks.
-   * @throws {AutoMovieMotionHumanRefusal} For an unordered clock or an unreachable palm frame.
+   * @throws {AutoMovieMotionHumanRefusal} For an unordered clock or an
+   *   unreachable palm frame (axis `palm`); with a clasp, for a hold of no
+   *   length, a pump count that is not a whole number of at least 1 (axis
+   *   `clasp.pump.count`), an amplitude not above 0, or a raised or lowered
+   *   palm beyond reach (axis `clasp.pump.amplitude`).
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names the world palm target, arrival and departure, and the returned tracks.
    * @evidence contracts/development/implementation.md#principled-implementation The one arm fits the palm at arrival and retraces its clearance poses on return.

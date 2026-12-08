@@ -39,8 +39,8 @@ const ORDER: readonly IScene.Setting[] = [
 
 /**
  * The scene gallery: every scene that plays, as a card with its still,
- * grouped by setting, and below them a folded list of the scenes still
- * waiting on pieces the packages do not have.
+ * grouped by setting, and below them a folded list of the scenes the packages
+ * refuse or cannot compose yet.
  *
  * The setting and the search live in the address's query, so a link shows
  * the same selection.
@@ -191,8 +191,8 @@ export default function ScenesMovie(props: {
             <span className="am-catalogue-count">{coming.length}</span>
           </summary>
           <p className="am-muted">
-            Scenes written for pieces the packages do not have yet. Each joins
-            the scene studies on the release that brings its pieces.
+            Scenes the packages refuse or cannot compose yet. Each joins the
+            scene studies on the release that closes the issue on its page.
           </p>
           <ul className="am-roadmap-list">
             {coming.map(

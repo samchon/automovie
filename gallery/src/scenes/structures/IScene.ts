@@ -9,10 +9,9 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
  * window, and the playground opens its composition. A scene marked
  * `refusedUntil` is computed the same way, and each refused take shows the
  * packages' refusal in place of its picture; neither the playground nor a
- * reference page's trial opens it. A
- * scene whose pieces the installed packages lack still lists, with the
- * issues it waits on, so it turns playable the day those pieces land
- * without a change to any page.
+ * reference page's trial opens it. A composition naming a template, mutual
+ * or archetype the packages do not export is a broken record: the gallery's
+ * unit suite and the bake fail on it.
  */
 export interface IScene {
   /** The route segment of its page, unique among scenes. */

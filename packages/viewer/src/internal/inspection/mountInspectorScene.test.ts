@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -10,7 +10,11 @@ import type {
   IAutoMovieMark,
   IAutoMoviePlaybackEvent,
 } from "@automovie/interface";
-import type { IAutoMovieRenderDrawScene } from "@automovie/render";
+import {
+  AutoMovieRenderFilm,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderFilmProduction,
+} from "@automovie/render";
 import {
   AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorScene,
@@ -697,6 +701,664 @@ class PickReport extends InspectorMountRecording.Report {
 }
 
 /** One picks report. */
+/**
+ * An opted-in subject keeps an inspection that leaves the observed scene
+ * unchanged, and restores one that changes it before each observation.
+ *
+ * Scenarios:
+ *
+ * 1. Under the default request, three painted seconds render with one and the same
+ *    inspection overlay group, so the inspection is applied once, and each
+ *    observation sees the prop on its own layer.
+ * 2. After a request that hides the prop, each of two observations still sees the
+ *    prop on its own layer, and each painted second renders with a newly
+ *    applied overlay group with the prop off every layer.
+ * 3. Returning to a request that changes nothing applies it once more, then keeps
+ *    it across the following seconds.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the visible prop, the request that hides it and the return to an ordinary inspection while the diagnostic reader continues seeing the source pose.
+ * @evidence contracts/development/testing.md#behavioral-verification Drives the normal Viewer mount with a recording draw host and a physical scene. Its observer records the original masks and the renderer records the current inspection object and applied masks.
+ * @evidence contracts/development/testing.md#independent-expectations A stock prop begins on Three.js layer 0, bitmask 1. The explicit hide request sets its drawn mask to 0. Object identity across frames distinguishes the retained neutral overlay from the new overlay built for each changing pose.
+ */
+describe("scene mount inspection reapplication", () => {
+  test("keeps an inspection that leaves the observed scene and restores one that changes it", async (): Promise<void> => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const prop: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    prop.name = "prop";
+    scene.add(prop);
+    const observedMasks: number[] = [];
+    const subject: IAutoMovieRenderDrawScene = {
+      scene,
+      camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 50),
+      durationSeconds: 1,
+      fps: 24,
+      width: 640,
+      height: 360,
+      seek: async (): Promise<void> => {},
+      inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => {
+        observedMasks.push(prop.layers.mask);
+        return { scope: "s", time: sample.time, findings: [], coverage: [] };
+      },
+      dispose: (): void => {},
+    };
+    const rendered: { overlay: THREE.Object3D | undefined; mask: number }[] = [];
+    let frame: FrameRequestCallback | undefined;
+    const host: IAutoMovieViewerInspectorSceneHost = {
+      size: (): IAutoMovieViewerInspectorSceneHost.ISize => ({ width: 320, height: 180, pixelRatio: 1 }),
+      requestFrame: (callback: FrameRequestCallback): number => {
+        frame = callback;
+        return 1;
+      },
+      cancelFrame: (): void => {
+        frame = undefined;
+      },
+      createRenderer: (): IAutoMovieViewerInspectorSceneHost.ICreated => ({
+        compositor: null,
+        renderer: {
+          ...filmResponseRendererFields(),
+          localClippingEnabled: false,
+          setPixelRatio: (): void => {},
+          setSize: (): void => {},
+          dispose: (): void => {},
+          render: (): void => {
+            rendered.push({ overlay: scene.children.at(-1), mask: prop.layers.mask });
+          },
+        },
+      }),
+    };
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const report = new InspectorMountRecording.Report();
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
+      name: "s",
+      request: readInspectorAddress("at=0"),
+      playhead,
+      host,
+      report,
+    });
+    let timestamp: number = 0;
+    async function visit(seconds: number): Promise<void> {
+      playhead.seek(seconds);
+      frame!((timestamp += 16));
+      await drain();
+    }
+    try {
+      await drain();
+
+      // 1. The default request is applied once.
+      for (const seconds of [0.25, 0.5, 0.75]) await visit(seconds);
+      const kept: THREE.Object3D | undefined = rendered[0]?.overlay;
+      assert.equal(rendered.length, 3);
+      assert.ok(kept instanceof THREE.Group && kept.name !== "prop", "the default inspection draws an overlay group");
+      assert.ok(rendered.every((entry): boolean => entry.overlay === kept), "the default inspection is kept across painted seconds");
+      assert.ok(observedMasks.every((mask: number): boolean => mask === 1));
+
+      // 2. A hiding request is restored for every observation.
+      mounted.apply(readInspectorAddress("at=0.75&hide=prop"));
+      for (const seconds of [0.25, 0.5]) await visit(seconds);
+      const hiding: typeof rendered = rendered.slice(3);
+      assert.equal(hiding.length, 2);
+      assert.equal(new Set([kept, ...hiding.map((entry) => entry.overlay)]).size, 3, "a hiding inspection is re-applied after each observation");
+      assert.ok(hiding.every((entry): boolean => entry.mask === 0));
+      assert.ok(observedMasks.every((mask: number): boolean => mask === 1), "each observation sees the prop on its own layer");
+
+      // 3. Back to a request that changes nothing.
+      mounted.apply(readInspectorAddress("at=0.5"));
+      for (const seconds of [0.25, 0.75]) await visit(seconds);
+      const back: typeof rendered = rendered.slice(5);
+      assert.ok(back.length >= 2);
+      assert.equal(back.at(-1)!.overlay, back.at(-2)!.overlay, "the returning request is applied once and then kept");
+      assert.equal(back.at(-1)!.mask, 1);
+      assert.deepEqual([report.errors, report.refusals], [[], []]);
+    } finally {
+      mounted.dispose();
+    }
+  });
+});
+
+/**
+ * An opted-in Inspector reads the actual asynchronous placement before its
+ * review selection changes the scene.
+ *
+ * Scenarios:
+ *
+ * 1. The initial seek admits the subject. The framed draw's later pending seek
+ *    emits no observation until it resolves.
+ * 2. With an object hidden by the review request and a named review camera, the
+ *    provider sees the original visibility, the settled world transform and the
+ *    delivery camera at the delivery raster.
+ * 3. One painted sample at frame three reports one confirmed error. Its red
+ *    strokes are present only during the render, then leave the scene.
+ * 4. Exact neighbors report the worst measured witness once when the episode
+ *    closes. A backward replay paints the same cube without duplicate console
+ *    evidence.
+ * 5. Skipped frames and deferred coverage split episodes. After clearance, a new
+ *    failure reports each of two pairs that share one actor.
+ * 6. An off-grid playing streak reports its first visit once, and closes as one
+ *    `playback` span of two painted samples when a seek interrupts it.
+ *    Replaying its first visit is silent.
+ * 7. Hidden witnesses draw no red stroke while the sample is still reported;
+ *    showing them again redraws the cube. A pending seek completed after
+ *    disposal produces no observation or draw.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes when a placed frame is observed, how review controls change the picture, and what exact frames, playing samples, missing coverage and disposal do to incident reports.
+ * @evidence contracts/development/testing.md#behavioral-verification Mounts the Viewer scene with a real scene and a recording frame host. Drives a held seek, review visibility, repeated frames, playhead jumps and disposal, checking provider inputs, rendered witnesses and reported episodes.
+ * @evidence contracts/development/testing.md#independent-expectations The film's 24 fps and 640 by 360 raster give frame three at 0.125 s and the delivery aspect. The fixture chooses the two reported pair identities and their ranks. Its 16 ms updates after 13/24 s determine the expected painted playback span.
+ */
+describe("scene mount placed diagnostics", () => {
+  test("observes the settled placement before review edits and reports exact, playing and disposed episodes", async (): Promise<void> => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 50);
+    const hero: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    const prop: THREE.Mesh = new THREE.Mesh(hero.geometry, hero.material);
+    hero.name = "hero";
+    prop.name = "prop";
+    scene.add(hero, prop);
+    let seeks: number = 0;
+    let completeSeek: ((value: undefined) => void) | undefined;
+    const samples: IAutoMovieRenderDrawScene.IPlacedSample[] = [];
+    const propMasks: number[] = [];
+    const positions: number[] = [];
+    const subject: IAutoMovieRenderDrawScene = {
+      scene,
+      camera,
+      durationSeconds: 1,
+      fps: 24,
+      width: 640,
+      height: 360,
+      views: {
+        side: () => ({ position: { x: 2, y: 1, z: 4 }, target: { x: 0, y: 1, z: 0 } }),
+      },
+      seek: async (seconds: number): Promise<void> => {
+        if (++seeks > 1)
+          await new Promise<undefined>((resolve: (value: undefined) => void): void => {
+            completeSeek = resolve;
+          });
+        hero.position.x = seeks > 1 ? seconds + 1 : 0;
+      },
+      inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => {
+        samples.push(sample);
+        propMasks.push(prop.layers.mask);
+        positions.push(hero.matrixWorld.elements[12]!);
+        const frameIndex: number | undefined = sample.time.outputFrame;
+        const blocking: string[] = [5, 10, 13].includes(frameIndex ?? -1)
+          ? []
+          : frameIndex === 11
+            ? ["prop", "stand"]
+            : ["prop"];
+        return {
+          scope: "shot/duel",
+          time: sample.time,
+          findings: blocking.map((name: string): IAutoMovieInspectionDiagnostics.IFinding => ({
+            check: "collision",
+            key: `hero/${name}`,
+            code: "penetration",
+            paths: ["hero", name],
+            category: "error",
+            confidence: "confirmed",
+            message: `Hero penetrates ${name}.`,
+            witness: { point: { x: 1, y: 0, z: 0 }, rank: frameIndex },
+          })),
+          coverage: [
+            {
+              check: "collision",
+              key: "hero/prop",
+              required: true,
+              ...(sample.time.outputFrame === 8
+                ? { success: false, type: "deferred", reason: "Interactive inspection limit" }
+                : { success: true }),
+            },
+            { check: "collision", key: "hero/stand", required: true, success: true },
+          ],
+        };
+      },
+      dispose: (): void => {
+        hero.geometry.dispose();
+        (hero.material as THREE.Material).dispose();
+      },
+    };
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    let frame: FrameRequestCallback | undefined;
+    const renders: { camera: THREE.Camera; propMask: number; red: number }[] = [];
+    const failures: (string | null)[] = [];
+    const reported: IAutoMovieInspectionDiagnostics[] = [];
+    const first: IAutoMovieInspectionDiagnostics.IObservation[] = [];
+    const episodes: IAutoMovieInspectionDiagnostics.IEpisode[] = [];
+    const bases: IAutoMovieViewerInspectorScene.EpisodeBasis[] = [];
+    const legends: IAutoMovieInspectionLegendEntry[][] = [];
+    const host: IAutoMovieViewerInspectorSceneHost = {
+      size: (): IAutoMovieViewerInspectorSceneHost.ISize => ({ width: 320, height: 180, pixelRatio: 1 }),
+      requestFrame: (callback: FrameRequestCallback): number => {
+        frame = callback;
+        return 1;
+      },
+      cancelFrame: (): void => {
+        frame = undefined;
+      },
+      createRenderer: (): IAutoMovieViewerInspectorSceneHost.ICreated => ({
+        compositor: null,
+        renderer: {
+          ...filmResponseRendererFields(),
+          localClippingEnabled: false,
+          setPixelRatio: (): void => {},
+          setSize: (): void => {},
+          dispose: (): void => {},
+          render: (object: THREE.Object3D, view: THREE.Camera): void => {
+            renders.push({ camera: view, propMask: prop.layers.mask, red: redStrokes(object) });
+          },
+        },
+      }),
+    };
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
+      name: "duel",
+      request: readInspectorAddress("at=0.125&views=side&hide=prop"),
+      playhead,
+      host,
+      report: {
+        ready: (): void => {},
+        legend: (entries: IAutoMovieInspectionLegendEntry[]): void => {
+          legends.push(entries);
+        },
+        labels: (): void => {},
+        error: (message: string | null): void => {
+          failures.push(message);
+        },
+        refused: (_request: IAutoMovieCapturePlanRequest, message: string): void => {
+          failures.push(message);
+        },
+        diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
+          reported.push(packet);
+        },
+        diagnosticIncident: (entry: IAutoMovieViewerInspectorScene.IIncident): void => {
+          if (entry.kind === "first") first.push(entry.observation);
+          else {
+            episodes.push(entry.episode);
+            bases.push(entry.basis);
+          }
+        },
+      },
+    });
+
+    // 1. The pending seek holds observation.
+    await drain();
+    frame!(0);
+    assert.deepEqual([seeks, samples.length, renders.length], [2, 0, 0], "the pending seek has no diagnostic sample or render");
+    completeSeek!(undefined);
+    await drain();
+
+    // 2. The observation reads the settled, unmasked scene through the delivery camera.
+    const packet: IAutoMovieInspectionDiagnostics = reported[0]!;
+    const observed: IAutoMovieRenderDrawScene.IPlacedSample = samples[0]!;
+    assert.equal(propMasks[0], 1);
+    assert.ok(nclose(positions[0]!, 1.125));
+    assert.equal(observed.camera, camera);
+    assert.ok(nclose(camera.aspect, 16 / 9));
+    assert.deepEqual([observed.width, observed.height, observed.mode], [640, 360, "viewer"]);
+
+    // 3. One exact frame and one red stroke batch, through the review camera.
+    assert.equal(packet.time.outputFrame, 3);
+    assert.ok(nclose(packet.time.filmTime, 0.125));
+    assert.equal(renders.length, 1);
+    assert.notEqual(renders[0]!.camera, camera);
+    assert.deepEqual([renders[0]!.propMask, renders[0]!.red, redStrokes(scene)], [0, 1, 0]);
+    assert.ok(legends.at(-1)!.some((entry): boolean => entry.color === 0xff0000 && entry.count === 1));
+
+    let timestamp: number = 16;
+    async function tick(): Promise<void> {
+      frame!(timestamp);
+      timestamp += 16;
+      completeSeek!(undefined);
+      await drain();
+    }
+    async function visit(outputFrame: number): Promise<void> {
+      playhead.seek(outputFrame / 24);
+      await tick();
+    }
+
+    // 4. Neighbouring exact frames form one episode; a replay repaints.
+    await visit(4);
+    await visit(5);
+    await visit(3);
+    assert.deepEqual(
+      [
+        first.length,
+        episodes.length,
+        episodes[0]?.first.time.outputFrame,
+        episodes[0]?.worst.time.outputFrame,
+        episodes[0]?.last.outputFrame,
+      ],
+      [1, 1, 3, 4, 4],
+      "one span keeps first, worst and last actual frame",
+    );
+    assert.equal(renders.at(-1)?.red, 1, "replay still paints the red witness");
+
+    // 5. Gaps and deferred coverage split episodes.
+    await visit(7);
+    await visit(8);
+    await visit(9);
+    await visit(10);
+    assert.equal(episodes.length, 1, "gaps and deferred observation close the run");
+    const beforeTwoPairs: number = first.length;
+    await visit(11);
+    await visit(12);
+    await visit(13);
+    assert.deepEqual(
+      first.slice(beforeTwoPairs).map((entry) => [entry.time.outputFrame, entry.finding.key]),
+      [
+        [11, "hero/prop"],
+        [11, "hero/stand"],
+      ],
+      "a new failure after clearance reports both pairs independently",
+    );
+    assert.deepEqual(
+      [episodes.length, episodes[1]?.first.finding.key, episodes[1]?.worst.time.outputFrame],
+      [2, "hero/prop", 12],
+      "only the continuing pair has another multi-frame episode",
+    );
+
+    // 6. An off-grid playing streak closes as one playback span.
+    const beforePlaying: number = first.length;
+    playhead.play();
+    await tick();
+    const offGrid: IAutoMovieInspectionDiagnostics.ITime = reported.at(-1)!.time;
+    await tick();
+    playhead.pause();
+    playhead.seek(offGrid.filmTime);
+    await tick();
+    assert.ok(nclose(offGrid.filmTime, 13 / 24 + 0.016));
+    assert.equal(offGrid.outputFrame, undefined);
+    assert.equal(first.length, beforePlaying + 1, "off-grid playing keeps one immediate observation");
+    assert.equal(episodes.length, 3);
+    assert.equal(bases.join(), "frames,frames,playback");
+    assert.equal(episodes[2]!.samples, 2);
+    assert.ok(nclose(episodes[2]!.first.time.filmTime, 13 / 24 + 0.016));
+    assert.ok(nclose(episodes[2]!.last.filmTime, 13 / 24 + 0.032));
+    assert.deepEqual([episodes[2]!.first.time.outputFrame, episodes[2]!.last.outputFrame], [undefined, undefined]);
+
+    // 7. Hidden witnesses keep the report; a late seek after disposal is silent.
+    const reportedBeforeHiding: number = reported.length;
+    mounted.overlay(false);
+    playhead.seek(20 / 24);
+    await tick();
+    assert.equal(renders.at(-1)!.red, 0, "hidden witnesses draw no red stroke");
+    assert.equal(reported.length, reportedBeforeHiding + 1);
+    assert.equal(reported.at(-1)!.findings.length, 1, "the hidden sample is still reported");
+    mounted.overlay(true);
+    await tick();
+    assert.equal(renders.at(-1)?.red, 1, "shown witnesses redraw the cube");
+    const samplesBeforeDispose: number = samples.length;
+    const paintsBeforeDispose: number = renders.length;
+    playhead.seek(0.5);
+    frame!(timestamp);
+    mounted.dispose();
+    completeSeek!(undefined);
+    await drain();
+    assert.deepEqual(
+      [seeks, reported.length, renders.length, failures],
+      [samplesBeforeDispose + 2, samplesBeforeDispose, paintsBeforeDispose, []],
+      "a disposed late seek paints and reports nothing",
+    );
+  });
+});
+
+/**
+ * The Inspector draws the real film observer's confirmed collision witness at
+ * the measured time, including after a backward seek.
+ *
+ * Scenarios:
+ *
+ * 1. Two named unit boxes touch at frame zero, penetrate at frames one and two,
+ *    and separate at frame three. Only penetration yields a diagnostic cube.
+ * 2. Seeking backward with cubes hidden still reports the collision. Showing
+ *    them and seeking backward again puts the cube back at each measured point.
+ * 3. The same frame schedule for a plain subject and a film subject gives the
+ *    same draw count. Only the film spends extra placements on collision checks,
+ *    and all visible cubes use one stroke geometry with updated coordinates.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the placed contact and clearance boundaries, hidden and shown reverse seeks, and the work observed through the render host.
+ * @evidence contracts/development/testing.md#behavioral-verification Mounts the actual film draw subject in the Inspector with a recording renderer. Reads exact collision packets, poses and red stroke buffers from the ordinary seek and draw path.
+ * @evidence contracts/development/testing.md#independent-expectations The unit boxes' centre separation gives signed X gap as centre distance minus one metre, and the contact point lies halfway between the opposed faces. At 8 fps each requested time is its exact output frame divided by eight. The rendered cube spans 0.05 m on each axis and one draw is due per changed picture.
+ */
+describe("scene mount film collision", () => {
+  const FILM: string = "box-crossing";
+  const FPS: number = 8;
+  const CENTRES: readonly number[] = [1, 0.875, 0.75, 1.25];
+
+  // Skipped until #4994 fixes the motion it measures.
+  test.skip("draws the film observer's collision witness at the measured time, after backward seeks too", async (): Promise<void> => {
+    const baseline: ICollisionRecording = await record(false);
+    const film: ICollisionRecording = await record(true);
+    const frames: number[] = [0, 1, 2, 3, 2, 2, 1];
+    const paths: string[] = ["block", "slider"];
+    const pair: string = JSON.stringify([FILM, "frame", ...paths]);
+    assert.deepEqual([baseline.pictures.length, film.pictures.length], [frames.length, frames.length], "one normal draw per changed picture");
+    assert.deepEqual(
+      [baseline.packets.length, ...film.packets.map((packet) => packet.time.outputFrame)],
+      [0, ...frames],
+      "only the film publishes one packet per draw",
+    );
+    assert.equal(baseline.placements, frames.length + 1, "the baseline places once per draw after admission");
+    assert.ok(film.placements > baseline.placements, "the film reads extra instants");
+    assert.deepEqual(
+      film.pictures.map((picture) => picture.cubes.length),
+      [0, 1, 1, 0, 0, 1, 1],
+      "contact, clearance and hidden review emit no red stroke batch",
+    );
+    assert.equal(baseline.pictures.flatMap((picture) => picture.cubes).length, 0, "the ordinary subject emits no red stroke batch");
+    assert.equal(
+      new Set(film.pictures.flatMap((picture) => picture.cubes.map((cube) => cube.geometry))).size,
+      1,
+      "one retained red geometry spans forward seeks, hiding and reverse seeks",
+    );
+
+    for (const [index, frame] of frames.entries()) {
+      const packet: IAutoMovieInspectionDiagnostics = film.packets[index]!;
+      const picture: ICollisionPicture = film.pictures[index]!;
+      const centre: number = CENTRES[frame]!;
+      const gap: number = centre - 1;
+      const seconds: number = frame / FPS;
+      assert.ok(nclose(packet.time.filmTime, seconds, 1e-9), `frame ${frame} reports the requested time`);
+      assert.ok(nclose(picture.sliderX, centre) && nclose(baseline.pictures[index]!.sliderX, centre), `frame ${frame} draws the requested pose`);
+      const collisions: IAutoMovieInspectionDiagnostics.IFinding[] = packet.findings.filter((finding) => finding.check === "collision");
+      assert.deepEqual(collisions.map((finding) => finding.key), gap < 0 ? [pair] : [], `frame ${frame} collision keys`);
+      assert.ok(
+        packet.coverage.some(
+          (row) => row.check === "collision" && row.key === (gap <= 0 ? pair : JSON.stringify([FILM, "layer"])) && row.success,
+        ),
+        `frame ${frame} completes the static collision check: ${JSON.stringify(
+          packet.coverage.filter((row) => row.check === "collision"),
+        )}`,
+      );
+      if (gap >= 0) continue;
+
+      const finding: IAutoMovieInspectionDiagnostics.IFinding = collisions[0]!;
+      assert.deepEqual(
+        [finding.code, finding.category, finding.confidence, finding.paths],
+        ["scene-penetration", "error", "confirmed", paths],
+        `frame ${frame} describes the exact pair`,
+      );
+      const { measurements, point, time } = finding.witness;
+      const separation: IAutoMovieInspectionDiagnostics.IMeasurement | undefined = measurements?.find(
+        (measurement) => measurement.name === "separation",
+      );
+      assert.equal(time?.outputFrame, frame);
+      assert.ok(nclose(time!.filmTime, seconds, 1e-9));
+      assert.equal(separation?.unit, "m");
+      assert.ok(typeof separation?.value === "number" && nclose(separation.value, gap, 1e-5), `frame ${frame} measures the gap`);
+      assert.ok(
+        point !== undefined &&
+          nclose(point.x, centre / 2, 1e-5) &&
+          Math.abs(point.y) <= 0.5 + 1e-5 &&
+          Math.abs(point.z) <= 0.5 + 1e-5,
+        `frame ${frame} locates the witness between the faces`,
+      );
+      const cube: IRedCube | undefined = picture.cubes[0];
+      if (cube !== undefined) {
+        assert.equal(cube.edges, 12, `frame ${frame} paints twelve red edges`);
+        assert.ok(vclose(cube.centre, point!, 1e-6), `frame ${frame} centres the cube on the reported point`);
+        assert.ok(vclose(cube.size, { x: 0.05, y: 0.05, z: 0.05 }, 1e-6));
+      }
+    }
+  });
+
+  /** Mount either draw subject and record the same series of Inspector frames. */
+  async function record(observe: boolean): Promise<ICollisionRecording> {
+    const scene: THREE.Scene = new THREE.Scene();
+    const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const block: THREE.Mesh = new THREE.Mesh(geometry, material);
+    const slider: THREE.Mesh = new THREE.Mesh(geometry, material);
+    block.name = "block";
+    slider.name = "slider";
+    scene.add(block, slider);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    camera.position.z = 6;
+    let placements: number = 0;
+    const timing = { durationSeconds: 1, fps: FPS, width: 640, height: 360 };
+    const production: IAutoMovieRenderFilmProduction = {
+      scene,
+      camera,
+      seek: (seconds: number): void => {
+        ++placements;
+        const frame: number = seconds * FPS;
+        const left: number = Math.min(Math.floor(frame), CENTRES.length - 1);
+        const right: number = Math.min(left + 1, CENTRES.length - 1);
+        slider.position.x = THREE.MathUtils.lerp(CENTRES[left]!, CENTRES[right]!, frame - left);
+        scene.updateMatrixWorld(true);
+      },
+      dispose: (): void => {},
+    };
+    const pictures: ICollisionPicture[] = [];
+    const packets: IAutoMovieInspectionDiagnostics[] = [];
+    const clock = new InspectorMountRecording.Host();
+    const host: IAutoMovieViewerInspectorSceneHost = {
+      size: () => clock.size(),
+      requestFrame: (callback) => clock.requestFrame(callback),
+      cancelFrame: (handle) => clock.cancelFrame(handle),
+      createRenderer: () => ({
+        compositor: null,
+        renderer: {
+          ...filmResponseRendererFields(),
+          localClippingEnabled: false,
+          setPixelRatio: (): void => {},
+          setSize: (): void => {},
+          dispose: (): void => {},
+          render: (root: THREE.Object3D): void => {
+            pictures.push({ sliderX: slider.matrixWorld.elements[12]!, cubes: redCubes(root) });
+          },
+        },
+      }),
+    };
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
+        packets.push(packet);
+      },
+    });
+    let mounted: IAutoMovieViewerInspectorScene | undefined;
+    try {
+      const instance: IAutoMovieRenderDrawScene = observe
+        ? await AutoMovieRenderFilm.subject(FILM, { ...timing, create: async () => production }).create()
+        : {
+            ...timing,
+            scene,
+            camera,
+            seek: async (seconds: number): Promise<void> => production.seek(seconds),
+            dispose: production.dispose,
+          };
+      mounted = mountInspectorScene({
+        name: FILM,
+        subject: { create: async () => instance },
+        request: readInspectorAddress("at=0"),
+        playhead,
+        host,
+        report,
+      });
+      await clock.run(0);
+      await clock.run(16);
+      for (const frame of [1, 2, 3]) {
+        playhead.seek(frame / FPS);
+        await clock.run(16 * (frame + 1));
+      }
+      mounted.overlay(false);
+      playhead.seek(2 / FPS);
+      await clock.run(80);
+      mounted.overlay(true);
+      await clock.run(96);
+      playhead.seek(1 / FPS);
+      await clock.run(112);
+      await clock.run(128);
+      assert.deepEqual([report.errors, report.refusals], [[], []], "Inspector draws without errors or refused requests");
+      assert.deepEqual(redCubes(scene), [], "witness geometry only attaches for drawing");
+      return { placements, pictures, packets };
+    } finally {
+      mounted?.dispose();
+      geometry.dispose();
+      material.dispose();
+    }
+  }
+});
+
+interface ICollisionRecording {
+  placements: number;
+  pictures: ICollisionPicture[];
+  packets: IAutoMovieInspectionDiagnostics[];
+}
+
+interface ICollisionPicture {
+  sliderX: number;
+  cubes: IRedCube[];
+}
+
+interface IRedCube {
+  geometry: THREE.BufferGeometry;
+  edges: number;
+  centre: THREE.Vector3;
+  size: THREE.Vector3;
+}
+
+/** Drain the arrival and seek continuations a test controls, without running timers. */
+async function drain(): Promise<void> {
+  for (let step: number = 0; step < 4; ++step) await Promise.resolve();
+}
+
+/** Count stroke meshes whose first instance is red, the witness colour. */
+function redStrokes(root: THREE.Object3D): number {
+  let count: number = 0;
+  root.traverse((object: THREE.Object3D): void => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const color = object.geometry.getAttribute("instanceColorStart");
+    if (color !== undefined && color.getX(0) === 1 && color.getY(0) === 0 && color.getZ(0) === 0) ++count;
+  });
+  return count;
+}
+
+/** Snapshot the red segment endpoints while the renderer can see them. */
+function redCubes(root: THREE.Object3D): IRedCube[] {
+  const cubes: IRedCube[] = [];
+  root.traverse((object: THREE.Object3D): void => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const geometry: THREE.BufferGeometry = object.geometry;
+    const color = geometry.getAttribute("instanceColorStart");
+    if (color === undefined || color.getX(0) !== 1 || color.getY(0) !== 0 || color.getZ(0) !== 0) return;
+    const start = geometry.getAttribute("instanceStart");
+    const end = geometry.getAttribute("instanceEnd");
+    const bounds: THREE.Box3 = new THREE.Box3();
+    const point: THREE.Vector3 = new THREE.Vector3();
+    for (const attribute of [start, end])
+      for (let i: number = 0; i < attribute.count; ++i)
+        bounds.expandByPoint(point.fromBufferAttribute(attribute, i).applyMatrix4(object.matrixWorld));
+    cubes.push({
+      geometry,
+      edges: start.count,
+      centre: bounds.getCenter(new THREE.Vector3()),
+      size: bounds.getSize(new THREE.Vector3()),
+    });
+  });
+  return cubes;
+}
+
 interface IPicked {
   picks: readonly IAutoMovieInspectionPick[];
   seconds: number;

@@ -9,11 +9,7 @@ export default defineConfig({
     pool: "threads",
     isolate: false,
     include: ["src/**/*.test.{ts,tsx}"],
-    exclude: [
-      "**/node_modules/**",
-      "**/lib/**",
-      "**/test_*.test.{ts,tsx}",
-    ],
+    exclude: ["**/node_modules/**", "**/lib/**"],
     server: {
       deps: {
         inline: [/^@automovie\//, /^automovie$/],

@@ -37,6 +37,17 @@ describe("resolveCapturePatterns", (): void => {
     );
   });
 
+  test("lists only the topmost subtrees a broad pattern matches while counting every path", (): void => {
+    assert.deepEqual(
+      resolveCapturePatterns({
+        paths: [...PATHS, "hero/torso/section/3"],
+        request: request({ parts: "**" }),
+        view: "front",
+      }),
+      [{ role: "parts", pattern: "**", paths: ["hero", "lamp", "rig/armature"], count: 6 }],
+    );
+  });
+
   test("matches a pattern by the identity path an alias gives", (): void => {
     const resolved: IAutoMovieCaptureResolution[] = resolveCapturePatterns({
       paths: ["Hero Display", "Hero Display/arm"],

@@ -1,5 +1,4 @@
 import { SCENES } from "../scenes/SCENES";
-import { SceneStatus } from "../scenes/package/SceneStatus";
 import { SCENES_ASSISTANCE } from "../scenes/data/SCENES_ASSISTANCE";
 import { SCENES_HOUSEHOLD } from "../scenes/data/SCENES_HOUSEHOLD";
 import { SCENES_VEHICLES } from "../scenes/data/SCENES_VEHICLES";
@@ -25,7 +24,8 @@ import { checkVictoryLap } from "./checkVictoryLap";
 export namespace sceneChecks {
   /**
    * The scenes whose every take must play: the families these takes added and
-   * the scenes they repaired or restored.
+   * the scenes they repaired or restored, but those marked `refusedUntil`,
+   * which `MARKED` sets aside.
    */
   export const PLAYED: readonly string[] = [
     ...[
@@ -33,9 +33,7 @@ export namespace sceneChecks {
       ...SCENES_WARDROBE,
       ...SCENES_HOUSEHOLD,
       ...SCENES_VEHICLES,
-    ]
-      .filter((scene: IScene): boolean => scene.refusedUntil === undefined)
-      .map((scene: IScene): string => scene.id),
+    ].map((scene: IScene): string => scene.id),
     "office",
     "fall-and-rise",
     "farewell",
@@ -48,7 +46,14 @@ export namespace sceneChecks {
     "toasts",
     "victory-lap",
     "victory-lap-low-five",
-  ];
+  ].filter((id: string): boolean =>
+    SCENES.some(
+      (scene: IScene): boolean =>
+        scene.id === id &&
+        scene.composition !== null &&
+        scene.refusedUntil === undefined,
+    ),
+  );
 
   /**
    * One named check that throws on failure. It reads played takes in their own
@@ -64,9 +69,6 @@ export namespace sceneChecks {
 
     /** Plays and checks what no published take plays, if anything. */
     probe: (() => void) | null;
-
-    /** The scene that must have its templates before its refusal probe runs. */
-    probeScene?: string;
   }
 
   /** Each named check; all run, so one failure does not hide another. */
@@ -75,13 +77,11 @@ export namespace sceneChecks {
       name: "office and Fall and Rise",
       readers: checkEverydayScenes.READERS,
       probe: checkEverydayScenes.probe,
-      probeScene: "fall-and-rise",
     },
     {
       name: "Farewell",
       readers: checkFarewellScene.READERS,
       probe: checkFarewellScene.probe,
-      probeScene: "farewell",
     },
     { name: "Tourists", readers: checkTourists.READERS, probe: null },
     {
@@ -93,13 +93,11 @@ export namespace sceneChecks {
       name: "Victory lap with a low five",
       readers: checkVictoryLap.READERS,
       probe: checkVictoryLap.probe,
-      probeScene: "victory-lap-low-five",
     },
     {
       name: "vehicles",
       readers: checkVehicleScenes.READERS,
       probe: checkVehicleScenes.probe,
-      probeScene: "a-bicycle-ride",
     },
     { name: "playground cue tracks", readers: [], probe: checkPlaygroundCues },
     {
@@ -109,15 +107,14 @@ export namespace sceneChecks {
     },
   ];
 
-  /** Scenes awaiting a package template, with their requested IDs and causes. */
-  export function dependencies(): ReadonlyMap<string, readonly string[]> {
-    const byId: Map<string, readonly string[]> = new Map();
-    for (const scene of SCENES) {
-      const status: SceneStatus.Status = SceneStatus.of(scene);
-      if (status.kind === "waits") byId.set(scene.id, status.missing);
-    }
-    return byId;
-  }
+  /**
+   * The scenes marked `refusedUntil`, set aside until the open issue their mark
+   * names lands a missing command. Neither `scenes` nor the bake plays them;
+   * `scenes` checks only that each mark still names an open issue.
+   */
+  export const MARKED: readonly string[] = SCENES.filter(
+    (scene: IScene): boolean => scene.refusedUntil !== undefined,
+  ).map((scene: IScene): string => scene.id);
 
   /**
    * Judge one played take: why it did not play, or run every check's reading

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
@@ -9,15 +10,17 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_WORKOUT_RELAX_CUT as RELAX_CUT } from "../workout-planning/HUMAN_WORKOUT_RELAX_CUT";
 import { WORKOUT_DANCE } from "./WORKOUT_DANCE";
 
-/** Prepare the beat clock and footfall pattern for a standing dance. */
+/** Prepare the beat clock and the feet's and hips' figure for a standing dance. */
 export function prepareWorkoutDance(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDance>,
 ): IAutoMovieMotionHumanPrepared {
-  const { kind, bpm = 120, count = 8, lock, side = "right" }: AutoMovieMotionHumanWorkout.IDance =
-    context.params;
+  const params: AutoMovieMotionHumanWorkout.IDance = context.params;
+  const { bpm = 120, count = 8, lock, side = "right" }: AutoMovieMotionHumanWorkout.IDance =
+    params;
   const { phases, windows }: IAutoMovieMotionHumanPhases.IBeatSequence =
     AutoMovieMotionHumanPhases.beatSequence(context, {
       ...(lock === undefined
@@ -35,22 +38,58 @@ export function prepareWorkoutDance(
       lead: 0.5,
       finish: "relax",
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.footwork(context, {
+  // The figure's feet over the whole act.
+  function base(
+    feet: Pick<IAutoMovieMotionHumanBase.IFootwork<string>, "steps" | "sink">,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
-      start: "start",
-      end: "end",
-      ...AutoMovieMotionHumanFoot.pattern(context, {
+      base: AutoMovieMotionHumanBase.footwork(context, {
+        phases,
+        start: "start",
+        end: "end",
+        ...feet,
+      }),
+      family: "dance",
+      parts: [],
+      interrupts: { dance: RELAX_CUT, stand: RELAX_CUT, walk: RELAX_CUT },
+      decisive: "beat1",
+    });
+  }
+  // The bounce is the one figure of a single kind, so testing it narrows the
+  // figures both ways.
+  if (params.kind !== "bounce")
+    return base(
+      AutoMovieMotionHumanFoot.pattern(context, {
         lead: side,
-        pattern: WORKOUT_DANCE[kind],
+        pattern: WORKOUT_DANCE[params.kind],
         windows,
         clearance: 0.04,
       }),
-    }),
-    family: "dance",
-    parts: [],
-    interrupts: { dance: RELAX_CUT, stand: RELAX_CUT, walk: RELAX_CUT },
-    decisive: "beat1",
-  });
+    );
+  // The bounce drops the hips alone, by the authored excursion.
+  const excursion: number = params.excursion;
+  if (excursion <= 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "excursion",
+      value: excursion,
+      feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
+      reason: `a ${params.kind} moves the hips by a positive distance on each beat`,
+      fix: "give the metres the hips travel on each beat",
+    });
+  return base(
+    {
+      steps: [],
+      sink: [
+        ...windows.flatMap(
+          ({ leave, time }): IAutoMovieMotionHumanBase.ISink<string>[] => [
+            { time: leave, depth: 0 },
+            { time, depth: excursion },
+          ],
+        ),
+        { time: "end", depth: 0 },
+      ],
+    },
+  );
 }
