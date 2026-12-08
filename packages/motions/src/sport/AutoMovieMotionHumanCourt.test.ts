@@ -16,10 +16,18 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanWalkFacing,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -29,7 +37,9 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCourt as Court,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFrame as Frame,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
@@ -42,6 +52,16 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
+import {
+  assertTakeClean,
+} from "../internal/test/motions/authoring/assertTakeClean";
+import {
+  ballPossessions,
+} from "../internal/test/motions/authoring/ballPossessions";
+import {
+  stockCourtPassFixture,
+} from "../internal/test/motions/fixtures/stockCourtPassFixture";
+import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 
 /**
  * Pin the planted broadcast of a ball from the displayed chest-pass grip.
@@ -424,5 +444,663 @@ describe("sport court stage catch template plan", () => {
       Court.stageCatch({ ...context, offset: 4.51 }),
     );
     assert.deepEqual([late?.kind, late?.axis], ["parameter", "intercept"], "insufficient lead before contact");
+  });
+});
+
+describe("sport court catch moving", () => {
+  /**
+   * Seconds from the chest pass's release to the catch: the court pass fixture's
+   * 0.4 s staging value, a 1.6 m pass at about 4 m/s.
+   */
+  const FLIGHT: number = 0.4;
+
+  /**
+   * A defender's reaction to the passer's release, seconds: a simple visual
+   * reaction time of about 0.2 s (Welford 1980, Reaction Times, ch. 3).
+   */
+  const REACTION: number = 0.2;
+
+  /**
+   * A receiver running onto a chest pass catches it on the move, and a defender
+   * reacts to the release by closing out on the catch.
+   *
+   * On the stock m-average bodies and stock basketball, an elite passer at the
+   * origin facing +Z picks the ball up and chest-passes it to a point 1.6 m
+   * ahead at chest height. The receiver runs 3 m across in front of the passer,
+   * facing it, and arrives at that point as the ball does, catching it in both
+   * hands over the run's last stride; then stands holding it. The defender,
+   * beside the receiver's arrival, starts its closeout `REACTION` seconds after
+   * the release and raises a high-hand contest at the ball.
+   *
+   * Scenarios:
+   *
+   * 1. The ball's play is the passer's pickup, its launch and the receiver's
+   *    catch, which captures that launch.
+   * 2. The receiver's catch contacts the ball `FLIGHT` seconds after the
+   *    release, while its run is still carrying it.
+   * 3. The defender's closeout starts `REACTION` seconds after the release.
+   * 4. The three performers pass the motion audit at 24 Hz: the hands meet the
+   *    ball without cutting into it and the feet stay planted.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the custody, run-relative capture, delayed closeout and displayed contact checks.
+   * @evidence contracts/development/testing.md#behavioral-verification Place the prepared pickup, delivery, running receipt and closeout in one performance and read its displayed flight and motion verdicts.
+   * @evidence contracts/development/testing.md#independent-expectations The custody order follows the three authored acts, and the release-relative intervals are the independently specified flight time and defender reaction.
+   */
+  test("A receiver running onto a chest pass catches it on the move, and a defender reacts to the release by closing out on the catch", async () => {
+    const { ball, cast, chestPass, catchPlaying } = await stockCourtPassFixture();
+    const catchAt: IAutoMovieVector3 = { x: 0, y: 1.33, z: 1.6 };
+    const passer = chestPass(2.5, catchAt, 0.5);
+    const receiver = AutoMovieMotionHumanChain.subject("receiver")
+      // Hold the initial stance inside the wait so the synced run blends from it.
+      .play({
+        name: "stand",
+        anchor: "ready",
+        template: stockCourtPassFixture.standWithHeldBall,
+        params: { hold: 0.25 },
+      })
+      .play({
+        name: "run",
+        anchor: "cut",
+        template: AutoMovieMotionHumanGait.run,
+        params: { to: { x: 0, y: 0, z: 2.1 }, pace: "run", face: 180 },
+      })
+      .over((overlay) => overlay.play(catchPlaying))
+      .sync({ of: "pass", event: "stroke", align: "arrive", offset: FLIGHT })
+      .play({
+        name: "stand",
+        template: stockCourtPassFixture.standWithHeldBall,
+        params: { hold: 0.5 },
+      });
+    const defender = AutoMovieMotionHumanChain.subject("defender")
+      // Hold the entry stance so the release-synced closeout can blend from it.
+      .play({
+        name: "stand",
+        anchor: "defenderReady",
+        template: stockCourtPassFixture.standWithHeldBall,
+        params: { hold: 0.25 },
+      })
+      .play({
+        name: "run",
+        anchor: "closeout",
+        template: AutoMovieMotionHumanGait.run,
+        params: { to: { x: -0.7, y: 0, z: 2.4 }, pace: "run", face: 180 },
+      })
+      .sync({ of: "pass", event: "stroke", align: "start", offset: REACTION })
+      .play({
+        name: "ballSport",
+        anchor: "contest",
+        template: Court.highHandContest,
+        params: { at: catchAt },
+      })
+      .play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 0.3 },
+      });
+    const take: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        seed: "court-moving",
+        performers: [
+          cast("passer", 0, 0, 0),
+          cast("receiver", 3, 2.1, 180),
+          cast("defender", -2.2, 3.4, 180),
+        ],
+        props: [ball],
+        composition: passer.with(receiver, defender).node,
+      });
+
+    // 1.
+    assert.deepStrictEqual(ballPossessions(take.play("ball")), ["hold:passer:false", "launch:passer", "hold:receiver:true"], "the pass's possession chain");
+
+    // 2.
+    const flight = take.flights("ball")[0]!;
+    const cut: IAutoMovieMotionHumanSegment = take
+      .segments("receiver")
+      .find((segment) => segment.id === "cut")!;
+    assertDeepClose(flight.capturedAt, flight.launch + FLIGHT, "the capture retains its exact launch-relative film second at the cut");
+    assert.ok(flight.capturedAt !== undefined &&
+        nclose(flight.capturedAt, flight.launch + FLIGHT, 1e-9) &&
+        flight.capturedAt > cut.entryTime &&
+        flight.capturedAt <= cut.end, `the catch is made on the run (${flight.capturedAt?.toFixed(3)} s, run ${cut.entryTime.toFixed(3)}-${cut.end.toFixed(3)} s)`);
+
+    // 3.
+    const closeout: IAutoMovieMotionHumanSegment = take
+      .segments("defender")
+      .find((segment) => segment.id === "closeout")!;
+    assert.ok(nclose(closeout.entryTime, flight.launch + REACTION, 1e-9), `the defender reacts to the release (${closeout.entryTime.toFixed(3)} s after ${flight.launch.toFixed(3)} s)`);
+
+    // 4.
+    assertTakeClean("the moving catch and closeout", take);
+  });
+});
+
+describe("sport defender facing placement", () => {
+  const SUBJECT: string = "defender";
+
+  const SEED: string = "defender";
+
+  const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+  const APPROACH: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
+
+  const LATERAL: IAutoMovieVector3 = { x: 4, y: 0, z: 3 };
+
+  const TARGET: IAutoMovieVector3 = { x: 0, y: 0, z: 11 };
+
+  /**
+   * A sideways walk preserves its incoming defender pose as facing changes.
+   *
+   * Scenarios:
+   *
+   * 1. The same approach leads into three sideways routes. At arrival the root
+   *    faces the fixed subject, fixed yaw or travel heading respectively.
+   * 2. Film playback either side of the placed entry preserves the root and
+   *    both displayed hands. The walk starts from the same predecessor pose.
+   */
+  function facingPlacement(performer: IAutoMovieMotionHumanPerformer): void {
+    const approach: AutoMovieMotionHumanChain =
+      approachRun();
+    const cases: readonly [IAutoMovieMotionHumanWalkFacing.IFacing | undefined, number][] = [
+      [{ type: "toward", toward: TARGET }, Math.atan2(-4, 8) * 180 / Math.PI],
+      [{ type: "yaw", yaw: 0 }, 0],
+      [undefined, 90],
+    ];
+    const baseline = performance(performer, approach);
+    const before = baseline.bones(SUBJECT);
+    for (const [facing, yaw] of cases) {
+      const take = performance(
+        performer,
+        approach.play(
+          sidewaysWalk({
+            to: LATERAL,
+            ...(facing === undefined ? {} : { facing }),
+          }),
+        ),
+      );
+      const slide: IAutoMovieMotionHumanSegment = take.segments(SUBJECT)[1]!;
+      assert.ok(nclose(slide.entryTime, baseline.end, 1e-9), "the approach ends at the same placed entry");
+      const arrival = take.posture(SUBJECT)(slide.end);
+      const headingError: number = arrival.yaw - yaw;
+      assert.ok(Math.hypot(arrival.root.x - LATERAL.x, arrival.root.z - LATERAL.z) < 0.02 &&
+          Math.abs(headingError - 360 * Math.round(headingError / 360)) < 10, "the walk reaches the authored point and faces the requested direction");
+      checkJoin(take, slide.entryTime);
+      const entry: number = slide.entryTime - 1e-4;
+      const expected: IAutoMovieResolvedBones = before(entry);
+      const observed: IAutoMovieResolvedBones = take.bones(SUBJECT)(entry);
+      for (const index of ENTRY_BONES)
+        assert.ok(vclose(observed[index]!.worldPosition, expected[index]!.worldPosition, 1e-8), "the facing option leaves predecessor playback unchanged");
+    }
+  }
+
+  /**
+   * A faster lateral fit after an approach lands its arrival on an authored cue.
+   *
+   * Scenarios:
+   *
+   * 1. On its own, the lateral walk covers the destination at both pace samples.
+   * 2. The same two paces after the approach fit a common arrival cue. The fast
+   *    walk takes less time and starts later, and both sample a continuous join.
+   */
+  function speedFit(performer: IAutoMovieMotionHumanPerformer): void {
+    const atSlide: IAutoMovieMotionHumanPerformer = {
+      ...performer,
+      at: APPROACH,
+    };
+    const route: IAutoMovieVector3 = { x: 1.25, y: 0, z: 3 };
+    const arrival: number = 12;
+    const cues = { clock: [{ name: "receipt", time: arrival }] };
+    const start = AutoMovieMotionHumanChain.subject(SUBJECT);
+    const approach = approachRun();
+    const starts: number[] = [];
+    const left: IAutoMovieVector3 =
+      performer.body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+    const right: IAutoMovieVector3 =
+      performer.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+    // The gait closes its footprints about the floor waypoint. At the authored
+    // zero yaw the horizontal rest-foot midpoint is already in world axes.
+    const expectedRootX: number = route.x - (left.x + right.x) / 2;
+    const expectedRootZ: number = route.z - (left.z + right.z) / 2;
+
+    for (const pace of [1, 1.6]) {
+      const params = {
+        to: route,
+        facing: { type: "yaw", yaw: 0 } as const,
+        manner: { pace },
+      };
+      const solo = performance(atSlide, start.play(sidewaysWalk(params)));
+      const soloSlide: IAutoMovieMotionHumanSegment = solo.segments(SUBJECT)[0]!;
+      const soloArrival: IAutoMovieMotionHumanPosture = solo.posture(SUBJECT)(
+        soloSlide.end,
+      );
+      const miss: number = Math.hypot(
+        soloArrival.root.x - expectedRootX,
+        soloArrival.root.z - expectedRootZ,
+      );
+      assert.ok(miss < 0.02, `the stand-alone walk at pace ${pace} reaches the lateral target (miss ${miss} m)`);
+      const placed = new AutoMovieMotionHumanPerformance({
+        seed: SEED,
+        performers: [performer],
+        cues,
+        composition: approach
+          .play(sidewaysWalk(params))
+          .sync({ of: "clock", event: "receipt", align: "arrive" }).node,
+      });
+      const slide: IAutoMovieMotionHumanSegment = placed.segments(SUBJECT)[1]!;
+      assert.ok(nclose(placed.time({ of: "slide", event: "arrive" }), arrival, 1e-6) &&
+          nclose(slide.end, arrival, 1e-6), "the fitted walk arrives on the cue");
+      checkJoin(placed, slide.entryTime);
+      starts.push(slide.entryTime);
+    }
+    assert.ok(starts[1]! > starts[0]!, "the faster fit starts later");
+  }
+
+  /**
+   * A standing defense can take over at the sprint's actual last footfall.
+   *
+   * Scenarios:
+   *
+   * 1. An early cut into standing lies in a flight gap from the sprint's actual
+   *    ground contacts. Placement refuses it with the performer, successor and
+   *    last-footfall alternative.
+   * 2. Cutting at the named footfall continues the displayed pose, and the next
+   *    walk begins from supported feet at the end of standing.
+   */
+  function takeoffSupport(person: IAutoMovieMotionHumanPerformer): void {
+    const sprint: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
+      SUBJECT,
+    ).play({
+      name: "run",
+      anchor: "approach",
+      template: AutoMovieMotionHumanGait.run,
+      params: { to: { x: 0, y: 0, z: 6 }, pace: "sprint" },
+    });
+    const full: IAutoMovieMotionHumanSegment =
+      performance(person, sprint).segments(SUBJECT)[0]!;
+    const windows: IAutoMovieMotionHumanPreparedContact[] = full.motion.contacts
+      .filter(groundFoot)
+      .sort((a, b) => a.start - b.start);
+    assert.ok(windows.length > 0, "the sprint has ground support windows");
+    let supportedUntil: number = windows[0]!.end;
+    let share: number | undefined;
+    for (const next of windows.slice(1)) {
+      if (next.start - supportedUntil > 0.01) {
+        share = (supportedUntil + next.start) / 2;
+        break;
+      }
+      supportedUntil = Math.max(supportedUntil, next.end);
+    }
+    assert.ok(share !== undefined, "the sprint publishes a flight gap");
+    const stand = {
+      name: "stand",
+      anchor: "set",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.3 },
+    } as const;
+    assert.throws(
+      () =>
+        performance(
+          person,
+          sprint.until({ type: "share", ratio: share }).play(stand),
+        ),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "cut" &&
+        error.performer === SUBJECT &&
+        error.act === "stand" &&
+        error.instance === 1 &&
+        error.axis === "cut" &&
+        typeof error.value === "number" &&
+        nclose(error.value, share, 1e-9) &&
+        error.feasible?.kind === "alternatives" &&
+        error.feasible.values.some((window) => window.includes("lastFootfall")),
+    );
+
+    const legal = performance(
+      person,
+      sprint
+        .until({ type: "event", event: "lastFootfall" })
+        .play(stand)
+        .play(sidewaysWalk({ to: { x: 0, y: 0, z: 7 } })),
+    );
+    const [, set, recovery] = legal.segments(SUBJECT);
+    assert.ok(set && recovery, "standing and recovery both play");
+    const plant: number = legal.time({ of: "approach", event: "lastFootfall" });
+    const feet = set.context.entry.feet;
+    assert.ok(nclose(set.entryTime, plant, 1e-9) && (feet.left.planted || feet.right.planted), "the named cut happens at the real plant");
+    checkJoin(legal, plant);
+    assert.ok(nclose(recovery.entryTime, set.end, 1e-9) &&
+        recovery.context.entry.feet.left.planted &&
+        recovery.context.entry.feet.right.planted, "recovery begins with both feet planted at the preceding segment's end");
+    checkJoin(legal, recovery.entryTime);
+  }
+
+  function approachRun(): AutoMovieMotionHumanChain {
+    return AutoMovieMotionHumanChain.subject(SUBJECT).play({
+      name: "run",
+      anchor: "approach",
+      template: AutoMovieMotionHumanGait.run,
+      params: { to: APPROACH },
+    });
+  }
+
+  function sidewaysWalk(
+    params: IAutoMovieMotionHumanWalkParams,
+  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanWalkParams> {
+    return {
+      name: "walk",
+      anchor: "slide",
+      template: AutoMovieMotionHumanGait.walk,
+      params,
+    };
+  }
+
+  async function defender(): Promise<IAutoMovieMotionHumanPerformer> {
+    return {
+      subject: SUBJECT,
+      body: await humanFixtureBody("m-average"),
+      at: ORIGIN,
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    };
+  }
+
+  function performance(
+    performer: IAutoMovieMotionHumanPerformer,
+    composition: AutoMovieMotionHumanChain,
+  ): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
+      seed: SEED,
+      performers: [performer],
+      composition: composition.node,
+    });
+  }
+
+  function groundFoot(window: IAutoMovieMotionHumanPreparedContact): boolean {
+    return (
+      window.support.kind === "ground" &&
+      (window.part === "leftFoot" || window.part === "rightFoot") &&
+      (window.kind === "plant" || window.kind === "pivot")
+    );
+  }
+
+  const ENTRY_BONES: readonly number[] = [
+    AutoMovieEngineBoneIndex.hips,
+    AutoMovieEngineBoneIndex.leftHand,
+    AutoMovieEngineBoneIndex.rightHand,
+    AutoMovieEngineBoneIndex.leftFoot,
+    AutoMovieEngineBoneIndex.rightFoot,
+  ];
+
+  function checkJoin(take: AutoMovieMotionHumanPerformance, time: number): void {
+    const bones = take.bones(SUBJECT);
+    const before: IAutoMovieResolvedBones = bones(time - 1e-4);
+    const after: IAutoMovieResolvedBones = bones(time + 1e-4);
+    // A 15 m/s limb can travel 3 mm in the 0.2 ms window.
+    for (const index of ENTRY_BONES)
+      assert.ok(vclose(before[index]!.worldPosition, after[index]!.worldPosition, 0.003), "the displayed hip, hands and feet carry through the join");
+  }
+
+  /**
+   * Verify the defender's placed walk, cue fit and standing recovery.
+   *
+   * Scenarios:
+   *
+   * 1. The approach joins three facing variants of a lateral walk.
+   * 2. Both stand-alone pace samples reach the lateral route endpoint. After
+   *    the approach the faster walk starts later for the same arrival cue.
+   * 3. Standing refuses an airborne sprint cut and joins at the supported
+   *    last footfall, before handing off to the recovery walk.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish the facing, pace and support choices on the placed film clock.
+   * @evidence contracts/development/testing.md#behavioral-verification Public performance playback exposes the segment ends, cue times, displayed bones and foot contact windows used by the cases.
+   * @evidence contracts/development/testing.md#independent-expectations The route coordinates, body rest frame, shared arrival cue and sprint footfall windows determine the expectations.
+   */
+  test("Verify the defender's placed walk, cue fit and standing recovery", async () => {
+    const performer: IAutoMovieMotionHumanPerformer = await defender();
+    facingPlacement(performer);
+    speedFit(performer);
+    takeoffSupport(performer);
+  });
+});
+
+describe("sport stock court deflection", () => {
+  /**
+   * A staged catch follows the displayed defender and its reflected flight.
+   *
+   * Scenarios:
+   *
+   * 1. A reflection that still reaches the receiver is caught at the named
+   *    interception in either declaration order.
+   * 2. The raised left hand after the slide deflects a later, higher pass away from
+   *    the receiver. Both declaration orders show the same path and reject the
+   *    attempted catch because the reflected pass is out of reach. The catch
+   *    reads the prepared flight of each placed observer.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish a reachable rebound from a high-hand deflection and require declaration-order parity for both.
+   * @evidence contracts/development/testing.md#behavioral-verification Read the placed performances' flight, collider contacts and sampled props, then pass each observer's context to the public catch template to check its refusal.
+   * @evidence contracts/development/testing.md#independent-expectations The authored intercept determines the catch time. The displayed defender must rebound both passes and the high pass must meet its raised left hand after the slide while missing the receiver.
+   */
+  test("A staged catch follows the displayed defender and its reflected flight", async () => {
+    const { ball, cast, chestPass, receive, catchPlaying } =
+      await stockCourtPassFixture();
+    const catchParams = catchPlaying.params;
+    const pass = chestPass(0.25, { x: 0, y: 1.33, z: 1.14 }, 0.1);
+    const blocker = AutoMovieMotionHumanChain.subject("defender")
+      .play({
+        name: "walk",
+        anchor: "slide",
+        template: AutoMovieMotionHumanGait.walk,
+        params: {
+          to: { x: 0.25, y: 0, z: 1.02 },
+          pace: "fast",
+          facing: { type: "yaw", yaw: 180 },
+          manner: { pace: 1.36 },
+        },
+      })
+      .play({
+        name: "ballSport",
+        anchor: "contest",
+        template: Court.highHandContest,
+        params: {
+          at: { x: 0, y: 1.85, z: 0.2 },
+          manner: { pace: 1.2 },
+        },
+      })
+      .play({
+        name: "stand",
+        anchor: "recover",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 0.5 },
+      });
+    const observing = AutoMovieMotionHumanChain.subject("receiver").play({
+      name: "stand",
+      anchor: "target",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 3 },
+    });
+    const crowded = [
+      cast("passer", 0, 0, 0),
+      cast("receiver", 0, 1.57, 180),
+      cast("defender", 0.75, 1.02, 180),
+    ];
+    function contestedTake(
+      delivery: typeof pass,
+      receiver: typeof observing,
+      receiverFirst: boolean,
+    ): AutoMovieMotionHumanPerformance {
+      return new AutoMovieMotionHumanPerformance({
+        seed: "court-witness",
+        performers: crowded,
+        props: [ball],
+        composition: delivery.with(
+          ...(receiverFirst ? [receiver, blocker] : [blocker, receiver]),
+        ).node,
+      });
+    }
+
+    const reflected = [false, true].map((receiverFirst) =>
+      contestedTake(pass, receive, receiverFirst),
+    );
+    const reflectionSamples: IAutoMovieVector3[][] = [];
+    for (const take of reflected) {
+      const flight = take.flights("ball")[0]!;
+      const prop = take.prop("ball");
+      const arrival: number = flight.launch + catchParams.intercept;
+      assert.ok(flight.contact?.struck.kind === "person" &&
+          flight.contact.struck.subject === "defender" &&
+          flight.contact.outcome === "bounce" &&
+          flight.end < arrival &&
+          flight.capturedAt !== undefined &&
+          nclose(flight.capturedAt, arrival, 1e-10), "the staged catch takes the reachable reflection at the named time");
+      reflectionSamples.push(
+        [0.3, 0.4].map((after) => prop(flight.launch + after).position),
+      );
+    }
+    assert.ok(reflectionSamples[0]!.every((position, index) =>
+        vclose(position, reflectionSamples[1]![index]!, 1e-10),
+      ), "the reflected catch sees the same ball in either declaration order");
+
+    // Give the defender time to raise a hand after the slide and send the ball
+    // through that hand's height. The low pass above meets the arm on the way in.
+    const highPass = chestPass(0.8, { x: 0, y: 1.62, z: 1.14 }, 0.1);
+    const blocked = contestedTake(highPass, observing, false);
+    const reordered = contestedTake(highPass, observing, true);
+    const strike = blocked.flights("ball")[0]!;
+    const secondStrike = reordered.flights("ball")[0]!;
+    const struck = strike.contact?.struck;
+    const defender = blocked.segments("defender");
+    assert.ok(struck?.kind === "person" &&
+        struck.subject === "defender" &&
+        /^left(Hand|Thumb|Index|Middle|Ring|Little)/.test(struck.bone) &&
+        strike.contact?.outcome === "bounce" &&
+        strike.end > blocked.segments("defender")[0]!.end &&
+        strike.end < strike.launch + catchParams.intercept, "the raised left hand deflects the pass after the slide " +
+        JSON.stringify({
+          struck,
+          outcome: strike.contact?.outcome,
+          launch: strike.launch,
+          contact: strike.end,
+          segments: defender.map(({ name, entryTime, end, offset }) =>
+            ({ name, entryTime, end, offset }),
+          ),
+        }));
+    assert.ok(nclose(secondStrike.launch, strike.launch, 1e-10) &&
+        nclose(secondStrike.end, strike.end, 1e-10) &&
+        struck?.kind === "person" &&
+        secondStrike.contact?.struck.kind === "person" &&
+        secondStrike.contact.struck.subject === struck.subject &&
+        secondStrike.contact.struck.bone === struck.bone, "declaration order preserves the actual release and deflection");
+    const blockedBall = blocked.prop("ball");
+    const reorderedBall = reordered.prop("ball");
+    for (const seconds of [0.1, 0.2, 0.3])
+      assert.ok(vclose(
+          blockedBall(strike.launch + seconds).position,
+          reorderedBall(strike.launch + seconds).position,
+          1e-10,
+        ), "the sampled deflected route keeps its film position in either declaration order");
+    for (const take of [blocked, reordered]) {
+      const context = take
+        .segments("receiver")
+        .find((item) => item.id === "target")!.context;
+      const source = context.action(catchParams.partner);
+      const flight = take.flights("ball")[0]!;
+      assert.ok(source.motion.launches.some((launch) => launch === flight.published), "the settled action and the displayed flight retain the same launch");
+      assert.throws(
+        () => Court.stageCatch({ ...context, params: catchParams }),
+        (error) =>
+          error instanceof AutoMovieMotionHumanRefusal &&
+          error.kind === "reach" &&
+          error.axis === "partner" &&
+          error.value === catchParams.partner &&
+          error.reason.includes("beyond the arms"),
+      );
+    }
+  });
+});
+
+describe("sport court high hand contest plan", () => {
+  /**
+   * Prepare the planted finish of a closeout on its bilateral contest clock.
+   *
+   * Scenarios:
+   * 1. On the neutral animated stance, both feet keep their plants and both
+   *    palms face forward with fingers up at their raised keys.
+   * 2. With an aim point and half pace, the same keys and cuts occur on the
+   *    doubled action clock.
+   * 3. Zero pace is refused before the reach is fit.
+   */
+  test("Prepare the planted finish of a closeout on its bilateral contest clock", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const beats = [
+      ["ready", 0.34],
+      ["strokeStart", 0.34],
+      ["stroke", 0.89],
+      ["strokeEnd", 1.11],
+      ["relax", 1.35],
+    ] as const;
+    for (const [params, tempo] of [
+      [{}, 1],
+      [{ manner: { pace: 0.5 }, at: { x: 0, y: 1.8, z: 2 } }, 2],
+    ] as const) {
+      const motion: IAutoMovieMotionHumanPrepared = Court.highHandContest(
+        motionActionContext(body, params, { offset: 3 }),
+      );
+      assert.deepStrictEqual(motion.events.map(({ name }) => name), beats.map(([name]) => name), "contest event order");
+      beats.forEach(([name, time], index) => {
+        assert.ok(nclose(motion.events[index]!.time, time * tempo), name);
+      });
+      assert.ok(nclose(motion.end, 1.69 * tempo), "contest end");
+      assert.deepStrictEqual(motion.decisive, "stroke", "peak contest");
+      assert.deepStrictEqual([motion.holds, motion.launches, motion.flights], [[], [], 0], "no transfer or flight");
+      for (const side of ["left", "right"] as const) {
+        const limb = `${side}Arm` as const;
+        const foot = `${side}Foot` as const;
+        assert.ok(motion.contacts.some(
+            ({ part, kind, start, end, support }) =>
+              part === foot &&
+              kind === "plant" &&
+              start === 0 &&
+              end === 1 &&
+              support.kind === "ground",
+          ), `${foot} stays planted`);
+        const track = motion.tracks.find(
+          (candidate) => candidate.type === "limb" && candidate.limb === limb,
+        );
+        if (track?.type !== "limb") throw new Error(`Expected ${limb} track`);
+        assert.ok(track.start === 0 && track.end === motion.end, `${limb} contests and returns`);
+        const palm =
+          body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
+        for (const [phase, seconds] of [beats[0], beats[2], beats[4]]) {
+          const key: number = track.rotation.times.findIndex((time) =>
+            nclose(time, seconds * tempo),
+          );
+          if (key < 0) throw new Error(`Expected ${limb} key at ${phase}`);
+          const [x, y, z, w] = track.rotation.origins!.slice(
+            4 * key,
+            4 * key + 4,
+          );
+          const rotation: IAutoMovieQuaternion = { x: x!, y: y!, z: z!, w: w! };
+          assert.ok(AutoMovieEngineQuaternion.rotateVector(rotation, palm.normal).z >
+              Math.SQRT1_2 &&
+              AutoMovieEngineQuaternion.rotateVector(rotation, palm.forward!).y >
+                Math.SQRT1_2, `${side} palm faces forward with fingers up at ${phase}`);
+        }
+      }
+      for (const next of ["stand", "walk", "ballSport", "stageCatch"] as const) {
+        assert.deepStrictEqual(motion.interrupts[next]?.map(({ window }) => window), [{ start: next === "stageCatch" ? "stroke" : "relax", end: 1 }], next);
+      }
+    }
+    assert.throws(() => {
+      try {
+        Court.highHandContest(motionActionContext(body, { manner: { pace: 0 } }));
+      } catch (error) {
+        if (
+          error instanceof AutoMovieMotionHumanRefusal &&
+          error.kind === "parameter" &&
+          error.axis === "manner.pace"
+        )
+          throw error;
+      }
+    }, AutoMovieMotionHumanRefusal, "zero pace is inadmissible");
   });
 });

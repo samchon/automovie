@@ -49,6 +49,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 
 /**
  * Pin the bilateral apparatus hold on its own clock.
@@ -973,5 +974,285 @@ describe("rope monkey traverse", () => {
     function check(result: boolean, description: string): void {
       if (!result) failures.push(description);
     }
+  });
+});
+
+describe("exercise apparatus swing plan", () => {
+  /**
+   * Pin the fixed apparatus swing to its entered grip and action clock.
+   *
+   * Scenarios:
+   *
+   * 1. An entered horizontal grip carries a swing with ordered bottom cues,
+   *    a retained hanging base and a cut that keeps the grip.
+   * 2. The displayed hand remains at the staged site. Out-of-order samples
+   *    replay, and a different seed and tempo keep the timed cues.
+   * 3. A zero window, zero amplitude, standing entry and absent support refuse.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the support, clock, replay and adjacent refusal scenarios.
+   * @evidence contracts/development/testing.md#behavioral-verification Prepares and samples the public apparatus template on a fixed in-memory grip.
+   * @evidence contracts/development/testing.md#independent-expectations The authored clock and fixture site give the timing and contact expectations.
+   */
+  test("Pin the fixed apparatus swing to its entered grip and action clock", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const standing = motionActionContext(body, {});
+    const display = motionActionContext.prepareDisplay(body);
+    const palm = body.surfaces.regions.palmLeft;
+    const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      palm,
+    );
+    const raised: IAutoMovieMotionHumanPosture = {
+      ...standing.entry.posture,
+      root: { x: 0, y: 2, z: 0 },
+      joints: { ...standing.entry.posture.joints, leftUpperArm: [155, 0, 0] },
+      limbs: {},
+    };
+    const bones: IAutoMovieResolvedBones = display(raised).bones;
+    const palmSlot: number = AutoMovieEngineBoneIndex[palm.bone];
+    const mark: IAutoMovieVector3 = point(bones[palmSlot]!);
+    const center: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel).pose(
+        bones,
+      ).centre;
+    const opening: number =
+      Math.atan2(mark.z - center.z, mark.y - center.y) / AutoMovieEngineQuaternion.DEG2RAD;
+    const amplitude: number = 20;
+    const pitch: number = amplitude - opening;
+    const orient = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 1,
+      y: 0,
+      z: 0,
+    });
+    const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      mark,
+      AutoMovieEngineQuaternion.rotateVector(
+        orient(pitch),
+        AutoMovieEngineVector3.subtract(raised.root, mark),
+      ),
+    );
+    const params: AutoMovieMotionHumanApparatus.ISwing = {
+      amplitude,
+      seconds: 3,
+      grips: [
+        { side: "left", target: { type: "site", entity: "bar", site: "grip" } },
+      ],
+    };
+    const options: motionActionContext.IOptions = {
+      posture: { ...raised, root, pitch },
+      base: { kind: "hanging" },
+      props: [
+        {
+          subject: "bar",
+          frame: { position: mark, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          points: {
+            grip: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+          },
+          fixed: true,
+        },
+      ],
+      supports: [
+        {
+          part: "leftHand",
+          kind: "grip",
+          support: { kind: "prop", subject: "bar", point: "grip" },
+        },
+      ],
+    };
+    let secondsReads: number = 0;
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.ISwing> =
+      motionActionContext(
+        body,
+        {
+          ...params,
+          get seconds(): number {
+            ++secondsReads;
+            return params.seconds;
+          },
+        },
+        options,
+      );
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanApparatus.swing(
+      context,
+    );
+    const replay: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanApparatus.swing(
+      motionActionContext(body, params, {
+        ...options,
+        seed: "another",
+        offset: 5,
+        tempo: 2,
+      }),
+    );
+    const bottom: number = plan.events.find(({ name }) => name === "bottom1")?.time ?? -1;
+    const second: number = plan.events.find(({ name }) => name === "bottom2")?.time ?? -1;
+    assert.ok(nclose(plan.end, 3) && nclose(replay.end, 3) &&
+        0 < bottom && bottom < second && second < plan.end &&
+        !plan.events.some(({ name }) => name === "release") &&
+        plan.events.length === replay.events.length &&
+        plan.events.every(({ name, time }, index) =>
+          name === replay.events[index]!.name && nclose(time, replay.events[index]!.time),
+        ), "the fixed clock includes two ordered bottom crossings and no release");
+    assert.deepStrictEqual(plan.ends?.kind, "hanging", "the terminal base remains hanging");
+    assert.deepStrictEqual(plan.interrupts.any?.[0]?.keep, ["grip"], "the terminal cut keeps the grip");
+    assert.ok(plan.contacts.some(({ kind, part, support, start, end }) =>
+        kind === "grip" && part === "leftHand" && support.kind === "prop" &&
+          support.subject === "bar" && support.point === "grip" &&
+          nclose(start, 0) && nclose(end, 1),
+      ), "the left grip carries the complete window");
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const first: IAutoMovieMotionHumanPosture = read(
+      bottom,
+      [],
+      undefined,
+      entry,
+    );
+    const later: IAutoMovieMotionHumanPosture = read(
+      (bottom + second) / 2,
+      [],
+      undefined,
+      entry,
+    );
+    const repeated: IAutoMovieMotionHumanPosture = read(
+      bottom,
+      [],
+      undefined,
+      entry,
+    );
+    const held = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      point(display(posture).bones[palmSlot]!);
+    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    assert.ok([first, later, repeated].every((pose) =>
+        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(held(pose), mark)) <= tolerance,
+      ), "the displayed palm stays at the fixture at and between crossings");
+    const hip = (pose: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      display(pose).bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    assert.ok(!vclose(hip(first), hip(later), tolerance) && vclose(hip(first), hip(repeated)), "the displayed swing moves the hips and replays at a crossing");
+    assert.deepStrictEqual(secondsReads, 1, "the live read does not prepare the clock again");
+
+    for (const [trial, kind, axis] of [
+      [
+        motionActionContext(body, { ...params, seconds: 0 }, options),
+        "parameter",
+        "phases",
+      ],
+      [
+        motionActionContext(body, { ...params, amplitude: 0 }, options),
+        "parameter",
+        "amplitude",
+      ],
+      [motionActionContext(body, params), "base", "base"],
+      [
+        motionActionContext(body, params, { ...options, supports: [] }),
+        "reach",
+        "holds",
+      ],
+    ] as const) {
+      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+        AutoMovieMotionHumanRefusal,
+        () => AutoMovieMotionHumanApparatus.swing(trial),
+      );
+      assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `${axis} refusal`);
+    }
+  });
+});
+
+describe("exercise rope traverse template plan", () => {
+  /**
+   * Keep the final grip through the authored hang after a traverse.
+   *
+   * Scenarios:
+   * 1. A fixed transfer closes the entered grip as the other opens.
+   * 2. The new grip continues through the settling cut.
+   * 3. An empty transfer window refuses before preparing the course.
+   */
+  test("Keep the final grip through the authored hang after a traverse", async () => {
+    const body = await humanFixtureBody("m-average");
+    const standing = motionActionContext(body, {});
+    const posture: IAutoMovieMotionHumanPosture = {
+      ...standing.entry.posture,
+      root: { x: 0, y: 1, z: 0 },
+      joints: {
+        ...standing.entry.posture.joints,
+        rightUpperArm: [118, 18, 0],
+        leftUpperArm: [108, 0, 0],
+        rightLowerArm: [94, 0, 0],
+        leftLowerArm: [75, 0, 0],
+      },
+      limbs: {},
+    };
+    const bones = motionActionContext.prepareDisplay(body)(posture).bones;
+    const first: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" })(
+      bones,
+    ).position;
+    const rail: IAutoMovieMotionHumanProp = {
+      subject: "bar",
+      fixed: true,
+      frame: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      points: {
+        first: { point: first, normal: { x: 0, y: 1, z: 0 } },
+        second: {
+          point: { ...first, x: first.x + 0.22 },
+          normal: { x: 0, y: 1, z: 0 },
+        },
+      },
+    };
+    const params: AutoMovieMotionHumanApparatus.IRopeTraverse = {
+      holds: [
+        { type: "site", entity: rail.subject, site: "first" },
+        { type: "site", entity: rail.subject, site: "second" },
+      ],
+      seconds: 1.5,
+      hold: 0.2,
+    };
+    const context = motionActionContext(body, params, {
+      posture,
+      base: { kind: "hanging" },
+      props: [rail],
+      supports: [
+        {
+          part: "rightHand",
+          kind: "grip",
+          support: {
+            kind: "prop",
+            subject: rail.subject,
+            point: "first",
+            carries: false,
+          },
+        },
+      ],
+    });
+    const plan = AutoMovieMotionHumanApparatus.ropeTraverse(context);
+    assert.equal(plan.ends?.kind, "hanging");
+    assert.equal(plan.decisive, "settle");
+    assert.ok(nclose(plan.end, 1.7));
+    for (const event of ["release1", "grasp2", "settle"])
+      assertDeepClose(plan.events.find(({ name }) => name === event)?.time, 1.5);
+
+    const [release, grasp] = plan.contacts;
+    assert.equal(plan.contacts.length, 2);
+    assert.ok(
+      release?.part === "rightHand" && release.kind === "grip" && release.start === 0,
+    );
+    assert.ok(
+      grasp?.part === "leftHand" && grasp.kind === "grip" && grasp.end === 1,
+    );
+    assert.equal(grasp.support.kind, "prop");
+    assert.equal(grasp.support.point, "second");
+    assert.ok(nclose(release.end * plan.end, 1.5));
+    assert.ok(nclose(grasp.start * plan.end, 1.5));
+    assert.equal(plan.interrupts.ropeTraverse?.[0]?.window.start, "settle");
+    assert.deepEqual(plan.interrupts.ropeTraverse?.[0]?.keep, ["grip"]);
+
+    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanApparatus.ropeTraverse({
+        ...context,
+        params: { ...params, seconds: 0 },
+      }),
+    );
+    assert.equal(refusal?.kind, "parameter");
+    assert.equal(refusal?.axis, "end");
   });
 });

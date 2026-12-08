@@ -7,21 +7,30 @@ import {
   AutoMovieEngineComposition,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMotionAirborneTakeoff,
   AutoMovieEngineMotionBound,
   AutoMovieEnginePhysicsCache,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRandom,
   AutoMovieEngineRigidTransform,
+  AutoMovieEngineSchedule,
+  AutoMovieEngineScheduleError,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieEntity,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionEntityReader,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanLayer,
@@ -59,6 +68,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
+  IAutoMovieScheduleError,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -71,12 +81,14 @@ import {
   AutoMovieMotionHumanCut,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFlight,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSecondary,
   AutoMovieMotionHumanStyle,
@@ -131,6 +143,20 @@ import {
 } from "../internal/test/motions/standingPerformanceState";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import {
+  prepareHumanFootSockets,
+} from "../internal/foot-support/prepareHumanFootSockets";
+import {
+  prepareHumanFootOffset,
+} from "../internal/jump/prepareHumanFootOffset";
+import {
+  createHumanScheduleRefusal,
+} from "../internal/performance-schedule/createHumanScheduleRefusal";
+import {
+  prepareBearPreparedToes,
+} from "../internal/stair-contact/prepareBearPreparedToes";
+import { preparedCurve } from "../internal/test/motions/preparedCurve";
+import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 
 /**
  * Read a moving performer's region through the placed performance's aim API.
@@ -6148,5 +6174,1232 @@ describe("perform tempo", () => {
           actual.feasible,
         ], [1, "actor", "pace", error.kind, error.axis, error.value, error.feasible], "refusal retained and located");
     }
+  });
+});
+
+describe("perform carry demand", () => {
+  /**
+   * Sampling a prepared action with no holds performs no carry work.
+   *
+   * Scenarios:
+   *
+   * 1. Two samples of a placed action with empty custody return no carried fits
+   *    and make no requests for the motion's contacts.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the empty custody, the returned fits and the sampling-time demand.
+   * @evidence contracts/development/testing.md#behavioral-verification Places a one-second prepared action without props. The fixture counts reads of its contacts getter and of the list retained by the placed motion, then samples the composed action at two interior seconds.
+   * @evidence contracts/development/testing.md#independent-expectations With no holds, neither arm needs a carry fit. Advancing time alone must leave both preparation-time read counts fixed.
+   */
+  test("Sampling a prepared action with no holds performs no carry work", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    let getterReads: number = 0;
+    let listReads: number = 0;
+    // Placement copies the getter's value into the placed motion. Observing the
+    // returned list also catches a reader reopening the contacts after placement.
+    const empty: IAutoMovieMotionHumanPreparedContact[] = [];
+    const contacts: IAutoMovieMotionHumanPreparedContact[] = new Proxy(empty, {
+      get(target, field, receiver): unknown {
+        ++listReads;
+        return Reflect.get(target, field, receiver);
+      },
+    });
+    const motion: IAutoMovieMotionHumanPrepared = {
+      ...preparedMotion.of([]),
+      get contacts(): IAutoMovieMotionHumanPreparedContact[] {
+        ++getterReads;
+        return contacts;
+      },
+    };
+    const take: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        seed: "carry-demand",
+        performers: [
+          {
+            subject: "actor",
+            body,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          },
+        ],
+        composition: AutoMovieMotionHumanChain.subject("actor").play({
+          name: "wait",
+          params: {},
+          template: (): IAutoMovieMotionHumanPrepared => motion,
+        }).node,
+      });
+    const segment: IAutoMovieMotionHumanSegment = take.segments("actor")[0]!;
+    assert.ok(getterReads > 0 && listReads > 0 && segment.motion.contacts === contacts, "preparation used and retained the observed contacts");
+    const preparedGetterReads: number = getterReads;
+    const preparedListReads: number = listReads;
+    assert.deepStrictEqual([
+        segment.composed.leaf(0.5).fits.carried,
+        segment.composed.leaf(0.75).fits.carried,
+      ], [{}, {}], "neither arm has a carried fit");
+    assert.deepStrictEqual(getterReads, preparedGetterReads, "sampling does not reopen the contact getter");
+    assert.deepStrictEqual(listReads, preparedListReads, "sampling does not inspect the contact list");
+  });
+});
+
+describe("perform display availability", () => {
+  /**
+   * A displayed site uses its live point or the posed affordance of the same id.
+   *
+   * Scenarios:
+   *
+   * 1. A prop-bound point supplies the site's world position at 0.25 s.
+   * 2. At 0.75 s that point yields to the prop's posed affordance.
+   * 3. Replaying 0.25 s restores the point without resampling posed material.
+   */
+  test("A displayed site uses its live point or the posed affordance of the same id", async () => {
+    const frame: IAutoMovieRigidTransform = {
+      position: { x: 2, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const site: IAutoMovieAffordance = {
+      id: "marker",
+      kind: "surface",
+      extent: null,
+      frame: {
+        translation: { x: 0, y: 1, z: 0 },
+        rotation: frame.rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    };
+    const materialReads: number[] = [];
+    const prop: IAutoMovieMotionHumanProp = {
+      subject: "box",
+      frame,
+      points: {},
+      affordances: [site],
+      point: (_id: string) => (t: number) =>
+        t < 0.5
+          ? { point: { x: 5, y: 2, z: 0 }, normal: { x: 0, y: 1, z: 0 } }
+          : undefined,
+      poseAt(t) {
+        materialReads.push(t);
+        return {
+          affordances: [
+            {
+              ...site,
+              frame: { ...site.frame, translation: { x: 1, y: 1, z: 0 } },
+            },
+          ],
+        };
+      },
+    };
+    const performance = new AutoMovieMotionHumanPerformance({
+      seed: "display-availability",
+      performers: [
+        {
+          subject: "actor",
+          body: await humanFixtureBody("m-average"),
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [prop],
+      composition: AutoMovieMotionHumanChain.subject("actor").play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 1, sway: 0 },
+      }).node,
+    });
+    const demand = performance.frame({
+      props: [{ subject: "box", sites: ["marker"] }],
+    });
+    assert.ok(demand.success);
+    const readSingle = performance.site("box", "marker");
+    const prior = materialReads.length;
+    const early = demand.value(0.25).props[0]!.sites![0]!;
+    const late = demand.value(0.75).props[0]!.sites![0]!;
+    const replay = demand.value(0.25).props[0]!.sites![0]!;
+    assertDeepClose(materialReads.slice(prior), [0.75]);
+    assert.ok(vclose(early.position, { x: 5, y: 2, z: 0 }, 1e-12));
+    assert.ok(vclose(late.position, { x: 3, y: 1, z: 0 }, 1e-12));
+    assert.ok(vclose(replay.position, early.position, 1e-12));
+    assert.ok(vclose(readSingle(0.25).position, early.position, 1e-12));
+    assert.ok(vclose(readSingle(0.75).position, late.position, 1e-12));
+  });
+});
+
+describe("perform display missing support", () => {
+  /** A contact retains its effector when the supporting person, prop or site is absent. */
+  test("A contact retains its effector when the supporting person, prop or site is absent", async () => {
+    const supports: IAutoMovieMotionHumanContactWindow.ISupport[] = [
+      { kind: "person", type: "bone", subject: "partner", bone: "hips" },
+      { kind: "prop", subject: "missing" },
+      { kind: "prop", subject: "box", point: "handle" },
+    ];
+    const performance = new AutoMovieMotionHumanPerformance({
+      seed: "missing-support",
+      performers: [{
+        subject: "actor",
+        body: await humanFixtureBody("m-average"),
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      props: [{
+        subject: "box",
+        frame: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        points: {},
+      }],
+      composition: AutoMovieMotionHumanChain.subject("actor").play({
+        name: "stand",
+        params: { hold: 1 },
+        template: (context): IAutoMovieMotionHumanPrepared => ({
+          ...AutoMovieMotionHumanEveryday.stand(context),
+          contacts: supports.map((support) => ({
+            kind: "bear",
+            part: "rightHand",
+            start: 0,
+            end: 1,
+            support,
+          })),
+        }),
+      }).node,
+    });
+    const result = performance.frame({
+      people: [{ subject: "actor", contacts: true }],
+    });
+    assert.ok(result.success);
+    const pairs = result.value(0.5).people[0]?.contacts?.active;
+    assert.ok(pairs);
+    assert.deepEqual(
+      pairs.map((pair) => pair.support.geometry),
+      [
+        { type: "unavailable", reason: "missingSubject" },
+        { type: "unavailable", reason: "missingSubject" },
+        { type: "unavailable", reason: "missingSite" },
+      ],
+    );
+    for (const pair of pairs) assert.notEqual(pair.effector.geometry.type, "unavailable");
+  });
+});
+
+describe("perform entities", () => {
+  /** A two-second action that holds its entered world root. */
+  function holdEnteredRoot(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanPrepared {
+    const end: number = 2;
+    const { translation, rotation } = context.entry.pose.root!;
+    return {
+      ...preparedMotion.of([
+        {
+          type: "root",
+          start: 0,
+          end,
+          position: preparedCurve.held(translation.x, translation.y, translation.z),
+          rotation: {
+            times: [0, end],
+            width: 4,
+            degree: 0,
+            coefficients: [0, 0, 0],
+            origins: [rotation.x, rotation.y, rotation.z, rotation.w],
+          },
+        },
+      ]),
+      end,
+    };
+  }
+
+  /** A one-link entity with no sites, slots or effectors. */
+  function body(id: string): IAutoMovieEntity {
+    return {
+      id,
+      profile: null,
+      rig: {
+        id,
+        bones: [
+          {
+            bone: "body",
+            parent: null,
+            rest: {
+              translation: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+            },
+            joint: { type: "fixed" },
+          },
+        ],
+      },
+      bodies: [],
+      sites: [],
+      slots: [],
+      effectors: [],
+    };
+  }
+
+  /** An entity stationary at an authored world x coordinate. */
+  function still(entity: IAutoMovieEntity, x: number = 0): IAutoMovieMotionEntityPlan {
+    return {
+      entity,
+      start: 0,
+      end: 10,
+      pose: () => ({
+        root: {
+          position: { x, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        links: {},
+        travels: {},
+      }),
+      rate: () => null,
+      cycles: [],
+      instants: [],
+    };
+  }
+
+  /**
+   * A placed performance orders the plans of entities and people and delivers
+   * one stable film-time cue track to each cued entity.
+   *
+   * Scenarios:
+   *
+   * 1. The cart reads the horse's plan, then the rider reads the cart's plan.
+   * 2. A wave entered at 2 s sends trot at 2.5 s and halt at 3 s. A cue beyond
+   *    the wave's end is ignored. The rider sees the answer to the cue track.
+   * 3. A cart led by the rider reads the rider's placed root. A trailer can
+   *    then read the cart, but a performer who tries to read the cart is refused.
+   * 4. A wave whose cue time depends on the entity's answer is refused.
+   * 5. A cue to an unplaced entity, a dependency cycle, an unknown dependency,
+   *    a duplicate id and an undeclared dependency each report their own axis.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names both planning orders, the cue clock and active span, and each refusal.
+   * @evidence contracts/development/testing.md#behavioral-verification Places a typed playing and one-link entity plans through the performance constructor. The plans record their readers and cue tracks, and a legality rule counts placed schedules. The wave reads the placed plans and the led cart reads the rider as consumers do.
+   * @evidence contracts/development/testing.md#independent-expectations The wave follows a two-second lead-in. Adding 0.5 and 1 s gives 2.5 and 3 s, while 3 s local is past its two-second duration. The horse's authored cue answer moves its x coordinate by 0.25 m, and a cart led at the rider's 1 m starting x gives 1 m to the trailer.
+   */
+  test("A placed performance orders the plans of entities and people and delivers one stable film-time cue track to each cued entity", async () => {
+    const rider: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const horseModel: IAutoMovieEntity = body("horse");
+    const cartModel: IAutoMovieEntity = body("cart");
+    const trailerModel: IAutoMovieEntity = body("trailer");
+    const order: string[] = [];
+    const tracks: (readonly IAutoMovieScheduleCue[])[] = [];
+    const heard: number[] = [];
+    const horse: IAutoMovieMotionHumanPerformance.IEntity = {
+      id: "horse",
+      model: horseModel,
+      plan({ cues }): IAutoMovieMotionEntityPlan {
+        order.push("horse");
+        tracks.push(cues);
+        return still(horseModel, cues.length === 0 ? 0 : 0.25);
+      },
+    };
+    let cartRead: string | undefined;
+    const cart: IAutoMovieMotionHumanPerformance.IEntity = {
+      id: "cart",
+      model: cartModel,
+      reads: ["horse"],
+      plan(input): IAutoMovieMotionEntityPlan {
+        order.push("cart");
+        const read: IAutoMovieMotionEntityReader = input.entity("horse");
+        cartRead = read.entity;
+        return still(cartModel, read.root(2).position.x);
+      },
+    };
+
+    function take(
+      entities: readonly IAutoMovieMotionHumanPerformance.IEntity[],
+      reads: readonly string[],
+      cues: (
+        context: IAutoMovieMotionHumanActionContext,
+      ) => readonly IAutoMovieMotionHumanAuthoring.ICue[] = () => [],
+    ): AutoMovieMotionHumanPerformance {
+      return new AutoMovieMotionHumanPerformance({
+        seed: "entity-cues",
+        performers: [
+          {
+            subject: "rider",
+            body: rider,
+            at: { x: 1, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          },
+        ],
+        composition: AutoMovieMotionHumanChain.subject("rider")
+          .play({
+            name: "leadIn",
+            params: {},
+            template: holdEnteredRoot,
+          })
+          .play({
+            name: "wave",
+            params: {},
+            reads,
+            template(context): IAutoMovieMotionHumanPrepared {
+              for (const id of reads) {
+                const x: number = context.entity!(id).root(context.offset).position.x;
+                if (heard.at(-1) !== x) heard.push(x);
+              }
+              return { ...holdEnteredRoot(context), cues: cues(context) };
+            },
+          }).node,
+        entities,
+        rules: [
+          {
+            id: "observe-placement",
+            check({ index }): string | null {
+              // The legality rule sees each resolved schedule entry once.
+              if (index === 0) order.push("rider");
+              return null;
+            },
+          },
+        ],
+      });
+    }
+
+    take([cart, horse], ["cart"]);
+    assert.deepStrictEqual(order, [
+      "horse",
+      "cart",
+      "rider",
+    ], "the dependencies plan first");
+    assert.deepStrictEqual(cartRead, "horse", "the cart reads the horse");
+    assert.ok(heard.length === 1 && nclose(heard[0]!, 0, 1e-12), "the rider reads the cart at rest");
+
+    order.length = 0;
+    tracks.length = 0;
+    heard.length = 0;
+    const cued: AutoMovieMotionHumanPerformance = take([horse], ["horse"], () => [
+      { entity: "horse", name: "halt", time: 1 },
+      { entity: "horse", name: "trot", time: 0.5 },
+      { entity: "horse", name: "ignored", time: 3 },
+    ]);
+    assert.ok(nclose(cued.segments("rider")[1]!.entryTime, 2, 1e-12) &&
+        nclose(cued.segments("rider")[1]!.end, 4, 1e-12), "the wave is played from 2 to 4 s");
+    assert.deepStrictEqual(order, [
+      "horse",
+      "rider",
+      "horse",
+      "rider",
+    ], "one cue answer between the rider's two passes");
+    assert.deepStrictEqual(tracks.map((track) => track.map(({ name }) => name)), [[], ["trot", "halt"]], "the sorted track excludes the late cue");
+    assert.ok(nclose(tracks[1]![0]!.time, 2.5, 1e-12) &&
+        nclose(tracks[1]![1]!.time, 3, 1e-12), "the cues are on the film clock");
+    assert.ok(heard.length === 2 &&
+        nclose(heard[0]!, 0, 1e-12) &&
+        nclose(heard[1]!, 0.25, 1e-12), "the rider reads the original horse and its cue answer");
+
+    order.length = 0;
+    let leader: string | undefined;
+    let trailerRead: string | undefined;
+    let trailerX: number | undefined;
+    const ledCart: IAutoMovieMotionHumanPerformance.IEntity = {
+      ...cart,
+      reads: ["rider"],
+      plan(input): IAutoMovieMotionEntityPlan {
+        order.push("cart");
+        const read: IAutoMovieMotionEntityReader = input.entity("rider");
+        leader = read.entity;
+        return still(cartModel, read.root(2).position.x);
+      },
+    };
+    const trailer: IAutoMovieMotionHumanPerformance.IEntity = {
+      id: "trailer",
+      model: trailerModel,
+      reads: ["cart"],
+      plan(input): IAutoMovieMotionEntityPlan {
+        order.push("trailer");
+        const read: IAutoMovieMotionEntityReader = input.entity("cart");
+        trailerRead = read.entity;
+        trailerX = read.root(2).position.x;
+        return still(trailerModel, trailerX);
+      },
+    };
+    const led: AutoMovieMotionHumanPerformance = take(
+      [trailer, ledCart, horse],
+      [],
+    );
+    assert.deepStrictEqual(order, [
+      "horse",
+      "rider",
+      "cart",
+      "trailer",
+    ], "placed rider leads the cart and trailer");
+    assert.deepStrictEqual(leader, "rider", "the cart reads the rider");
+    assert.deepStrictEqual(trailerRead, "cart", "the trailer reads the cart");
+    assert.ok(nclose(led.posture("rider")(2).root.x, 1, 1e-9), "the rider holds the entered position at film second 2");
+    assert.ok(trailerX !== undefined && nclose(trailerX, 1, 1e-9), "the trailer reads the cart at the rider's position");
+
+    const reading = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      take([ledCart], ["cart"]),
+    );
+    const shifting = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      take([horse], ["horse"], (context) => [
+        {
+          entity: "horse",
+          name: "trot",
+          time: 0.1 + context.entity!("horse").root(context.offset).position.x,
+        },
+      ]),
+    );
+    const stray = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      take([horse], [], () => [{ entity: "dog", name: "sit", time: 0.5 }]),
+    );
+    const loop = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      take([{ ...horse, reads: ["cart"] }, cart], []),
+    );
+    const unknown = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      take([{ ...horse, reads: ["mule"] }], []),
+    );
+    const twice = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      take([horse, horse], []),
+    );
+    const sneaky = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      take(
+        [
+          horse,
+          {
+            ...cart,
+            reads: [],
+            plan(input): IAutoMovieMotionEntityPlan {
+              input.entity("horse");
+              return still(cartModel);
+            },
+          },
+        ],
+        [],
+      ),
+    );
+    assert.deepStrictEqual([
+        [reading?.kind, reading?.axis],
+        [shifting?.kind, shifting?.axis],
+        [stray?.kind, stray?.axis, stray?.performer, stray?.act],
+        [loop?.kind, loop?.axis],
+        [unknown?.kind, unknown?.axis],
+        [twice?.kind, twice?.axis],
+        [sneaky?.kind, sneaky?.axis],
+      ], [
+        ["participant", "reads"],
+        ["participant", "cues"],
+        ["participant", "cues[0].entity", "rider", "wave"],
+        ["participant", "reads"],
+        ["participant", "entities[0].reads"],
+        ["parameter", "entities[1].id"],
+        ["participant", "reads"],
+      ], "each refusal on its axis");
+  });
+});
+
+describe("perform schedule refusal", () => {
+  /**
+   * `createHumanScheduleRefusal` turns the resolver's error into the refusal that
+   * locates and repairs it, and passes through the errors no change to the
+   * composition repairs.
+   *
+   * Scenarios:
+   *
+   * 1. A missing anchor is a `participant` refusal on `of`, located at the
+   *    performer, act and the instance the caller counts for them, offering the
+   *    anchors and tracks there are.
+   * 2. A missing subject prevents location and leaves the counter uncalled.
+   * 3. An empty hit track is a `hit` refusal with no alternatives; a hit track with
+   *    instants, or another track, is an `event` refusal offering them.
+   * 4. An occurrence past a name's instants is an `index` refusal whose whole range
+   *    ends one below their count.
+   * 5. A taken anchor is an `anchor` refusal; a share outside the action is a `cut`
+   *    refusal on `until` over [0, 1].
+   * 6. A timing or law error is returned itself.
+   * 7. An action plan can throw its own scheduler error or forward one from
+   *    another schedule. The performance caller receives the original object.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names actionable missing reference, event, index, duplicate and share cases, and errors returned by identity.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls `createHumanScheduleRefusal` directly with typed scheduler errors and a recording instance callback. It reads the refusal class, axis and feasible alternatives or bounds, and checks that timing and law errors survive unchanged.
+   * @evidence contracts/development/testing.md#independent-expectations Three occurrences admit whole indices 0 through 2, so index 5 offers that range. Share 1.25 is beyond [0, 1]. The authored anchor alternative gate and drum alternative beat remain literal, and the instance callback supplies 4 for a/wave.
+   */
+  test("`createHumanScheduleRefusal` turns the resolver's error into the refusal that locates and repairs it, and passes through the errors no change to the composition repairs", async () => {
+    const asked: string[] = [];
+    function counter(subject: string, capability: string): number {
+      asked.push(`${subject}/${capability}`);
+      return 4;
+    }
+    function error(
+      props: IAutoMovieScheduleError.IProps,
+    ): AutoMovieEngineScheduleError {
+      return new AutoMovieEngineScheduleError("schedule", props);
+    }
+
+    // 1. An anchor.
+    const anchor: Error = createHumanScheduleRefusal(
+      error({
+        code: "anchor",
+        subject: "a",
+        capability: "wave",
+        value: "door",
+        alternatives: ["gate"],
+      }),
+      counter,
+    );
+    assert.ok(anchor instanceof AutoMovieMotionHumanRefusal &&
+        anchor.kind === "participant" &&
+        anchor.axis === "of" &&
+        anchor.value === "door" &&
+        anchor.performer === "a" &&
+        anchor.act === "wave" &&
+        anchor.instance === 4 &&
+        anchor.feasible?.kind === "alternatives" &&
+        anchor.feasible.values.join() === "gate" &&
+        asked.join() === "a/wave", "a missing anchor");
+
+    // 2. Unlocated.
+    const unlocated: Error = createHumanScheduleRefusal(
+      error({ code: "anchor", capability: "wave", value: "door" }),
+      counter,
+    );
+    assert.ok(unlocated instanceof AutoMovieMotionHumanRefusal &&
+        unlocated.performer !== "a" &&
+        asked.length === 1, "no subject, no location");
+
+    // 3. Events.
+    const empty: Error = createHumanScheduleRefusal(
+      error({ code: "event", of: "hit:b", value: "hit" }),
+      counter,
+    );
+    const tracked: Error = createHumanScheduleRefusal(
+      error({ code: "event", of: "hit:b", value: "x", alternatives: ["hit"] }),
+      counter,
+    );
+    const cue: Error = createHumanScheduleRefusal(
+      error({ code: "event", of: "drums", value: "", alternatives: ["beat"] }),
+      counter,
+    );
+    assert.ok(empty instanceof AutoMovieMotionHumanRefusal &&
+        empty.axis === "hit" &&
+        empty.kind === "participant" &&
+        empty.value === "hit:b" &&
+        empty.feasible === null &&
+        tracked instanceof AutoMovieMotionHumanRefusal &&
+        tracked.axis === "event" &&
+        tracked.kind === "parameter" &&
+        tracked.feasible?.kind === "alternatives" &&
+        cue instanceof AutoMovieMotionHumanRefusal &&
+        cue.axis === "event" &&
+        cue.feasible?.kind === "alternatives" &&
+        cue.feasible.values.join() === "beat", "hit and cue events");
+
+    // 4. An index.
+    const index: Error = createHumanScheduleRefusal(
+      error({
+        code: "index",
+        of: "drums",
+        value: 5,
+        alternatives: ["beat", "beat", "beat"],
+      }),
+      counter,
+    );
+    assert.ok(index instanceof AutoMovieMotionHumanRefusal &&
+        index.axis === "index" &&
+        index.value === 5 &&
+        index.feasible?.kind === "range" &&
+        index.feasible.minimum === 0 &&
+        index.feasible.maximum === 2 &&
+        index.feasible.whole === true, "an occurrence past the name's instants");
+
+    // 5. A duplicate and a share.
+    const duplicate: Error = createHumanScheduleRefusal(
+      error({ code: "duplicate", value: "door", alternatives: ["door"] }),
+      counter,
+    );
+    const share: Error = createHumanScheduleRefusal(
+      error({ code: "share", value: 1.25 }),
+      counter,
+    );
+    assert.ok(duplicate instanceof AutoMovieMotionHumanRefusal &&
+        duplicate.kind === "parameter" &&
+        duplicate.axis === "anchor" &&
+        duplicate.value === "door" &&
+        share instanceof AutoMovieMotionHumanRefusal &&
+        share.kind === "cut" &&
+        share.axis === "until" &&
+        share.value === 1.25 &&
+        share.feasible?.kind === "range" &&
+        share.feasible.minimum === 0 &&
+        share.feasible.maximum === 1, "a taken anchor and a share outside the action");
+
+    // 6. Unrepairable.
+    const timing: AutoMovieEngineScheduleError = error({
+      code: "timing",
+      value: 0,
+    });
+    const law: AutoMovieEngineScheduleError = error({ code: "law", value: "x" });
+    assert.ok(createHumanScheduleRefusal(timing, counter) === timing &&
+        createHumanScheduleRefusal(law, counter) === law, "timing and law errors pass through");
+
+    const performer: IAutoMovieMotionHumanPerformer = {
+      subject: "actor",
+      body: await humanFixtureBody("m-average"),
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    };
+    const intent = { subject: performer.subject, capability: "attempt" };
+    function play(plan: () => never): unknown {
+      try {
+        new AutoMovieMotionHumanPerformance({
+          seed: "schedule-refusal",
+          performers: [performer],
+          composition: AutoMovieMotionHumanChain.subject(performer.subject)
+            .play({ name: intent.capability, template: plan, params: {} }).node,
+        });
+      } catch (cause) {
+        return cause;
+      }
+      return undefined;
+    }
+    const fresh = error({ code: "anchor", value: "missing" });
+    const direct = play(() => {
+      throw fresh;
+    });
+    let nested: unknown;
+    const forwarded = play(() => {
+      try {
+        AutoMovieEngineSchedule.resolve(
+          AutoMovieEngineComposition.sequence({
+            ...intent,
+            until: { type: "share", ratio: 1.25 },
+          }),
+          { timing: () => ({ duration: 1 }) },
+        );
+      } catch (cause) {
+        nested = cause;
+        throw cause;
+      }
+      throw new Error("Expected the nested schedule to reject the cut");
+    });
+    assert.ok(direct === fresh, "action plan error identity");
+    assert.ok(nested instanceof AutoMovieEngineScheduleError && forwarded === nested, "nested schedule error identity");
+  });
+});
+
+describe("perform schedule refusal identity", () => {
+  /**
+   * A located production refusal leaves Performance by identity.
+   *
+   * Scenarios:
+   *
+   * 1. The neighboring stand places before the authored response.
+   * 2. A refusal that already names its performer, act and occurrence reaches
+   *    the constructor caller as the same object.
+   */
+  test("A located production refusal leaves Performance by identity", async () => {
+    const performer: IAutoMovieMotionHumanPerformer = {
+      subject: "actor",
+      body: await humanFixtureBody("m-average"),
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    };
+    const payload = new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      performer: "actor",
+      act: "stand",
+      instance: 2,
+      axis: "hold",
+      value: -1,
+      feasible: { kind: "range", minimum: 0, maximum: 2, unit: "s" },
+      reason: "The authored hold is below zero seconds",
+      fix: "Supply a hold within the admitted interval",
+    });
+    const lead = AutoMovieMotionHumanChain.subject("actor").play({
+      name: "stand",
+      anchor: "lead",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 1, sway: 0 },
+    });
+    const accepted = new AutoMovieMotionHumanPerformance({
+      seed: "schedule-refusal-identity",
+      performers: [performer],
+      composition: lead.node,
+    });
+    assert.equal(accepted.time({ of: "lead", event: "end" }), 1);
+
+    const composition = lead.play({
+      name: "stand",
+      params: {},
+      template: (): never => {
+        throw payload;
+      },
+    }).node;
+    assert.throws(
+      () =>
+        new AutoMovieMotionHumanPerformance({
+          seed: "schedule-refusal-identity",
+          performers: [performer],
+          composition,
+        }),
+      (error: unknown): boolean => error === payload,
+    );
+  });
+});
+
+describe("perform toe bearing", () => {
+  /**
+   * Keep the active distal toe socket on its authored pivot while a completed
+   * walk blends into a stand. Heel, forefoot and absent contact goals retain
+   * the entering toe offset.
+   *
+   * Scenarios:
+   *
+   * 1. Compare the displayed toe against the stand's own motion throughout the
+   *    blend, at each boundary and before the cut on the original gait.
+   * 2. Change the entering toe angle by five degrees in each direction.
+   *    Read the correction for the bearing toe, heel and ball, and for an
+   *    unloaded or absent contact.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Identifies the affected gait-to-stand, the active toe's bearing socket and the contact controls.
+   * @evidence contracts/development/testing.md#behavioral-verification Compares the native displayed toe with its incoming stand's actual foot trajectory during the blend and across both boundaries. Exercises unaffected contact cases using the same measured body and offset pose.
+   * @evidence contracts/development/testing.md#independent-expectations The raw authored toe world point is the reference at each positive sample. Guard contacts are computed from the foot's separate heel and forefoot sockets or omit the contact or the bearing goal. The freely moving toe is read in the original gait.
+   */
+  test("Keep the active distal toe socket on its authored pivot while a completed walk blends into a stand", async () => {
+    const body = await humanFixtureBody("m-average");
+    const person: IAutoMovieMotionHumanPerformer = {
+      subject: "d2",
+      body,
+      at: { x: 2, y: 0, z: 1.3 },
+      yaw: 205,
+      proficiency: { type: "level", level: "elite" },
+    };
+    const walk = AutoMovieMotionHumanChain.subject(person.subject)
+      .play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 2.1 },
+      })
+      .play({
+        name: "walk",
+        anchor: "arrive",
+        template: AutoMovieMotionHumanGait.walk,
+        params: {
+          to: { x: 1.4, y: 0, z: 2.7 },
+          facing: { type: "yaw", yaw: 205 },
+          pace: "normal",
+        },
+      });
+    const timer = AutoMovieMotionHumanChain.subject("timer").play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 8 },
+    });
+    const cast: IAutoMovieMotionHumanPerformer[] = [
+      person,
+      { ...person, subject: "timer", at: { x: 13, y: 0, z: 0 }, yaw: 0 },
+    ];
+    const settled = new AutoMovieMotionHumanPerformance({
+      seed: "court-witness",
+      performers: cast,
+      composition: walk
+        .play({
+          name: "stand",
+          anchor: "settle",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 1.8 },
+        })
+        .with(timer).node,
+      props: [],
+    });
+    const gaitOnly = new AutoMovieMotionHumanPerformance({
+      seed: "court-witness",
+      performers: cast,
+      composition: walk.with(timer).node,
+      props: [],
+    });
+    const stand = settled
+      .segments(person.subject)
+      .find((segment) => segment.id === "settle")!;
+    assert.ok(stand.transition !== undefined);
+    const boundary = stand.transition.cut;
+    const blendEnd = boundary + stand.transition.duration;
+    const sockets = prepareHumanFootSockets(body, "right");
+    const bones = preparePoseBones(body);
+    const pose = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    function toeAt(
+      take: AutoMovieMotionHumanPerformance,
+      seconds: number,
+    ): IAutoMovieVector3 {
+      return sockets(take.bones(person.subject)(seconds)).find(
+        (socket) => socket.socket === "toe",
+      )!.point;
+    }
+    const distance = AutoMovieEngineVector3.distance;
+    const seconds = [boundary + 0.03, boundary + 0.07, boundary + 0.16];
+    for (const time of seconds) {
+      const raw = bones(pose(stand.composed.own(time)));
+      const told = sockets(raw).find((socket) => socket.socket === "toe")!.point;
+      assert.ok(distance(told, toeAt(settled, time)) < 1e-9);
+    }
+    for (const time of [boundary, blendEnd])
+      assert.ok(
+        distance(toeAt(settled, time - 1e-6), toeAt(settled, time + 1e-6)) < 2e-6,
+      );
+    // Choose two instants inside the first right-foot swing on the placed gait
+    // clock. The walk's duration depends on its route and stride.
+    const gait = gaitOnly
+      .segments(person.subject)
+      .find((segment) => segment.id === "arrive");
+    assert.ok(gait !== undefined);
+    const strike = gait.motion.events.find(
+      ({ name }) => name === "rightHeelStrike1",
+    );
+    assert.ok(strike !== undefined);
+    const lift = gait.motion.contacts.reduce((latest, contact) => {
+      const end = contact.end * gait.motion.end;
+      return contact.part === "rightFoot" &&
+        contact.kind === "plant" &&
+        end < strike.time
+        ? Math.max(latest, end)
+        : latest;
+    }, 0);
+    const swingStart = Math.max(gait.entryTime, gait.offset + lift);
+    const swingEnd = gait.offset + strike.time;
+    assert.ok(
+      swingStart < swingEnd && swingEnd < boundary,
+      `right-foot swing [${swingStart}, ${swingEnd}] precedes the cut at ${boundary} s`,
+    );
+    const quarter = (swingEnd - swingStart) / 4;
+    const early = swingStart + quarter;
+    const late = swingEnd - quarter;
+    for (const time of [early, late])
+      assert.ok(
+        distance(toeAt(settled, time), toeAt(gaitOnly, time)) < 1e-9,
+        `toe follows the original gait at ${time} s before the cut at ${boundary} s`,
+      );
+    assert.ok(
+      distance(toeAt(gaitOnly, early), toeAt(gaitOnly, late)) > 0.03,
+      `the right toe travels over 3 cm between ${early} s and ${late} s`,
+    );
+
+    const before = stand.composed.own(seconds[0]!);
+    const toe = before.joints.rightToes!;
+    const rightLeg = {
+      point: { x: 0, y: 0, z: 0 },
+      bend: { x: 0, y: 0, z: 1 },
+      planted: true,
+    };
+    const bear = prepareBearPreparedToes(body);
+    const toeContact = prepareHumanFootOffset(body, "right", "toe")(toe[0]);
+    const bearing = { ...rightLeg, contact: toeContact };
+    const unloaded = { ...bearing, planted: false };
+    const controls = [
+      rightLeg,
+      unloaded,
+      ...(["heel", "ball"] as const).map((socket) => ({
+        ...rightLeg,
+        contact: prepareHumanFootOffset(body, "right", socket)(toe[0]),
+      })),
+    ];
+    for (const flexion of [-5, 5]) {
+      const moved: [number, number, number] = [toe[0] + flexion, toe[1], toe[2]];
+      const offset = {
+        ...before,
+        joints: { ...before.joints, rightToes: moved },
+      };
+      assert.equal(
+        bear({ rightLeg: bearing }, before, offset).joints.rightToes,
+        toe,
+      );
+      for (const control of controls)
+        assert.equal(
+          bear({ rightLeg: control }, before, offset).joints.rightToes,
+          moved,
+        );
+      assert.equal(bear({}, before, offset).joints.rightToes, moved);
+    }
+  });
+});
+
+describe("perform chronological proximity", () => {
+  /**
+   * Publishes a completed proximity stop before placing dependent candidates.
+   *
+   * Scenarios:
+   *
+   * 1. The first performer stops on a world gate. A later partner approaches
+   *    the stopped display while another approaches a fixed gate.
+   * 2. The partner's stale path would put their contact first. The committed
+   *    stop reverses the order in either declaration order of the later acts.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Specifies the earlier stop and how it changes the later candidates' order.
+   * @evidence contracts/development/testing.md#behavioral-verification Reads both orders through the public performance schedule and checks the displayed contact.
+   * @evidence contracts/development/testing.md#independent-expectations Solves the two linear separation equations with the reaction lag and verifies that the stale prediction reverses the order.
+   */
+  test("Publishes a completed proximity stop before placing dependent candidates", async () => {
+    const body = await humanFixtureBody("m-average");
+    const first = proximityDisplayFixture.travel("first", 2, 1);
+    const partner = proximityDisplayFixture.travel("partner", 2, -1);
+    const independent = proximityDisplayFixture.travel("independent", 2, 1);
+    const performers = [
+      proximityDisplayFixture.performer(body, "first", 0),
+      proximityDisplayFixture.performer(body, "partner", 1),
+      proximityDisplayFixture.performer(body, "independent", 2),
+    ];
+    const seed: string = "chronological-proximity";
+    const before = new AutoMovieMotionHumanPerformance({
+      composition: first.node,
+      performers,
+      seed,
+    });
+    const origin: IAutoMovieVector3 = proximityDisplayFixture.seat(before, "first")(
+      0,
+    );
+    const distance: number = 1 / 16;
+    const start: number = 5 / 8;
+    const reaction: number = 1 / 4;
+    const stop: number = 1 / 4;
+    const next: number = start + 1 / 2 - distance;
+    const stale: number = start + (1 - (start - reaction) - distance) / 2;
+    const refreshed: number = start + 1 - stop - distance;
+    assert.ok(stale < next && next < refreshed, "the stale and committed paths reverse candidate order");
+
+    const left = first.until({
+      type: "proximity",
+      proximity: {
+        effector: "seat",
+        target: {
+          kind: "point",
+          frame: "world",
+          at: { ...origin, x: origin.x + stop + distance },
+        },
+        distance,
+      },
+    });
+    const nearPartner = partner.until({
+      type: "proximity",
+      proximity: {
+        effector: "seat",
+        target: { kind: "person", subject: "first", region: "seat" },
+        distance,
+      },
+    });
+    const nearIndependent = independent.until({
+      type: "proximity",
+      proximity: {
+        effector: "seat",
+        target: {
+          kind: "point",
+          frame: "world",
+          at: { ...origin, x: origin.x + 2 + 1 / 2 },
+        },
+        distance,
+      },
+    });
+    for (const order of [
+      [nearPartner, nearIndependent],
+      [nearIndependent, nearPartner],
+    ]) {
+      const performance = new AutoMovieMotionHumanPerformance({
+        composition: AutoMovieEngineComposition.sequence(
+          left,
+          AutoMovieEngineComposition.parallel(
+            ...order.map((act) => AutoMovieEngineComposition.at("first", act, start)),
+          ),
+        ),
+        performers,
+        seed,
+      });
+      for (const [subject, expected] of [
+        ["first", stop],
+        ["independent", next],
+        ["partner", refreshed],
+      ] as const) {
+        const entry = performance.schedule.entries.find(
+          (e) => e.subject === subject,
+        )!;
+        assert.ok(entry.cut !== undefined && nclose(entry.end, expected, 1e-10), `${subject} cuts on the displayed timeline`);
+      }
+      assert.ok(nclose(
+          AutoMovieEngineVector3.distance(
+            proximityDisplayFixture.seat(performance, "first")(
+              refreshed - reaction,
+            ),
+            proximityDisplayFixture.seat(performance, "partner")(refreshed),
+          ),
+          distance,
+          1e-8,
+        ), "the partner approaches the earlier performer's held material site");
+    }
+  });
+});
+
+describe("perform continuous display contact", () => {
+  /**
+   * Cuts affine displayed material motion at the exact proximity entry.
+   *
+   * Scenarios:
+   *
+   * 1. A material site off the root translates at the authored speed.
+   * 2. Proximity gives the analytic entry during a contact the grid would see.
+   * 3. A shorter oblique pass is clear at every grid sample and still cuts.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the displayed speed, ordinary entry, and sub-grid entry.
+   * @evidence contracts/development/testing.md#behavioral-verification Uses the public chain and performance to read the displayed region and realized cut.
+   * @evidence contracts/development/testing.md#independent-expectations The measured material speed and sphere entry follow from the fixture's constant translation and the closed-form horizontal chord.
+   */
+  test("Cuts affine displayed material motion at the exact proximity entry", async () => {
+    const body = await humanFixtureBody("m-average");
+    const subject: string = "approach";
+    const finish: number = 1 / 8;
+    const speed: number = 4;
+    const actor = proximityDisplayFixture.performer(body, subject, 0);
+    const travel = proximityDisplayFixture.travel(subject, finish, speed);
+    const whole = new AutoMovieMotionHumanPerformance({
+      composition: travel.node,
+      performers: [actor],
+      seed: "affine-proximity",
+    });
+    const seat = proximityDisplayFixture.seat(whole, subject);
+    const origin: IAutoMovieVector3 = seat(0);
+    const sampleStep: number = 1 / 16384;
+    let previous: IAutoMovieVector3 = origin;
+    let maximum: number = 0;
+    for (let i: number = 1; i <= 1000; ++i) {
+      const next: IAutoMovieVector3 = seat(i * sampleStep);
+      maximum = Math.max(maximum, AutoMovieEngineVector3.distance(next, previous) / sampleStep);
+      previous = next;
+    }
+    assert.ok(nclose(maximum, speed, 1e-8), "material speed on the prepared path");
+
+    const sampleSeconds: readonly number[] = [0, 1 / 24, 2 / 24, finish];
+    for (const { x, y, distance, visible } of [
+      { x: 1 / 8, y: 0, distance: 1 / 16, visible: true },
+      { x: 1 / 16, y: 3 / 256, distance: 1 / 64, visible: false },
+    ]) {
+      const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+        x,
+        y,
+        z: 0,
+      });
+      const seen: boolean = sampleSeconds.some(
+        (t) => Math.hypot(x - speed * t, y) <= distance,
+      );
+      assert.deepStrictEqual(seen, visible, "analytic contact visibility at old grid seconds");
+      const performance = new AutoMovieMotionHumanPerformance({
+        composition: travel.until({
+          type: "proximity",
+          proximity: { effector: "seat", target: { kind: "point", frame: "world", at: target }, distance },
+        }).node,
+        performers: [actor],
+        seed: "affine-proximity",
+      });
+      const expected: number = (x - Math.sqrt(distance ** 2 - y ** 2)) / speed;
+      const entry = performance.schedule.entries[0]!;
+      assert.ok(entry.cut !== undefined && nclose(entry.end, expected, 1e-10), "the public schedule cuts at the entry");
+      assert.ok(nclose(
+          AutoMovieEngineVector3.distance(
+            proximityDisplayFixture.seat(performance, subject)(expected + 1 / 128),
+            target,
+          ),
+          distance,
+          1e-8,
+        ), "the stopped display holds the material site on the proximity boundary");
+    }
+  });
+});
+
+describe("perform flight turns", () => {
+  const { angle, identity, inverse, multiply, prepareAxisAngle } =
+    AutoMovieEngineQuaternion;
+
+  const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+  const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+  const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+  const ROUNDING: number = 1e-6;
+
+  function solve(
+    somersault: number,
+    start: number,
+    twist: number,
+    q0: IAutoMovieQuaternion = identity(),
+    frame?: IAutoMovieQuaternion,
+  ): AutoMovieEngineMotionAirborneTakeoff.ISolution {
+    const inertia: IAutoMovieIntegrateAirborneRotation.IInstant["inertia"] = {
+      moments: { x: 2, y: 2, z: 2 },
+      rotation: identity(),
+    };
+    const result: AutoMovieEngineMotionAirborneTakeoff.ISolution =
+      AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+        history: () => ({ inertia, relative: ZERO }),
+        q0,
+        frame,
+        start,
+        end: start + 1,
+        somersault,
+        twist,
+        tolerance: 1e-8,
+      });
+    assert.ok(result.met, "the requested turn is admitted");
+    return result;
+  }
+
+  /**
+   * The remaining airborne shooting kernel reads signed whole turns by time and
+   * accepts a full launch-frame quaternion.
+   *
+   * Scenarios:
+   *
+   * 1. Zero turns give a still attitude and zero momentum at an off-grid second
+   *    in a delayed flight.
+   * 2. A launch heading of 90 degrees makes one somersault turn about world -Z,
+   *    reaching 45, 90 and 180 degrees in order and closing at touchdown.
+   * 3. A custom frame tilted 37 degrees about +Z gives an oblique world axis with
+   *    nonzero X and Y. A 90-degree frame also exercises the historical +Y case.
+   * 4. Two twists advance 180 degrees at a quarter of the flight and close at
+   *    touchdown. The second sample is checked after an out-of-order read.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names delayed reads, launch heading, oblique custom axes, whole turns, and touchdown closure.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls the engine's staged takeoff solver with typed isotropic inertia and different frame and turn requests. Observes its judged orientation and world momentum.
+   * @evidence contracts/development/testing.md#independent-expectations Isotropic inertia of 2 gives a fixed axis and rate. One revolution in one second needs momentum of 4 pi along the world axis. Heading 90 rotates +X to -Z, and a Z rotation by 37 degrees sends +X to (cos(37 degrees), sin(37 degrees), 0). Two twists give a half turn at the quarter second.
+   */
+  test("The remaining airborne shooting kernel reads signed whole turns by time and accepts a full launch-frame quaternion", () => {
+    const still = solve(0, 0.5, 0);
+    const delayed = solve(0, 1, 0);
+    assert.ok(angle(still.flight.orientation(0.625), identity()) <= ROUNDING &&
+        angle(delayed.flight.orientation(1.125), identity()) <= ROUNDING &&
+        vclose(delayed.momentum, ZERO, ROUNDING), "a delayed no-turn flight remains still");
+
+    const turnAboutY = prepareAxisAngle(Y);
+    const heading: IAutoMovieQuaternion = turnAboutY(90);
+    const headed = solve(1, 1, 0, heading);
+    const turnAboutNegativeZ = prepareAxisAngle({ x: 0, y: 0, z: -1 });
+    for (const [t, degrees] of [[1.5, 180], [1.125, 45], [1.25, 90]] as const)
+      assert.ok(angle(
+          multiply(headed.flight.orientation(t), inverse(heading)),
+          turnAboutNegativeZ(degrees),
+        ) <= ROUNDING, `the headed somersault has turned ${degrees} degrees about -Z`);
+    assert.ok(angle(headed.flight.orientation(2), heading) <= ROUNDING, "the headed turn closes back onto its launch attitude");
+
+    const turnAboutZ = prepareAxisAngle(Z);
+    const radians: number = (37 * Math.PI) / 180;
+    for (const [frame, axis] of [
+      [37, { x: Math.cos(radians), y: Math.sin(radians), z: 0 }],
+      [90, Y],
+    ] as const) {
+      const custom = solve(1, 1, 0, identity(), turnAboutZ(frame));
+      assert.ok(angle(custom.flight.orientation(1.25), prepareAxisAngle(axis)(90)) <=
+          ROUNDING &&
+          vclose(
+            custom.momentum,
+            {
+              x: 4 * Math.PI * axis.x,
+              y: 4 * Math.PI * axis.y,
+              z: 4 * Math.PI * axis.z,
+            },
+            ROUNDING,
+          ), `the ${frame}-degree frame determines direction and spin`);
+    }
+
+    const twisted = solve(0, 1, 2);
+    assert.ok(angle(twisted.flight.orientation(2), identity()) <= ROUNDING &&
+        angle(twisted.flight.orientation(1.25), turnAboutY(180)) <= ROUNDING &&
+        angle(twisted.flight.orientation(1.125), heading) <= ROUNDING, "two twists make a half turn at the quarter second and close");
   });
 });
