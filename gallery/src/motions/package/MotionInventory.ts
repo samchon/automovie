@@ -384,6 +384,9 @@ export namespace MotionInventory {
     AutoMovieMotionHumanBalanceWalk: {
       lineWalk: "lineWalk",
     },
+    AutoMovieMotionHumanCar: {
+      getIn: "getIn",
+    },
     AutoMovieMotionHumanCarrier: {
       supportTransfer: "carrierSupportTransfer",
       pushCart: "pushCart",
