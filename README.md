@@ -12,7 +12,7 @@ Then it makes the film. It stages the screenplay in 3D, renders it, and either k
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
 
-## How it works
+## Workflow
 
 The story is written in layers, then staged and rendered.
 
