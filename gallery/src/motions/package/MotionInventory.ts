@@ -502,6 +502,9 @@ export namespace MotionInventory {
       confront: "confront",
       walk: "walk",
     },
+    AutoMovieMotionHumanGrappling: {
+      clinch: "clinch",
+    },
     AutoMovieMotionHumanHandling: {
       pickUp: "pickUp",
       takeFromCarrier: "takeFromCarrier",
@@ -533,6 +536,9 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanJuggling: {
       juggle: "juggle",
+    },
+    AutoMovieMotionHumanJumping: {
+      jump: "jumpingJump",
     },
     AutoMovieMotionHumanLadderTreeClimb: {
       dropFromBranch: "dropFromBranch",
@@ -582,10 +588,17 @@ export namespace MotionInventory {
     AutoMovieMotionHumanPlay: {
       rockPaperScissors: "rockPaperScissors",
     },
+    AutoMovieMotionHumanPropActs: {
+      release: "release",
+      pushPull: "pushPull",
+    },
     AutoMovieMotionHumanReaction: {
       balanceRecovery: "balanceRecovery",
       knockdown: "knockdown",
       flinch: "flinch",
+    },
+    AutoMovieMotionHumanRest: {
+      rest: "rest",
     },
     AutoMovieMotionHumanSeatedTransitions: {
       sit: "seatedTransitionsSit",
@@ -595,6 +608,11 @@ export namespace MotionInventory {
       crossAnkleOverKnee: "crossAnkleOverKnee",
       seatedHeelBounce: "seatedHeelBounce",
     },
+    AutoMovieMotionHumanSport: {
+      athletics: "athletics",
+      ballSport: "ballSport",
+      racket: "racket",
+    },
     AutoMovieMotionHumanStandingTransitions: {
       takeAKnee: "takeAKnee",
       kneelBriefly: "kneelBriefly",
@@ -602,6 +620,9 @@ export namespace MotionInventory {
       squatSit: "squatSit",
       braceForImpact: "braceForImpact",
       stepOver: "stepOver",
+    },
+    AutoMovieMotionHumanStretching: {
+      stretch: "stretch",
     },
     AutoMovieMotionHumanStrike: {
       stageBladeFootwork: "stageBladeFootwork",
@@ -619,6 +640,10 @@ export namespace MotionInventory {
       closeStrike: "closeStrike",
       footStrike: "footStrike",
       kick: "kick",
+      defend: "defend",
+    },
+    AutoMovieMotionHumanSurfaceTasks: {
+      wipe: "wipe",
     },
     AutoMovieMotionHumanSwimming: {
       immersed: "immersed",
@@ -650,6 +675,9 @@ export namespace MotionInventory {
       throwBall: "throwBall",
       strideThrow: "strideThrow",
       catchObject: "catchObject",
+    },
+    AutoMovieMotionHumanToolUse: {
+      useTool: "useTool",
     },
     AutoMovieMotionHumanTouch: {
       touch: "touch",
@@ -700,6 +728,7 @@ export namespace MotionInventory {
       floorHold: "floorHold",
       deadHang: "deadHang",
       hangRings: "hangRings",
+      exercise: "exercise",
     },
   } as const satisfies {
     readonly [O in TemplateOwner]?: {

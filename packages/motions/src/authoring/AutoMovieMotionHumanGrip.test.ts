@@ -89,9 +89,6 @@ import {
 import {
   AutoMovieMotionHumanDefaults,
 } from "./AutoMovieMotionHumanDefaults";
-import {
-  AutoMovieMotionHumanPhases,
-} from "./AutoMovieMotionHumanPhases";
 
 describe("AutoMovieMotionHumanGrip.on", () => {
   test("lays a palm beside a body site's point when an offset is given", async () => {

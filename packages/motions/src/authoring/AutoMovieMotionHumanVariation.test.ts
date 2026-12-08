@@ -53,9 +53,6 @@ import {
 import {
   AutoMovieMotionHumanPhases,
 } from "./AutoMovieMotionHumanPhases";
-import {
-  AutoMovieMotionHumanVariation,
-} from "./AutoMovieMotionHumanVariation";
 
 describe("AutoMovieMotionHumanVariation.strike", () => {
   test("aims at the region's own point without a manner variation", async () => {

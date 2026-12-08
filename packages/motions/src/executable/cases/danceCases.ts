@@ -211,7 +211,7 @@ export function* danceCases(
  */
 function stepped(
   kind: IAutoMovieMotionHumanDance.Kind,
-): AutoMovieMotionHumanWorkout.IDance["kind"] {
+): AutoMovieMotionHumanWorkout.IDanceSteps["kind"] {
   if (kind === "stepTouch" || kind === "boxStep") return kind;
   throw new Error(
     `The dance kind "${kind}" has no shipped template: AutoMovieMotionHumanWorkout.dance plays stepTouch and boxStep only.`,
