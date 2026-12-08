@@ -231,11 +231,19 @@ export namespace AutoMovieMotionHumanGait {
    *
    * Events: `leftHeelStrike1`, `rightHeelStrike1` and on.
    *
+   * An unsteady walk takes the gait clock: `limp` cuts each step standing on
+   * the spared leg short by its share and draws each on the other leg out by
+   * it (the antalgic gait of Perry and Burnfield's _Gait Analysis_), `width`
+   * sets the feet apart in hip heights, and `unevenness` scales the walk's
+   * own step-to-step variation in time. A drunk wander combines a slow
+   * `pace`, a wide `width`, a large `unevenness` and a weaving `via`.
+   *
    * @param context The occurrence, with the destination `to`, the waypoints
    *   `via`, the `pace`, `facing`, `face`, `stride`, `armSwing` and `elbows`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanStep.locomote`
-   *   refuses.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `limp.share` outside
+   *   (0, 0.2], `width` outside (0, 0.4] or `unevenness` outside [0, 4];
+   *   otherwise as `AutoMovieMotionHumanStep.locomote` refuses.
    * For a manner, station, cadence, support or authored turn, the gait
    * command plans the timing and contacts together.
    * @mechanics delegated
