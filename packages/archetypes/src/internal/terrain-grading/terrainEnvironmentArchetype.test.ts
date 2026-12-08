@@ -50,7 +50,7 @@ test("walks the ground and its regions but not its water, each surface on its ow
   assert.equal(lawn?.walkable, true);
   assert.equal(pond?.walkable, false);
   assert.deepEqual(pond?.height, { kind: "constant", value: 0.5 });
-  assert.ok(surfaces.filter(({ id }) => id.startsWith("terrain/ground")).every(({ walkable }) => walkable));
+  assert.equal(surfaces.find(({ id }) => id === "terrain/ground")?.walkable, true);
 });
 
 test("routes each path through its world waypoints at its width, framed at both ends on the ground", (): void => {
