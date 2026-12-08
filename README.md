@@ -4,15 +4,17 @@
 
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/automovie.svg)](https://www.npmjs.com/package/automovie) [![NPM Downloads](https://img.shields.io/npm/dm/automovie.svg)](https://www.npmjs.com/package/automovie) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
 
-Compute every movement in 3D first; let the video model only draw.
+AutoMovie, a 3D film production tool for coding agents.
 
-Given only a prompt, a video model also decides who moves where, what they touch and when. AutoMovie decides those first: your coding agent writes the screenplay with you, stages it as 3D code, and hands the video model a motion hint.
+Tell your coding agent the story you want, and it writes the screenplay with you. It researches what the film shows, settles the characters, places and props, and writes the screenplay scene by scene, checking each scene before you read it.
+
+Then it makes the film. It stages the screenplay in 3D, with every person, object, motion and camera written as TypeScript, and renders it. Keep the render as the finished film, or hand it to a video diffusion model as a motion hint.
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
 
 ## How a film is made
 
-Each stage cites what it realizes.
+Each stage builds on the stages before it, and cites them.
 
 ```mermaid
 flowchart TB
@@ -23,23 +25,27 @@ flowchart TB
   brief --> screenplay["Screenplay"]
   brief --> code["3D film code"]
   screenplay --> code
+  code -.->|render| film["Film"]
   code -.->|render| hint["Motion hint"]
-  hint -.->|video model| video["Video"]
-  code -.->|direct render| video
+  hint -.->|video diffusion| film
 ```
 
 - Your decisions: what you want, and what you leave to the agent.
-- Principles: the checklists each stage answers, such as the screenplay's writing faults.
+- Principles: the questions each stage must answer.
 - Brief: each character, place, important prop and rule the story relies on.
 - Screenplay: what the audience sees and hears, scene by scene.
-- 3D film code: the bodies, sets, motion and cameras, in TypeScript.
-- Motion hint: the 3D film rendered for a video model.
+- 3D film code: the people, sets, motion and cameras, in TypeScript.
+- Motion hint: the 3D film rendered for a video diffusion model.
 
-A solid arrow is a citation the Evidence check enforces. You choose where the work stops: the screenplay, the motion hint or the finished video.
+You choose where the work stops: the screenplay, the motion hint or the finished film.
 
-## Evidence
+## The screenplay
 
-Written questions every stage must answer.
+Written with you, and checked scene by scene.
+
+The agent asks what you want to decide and decides the rest. It studies how practitioners perform what the film shows, such as a sport or a craft, before writing about it.
+
+Each scene must answer written questions that name the faults of AI writing:
 
 | Question | Looks for |
 | --- | --- |
@@ -48,15 +54,14 @@ Written questions every stage must answer.
 | Voice distribution | A tactic or tone that erases the differences between speakers |
 | Beat decisions | Position or possession a later beat depends on but the text does not track |
 
-- `pnpm run evidence` fails until each question has a written answer.
-- The check also fails while one of your decisions is cited by nothing.
 - An agent that did not write the scene answers each question from the finished text.
 - What it cannot answer truthfully goes back to the writer.
+- `pnpm run evidence` fails while a question has no answer, or one of your decisions is cited by nothing.
 - A reviewer that did not write the scene then reads it as its audience would.
 
-## The film is code
+## The film
 
-The screenplay, staged as TypeScript.
+Staged in 3D as TypeScript, then rendered.
 
 ```ts
 const kid = AutoMovieMotionHumanChain.subject("kid")
@@ -72,18 +77,11 @@ const kid = AutoMovieMotionHumanChain.subject("kid")
 
 In this abridged excerpt of the [goodnight](https://samchon.github.io/automovie/scenes/goodnight/) scene study, the child waves 0.3 seconds after the parent's wave begins.
 
-- AutoMovie computes each action on the body that performs it.
+- AutoMovie computes each action on the body that performs it, so the same code renders the same frames.
 - People are the polygon man, plain blocks over a human skeleton; objects are simple shapes.
-- The same code computes the same frames every time.
 - You watch the film and give notes; the agent fixes the screenplay or the code that caused the problem.
-
-## The motion hint
-
-The 3D film, rendered for your video model.
-
-- It holds the guide channels your model accepts: each figure's pose, each surface's depth and each subject's mask, aligned frame for frame.
-- The video model draws faces, clothes and surfaces from reference images and a written description.
-- Without a video model, the 3D film renders directly, with detail on people, objects and sets.
+- Rendered directly, people, objects and sets can take detail after the motion is accepted.
+- As a motion hint, the film carries the guide channels your video diffusion model accepts, such as pose, depth and masks, and the model draws faces, clothes and surfaces.
 
 ## Setup
 
