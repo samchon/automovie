@@ -13,6 +13,63 @@ import { humanFixture } from "../../internal/human/fixtures/humanFixture";
 // A horizontal shift of the whole rig and every collider, metres.
 const OFFSET: IAutoMovieVector3 = { x: 0.5, y: 0, z: -0.3 };
 
+/**
+ * Verify humanoid surface ray tools carry resolved bones, collider hits and
+ * local frames cleanly under a horizontal rig shift.
+ */
+export function test_integration_engine_prepare_humanoid_surface_ray_tools(): void {
+  const rig = humanFixture.rig("m-average");
+  const rays = prepareHumanoidSurfaceRayTools(rig.skeleton, rig.profile);
+  const moved = prepareHumanoidSurfaceRayTools(
+    shifted(rig).skeleton,
+    shifted(rig).profile,
+  );
+  const BONES: AutoMovieHumanoidBone[] = [
+    "hips",
+    "chest",
+    "head",
+    "leftUpperArm",
+    "rightLowerLeg",
+  ];
+
+  // Carries the resolved bones and their bounds with a horizontal shift.
+  for (const bone of BONES) {
+    close(
+      moved.at(bone).worldPosition,
+      plus(rays.at(bone).worldPosition, OFFSET),
+      bone,
+    );
+    close(moved.bounds(bone).min, plus(rays.bounds(bone).min, OFFSET), bone);
+  }
+
+  // Leaves each bone's collider surface along a ray, and finds the same surface after the shift.
+  {
+    const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+    for (const bone of BONES) {
+      const origin: IAutoMovieVector3 = rays.at(bone).worldPosition;
+      const hit = rays.surface(bone, origin, ahead);
+      assert.ok(
+        Math.abs(Math.hypot(hit.normal.x, hit.normal.y, hit.normal.z) - 1) <=
+          1e-9,
+        bone,
+      );
+      const again = moved.surface(bone, plus(origin, OFFSET), ahead);
+      close(again.point, plus(hit.point, OFFSET), bone);
+    }
+  }
+
+  // Expresses a world point in a bone's frame the same way after the shift.
+  {
+    const origin: IAutoMovieVector3 = rays.at("head").worldPosition;
+    const hit = rays.surface("head", origin, { x: 0, y: 1, z: 0 });
+    const local = rays.local("head", hit.point, hit.normal);
+    const again = moved.local("head", plus(hit.point, OFFSET), hit.normal);
+    assert.equal(local.bone, "head");
+    close(again.point, local.point, "head");
+    close(again.normal, local.normal, "head");
+  }
+}
+
 function shifted({
   skeleton,
   profile,
@@ -72,61 +129,4 @@ function close(
 
 function plus(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
-}
-
-/**
- * Verify humanoid surface ray tools carry resolved bones, collider hits and
- * local frames cleanly under a horizontal rig shift.
- */
-export function test_integration_engine_prepare_humanoid_surface_ray_tools(): void {
-  const rig = humanFixture.rig("m-average");
-  const rays = prepareHumanoidSurfaceRayTools(rig.skeleton, rig.profile);
-  const moved = prepareHumanoidSurfaceRayTools(
-    shifted(rig).skeleton,
-    shifted(rig).profile,
-  );
-  const BONES: AutoMovieHumanoidBone[] = [
-    "hips",
-    "chest",
-    "head",
-    "leftUpperArm",
-    "rightLowerLeg",
-  ];
-
-  // Carries the resolved bones and their bounds with a horizontal shift.
-  for (const bone of BONES) {
-    close(
-      moved.at(bone).worldPosition,
-      plus(rays.at(bone).worldPosition, OFFSET),
-      bone,
-    );
-    close(moved.bounds(bone).min, plus(rays.bounds(bone).min, OFFSET), bone);
-  }
-
-  // Leaves each bone's collider surface along a ray, and finds the same surface after the shift.
-  {
-    const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-    for (const bone of BONES) {
-      const origin: IAutoMovieVector3 = rays.at(bone).worldPosition;
-      const hit = rays.surface(bone, origin, ahead);
-      assert.ok(
-        Math.abs(Math.hypot(hit.normal.x, hit.normal.y, hit.normal.z) - 1) <=
-          1e-9,
-        bone,
-      );
-      const again = moved.surface(bone, plus(origin, OFFSET), ahead);
-      close(again.point, plus(hit.point, OFFSET), bone);
-    }
-  }
-
-  // Expresses a world point in a bone's frame the same way after the shift.
-  {
-    const origin: IAutoMovieVector3 = rays.at("head").worldPosition;
-    const hit = rays.surface("head", origin, { x: 0, y: 1, z: 0 });
-    const local = rays.local("head", hit.point, hit.normal);
-    const again = moved.local("head", plus(hit.point, OFFSET), hit.normal);
-    assert.equal(local.bone, "head");
-    close(again.point, local.point, "head");
-    close(again.normal, local.normal, "head");
-  }
 }
