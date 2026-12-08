@@ -16,11 +16,10 @@ You need Node.js 22.23.2 or later, pnpm, Git, and a coding agent that reads `AGE
 npx automovie create my-film
 cd my-film
 pnpm install
-pnpm run review:setup
 pnpm run dev
 ```
 
-`review:setup` installs the headless Chromium and FFmpeg that capture and render use. `dev` serves the page that plays the production's films. Open the folder in your coding agent and continue at [Your first film](/docs/first-film). For several films that share instructions and code, see [Several films](/docs/setup/workspace).
+`pnpm install` also downloads the headless Chromium that capture and render draw in, and the FFmpeg that review records with. `dev` serves the page that plays the production's films. Open the folder in your coding agent and continue at [Your first film](/docs/first-film). For several films that share instructions and code, see [Several films](/docs/setup/workspace).
 
 ## Step by step
 
@@ -111,7 +110,7 @@ npx automovie create my-film
 
 npx downloads the `automovie` command and runs it. The first time, it asks `Ok to proceed?`; type `y` and press Enter. The command refuses a folder that already holds files, so choose a new name.
 
-Move into the new folder and install its packages:
+Move into the new folder and install its packages. The install also downloads, once per computer, a headless Chromium, a web browser without a window in which the agent draws still pictures of the film, and the FFmpeg it records video with:
 
 ```bash
 cd my-film
@@ -122,14 +121,6 @@ Make the folder a Git repository, so its history is kept:
 
 ```bash
 git init
-```
-
-### Install the capture browser
-
-The agent judges the film on still pictures it draws in a headless Chromium, a web browser without a window, and records video with FFmpeg. Install both once per production:
-
-```bash
-pnpm run review:setup
 ```
 
 ### Play the empty film

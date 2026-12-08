@@ -45,7 +45,6 @@ Create a production, the folder of one film, and open it in your coding agent.
 npx automovie create my-film
 cd my-film
 pnpm install
-pnpm run review:setup
 pnpm run dev
 ```
 

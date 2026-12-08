@@ -8,7 +8,6 @@ Install, then open this folder in your coding agent.
 
 ```bash
 pnpm install
-pnpm run review:setup
 pnpm run dev
 ```
 
