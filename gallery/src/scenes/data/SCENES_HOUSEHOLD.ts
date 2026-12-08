@@ -154,14 +154,17 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           pace: "slow",
         }),
         act("stand", { hold: 0.2 }),
-        act("putDownAperture", {
-          prop: "cloth",
-          onto: {
-            prop: "washer",
-            aperture: "loadOpening",
-            point: "drumSeat",
-            insertion: ["drumEntry"],
-          },
+        // The hand carries the cloth about 0.6 m from its carry to the drum
+        // floor and back, each way on the free-space transport rule's
+        // 0.25 + 0.5 D seconds (provisional); the 0.2 s dwell is provisional.
+        act("loadLaundry", {
+          bundle: "cloth",
+          side: "right",
+          baseSite: "face",
+          receiving: { type: "site", entity: "washer", site: "drumSeat" },
+          approachSeconds: 0.55,
+          dwellSeconds: 0.2,
+          retractSeconds: 0.55,
         }),
         act("walk", {
           to: to(0.12, -0.13),

@@ -105,16 +105,36 @@ export const SCENES_PLACES: readonly IScene[] = [
           duration: 1.5,
         }),
         act("gesture", { kind: "nod" }),
+        // The tote crosses the counter as left luggage is returned: the
+        // attendant sets it down on the traveller's side of the top, and the
+        // traveller takes it up by its strap once it is let go.
         act("pickUp", { prop: "bag", handle: "handle" }),
-        act("handOver", { prop: "bag", to: "trv", handle: "strap" }),
+        act(
+          "putDown",
+          { prop: "bag", to: { x: -0.36, y: SceneBuild.COUNTER_TOP, z: 0.42 } },
+          { anchor: "ll-set" },
+        ),
         act("gesture", { kind: "wave", count: 2 }),
         act("wipe", { on: work(-0.15), count: 3 }),
       ]),
-      // Near enough for his reach to meet the attendant's held-out tote.
+      // Near enough to take up the tote from the counter's corner by him.
       person("trv", "m2", -0.55, 0.05, 90, [
         act("checkWatch"),
         act("gesture", { kind: "raiseHand", hand: "left" }),
-        act("receive", { prop: "bag", partner: "att", handle: "strap" }),
+        // His grip closes a beat (the scene's 0.6 s) after the attendant's
+        // fingers have opened.
+        act(
+          "pickUp",
+          { prop: "bag", handle: "strap", lift: 0.1 },
+          {
+            sync: {
+              of: "ll-set",
+              event: "release",
+              align: "gripClosed",
+              offset: 0.6,
+            },
+          },
+        ),
         act("gesture", { kind: "nod" }),
         act("gesture", { kind: "wave", hand: "left", count: 2 }),
         act("hurry", { to: to(-2.2, -0.5) }),
