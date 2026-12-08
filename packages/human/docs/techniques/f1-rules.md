@@ -42,7 +42,7 @@ F1 is an experimental specimen only. Under [parameterization and formulas](../..
 | Separation of opposing thigh sections in a native figure | `separateHumanThighSections`, `humanSmoothPositiveJet` (preset: `HUMAN_F1_THIGH_SEPARATION_PARAMS`, wrapper: `AutoMovieHumanF1ThighSeparation`) | `Derived` from each section's medial support in the median plane; 0.5 mm clearance per thigh is an `ESTIMATE` |
 | The wrist's band | `AutoMovieHumanF1.constructionFrom` (preset: `HUMAN_F1_CONSTRUCTION_PARAMS.bands.wrist`) | `Own` |
 | The breast's port, rail, attachment sharing and fan fill | `prepareHumanBreastProjection`, `planHumanBreastAttachment`, `carryHumanBreastMound`, `buildHumanBreastFanFill`, `createHumanBreastFootprint`, `createHumanBreastFrame` (preset: `HUMAN_F1_BREAST_PROJECTION_PARAMS`) | F1 port and fan address `Own` / `ESTIMATE`, projection scaled by the person's fields (`Derived` affine scaling + MPFB2 superior chest-wall reference) |
-| The ear as one loft of rings | `AutoMovieHumanF1Auricle` | Source: HM08's rings; radii and heights `Own` |
+| The ear as one loft of rings | `buildHumanAuricleFamily`, `synthesizeHumanAuricleConchaPole`, `remapHumanAuricleRadiusRelief`, `clampHumanAuricleReliefAtPole` (preset: `HUMAN_F1_AURICLE_PARAMS`, wrapper: `AutoMovieHumanF1Auricle`) | Source: HM08's rings; radii, concha-floor pole, and heights `Own` / `ESTIMATE` |
 
 At 40.3 mm of proximal arm station, circumferential curvature at the affected median changes from about -0.01247 to -0.06052 per mm across the two observed rays. The existing conic rule takes both endpoint curvatures toward their geometric mean, changing the positive rational weights while keeping the endpoints, tangents and control triangles. The full correction covers stations 36 through 42 mm and fades to zero at 24 and 65 mm. The measured neutral tape change stays below 0.21 mm at the tested stations. The thin upper shelf clears in a matched neutral oblique crop. [Historical neutral inspection](https://github.com/samchon/automovie/issues/3171#issuecomment-6876575198).
 
@@ -66,12 +66,13 @@ The native thigh separation reads the source surface up to its knee site. It tra
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril`, `retractHumanSectionExtremes`, `stretchHumanCutterMouth`, `computeHumanNosePortRetreat` (preset: `HUMAN_F1_CONSTRUCTION_PARAMS`) | Construction: a loft, a port, a parallel-retracted cutter and a cut (`Derived` parallel offset & retreat smoothstep; section, rail and threshold constants `Own` / `ESTIMATE`) |
-| Outer lids | `trunk.eyes` | F1 outer-skin height net with eyelid feature-line fairing |
-| Eyelid bands | `attachHumanEyelidPort` (preset: `HUMAN_F1_EYE_PARAMS`) | Injectable frontal arch parameters; F1 preset values are `Own` / `ESTIMATE` |
+| The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril`, `internal/head/nose-law/**`, `retractHumanSectionExtremes`, `stretchHumanCutterMouth`, `computeHumanNosePortRetreat` (preset: `HUMAN_F1_CONSTRUCTION_PARAMS`) | Construction: a loft, a port, a parallel-retracted cutter and a cut (`Derived` parallel offset & retreat smoothstep; section, rail and threshold constants `Own` / `ESTIMATE`) |
+| Outer lids & palpebral law | `trunk.eyes`, `internal/head/eye-law/**` (wrapper: `AutoMovieHumanF1EyeLaw`) | F1 outer-skin height net with eyelid feature-line fairing; parameterized palpebral geometry |
+| Eyelid bands & tarsal margin shelf | `attachHumanEyelidPort`, `sampleHumanEyelidArches`, `deriveHumanEyelidPocketLoop`, `humanEyelidMarginShelfProfiles` (preset: `HUMAN_F1_EYE_PARAMS`) | Injectable frontal arch and tarsal margin shelf parameters; F1 preset values are `Own` / `ESTIMATE` |
 | Orbital pockets | `cutHumanEyeOrbit`, `buildHumanEyeGlobes` (preset: `HUMAN_F1_EYE_PARAMS`) | Injectable globe/gap parameters over biometric `AutoMovieHumanEyeGlobe`; F1 preset values are `Own` / `ESTIMATE` |
 | Globe profile | `AutoMovieHumanEyeGlobe` | Biometric cornea and sclera |
-| Lips and resting lip contact | `trunk.mouth` | F1 outer skin with anisotropic lip feature-line fairing |
+| Facial landmark frames & published biometry priors | `humanFaceCentres{Eye,Muzzle,Ring,Orbit,Wedge,Nasal,Along,FromZX}` (`internal/head/face-centres/**`), `HUMAN_FACE_PRIORS_PUBLISHED` (`IHumanFacePriors`, `internal/head/face-priors/**`) | Source: published craniofacial anthropometry & geometric frames (`Derived`); thin wrappers in `AutoMovieHumanF1Face{Centres,Priors}` |
+| Lips and resting lip contact | `trunk.mouth`, `internal/head/lips-law/**` (wrapper: `AutoMovieHumanF1LipsLaw`) | F1 outer skin with anisotropic lip feature-line fairing; parameterized labial law |
 | Every other net of the trunk, limbs, nose and ear | the families' `reliefs` | None yet: heights cast from f1, scaled with the site they lie on |
 
 With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. With the `HUMAN_F1_NOSTRIL_DRAW_IN_MM` (0.45 mm) bore and injected `HUMAN_F1_NOSTRIL_ADVANCE_PARAMS`, the native cutter advances along the head frame by `coupledMm` (6.5 mm) times the positive coupled caliper growth (`min(depth, breadth) - 1`) plus `excessMm` (8 mm) times any positive depth-minus-breadth ratio excess. These F1 ESTIMATES give 1.30 mm at coupled 20 percent growth, 1.60 mm at depth-only 20 percent growth, 0.80 mm at 10 percent breadth narrowing, and 2.40 mm at depth +20 percent / breadth -10 percent. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).
@@ -88,7 +89,7 @@ The archived lid readings give the perpendicular distance from the canthal axis,
 
 A net is f1's own surface stored as numbers. It scales with its site, so a changed person keeps f1's form there, and no input describes the form itself. A rule that replaces one takes measurable inputs and builds the form by lofts, merges and cuts.
 
-`AutoMovieHumanF1FacePriors` supplies the upper margin thickness used by the pocket. The face note records the standalone eye, lip and nose laws. [Face plan](face-one-shot.md).
+`HUMAN_FACE_PRIORS_PUBLISHED` (`IHumanFacePriors`, delegated via `AutoMovieHumanF1FacePriors`) supplies the published upper margin thickness used by the pocket. The face note records the standalone eye, lip and nose laws (`internal/head/{eye-law,lips-law,nose-law}/**`). [Face plan](face-one-shot.md).
 
 ## Hands and feet
 

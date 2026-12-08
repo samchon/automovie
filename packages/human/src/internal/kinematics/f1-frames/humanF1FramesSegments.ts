@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieHumanF1Joints } from "../../../generation/AutoMovieHumanF1Joints";
 import { AutoMovieHumanF1Landmarks } from "../../../generation/AutoMovieHumanF1Landmarks";
-import { humanF1FaceCentresEye } from "../../native-body/f1-face-centres/humanF1FaceCentresEye";
-import { humanF1FaceCentresMuzzle } from "../../native-body/f1-face-centres/humanF1FaceCentresMuzzle";
+import { humanFaceCentresEye } from "../../head/face-centres/humanFaceCentresEye";
+import { humanFaceCentresMuzzle } from "../../head/face-centres/humanFaceCentresMuzzle";
 import { HUMAN_F1_SEGMENT_FRAME_PARAMS } from "../../native-body/f1/HUMAN_F1_SEGMENT_FRAME_PARAMS";
 import type { IHumanSegmentFrameParams } from "../../native-body/segment-frames/IHumanSegmentFrameParams";
 import { buildHumanSegmentFrames } from "../../native-body/segment-frames/buildHumanSegmentFrames";
@@ -30,13 +30,13 @@ export function humanF1FramesSegments(
     J,
     L,
     params,
-    humanF1FaceCentresEye,
+    humanFaceCentresEye,
     (
       stomion: AutoMovieVector3Tuple,
       cheilion: AutoMovieVector3Tuple,
       headForward: AutoMovieVector3Tuple,
       headRight: AutoMovieVector3Tuple,
     ): IAutoMovieHumanSegmentFrame =>
-      humanF1FaceCentresMuzzle(stomion, cheilion, headForward, headRight).frame,
+      humanFaceCentresMuzzle(stomion, cheilion, headForward, headRight).frame,
   );
 }
