@@ -16,7 +16,8 @@ const MEETING: SceneBuild.Composition = {
       yaw: 0,
       proficiency: "trained",
       actions: [
-        { name: "walk", params: { to: to(0, 1.25) } },
+        // Stops 0.8 m from Ben, the handshake's clasp distance.
+        { name: "walk", params: { to: to(0, 1.4) } },
         { name: "stand", params: { hold: 0.6 } },
         {
           name: "handshake",
