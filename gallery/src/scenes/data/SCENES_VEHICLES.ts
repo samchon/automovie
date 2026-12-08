@@ -352,7 +352,7 @@ export const SCENES_VEHICLES: readonly IScene[] = [
     },
     "trolley",
     [
-      person("pusher", "m1", 0, -0.75, 0, [
+      person("pusher", "m1", 0, -0.72, 0, [
         // A light rolling load, 12 kg at a rolling coefficient of 0.02
         // (provisional, the carrier template's own fixture); shopper and
         // trolley both go 0.35 m on.
@@ -363,7 +363,7 @@ export const SCENES_VEHICLES: readonly IScene[] = [
             { side: "right", site: "rightHandle" },
           ],
           resistance: { type: "weight", coefficient: 0.02, load: 12 },
-          to: { x: 0, y: 0, z: -0.4 },
+          to: { x: 0, y: 0, z: -0.37 },
           arrival: {
             position: { x: 0, y: 0, z: 0.35 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
