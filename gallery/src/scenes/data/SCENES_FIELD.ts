@@ -240,9 +240,8 @@ export const SCENES_FIELD: readonly IScene[] = [
         // Both players' strokes use the same pass cue. The ring centre is
         // 0.151 m of clearance and half the 0.45 m opening from the board.
         act(
-          "ballSport",
+          "setShot",
           {
-            kind: "setShot",
             prop: "ball",
             at: { x: 0, y: 3.05, z: -0.474 },
             flightDuration: 1.12,

@@ -70,8 +70,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
         }),
       ]),
       person("mak", "m2", 2, -1, 0, [
-        act("carry", { kind: "oneHand", to: to(2, 1) }),
-        act("carry", {
+        act("carryLoad", { kind: "oneHand", to: to(2, 1) }),
+        act("carryLoad", {
           kind: "twoHands",
           pace: "slow",
           load: 0.25,
@@ -80,7 +80,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
         act("gesture", { kind: "touchFace" }),
         act("gesture", { kind: "raiseHand" }, { anchor: "ky-ready" }),
         act("thumbsUp"),
-        act("carry", { kind: "oneHand", to: to(2, 4) }),
+        act("carryLoad", { kind: "oneHand", to: to(2, 4) }),
         act("gesture", { kind: "nod" }),
       ]),
       person("nel", "f2", 2, 6, 180, [
@@ -89,7 +89,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
         act("gesture", { kind: "raiseHand" }),
         act("stand", { hold: 1.5 }),
         act(
-          "throwObject",
+          "throwAimed",
           { style: "overarm", target: at("mak", "sternum") },
           {
             sync: {

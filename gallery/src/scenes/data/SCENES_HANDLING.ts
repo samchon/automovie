@@ -327,13 +327,13 @@ export const SCENES_HANDLING: readonly IScene[] = [
     [
       person("volunteer", "f1", 0, 0, 0, [
         act("pickUp", { prop: "bottle", handle: "body" }),
-        act("throwObject", {
+        act("tossHeld", {
           style: "overarm",
           prop: "bottle",
           target: { kind: "prop", subject: "basket", point: "inside" },
         }),
         act("pickUp", { prop: "bottle2", handle: "body", hand: "left" }),
-        act("throwObject", {
+        act("tossHeld", {
           style: "overarm",
           prop: "bottle2",
           hand: "left",
