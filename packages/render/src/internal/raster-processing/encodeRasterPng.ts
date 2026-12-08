@@ -10,6 +10,8 @@ const IEND_CHUNK: readonly number[] = [
   0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 ];
 
+let SCRATCH_PNG_ROWS: Uint8Array<ArrayBuffer> | undefined;
+
 /** Encode a picture as RGB PNG, or straight-alpha RGBA when requested. */
 export async function encodeRasterPng(
   raster: IAutoMovieRasterImage,
@@ -47,24 +49,37 @@ export async function encodeRasterPng(
     throw new Error("Raster pixels do not match its size");
 
   // Each row is a filter byte 0 and its RGB triples, or RGBA quadruples.
+  const zlib: INodeZlib | undefined = readNodeZlib();
   const alpha: boolean = options?.alpha === true;
   const channels: number = alpha ? 4 : 3;
   const stride: number = width * channels + 1;
-  const rows: Uint8Array<ArrayBuffer> = new Uint8Array(stride * height);
+  const totalBytes: number = stride * height;
+  let rows: Uint8Array<ArrayBuffer>;
+  if (zlib !== undefined && totalBytes <= 64 * 1024 * 1024) {
+    if (SCRATCH_PNG_ROWS === undefined || SCRATCH_PNG_ROWS.length < totalBytes)
+      SCRATCH_PNG_ROWS = new Uint8Array(totalBytes);
+    rows = SCRATCH_PNG_ROWS.subarray(0, totalBytes);
+  } else {
+    rows = new Uint8Array(totalBytes);
+  }
   const sourceRowBytes: number = width * 4;
   if (alpha) {
     for (let y: number = 0; y < height; y++) {
+      const rowOffset: number = y * stride;
+      rows[rowOffset] = 0;
       const sourceOffset: number = y * sourceRowBytes;
       rows.set(
         pixels.subarray(sourceOffset, sourceOffset + sourceRowBytes),
-        y * stride + 1,
+        rowOffset + 1,
       );
     }
   } else {
     for (let y: number = 0; y < height; y++) {
+      const rowOffset: number = y * stride;
+      rows[rowOffset] = 0;
       let from: number = y * sourceRowBytes;
       const end: number = from + sourceRowBytes;
-      let to: number = y * stride + 1;
+      let to: number = rowOffset + 1;
       while (from < end) {
         rows[to] = pixels[from]!;
         rows[to + 1] = pixels[from + 1]!;
@@ -75,10 +90,9 @@ export async function encodeRasterPng(
     }
   }
 
-  const zlib: INodeZlib | undefined = readNodeZlib();
   const compressed: Uint8Array =
     zlib !== undefined
-      ? zlib.deflateSync(rows, { level: 1 })
+      ? zlib.deflateSync(rows, { level: options?.compressionLevel ?? 1 })
       : new Uint8Array(
           await new Response(
             new Blob([rows])

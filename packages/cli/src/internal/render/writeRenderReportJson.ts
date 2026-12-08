@@ -1,8 +1,5 @@
 import * as fs from "node:fs/promises";
 
-/** Buffer size threshold for flushing streamed JSON chunks to disk. */
-const FLUSH_BYTES: number = 65_536;
-
 /**
  * Write a JSON document with two-space indentation, falling back to compact
  * JSON and then buffered UTF-8 streaming if the serialized text exceeds V8's
@@ -26,6 +23,9 @@ export async function writeRenderReportJson(
   }
   await streamCompactJson(file, value);
 }
+
+/** Buffer size threshold for flushing streamed JSON chunks to disk. */
+const FLUSH_BYTES: number = 65_536;
 
 /**
  * Stream compact JSON directly to a file handle without constructing a

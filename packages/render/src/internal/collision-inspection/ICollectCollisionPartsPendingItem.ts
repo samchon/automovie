@@ -7,5 +7,8 @@ import type { ICollectCollisionPartsAssembly } from "./ICollectCollisionPartsAss
  */
 export interface ICollectCollisionPartsPendingItem {
   object: THREE.Object3D;
+  anchor: THREE.Object3D;
+  base: string;
+  indices: string;
   assembly?: ICollectCollisionPartsAssembly;
 }

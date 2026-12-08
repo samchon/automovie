@@ -32,11 +32,23 @@ export function areSurfacesSeparated(
     a: Pick<IHierarchy, "low" | "high">,
     b: Pick<IHierarchy, "low" | "high">,
   ): boolean {
-    const dx: number = Math.max(0, a.low[0]! - b.high[0]!, b.low[0]! - a.high[0]!);
+    const dx: number = Math.max(
+      0,
+      a.low[0]! - b.high[0]!,
+      b.low[0]! - a.high[0]!,
+    );
     if (dx > margin) return false;
-    const dy: number = Math.max(0, a.low[1]! - b.high[1]!, b.low[1]! - a.high[1]!);
+    const dy: number = Math.max(
+      0,
+      a.low[1]! - b.high[1]!,
+      b.low[1]! - a.high[1]!,
+    );
     if (dy > margin) return false;
-    const dz: number = Math.max(0, a.low[2]! - b.high[2]!, b.low[2]! - a.high[2]!);
+    const dz: number = Math.max(
+      0,
+      a.low[2]! - b.high[2]!,
+      b.low[2]! - a.high[2]!,
+    );
     if (dz > margin) return false;
     return dx * dx + dy * dy + dz * dz <= margin * margin;
   }
@@ -83,8 +95,7 @@ export function areSurfacesSeparated(
       return true;
     }
     if (b.type === "leaf" || (a.type === "branch" && boxSize(a) > boxSize(b))) {
-      if (a.type === "branch")
-        return recurse(a.left, b) && recurse(a.right, b);
+      if (a.type === "branch") return recurse(a.left, b) && recurse(a.right, b);
     }
     if (b.type === "branch") return recurse(a, b.left) && recurse(a, b.right);
     return true;

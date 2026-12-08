@@ -82,4 +82,14 @@ export interface IReadDrawResultProps {
    * The mouths read for the drawn second, if the subject speaks.
    */
   mouths: IAutoMovieDrawnMouth[] | undefined;
+
+  /**
+   * Optional reusable `gl.readPixels` scratch buffer (`width * height * 4`).
+   */
+  readBuffer?: Uint8Array;
+
+  /**
+   * Optional reusable downsampled RGBA scratch buffer (`call.width * call.height * 4`).
+   */
+  packedBuffer?: Uint8Array;
 }

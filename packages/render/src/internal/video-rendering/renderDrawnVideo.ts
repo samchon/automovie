@@ -190,6 +190,10 @@ export async function renderDrawnVideo(
             file,
             await encodeRasterPng(picture, {
               alpha: transparent,
+              // Opaque frames in `frameDir` are scratch inputs for FFmpeg, so
+              // RFC 1950 stored blocks avoid ~25-38 ms/frame DEFLATE overhead;
+              // transparent layers wrap the PNG bytes directly into `.mov`.
+              compressionLevel: transparent ? 1 : 0,
             }),
           );
         },
