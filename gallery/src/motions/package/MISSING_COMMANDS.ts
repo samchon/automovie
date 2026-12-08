@@ -27,6 +27,8 @@ export const MISSING_COMMANDS = {
   mopTwoHanded: 4918,
   waterEntry: 4919,
   aidWalk: 4966,
+  jacketOn: 4974,
+  approachCart: 4975,
 
   // Exercise and stretch.
   stretch: 4920,
