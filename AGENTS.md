@@ -50,7 +50,6 @@ Open the applicable skill and only the pages it routes you to for this task. Bef
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
 | [contracts](.agents/skills/contracts/SKILL.md) | Change or review source, tests or Evidence selection |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
-| [human](.agents/skills/human/SKILL.md) | Model or verify human anatomy, the polygon man or its viewer |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, its vocabulary, laws or retargeting |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |

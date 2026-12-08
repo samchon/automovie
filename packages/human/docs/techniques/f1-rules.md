@@ -2,6 +2,8 @@
 
 This records the basis of F1's construction and identifies the controls that still come from one person. `FamilyConicInventory` lists each group of retained controls with its generating owner, meaning, unit, frame, segment and anatomical role. Run `FamilyConicCount` before the inventory and supply its output directory with `--count` to include the stored shape constants and the source locations of their declarations.
 
+F1 is an experimental specimen only. Under [parameterization and formulas](../../.agents/skills/human/construction.md#parameterization-and-formulas) and [formula maturity](../../.agents/skills/human/research.md#formula-maturity), F1 constants belong only in injected parameter presets and provenance comments, never in general generation logic or automated tests. Treat every `Own` and `ESTIMATE` rule below as an immature, single-specimen starting point rather than population ground truth.
+
 | Basis | Meaning |
 | --- | --- |
 | Source | A publication, or an open model whose own file was read |
@@ -64,13 +66,13 @@ The native thigh separation reads the source surface up to its knee site. It tra
 | --- | --- | --- |
 | The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril` | Construction: a loft, a port and a cut. Every section, rail and profile number is own |
 | Outer lids | `trunk.eyes` | F1 outer-skin height net with eyelid feature-line fairing |
-| Eyelid bands | `AutoMovieHumanF1EyelidPort` | F1 rim and orbital depths |
-| Orbital pockets | `AutoMovieHumanF1EyeConstruction` | F1 eye dimensions |
+| Eyelid bands | `attachHumanEyelidPort` (preset: `HUMAN_F1_EYE_PARAMS`) | Injectable frontal arch parameters; F1 preset values are `Own` / `ESTIMATE` |
+| Orbital pockets | `cutHumanEyeOrbit`, `buildHumanEyeGlobes` (preset: `HUMAN_F1_EYE_PARAMS`) | Injectable globe/gap parameters over biometric `AutoMovieHumanEyeGlobe`; F1 preset values are `Own` / `ESTIMATE` |
 | Globe profile | `AutoMovieHumanEyeGlobe` | Biometric cornea and sclera |
 | Lips and resting lip contact | `trunk.mouth` | F1 outer skin with anisotropic lip feature-line fairing |
 | Every other net of the trunk, limbs, nose and ear | the families' `reliefs` | None yet: heights cast from f1, scaled with the site they lie on |
 
-With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. With the 0.45 mm draw-in bore, the native cutter advances along the head frame by 6.5 mm times the positive coupled caliper growth (`min(depth, breadth) - 1`) plus 8 mm times any positive depth-minus-breadth ratio excess. These F1 ESTIMATES give 1.30 mm at coupled 20 percent growth, 1.60 mm at depth-only 20 percent growth, 0.80 mm at 10 percent breadth narrowing, and 2.40 mm at depth +20 percent / breadth -10 percent. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).
+With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. With the `HUMAN_F1_NOSTRIL_DRAW_IN_MM` (0.45 mm) bore and injected `HUMAN_F1_NOSTRIL_ADVANCE_PARAMS`, the native cutter advances along the head frame by `coupledMm` (6.5 mm) times the positive coupled caliper growth (`min(depth, breadth) - 1`) plus `excessMm` (8 mm) times any positive depth-minus-breadth ratio excess. These F1 ESTIMATES give 1.30 mm at coupled 20 percent growth, 1.60 mm at depth-only 20 percent growth, 0.80 mm at 10 percent breadth narrowing, and 2.40 mm at depth +20 percent / breadth -10 percent. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).
 
 When depth grows 20 percent and breadth shrinks 10 percent, the port also folds against the retained nose wall before the nostrils are cut. Moving the receiving rail 0.5 mm toward the face clears the folds and preserves both cuts. This provisional retreat rises smoothly as the difference between the depth and breadth scale ratios grows from 0.2 to 0.3. The retreat is capped at the tested 0.5 mm and applies when the entire rail remains inside the nose source.
 

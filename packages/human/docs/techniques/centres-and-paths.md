@@ -4,7 +4,7 @@ How a person's measures reach the figure's paths, what each path is centred on t
 
 Statements marked *measured 2026-11-17* were measured that day on f1 by the tools and tests named beside them; statements marked *recorded* come from that day's supervision record and were not re-measured for this note.
 
-See [Human verification](../../../../.agents/skills/human/verification.md) for the current skin checks.
+See [Anatomical consistency](../testing/consistency.md) for the current skin checks.
 
 ## The three centres of a part
 
