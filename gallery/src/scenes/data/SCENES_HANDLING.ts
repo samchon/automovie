@@ -240,12 +240,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
             ],
           },
         ),
-        // The fallen remote lies beside her, past the head's own turn.
-        act("look", {
-          recruit: "trunk",
-          target: point(-0.18, 0.91, 2.3),
-          duration: 1,
-        }),
+        // The fallen remote lies close by her right hand, so she looks at its
+        // inboard end, within the look's 60 degree turn from that near.
+        act("look", { target: point(-0.11, 0.91, 2.3), duration: 1 }),
         act("gestureNod", { count: 1 }),
       ]),
       person("photographer", "m1", 0, 0, 0, [
