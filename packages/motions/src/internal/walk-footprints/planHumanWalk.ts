@@ -39,8 +39,12 @@ import { prepareWalkPath } from "./prepareWalkPath";
  * People of different leg length walk alike at equal Froude number
  * `Fr = v^2 / (g l)`, `l` the hip height (Alexander 1984). A step is
  * `1.2 l Fr^(1/4)` (Grieve and Gear 1966), at most the two legs' reach at the
- * hip's range; the count is rounded up and each step keeps the pace's period,
- * stretched by the performer's seeded stride-time variability.
+ * hip's range. The count is the nearest whole number of such steps that keeps
+ * each within that reach, and the period is the step over the pace's speed, so
+ * the walk crosses its way at that speed; each step's period is stretched by
+ * the performer's seeded stride-time variability. The walk stops with the
+ * pelvis over the floor point it ends at, the root behind it by the pelvis's
+ * rest offset from the rig's origin.
  * A foot swings 40 % of its stride, so a double support lasts a tenth of it
  * (Perry and Burnfield). The comfortable pace is Froude 0.25, the metabolic
  * minimum (PMID 21653821); a walk becomes a run past 0.5 (Alexander 1984).
@@ -78,10 +82,13 @@ export function planHumanWalk(
       reason: `this body walks at up to ${fastest.toFixed(2)} m/s, and ${speed} m/s was asked`,
       fix: "walk slower, or use the run mode",
     };
-  const full: number =
-    (props.stride ?? 1) *
-    hip *
-    Math.min(LONGEST, 1.2 * Math.pow((speed * speed) / weight, 0.25));
+  // The pace's step in hip heights, then it and the longest step in metres.
+  const natural: number = Math.min(
+    LONGEST,
+    1.2 * Math.pow((speed * speed) / weight, 0.25),
+  );
+  const full: number = (props.stride ?? 1) * hip * natural;
+  const longest: number = (props.stride ?? 1) * hip * LONGEST;
   const floor: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
     context.entry.posture.root,
   );
@@ -96,8 +103,15 @@ export function planHumanWalk(
   const count: number =
     path.length === 0
       ? 2 * (props.cycles ?? 1)
-      : Math.max(1, Math.ceil(path.length / full));
-  const period: number = full / speed;
+      : Math.max(
+          1,
+          Math.round(path.length / full),
+          Math.ceil(path.length / longest),
+        );
+  const stride: number = path.length / count;
+  // The pace's speed holds over the rounded steps: a shorter step comes
+  // quicker, a longer one slower.
+  const period: number = (path.length === 0 ? full : stride) / speed;
   // Each step lasts the period stretched by its own draw, the stride-time
   // variability of `walkClock` (3 % at novice to 1 % at elite, Hausdorff), so
   // no two takes or performers step in lockstep. Swing keeps its share.
@@ -114,7 +128,6 @@ export function planHumanWalk(
     elapsed += duration;
     return lift;
   });
-  const stride: number = path.length / count;
   const center: IAutoMovieVector3 | undefined = turnCenter(
     context,
     props,
@@ -138,10 +151,18 @@ export function planHumanWalk(
     props.lead ??
     prepareTrailing(context)((inPlace ? props.face : undefined) ?? way(0));
   const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-  const stance: IAutoMovieVector3 = ankleMiddle(
-    context.body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
-    context.body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+  // The closing pair is laid about the pelvis's rest place over the floor, at
+  // the ankles' rest height, so the pelvis stops over the end of the way.
+  const pelvis: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+    context.body.rest[AutoMovieEngineBoneIndex.hips]!,
   );
+  const stance: IAutoMovieVector3 = {
+    ...pelvis,
+    y: ankleMiddle(
+      context.body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+      context.body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+    ).y,
+  };
   const leading: ReturnType<typeof prepareAnkleAt> = prepareAnkleAt(
     context,
     lead,
@@ -164,17 +185,19 @@ export function planHumanWalk(
       const leads: boolean = i % 2 === 0;
       const side: AutoMovieHumanSide = leads ? lead : other;
       const place: IAutoMovieVector3 = path.at(middle);
-      // The first closing strike puts one foot on the new datum. Share its
-      // correction with the foot that still bears at the preceding print.
+      // The closing pair stands the pelvis over the way's end, so the root
+      // stops behind it by the pelvis's rest offset. The first closing strike
+      // puts one foot on that datum; share its correction with the foot that
+      // still bears at the preceding print.
       const support: IAutoMovieVector3 =
-        center === undefined && path.length > 0 && i === count - 1
+        center === undefined && path.length > 0 && closes
           ? AutoMovieEngineVector3.addScaled(
               place,
               AutoMovieEngineQuaternion.rotateVector(
                 humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-                stance,
+                pelvis,
               ),
-              -0.5,
+              last ? -1 : -0.5,
             )
           : place;
       const ankle: IAutoMovieVector3 = (leads ? leading : following)(

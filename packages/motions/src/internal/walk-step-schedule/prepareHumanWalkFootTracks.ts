@@ -38,6 +38,7 @@ import type { IWalkFootSpan } from "./prepare-human-walk-foot-tracks/IWalkFootSp
 import type { IWalkSwingPelvis } from "./prepare-human-walk-foot-tracks/IWalkSwingPelvis";
 import { bake } from "./prepare-human-walk-foot-tracks/bake";
 import { preparePivot } from "./prepare-human-walk-foot-tracks/preparePivot";
+import { LEAST } from "./prepare-human-walk/LEAST";
 import { prepareTerrainClearance } from "./prepare-human-walk-foot-tracks/prepareTerrainClearance";
 import { stepsBackward } from "./prepare-human-walk-foot-tracks/stepsBackward";
 
@@ -47,6 +48,10 @@ import { stepsBackward } from "./prepare-human-walk-foot-tracks/stepsBackward";
  * The heel and toe each hold their own world point while the ankle pitches.
  * The swing joins those same placements and clears the floor, limiting the
  * pitch against the already keyed hip while preserving the sole trajectory.
+ * A swinging ankle stays within the leg's reach of that hip, its knee bent at
+ * least `LEAST` degrees: where the swing, still gathering speed after toe-off,
+ * would trail further behind the travelling hip, the ankle is carried forward
+ * at its own height, as the thigh's swing carries it.
  * All geometry is baked before the evaluator closes the leg.
  *
  * @param body The measured body and its canonical sole geometry.
@@ -83,6 +88,26 @@ export function prepareHumanWalkFootTracks(
     prepareWalkLegAnkleRange(body);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const reach: number = Math.sqrt(
+    measure.thigh ** 2 +
+      measure.shank ** 2 +
+      2 * measure.thigh * measure.shank * Math.cos((LEAST * Math.PI) / 180),
+  );
+  // The foot with its ankle brought within reach of the hip, horizontally.
+  function reachable(hipAt: IAutoMovieVector3, foot: IWalkFootEnd): IWalkFootEnd {
+    const x: number = foot.ankle.x - hipAt.x;
+    const z: number = foot.ankle.z - hipAt.z;
+    const drop: number = hipAt.y - foot.ankle.y;
+    const apart: number = Math.hypot(x, z);
+    if (apart < 1e-9 || apart * apart + drop * drop <= reach * reach || drop >= reach)
+      return foot;
+    const scale: number = Math.sqrt(reach * reach - drop * drop) / apart;
+    return {
+      ...foot,
+      ankle: { x: hipAt.x + x * scale, y: foot.ankle.y, z: hipAt.z + z * scale },
+    };
+  }
   return (plan, hip, pelvis, start, end): IHumanWalkFootTracks => {
     const terrain: IHumanWalkPlan["ground"] = plan.ground;
     const clearanceAt: IWalkFootSwing["clearanceAt"] =
@@ -203,54 +228,58 @@ export function prepareHumanWalkFootTracks(
       spans.push({
         start: step.lifts,
         end: step.lands,
-        read: (u: number): IWalkFootEnd => {
-          if (u === 0) return from;
-          if (u === 1) return to;
-          const sampled: IAutoMovieMotionHumanWalkFoot.IFoot = swing(u);
-          const at: number = step.lifts + u * span;
-          if (flexion !== undefined)
-            return backwardSwing!(pelvis(at), sampled, u, undefined, 0, flexion);
-          const { placement, toes }: IAutoMovieMotionHumanWalkFoot.IFoot = sampled;
-          const { ankle, rotation }: IAutoMovieMotionHumanFoot.IPlacement = placement;
-          const ranged: IAutoMovieQuaternion = range(
-            hip(at),
-            ankle,
-            rotation,
-          );
-          if (ranged === rotation) return { ankle, rotation, toes };
-          // The shared swing raises the sole before leaving its spot and
-          // finishes travel before touchdown. Keep that sole path when
-          // limiting the ankle, and carry the exact stance poses at both ends.
-          const weight: number = share(Math.min(u, 1 - u) / WALK_REACH_FADE);
-          const turned: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.prepareSlerp(rotation, ranged)(weight);
-          const placed: IWalkFootEnd = { ankle, rotation: turned, toes };
-          const local: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-            departure(toes),
-            arrival(toes),
-          )(share(u));
-          const correction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            AutoMovieEngineQuaternion.rotateVector(rotation, local),
-            AutoMovieEngineQuaternion.rotateVector(turned, local),
-          );
-          if (clearanceAt !== undefined) {
-            const shifted: IWalkFootEnd = {
-              ...placed,
-              ankle: { x: ankle.x + correction.x, y: ankle.y, z: ankle.z + correction.z },
-            };
-            shifted.ankle.y += clearanceAt(placement, toes) - clearanceAt(shifted, toes);
-            return shifted;
-          }
-          return {
-            rotation: turned,
-            toes,
-            ankle: AutoMovieEngineVector3.add(ankle, {
-              ...correction,
-              y: lowest({ ankle, rotation, toes }).point.y - lowest(placed).point.y,
-            }),
-          };
-        },
+        read: (u: number): IWalkFootEnd =>
+          u === 0 || u === 1 || flexion !== undefined
+            ? sample(u)
+            : reachable(hip(step.lifts + u * span), sample(u)),
       });
+      const sample: (u: number) => IWalkFootEnd = (u: number): IWalkFootEnd => {
+        if (u === 0) return from;
+        if (u === 1) return to;
+        const sampled: IAutoMovieMotionHumanWalkFoot.IFoot = swing(u);
+        const at: number = step.lifts + u * span;
+        if (flexion !== undefined)
+          return backwardSwing!(pelvis(at), sampled, u, undefined, 0, flexion);
+        const { placement, toes }: IAutoMovieMotionHumanWalkFoot.IFoot = sampled;
+        const { ankle, rotation }: IAutoMovieMotionHumanFoot.IPlacement = placement;
+        const ranged: IAutoMovieQuaternion = range(
+          hip(at),
+          ankle,
+          rotation,
+        );
+        if (ranged === rotation) return { ankle, rotation, toes };
+        // The shared swing raises the sole before leaving its spot and
+        // finishes travel before touchdown. Keep that sole path when
+        // limiting the ankle, and carry the exact stance poses at both ends.
+        const weight: number = share(Math.min(u, 1 - u) / WALK_REACH_FADE);
+        const turned: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareSlerp(rotation, ranged)(weight);
+        const placed: IWalkFootEnd = { ankle, rotation: turned, toes };
+        const local: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+          departure(toes),
+          arrival(toes),
+        )(share(u));
+        const correction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          AutoMovieEngineQuaternion.rotateVector(rotation, local),
+          AutoMovieEngineQuaternion.rotateVector(turned, local),
+        );
+        if (clearanceAt !== undefined) {
+          const shifted: IWalkFootEnd = {
+            ...placed,
+            ankle: { x: ankle.x + correction.x, y: ankle.y, z: ankle.z + correction.z },
+          };
+          shifted.ankle.y += clearanceAt(placement, toes) - clearanceAt(shifted, toes);
+          return shifted;
+        }
+        return {
+          rotation: turned,
+          toes,
+          ankle: AutoMovieEngineVector3.add(ankle, {
+            ...correction,
+            y: lowest({ ankle, rotation, toes }).point.y - lowest(placed).point.y,
+          }),
+        };
+      };
       footprint = step;
       time = step.lands;
     }

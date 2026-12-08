@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanStep,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
@@ -75,5 +85,49 @@ describe("planHumanWalk", async () => {
         (step.lands - step.lifts) / (walk[i + 1]!.lifts - step.lifts);
       assert.ok(Math.abs(share - 0.8) < 1e-9, `step ${i}: ${share}`);
     }
+  });
+
+  // A short walk, whose step count the rounding moves most.
+  const short: IAutoMovieMotionHumanStep.IMeasureLocomote = {
+    mode: "walk",
+    path: [{ x: 0, y: 0, z: 4 }],
+  };
+
+  function plan(): IPlannedWalk["plan"] {
+    const planned = planHumanWalk(
+      motionActionContext(body, {}, { seed: "short" }),
+      short,
+    ) as IPlannedWalk;
+    return planned.plan;
+  }
+
+  test("crosses a short way at the pace's Froude speed", () => {
+    // The comfortable pace is Froude 0.25 (Alexander 1984).
+    const speed: number = Math.sqrt(
+      0.25 * AutoMovieEngineGravity.STANDARD * body.measure.hipHeight,
+    );
+    const walk: IPlannedWalk["plan"] = plan();
+    assert.ok(
+      Math.abs(walk.stride / walk.period - speed) < 1e-9,
+      `${walk.stride / walk.period} against ${speed}`,
+    );
+  });
+
+  test("stops the pelvis over the end of the way", () => {
+    const walk: IPlannedWalk["plan"] = plan();
+    const last: IHumanWalkStep = walk.steps.at(-1)!;
+    const pelvis: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      last.middle,
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading({ yaw: last.heading, pitch: 0, roll: 0 }),
+        AutoMovieEngineVector3.horizontal(
+          body.rest[AutoMovieEngineBoneIndex.hips]!,
+        ),
+      ),
+    );
+    assert.ok(
+      Math.hypot(pelvis.x - 0, pelvis.z - 4) < 1e-6,
+      `pelvis stops at ${JSON.stringify(pelvis)}`,
+    );
   });
 });
