@@ -30,18 +30,18 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "dumbbell-corner",
     [
       person("ann", "f1", -1.8, 0, 0, [
-        act("curl", { count: 2 }),
+        act("workout", { kind: "curl", count: 2 }),
         act("fanSelf"),
-        act("tricepsExtension", { count: 2 }),
+        act("workout", { kind: "tricepsExtension", count: 2 }),
       ]),
       person("bud", "m1", 0, 0, 0, [
-        act("lateralRaise", { count: 2 }),
+        act("workout", { kind: "lateralRaise", count: 2 }),
         act("selfAction", { kind: "shoulderRoll" }),
-        act("frontRaise", { count: 2 }),
+        act("workout", { kind: "frontRaise", count: 2 }),
       ]),
       person("cid", "m2", 1.8, 0, 0, [
-        act("shrug", { count: 3 }),
-        act("bentOverRow", { count: 2 }),
+        act("workout", { kind: "shrug", count: 3 }),
+        act("workout", { kind: "bentOverRow", count: 2 }),
         act("selfAction", { kind: "neckRoll" }),
       ]),
     ],
@@ -60,21 +60,21 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "barbell-platform",
     [
       person("dax", "m2", -2.4, 0, 0, [
-        act("frontSquat", { count: 2 }),
-        act("gobletSquat", { count: 2 }),
+        act("workout", { kind: "frontSquat", count: 2 }),
+        act("workout", { kind: "gobletSquat", count: 2 }),
       ]),
       person("eva", "f1", -0.8, 0, 0, [
-        act("romanianDeadlift", { count: 2 }),
-        act("goodMorning", { count: 2 }),
+        act("workout", { kind: "romanianDeadlift", count: 2 }),
+        act("workout", { kind: "goodMorning", count: 2 }),
       ]),
       person("fox", "m1", 0.8, 0, 0, [
-        act("powerClean", { count: 1 }),
+        act("workout", { kind: "powerClean", count: 1 }),
         act("selfAction", { kind: "shoulderRoll", count: 1 }),
         act("snatch", { count: 1 }),
         act("selfAction", { kind: "fistPump", count: 1 }),
       ]),
       person("gia", "f2", 2.4, 0, 0, [
-        act("overheadPress", { count: 2 }),
+        act("workout", { kind: "overheadPress", count: 2 }),
         act("benchPress", {
           count: 2,
           on: { prop: "bench", affordance: "surface" },
@@ -98,11 +98,11 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("hap", "m1", -2.4, 0, 0, [
         act("splitSquat", { count: 2 }),
         act("wallSit", { hold: 1.5, on: { prop: "wall", affordance: "face" } }),
-        act("quadStretch", { hold: 0.5 }),
+        act("drillDrill", { kind: "quadStretch", hold: 0.5 }),
       ]),
       person("ike", "f2", -0.8, 0, 0, [
-        act("calfRaise", { count: 3 }),
-        act("squats", { count: 3 }),
+        act("workout", { kind: "calfRaise", count: 3 }),
+        act("drillDrill", { kind: "squat", count: 3 }),
       ]),
       person("jem", "m2", 0.8, 0, 0, [
         act("stepUp", {
@@ -174,7 +174,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           count: 1,
           on: { prop: "bench", affordance: "surface" },
         }),
-        act("shoulderStretch", { hold: 0.3 }),
+        act("drillDrill", { kind: "shoulderStretch", hold: 0.3 }),
       ]),
       person("nat", "f2", 0.8, 0, 0, [
         act("pikePushUp", { count: 1 }),
@@ -191,7 +191,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           },
         }),
         act("burpee", { count: 4 }),
-        act("handsOnHips", { hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
         act("highKnees", {
           count: 4,
           tempo: {
@@ -339,7 +339,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }),
         act("selfAction", { kind: "shoulderRoll" }),
         act("walk", { to: to(-1, -2) }),
-        act("handsOnHips", { hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1 }),
       ]),
       person("zed", "f1", 1, -2, 0, [
         act("farmersWalk", { to: to(1, 2) }),
@@ -410,9 +410,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("triangle", { hold: 1.5 }),
       ]),
       person("cas", "f2", 1.2, 0, 0, [
-        act("quadStretch", { hold: 0.5 }),
-        act("neckStretch", { hold: 0.5 }),
-        act("chestStretch", { hold: 0.3 }),
+        act("drillDrill", { kind: "quadStretch", hold: 0.5 }),
+        act("drillDrill", { kind: "neckStretch", hold: 0.5 }),
+        act("workout", { kind: "chestStretch", hold: 0.3 }),
         act("lungeTwist", { count: 2 }),
       ]),
       person("dov", "m2", 3.6, 0, 0, [
