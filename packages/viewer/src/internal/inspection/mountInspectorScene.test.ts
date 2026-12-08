@@ -1165,7 +1165,9 @@ describe("scene mount film collision", () => {
         packet.coverage.some(
           (row) => row.check === "collision" && row.key === (gap <= 0 ? pair : JSON.stringify([FILM, "layer"])) && row.success,
         ),
-        `frame ${frame} completes the static collision check`,
+        `frame ${frame} completes the static collision check: ${JSON.stringify(
+          packet.coverage.filter((row) => row.check === "collision"),
+        )}`,
       );
       if (gap >= 0) continue;
 
