@@ -38,18 +38,22 @@ test("refuses a window that does not close after it opens", () => {
   );
 });
 
-test("refuses ramps that are negative or overrun the window together, the rise first", () => {
+test("refuses a negative ramp, a rise past the window and a fall past what the rise leaves", () => {
   assert.throws(
     (): unknown => prepareHumanTimedInfluence(AT, { start: "open", end: "close", rise: -0.1, fall: 0 }),
     refuses("rise", -0.1),
   );
   assert.throws(
-    (): unknown => prepareHumanTimedInfluence(AT, { start: "open", end: "close", rise: 1.5, fall: 1 }),
-    refuses("rise", 1.5),
+    (): unknown => prepareHumanTimedInfluence(AT, { start: "open", end: "close", rise: 2.5, fall: 0 }),
+    refuses("rise", 2.5),
   );
   assert.throws(
     (): unknown => prepareHumanTimedInfluence(AT, { start: "open", end: "close", rise: 0, fall: -1 }),
     refuses("fall", -1),
+  );
+  assert.throws(
+    (): unknown => prepareHumanTimedInfluence(AT, { start: "open", end: "close", rise: 1.5, fall: 1 }),
+    refuses("fall", 1),
   );
   // Ramps that exactly fill the window are admitted.
   assert.equal(
@@ -58,20 +62,26 @@ test("refuses ramps that are negative or overrun the window together, the rise f
   );
 });
 
-test("admits ramps that meet at an inner instant past the window's rounding, trimming the fall", () => {
+test("fills the window with ramps that meet at an inner instant when the fall is the rest of it", () => {
   // A punch's trunk turn rises from the start to the impact and falls from
-  // the impact to the end; read as two spans, these instants sum 1.1e-16 s
-  // past the window, as the kickboxing round's novice uppercut did.
+  // the impact to the end. Read as two spans, these instants sum 1.1e-16 s
+  // past the window, as the kickboxing round's novice uppercut did; given as
+  // the window's rest after the rise, the fall fills it exactly.
   const instants = { start: 0.3, impact: 0.9, end: 1.1 };
   const at = (instant: keyof typeof instants): number => instants[instant];
   const rise: number = instants.impact - instants.start;
-  const fall: number = instants.end - instants.impact;
   const window: number = instants.end - instants.start;
-  assert.ok(rise + fall > window, "the case must overshoot its window by rounding");
-  const influence = prepareHumanTimedInfluence(at, { start: "start", end: "end", rise, fall });
-  assert.equal(influence.rise, rise);
-  assert.equal(influence.fall, window - rise);
-  assert.ok(influence.rise + influence.fall <= window);
+  const rest: number = window - rise;
+  assert.deepEqual(
+    prepareHumanTimedInfluence(at, { start: "start", end: "end", rise, fall: rest }),
+    { start: 0.3, end: 1.1, rise, fall: rest, peak: 1 },
+  );
+  const apart: number = instants.end - instants.impact;
+  assert.ok(apart > rest, "the case must overshoot its window by rounding");
+  assert.throws(
+    (): unknown => prepareHumanTimedInfluence(at, { start: "start", end: "end", rise, fall: apart }),
+    refuses("fall", apart),
+  );
 });
 
 test("refuses a peak outside zero to one", () => {

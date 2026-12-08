@@ -241,8 +241,12 @@ export function prepareHumanCloseStrike(
               by: { type: "yaw", degrees: turn },
               start: "start",
               end: "end",
+              // The fall is the window's rest after the rise, so the ramps meet
+              // at the impact and fill the window exactly.
               rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
-              fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
+              fall:
+                AutoMovieMotionHumanPhases.span(phases, "start", "end") -
+                AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
             }),
           ]),
     ],
