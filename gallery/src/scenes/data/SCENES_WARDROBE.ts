@@ -30,7 +30,9 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       setting: "everyday",
       roles: { actor: "actor" },
       needs: [],
-      refusedUntil: 4849,
+      // Seating a held jacket on the collar has no public command until
+      // #4974.
+      refusedUntil: 4974,
     },
     "wardrobe-change",
     [
@@ -42,10 +44,10 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           hand: "left",
           lift: 0.02,
         }),
-        // The jacket goes on one sleeve at a time: the right arm threads
-        // while the left hand holds the collar, then the left arm follows.
-        // Each passage keeps the template's measured clock.
-        act("thread", { kind: "sleeveIn", prop: "jacket", side: "right" }),
+        // The left hand swings the jacket onto the shoulders and lets go,
+        // then the left arm threads its sleeve on the template's measured
+        // clock.
+        act("jacketOn", { prop: "jacket", hand: "left" }),
         act("thread", { kind: "sleeveIn", prop: "jacket", side: "left" }),
         act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right" }),
         // The left hand takes the shoe by its rear pull, the grip the
