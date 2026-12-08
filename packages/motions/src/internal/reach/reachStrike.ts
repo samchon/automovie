@@ -24,10 +24,12 @@ import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import { readHumanReachMiddleBone as middleBone } from "../reach-placement/readHumanReachMiddleBone";
 import { ZERO } from "../reference-frames/ZERO";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanStrikeCorrection } from "../striking-target/prepareHumanStrikeCorrection";
 import { CHANNELS } from "./CHANNELS";
@@ -203,60 +205,85 @@ export function reachStrike<Instant extends string>(
   function adjustment(t: number): IAutoMovieVector3 | undefined {
     return correction?.at(t);
   }
+  // The drive laid at a second, in the world: the contact's place moved back
+  // along the drive, its bend and attitude staged by their channels.
+  function laid(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieHumanLimbGoal {
+    const goal: IAutoMovieHumanLimbGoal = read(posture, t);
+    const drive: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      direction,
+      profile.along(t - time),
+    );
+    const offset: IAutoMovieVector3 | undefined = adjustment(t);
+    const shift: IAutoMovieVector3 =
+      offset === undefined ? drive : AutoMovieEngineVector3.add(drive, offset);
+    // The middle joint swivels from its wind-up bend toward the
+    // contact's by its channel's share, a hint the fit bends toward.
+    const bend: IAutoMovieVector3 =
+      windupRead === undefined
+        ? goal.bend
+        : AutoMovieEngineVector3.prepareLerp(
+            windupRead(posture, t).bend,
+            goal.bend,
+          )(swivelled(t));
+    // The end turns from its wind-up attitude toward the contact's by its
+    // channel's share, the effector point kept on the path, so the
+    // contact's place and speed hold.
+    const rotation: IAutoMovieQuaternion | undefined =
+      attitude === undefined || goal.rotation === undefined
+        ? goal.rotation
+        : AutoMovieEngineQuaternion.prepareSlerp(
+            attitude,
+            goal.rotation,
+          )(turned(t));
+    const contact: IAutoMovieVector3 = goal.contact ?? ZERO;
+    const surface: IAutoMovieVector3 =
+      goal.rotation === undefined
+        ? goal.point
+        : AutoMovieEngineVector3.add(
+            goal.point,
+            AutoMovieEngineQuaternion.rotateVector(goal.rotation, contact),
+          );
+    const wrist: IAutoMovieVector3 =
+      rotation === undefined
+        ? goal.point
+        : AutoMovieEngineVector3.subtract(
+            surface,
+            AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+          );
+    const { elbow: _rule, ...hinted } = goal;
+    return {
+      ...(windupRead === undefined ? goal : hinted),
+      point: AutoMovieEngineVector3.add(wrist, shift),
+      bend: AutoMovieEngineVector3.add(bend, shift),
+      ...(rotation === undefined ? {} : { rotation }),
+    };
+  }
+  // The limb's root (shoulder or hip) rides the body beneath: a step, a
+  // trunk turn or a pivot laid under the strike carries it. The drive rides
+  // with it from the contact's root, so the contact holds and a wind-up
+  // before a step stays with the limb instead of reaching back for it.
+  const check: ReturnType<typeof prepareCheckHumanReach> =
+    prepareCheckHumanReach(context.body, props.limb);
+  const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath(context);
+  const contactRoot: IAutoMovieVector3 = check(beneath(time), ZERO).root;
   const trajectory: ITrajectory = {
     read: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): IAutoMovieHumanLimbGoal => {
-      const goal: IAutoMovieHumanLimbGoal = read(posture, t);
-      const drive: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        direction,
-        profile.along(t - time),
+      const goal: IAutoMovieHumanLimbGoal = laid(posture, t);
+      const ride: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        check(posture, goal.point).root,
+        contactRoot,
       );
-      const offset: IAutoMovieVector3 | undefined = adjustment(t);
-      const shift: IAutoMovieVector3 = offset === undefined
-        ? drive
-        : AutoMovieEngineVector3.add(drive, offset);
-      // The middle joint swivels from its wind-up bend toward the
-      // contact's by its channel's share, a hint the fit bends toward.
-      const bend: IAutoMovieVector3 =
-        windupRead === undefined
-          ? goal.bend
-          : AutoMovieEngineVector3.prepareLerp(
-              windupRead(posture, t).bend,
-              goal.bend,
-            )(swivelled(t));
-      // The end turns from its wind-up attitude toward the contact's by its
-      // channel's share, the effector point kept on the path, so the
-      // contact's place and speed hold.
-      const rotation: IAutoMovieQuaternion | undefined =
-        attitude === undefined || goal.rotation === undefined
-          ? goal.rotation
-          : AutoMovieEngineQuaternion.prepareSlerp(
-              attitude,
-              goal.rotation,
-            )(turned(t));
-      const contact: IAutoMovieVector3 = goal.contact ?? ZERO;
-      const surface: IAutoMovieVector3 =
-        goal.rotation === undefined
-          ? goal.point
-          : AutoMovieEngineVector3.add(
-              goal.point,
-              AutoMovieEngineQuaternion.rotateVector(goal.rotation, contact),
-            );
-      const wrist: IAutoMovieVector3 =
-        rotation === undefined
-          ? goal.point
-          : AutoMovieEngineVector3.subtract(
-              surface,
-              AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-            );
-      const { elbow: _rule, ...hinted } = goal;
       return {
-        ...(windupRead === undefined ? goal : hinted),
-        point: AutoMovieEngineVector3.add(wrist, shift),
-        bend: AutoMovieEngineVector3.add(bend, shift),
-        ...(rotation === undefined ? {} : { rotation }),
+        ...goal,
+        point: AutoMovieEngineVector3.add(goal.point, ride),
+        bend: AutoMovieEngineVector3.add(goal.bend, ride),
       };
     },
     // The path's onset in the chain, within the first half of its way to

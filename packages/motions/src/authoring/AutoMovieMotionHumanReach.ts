@@ -790,10 +790,13 @@ export namespace AutoMovieMotionHumanReach {
    * distance from the shoulder or hip, the reach within the margin, the slack,
    * and the lean or step that would close a negative slack.
    *
-   * The root is the shoulder or hip joint on the entry posture and the target
-   * the frame's origin at the second. The reach is the limb's two segments as
-   * far apart as the margin lets them be (a share of their length, or the
-   * middle joint flexed at least the margin's least, by the law of cosines),
+   * The root is the shoulder or hip joint on the entry posture, or, when the
+   * context carries parts (`AutoMovieMotionHumanAuthoring.over`), on the body
+   * they carry at the second, so a step or lean beneath brings it along; the
+   * target is the frame's origin at the second. The reach is the limb's two
+   * segments as far apart as the margin lets them be (a share of their
+   * length, or the middle joint flexed at least the margin's least, by the
+   * law of cosines),
    * plus the effector's own distance from the end joint (the hand surface or
    * the held point from the wrist, the sole point from the ankle). The lean is
    * the least forward pitch of the trunk about the hips that brings the target within that reach, up to the defaults' `reach.lean`;
