@@ -273,6 +273,78 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     for (const rail of result.rails!) assert.ok(rail > 0);
   });
 
+  test("derives posterior pocket loop and attaches per-column tarsal margin shelf profiles without pocketArches", () => {
+    const placed: IHumanEyePlacement = syntheticPlacement();
+    const base: IHumanEyeConstructionParams = syntheticParams();
+    const params: IHumanEyeConstructionParams = {
+      ...base,
+      eyelidPort: {
+        referenceCanthalSpanMm: base.eyelidPort.referenceCanthalSpanMm,
+        rimCentreMm: base.eyelidPort.rimCentreMm,
+        columns: 32,
+        rows: 8,
+        railScanMm: base.eyelidPort.railScanMm,
+        hostArches: base.eyelidPort.hostArches,
+        marginShelf: {
+          upperMarginThicknessMm: 2.0,
+          lowerMarginThicknessMm: 1.8,
+          upperRecessMm: 0.9,
+          lowerRecessMm: 0.85,
+          canthalRecessMm: 0.3,
+          shelfSquareness: 0.14,
+          canthalFadeRad: 0.45,
+        },
+      },
+    };
+    const trunk: IAutoMovieViewPart = syntheticHeadWall(
+      AutoMovieEngineViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      80,
+    );
+    const sources: Map<string, IAutoMovieViewPart> = new Map([["trunk", trunk]]);
+    const host: IAutoMovieConstructionNode = {
+      type: "source",
+      name: "trunk",
+      source: "trunk",
+    };
+
+    const result: IAutoMovieConstructionNode = cutHumanEyeOrbit(
+      placed,
+      host,
+      "trunk",
+      sources,
+      params,
+    );
+    assert.strictEqual(result.type, "port");
+    const negativePort: IAutoMovieConstructionPort = result;
+    assert.strictEqual(negativePort.host.type, "port");
+    const positivePort: IAutoMovieConstructionPort = negativePort.host;
+
+    assert.strictEqual(positivePort.ribbons, "column");
+    assert.strictEqual(negativePort.ribbons, "column");
+    assert.strictEqual(positivePort.profiles?.length, 2);
+    assert.strictEqual(negativePort.profiles?.length, 2);
+    // Outward ciliary shelf lift uses negative depth along the outward port normal at
+    // interior band shares (0 < t < 1), leaving host and pocket boundary 2-jets untouched.
+    for (const profile of positivePort.profiles!) {
+      assert.ok(profile.knots.length >= 1);
+      assert.ok(profile.transition > 0);
+      for (const [share, depth] of profile.knots) {
+        assert.ok(share > 0 && share < 1);
+        assert.ok(depth < 0);
+      }
+    }
+    // Bilateral rail lengths remain symmetric under the mirrored pocket phase map
+    // (eye.pocket.mirror flips Y and Z axes so column k maps to (N/2 - k) mod N).
+    assert.strictEqual(positivePort.rails?.length, 32);
+    for (let i: number = 0; i < 32; ++i) {
+      const mirrored: number = (16 - i + 32) % 32;
+      assert.ok(positivePort.rails![i]! > 0);
+      assert.ok(
+        nclose(positivePort.rails![i]!, negativePort.rails![mirrored]!, 1e-9),
+      );
+    }
+  });
+
   test("refuses non-positive pocket gap, rail scan step, or reference canthal span", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(

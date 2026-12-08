@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionBandProfile,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieHumanSegmentFrame,
@@ -19,31 +20,37 @@ import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSe
 import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
 import type { IHumanEyePlacement } from "../eye-construction/IHumanEyePlacement";
 import type { IHumanEyelidPortParams } from "./IHumanEyelidPortParams";
+import { deriveHumanEyelidPocketLoop } from "./deriveHumanEyelidPocketLoop";
+import { humanEyelidMarginShelfProfiles } from "./humanEyelidMarginShelfProfiles";
 import { humanEyelidPortBand } from "./humanEyelidPortBand";
 import { sampleHumanEyelidArches } from "./sampleHumanEyelidArches";
 
 /**
- * Attach bilateral eyelid ports from injected frontal host and pocket arch
- * parameters onto the head wall and paired orbital pockets.
+ * Attach bilateral eyelid ports from injected frontal ciliary-arch and tarsal
+ * margin shelf parameters onto the head wall and paired orbital pockets.
  *
  * Geometric pipeline:
- * 1. Scale the injected frontal outlines by the placed medial-to-lateral
- *    canthal span over `params.referenceCanthalSpanMm`.
+ * 1. Scale the injected frontal ciliary outline by the placed medial-to-lateral
+ *    canthal span over `params.referenceCanthalSpanMm` using sampling-invariant
+ *    monotone cubic Hermite arches with rational conic canthal fillets.
  * 2. Derive the Newton projection seed directly from the eye origin's nearest
- *    station and local axis tangent on `trunk.axis` (supporting both straight
- *    and curved trunk axes), then project every host-arch point onto the
- *    anterior hemisphere (`det > 0`) of the head wall surface.
+ *    station and local axis tangent on `trunk.axis`, then project every
+ *    host-arch point onto the anterior hemisphere (`det > 0`) of the head wall.
  * 3. Express the projected host loop as a bounding-box-normalized star-shaped
- *    radial profile (`shape`) about its chart centre, and bracket each column's
- *    conjunctival-fornix rail on each orbital pocket by scanning along the
- *    pocket axis and refining by 30-step bisection.
+ *    radial profile (`shape`) about its chart centre, derive the posterior
+ *    conjunctival outline either from `params.pocketArches` or by outward
+ *    differential-geometric offset (`deriveHumanEyelidPocketLoop`) from
+ *    `params.marginShelf`, and bracket each column's orbital pocket rail by
+ *    30-step bisection along the anterior pocket hemisphere.
+ * 4. When `params.marginShelf` is supplied, use local per-column ribbons
+ *    (`ribbons: "column"`) and attach C2 upper/lower tarsal margin shelf
+ *    cross-profiles (`humanEyelidMarginShelfProfiles`) fading smoothly to zero
+ *    at both canthal commissures.
  *
  * Provisional limitations: isotropic scaling from `referenceCanthalSpanMm` and
- * specimen-calibrated frontal outlines (`hostArches`, `pocketArches`,
- * `rimCentreMm`, sampled at 128 points per arch to match the discrete
- * tip-fillet passes) are immature approximations. Future revisions should
- * compute eyelid aperture and conjunctival rails directly from orbital rim
- * landmarks, lid aperture height/tilt parameters, and globe-tangent wrap.
+ * specimen-calibrated frontal ciliary tables (`hostArches`, `rimCentreMm`) are
+ * immature starting points (`Own` / `ESTIMATE`) pending full orbital-landmark
+ * and globe-tangent lid generation.
  */
 export function attachHumanEyelidPort(
   placed: IHumanEyePlacement,
@@ -62,6 +69,10 @@ export function attachHumanEyelidPort(
     throw new Error("eyelid port requires positive railScanMm");
   if (trunk.stations.length < 2)
     throw new Error("eyelid port requires a lofted trunk with at least two stations");
+  if (params.pocketArches === undefined && params.marginShelf === undefined)
+    throw new Error(
+      "eyelid port requires either pocketArches or marginShelf parameters",
+    );
   const head: IAutoMovieHumanSegmentFrame | undefined =
     placed.frames.get("head");
   const eye: IAutoMovieHumanSegmentFrame | undefined = placed.frames.get("eye");
@@ -86,15 +97,15 @@ export function attachHumanEyelidPort(
   const scale: number = span / params.referenceCanthalSpanMm;
   const seed: AutoMovieVector2Tuple = deriveProjectionSeed(trunk, eye.origin);
 
-  // 128 samples per arch matches the sample-dependent 4-pass Laplacian tip fillet.
+  const samplesPerArch: number = 128;
   const hostPoly: AutoMovieVector2Tuple[] = sampleHumanEyelidArches(
     params.hostArches,
-    128,
+    samplesPerArch,
   );
-  const pocketPoly: AutoMovieVector2Tuple[] = sampleHumanEyelidArches(
-    params.pocketArches,
-    128,
-  );
+  const pocketPoly: AutoMovieVector2Tuple[] =
+    params.pocketArches !== undefined
+      ? sampleHumanEyelidArches(params.pocketArches, samplesPerArch)
+      : deriveHumanEyelidPocketLoop(hostPoly, params.marginShelf!);
   const located: AutoMovieVector2Tuple[] = hostPoly.map(
     ([dZ, dY]: AutoMovieVector2Tuple): AutoMovieVector2Tuple =>
       project(surface, frontal, [dY * scale, dZ * scale], seed).chart,
@@ -129,12 +140,28 @@ export function attachHumanEyelidPort(
       (t - centre[1]) / semi[1],
     ],
   );
-  const around: (read: (angle: number, column: number) => number) => number[] = (
-    read: (angle: number, column: number) => number,
-  ): number[] =>
-    Array.from({ length: params.columns }, (_: unknown, k: number): number =>
-      read((2 * Math.PI * k) / params.columns, k),
+  // Lateral canthus is index 0; medial canthus is index samplesPerArch.
+  const lateralClockRad: number = Math.atan2(ellipse[0]![1], ellipse[0]![0]);
+  const medialClockRad: number = Math.atan2(
+    ellipse[samplesPerArch]![1],
+    ellipse[samplesPerArch]![0],
+  );
+  const shelfProfiles: IAutoMovieConstructionBandProfile[] =
+    params.marginShelf === undefined
+      ? []
+      : humanEyelidMarginShelfProfiles(
+          params.marginShelf,
+          lateralClockRad,
+          medialClockRad,
+          scale,
+        );
+  function around(readFn: (angle: number, column: number) => number): number[] {
+    return Array.from(
+      { length: params.columns },
+      (_: unknown, k: number): number =>
+        readFn((2 * Math.PI * k) / params.columns, k),
     );
+  }
   const shape: number[] = around(
     (angle: number): number =>
       radial(ellipse, [Math.cos(angle), Math.sin(angle)]).radius,
@@ -166,22 +193,19 @@ export function attachHumanEyelidPort(
       eye.origin[1],
       side * eye.origin[2],
     ];
-    const read: (station: number, phase: number) => AutoMovieVector2Tuple = (
-      station: number,
-      phase: number,
-    ): AutoMovieVector2Tuple => {
+    function read(station: number, phase: number): AutoMovieVector2Tuple {
       const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-        wall.jet(station, phase).p,
+        wall!.jet(station, phase).p,
         origin,
       );
       const y: number =
-        AutoMovieEngineSolidVector.dot(d, head.axes[1]) - middle[0];
+        AutoMovieEngineSolidVector.dot(d, head!.axes[1]) - middle[0];
       const z: number =
-        side * AutoMovieEngineSolidVector.dot(d, head.axes[2]) - middle[1];
+        side * AutoMovieEngineSolidVector.dot(d, head!.axes[2]) - middle[1];
       const r: number = Math.hypot(y, z);
       const dir: AutoMovieVector2Tuple = r > 1e-12 ? [y / r, z / r] : [1, 0];
       return [r, radial(pocketCentred, dir).radius];
-    };
+    }
     const rails: number[] = around((_: number, column: number): number => {
       const phase: number = (2 * Math.PI * column) / params.columns;
       const scan: number[] = [];
@@ -191,10 +215,10 @@ export function attachHumanEyelidPort(
         s -= params.railScanMm
       )
         scan.push(s);
-      const excess: (station: number) => number = (station: number): number => {
+      function excess(station: number): number {
         const [reach, rim]: AutoMovieVector2Tuple = read(station, phase);
         return reach - rim;
-      };
+      }
       const outside: number = scan.findIndex(
         (s: number): boolean => excess(s) > 0,
       );
@@ -228,6 +252,8 @@ export function attachHumanEyelidPort(
       rail: rails[0]!,
       rails,
       correspondence: "length",
+      ...(params.marginShelf !== undefined ? { ribbons: "column" as const } : {}),
+      ...(shelfProfiles.length > 0 ? { profiles: shelfProfiles } : {}),
       count: params.columns,
       rows: params.rows,
     };
@@ -330,13 +356,12 @@ function radial(
   loop: readonly AutoMovieVector2Tuple[],
   direction: AutoMovieVector2Tuple,
 ): { radius: number; from: number; share: number } {
-  const cross: (
+  function cross(
     a: AutoMovieVector2Tuple,
     b: AutoMovieVector2Tuple,
-  ) => number = (
-    a: AutoMovieVector2Tuple,
-    b: AutoMovieVector2Tuple,
-  ): number => a[0] * b[1] - a[1] * b[0];
+  ): number {
+    return a[0] * b[1] - a[1] * b[0];
+  }
   let hit: { radius: number; from: number; share: number } | null = null;
   for (const [i, a] of loop.entries()) {
     const b: AutoMovieVector2Tuple = loop[(i + 1) % loop.length]!;

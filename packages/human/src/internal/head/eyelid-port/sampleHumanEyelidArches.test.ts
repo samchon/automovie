@@ -89,6 +89,55 @@ describe("sampleHumanEyelidArches", () => {
     }
   });
 
+  test("keeps conic canthal fillets sampling-invariant across sampling densities", () => {
+    const arches: IHumanEyelidArches = {
+      ...syntheticArches(12, 4.5, 3.5, 0.5),
+      medialTipFilletMm: 0.6,
+      lateralTipFilletMm: 0.25,
+    };
+    const coarse: AutoMovieVector2Tuple[] = sampleHumanEyelidArches(arches, 32);
+    const fine: AutoMovieVector2Tuple[] = sampleHumanEyelidArches(arches, 128);
+
+    // Lateral apex (index 0) and medial apex (index N) converge to the exact same rational conic vertex
+    // regardless of how many samples are placed along each arch.
+    assert.ok(nclose(coarse[0]![0], fine[0]![0], 1e-10));
+    assert.ok(nclose(coarse[0]![1], fine[0]![1], 1e-10));
+    assert.ok(nclose(coarse[32]![0], fine[128]![0], 1e-10));
+    assert.ok(nclose(coarse[32]![1], fine[128]![1], 1e-10));
+
+    // Asymmetric fillet radii produce a sharper lateral pullback than medial pullback.
+    const sharp: AutoMovieVector2Tuple[] = sampleHumanEyelidArches(
+      syntheticArches(12, 4.5, 3.5, 0),
+      64,
+    );
+    const lateralPullback: number = sharp[0]![0] - fine[0]![0];
+    const medialPullback: number = fine[128]![0] - sharp[64]![0];
+    assert.ok(lateralPullback > 0);
+    assert.ok(medialPullback > lateralPullback);
+  });
+
+  test("preserves Fritsch-Carlson monotonicity without cubic overshoot on a step-like arch", () => {
+    const arches: IHumanEyelidArches = {
+      tipFilletMm: 0,
+      upper: [
+        [-10, 0],
+        [-2, 0],
+        [0, 5],
+        [2, 5],
+        [10, 5],
+      ],
+      lower: [
+        [-10, -2],
+        [10, -2],
+      ],
+    };
+    const loop: AutoMovieVector2Tuple[] = sampleHumanEyelidArches(arches, 64);
+    for (let k: number = 0; k < 64; ++k) {
+      const y: number = loop[k]![1];
+      assert.ok(y >= -1e-12 && y <= 5 + 1e-12, `overshoot detected: y=${y}`);
+    }
+  });
+
   test("refuses degenerate arch definitions, non-increasing knots, or invalid counts", () => {
     assert.ok(
       throwsError(
