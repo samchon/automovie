@@ -338,17 +338,19 @@ export const SCENES_GESTURES: readonly IScene[] = [
     },
     "wine-toast",
     [
+      // Each takes the glass by its bowl: a precision pinch on the thin stem
+      // closes the thumb inside it.
       person("val", "f1", -0.35, -0.75, 0, [
-        act("pickUp", { prop: "g1", handle: "stem" }),
+        act("pickUp", { prop: "g1", handle: "body" }),
       ]),
       person("wes", "m1", 0.35, -0.75, 0, [
-        act("pickUp", { prop: "g2", handle: "stem" }),
+        act("pickUp", { prop: "g2", handle: "body" }),
       ]),
       person("xio", "m2", -0.35, 0.75, 180, [
-        act("pickUp", { prop: "g3", handle: "stem" }),
+        act("pickUp", { prop: "g3", handle: "body" }),
       ]),
       person("yeo", "f2", 0.35, 0.75, 180, [
-        act("pickUp", { prop: "g4", handle: "stem" }),
+        act("pickUp", { prop: "g4", handle: "body" }),
       ]),
     ],
     [
