@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -15,22 +14,8 @@ import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { STANDING_WORKOUT_CUTS } from "../workout-planning/standing-workout/STANDING_WORKOUT_CUTS";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
+import type { IDrillOptions } from "./IDrillOptions";
 import type { IDrillRow } from "./IDrillRow";
-
-/** The occurrence's choices over a drill row. */
-export interface IDrillOptions {
-  /** Positive whole repetitions; the row's own when absent. */
-  count?: number;
-
-  /** Seconds each held arrival lasts, at least 0; the row's own when absent. */
-  hold?: number;
-
-  /** Keep the last pose through the end. */
-  stay?: boolean;
-
-  /** Tempo of the moves and scale of the holds. */
-  manner?: IAutoMovieMotionManner;
-}
 
 /**
  * Key a drill row over its bearing feet, as the standing workout rows are:
