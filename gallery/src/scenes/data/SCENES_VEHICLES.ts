@@ -241,10 +241,10 @@ function carRide(): IScene {
             },
             { anchor: `${subject}:getIn` },
           ),
-          act("ride", ride(RIDE_BOUND), {
+          act("rideSeated", ride(RIDE_BOUND), {
             until: { type: "anchor-event", of: "car:trajectory", event: "stop" },
           }),
-          act("ride", ride(SETTLE)),
+          act("rideSeated", ride(SETTLE)),
         ]);
       },
     ),
@@ -322,7 +322,7 @@ function twoWheelRide(
     [
       person("rider", "m1", bicycle ? 0.6 : 0.25, bicycle ? -0.2 : 0.2, 0, [
         enter,
-        act("ride", {
+        act("rideSeated", {
           on: support.subject,
           duration: 10,
           seat: seatName,
@@ -353,12 +353,21 @@ export const SCENES_VEHICLES: readonly IScene[] = [
     "trolley",
     [
       person("pusher", "m1", 0, -0.75, 0, [
-        act("pushPull", {
-          prop: "cart",
-          way: "push",
-          left: "leftHandle",
-          right: "rightHandle",
-          to: { x: 0, y: 0, z: 0.35 },
+        // A light rolling load, 12 kg at a rolling coefficient of 0.02
+        // (provisional, the carrier template's own fixture); shopper and
+        // trolley both go 0.35 m on.
+        act("pushCart", {
+          carrier: "cart",
+          handles: [
+            { side: "left", site: "leftHandle" },
+            { side: "right", site: "rightHandle" },
+          ],
+          resistance: { type: "weight", coefficient: 0.02, load: 12 },
+          to: { x: 0, y: 0, z: -0.4 },
+          arrival: {
+            position: { x: 0, y: 0, z: 0.35 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
         }),
         act("stand", { hold: 0.8 }),
       ]),
