@@ -87,7 +87,8 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
         act("plank", { hold: 1 }),
       ]),
       person("bo", "m2", 0.7, 0, 0, [
-        act("squats", { count: 2 }),
+        // Two squats, unloaded: the back squat with no bar named.
+        act("workout", { kind: "backSquat", count: 2 }),
         act("crouch", { depth: "partial", hold: 0.35 }),
         act("stand", { hold: 0.5 }),
       ]),

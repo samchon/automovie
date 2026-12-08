@@ -154,7 +154,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
         act("gesture", { kind: "wave" }, { anchor: "greet-wave" }),
         act("walk", { to: to(0, -0.45), face: 0 }),
-        act("handshake", { partner: "b" }, { anchor: "greet-shake" }),
+        // Arrived, a waits for b to finish beckoning, then they shake.
+        act("handshake", { partner: "b" }, { sync: { of: "greet-shake" } }),
         act("gesture", { kind: "palmsUp" }),
         act("gesture", { kind: "nod" }),
       ]),
@@ -166,7 +167,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { sync: { of: "greet-wave", event: "strokeStart", offset: 0.1 } },
         ),
         act("gesture", { kind: "beckon" }),
-        act("handshake", { partner: "a" }, { sync: { of: "greet-shake" } }),
+        act("handshake", { partner: "a" }, { anchor: "greet-shake" }),
         act("gesture", { kind: "shrug" }),
         act("gesture", { kind: "nod" }),
       ]),
@@ -335,7 +336,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { anchor: "faint-seen" },
         ),
         act("hurry", { to: to(0, 0) }),
-        act("comfort", { target: at("gst", "shoulderLeft") }),
+        // A hand on the outside of her upper arm, the forearm down her side.
+        act("comfort", { target: at("gst", "upperArmLeft") }),
         act(
           "walk",
           { to: to(0, -5.5) },
