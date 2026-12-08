@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanRide,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBase, AutoMovieMotionHumanRefusal } from "../index";
+import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { vehicleRiderFixture } from "../internal/test/motions/fixtures/vehicleRiderFixture";
+import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { motionActionContext } from "../internal/test/motions/motionActionContext";
+
+describe("AutoMovieMotionHumanBase.seatedRide", () => {
+  /**
+   * Lay a seated ride on its own clock and refuse what it cannot ride.
+   *
+   * Scenarios:
+   *
+   * 1. A 2 s ride on the moving fixture carrier is one `riding` span closing
+   *    at 2 s; the base hands the seated base it entered on to the next act.
+   * 2. A ride of no seconds, a placed-foot ride shorter than the 0.6 s
+   *    acquisition, a standing entry and a missing saddle point refuse on
+   *    `duration`, `duration`, `base` and `seat`.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the handed-on base and each refusal axis.
+   * @evidence contracts/development/testing.md#behavioral-verification The public command prepares a seated rider on an in-memory moving carrier and returns typed refusals.
+   * @evidence contracts/development/testing.md#independent-expectations The authored duration fixes the span; the documented 0.6 s acquisition fixes the placed-foot bound.
+   */
+  test("lays the ride on its clock and refuses what it cannot ride", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const seat = vehicleRiderFixture.create(body, true);
+    const seated: motionActionContext.IOptions = {
+      posture: seat.posture,
+      props: seat.props,
+      base: { kind: "seated" },
+      supports: [],
+      offset: vehicleRiderFixture.OFFSET,
+      seed: "seated-ride",
+    };
+    const params: IAutoMovieMotionHumanRide.IParams = {
+      on: "carrier",
+      duration: 2,
+    };
+    const context = motionActionContext(body, params, seated);
+    const ride: IAutoMovieMotionHumanBase.IPreparedSeatedRide =
+      AutoMovieMotionHumanBase.seatedRide(context, params);
+    assert.ok(nclose(ride.phases.time("riding"), 0, 1e-9));
+    assert.ok(nclose(ride.phases.end, 2, 1e-9));
+    assert.equal(ride.base.ends?.kind, "seated");
+
+    const refuse = (
+      props: IAutoMovieMotionHumanRide.IParams,
+      options: motionActionContext.IOptions = seated,
+    ): AutoMovieMotionHumanRefusal | null =>
+      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        AutoMovieMotionHumanBase.seatedRide(
+          motionActionContext(body, props, options),
+          props,
+        ),
+      );
+    assert.equal(refuse({ ...params, duration: 0 })?.axis, "duration");
+    assert.equal(
+      refuse({ ...params, duration: 0.5, placeFeet: true })?.axis,
+      "duration",
+    );
+    const standing = refuse(params, { ...seated, base: { kind: "standing" } });
+    assert.equal(standing?.kind, "base");
+    assert.equal(standing?.axis, "base");
+    const saddle = refuse({ ...params, seat: "saddle" });
+    assert.equal(saddle?.kind, "affordance");
+    assert.equal(saddle?.axis, "seat");
+  });
+});

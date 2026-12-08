@@ -9,7 +9,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc",
-    "prepack": "node ../../scripts/copy-package-files.ts",
+    "prepack": "node ../../scripts/copy-package-files.ts README.md",
     "start": "ttsx src/bin.ts",
     "evidence": "evidence"
   },

@@ -7,8 +7,9 @@ export interface IAutoMovieMotionHumanEffectorFoot {
   /** The foot. */
   side: AutoMovieHumanSide;
   /**
-   * The point that bears: the ball, the heel, the whole sole or the toe
-   * tip; the sole when absent.
+   * The point that bears or strikes: the ball, the heel, the whole sole, the
+   * toe tip, or the instep on top of the foot, as a kick drives with the
+   * laces; the sole when absent.
    */
-  point?: "ball" | "heel" | "sole" | "toe";
+  point?: "ball" | "heel" | "sole" | "toe" | "instep";
 }

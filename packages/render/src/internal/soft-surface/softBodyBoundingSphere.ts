@@ -9,18 +9,15 @@ export function softBodyBoundingSphere(
 ): THREE.Sphere {
   const bounds: IAutoMovieSoftBodySurface["bounds"] = surface.bounds;
   if (bounds === null) return new THREE.Sphere(new THREE.Vector3(), 0);
-  const min: THREE.Vector3 = new THREE.Vector3(
-    bounds.min.x,
-    bounds.min.y,
-    bounds.min.z,
-  );
-  const max: THREE.Vector3 = new THREE.Vector3(
-    bounds.max.x,
-    bounds.max.y,
-    bounds.max.z,
-  );
+  const dx: number = bounds.max.x - bounds.min.x;
+  const dy: number = bounds.max.y - bounds.min.y;
+  const dz: number = bounds.max.z - bounds.min.z;
   return new THREE.Sphere(
-    min.clone().add(max).multiplyScalar(0.5),
-    min.distanceTo(max) / 2,
+    new THREE.Vector3(
+      (bounds.min.x + bounds.max.x) * 0.5,
+      (bounds.min.y + bounds.max.y) * 0.5,
+      (bounds.min.z + bounds.max.z) * 0.5,
+    ),
+    Math.sqrt(dx * dx + dy * dy + dz * dz) / 2,
   );
 }

@@ -211,11 +211,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
           role={quiet ? undefined : "note"}
           aria-hidden={quiet ? true : undefined}
         >
-          Refused today
-          {scene.refusedUntil === undefined
-            ? ""
-            : `, until #${scene.refusedUntil}`}
-          : {message}
+          Refused today, until #{scene.refusedUntil}: {message}
         </p>
       ) : (
         <p

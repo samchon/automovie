@@ -5,5 +5,6 @@ import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRender
 /** A jointed body declared on a model root. */
 export interface ICollectCollisionPartsDeclaration {
   root: THREE.Object3D;
+  path: string;
   jointed: AutoMovieRenderCollisionSource.IJointedBody;
 }

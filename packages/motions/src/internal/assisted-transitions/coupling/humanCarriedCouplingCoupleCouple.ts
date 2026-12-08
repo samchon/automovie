@@ -126,8 +126,10 @@ export function humanCarriedCouplingCoupleCouple(
           incline: 0,
           depth: 0,
         });
+  // A second bearer on the common floor fixes the height of the region it
+  // bears, unless the borne person stands on their own feet beside it.
   const planted: IHumanCarriedGripGapsPlantedContact | undefined =
-    second === undefined || seated
+    second === undefined || seated || second.keyed.row.stands === true
       ? undefined
       : {
           region: second.keyed.row.mine,
@@ -280,7 +282,7 @@ export function humanCarriedCouplingCoupleCouple(
     });
   } else if (second !== undefined) {
     const still: Bones = secondBones!;
-    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const meet: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       fit.place(
         prepareHumanCarriedCouplingPoseRegion(
           borne,
@@ -292,6 +294,10 @@ export function humanCarriedCouplingCoupleCouple(
         second.keyed.row.theirs,
       )(still),
     );
+    // Beside a person who stands, the second helper keeps the common floor
+    // and its region its own height.
+    const shift: IAutoMovieVector3 =
+      second.keyed.row.stands === true ? { ...meet, y: 0 } : meet;
     const own: AutoMovieHumanoidBone = prepareHumanCarriedCouplingPoseAnchor(
       second.body,
     )(second.keyed.row.theirs);

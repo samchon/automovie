@@ -252,10 +252,20 @@ interface IReceipt {
 /** The digest covers the metadata, its length and every channel's RGBA bytes. */
 function pack(metadata: object, pixels: readonly Uint8Array[] = []): Buffer {
   const json: Buffer = Buffer.from(JSON.stringify(metadata));
-  const length: Buffer = Buffer.alloc(4);
-  length.writeUInt32BE(json.length);
-  const payload: Buffer = Buffer.concat([length, json, ...pixels]);
-  return Buffer.concat([Buffer.from(hashBytes(payload)), payload]);
+  let pixelBytes: number = 0;
+  for (const slice of pixels) pixelBytes += slice.byteLength;
+  // Allocate one buffer for the 64-byte ASCII hex digest, 4-byte JSON length,
+  // JSON metadata and raw pixel slices so large frames are copied once.
+  const out: Buffer = Buffer.allocUnsafe(68 + json.length + pixelBytes);
+  out.writeUInt32BE(json.length, 64);
+  json.copy(out, 68);
+  let offset: number = 68 + json.length;
+  for (const slice of pixels) {
+    out.set(slice, offset);
+    offset += slice.byteLength;
+  }
+  out.write(hashBytes(out.subarray(64)), 0, 64, "ascii");
+  return out;
 }
 
 function unpack<T>(file: Buffer, target: string): IUnpackResult<T> {

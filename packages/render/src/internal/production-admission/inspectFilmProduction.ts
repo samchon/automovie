@@ -3,12 +3,22 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import { observePlacedInspectionCamera } from "../camera-inspection/observePlacedInspectionCamera";
+import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
+import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
 import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
+import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
+import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionMotionInstant";
+import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { observePlacedScene } from "../inspection-identity/observePlacedScene";
 import { observePlacedSceneCollisionMotion } from "../inspection-identity/observePlacedSceneCollisionMotion";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
+import { readInstant } from "../inspection-identity/readInstant";
+import { FILM_COLLISION_CACHES } from "./FILM_COLLISION_CACHES";
+import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { PLACED_COLLISION_LIMITS } from "./PLACED_COLLISION_LIMITS";
+import { PLACED_MOTION_LIMITS } from "./PLACED_MOTION_LIMITS";
+import { isSnapshottedInstant } from "./isSnapshottedInstant";
 import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
 
 /**
@@ -68,14 +78,36 @@ export function inspectFilmProduction(
       physicalFrame: production.performance?.frame(),
       checks: production.inspectionChecks?.(sample),
     });
+  let cache: IFilmProductionCollisionCache | undefined =
+    FILM_COLLISION_CACHES.get(production);
+  if (cache === undefined) {
+    cache = {
+      readings: createVersionedGeometryReadings(),
+      pairCache: new Map(),
+    };
+    FILM_COLLISION_CACHES.set(production, cache);
+  }
   const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
     prepareFilmCollisionMotion(props, layersAt);
+  const canReuseSettled: boolean =
+    sample.mode !== "viewer" && production.inspectionLayers === undefined;
   const collectSettled =
     production.inspectionLayers === undefined &&
     sweep?.continuous === true &&
     sweep.fromSeconds < sample.time.filmTime
-      ? prepareSettledCollisionPartsReader()
-      : undefined;
+      ? prepareSettledCollisionPartsReader(cache.readings)
+      : (
+          layer: Parameters<typeof collectCollisionParts>[0],
+          budget: Parameters<typeof collectCollisionParts>[1],
+        ) =>
+          collectCollisionParts(
+            layer,
+            budget,
+            readCollisionInstances,
+            cache.readings,
+          );
+  const settledEnd: Map<string, IObserveLayerSettled> | undefined =
+    canReuseSettled ? new Map() : undefined;
   const collision: Pick<
     IAutoMovieInspectionDiagnostics,
     "findings" | "coverage"
@@ -90,11 +122,75 @@ export function inspectFilmProduction(
       limits: PLACED_COLLISION_LIMITS[sample.mode],
     },
     collectSettled,
+    settledEnd === undefined
+      ? undefined
+      : (settled: IObserveLayerSettled): void => {
+          settledEnd.set(settled.layerId, settled);
+        },
+    canReuseSettled ? cache.pairCache : undefined,
   );
+  const previous: IFilmProductionCollisionCache["previous"] = cache.previous;
+  const previousInstant: ICollisionMotionInstant | undefined =
+    canReuseSettled &&
+    sweep !== undefined &&
+    sweep.continuous &&
+    sweep.fromSeconds < sample.time.filmTime &&
+    previous !== undefined &&
+    previous.name === name &&
+    previous.seconds === sweep.fromSeconds &&
+    previous.mode === sample.mode &&
+    previous.fps === props.fps &&
+    previous.root === sample.scene &&
+    previous.geometry === geometry
+      ? previous.instant
+      : undefined;
+  let endInstant: ICollisionMotionInstant | undefined;
   const motion: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     sweep === undefined
       ? { findings: [], coverage: [] }
-      : observePlacedSceneCollisionMotion(sweep, collectSettled);
+      : observePlacedSceneCollisionMotion(sweep, collectSettled, {
+          readings: cache.readings,
+          ...(settledEnd === undefined ? {} : { settledEnd }),
+          ...(previousInstant === undefined ? {} : { previousInstant }),
+          ...(canReuseSettled
+            ? {
+                onEndInstant: (instant: ICollisionMotionInstant): void => {
+                  endInstant = instant;
+                },
+              }
+            : {}),
+        });
+  if (
+    canReuseSettled &&
+    endInstant === undefined &&
+    props.fps !== undefined &&
+    settledEnd !== undefined &&
+    settledEnd.size === layers.length
+  )
+    endInstant = readInstant(
+      sample.time.filmTime,
+      layers,
+      { ...PLACED_MOTION_LIMITS[sample.mode] },
+      geometry,
+      true,
+      collectSettled,
+      settledEnd,
+    );
+  cache.previous =
+    canReuseSettled &&
+    props.fps !== undefined &&
+    endInstant !== undefined &&
+    isSnapshottedInstant(endInstant)
+      ? {
+          name,
+          seconds: sample.time.filmTime,
+          mode: sample.mode,
+          fps: props.fps,
+          root: sample.scene,
+          geometry,
+          instant: endInstant,
+        }
+      : undefined;
   const required: IAutoMovieRenderFilmProduction.IInspectionCamera | undefined =
     production.inspectionCamera?.(sample);
   const camera: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =

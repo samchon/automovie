@@ -16,7 +16,8 @@ export function isMonotoneHermite(
   m0: IMotionKeyFraction,
   m1: IMotionKeyFraction,
 ): boolean {
-  if (slope.numerator === 0n) return m0.numerator === 0n && m1.numerator === 0n;
+  if (m0.numerator === 0n && m1.numerator === 0n) return true;
+  if (slope.numerator === 0n) return false;
   if (slope.numerator < 0n)
     return isMonotoneHermite(absMotionKeyFraction(slope), scaleMotionKeyFraction(m0, -1n), scaleMotionKeyFraction(m1, -1n));
   if (m0.numerator < 0n || m1.numerator < 0n) return false;

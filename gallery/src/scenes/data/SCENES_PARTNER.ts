@@ -1,10 +1,20 @@
 import type { IAutoMovieMotionHumanGraspUse } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
+import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
-  SceneBuild;
+const {
+  act,
+  at,
+  counter,
+  mutual,
+  object,
+  person,
+  scene,
+  seat,
+  to,
+}: typeof SceneBuild = SceneBuild;
 
 /** One trooper's horse's place at the head of the squadron, metres. */
 interface ITrooper {
@@ -125,7 +135,7 @@ const GOODNIGHT_STEP: { height: number; depth: number } = {
   depth: 0.254,
 };
 
-/** The partner, riding and work scenes composed from the lexicon of #3392. */
+/** The partner, riding and work scenes of #3392. */
 export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
@@ -154,11 +164,14 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
         act("gesture", { kind: "wave" }, { anchor: "greet-wave" }),
         act("walk", { to: to(0, -0.45), face: 0 }),
-        act("handshake", { partner: "b" }, { anchor: "greet-shake" }),
+        // Arrived, a waits for b to finish beckoning, then they shake.
+        act("handshake", { partner: "b" }, { sync: { of: "greet-shake" } }),
         act("gesture", { kind: "palmsUp" }),
         act("gesture", { kind: "nod" }),
       ]),
-      person("b", "m1", 0, 0.45, 180, [
+      // A hair to its right, toward a's left shoulder, so b's clasping arm
+      // passes a's chest clear.
+      person("b", "m1", 0.04, 0.45, 180, [
         act("look", { target: at("a", "face"), duration: 0.6 }),
         act(
           "gesture",
@@ -166,7 +179,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { sync: { of: "greet-wave", event: "strokeStart", offset: 0.1 } },
         ),
         act("gesture", { kind: "beckon" }),
-        act("handshake", { partner: "a" }, { sync: { of: "greet-shake" } }),
+        act("handshake", { partner: "a" }, { anchor: "greet-shake" }),
         act("gesture", { kind: "shrug" }),
         act("gesture", { kind: "nod" }),
       ]),
@@ -177,6 +190,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "partner-dance",
+      // The spin and the underarm turn have no public template until #4922.
+      refusedUntil: 4922,
       title: "Partner dance",
       summary:
         "A couple spins, she turns under his arm, they walk a promenade and she closes in.",
@@ -188,7 +203,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "dance",
     [
       person("lea", "m1", 0, 0, 0, [
-        act("closedHold", { hold: 0.4 }),
+        act("workout", { kind: "closedHold", hold: 0.4 }),
         act("spin"),
         act(
           "gesture",
@@ -200,12 +215,16 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "dance-arch" },
         ),
-        act("danceLead", { to: to(0, 2.2) }, { anchor: "dance-walk" }),
+        act(
+          "walk",
+          { to: to(0, 2.2), pace: "slow" },
+          { anchor: "dance-walk" },
+        ),
         act("handOnHeart"),
         act("gesture", { kind: "nod" }),
       ]),
       person("fol", "f1", 0, 0.45, 180, [
-        act("closedHold", { hold: 0.4 }),
+        act("workout", { kind: "closedHold", hold: 0.4 }),
         act("spin"),
         act(
           "underarmTurn",
@@ -223,7 +242,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
           from: "right",
           at: 0.2,
         }),
-        act("danceHold", { target: at("lea", "shoulderRight") }),
+        act("touch", {
+          target: at("lea", "shoulderRight"),
+          effector: "palm",
+          kind: "hold",
+          hold: 1.5,
+          hand: "left",
+        }),
       ]),
     ],
   ),
@@ -324,8 +349,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "faint-seen" },
         ),
-        act("hurry", { to: to(0, 0) }),
-        act("comfort", { target: at("gst", "shoulderLeft") }),
+        // Stop 0.55 m from her, so the comforting arm clears her body; the
+        // carry then lifts her from where she stands.
+        act("hurry", { to: to(0, -0.2) }),
+        // A hand on the outside of her upper arm, the forearm down her side.
+        act("comfort", { target: at("gst", "upperArmLeft") }),
         act(
           "walk",
           { to: to(0, -5.5) },
@@ -338,9 +366,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("gst", "f1", 0, 0.35, 180, [
-        act("fanSelf"),
+        act("gesture", { kind: "wave", count: 6 }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
-        act("wince"),
+        act("flinch", { intensity: 0.4 }),
         act(
           "borne",
           { partner: "fir", carry: "overShoulder", hold: 6.5, lift: 1 },
@@ -352,6 +380,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "judo-randori",
+      // The grappling throw has no public template until #4942.
+      refusedUntil: 4942,
       title: "Judo randori",
       summary:
         "Two judoka bow, loosen up and square off, and one throws the other with a shoulder throw.",
@@ -409,6 +439,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "wrestling-reset",
+      // The grappling shot has no public template until #4942.
+      refusedUntil: 4942,
       title: "Wrestling reset",
       summary:
         "Two wrestlers shake hands and crouch; one shoots a single leg and is stopped.",
@@ -422,7 +454,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "exercise-grapple-singleLeg",
     [
       person("red", "m1", 0, -2, 0, [
-        act("bounce", { count: 7 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 7 }),
         act("walk", { to: to(0, -0.21), face: 0 }),
         act("handshake", { partner: "blue" }, { anchor: "wr-shake" }),
         act("crouch", { hold: 0.6 }),
@@ -485,7 +517,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("hur", "f1", 0, 1.6, 180, [
-        act("wince"),
+        act("flinch", { intensity: 0.4 }),
         act("touch", {
           target: { kind: "self", region: "hipRight" },
           kind: "hold",
@@ -495,7 +527,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         // fastest rescuer the takes cast reaches her: `borne` starts on the
         // rescuer's clock, and a hold cannot be cut into it.
         act("gesture", { kind: "wave", count: 3 }),
-        act("wince"),
+        act("flinch", { intensity: 0.4 }),
         act("touch", {
           target: { kind: "self", region: "hipRight" },
           kind: "hold",
@@ -523,9 +555,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "ride",
     [
       person("rid", "f1", 0, -0.6, 90, [
-        act("sit", { seat: seat("horse") }),
+        // Mount astride from the near side, then ride seated.
+        act("sitCarried", { seat: seat("horse") }),
         act(
-          "ride",
+          "rideSeated",
           { on: "horse", duration: 10 },
           {
             over: [
@@ -554,11 +587,22 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
     ],
-    [object("horse", "createHorse", undefined, 0, 0, 90)],
+    // Wintec's largest, 18 in seat: a seed-drawn smaller seat left the rider's
+    // pelvis no clear bearing region on it. The treads hang at the stirrup
+    // band's middle, 0.675 m (1.35 m leathers), for this rider of middling
+    // height (1.70 m), rather than a seed-drawn length that may not fit her leg.
+    [
+      object("horse", "createHorse", undefined, 0, 0, 90, 0, {
+        seat: "18in",
+        stirrupDrop: 0.675,
+      }),
+    ],
   ),
   scene(
     {
       id: "cavalry-charge",
+      // The mounted sabre has no public template until #4946.
+      refusedUntil: 4946,
       title: "Cavalry squadron, walk to charge",
       summary:
         "A squadron of two ranks advances knee to knee from the walk through the trot and canter to the gallop, each horse taking its gait on the trajectory's marks.",
@@ -569,7 +613,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           `trooper ${k + 1}`,
         ]),
       ),
-      needs: [3913],
+      needs: [],
       view: "side",
     },
     "ride",
@@ -583,8 +627,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         0,
         [
           act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right" }),
-          act("sit", { seat: seat(`h${k}`) }),
-          act("ride", {
+          act("sitCarried", { seat: seat(`h${k}`) }),
+          act("rideSeated", {
             on: `h${k}`,
             duration: 1,
             hands: { left: "leftRein" },
@@ -640,6 +684,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "into-a-car",
+      // Checking the phone has no public template until #4912.
+      refusedUntil: 4912,
       title: "Into a car",
       summary:
         "A driver and a passenger open the front doors, duck in to sit and nod.",
@@ -685,6 +731,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "workshop",
+      // The porter's mimed toss has no public template until #4916.
+      refusedUntil: 4916,
       title: "Workshop",
       summary:
         "Two carpenters hammer and saw at a bench while two porters carry and haul loads.",
@@ -699,19 +747,24 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // into them.
       person("w1", "m2", -0.95, 0, 0, [
         taken("hammerA", "hammer"),
-        act("hammer", { prop: "hammerA", on: work(-1.05) }),
+        act("useTool", { tool: "hammer", prop: "hammerA", on: work(-1.05) }),
         act("putDown", {
           prop: "hammerA",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
         }),
         taken("sawA", "saw"),
-        act("saw", { prop: "sawA", on: work(-1.05), count: 5 }),
+        act("useTool", {
+          tool: "saw",
+          prop: "sawA",
+          on: work(-1.05),
+          count: 5,
+        }),
         act("putDown", {
           prop: "sawA",
           to: { ...SAW_A, y: SceneBuild.COUNTER_TOP },
         }),
         taken("hammerA", "hammer"),
-        act("hammer", { prop: "hammerA", on: work(-1.05) }),
+        act("useTool", { tool: "hammer", prop: "hammerA", on: work(-1.05) }),
         act("putDown", {
           prop: "hammerA",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
@@ -729,18 +782,37 @@ export const SCENES_PARTNER: readonly IScene[] = [
         taken("hammerB", "hammer"),
         act("useTool", { tool: "hammer", prop: "hammerB", on: work(-0.15) }),
       ]),
+      // The hauling porter stands 0.35 m behind the trolley's push bar, which
+      // lies 0.56 m behind its centre, as in park-a-cart, and pushes it 1.2 m
+      // on: the empty trolley's 23 kg rolling at a coefficient of 0.02
+      // (provisional).
       person("w3", "m2", 1.5, -1, 0, [
-        act("carryBox", { to: to(1.5, 2) }),
-        act("pushCart", { to: to(1.5, -1) }),
-        act("haul", { to: to(1.5, 1.2) }),
+        act("pushCart", {
+          carrier: "trolley",
+          handles: [
+            { side: "left", site: "leftHandle" },
+            { side: "right", site: "rightHandle" },
+          ],
+          resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          to: to(1.5, 0.2),
+          arrival: {
+            position: { x: 1.5, y: 0, z: 1.11 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        }),
         act("gesture", { kind: "nod" }),
       ]),
+      // The carrying porter takes a basket by its handle from the counter
+      // ahead, turns and carries it to the counter behind, setting it down in
+      // line with the right shoulder.
       person("w4", "f2", -2.5, 1, 0, [
-        act("carry", { to: to(-2.5, 1.8), kind: "twoHands" }),
-        act("carryOnHip", { to: to(-2.5, 2.5) }),
+        act("pickUp", { prop: "basket", handle: "handle" }),
+        act("walk", { to: to(-2.5, -0.6), face: 180 }),
+        act("putDown", {
+          prop: "basket",
+          to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
+        }),
         act("toss", { target: at("w3", "sternum") }),
-        act("walk", { to: to(-2.5, 1.3) }),
-        act("haul", { to: to(-2.5, 2.2) }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
       ]),
     ],
@@ -749,6 +821,16 @@ export const SCENES_PARTNER: readonly IScene[] = [
       tool("hammerA", "createHammer", HAMMER_A.x, HAMMER_A.z),
       tool("sawA", "createHandSaw", SAW_A.x, SAW_A.z),
       tool("hammerB", "createHammer", HAMMER_B.x, HAMMER_B.z),
+      object("trolley", "createCart", "trolley", 1.5, -0.09),
+      ...counter(
+        "basket-counter",
+        "basket",
+        "createCarryBasket",
+        undefined,
+        -2.5,
+        1,
+      ),
+      object("shelf", "createTable", "counter", -2.5, -1.13),
     ],
   ),
   scene(
@@ -765,7 +847,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
     [
       person("w5", "f1", 0, 0, 0, [
         taken("driver", "screwdriver"),
-        act("screw", {
+        act("useTool", {
+          tool: "screwdriver",
           prop: "driver",
           on: { kind: "prop", subject: "bench", point: "top" },
         }),

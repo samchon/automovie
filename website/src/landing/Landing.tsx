@@ -38,16 +38,15 @@ export function Landing(): ReactElement {
       <section className="am-hero" aria-labelledby="am-hero-title">
         <div className="am-hero-copy">
           <h1 id="am-hero-title">
-            Write the film.
+            A 3D film production tool
             <br />
-            <em>Program the motion.</em>
+            <em>for coding agents.</em>
           </h1>
           <div className="am-hero-side">
             <p className="am-hero-lede">
-              Your coding agent writes the screenplay, answers every decision in
-              writing so nothing drifts, and programs each performance as code.
-              AutoMovie computes the same frames every time, as a motion hint
-              for video diffusion.
+              Tell your coding agent the story you want. It writes the
+              screenplay with you, stages it in 3D and renders it, then keeps
+              the render as the film or hands it to a video diffusion model.
             </p>
             <div className="am-hero-actions">
               <Link className="am-button am-button-primary" href="/docs/">
@@ -67,15 +66,14 @@ export function Landing(): ReactElement {
       <section className="am-why" aria-labelledby="am-why-title">
         <Reveal className="am-why-inner">
           <h2 id="am-why-title" className="am-section-title">
-            A video model invents motion.
-            <br />A motion hint tells it what happens.
+            A prompt alone leaves the motion
+            <br />to the video model.
           </h2>
           <div className="am-why-columns">
             <p>
               A prompt can describe a fight. It cannot put a fist on a jaw at
               4.2 seconds, keep both feet on the floor through the turn, or make
-              the next take match this one. The model fills in what the words
-              leave out, differently every time.
+              the next take match this one.
             </p>
             <p>
               AutoMovie gives the model who is where, what they do, what they
@@ -91,21 +89,19 @@ export function Landing(): ReactElement {
       <section className="am-chain" aria-labelledby="am-chain-title">
         <header className="am-chain-head">
           <h2 id="am-chain-title" className="am-section-title">
-            From a decision to a frame,
+            Each stage cites
             <br />
-            nothing drifts.
+            the one above it.
           </h2>
           <p>
             A short runs brief to screenplay; a series runs settings, treatments
-            and scripts first. Each layer states in writing how it keeps the
-            world, the characters, the places and the era decided above it, and
-            the code states how it plays the screenplay, so the film keeps to
-            both.{" "}
+            and scripts first. Each layer cites the decisions it keeps from the
+            layers above, and the code cites the screenplay beats it stages.{" "}
             <Link
               className="am-text-link"
-              href="/docs/screenplay/authoring-chain/"
+              href="/docs/screenplay/writing/"
             >
-              The authoring chain
+              How the agent writes
             </Link>
           </p>
         </header>
@@ -131,10 +127,9 @@ export function Landing(): ReactElement {
               <span className="am-chain-number">2</span>
               <h3>Write</h3>
               <p>
-                The screenplay is the last place a decision is made. One file
-                per scene, one heading per beat, and each beat records who is in
-                it, what they intend, what comes of it and where the camera
-                stands.
+                One file per scene, one heading per beat, and each beat records
+                who is in it, what they intend, what comes of it and where the
+                camera stands.
               </p>
             </div>
             <div className="am-chain-panel">
@@ -169,8 +164,8 @@ export function Landing(): ReactElement {
               <p>
                 Every beat answers in writing for each principle and decision it
                 keeps. <code>pnpm run evidence</code> fails while one is left
-                without its answer, and the error list is the agent&apos;s list
-                of work, so it cannot report a scene done while one is open.
+                without its answer, so the agent cannot report a scene done
+                while one is open.
               </p>
             </div>
             <div className="am-chain-panel">
@@ -185,7 +180,7 @@ export function Landing(): ReactElement {
               <p>
                 The engine computes each frame from the code and a seed. A
                 defect is found on a still, fixed in the module that caused it
-                and recomputed at the same second, never regenerated.
+                and recomputed at the same second.
               </p>
             </div>
             <div className="am-chain-panel am-chain-panel-still">
@@ -227,11 +222,9 @@ export function Landing(): ReactElement {
               Every decision, answered in writing.
             </h2>
             <p>
-              Every principle and every decision is an obligation: the beat or
-              the code that keeps it must say how, or why it does not apply.
-              That is how a world, its people, its places and its era hold
-              without a slip from the brief to the screenplay to the frames.
-              Point at a node to see what it answers to. Then delete one
+              The beat or the code that keeps a principle or a decision must say
+              how, or why it does not apply. Point at a node to see what it
+              answers to. Then delete one
               statement.
             </p>
           </header>
@@ -262,9 +255,9 @@ export function Landing(): ReactElement {
           </ul>
           <Link
             className="am-button am-button-light"
-            href="/docs/screenplay/evidence-graph/"
+            href="/docs/screenplay/evidence/"
           >
-            How the evidence graph works
+            How Evidence works
           </Link>
         </div>
       </section>
@@ -273,15 +266,14 @@ export function Landing(): ReactElement {
       <section className="am-library" aria-labelledby="am-library-title">
         <header className="am-library-head">
           <h2 id="am-library-title" className="am-section-title">
-            Any human action, the same few lines.
+            Every action is a typed call.
           </h2>
           <p>
             The engine solves the primitives: a hand reaching its target, a foot
             planted, a grip closed, the balance kept, an instant timed to
-            another body. Every action is a typed call over them, and actions
-            chain, overlay and sync into a performance, so a jab, a handshake
-            and a cartwheel are written the same way. What the library lacks, a
-            production adds as one more action of its own.
+            another body. Actions are typed calls over them that chain, overlay
+            and sync into a performance. What the library lacks, a production
+            adds as an action of its own.
           </p>
         </header>
         <ul className="am-rail" aria-label="Some motions">
@@ -328,24 +320,24 @@ export function Landing(): ReactElement {
       <section className="am-motion" aria-labelledby="am-motion-title">
         <div className="am-motion-copy">
           <h2 id="am-motion-title" className="am-section-title">
-            Simple bodies.
+            Simple figures,
             <br />
-            Precise motion.
+            exact motion.
           </h2>
           <p>
-            People are a polygon man and sets are coarse models, on purpose: a
-            video model supplies the surfaces. The accuracy goes into the
-            performance. A fist meets the struck region, each foot lands on the
-            floor at its step, both hands close on a grip, all scaled to the
-            body that performs it.
+            People are block figures and sets are coarse models until the
+            motion is accepted. A video model or detailed 3D supplies the
+            surfaces later. A fist meets the struck region, each foot lands on
+            the floor at its step, both hands close on a grip, all scaled to
+            the body that performs it.
           </p>
           <p>
-            One composition plays the same way every time. A seed changes how
-            and when, never what. Change the bodies or the skill and the same
-            code fits them.
+            One composition plays the same way every time. A seed changes the
+            detail of a performance, such as where each step falls, but not
+            what happens. A different body or skill performs the same code.
           </p>
-          <Link className="am-text-link" href="/docs/motion-as-code/">
-            Motion as code
+          <Link className="am-text-link" href="/docs/film/staging/">
+            Staging in 3D
           </Link>
         </div>
         <figure className="am-chain-panel am-motion-code">
@@ -355,8 +347,9 @@ export function Landing(): ReactElement {
           </pre>
           <figcaption className="am-panel-note">
             The code of the round at the top of this page from Kai&apos;s answer
-            on: he rolls under Ren&apos;s hook, and a feint, a liver hook and a
-            head kick put him down. Every instant is computed from these lines.{" "}
+            on: his counters land on Ren&apos;s guard, and a feint, a liver hook
+            and a head kick put him down. Every instant is computed from these
+            lines.{" "}
             <Link className="am-text-link" href={`/scenes/${scene.id}/`}>
               The whole scene
             </Link>
@@ -388,8 +381,8 @@ export function Landing(): ReactElement {
           <li>
             <p>
               The agent asks which decisions you keep, records them in
-              PROJECT.md, writes the screenplay, programs the scenes and hands
-              you the hint with what it verified.
+              PROJECT.md, writes the screenplay, stages the scenes and hands
+              you the film with what it verified.
             </p>
             <div className="am-hero-actions">
               <Link className="am-button am-button-primary" href="/docs/setup/">

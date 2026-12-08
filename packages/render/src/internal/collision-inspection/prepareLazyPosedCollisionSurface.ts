@@ -14,6 +14,7 @@ export function prepareLazyPosedCollisionSurface(
   prepare: () => IPreparedSurfaceRead,
   labels: ((vertex: number) => string | undefined) | undefined,
   admitted: boolean,
+  rigid: boolean = false,
 ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
   let result: CollisionSurfaceRead | undefined;
   return (): CollisionSurfaceRead => {
@@ -21,7 +22,13 @@ export function prepareLazyPosedCollisionSurface(
     if (!admitted && !admitCollisionVertices(budget, topology.positions.count))
       return (result = { success: false, type: "budget" });
     const { pose, error }: IPreparedSurfaceRead = prepare();
-    const surface: IPosedSurface = poseSurface(topology, pose, error, labels);
+    const surface: IPosedSurface = poseSurface(
+      topology,
+      pose,
+      error,
+      labels,
+      rigid,
+    );
     return (result = { success: true, surface });
   };
 }

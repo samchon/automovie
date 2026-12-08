@@ -16,23 +16,56 @@ export function unfilterPngScanlines(
   stride: number,
   step: number,
 ): void {
-  const height: number = rows.length / (stride + 1);
+  const rowSpan: number = stride + 1;
+  const height: number = rows.length / rowSpan;
+  const leading: number = Math.min(step, stride);
   for (let y: number = 0; y < height; y++) {
-    const start: number = y * (stride + 1) + 1;
+    const start: number = y * rowSpan + 1;
     const filter: number = rows[start - 1]!;
-    const above: number = start - (stride + 1);
-    for (let x: number = 0; x < stride; x++) {
-      const left: number = x >= step ? rows[start + x - step]! : 0;
-      const up: number = y > 0 ? rows[above + x]! : 0;
-      const corner: number = y > 0 && x >= step ? rows[above + x - step]! : 0;
-      let predicted: number;
-      if (filter === 0) predicted = 0;
-      else if (filter === 1) predicted = left;
-      else if (filter === 2) predicted = up;
-      else if (filter === 3) predicted = Math.floor((left + up) / 2);
-      else if (filter === 4) predicted = predictPaeth(left, up, corner);
-      else throw new Error(`PNG row ${y} has an unknown filter ${filter}`);
-      rows[start + x] = (rows[start + x]! + predicted) & 0xff;
-    }
+    if (filter === 0) continue;
+    const above: number = start - rowSpan;
+    if (filter === 1) {
+      for (let x: number = step; x < stride; x++)
+        rows[start + x] = (rows[start + x]! + rows[start + x - step]!) & 0xff;
+    } else if (filter === 2) {
+      if (y > 0)
+        for (let x: number = 0; x < stride; x++)
+          rows[start + x] = (rows[start + x]! + rows[above + x]!) & 0xff;
+    } else if (filter === 3) {
+      if (y === 0) {
+        for (let x: number = step; x < stride; x++)
+          rows[start + x] =
+            (rows[start + x]! + (rows[start + x - step]! >> 1)) & 0xff;
+      } else {
+        for (let x: number = 0; x < leading; x++)
+          rows[start + x] =
+            (rows[start + x]! + (rows[above + x]! >> 1)) & 0xff;
+        for (let x: number = step; x < stride; x++)
+          rows[start + x] =
+            (rows[start + x]! +
+              ((rows[start + x - step]! + rows[above + x]!) >> 1)) &
+            0xff;
+      }
+    } else if (filter === 4) {
+      if (y === 0) {
+        // With up = 0 and corner = 0, Paeth predicts left for every byte.
+        for (let x: number = step; x < stride; x++)
+          rows[start + x] =
+            (rows[start + x]! + rows[start + x - step]!) & 0xff;
+      } else {
+        // With left = 0 and corner = 0, Paeth predicts up for the first pixel.
+        for (let x: number = 0; x < leading; x++)
+          rows[start + x] = (rows[start + x]! + rows[above + x]!) & 0xff;
+        for (let x: number = step; x < stride; x++)
+          rows[start + x] =
+            (rows[start + x]! +
+              predictPaeth(
+                rows[start + x - step]!,
+                rows[above + x]!,
+                rows[above + x - step]!,
+              )) &
+            0xff;
+      }
+    } else throw new Error(`PNG row ${y} has an unknown filter ${filter}`);
   }
 }

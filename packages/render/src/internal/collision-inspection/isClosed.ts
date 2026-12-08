@@ -14,16 +14,19 @@ export function isClosed(
   const size: THREE.Vector3 = bounds.getSize(new THREE.Vector3());
   const cell: number = Math.max(size.x, size.y, size.z, 2 ** -20) * 2 ** -20;
   const ids: Map<string, number> = new Map();
-  const merged: number[] = [];
-  for (const vertex of triangles) {
+  const merged: Int32Array = new Int32Array(triangles.length);
+  for (let i: number = 0; i < triangles.length; ++i) {
+    const vertex: number = triangles[i]!;
     const key: string = `${Math.round(positions.getX(vertex) / cell)},${Math.round(positions.getY(vertex) / cell)},${Math.round(positions.getZ(vertex) / cell)}`;
     let id: number | undefined = ids.get(key);
     if (id === undefined) ids.set(key, (id = ids.size));
-    merged.push(id);
+    merged[i] = id;
   }
   // Each consistently wound closed shell traverses every edge once in each
   // direction, so a union of shells, even shells sharing edges, balances.
-  const edges: Map<string, number> = new Map();
+  const stride: number = ids.size + 1;
+  const numeric: boolean = stride <= 67_108_864;
+  const edges: Map<number | string, number> = new Map();
   let faces: number = 0;
   for (let i: number = 0; i < merged.length; i += 3) {
     const a: number = merged[i]!;
@@ -31,12 +34,17 @@ export function isClosed(
     const c: number = merged[i + 2]!;
     if (a === b || b === c || a === c) continue;
     ++faces;
-    for (const [p, q] of [
+    const pairs: readonly (readonly [number, number])[] = [
       [a, b],
       [b, c],
       [c, a],
-    ] as const) {
-      const key: string = p < q ? `${p},${q}` : `${q},${p}`;
+    ];
+    for (const [p, q] of pairs) {
+      const low: number = p < q ? p : q;
+      const high: number = p < q ? q : p;
+      const key: number | string = numeric
+        ? low * stride + high
+        : `${low},${high}`;
       edges.set(key, (edges.get(key) ?? 0) + (p < q ? 1 : -1));
     }
   }

@@ -241,10 +241,10 @@ function carRide(): IScene {
             },
             { anchor: `${subject}:getIn` },
           ),
-          act("ride", ride(RIDE_BOUND), {
+          act("rideSeated", ride(RIDE_BOUND), {
             until: { type: "anchor-event", of: "car:trajectory", event: "stop" },
           }),
-          act("ride", ride(SETTLE)),
+          act("rideSeated", ride(SETTLE)),
         ]);
       },
     ),
@@ -300,7 +300,10 @@ function twoWheelRide(
         mode: "mount",
         line: { x: 0, z: -0.6, heading: 0 },
       })
-    : act("sit", { seat: seat(support.subject, seatName), hold: 0.25 });
+    : act("everydaySit", {
+        seat: seat(support.subject, seatName),
+        hold: 0.25,
+      });
   const leave: SceneBuild.Action = act("bikeTransfer", {
     on: support.subject,
     mode: "dismount",
@@ -319,7 +322,7 @@ function twoWheelRide(
     [
       person("rider", "m1", bicycle ? 0.6 : 0.25, bicycle ? -0.2 : 0.2, 0, [
         enter,
-        act("ride", {
+        act("rideSeated", {
           on: support.subject,
           duration: 10,
           seat: seatName,
@@ -346,16 +349,32 @@ export const SCENES_VEHICLES: readonly IScene[] = [
       setting: "ride",
       roles: { pusher: "shopper" },
       needs: [],
+      // pushCart enters with the hands at the handles, and stepping up to
+      // the bar at a stance sized to the arms has no public command until
+      // #4975.
+      refusedUntil: 4975,
     },
     "trolley",
     [
-      person("pusher", "m1", 0, -0.75, 0, [
-        act("pushPull", {
-          prop: "cart",
-          way: "push",
-          left: "leftHandle",
-          right: "rightHandle",
-          to: { x: 0, y: 0, z: 0.35 },
+      // The trolley's push bar lies 0.56 m behind its centre; the shopper
+      // stands 0.35 m behind it and steps up to take it.
+      person("pusher", "m1", 0, -0.91, 0, [
+        act("approachCart", { cart: "cart" }),
+        // The empty trolley's 23 kg, the middle of its mass band, rolling at
+        // a coefficient of 0.02 (provisional); shopper and trolley both go
+        // 0.35 m on.
+        act("pushCart", {
+          carrier: "cart",
+          handles: [
+            { side: "left", site: "leftHandle" },
+            { side: "right", site: "rightHandle" },
+          ],
+          resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          to: { x: 0, y: 0, z: -0.56 },
+          arrival: {
+            position: { x: 0, y: 0, z: 0.35 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
         }),
         act("stand", { hold: 0.8 }),
       ]),

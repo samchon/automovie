@@ -32,8 +32,7 @@ const config = {
   hideGenerator: true,
   githubPages: false,
   navigationLinks: {
-    Docs: "https://samchon.github.io/automovie/docs/",
-    Reference: "https://samchon.github.io/automovie/reference/",
+    Docs: "https://automovie.dev/docs/",
     GitHub: "https://github.com/samchon/automovie",
   },
   validation: { notExported: false, invalidLink: false },

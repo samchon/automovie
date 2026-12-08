@@ -6,6 +6,8 @@
 
 `@automovie/test` uses no Vitest and holds no `*.test.ts` files. Put each cross-package or host E2E scenario in `src/integration/<workflow>/test_<behavior>.ts`, exporting a `test_<behavior>` function for `@nestia/e2e` (`DynamicExecutor`) and asserting with `node:assert/strict`. Keep shared E2E fixtures under `src/internal/` or beside their workflow.
 
+`src/fixtures/e2e-template-sdk/` holds the SDK cases `experimental/e2e-template.ts` copies into a scaffolded production's `test/features/sdk/`, with `src/internal/people/{M_AVERAGE,IMotionHumanPerson}.ts`. They run only there, against the installed packages, so keep their relative paths to `internal/people/` unchanged.
+
 `src/features/typeCoverage.ts` imports every workspace package entry so `pnpm test:types:watch` and `tsconfig.json` reach package sources and unit suites across the workspace. Add each new workspace package there.
 
 Keep benchmarks in `src/benchmarks/` for local runs, outside E2E scenario discovery.

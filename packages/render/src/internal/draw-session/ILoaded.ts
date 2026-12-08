@@ -51,4 +51,13 @@ export interface ILoaded {
 
   /** Preparation draws a held transition layer or shutter samples. */
   resolvePreparedView: typeof resolveInspectionCameraView;
+
+  /** Reusable `gl.readPixels` buffer sized to the drawn supersampled raster. */
+  readBuffer?: Uint8Array;
+
+  /** Reusable downsampled top-down RGBA buffer sized to the output raster. */
+  packedBuffer?: Uint8Array;
+
+  /** Reusable QOI compression buffer sized to the output raster. */
+  qoiBuffer?: Uint8Array;
 }

@@ -5,6 +5,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 
 import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 const REFERENCE: IAutoMovieVector3[] = [
   { x: 0, y: 0, z: 0 },
@@ -27,6 +28,19 @@ describe("humanInteractionMeshLaplacianRows", () => {
     const rows = humanInteractionMeshLaplacianRows(REFERENCE, [[1, 2], [0]], [{ from: 1, to: 0, length: 1 }]);
     assert.deepEqual(rows[0]!.map(({ point }) => point), [0, 2]);
     assert.deepEqual(rows[1], []);
+  });
+
+  test("shares the weight among neighbours coincident with the point and gives a farther one none", () => {
+    // Two neighbours at distance zero are the closest; each takes half, and the
+    // one a metre away takes a signed zero.
+    const [row] = humanInteractionMeshLaplacianRows(
+      [REFERENCE[0]!, REFERENCE[0]!, REFERENCE[0]!, REFERENCE[1]!],
+      [[1, 2, 3]],
+      [],
+    );
+    assertDeepClose(row![1]!.value, -0.5);
+    assertDeepClose(row![2]!.value, -0.5);
+    assert.ok(Object.is(row![3]!.value, -0));
   });
 
   test("gives no row to a point without neighbours", () => {

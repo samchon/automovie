@@ -2,15 +2,12 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanCanonicalSolids,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieResolveHumanoidRingModules,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,38 +40,49 @@ export function humanCanonicalSolidsBuild(
       z: p.x,
     };
   }
-  const frame: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  };
   // Each candidate run owns its hull. Read every ring edge midpoint on that
   // same surface, which can bury an edge even when both of its ends lie on it.
+  // For a point query against a convex polyhedron defined by outward unit
+  // half-spaces `(normal, offset)` (Christer Ericson, *Real-Time Collision
+  // Detection*, 2005, §5.2.3), the signed interior depth equals
+  // `max_f (dot(f.normal, p) - f.offset)` and any exterior point has distance
+  // >= 0 >= -tolerance. Thus `distance(p, p) >= -tolerance` holds iff at least
+  // one face satisfies `dot(f.normal, p) - f.offset >= -tolerance`, matching
+  // `prepareReadPhysicalHullFacesPoint` without building segment GJK or flat
+  // edge-prism tables for candidate runs.
   function surfaceHull(
     run: IAutoMovieVector3[][],
     points: IAutoMovieVector3[],
   ): IAutoMoviePhysicalHullFaces.IHull | undefined {
     const hull: IAutoMoviePhysicalHullFaces.IHull =
       AutoMovieEnginePhysicalHullFaces.build(points);
-    if (hull.buried > hull.tolerance) return undefined;
-    const distance: AutoMovieEnginePhysics.ISegmentDistance =
-      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance({
-        id: "ring",
-        material: "skin",
-        kind: "hull",
-        points,
-        hull,
-        transform: frame,
-      })(frame);
-    const surface: boolean = run.every((ring: IAutoMovieVector3[]): boolean =>
-      ring.every((p: IAutoMovieVector3, index: number): boolean => {
-        const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-          p,
-          ring[(index + 1) % ring.length]!,
-        )(0.5);
-        return distance(midpoint, midpoint) >= -hull.tolerance;
-      }),
-    );
-    return surface ? hull : undefined;
+    if (hull.buried > hull.tolerance || hull.faces.length === 0)
+      return undefined;
+    const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
+    const faceCount: number = faces.length;
+    const threshold: number = -hull.tolerance;
+    for (let r: number = 0; r < run.length; ++r) {
+      const ring: IAutoMovieVector3[] = run[r]!;
+      const len: number = ring.length;
+      for (let i: number = 0; i < len; ++i) {
+        const a: IAutoMovieVector3 = ring[i]!;
+        const b: IAutoMovieVector3 = ring[(i + 1) % len]!;
+        const mx: number = a.x + (b.x - a.x) * 0.5;
+        const my: number = a.y + (b.y - a.y) * 0.5;
+        const mz: number = a.z + (b.z - a.z) * 0.5;
+        let onSurface: boolean = false;
+        for (let f: number = 0; f < faceCount; ++f) {
+          const face: IAutoMoviePhysicalHullFaces.IFace = faces[f]!;
+          const n: IAutoMovieVector3 = face.normal;
+          if (n.x * mx + n.y * my + n.z * mz - face.offset >= threshold) {
+            onSurface = true;
+            break;
+          }
+        }
+        if (!onSurface) return undefined;
+      }
+    }
+    return hull;
   }
   const solids: IAutoMovieHumanCanonicalSolids.ISolid[] = [];
   for (const module of AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(

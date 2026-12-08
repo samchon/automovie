@@ -265,22 +265,28 @@ export function humanCanonicalProfileBuild(
     );
   }
 
-  function children(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
-    return (Object.keys(parentOf) as AutoMovieHumanoidBone[]).filter(
-      (c: AutoMovieHumanoidBone): boolean => parentOf[c] === bone,
-    );
+  const childrenByBone: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone[]> =
+    new Map();
+  for (const child of Object.keys(parentOf) as AutoMovieHumanoidBone[]) {
+    const parent: AutoMovieHumanoidBone = parentOf[child]!;
+    const list: AutoMovieHumanoidBone[] | undefined =
+      childrenByBone.get(parent);
+    if (list === undefined) childrenByBone.set(parent, [child]);
+    else list.push(child);
   }
+  const segmentByBone: Map<string, IAutoMoviePhysicalSegment> = new Map();
+  for (const s of segments) segmentByBone.set(s.bone, s);
+  function children(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
+    return childrenByBone.get(bone) ?? [];
+  }
+  const downstreamCache: Map<AutoMovieHumanoidBone, number> = new Map();
   function downstream(bone: AutoMovieHumanoidBone): number {
-    return (
-      segments.find(
-        (s: IAutoMoviePhysicalSegment): boolean => s.bone === bone,
-      )!.mass +
-      children(bone).reduce(
-        (sum: number, c: AutoMovieHumanoidBone): number =>
-          sum + downstream(c),
-        0,
-      )
-    );
+    const cached: number | undefined = downstreamCache.get(bone);
+    if (cached !== undefined) return cached;
+    let sum: number = segmentByBone.get(bone)!.mass;
+    for (const c of children(bone)) sum += downstream(c);
+    downstreamCache.set(bone, sum);
+    return sum;
   }
   // The moment of inertia of a joint's subtree about one of its axes through
   // its pivot, at the T-pose the axes are read on: each segment's principal
@@ -297,10 +303,7 @@ export function humanCanonicalProfileBuild(
       z: letter === "z" ? 1 : 0,
     };
     function of(bone: AutoMovieHumanoidBone): number {
-      const s: IAutoMoviePhysicalSegment = segments.find(
-        (candidate: IAutoMoviePhysicalSegment): boolean =>
-          candidate.bone === bone,
-      )!;
+      const s: IAutoMoviePhysicalSegment = segmentByBone.get(bone)!;
       const principal: IAutoMovieVector3 =
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(

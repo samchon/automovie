@@ -208,6 +208,10 @@ export function prepareHumanFootwork<Instant extends string>(
     ends: entry.base,
   });
 
+  function atEntry(side: AutoMovieHumanSide, placement: IAutoMovieMotionHumanFoot.IPlacement): boolean {
+    return AutoMovieEngineVector3.distance(placement.ankle, standing[side].ankle) <= AutoMovieEngineFilmTolerance.RIGID;
+  }
+
   function rootKey(time: number, index: number): AutoMovieEngineMotionKeyCurve.IVectorKey {
     const left: IAutoMovieMotionHumanFoot.IPlacement = feet.left.at(time);
     const right: IAutoMovieMotionHumanFoot.IPlacement = feet.right.at(time);
@@ -218,9 +222,14 @@ export function prepareHumanFootwork<Instant extends string>(
     );
     const depth: number = depthAt(time)[0]!;
     requested.y -= depth;
+    // The entry posture stands at `standingHips` over the entry placements,
+    // so while both feet still rest there, that height less the sink is
+    // within reach and needs no near-straight cap.
     const height: number = time === start
       ? standingHips.y
-      : reach(requested, yaw, {
+      : atEntry("left", left) && atEntry("right", right)
+        ? requested.y
+        : reach(requested, yaw, {
           left: left.ankle,
           right: right.ankle,
         });

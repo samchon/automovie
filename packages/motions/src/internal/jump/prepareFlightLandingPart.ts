@@ -4,10 +4,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,9 +18,11 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
+import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IFlightLanding } from "./IFlightLanding";
+import { JUMP_LANDING_HEEL_ROLL } from "./JUMP_LANDING_HEEL_ROLL";
 import { admitFlightLegKeys } from "./admitFlightLegKeys";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { refuseFlightLanding } from "./refuseFlightLanding";
@@ -84,6 +88,37 @@ export function prepareFlightLandingPart(
     feet.right,
     true,
   );
+  // A foot that touched on its ball lowers its heel about it over the roll, bearing on the ball.
+  const roll: number = Math.min(JUMP_LANDING_HEEL_ROLL, end - start);
+  const rollRate: number = 1 / roll;
+  const rolling = (
+    side: "left" | "right",
+  ): ((posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal) | undefined => {
+    const touch: IFlightLanding["feet"]["left"]["touch"] = feet[side].touch;
+    if (touch === undefined) return undefined;
+    const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+      AutoMovieEngineQuaternion.prepareSlerp(touch.rotation, feet[side].rotation);
+    const goal: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
+      body,
+      side,
+      feet[side].rotation,
+      true,
+    );
+    return (posed: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal => {
+      const rotation: IAutoMovieQuaternion = turn(share((t - start) * rollRate));
+      return goal(
+        posed,
+        AutoMovieEngineVector3.subtract(
+          touch.contact,
+          AutoMovieEngineQuaternion.rotateVector(rotation, touch.ball),
+        ),
+        rotation,
+        true,
+      );
+    };
+  };
+  const leftRoll: ReturnType<typeof rolling> = rolling("left");
+  const rightRoll: ReturnType<typeof rolling> = rolling("right");
   const heading: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
     AutoMovieEngineQuaternion.prepareSlerp(
       humanPostureHeading(posture),
@@ -101,12 +136,22 @@ export function prepareFlightLandingPart(
         ? AutoMovieEngineVector3.addScaled(down, rise, up)
         : { ...posture.root, y: posture.root.y - sink * drop },
     };
+    const rolled: boolean = t < start + roll;
     return {
       ...posed,
-      limbs: { leftLeg: left(posed), rightLeg: right(posed) },
+      limbs: {
+        leftLeg: rolled && leftRoll !== undefined ? leftRoll(posed, t) : left(posed),
+        rightLeg: rolled && rightRoll !== undefined ? rightRoll(posed, t) : right(posed),
+      },
     };
   }
-  admitFlightLegKeys(context, read, [start, lowest, end]);
+  admitFlightLegKeys(
+    context,
+    read,
+    leftRoll === undefined && rightRoll === undefined
+      ? [start, lowest, end]
+      : [...new Set([start, start + roll, lowest, end])].sort((a, b) => a - b),
+  );
   const name: string = `flightLanding:${start}:${end}`;
   const channels: IAutoMovieMotionHumanPreparedPosture["channels"] = [
     "root",

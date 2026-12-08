@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { MotionUsage } from "../motions/MotionUsage";
-import { SCENE_FPS } from "@automovie/gallery";
+import { SCENE_FPS, SCENES } from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
 import { TakeCompute } from "@automovie/gallery/compute";
 import { BakeJobs } from "./BakeJobs";
 import type { IBakeJob } from "./IBakeJob";
@@ -42,4 +43,27 @@ void test("an authored trial's, a scene's or another kind of refusal stays a ref
   assert.equal(BakeJobs.needsScene({ ...shift, id: "getUp" }, "base"), false);
   assert.equal(BakeJobs.needsScene({ ...shift, kind: "scene" }, "base"), false);
   assert.equal(BakeJobs.needsScene(shift, "range"), false);
+});
+
+void test("the bake holds out every scene set aside and bakes every other shown scene", () => {
+  const baked: Set<string> = new Set(
+    BakeJobs.list()
+      .filter((job: IBakeJob): boolean => job.kind === "scene")
+      .map((job: IBakeJob): string => job.id),
+  );
+  const wrong: string[] = [];
+  for (const scene of SCENES) {
+    if (scene.composition === null || scene.hidden === true || scene.takes.length === 0)
+      continue;
+    const aside: boolean = scene.refusedUntil !== undefined;
+    if (baked.has(scene.id) === aside)
+      wrong.push(`${scene.id}: refusedUntil ${String(scene.refusedUntil)}, baked ${baked.has(scene.id)}`);
+  }
+  assert.deepEqual(wrong, []);
+  assert.ok(
+    [...baked].every((id: string): boolean =>
+      SCENES.some((scene: IScene): boolean => scene.id === id && scene.refusedUntil === undefined),
+    ),
+    "every baked scene is an unmarked record",
+  );
 });

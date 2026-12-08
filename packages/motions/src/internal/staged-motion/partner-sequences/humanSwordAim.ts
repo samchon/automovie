@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { readStrikingTargetLine } from "../../striking-target/readStrikingTargetLine";
 import { prepareStrikingAdvanceStance } from "../../striking-travel/prepareStrikingAdvanceStance";
@@ -15,9 +16,9 @@ import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
 /**
  * Read an attack's target, line and advance: the target named, or with none a
  * stand-in opponent of the performer's own measure whose sternum lies
- * straight ahead at the arm's `REACH` and the landing part's span from the
- * shoulder, the centre of the fencing target; and with no advance named the
- * least that reaches.
+ * straight ahead at the arm's `REACH`, the hand's and the landing part's span
+ * from the shoulder, the centre of the fencing target; and with no advance
+ * named the least that reaches.
  */
 export function humanSwordAim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
@@ -42,8 +43,14 @@ export function humanSwordAim(
   const yaw: number = AutoMovieEngineVector3.heading(line);
 
   // The arm reaches a target `span` nearer than the held thing's landing
-  // part: the target lies within reach where it is no farther from the
-  // shoulder than `REACH` of the arm and that span together.
+  // part, and the hand from the wrist to the grip nearer again: the target
+  // lies within reach where it is no farther from the shoulder than `REACH`
+  // of the arm, the hand and that span together. The arm's own bound is
+  // read at the wrist (`prepareReachableStrikingRoll`), so a choice that
+  // left the hand out took no advance for a target the wrist fell short of.
+  const hand: number = AutoMovieEngineVector3.length(
+    prepareOffset(context.body, s.tool.side, "grip")().point,
+  );
   function within(
     candidate: IAutoMovieMotionHumanStrikingAdvance.Advance,
     travel: number = readStrikingAdvanceTravel(context, candidate),
@@ -62,7 +69,8 @@ export function humanSwordAim(
           ),
         ),
       ) -
-        span <=
+        span -
+        hand <=
         HUMAN_SWORD_REACH * s.arm
     );
   }
@@ -100,7 +108,7 @@ export function humanSwordAim(
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const drop: number = m.chestHeight - m.shoulderHeight;
-  const far: number = HUMAN_SWORD_REACH * s.arm + span;
+  const far: number = HUMAN_SWORD_REACH * s.arm + hand + span;
   return {
     target:
       given ??

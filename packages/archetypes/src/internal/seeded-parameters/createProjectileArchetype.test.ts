@@ -103,4 +103,32 @@ describe("createProjectileArchetype", (): void => {
     assertArchetypeSurfaces(createProjectileArchetype({ kind: "roundShot" }, 1), { roundShot: "steel" }, steel);
     assertArchetypeSurfaces(createProjectileArchetype({ kind: "grenade" }, 1), { grenade: "steel", fuze: null }, steel);
   });
+
+  test("pinches a paper cartridge at its middle and tears it at its powder end", (): void => {
+    // The 1862 Ordnance Manual's 2.6 in cartridge on Mordecai's .65 in ball, a tenth of its ten's 13.2 oz.
+    const cartridge: Projectile = createProjectileArchetype({ kind: "cartridge" });
+    const grip = cartridge.affordance("grip");
+    assert.equal(grip.kind, "handle");
+    assert.equal(grip.grip, "precision");
+    assert.ok(Math.abs(grip.frame.translation.y - 1.3 * INCH) <= 1e-12);
+    assert.ok(Math.abs(cartridge.affordance("end").frame.translation.y - 2.6 * INCH) <= 1e-12);
+    for (const seed of [0, 1, 1046]) assert.equal(JSON.stringify(createProjectileArchetype({ kind: "cartridge" }, seed)), JSON.stringify(cartridge), `${seed}`);
+  });
+
+  test("balances a bolt ahead of its middle, so its steel point leads its flight", (): void => {
+    for (const seed of [0, 1, 2]) {
+      const bolt: Projectile = make("bolt", seed);
+      assert.ok(bolt.properties.centerOfMass.y > bolt.dimensions.length! / 2, `${seed}`);
+    }
+  });
+
+  test("refuses a cartridge figure fixed a micro-unit off its one read value on that dimension", (): void => {
+    const OUNCE: number = AutoMovieArchetypeUnits.OUNCE;
+    for (const [axis, value] of [
+      ["length", 2.6 * INCH + 1e-6],
+      ["diameter", 0.65 * INCH - 1e-6],
+      ["mass", (13.2 * OUNCE) / 10 + 1e-6],
+    ] satisfies ["length" | "diameter" | "mass", number][])
+      assert.throws((): unknown => createProjectileArchetype({ kind: "cartridge", [axis]: value }), { name: "AutoMovieArchetypeRefusal", axis }, axis);
+  });
 });

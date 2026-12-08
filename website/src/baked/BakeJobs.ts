@@ -23,9 +23,7 @@ export namespace BakeJobs {
     const scenes: IBakeJob[] = SCENES.filter(
       (scene: IScene): boolean =>
         scene.hidden !== true &&
-        scene.composition !== null &&
         scene.takes.length !== 0 &&
-        scene.refusedUntil === undefined &&
         SceneStatus.of(scene).kind === "plays",
     ).map(
       (scene: IScene): IBakeJob => ({

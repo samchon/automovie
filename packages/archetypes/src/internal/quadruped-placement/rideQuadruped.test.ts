@@ -5,6 +5,7 @@ import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTrajectoryTimed";
@@ -114,5 +115,23 @@ describe("rideQuadruped", (): void => {
     }
     const highest: number = Math.max(...trailing.map((swing): number => swing.height));
     for (const swing of leading) assert.ok(swing.height <= highest + lift / 5, `leading apex ${swing.height} m`);
+  });
+
+  test("refuses the backward rein-back as a forward gait, on the ride's gait or on the leg that names it", (): void => {
+    const trajectory = {
+      start: { x: 0, z: 0, heading: 0 },
+      cruise: 0.6,
+      startSpeed: 0,
+      endSpeed: 0,
+      acceleration: 0.5,
+      deceleration: 0.5,
+      startFromStanding: true,
+      legs: [{ kind: "straight", length: 4 }],
+    } satisfies AutoMovieArchetypeQuadruped.IRideTrajectory;
+    assert.throws((): unknown => rideQuadruped(horse, trajectory, "reinBack"), { name: "AutoMovieArchetypeRefusal", axis: "gait" });
+    assert.throws(
+      (): unknown => rideQuadruped(horse, { ...trajectory, legs: [{ kind: "straight", length: 4, gait: "reinBack" }] }),
+      { name: "AutoMovieArchetypeRefusal", axis: "legs[0].gait" },
+    );
   });
 });

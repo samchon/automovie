@@ -49,6 +49,13 @@ export function prepareGroups(
   return Array.from(
     byGroup,
     ([id, group]: [string, IPreparedPart[]]): ICollisionGroup => {
+      if (group.length === 1)
+        return {
+          id,
+          bounds: group[0]!.bounds,
+          parts: group,
+          regions: refine ? undefined : null,
+        };
       group.sort((a: IPreparedPart, b: IPreparedPart): number =>
         compareCodeUnits(a.source.id, b.source.id),
       );

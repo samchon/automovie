@@ -1,13 +1,59 @@
 import type { IScene } from "../structures/IScene";
+import { FIST_PUMP } from "./FIST_PUMP";
+import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
+import type { SceneBuildTypes } from "./SceneBuildTypes";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
-/** The sport scenes composed from the lexicon's sport families of #3392. */
+/**
+ * A two-foot leap to a floor spot, then the landing.
+ *
+ * The crouch and push take the 672 ms of a measured countermovement to
+ * take-off (Ferreira et al. 2023, Int J Exerc Sci 16(4):1038, Table 2). The
+ * 0.3 m apex is these scenes' choice, and the landing's 0.6 s recovery is
+ * provisional.
+ *
+ * @param x The landing spot, world metres.
+ * @param z The landing spot, world metres.
+ * @param yaw The leaper's heading, degrees about +Y.
+ * @param more The jump's timing, such as its sync to a partner's stroke.
+ * @returns The jump and the landing.
+ */
+function leap(
+  x: number,
+  z: number,
+  yaw: number,
+  more: SceneBuildTypes.IActionOptions = {},
+): ReturnType<typeof SceneBuild.act>[] {
+  const half: number = (yaw * Math.PI) / 360;
+  return [
+    act(
+      "jump",
+      {
+        apex: 0.3,
+        push: 0.672,
+        to: {
+          type: "world",
+          transform: {
+            position: { x, y: 0, z },
+            rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+          },
+        },
+      },
+      more,
+    ),
+    act("land", { recover: 0.6 }),
+  ];
+}
+
+/** The sport scenes of #3392: games, athletics, gymnastics and forms. */
 export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "tennis-rally",
+      // The racket stroke has no public template until #4933.
+      refusedUntil: 4933,
       title: "Tennis feed",
       summary:
         "A feeder hand-feeds a ball over the net and the receiver drives it back with a forehand.",
@@ -82,7 +128,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
-        act("bounce", { count: 4 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
         act(
           "tennisForehandReturn",
           {
@@ -172,13 +218,14 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "at-bat",
+      // The pitch has no public template until #4935.
+      refusedUntil: 4935,
       title: "At bat",
       summary:
         "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
       setting: "sport",
       roles: { pit: "pitcher", bat: "batter", cat: "catcher", fie: "fielder" },
       needs: [],
-      refusedUntil: 3552,
       view: "side",
     },
     "baseball",
@@ -227,6 +274,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "volleyball",
+      // The volleyball strokes have no public template until #4934.
+      refusedUntil: 4934,
       title: "Volleyball rehearsal",
       summary:
         "Four players rehearse digs, overhead sets, arm swings and timed jumps.",
@@ -247,7 +296,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("ballSport", { kind: "ready", hold: 0.85 }),
         act("volleyDig", {}, { anchor: "vb-dig3" }),
         act("ballSport", { kind: "ready", hold: 1.4 }),
-        act("fistPump", { count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
       ]),
       person("v2", "f2", 0, 0, 0, [
         act("ballSport", { kind: "ready", hold: 0.8 }),
@@ -260,7 +309,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             sync: { of: "vb-dig1", event: "stroke", offset: 0.15 },
           },
         ),
-        act("bounce", { count: 1 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
         act("stand", { hold: 1.5 }),
         act(
           "volleySet",
@@ -270,7 +319,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             sync: { of: "vb-dig2", event: "stroke", offset: 0.15 },
           },
         ),
-        act("bounce", { count: 1 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
         act("stand", { hold: 1.5 }),
         act(
           "volleySet",
@@ -282,10 +331,10 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
         act("stand", { hold: 0.3 }),
         act("ballSport", { kind: "ready", hold: 0.7 }),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
       ]),
       person("v3", "m1", 1, 0.2, 0, [
-        act("bounce", { count: 5 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 5 }),
         act("stand", { hold: 1.5 }),
         act(
           "ballSport",
@@ -296,7 +345,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("step", { direction: "back", steps: 1 }),
-        act("bounce", { count: 2 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 2 }),
         act("stand", { hold: 1.5 }),
         act(
           "ballSport",
@@ -307,7 +356,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("step", { direction: "back", steps: 1 }),
-        act("bounce", { count: 2 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 2 }),
         act("stand", { hold: 1.5 }),
         act(
           "ballSport",
@@ -318,33 +367,44 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("step", { direction: "back", steps: 1 }),
-        act("fistPump", { count: 3 }),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
       person("v4", "m2", 1.5, 2.6, 180, [
-        act("bounce", { count: 5 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 5 }),
         act("stand", { hold: 1.5 }),
-        act(
-          "jump",
-          { to: to(1.5, 2.4) },
-          { sync: { of: "vb-spike1", event: "stroke", offset: -0.44 } },
-        ),
+        // The block's apex meets the spike: the feet leave the 0.25 s a 0.3 m
+        // rise takes, sqrt(2 apex / g), before the spiker's stroke.
+        ...leap(1.5, 2.4, 180, {
+          sync: {
+            of: "vb-spike1",
+            event: "stroke",
+            align: "takeoff",
+            offset: -0.25,
+          },
+        }),
         act("step", { direction: "back", steps: 1 }),
-        act("bounce", { count: 1 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
         act("stand", { hold: 1 }),
-        act(
-          "jump",
-          { to: to(1.5, 2.4) },
-          { sync: { of: "vb-spike2", event: "stroke", offset: -0.44 } },
-        ),
+        ...leap(1.5, 2.4, 180, {
+          sync: {
+            of: "vb-spike2",
+            event: "stroke",
+            align: "takeoff",
+            offset: -0.25,
+          },
+        }),
         act("step", { direction: "back", steps: 1 }),
-        act("bounce", { count: 1 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
         act("stand", { hold: 1 }),
-        act(
-          "jump",
-          { to: to(1.5, 2.4) },
-          { sync: { of: "vb-spike3", event: "stroke", offset: -0.44 } },
-        ),
-        act("handsOnHips", { hold: 1 }),
+        ...leap(1.5, 2.4, 180, {
+          sync: {
+            of: "vb-spike3",
+            event: "stroke",
+            align: "takeoff",
+            offset: -0.25,
+          },
+        }),
+        act("rest", { left: "hip", right: "hip", hold: 1 }),
         act("dontKnow"),
       ]),
     ],
@@ -352,6 +412,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "penalty",
+      // The kicks have no public template until #4921.
+      refusedUntil: 4921,
       title: "Penalty",
       summary:
         "A kicker scores high past a keeper diving the wrong way; a defender slides in late.",
@@ -363,11 +425,11 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("kic", "m1", 0, 0, 0, [
         act("walk", { to: to(0, -1), face: 0 }),
-        act("handsOnHips", { hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
         act("look", { target: at("kee", "face"), duration: 1.2 }),
-        act("bounce", { count: 4 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
         act("stand", { hold: 0.9 }),
-        act("dash", { to: to(0, 1) }),
+        act("run", { to: to(0, 1), pace: "sprint" }),
         act(
           "kickRight",
           {
@@ -382,13 +444,13 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "pen-kick" },
         ),
-        act("fistPump", { count: 1 }),
+        act("gesture", { kind: "fistPump", count: 1, pump: FIST_PUMP }),
       ]),
       person("kee", "m2", 0, 11, 180, [
-        act("bounce", { count: 6 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 6 }),
         act("step", { direction: "left", steps: 1 }),
         act("step", { direction: "right", steps: 1 }),
-        act("bounce", { count: 6 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 6 }),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
         act("crouch", { hold: 0.3 }),
@@ -400,13 +462,13 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
       ]),
       person("def", "f1", 3, 3, 240, [
-        act("bounce", { count: 8 }),
-        act("handsOnHips", { hold: 1.5 }),
-        act("bounce", { count: 6 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.5 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 6 }),
         act("stand", { hold: 1.9 }),
         act(
-          "dash",
-          { to: to(2.6, 5) },
+          "run",
+          { to: to(2.6, 5), pace: "sprint" },
           { sync: { of: "pen-kick", event: "start" } },
         ),
         act("slidingTackle"),
@@ -418,6 +480,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "golf",
+      // The golf strokes have no public template until #4933.
+      refusedUntil: 4933,
       title: "Golf",
       summary:
         "One golfer takes his driver, addresses the ball and drives it down the fairway; another reads the green and holes her putt.",
@@ -480,6 +544,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "gymnastics-hall",
+      // The tumbling elements have no public template until #4930.
+      refusedUntil: 4930,
       title: "Gymnastics hall",
       summary:
         "Three gymnasts tumble: cartwheels and handsprings, rolls and a handstand, leaps and saltos.",
@@ -494,11 +560,11 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("cartwheelLeft"),
         act("roundOffLeft"),
         act("frontHandspring"),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
         act("cartwheelRight"),
         act("roundOffRight"),
         act("frontHandspring"),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
       ]),
       person("g2", "f2", -3, 1, 90, [
         act("forwardRoll"),
@@ -507,24 +573,26 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 0.3 }),
         act("forwardRoll"),
         act("cartwheelRight"),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
       ]),
       person("g3", "m1", -3, 4, 90, [
-        act("leap", { to: to(-1.5, 4) }),
+        ...leap(-1.5, 4, 90),
         act("backSalto", { to: to(-2.2, 4) }),
         act("frontSalto", { to: to(0, 4) }),
-        act("leap", { to: to(1.5, 4) }),
+        ...leap(1.5, 4, 90),
         act("frontSalto", { to: to(3.2, 4) }),
         act("backSalto", { to: to(2.5, 4) }),
         act("cartwheelRight"),
         act("roundOffRight"),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
       ]),
     ],
   ),
   scene(
     {
       id: "high-jump",
+      // The Fosbury flop has no public template until #4931.
+      refusedUntil: 4931,
       title: "High jump and sprint",
       summary:
         "A jumper warms up and clears the bar with a Fosbury flop; a sprinter dashes and cheers.",
@@ -536,8 +604,8 @@ export const SCENES_GAMES: readonly IScene[] = [
     "jumps",
     [
       person("hj", "f1", -4, -1.5, 90, [
-        act("legSwings", { count: 4 }),
-        act("armCircles", { count: 1 }),
+        act("workout", { kind: "legSwings", count: 4 }),
+        act("workout", { kind: "armCircles", count: 1 }),
         act("stand", { hold: 1 }),
         act("gestureClap", {}, { anchor: "hj-clap" }),
         // The approach meets the bar on a curve, then passes the right
@@ -564,15 +632,15 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
       ]),
       person("pv", "m1", -4, 4, 90, [
-        act("armCircles", { count: 2 }),
+        act("workout", { kind: "armCircles", count: 2 }),
         act("sprintStart", { hold: 1 }),
-        act("dash", { to: to(1, 4) }),
+        act("run", { to: to(1, 4), pace: "sprint" }),
         act("stand", { hold: 2 }),
         act("gestureClap", {}, { sync: { of: "hj-clap" } }),
         act("look", { target: at("hj", "face"), cue: "seen", duration: 2 }),
         act(
-          "fistPump",
-          { count: 2 },
+          "gesture",
+          { kind: "fistPump", count: 2, pump: FIST_PUMP },
           { sync: { of: "hj-flop", event: "touchdown" } },
         ),
       ]),
@@ -588,6 +656,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "relay",
+      // The baton exchange has no public template until #4932.
+      refusedUntil: 4932,
       title: "Relay",
       summary:
         "Four runners pass a mimed baton down the track, and the anchor runs it in and celebrates.",
@@ -617,12 +687,12 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("jog", { to: to(2.5, -1.4), face: 90 }),
-        act("handsOnHips", { hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
         act("walk", { to: to(6, -1.4), face: 90 }),
-        act("fistPump", { count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
       ]),
       person("r2", "f1", -6, 0.6, 90, [
-        act("legSwings", { count: 2 }),
+        act("workout", { kind: "legSwings", count: 2 }),
         act("stand", { hold: 1 }),
         act(
           "sprint",
@@ -641,12 +711,12 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("jog", { to: to(11.5, 2), face: 90 }),
-        act("handsOnHips", { hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
         act("walk", { to: to(15.3, 2), face: 90 }),
       ]),
       person("r3", "m2", 3, 0, 90, [
-        act("armCircles", { count: 2 }),
-        act("legSwings", { count: 1 }),
+        act("workout", { kind: "armCircles", count: 2 }),
+        act("workout", { kind: "legSwings", count: 1 }),
         act("stand", { hold: 1.5 }),
         act(
           "sprint",
@@ -665,12 +735,12 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("jog", { to: to(20.5, -1.4), face: 90 }),
-        act("handsOnHips", { hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
         act("walk", { to: to(21.8, -1.4), face: 90 }),
       ]),
       person("r4", "f2", 12, 0.6, 90, [
-        act("armCircles", { count: 2 }),
-        act("legSwings", { count: 2 }),
+        act("workout", { kind: "armCircles", count: 2 }),
+        act("workout", { kind: "legSwings", count: 2 }),
         act("stand", { hold: 2 }),
         act(
           "sprint",
@@ -680,8 +750,8 @@ export const SCENES_GAMES: readonly IScene[] = [
             over: [act("relayOutgoing", { partner: "r3", time: 8.7 })],
           },
         ),
-        act("fistPump", { count: 2 }),
-        act("victory"),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
+        act("gesture", { kind: "cheer" }),
       ]),
     ],
   ),
@@ -699,32 +769,32 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("w1", "m1", 0, -5, 0, [
         act("jog", { to: to(0, 0), face: 0 }),
-        act("fistPump"),
-        act("victory"),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
+        act("gesture", { kind: "cheer" }),
         act("fistBump", { partner: "w2" }),
         act("gestureWave", { count: 3 }),
-        act("fistPump", { count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
       ]),
       // The third keeps his distance until he comes in for the hand on the
       // shoulder.
       person("w2", "f1", 0.8, 0.3, 300, [
-        act("handsOnHips", { hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
         act("gestureClap"),
-        act("handsOnHips", { hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
         act("gestureClap"),
-        act("handsOnHips", { hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
         act("fistBump", { partner: "w1" }),
         act("thumbsUp"),
-        act("handsOnHips", { hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
         act("gestureClap"),
       ]),
       person("w3", "m2", -1.6, 0.05, 90, [
-        act("handsBehindHead"),
+        act("rest", { left: "behindHead", right: "behindHead" }),
         act("walk", { to: to(-0.45, 0.05), face: 90 }),
         act("firmPress", { target: at("w1", "shoulderRight") }),
         act("step", { direction: "back", steps: 2 }),
         act("gestureClap"),
-        act("handsOnHips", { hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
         act("thumbsUp"),
         act("gestureClap"),
       ]),
@@ -733,6 +803,9 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "ball-yard",
+      // The pitch has no public template until #4935, nor the kicks until
+      // #4921.
+      refusedUntil: 4935,
       title: "Ball yard",
       summary:
         "A catcher takes a throw and passes it to a kicker, who catches it and kicks two balls.",
@@ -743,33 +816,32 @@ export const SCENES_GAMES: readonly IScene[] = [
     "ball-yard",
     [
       person("th", "m1", 0, 0, 0, [
-        act("throwObject", { target: at("ca", "sternum") }, { anchor: "th" }),
+        act("pitch", { target: at("ca", "sternum") }, { anchor: "th" }),
         act("run", { to: to(0, 1.6), pace: "jog" }),
         act("gestureBeckon"),
-        act("jump", { to: to(0, 1.8) }),
+        ...leap(0, 1.8, 0),
         act("jog", { to: to(-1.5, 2.6), face: 45 }),
-        act("fistPump"),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
-        act("catchObject", { partner: "th", hands: "two", ball: "handball" }),
+        act("twoHandCatch", { partner: "th", ball: "handball" }),
         act(
-          "throwObject",
-          { target: at("ki", "sternum"), prop: "handball", style: "underarm" },
+          "toss",
+          { target: at("ki", "sternum"), prop: "handball" },
           { anchor: "by-pass" },
         ),
         act("gestureClap"),
-        act("jump", { to: to(0, 4.6) }),
+        ...leap(0, 4.6, 180),
         act("jog", { to: to(-0.8, 5.4), face: 180 }),
-        act("fistPump"),
-        act("handsOnHips", { hold: 1.6 }),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
         act("kickBall", { ball: "football" }),
         act("gestureBeckon"),
-        act("catchObject", {
+        act("twoHandCatch", {
           partner: "by-pass",
-          hands: "two",
           ball: "handball",
         }),
         act("walk", { to: to(2, 1.3), face: 270 }),
@@ -789,6 +861,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "martial-forms",
+      // The front stance has no public template until #4947.
+      refusedUntil: 4947,
       title: "Martial arts forms",
       summary:
         "Three students run punches, blocks and stances in different orders, then bow together.",
@@ -799,18 +873,18 @@ export const SCENES_GAMES: readonly IScene[] = [
     "forms",
     [
       person("k1", "m1", -1.2, 0, 0, [
-        act("horseStance", { hold: 1 }),
+        act("martialArt", { kind: "horseStance", hold: 1 }),
         act("karatePunches", { count: 4 }),
         act("frontStance", { hold: 0.5 }),
-        act("lowBlock", { count: 2 }),
-        act("risingBlock", { count: 2 }),
+        act("workout", { kind: "lowBlock", count: 2 }),
+        act("workout", { kind: "risingBlock", count: 2 }),
         act("gesture", { kind: "bow" }, { anchor: "mf-bow" }),
       ]),
       person("k2", "f1", 0, 0, 0, [
         act("frontStance", { hold: 0.5 }),
-        act("lowBlock", { count: 2 }),
-        act("risingBlock", { count: 2 }),
-        act("horseStance", { hold: 1 }),
+        act("workout", { kind: "lowBlock", count: 2 }),
+        act("workout", { kind: "risingBlock", count: 2 }),
+        act("martialArt", { kind: "horseStance", hold: 1 }),
         act("karatePunches", { count: 4 }),
         act("stand", { hold: 0.5 }),
         act("gesture", { kind: "bow" }, { sync: { of: "mf-bow" } }),
@@ -818,8 +892,8 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("k3", "m2", 1.2, 0, 0, [
         act("martialArt", { kind: "taiChiTransfer" }, { anchor: "mf-tai" }),
         act(
-          "horseStance",
-          { hold: 1.5 },
+          "martialArt",
+          { kind: "horseStance", hold: 1.5 },
           { sync: { of: "mf-tai", event: "relax" } },
         ),
         act("stand", { hold: 3 }),
@@ -830,6 +904,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "throwing-circle",
+      // The hammer turn has no public template until #4931.
+      refusedUntil: 4931,
       title: "Throwing circle",
       summary:
         "A hammer thrower rehearses two turns, throws with three and watches the mimed hammer.",
@@ -841,7 +917,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("thr", "m2", 0, -2.2, 0, [
         act("walk", { to: to(0, 0), face: 0 }),
-        act("armCircles", { count: 2 }),
+        act("workout", { kind: "armCircles", count: 2 }),
         act("hammerTurn", { count: 2 }),
         act("stand", { hold: 0.6 }),
         act("hammerTurn", { count: 3 }),
@@ -849,7 +925,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           target: { kind: "point", frame: "world", at: { x: 0, y: 3, z: 30 } },
           duration: 1.2,
         }),
-        act("fistPump"),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
     ],
   ),

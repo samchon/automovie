@@ -16,7 +16,8 @@ const MEETING: SceneBuild.Composition = {
       yaw: 0,
       proficiency: "trained",
       actions: [
-        { name: "walk", params: { to: to(0, 1.25) } },
+        // Stops 0.8 m from Ben, the handshake's clasp distance.
+        { name: "walk", params: { to: to(0, 1.4) } },
         { name: "stand", params: { hold: 0.6 } },
         {
           name: "handshake",
@@ -113,8 +114,14 @@ const FALL: SceneBuild.Composition = {
       proficiency: "trained",
       actions: [
         { name: "walk", params: { to: to(0, 1) } },
-        // The swapped body's recovery limit on this approach is 0.85 m/s.
-        { name: "stagger", params: { speed: 0.8 } },
+        // A shove from behind that the feet catch with recovery steps: about
+        // 0.75 to 0.9 m/s on either checked body, which carries the
+        // extrapolated centre some 0.25 m forward, past what the base
+        // absorbs and well inside one step's reach.
+        {
+          name: "balanceRecovery",
+          params: { impulse: { x: 0, y: 0, z: 70 }, wait: 0.2, recover: 1.2 },
+        },
         { name: "knockdown", params: { hold: 1 } },
         { name: "getUp", params: {} },
       ],
@@ -134,9 +141,9 @@ const FALL: SceneBuild.Composition = {
         {
           name: "touch",
           params: {
+            // The palm rests on the hip region's own central site, the point
+            // the scene's hip-hold check reads.
             target: { kind: "self", region: "hipRight" },
-            // A lower aim lets the palm close against the hip on both bodies.
-            site: { up: -0.035 },
             hand: "right",
             kind: "hold",
           },
@@ -193,6 +200,8 @@ export const SCENES_EVERYDAY: readonly IScene[] = [
     takes: SceneTakes.of(MEETING),
     camera: { view: "three-quarter" },
     needs: [],
+    // checkPhone has no public template until #4912.
+    refusedUntil: 4912,
     featured: 1,
   },
   {

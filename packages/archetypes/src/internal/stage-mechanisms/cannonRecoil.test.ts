@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import { test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { cannonRecoil } from "./cannonRecoil";
 import { createCannonArchetype } from "./createCannonArchetype";
 
@@ -27,4 +29,20 @@ test("refuses a gun without a recoil slider", (): void => {
     axis: "kind",
     feasible: { kind: "alternatives", values: ["fieldGun"] },
   });
+});
+
+test("runs the whole carriage and tube back by the gun's recoil at the track's end, an admitted pose", (): void => {
+  for (const seed of [0, 3, 7, 12]) {
+    const gun = createCannonArchetype({ kind: "fieldGun" }, seed);
+    const run: number = gun.dimensions.recoil!;
+    const track = cannonRecoil(gun, 2);
+    assert.ok(track.profile.type === "braked");
+    assert.equal(track.profile.to, run);
+    const back = gun.articulate({ recoil: run });
+    for (const part of ["trail", "chase"]) {
+      const moved: number = archetypeExtent(gun, "z", [part]).low - archetypeExtent(back, "z", [part]).low;
+      assert.ok(Math.abs(moved - run) <= 1e-6, `@${seed}: the ${part} runs back ${moved} m, not ${run}`);
+    }
+    assert.ok(AutoMovieEngineModelValidation.validateModel({ model: back }).success, `@${seed}`);
+  }
 });

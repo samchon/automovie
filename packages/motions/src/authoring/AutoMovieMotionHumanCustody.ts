@@ -35,6 +35,7 @@ import { custodyPace } from "../internal/custody/custodyPace";
 import { custodyPlace } from "../internal/custody/custodyPlace";
 import { custodyPreparePalmGrip } from "../internal/custody/custodyPreparePalmGrip";
 import { custodyPreparePutDown } from "../internal/custody/custodyPreparePutDown";
+import { custodyPreparePutDownAperture } from "../internal/custody/custodyPreparePutDownAperture";
 import { custodyPrepareSelectivePlacement } from "../internal/custody/custodyPrepareSelectivePlacement";
 import { custodyPrepareWristAttachment } from "../internal/custody/custodyPrepareWristAttachment";
 import { custodyReceive } from "../internal/custody/custodyReceive";
@@ -178,6 +179,31 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
     return custodyPreparePutDown(context);
+  }
+
+  /**
+   * Prepare a held prop's placement through a receptacle's opening into its
+   * seat: a blade returned to its scabbard.
+   *
+   * The prop's `via` socket, or its origin, passes the receptacle's `approach`
+   * stops, its `aperture` and its `insertion` stops in order, each read at the
+   * action's start as its offset from the seat, before it mounts on the seat
+   * (`point`) at `placed`, as `preparePutDown` mounts a socket placement; the
+   * hand opens and returns as there. The opening and the stops must share the
+   * seat's attitude, and the hand carries the prop the whole way. Events:
+   * `aperture` when the prop reaches the opening, `placed` (decisive) and
+   * `release`.
+   *
+   * @param context The occurrence, the held prop, the hand and the
+   *   receptacle's sites.
+   * @returns The placement's phases and prepared parts.
+   * @throws {AutoMovieMotionHumanRefusal} As `preparePutDown`, and `reach`
+   *   when the opening or a stop lies beyond the arm.
+   */
+  export function preparePutDownAperture(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCustody.IPutDownAperture>,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    return custodyPreparePutDownAperture(context);
   }
 
   /**

@@ -1,10 +1,12 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
+import type { INodeZlib } from "./INodeZlib";
 import type { IPngChunkWalk } from "./IPngChunkWalk";
 import type { IPngColourType } from "./IPngColourType";
 import { PNG_COLOUR_TYPES } from "./PNG_COLOUR_TYPES";
 import { SIGNATURE } from "./SIGNATURE";
 import { crcPngChunk } from "./crcPngChunk";
+import { readNodeZlib } from "./readNodeZlib";
 import { unfilterPngScanlines } from "./unfilterPngScanlines";
 import { walkPngChunks } from "./walkPngChunks";
 
@@ -18,9 +20,9 @@ import { walkPngChunks } from "./walkPngChunks";
  * keeps its high byte and a sample under 8 bits is scaled to the full byte.
  * Alpha comes from an alpha channel when the file has one and is 255 otherwise;
  * transparency chunks are ignored, because the picture record is opaque and no
- * consumer reads alpha. The zlib stream is inflated by
- * `DecompressionStream("deflate")`, a global of Node 22 and every current
- * browser, so the call is asynchronous and imports no Node built-in.
+ * consumer reads alpha. The zlib stream is inflated natively by
+ * `zlib.inflateSync` on Node hosts and by `DecompressionStream("deflate")` in
+ * browsers, so this module imports no Node built-in.
  *
  * It rejects a file that is not a PNG, a cut chunk, a chunk whose CRC
  * disagrees, a missing header, palette or image data, an interlaced file, an
@@ -81,27 +83,48 @@ export async function decodeRasterPng(
   if (colour === 3 && (palette === null || palette.length % 3 !== 0))
     throw new Error("The palette PNG has no valid PLTE chunk");
 
-  // Inflate the joined image data.
-  const joined: Uint8Array<ArrayBuffer> = new Uint8Array(
-    data.reduce(
-      (sum: number, part: Uint8Array): number => sum + part.length,
-      0,
-    ),
-  );
-  let offset: number = 0;
-  for (const part of data) {
-    joined.set(part, offset);
-    offset += part.length;
-  }
+  // Inflate the image data, avoiding an extra copy when there is a single IDAT chunk.
+  const zlib: INodeZlib | undefined = readNodeZlib();
   let rows: Uint8Array;
   try {
-    rows = new Uint8Array(
-      await new Response(
-        new Blob([joined])
-          .stream()
-          .pipeThrough(new DecompressionStream("deflate")),
-      ).arrayBuffer(),
-    );
+    if (zlib !== undefined) {
+      let source: Uint8Array;
+      if (data.length === 1) source = data[0]!;
+      else {
+        const joined: Uint8Array = new Uint8Array(
+          data.reduce(
+            (sum: number, part: Uint8Array): number => sum + part.length,
+            0,
+          ),
+        );
+        let offset: number = 0;
+        for (const part of data) {
+          joined.set(part, offset);
+          offset += part.length;
+        }
+        source = joined;
+      }
+      rows = zlib.inflateSync(source);
+    } else {
+      const joined: Uint8Array<ArrayBuffer> = new Uint8Array(
+        data.reduce(
+          (sum: number, part: Uint8Array): number => sum + part.length,
+          0,
+        ),
+      );
+      let offset: number = 0;
+      for (const part of data) {
+        joined.set(part, offset);
+        offset += part.length;
+      }
+      rows = new Uint8Array(
+        await new Response(
+          new Blob([joined])
+            .stream()
+            .pipeThrough(new DecompressionStream("deflate")),
+        ).arrayBuffer(),
+      );
+    }
   } catch (error) {
     throw new Error(
       `The PNG's image data does not inflate: ${error instanceof Error ? error.message : String(error)}`,
@@ -109,20 +132,46 @@ export async function decodeRasterPng(
     );
   }
   const stride: number = Math.ceil((width * form.channels * depth) / 8);
-  if (rows.length !== (stride + 1) * height)
+  const rowSpan: number = stride + 1;
+  if (rows.length !== rowSpan * height)
     throw new Error(
-      `The PNG's image data holds ${rows.length} bytes where its header asks for ${(stride + 1) * height}`,
+      `The PNG's image data holds ${rows.length} bytes where its header asks for ${rowSpan * height}`,
     );
 
   // Undo each row's filter in place; a whole pixel is at least one byte.
   unfilterPngScanlines(rows, stride, Math.max(1, (form.channels * depth) / 8));
 
   // Expand every pixel to 8-bit RGBA.
-  const colours: Uint8Array = palette ?? new Uint8Array(0);
   const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
+  if (depth === 8 && colour === 2) {
+    const targetRowBytes: number = width * 4;
+    for (let y: number = 0; y < height; y++) {
+      let source: number = y * rowSpan + 1;
+      const end: number = source + stride;
+      let target: number = y * targetRowBytes;
+      while (source < end) {
+        pixels[target] = rows[source]!;
+        pixels[target + 1] = rows[source + 1]!;
+        pixels[target + 2] = rows[source + 2]!;
+        pixels[target + 3] = 255;
+        source += 3;
+        target += 4;
+      }
+    }
+    return { width, height, pixels };
+  }
+  if (depth === 8 && colour === 6) {
+    for (let y: number = 0; y < height; y++) {
+      const start: number = y * rowSpan + 1;
+      pixels.set(rows.subarray(start, start + stride), y * stride);
+    }
+    return { width, height, pixels };
+  }
+
+  const colours: Uint8Array = palette ?? new Uint8Array(0);
   const top: number = (1 << Math.min(depth, 8)) - 1;
   for (let y: number = 0; y < height; y++) {
-    const start: number = y * (stride + 1) + 1;
+    const start: number = y * rowSpan + 1;
     function sample(index: number): number {
       if (depth === 16) return rows[start + index * 2]!;
       if (depth === 8) return rows[start + index]!;
@@ -136,10 +185,10 @@ export async function decodeRasterPng(
         const entry: number = sample(first) * 3;
         if (entry + 3 > colours.length)
           throw new Error(`PNG palette index ${entry / 3} is out of range`);
-        pixels.set(
-          [colours[entry]!, colours[entry + 1]!, colours[entry + 2]!, 255],
-          target,
-        );
+        pixels[target] = colours[entry]!;
+        pixels[target + 1] = colours[entry + 1]!;
+        pixels[target + 2] = colours[entry + 2]!;
+        pixels[target + 3] = 255;
         continue;
       }
       function scale(value: number): number {
@@ -147,20 +196,16 @@ export async function decodeRasterPng(
       }
       if (form.channels <= 2) {
         const grey: number = scale(sample(first));
-        pixels.set(
-          [grey, grey, grey, form.channels === 2 ? sample(first + 1) : 255],
-          target,
-        );
-      } else
-        pixels.set(
-          [
-            sample(first),
-            sample(first + 1),
-            sample(first + 2),
-            form.channels === 4 ? sample(first + 3) : 255,
-          ],
-          target,
-        );
+        pixels[target] = grey;
+        pixels[target + 1] = grey;
+        pixels[target + 2] = grey;
+        pixels[target + 3] = form.channels === 2 ? sample(first + 1) : 255;
+      } else {
+        pixels[target] = sample(first);
+        pixels[target + 1] = sample(first + 1);
+        pixels[target + 2] = sample(first + 2);
+        pixels[target + 3] = form.channels === 4 ? sample(first + 3) : 255;
+      }
     }
   }
   return { width, height, pixels };

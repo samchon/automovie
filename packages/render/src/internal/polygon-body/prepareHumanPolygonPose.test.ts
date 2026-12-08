@@ -181,4 +181,36 @@ describe("prepareHumanPolygonPose", (): void => {
     apply({ posed: [head, chest] });
     assert.equal(bindingIterates, preparedIterates + 1);
   });
+
+  test("skips redundant Euler recomputation on unchanged quaternions while updating when rotation changes", (): void => {
+    const { apply, headTarget } = bind();
+    let eulerSyncs: number = 0;
+    const originalSetFromQuaternion: typeof headTarget.rotation.setFromQuaternion =
+      headTarget.rotation.setFromQuaternion.bind(headTarget.rotation);
+    headTarget.rotation.setFromQuaternion = (
+      q: THREE.Quaternion,
+      order?: THREE.EulerOrder,
+      update?: boolean,
+    ): THREE.Euler => {
+      ++eulerSyncs;
+      return originalSetFromQuaternion(q, order, update);
+    };
+
+    // Initial head rotation is already identity (0, 0, 0, 1): zero Euler syncs.
+    apply({ posed: [chest, head] });
+    assert.equal(eulerSyncs, 0);
+
+    // Changing rotation triggers one Euler sync.
+    const turned: IAutoMovieHumanBonePlacement = {
+      ...head,
+      rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
+    };
+    apply({ posed: [chest, turned] });
+    assert.equal(eulerSyncs, 1);
+
+    // Repeating the same rotation with a moved position triggers zero additional Euler syncs.
+    apply({ posed: [chest, { ...turned, position: [1, 4, 2] }] });
+    assert.equal(eulerSyncs, 1);
+    assert.deepEqual(headTarget.position.toArray(), [1, 4, 2]);
+  });
 });

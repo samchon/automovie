@@ -8,6 +8,11 @@ import type {
 
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
+import { encodeDrawBase64 } from "../raster-processing/encodeDrawBase64";
+import { encodeQoiRgba } from "../raster-processing/encodeQoiRgba";
+import { DRAW_PACKED_JSON_KEY } from "./DRAW_PACKED_JSON_KEY";
+import { DRAW_PACKED_METHOD } from "./DRAW_PACKED_METHOD";
+import { DRAW_QOI_PREFIX } from "./DRAW_QOI_PREFIX";
 import { drawSessionCall } from "./drawSessionCall";
 import type { IDrawSession } from "./IDrawSession";
 
@@ -61,6 +66,50 @@ describe("drawSessionCall", (): void => {
       ),
       { message: "The page drew 1x1 pixels where 2x1 were asked" },
     );
+  });
+
+  test("unpacks QOI-compressed pixels and flat JSON metadata from the packed draw hook", async (): Promise<void> => {
+    const raw: Uint8Array = Uint8Array.from([
+      10, 20, 30, 255,
+      10, 20, 30, 255,
+      10, 20, 30, 255,
+      10, 20, 30, 255,
+    ]);
+    const wideCall: IAutoMovieDrawCall = { ...call, width: 4, height: 1 };
+    const encoded: Uint8Array | null = encodeQoiRgba(raw);
+    assert.ok(encoded !== null);
+    const meta: IAutoMovieDrawResult = {
+      ...result(""),
+      width: 4,
+      height: 1,
+      labels: [{ text: "hero", x: 1, y: 0 }],
+    };
+    const wire: IAutoMovieDrawResult = {
+      ...result(`${DRAW_QOI_PREFIX}${encodeDrawBase64(encoded)}`),
+      width: 4,
+      height: 1,
+    };
+    Reflect.set(wire, DRAW_PACKED_JSON_KEY, JSON.stringify(meta));
+    let packedCalled: boolean = false;
+    const drawn: IAutoMovieDrawnPicture = await withDraw(
+      async (): Promise<never> => {
+        throw new Error("unpacked draw should not be called");
+      },
+      (): Promise<IAutoMovieDrawnPicture> => {
+        Reflect.set(
+          globalThis.__automovieDraw!,
+          DRAW_PACKED_METHOD,
+          async (): Promise<IAutoMovieDrawResult> => {
+            packedCalled = true;
+            return wire;
+          },
+        );
+        return drawSessionCall(session(undefined), wideCall, "Frame at 0.5 s");
+      },
+    );
+    assert.equal(packedCalled, true);
+    assert.deepEqual([...drawn.picture.pixels], [...raw]);
+    assert.deepEqual(drawn.result.labels, [{ text: "hero", x: 1, y: 0 }]);
   });
 });
 

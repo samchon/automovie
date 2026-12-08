@@ -129,6 +129,9 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: pnpm --filter @automovie/website scenes
+        env:
+          # Reads each refusedUntil mark's issue without the anonymous limit.
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Deploy
         if: ${{ success() && github.event_name != 'pull_request' }}

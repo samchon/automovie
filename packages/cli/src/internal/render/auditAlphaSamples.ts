@@ -79,20 +79,22 @@ export async function auditAlphaSamples(
   }
 
   // Each sample against its frame file, stopping at the first difference.
+  let maxSize: number = 0;
+  for (const sample of samples)
+    if (sample.size > maxSize) maxSize = sample.size;
+  const bytes: Buffer = Buffer.allocUnsafe(maxSize);
   const handle: fs.FileHandle = await fs.open(props.path, "r");
   try {
     for (const [index, sample] of samples.entries()) {
-      const bytes: Buffer = Buffer.alloc(sample.size);
-      const { bytesRead }: fs.FileReadResult<Buffer> = await handle.read(
-        bytes,
-        0,
-        sample.size,
-        sample.offset,
-      );
+      const [{ bytesRead }, frameBytes]: [
+        fs.FileReadResult<Buffer>,
+        Buffer,
+      ] = await Promise.all([
+        handle.read(bytes, 0, sample.size, sample.offset),
+        fs.readFile(props.frames[index]!),
+      ]);
       const observed: string = hashBytes(bytes.subarray(0, bytesRead));
-      const expected: string = hashBytes(
-        await fs.readFile(props.frames[index]!),
-      );
+      const expected: string = hashBytes(frameBytes);
       if (observed !== expected) {
         findings.push({
           media: "video",

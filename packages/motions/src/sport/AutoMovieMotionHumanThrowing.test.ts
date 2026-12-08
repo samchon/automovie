@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  describe,
+  test,
+} from "vitest";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -12,15 +20,57 @@ import type {
   IAutoMovieMotionPropLaunch,
   IAutoMovieProficiency,
   IAutoMovieVector3,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanThrowing,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanHandling,
+  AutoMovieMotionHumanHousehold,
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanThrowing as Throwing,
 } from "../index";
-
-import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
-import { testAffordance } from "../internal/test/motions/testAffordance";
+import {
+  humanFixtureBody,
+} from "../internal/test/motions/humanFixtureBody";
+import {
+  testAffordance,
+} from "../internal/test/motions/testAffordance";
+import {
+  AutoMovieArchetypeSphericalBall,
+} from "@automovie/archetypes";
+import {
+  nclose,
+  vclose,
+} from "@automovie/config";
+import {
+  assertTakeClean,
+} from "../internal/test/motions/authoring/assertTakeClean";
+import {
+  ballPossessions,
+} from "../internal/test/motions/authoring/ballPossessions";
+import {
+  captureRefusal,
+} from "../internal/test/motions/captureRefusal";
+import {
+  stockCourtPassFixture,
+} from "../internal/test/motions/fixtures/stockCourtPassFixture";
+import {
+  motionActionContext,
+} from "../internal/test/motions/motionActionContext";
+import {
+  motionHumanRefusal,
+} from "../internal/test/motions/motionHumanRefusal";
+import {
+  stockCourtBall,
+} from "../internal/test/motions/stockCourtBall";
 
 const RADIUS: number = 0.085;
 
@@ -240,5 +290,716 @@ describe("AutoMovieMotionHumanThrowing", () => {
       `the left hand releases on the body's left (+X): ${left.point.x} against ${right.point.x}`,
     );
     assert.ok(AutoMovieEngineVector3.length(left.point) > 0);
+  });
+});
+
+describe("sport stride ball display", () => {
+  interface IDelivery {
+    side: AutoMovieHumanSide;
+    yaw: number;
+  }
+
+  /**
+   * Display a single-stride sports-ball delivery as played in a film.
+   *
+   * Scenarios:
+   *
+   * 1. A right-handed delivery and a left-handed delivery at a turned heading
+   *    each lift the opposite ankle, plant it ahead and keep it there through
+   *    release, while the rear ankle holds its original placement.
+   * 2. The ball remains at its material grip through the release cue, travels
+   *    through the authored world point at the stated release speed and gives
+   *    the same display out of order.
+   * 3. A forward point beyond the supplied speed produces a typed aim refusal.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the displayed contacts, custody, launch, read order and range refusal.
+   * @evidence contracts/development/testing.md#behavioral-verification Plays the public stride template through the film and checks resolved bones, ball frames, cue time and the take verdicts.
+   * @evidence contracts/development/testing.md#independent-expectations Uses the authored stride and heading, the material offset in the entered wrist, the authored world point and the film contact tolerances.
+   */
+  test("Display a single-stride sports-ball delivery as played in a film", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const model = AutoMovieArchetypeSphericalBall.create({
+      id: "ball",
+      kind: "tennis",
+    });
+    const shapes = model.shapes();
+    const sphere = shapes[0];
+    if (sphere?.kind !== "sphere") throw new Error("The tennis ball needs a sphere.");
+    const sphereCentre: IAutoMovieVector3 = sphere.transform.position;
+    const ball: IAutoMovieMotionHumanProp = {
+      subject: "ball",
+      frame: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+      points: {},
+      affordances: model.affordances,
+      shapes,
+      body: model.body,
+    };
+    const origin: IAutoMovieVector3 = { x: 0.7, y: 0, z: -0.3 };
+    const stride: number = 0.28;
+    const speed: number = 5;
+    const plant: number = 0.4;
+    const release: number = 0.65;
+    const cases: readonly IDelivery[] = [
+      { side: "right", yaw: 0 },
+      { side: "left", yaw: 41 },
+    ];
+
+    for (const row of cases) {
+      const yaw: number = (row.yaw * Math.PI) / 180;
+      const forward: IAutoMovieVector3 = {
+        x: Math.sin(yaw),
+        y: 0,
+        z: Math.cos(yaw),
+      };
+      const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
+      const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        { ...origin, y: body.measure.chestHeight },
+        forward,
+        1.55,
+      );
+      const take: AutoMovieMotionHumanPerformance = film(row, target);
+      const label: string = `${row.side} hand at ${row.yaw} degrees`;
+      const [flight] = take.flights(ball.subject);
+      if (flight === undefined) throw new Error(`${label} should launch the ball.`);
+      assert.ok(nclose(flight.launch, release, 1e-9), `${label} launch seconds`);
+      assert.ok(nclose(
+          AutoMovieEngineVector3.length(flight.published.velocity),
+          speed,
+          1e-9,
+        ), `${label} planned launch speed`);
+      assert.ok(nclose(
+          AutoMovieEngineVector3.length(flight.projectile.velocity),
+          speed,
+          1e-9,
+        ), `${label} displayed launch speed`);
+
+      const bones: (time: number) => IAutoMovieResolvedBones = take.bones(
+        "thrower",
+      );
+      const show: (time: number) => IAutoMovieRigidTransform = take.prop(
+        ball.subject,
+      );
+      const lead: number = AutoMovieEngineBoneIndex[row.side === "left"
+        ? "rightFoot"
+        : "leftFoot"];
+      const rear: number = AutoMovieEngineBoneIndex[`${row.side}Foot`];
+      const hand: number = AutoMovieEngineBoneIndex[`${row.side}Hand`];
+      const shoulder: number = AutoMovieEngineBoneIndex[`${row.side}UpperArm`];
+      const opening: IAutoMovieResolvedBones = bones(0);
+      const landed: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        opening[lead]!.worldPosition,
+        forward,
+        stride,
+      );
+      assert.ok(bones(plant / 2)[lead]!.worldPosition.y > opening[lead]!.worldPosition.y + AutoMovieEngineFilmTolerance.SITE, `${label} lifts the opposite ankle`);
+      for (const time of [
+        plant,
+        (plant + release) / 2,
+        release,
+        release + 0.04,
+      ]) {
+        const pose: IAutoMovieResolvedBones = bones(time);
+        assert.ok(vclose(
+            pose[lead]!.worldPosition,
+            landed,
+            AutoMovieEngineFilmTolerance.SLIP,
+          ), `${label} keeps the landed ankle at ${time} seconds`);
+        assert.ok(vclose(
+            pose[rear]!.worldPosition,
+            opening[rear]!.worldPosition,
+            AutoMovieEngineFilmTolerance.SLIP,
+          ), `${label} keeps the rear ankle at ${time} seconds`);
+      }
+      const delivered: IAutoMovieResolvedBones = bones(release);
+      const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        delivered[hand]!.worldPosition,
+        delivered[shoulder]!.worldPosition,
+      );
+      const outward: number = AutoMovieEngineVector3.dot(arm, left) * (row.side === "left" ? 1 : -1);
+      assert.ok(arm.y > 0 && outward > 0, `${label} delivers over its own shoulder`);
+
+      const offset: IAutoMovieVector3 = gripAt(0);
+      for (const time of [plant / 2, plant, release - 1 / 240, release])
+        assert.ok(vclose(gripAt(time), offset, AutoMovieEngineFilmTolerance.SITE), `${label} keeps the material grip at ${time} seconds`);
+
+      const launched: IAutoMovieVector3 = centre(release);
+      assert.ok(vclose(
+          flight.projectile.origin,
+          launched,
+          AutoMovieEngineFilmTolerance.SITE,
+        ), `${label} flies from the displayed sphere centre`);
+      const along: number = AutoMovieEngineVector3.dot(
+        flight.projectile.velocity,
+        forward,
+      );
+      const distance: number = AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(target, launched),
+        forward,
+      );
+      const arrival: number = release + distance / along;
+      assert.ok(arrival > release && arrival < Math.min(flight.end, take.end), `${label} arrives in flight during the take`);
+      const shown: IAutoMovieVector3 = centre(arrival);
+      assert.ok(vclose(shown, target, AutoMovieEngineFilmTolerance.SITE), `${label} reaches the world aim`);
+      centre(plant / 2);
+      centre(0);
+      assert.ok(vclose(centre(arrival), shown, 1e-9) &&
+        vclose(bones(release)[lead]!.worldPosition, delivered[lead]!.worldPosition, 1e-9), `${label} replays the same ball and plant`);
+      assertTakeClean(label, take);
+
+      function centre(time: number): IAutoMovieVector3 {
+        const frame: IAutoMovieRigidTransform = show(time);
+        return AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphereCentre),
+        );
+      }
+
+      function gripAt(time: number): IAutoMovieVector3 {
+        const wrist = bones(time)[hand]!;
+        return AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
+          AutoMovieEngineVector3.subtract(centre(time), wrist.worldPosition),
+        );
+      }
+    }
+
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => film(cases[0]!, { ...origin, y: 8, z: origin.z + 1.55 }),
+    );
+    assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["reach", "target"], "unreachable world point");
+
+    function film(row: IDelivery, target: IAutoMovieVector3): AutoMovieMotionHumanPerformance {
+      return new AutoMovieMotionHumanPerformance({
+        seed: "stride-ball-display",
+        performers: [{ subject: "thrower", body, at: origin, yaw: row.yaw,
+          proficiency: { type: "level", level: "trained" } }],
+        props: [{ ...ball, held: { subject: "thrower", side: row.side, site: "grip" } }],
+        composition: AutoMovieMotionHumanChain.subject("thrower").play({
+          name: "throwObject",
+          anchor: "delivery",
+          template: AutoMovieMotionHumanThrowing.strideThrow,
+          params: { side: row.side, ball: ball.subject, stride, target, speed },
+        }).node,
+      });
+    }
+  });
+});
+
+describe("sport styled ball display", () => {
+  interface ICase {
+    style: AutoMovieMotionHumanThrowing.IStyledThrow["style"];
+    side: AutoMovieHumanSide;
+    release: number;
+    elevation: number;
+    above: boolean;
+  }
+
+  /**
+   * Read the released sports ball and planted thrower through the film display.
+   *
+   * Scenarios:
+   *
+   * 1. The overarm, underarm and toss rows release at their own heights,
+   *    elevations and times. A left-handed underarm delivery uses its own
+   *    side of the body. The displayed ball reaches the authored target.
+   * 2. The ball stays with the hand through wind-up and moves continuously
+   *    into flight. The feet remain planted and reads replay out of order.
+   * 3. A target above the overarm release line produces a typed reach refusal.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation States the styled deliveries, displayed contact, read order and refusal covered.
+   * @evidence contracts/development/testing.md#behavioral-verification Plays a spherical ball through the public chain and performance and reads the displayed ball and resolved body bones.
+   * @evidence contracts/development/testing.md#independent-expectations Uses authored world targets, nominal style elevations, side and shoulder relations, the shared film tolerances and sampled displayed positions.
+   */
+  test("Read the released sports ball and planted thrower through the film display", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const model = AutoMovieArchetypeSphericalBall.create({
+      id: "ball",
+      kind: "tennis",
+    });
+    const shapes = model.shapes();
+    const sphere = shapes[0];
+    if (sphere?.kind !== "sphere") throw new Error("The tennis ball needs a sphere.");
+    const ball: IAutoMovieMotionHumanProp = {
+      subject: "ball",
+      frame: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+      points: {},
+      affordances: model.affordances,
+      shapes,
+      body: model.body,
+    };
+    const cases: readonly ICase[] = [
+      {
+        style: "overarm",
+        side: "right",
+        release: 0.65,
+        elevation: 20,
+        above: true,
+      },
+      {
+        style: "underarm",
+        side: "left",
+        release: 0.60,
+        elevation: 40,
+        above: false,
+      },
+      { style: "toss", side: "right", release: 0.50, elevation: 50, above: false },
+    ];
+    const target: IAutoMovieVector3 = {
+      x: 0,
+      y: body.measure.chestHeight,
+      z: 1.45,
+    };
+    function film(row: ICase, point: IAutoMovieVector3): AutoMovieMotionHumanPerformance {
+      return new AutoMovieMotionHumanPerformance({
+        seed: "styled-ball-display",
+        performers: [{ subject: "thrower", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+          proficiency: { type: "level", level: "trained" } }],
+        props: [{ ...ball, held: { subject: "thrower", side: row.side, site: "grip" } }],
+        composition: AutoMovieMotionHumanChain.subject("thrower").play({
+          name: "throwObject",
+          anchor: "delivery",
+          template: AutoMovieMotionHumanThrowing.throwBall,
+          params: { ball: ball.subject, style: row.style, side: row.side, target: point },
+        }).node,
+      });
+    }
+
+    for (const row of cases) {
+      const take: AutoMovieMotionHumanPerformance = film(row, target);
+      const [flight]: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
+        take.flights(ball.subject);
+      if (flight === undefined) throw new Error(`${row.style} should launch the ball.`);
+      assert.ok(nclose(flight.launch, row.release, 1e-9), row.style + " release time");
+      const show: (time: number) => IAutoMovieRigidTransform = take.prop(
+        ball.subject,
+      );
+      function centre(t: number): IAutoMovieVector3 {
+        const frame: IAutoMovieRigidTransform = show(t);
+        return AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            sphere!.transform.position,
+          ),
+        );
+      }
+      const bones: ReturnType<typeof take.bones> = take.bones("thrower");
+      const hand: number = AutoMovieEngineBoneIndex[`${row.side}Hand`];
+      const shoulder: number = AutoMovieEngineBoneIndex[`${row.side}UpperArm`];
+      const pose = bones(row.release);
+      const wrist: IAutoMovieVector3 = pose[hand]!.worldPosition;
+      const upper: IAutoMovieVector3 = pose[shoulder]!.worldPosition;
+      assert.ok((wrist.y > upper.y) === row.above &&
+        (row.side === "left" ? wrist.x > upper.x : wrist.x < upper.x), row.style + " uses its own shoulder and height");
+      for (const foot of [AutoMovieEngineBoneIndex.leftFoot, AutoMovieEngineBoneIndex.rightFoot])
+        assert.ok(AutoMovieEngineVector3.distance(bones(0)[foot]!.worldPosition, pose[foot]!.worldPosition) <=
+            AutoMovieEngineFilmTolerance.SLIP, row.style + " stance");
+
+      function heldOffset(t: number): IAutoMovieVector3 {
+        const wrist = bones(t)[hand]!;
+        return AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
+          AutoMovieEngineVector3.subtract(centre(t), wrist.worldPosition),
+        );
+      }
+      assert.ok(AutoMovieEngineVector3.distance(heldOffset(0), heldOffset(row.release / 2)) <=
+          AutoMovieEngineFilmTolerance.SITE, row.style + " keeps its material grip");
+
+      const h: number = 1 / 240;
+      const p: IAutoMovieVector3 = centre(row.release);
+      const a: IAutoMovieVector3 = centre(row.release + h);
+      const b: IAutoMovieVector3 = centre(row.release + 2 * h);
+      const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(a, p), 3),
+          AutoMovieEngineVector3.subtract(b, a),
+        ),
+        1 / (2 * h),
+      );
+      const before: IAutoMovieVector3 = centre(row.release - h);
+      const extrapolated: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        before,
+        AutoMovieEngineVector3.scale(velocity, h),
+      );
+      assert.ok(AutoMovieEngineVector3.distance(extrapolated, p) <= AutoMovieEngineFilmTolerance.JUMP, row.style + " joins the grip and flight");
+      const elevation: number = Math.atan2(velocity.y, Math.hypot(velocity.x, velocity.z)) * 180 / Math.PI;
+      assert.ok(nclose(elevation, row.elevation, 0.1), row.style + " displayed launch elevation");
+      const arrival: number = row.release + (target.z - p.z) / velocity.z;
+      const shown: IAutoMovieVector3 = centre(arrival);
+      assert.ok(AutoMovieEngineVector3.distance(shown, target) <= 0.01, row.style + " reaches the authored target");
+      centre(row.release / 2);
+      centre(0);
+      assert.ok(vclose(centre(arrival), shown, 1e-9), row.style + " replays the same displayed ball");
+    }
+
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => film(cases[0]!, { ...target, y: 5 }),
+    );
+    assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["reach", "target"], "unreachable elevation");
+  });
+});
+
+describe("sport throwing catch object", () => {
+  /**
+   * Catch a staged basketball pass with both palms at its authored flight time.
+   *
+   * Scenarios:
+   *
+   * 1. The displayed ball moves to the pass target at the catch cue, 0.4 s
+   *    after release. Both hands take custody of that physical launch there.
+   * 2. The receiver brings the ball to rest in its grip. The take passes the
+   *    displayed contact, continuity and range-of-motion checks.
+   */
+  test("Catch a staged basketball pass with both palms at its authored flight time", async () => {
+    const { ball, cast, chestPass } = await stockCourtPassFixture();
+    const target: IAutoMovieVector3 = { x: 0, y: 1.33, z: 1.14 };
+    const intercept: number = 0.4;
+    const passer = chestPass(0.25, target, 0.1);
+    const receiver = AutoMovieMotionHumanChain.subject("receiver").play({
+      name: "catchObject",
+      template: Throwing.catchObject,
+      params: { partner: "pass", ball: ball.subject, intercept },
+      catching: { prop: ball.subject, hands: ["left", "right"] },
+    });
+    const take = new AutoMovieMotionHumanPerformance({
+      seed: "court-witness",
+      performers: [cast("passer", 0, 0, 0), cast("receiver", 0, 1.57, 180)],
+      props: [ball],
+      composition: passer.with(receiver).node,
+    });
+
+    const flight = take.flights(ball.subject)[0]!;
+    const receipt = take.segments("receiver")[0]!;
+    const contact = receipt.motion.events.find(({ name }) => name === "contact")!;
+    const held = receipt.motion.events.find(({ name }) => name === "held")!;
+    const at: number = flight.launch + intercept;
+    assert.deepStrictEqual(receipt.motion.decisive, "contact", "contact is decisive");
+    assert.ok(flight.published.sphere !== undefined &&
+        flight.source.id === "pass" &&
+        flight.capturedAt !== undefined &&
+        nclose(flight.capturedAt, at, 1e-9) &&
+        nclose(receipt.offset + contact.time, at, 1e-9), "the physical launch is captured at the authored second");
+    const shown = take.prop(ball.subject);
+    const sphere = ball.shapes?.[0];
+    if (sphere?.kind !== "sphere") throw new Error("The stock ball needs a sphere");
+    const centreAt = (time: number): IAutoMovieVector3 => {
+      const frame = shown(time);
+      return AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          sphere.transform.position,
+        ),
+      );
+    };
+    const incoming: IAutoMovieVector3 = centreAt(at - 1 / 48);
+    const received: IAutoMovieVector3 = centreAt(at);
+    assert.ok(incoming.z < target.z && vclose(received, target, 0.005), "the displayed sphere centre arrives from the front");
+
+    const play = take.play(ball.subject);
+    assert.deepStrictEqual(ballPossessions(play), ["hold:passer:false", "launch:passer", "hold:receiver:true"], "the same ball passes between performers");
+    const caught = play.events.find(
+      (event) => event.kind === "hold" && event.caught,
+    );
+    assert.ok(caught?.kind === "hold" &&
+        nclose(caught.start, at, 1e-9) &&
+        caught.end >= receipt.offset + held.time, "custody lasts from contact through held");
+    assert.deepStrictEqual(receipt.motion.holds
+        .filter(
+          ({ caught }): boolean => caught?.launch === flight.published,
+        )
+        .map(({ side }) => side), ["left", "right"], "the two receiving palms share custody");
+    assertTakeClean("the two-palm catch and held ball", take);
+  });
+});
+
+describe("throwing release drop", () => {
+  /** The authored wait before releasing the ball, in seconds. */
+  const PAUSE: number = 0.15;
+
+  const CLOCK_ERROR: number = 1e-9;
+
+  /**
+   * A performer picks up a basketball, stands still, then opens the holding hand.
+   *
+   * Scenarios:
+   *
+   * 1. The silent hold precedes the action's sole cue, `dropped`.
+   * 2. The pickup grips the ball and the right-hand grip ends at that cue.
+   * 3. The ball begins its only flight 0.15 s into the drop and falls.
+   * 4. The take passes the motion audit at 24 Hz.
+   * 5. An actor without custody cannot drop the ball.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the hold, release, flight, audit and custody refusal.
+   * @evidence contracts/development/testing.md#behavioral-verification Plays the public household drop after a pickup and reads its cue, displayed contacts and ball frame.
+   * @evidence contracts/development/testing.md#independent-expectations The authored hold fixes the release second, gravity lowers the ball after release and an empty hand must refuse.
+   */
+  test("A performer picks up a basketball, stands still, then opens the holding hand", async () => {
+    const actor: IAutoMovieMotionHumanPerformer = {
+      subject: "a",
+      body: await humanFixtureBody("m-average"),
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { type: "level", level: "elite" },
+    };
+    const ball: IAutoMovieMotionHumanProp = stockCourtBall();
+    const stand = {
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.5 },
+    } as const;
+    const release = {
+      name: "dropObject",
+      template: AutoMovieMotionHumanHousehold.dropObject,
+      params: {
+        prop: "ball",
+        side: "right",
+        holdSeconds: PAUSE,
+        openSeconds: PAUSE,
+      },
+      anchor: "drop",
+    } as const;
+    const take: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        seed: "release-drop",
+        performers: [actor],
+        props: [ball],
+        composition: AutoMovieMotionHumanChain.subject("a")
+          .play({
+            name: "pickUp",
+            template: AutoMovieMotionHumanHandling.pickUp,
+            params: { prop: "ball", handle: "grip", lift: 0 },
+          })
+          .play(stand)
+          .play(release)
+          .play(stand).node,
+      });
+    const drop: IAutoMovieMotionHumanSegment = take
+      .segments("a")
+      .find((segment: IAutoMovieMotionHumanSegment) => segment.id === "drop")!;
+    assert.deepStrictEqual(drop.motion.events.map((event) => event.name), ["dropped"], "the drop publishes only its release cue");
+
+    const display = take.frame({ people: [{ subject: "a", contacts: true }] });
+    assert.ok(display.success);
+    const grips: readonly IAutoMovieMotionHumanPerformance.IPlacedContact[] =
+      display.value.contacts.filter(
+        ({ contact }): boolean =>
+          contact.kind === "grip" &&
+          contact.part === "rightHand" &&
+          contact.support.kind === "prop" &&
+          contact.support.subject === "ball",
+      );
+    const cue: number = take.time({ of: "drop", event: "dropped" });
+    assert.ok(grips.some(({ start }): boolean => start < drop.entryTime) &&
+        grips.some(
+          ({ start, end }): boolean =>
+            nclose(start, drop.entryTime, CLOCK_ERROR) &&
+            nclose(end, cue, CLOCK_ERROR),
+        ) &&
+        grips.every(({ end }): boolean => end <= cue + CLOCK_ERROR), "the pickup grips the ball and the drop holds it until release");
+
+    const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
+      take.flights("ball");
+    assert.deepStrictEqual(flights.map(({ source }): string => source.id), ["drop"], "one flight starts from the drop");
+    assert.ok(nclose(cue, drop.offset + PAUSE, CLOCK_ERROR) &&
+        nclose(flights[0]!.launch, cue, CLOCK_ERROR), "the flight begins at the cue after the authored hold");
+    const shownBall = take.prop("ball");
+    assert.ok(shownBall(cue + PAUSE / 2).position.y < shownBall(cue).position.y - 0.01, "the displayed ball falls during the opening phase");
+    assertTakeClean("the release", take);
+
+    assert.ok(motionHumanRefusal(
+        (): AutoMovieMotionHumanPerformance =>
+          new AutoMovieMotionHumanPerformance({
+            seed: "release-empty",
+            performers: [actor],
+            props: [ball],
+            composition: AutoMovieMotionHumanChain.subject("a").play(release).node,
+          }),
+        { act: "dropObject", kind: "affordance", axis: "target.prop" },
+      ), "the empty hand has no ball to drop");
+  });
+});
+
+describe("sport throwing template plan", () => {
+  /**
+   * Synchronize the planned arm delivery, ball custody and release cue.
+   *
+   * Scenarios:
+   *
+   * 1. A held tennis ball leaves at 0.4 s in a one-second delivery. Its grip
+   *    ends at launch, both feet stay planted, and the standing cut opens.
+   * 2. An implied delivery keeps the same cue and arm track with a free hand.
+   * 3. A nonstanding base, an overlay, missing or shared custody and an
+   *    occupied implied hand are refused. So are zero speed and follow-through.
+   * 4. The seed replays the launch and the posture reads independently of order.
+   */
+  test("Synchronize the planned arm delivery, ball custody and release cue", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const options: motionActionContext.IOptions = {
+      offset: 4,
+      seed: "sports-throw",
+      posture: {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      },
+    };
+    const entry = motionActionContext(body, {}, options).entry;
+    const bones: IAutoMovieResolvedBones = body.poseResolution
+      .prepareBones(["rightUpperArm", "rightHand"])
+      .map(entry.pose);
+    const shoulder = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const hand = bones[AutoMovieEngineBoneIndex.rightHand]!;
+    const implied: AutoMovieMotionHumanThrowing.IThrow = {
+      side: "right",
+      release: {
+        position: {
+          x: shoulder.x - 0.12,
+          y: shoulder.y - 0.16,
+          z: shoulder.z + 0.34,
+        },
+        rotation: hand.worldRotation,
+      },
+      velocity: { x: 0, y: 0.75, z: 3 },
+      deliver: 0.4,
+      recover: 0.6,
+      follow: 0.08,
+    };
+    const ball = AutoMovieArchetypeSphericalBall.create({
+      id: "ball",
+      kind: "tennis",
+    });
+    const held: motionActionContext.IOptions = {
+      ...options,
+      holds: { right: "ball" },
+      carried: {
+        right: {
+          position: { x: 0, y: 0, z: 0.04 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      props: [
+        {
+          subject: "ball",
+          frame: implied.release,
+          points: {},
+          shapes: ball.shapes(),
+          body: ball.body,
+        },
+      ],
+    };
+    const actual: AutoMovieMotionHumanThrowing.IThrow = {
+      ...implied,
+      ball: "ball",
+    };
+    const { throwObject } = AutoMovieMotionHumanThrowing;
+    const plan: IAutoMovieMotionHumanPrepared = throwObject(
+      motionActionContext(body, actual, held),
+    );
+    const rehearsal: IAutoMovieMotionHumanPrepared = throwObject(
+      motionActionContext(body, implied, options),
+    );
+    for (const delivery of [plan, rehearsal]) {
+      assert.ok(nclose(delivery.end, 1, 1e-9), "one-second action");
+      assert.deepStrictEqual(delivery.decisive, "release", "release is decisive");
+      assert.deepStrictEqual(delivery.events.map(({ name }) => name), ["release", "contact"], "delivery cues");
+      assert.ok(delivery.events.every(({ time }) => nclose(time, 0.4, 1e-9)), "cues coinciding at the fixed release second");
+      assert.deepStrictEqual(delivery.tracks.flatMap((track) =>
+          track.type === "limb" ? [track.limb] : [],
+        ), ["rightArm"], "right throwing arm");
+      const plants = delivery.contacts.filter(({ kind }) => kind === "plant");
+      assert.deepStrictEqual(plants.map(({ part }) => part), ["leftFoot", "rightFoot"], "both feet planted");
+      assert.ok(plants.every(
+          ({ start, end }) => nclose(start, 0, 1e-9) && nclose(end, 1, 1e-9),
+        ), "feet stay planted through the return");
+      assert.deepStrictEqual(delivery.interrupts.stand?.[0]?.window, { start: "release", end: 1 }, "cut opens on release");
+    }
+    assert.deepStrictEqual(plan.launches.map(({ prop }) => prop), ["ball"], "one ball launch");
+    const launch: IAutoMovieMotionPropLaunch = plan.launches[0]!;
+    assert.ok(nclose(launch.time, 0.4, 1e-9), "action-local launch");
+    assert.ok(vclose(launch.velocity, actual.velocity), "uses the authored world velocity");
+    assert.ok(launch.sphere !== undefined &&
+        nclose(launch.sphere.radius, ball.dimensions.diameter! / 2), "spherical flight");
+    const grips = plan.contacts.filter(({ kind }) => kind === "grip");
+    assert.deepStrictEqual(grips.map(({ part }) => part), ["rightHand"], "only the delivering hand holds the ball");
+    assert.ok(nclose(grips[0]!.start, 0, 1e-9) && nclose(grips[0]!.end, 0.4, 1e-9), "the entry grip ends at release");
+    assert.deepStrictEqual(plan.holds.length, 0, "ball stays released");
+    assert.deepStrictEqual([
+        rehearsal.launches.length,
+        rehearsal.contacts.filter(({ kind }) => kind === "grip").length,
+      ], [0, 0], "no implied launch or grip");
+
+    const cases = [
+      { params: actual, fixture: options, kind: "affordance", axis: "ball" },
+      {
+        params: actual,
+        fixture: { ...held, base: { kind: "airborne" } },
+        kind: "base",
+        axis: "base",
+      },
+      {
+        params: actual,
+        fixture: { ...held, holds: { left: "ball", right: "ball" } },
+        kind: "affordance",
+        axis: "ball",
+      },
+      { params: implied, fixture: held, kind: "affordance", axis: "side" },
+      {
+        params: { ...actual, velocity: { x: 0, y: 0, z: 0 } },
+        fixture: held,
+        kind: "parameter",
+        axis: "drive.speed",
+      },
+      {
+        params: { ...actual, follow: 0 },
+        fixture: held,
+        kind: "parameter",
+        axis: "follow",
+      },
+    ] as const;
+    for (const { params, fixture, kind, axis } of cases) {
+      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+        AutoMovieMotionHumanRefusal,
+        () => throwObject(motionActionContext(body, params, fixture)),
+      );
+      assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], axis);
+    }
+    const overlay: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () =>
+        throwObject({
+          ...motionActionContext(body, implied, options),
+          carrier: {
+            name: "walk",
+            posture: () => entry.posture,
+            frame: () => {
+              throw new Error(
+                "A planted delivery must refuse before sampling its carrier.",
+              );
+            },
+          },
+        }),
+    );
+    assert.deepStrictEqual([overlay?.kind, overlay?.axis], ["base", "over"], "carrier");
+
+    const replay = throwObject(motionActionContext(body, actual, held));
+    assert.ok(vclose(replay.launches[0]!.point, launch.point), "seeded release repeats");
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const first = read(0.4, [], ["rightArm"]).joints.rightUpperArm!;
+    read(0.85, [], ["rightArm"]);
+    read(0.15, [], ["rightArm"]);
+    const last = read(0.4, [], ["rightArm"]).joints.rightUpperArm!;
+    assert.ok(first.every((angle, i) => nclose(angle, last[i]!, 1e-9)), "release pose is order independent");
   });
 });

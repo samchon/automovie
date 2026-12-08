@@ -15,18 +15,15 @@ const COLUMNS: readonly {
     links: [
       { label: "Introduction", href: `${SITE_BASE}/docs/` },
       { label: "Setup", href: `${SITE_BASE}/docs/setup/` },
-      {
-        label: "Evidence graph",
-        href: `${SITE_BASE}/docs/screenplay/evidence-graph/`,
-      },
-      { label: "Reference", href: `${SITE_BASE}/reference/` },
+      { label: "How it works", href: `${SITE_BASE}/docs/how-it-works/` },
+      { label: "Evidence", href: `${SITE_BASE}/docs/screenplay/evidence/` },
       { label: "API", href: `${SITE_BASE}/api/` },
     ],
   },
   {
-    title: "Catalogues",
+    title: "Gallery",
     links: [
-      { label: "Gallery", href: `${SITE_BASE}/gallery/` },
+      { label: "Overview", href: `${SITE_BASE}/gallery/` },
       { label: "Scene studies", href: `${SITE_BASE}/scenes/` },
       { label: "Motions", href: `${SITE_BASE}/motions/` },
       { label: "Archetypes", href: `${SITE_BASE}/archetypes/` },
@@ -43,11 +40,6 @@ const COLUMNS: readonly {
       {
         label: "npm",
         href: "https://www.npmjs.com/package/automovie",
-        external: true,
-      },
-      {
-        label: "Examples",
-        href: "https://github.com/samchon/automovie-examples",
         external: true,
       },
       {
@@ -74,7 +66,7 @@ const footer: ReactElement = (
           <span>AutoMovie</span>
         </span>
         <p>
-          Write the film. Program the motion. Get the same frames every time.
+          A 3D film production tool for coding agents.
         </p>
         <p className="am-footer-legal">
           MIT License. Copyright {new Date().getFullYear()}{" "}

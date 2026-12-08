@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanGesture, IAutoMovieMotionHumanTargetGrid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { captureRefusal } from "../test/motions/captureRefusal";
@@ -9,6 +10,9 @@ import { gestureAdmit } from "./gestureAdmit";
 import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
 
 const RHYTHM: IGestureStrokeRhythm = { cycles: 3, period: "beat" };
+
+/** The fist's place in the pump fixtures: eye height, in line with the shoulder, near. */
+const PLACE: IAutoMovieMotionHumanTargetGrid.Place = { height: "eye", lateral: "shoulder", distance: "near" };
 
 describe("gestureAdmit", () => {
   test("takes the rhythm's cycles, no hold and the default bow when they are absent", () => {
@@ -31,14 +35,28 @@ describe("gestureAdmit", () => {
     });
   });
 
-  test("refuses a count rounding below one, a negative hold, a bow past its deepest and a point without a target", () => {
-    for (const [params, axis] of [
+  test("admits a fist pump with its authored count and pump", () => {
+    const pump: IAutoMovieMotionHumanGesture.IParamsPump = { place: PLACE, drop: 0.2 };
+    assert.deepEqual(gestureAdmit({ kind: "fistPump", count: 2, pump }, RHYTHM, "right"), {
+      cycles: 2,
+      hold: 0,
+      depth: BOW,
+      sides: ["right"],
+    });
+  });
+
+  test("refuses a count rounding below one, a negative hold, a bow past its deepest, a point without a target and a fist pump without its count, pump or a drop above zero", () => {
+    const rows: ReadonlyArray<readonly [IAutoMovieMotionHumanGesture.IParams, string]> = [
       [{ kind: "wave", count: 0.4 }, "count"],
       [{ kind: "wave", hold: -0.1 }, "hold"],
       [{ kind: "bow", depth: DEEPEST_BOW + 1 }, "depth"],
       [{ kind: "bow", depth: -1 }, "depth"],
       [{ kind: "point" }, "target"],
-    ] as const) {
+      [{ kind: "fistPump", pump: { place: PLACE, drop: 0.2 } }, "count"],
+      [{ kind: "fistPump", count: 2 }, "pump"],
+      [{ kind: "fistPump", count: 2, pump: { place: PLACE, drop: 0 } }, "pump.drop"],
+    ];
+    for (const [params, axis] of rows) {
       const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => gestureAdmit(params, RHYTHM, "right"));
       assert.equal(refusal?.axis, axis);
     }

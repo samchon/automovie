@@ -5,6 +5,7 @@ import type { ICollisionDepth } from "./ICollisionDepth";
 import type { IEdgeQueryResult } from "./IEdgeQueryResult";
 import type { ISearchDirection } from "./ISearchDirection";
 import { readDrawnCollisionEdges } from "./readDrawnCollisionEdges";
+import { readSurfaceComponents } from "./readSurfaceComponents";
 import { spendTriangles } from "./spendTriangles";
 import { tolerance } from "./tolerance";
 import { witness } from "./witness";
@@ -26,12 +27,65 @@ export function searchDirection(
     --budget.comparisons;
     return true;
   }
+
+  // When unlabelled, `allowance(mover, undefined, undefined)` is constant for
+  // the pair (negative only in `readAssemblyContacts`'s `-TOUCH` check).
+  // Named allowances in `allowanceLaw` are always non-negative.
+  const floorAllowance: number =
+    posed.label === undefined && !solid.hasLabels
+      ? allowance(mover, undefined, undefined)
+      : 0;
+  const outsideCutoff: boolean = floorAllowance >= 0;
+
+  // Dual-BVH separation + Jordan-Brouwer component check: if no triangle of
+  // `posed` comes within `pad` of `solid`'s certified closed boundary, every
+  // connected component of `posed` lies strictly on one side of `solid`.
+  // Testing one representative vertex per component proves exterior clearance
+  // in O(log T) instead of O(V * T + E * T).
+  if (source.owns === undefined && solid.separateFrom !== undefined) {
+    const pad: number =
+      posed.error + solid.error + Math.max(0, -floorAllowance);
+    const alreadySeparated: boolean =
+      direction.separatedMargin !== undefined &&
+      direction.separatedMargin >= pad;
+    const separated: boolean =
+      alreadySeparated || solid.separateFrom(posed, pad);
+    if (separated) {
+      if (!alreadySeparated) direction.onSeparated?.(pad);
+      const components: Uint32Array = readSurfaceComponents(posed);
+      let allOutside: boolean = true;
+      for (let i: number = 0; i < components.length; ++i) {
+        const rep: number = components[i]!;
+        const point: THREE.Vector3 = posed.values[rep]!;
+        if (!spend(solid.cost)) return { success: false, type: "budget" };
+        const depth: ICollisionDepth = solid.distance(point, outsideCutoff);
+        if (depth.separation <= 0) {
+          const limit: number =
+            -allowance(mover, posed.label?.(rep), depth.joint) -
+            tolerance(posed.error + solid.error, point);
+          if (depth.separation < limit) return witness(point, depth.separation);
+          allOutside = false;
+          break;
+        }
+      }
+      if (allOutside) return { success: true, type: "clear" };
+    }
+  }
+
+  const outsideVertex: Uint8Array | undefined = outsideCutoff
+    ? new Uint8Array(posed.values.length)
+    : undefined;
   for (const vertex of posed.drawn) {
     const point: THREE.Vector3 = posed.values[vertex]!;
-    if (reach !== null && !reach.containsPoint(point)) continue;
+    if (reach !== null && !reach.containsPoint(point)) {
+      if (outsideVertex !== undefined) outsideVertex[vertex] = 1;
+      continue;
+    }
     if (source.owns !== undefined && !source.owns(point)) continue;
     if (!spend(solid.cost)) return { success: false, type: "budget" };
-    const depth: ICollisionDepth = solid.distance(point);
+    const depth: ICollisionDepth = solid.distance(point, outsideCutoff);
+    if (outsideVertex !== undefined && depth.separation > 0)
+      outsideVertex[vertex] = 1;
     const limit: number =
       -allowance(mover, posed.label?.(vertex), depth.joint) -
       tolerance(posed.error + solid.error, point);
@@ -58,6 +112,7 @@ export function searchDirection(
       end,
       -edgeTolerance,
       budget,
+      outsideVertex !== undefined && outsideVertex[a] === 1,
     );
     if (deepest === "budget") return { success: false, type: "budget" };
     if (deepest === null) continue;

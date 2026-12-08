@@ -64,7 +64,11 @@ export function prepareHumanPolygonPose(
    * Write a bone's flat groups, keeping the chest back fixed as it compresses.
    *
    * The chest's +X depth shrinks from `D` to `D - c` and its center moves back
-   * by `c / 2` along the placed forward axis.
+   * by `c / 2` along the placed forward axis. Unchanged quaternions skip
+   * `Quaternion.set` so `three.js` r187 `src/core/Object3D.js:onQuaternionChange`
+   * (MIT) does not recompute Euler angles via `setFromQuaternion`, following
+   * Godot's `Node3D::set_quaternion` dirty guard (`godot/scene/3d/node_3d.cpp`,
+   * MIT), while `Object.is` preserves bit-exact `-0`/`+0` parity.
    */
   function place(
     placement: IAutoMovieHumanBonePlacement,
@@ -72,16 +76,47 @@ export function prepareHumanPolygonPose(
     compression: number,
   ): void {
     const flattened: boolean = placement.bone === "chest" && compression > 0;
-    for (const target of targets) {
-      target.position.set(...placement.position);
-      target.quaternion.set(...placement.rotation);
-      if (flattened) {
-        const [x, y, z, w] = placement.rotation;
-        target.position.x -= (compression / 2) * (1 - 2 * (y * y + z * z));
-        target.position.y -= (compression / 2) * (2 * (x * y + w * z));
-        target.position.z -= (compression / 2) * (2 * (x * z - w * y));
-        target.scale.set((chestDepth! - compression) / chestDepth!, 1, 1);
-      } else target.scale.set(1, 1, 1);
+    const position: IAutoMovieHumanBonePlacement["position"] =
+      placement.position;
+    const rotation: IAutoMovieHumanBonePlacement["rotation"] =
+      placement.rotation;
+    const px: number = position[0];
+    const py: number = position[1];
+    const pz: number = position[2];
+    const qx: number = rotation[0];
+    const qy: number = rotation[1];
+    const qz: number = rotation[2];
+    const qw: number = rotation[3];
+    const fx: number = flattened
+      ? px - (compression / 2) * (1 - 2 * (qy * qy + qz * qz))
+      : px;
+    const fy: number = flattened
+      ? py - (compression / 2) * (2 * (qx * qy + qw * qz))
+      : py;
+    const fz: number = flattened
+      ? pz - (compression / 2) * (2 * (qx * qz - qw * qy))
+      : pz;
+    const sx: number = flattened
+      ? (chestDepth! - compression) / chestDepth!
+      : 1;
+    for (let t: number = 0; t < targets.length; ++t) {
+      const target: THREE.Object3D = targets[t]!;
+      target.position.set(fx, fy, fz);
+      const q: THREE.Quaternion = target.quaternion;
+      if (
+        !Object.is(q.x, qx) ||
+        !Object.is(q.y, qy) ||
+        !Object.is(q.z, qz) ||
+        !Object.is(q.w, qw)
+      )
+        q.set(qx, qy, qz, qw);
+      if (flattened) target.scale.set(sx, 1, 1);
+      else if (
+        target.scale.x !== 1 ||
+        target.scale.y !== 1 ||
+        target.scale.z !== 1
+      )
+        target.scale.set(1, 1, 1);
       // The drawing's world pass composes these locals, even when hidden.
       if (!target.matrixAutoUpdate || target.parent?.parent !== object)
         target.updateMatrix();

@@ -34,6 +34,21 @@ import { RATE } from "./prepare-fit-human-digits/RATE";
 import { preparePoseBones } from "./preparePoseBones";
 import { readHumanBone } from "./readHumanBone";
 
+interface IBodyDigitFitsCache {
+  readonly skeleton: IAutoMovieMotionHumanBody["skeleton"];
+  readonly topology: IAutoMovieMotionHumanBody["topology"];
+  readonly poseResolution: IAutoMovieMotionHumanBody["poseResolution"];
+  readonly surfaces: IAutoMovieMotionHumanBody["surfaces"];
+  readonly carry: ReturnType<typeof prepareCarryHumanDigitGoal>;
+  readonly admit: ReturnType<typeof preparePoseBones>;
+  readonly fits: readonly IDigit[];
+}
+
+const BODY_DIGIT_FITS_CACHE: WeakMap<
+  IAutoMovieMotionHumanBody,
+  IBodyDigitFitsCache
+> = new WeakMap();
+
 /**
  * A posture's digit goals fitted on a pose whose arms are already placed: each
  * digit with a goal, in `HUMAN_POSTURE_DIGITS` order, brings its tip or pad to
@@ -74,68 +89,96 @@ export function prepareFitHumanDigits(
     requested === undefined
       ? undefined
       : prepareSelectHumanDigitGoals(body, requested);
-  const carry: ReturnType<typeof prepareCarryHumanDigitGoal> =
-    prepareCarryHumanDigitGoal(body);
-  const admit: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    NO_BONES,
-  );
-  const fits: readonly IDigit[] = HUMAN_POSTURE_DIGITS.map(
-    (digit: (typeof HUMAN_POSTURE_DIGITS)[number]): IDigit => {
-      const side: AutoMovieHumanSide = digit.startsWith("left")
-        ? "left"
-        : "right";
-      const name: string = digit.slice(side.length);
-      const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
-      const bones: AutoMovieHumanoidBone[] = readHumanDigitBones(side, name);
-      function surface(of: string): ISurface {
-        const region: IAutoMovieHumanoidSurfaces.IFrame =
-          body.surfaces.regions[
-            `${name.toLowerCase()}${of}${Side}` as AutoMovieHumanoidRegion
-          ];
-        function fit(rate: boolean): Fit {
-          return AutoMovieEngineKinematics.prepareFitDigitToTarget({
-            skeleton: body.skeleton,
-            topology: body.topology,
-            rig: body.poseResolution,
-            bones,
-            effector: {
-              bone: region.bone,
-              point: region.point,
-              normal: region.normal,
-            },
-            ...(name === "Thumb" ? {} : { coupling: HUMAN_DIGIT_COUPLING }),
-            // A goal in free space is eased short near the digit's full reach,
-            // where a joint's rate per millimetre has no bound; a goal on a
-            // bone is a contact, which is met or it is no contact, so it is
-            // not eased.
-            ...(rate ? { rate: RATE } : {}),
-            jointAxes: AutoMovieEngineHumanoidJointAxes,
-            restFrames: AutoMovieEngineHumanoidRestFrame,
-          });
+  let cached: IBodyDigitFitsCache | undefined = BODY_DIGIT_FITS_CACHE.get(body);
+  if (
+    cached === undefined ||
+    cached.skeleton !== body.skeleton ||
+    cached.topology !== body.topology ||
+    cached.poseResolution !== body.poseResolution ||
+    cached.surfaces !== body.surfaces
+  ) {
+    const carry: ReturnType<typeof prepareCarryHumanDigitGoal> =
+      prepareCarryHumanDigitGoal(body);
+    const admit: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      NO_BONES,
+    );
+    const fits: readonly IDigit[] = HUMAN_POSTURE_DIGITS.map(
+      (digit: (typeof HUMAN_POSTURE_DIGITS)[number]): IDigit => {
+        const side: AutoMovieHumanSide = digit.startsWith("left")
+          ? "left"
+          : "right";
+        const name: string = digit.slice(side.length);
+        const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
+        const bones: AutoMovieHumanoidBone[] = readHumanDigitBones(side, name);
+        function surface(of: string): ISurface {
+          const region: IAutoMovieHumanoidSurfaces.IFrame =
+            body.surfaces.regions[
+              `${name.toLowerCase()}${of}${Side}` as AutoMovieHumanoidRegion
+            ];
+          function buildFit(rate: boolean): Fit {
+            return AutoMovieEngineKinematics.prepareFitDigitToTarget({
+              skeleton: body.skeleton,
+              topology: body.topology,
+              rig: body.poseResolution,
+              bones,
+              effector: {
+                bone: region.bone,
+                point: region.point,
+                normal: region.normal,
+              },
+              ...(name === "Thumb" ? {} : { coupling: HUMAN_DIGIT_COUPLING }),
+              // A goal in free space is eased short near the digit's full reach,
+              // where a joint's rate per millimetre has no bound; a goal on a
+              // bone is a contact, which is met or it is no contact, so it is
+              // not eased.
+              ...(rate ? { rate: RATE } : {}),
+              jointAxes: AutoMovieEngineHumanoidJointAxes,
+              restFrames: AutoMovieEngineHumanoidRestFrame,
+            });
+          }
+          // A digit the rig does not have refuses where a goal asks it; a
+          // complete digit prepares each solver lazily once per body on first use.
+          const complete: boolean = [...bones, region.bone].every(
+            (bone: AutoMovieHumanoidBone): boolean =>
+              readHumanBone(body, bone) !== undefined,
+          );
+          let easedFit: Fit | undefined;
+          let heldFit: Fit | undefined;
+          return complete
+            ? {
+                eased: (...asked: Parameters<Fit>): ReturnType<Fit> =>
+                  (easedFit ??= buildFit(true))(...asked),
+                held: (...asked: Parameters<Fit>): ReturnType<Fit> =>
+                  (heldFit ??= buildFit(false))(...asked),
+              }
+            : {
+                eased: (...asked: Parameters<Fit>): ReturnType<Fit> =>
+                  buildFit(true)(...asked),
+                held: (...asked: Parameters<Fit>): ReturnType<Fit> =>
+                  buildFit(false)(...asked),
+              };
         }
-        // A digit the rig does not have refuses where a goal asks it.
-        const complete: boolean = [...bones, region.bone].every(
-          (bone: AutoMovieHumanoidBone): boolean =>
-            readHumanBone(body, bone) !== undefined,
-        );
-        return complete
-          ? { eased: fit(true), held: fit(false) }
-          : {
-              eased: (...asked: Parameters<Fit>): ReturnType<Fit> =>
-                fit(true)(...asked),
-              held: (...asked: Parameters<Fit>): ReturnType<Fit> =>
-                fit(false)(...asked),
-            };
-      }
-      return {
-        goal: (digits: Digits): IAutoMovieHumanDigitGoal | undefined =>
-          digits[digit],
-        tip: surface("Tip"),
-        pad: surface("Pad"),
-      };
-    },
-  );
+        return {
+          goal: (digits: Digits): IAutoMovieHumanDigitGoal | undefined =>
+            digits[digit],
+          tip: surface("Tip"),
+          pad: surface("Pad"),
+        };
+      },
+    );
+    cached = {
+      skeleton: body.skeleton,
+      topology: body.topology,
+      poseResolution: body.poseResolution,
+      surfaces: body.surfaces,
+      carry,
+      admit,
+      fits,
+    };
+    BODY_DIGIT_FITS_CACHE.set(body, cached);
+  }
+  const { carry, admit, fits }: IBodyDigitFitsCache = cached;
   return (
     pose: IAutoMoviePose,
     given: IAutoMovieMotionHumanPosture["digits"],

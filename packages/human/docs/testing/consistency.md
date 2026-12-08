@@ -27,7 +27,7 @@ The loader reads skin faces from `g body` and gets joint centres from the centro
 
 ## Visual debugging
 
-Inspect realistic Human geometry with matched captures of the actual assembly. Use the input, guides and measured geometry in the capture receipt to trace a visible failure to the original source. [Human verification](../../../../.agents/skills/human/verification.md).
+Inspect realistic Human geometry with matched captures of the actual assembly. Use the input, guides and measured geometry in the capture receipt to trace a visible failure to the original source.
 
 ## Whole-figure acceptance
 

@@ -42,11 +42,17 @@ export function buildInspectionMarks(
   const color: THREE.Color = new THREE.Color();
   const rgb: [number, number, number] = [0, 0, 0];
   for (const set of sets) {
-    // Admit every mark and count its vertices before allocating.
+    // Admit every mark and count its vertices once before allocating.
     let segments: number = 0;
     let points: number = 0;
-    for (const { mark } of set.marks) {
-      const count: IBuildInspectionMarksCount = admitInspectionMark(mark);
+    const counts: IBuildInspectionMarksCount[] = new Array<IBuildInspectionMarksCount>(
+      set.marks.length,
+    );
+    for (let i: number = 0; i < set.marks.length; ++i) {
+      const count: IBuildInspectionMarksCount = admitInspectionMark(
+        set.marks[i]!.mark,
+      );
+      counts[i] = count;
       segments += count.segments;
       points += count.points;
     }
@@ -58,9 +64,9 @@ export function buildInspectionMarks(
     const dotColors: Float32Array = new Float32Array(points * 3);
     let line: number = 0;
     let dot: number = 0;
-    for (const { mark, color: hex } of set.marks) {
-      color.setHex(hex);
-      const count: IBuildInspectionMarksCount = admitInspectionMark(mark);
+    for (let i: number = 0; i < set.marks.length; ++i) {
+      color.setHex(set.marks[i]!.color);
+      const count: IBuildInspectionMarksCount = counts[i]!;
       color.toArray(rgb);
       for (let v: number = 0; v < count.segments * 2; v++, line++)
         lineColors.set(rgb, line * 3);
@@ -100,8 +106,10 @@ export function buildInspectionMarks(
     update: (): void => {
       for (const entry of built) {
         writeAnalysisOverlay(entry);
-        for (const object of [entry.strokes, entry.points])
-          if (object !== null) placeInspectionObject(object, entry.anchor, instance);
+        if (entry.strokes !== null)
+          placeInspectionObject(entry.strokes, entry.anchor, instance);
+        if (entry.points !== null)
+          placeInspectionObject(entry.points, entry.anchor, instance);
       }
     },
     resize: (width: number, height: number): void => {

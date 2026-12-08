@@ -57,4 +57,54 @@ describe("HumanColliderCorners", () => {
     assert.equal(Math.max(...capsuleProbes.map((p): number => p.y)), 0.14);
     assert.equal(Math.min(...capsuleProbes.map((p): number => p.y)), -0.14);
   });
+
+  /** The probes as sorted strings, for a set comparison. */
+  function set(points: readonly { x: number; y: number; z: number }[]): string[] {
+    return points.map((p): string => `${p.x},${p.y},${p.z}`).sort();
+  }
+
+  test("collapses a capsule of no half length onto its sphere's six probes", () => {
+    // Dyadic coordinates: the coincident probes are exactly equal in binary64.
+    assert.deepEqual(
+      set(
+        HumanColliderCorners({
+          id: "c",
+          kind: "capsule",
+          material: "skin",
+          radius: 0.125,
+          halfLength: 0,
+          transform: ORIGIN,
+        }),
+      ),
+      set([
+        { x: 0, y: 0.125, z: 0 },
+        { x: 0, y: -0.125, z: 0 },
+        { x: 0.125, y: 0, z: 0 },
+        { x: -0.125, y: 0, z: 0 },
+        { x: 0, y: 0, z: 0.125 },
+        { x: 0, y: 0, z: -0.125 },
+      ]),
+    );
+  });
+
+  test("probes a hull at its vertices", () => {
+    const tetrahedron = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    ];
+    assert.deepEqual(
+      set(
+        HumanColliderCorners({
+          id: "h",
+          kind: "hull",
+          material: "skin",
+          points: tetrahedron,
+          transform: ORIGIN,
+        }),
+      ),
+      set(tetrahedron),
+    );
+  });
 });

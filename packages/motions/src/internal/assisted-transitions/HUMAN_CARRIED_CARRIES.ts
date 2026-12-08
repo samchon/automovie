@@ -89,6 +89,7 @@ export const HUMAN_CARRIED_CARRIES: Readonly<
     turn: 0,
     pitch: 0,
     legs: [0, 5, 0],
+    stands: true,
     clings: ["shoulderLeft", null],
     // The far hand holds the wrist of the arm drawn over the shoulders.
     holds: [
@@ -102,6 +103,7 @@ export const HUMAN_CARRIED_CARRIES: Readonly<
     turn: 0,
     pitch: 0,
     legs: [0, 5, 0],
+    stands: true,
     clings: [null, "shoulderRight"],
     holds: [
       { region: "hipLeft", offset: { out: 0.45, up: 0.1, forward: 0 } },

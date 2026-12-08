@@ -2,7 +2,7 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+import { segmentOf } from "../inspection-identity/segmentOf";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
@@ -55,6 +55,8 @@ export function collectCollisionParts(
   budget: ICollectCollisionPartsBudget,
   readInstances: typeof readCollisionInstances = readCollisionInstances,
   readings: ICollisionGeometryReadings = { boxes: new Map(), rigid: new Map() },
+  skipExclusions: boolean = false,
+  activeIds?: ReadonlySet<string>,
 ): ICollectedCollisionParts {
   const parts: IAutoMovieSceneCollision.IPart[] = [];
   const surfaces: Map<string, ICollisionPartSurface> = new Map();
@@ -66,9 +68,11 @@ export function collectCollisionParts(
   const meshes: ICollectCollisionPartsMesh[] = [];
   const declarations: ICollectCollisionPartsDeclaration[] = [];
   const hinged: ICollectCollisionPartsHinged[] = [];
-  const pending: ICollectCollisionPartsPendingItem[] = [{ object: layer.root }];
+  const pending: ICollectCollisionPartsPendingItem[] = [
+    { object: layer.root, anchor: layer.root, base: "", indices: "" },
+  ];
   while (pending.length) {
-    const { object, assembly: outer } = pending.pop()!;
+    const { object, anchor, base, indices, assembly: outer } = pending.pop()!;
     if (!object.visible) continue;
     const opaque: readonly IAutoMovieSceneCollision.IPart[] | undefined =
       layer.opaque?.get(object);
@@ -76,9 +80,12 @@ export function collectCollisionParts(
       for (const part of opaque) parts.push(part);
       continue;
     }
+    const entityPath = (): string =>
+      (base === "" ? "scene" : base) + (indices === "" ? "" : `.${indices}`);
     const jointed: AutoMovieRenderCollisionSource.IJointedBody | undefined =
       readCollisionJointedBody(object);
-    if (jointed !== undefined) declarations.push({ root: object, jointed });
+    if (jointed !== undefined)
+      declarations.push({ root: object, path: entityPath(), jointed });
     // A built rigid model owns the internal pairs of each group of its parts
     // that moved together since build (all of them when none moved); nesting
     // alone never does. The first group keeps the model's path, so a model at
@@ -89,11 +96,7 @@ export function collectCollisionParts(
       hinged.push({ root: object, groups: grouped });
     let assembly: ICollectCollisionPartsAssembly | undefined = outer;
     if (grouped !== undefined) {
-      const path: string = readRenderInspectionEntityPath({
-        root: layer.root,
-        object,
-        frontiers,
-      });
+      const path: string = entityPath();
       const groups: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> = new Map();
       grouped.forEach(
         (members: ReadonlySet<THREE.Object3D>, k: number): void => {
@@ -110,13 +113,36 @@ export function collectCollisionParts(
       const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(
         object,
       );
-      meshes.push({ mesh: object, ...(group === undefined ? {} : { group }) });
-    }
-    for (let i: number = object.children.length - 1; i >= 0; --i)
-      pending.push({
-        object: object.children[i]!,
-        ...(assembly === undefined ? {} : { assembly }),
+      meshes.push({
+        mesh: object,
+        path: entityPath(),
+        ...(group === undefined ? {} : { group }),
       });
+    }
+    const children: readonly THREE.Object3D[] = object.children;
+    for (let i: number = children.length - 1; i >= 0; --i) {
+      const child: THREE.Object3D = children[i]!;
+      if (!child.visible) continue;
+      if (child.name !== "") {
+        const segment: string = segmentOf(anchor, child, frontiers);
+        pending.push({
+          object: child,
+          anchor: child,
+          base: base === "" ? segment : `${base}/${segment}`,
+          indices: "",
+          ...(assembly === undefined ? {} : { assembly }),
+        });
+      } else {
+        pending.push({
+          object: child,
+          anchor,
+          base,
+          indices:
+            indices === "" ? `children[${i}]` : `${indices}.children[${i}]`,
+          ...(assembly === undefined ? {} : { assembly }),
+        });
+      }
+    }
   }
   const declared: Set<string> = new Set(
     parts.map((part: IAutoMovieSceneCollision.IPart): string => part.id),
@@ -137,7 +163,7 @@ export function collectCollisionParts(
   };
   let truncated: boolean = false;
   const identities: Map<THREE.Object3D, string> = new Map();
-  for (const { mesh, group } of meshes) {
+  for (const { mesh, path, group } of meshes) {
     const cord: AutoMovieRenderCollisionSource.ICord | undefined =
       readBoundCollisionCord(mesh);
     const instances: THREE.InstancedMesh | undefined =
@@ -150,13 +176,12 @@ export function collectCollisionParts(
     }
     const ownership: Omit<IAutoMovieSceneCollision.IPart, "geometry"> | undefined =
       layer.ownership?.get(mesh);
-    const identity: string =
-      ownership?.id ??
-      readRenderInspectionEntityPath({
-        root: layer.root,
-        object: mesh,
-        frontiers,
-      });
+    const identity: string = ownership?.id ?? path;
+    const filterActive: boolean =
+      activeIds !== undefined &&
+      cord === undefined &&
+      instances === undefined;
+    if (filterActive && !activeIds!.has(identity)) continue;
     if (!exhausted) {
       if (declared.has(identity))
         throw new Error(
@@ -196,12 +221,7 @@ export function collectCollisionParts(
     if (set === undefined) exclusions.set(first, new Set([second]));
     else set.add(second);
   }
-  for (const { root, jointed } of declarations) {
-    const body: string = readRenderInspectionEntityPath({
-      root: layer.root,
-      object: root,
-      frontiers,
-    });
+  for (const { path: body, jointed } of declarations) {
     let any: boolean = false;
     for (const part of jointed.parts) {
       const id: string | undefined = identities.get(part);
@@ -209,20 +229,22 @@ export function collectCollisionParts(
       owners.set(id, { body, give: jointed.give });
       any = true;
     }
-    for (const [a, b] of jointed.exclusions) {
-      const first: string | undefined = identities.get(a);
-      const second: string | undefined = identities.get(b);
-      if (first === undefined || second === undefined) continue;
-      exclude(first, second);
-      exclude(second, first);
-    }
+    if (!skipExclusions)
+      for (const [a, b] of jointed.exclusions) {
+        const first: string | undefined = identities.get(a);
+        const second: string | undefined = identities.get(b);
+        if (first === undefined || second === undefined) continue;
+        exclude(first, second);
+        exclude(second, first);
+      }
     if (any) bodies.push(body);
   }
 
   // A built model some of whose parts moved apart (a turned hinge): a pair of
   // two groups that touched as built stays exempt under MoveIt's default-pose rule.
   // Every other pair of two groups is checked.
-  for (const { root, groups } of hinged) {
+  if (!skipExclusions)
+    for (const { root, groups } of hinged) {
     const contacts: ReadonlySet<string> | undefined =
       readCollisionAssemblyContacts(root);
     if (contacts === undefined || contacts.size === 0) continue;

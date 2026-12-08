@@ -14,7 +14,11 @@ export function scaleMotionKeyFraction(
   if (d !== 1n) return multiplyMotionKeyFractions(a, makeMotionKeyFraction(n, d));
   if (n === 1n) return a;
   if (n === -1n) return { numerator: -a.numerator, denominator: a.denominator };
+  if (a.denominator === 1n)
+    return { numerator: a.numerator * n, denominator: 1n };
   const reduction: bigint = gcd(n, a.denominator);
+  if (reduction === 1n)
+    return { numerator: a.numerator * n, denominator: a.denominator };
   return {
     numerator: a.numerator * (n / reduction),
     denominator: a.denominator / reduction,

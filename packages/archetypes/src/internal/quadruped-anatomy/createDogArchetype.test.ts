@@ -24,4 +24,10 @@ describe("createDogArchetype", (): void => {
     assert.deepEqual([...dog.convexCells.keys()].sort(), ["hindquarters", "trunk"]);
     assert.ok(!ids(dog.affordances).includes("lead"));
   });
+
+  test("refuses a nonpositive mass and each nonpositive collar dimension on its field", (): void => {
+    assert.throws((): unknown => createDogArchetype({ mass: 0 }), { name: "AutoMovieArchetypeRefusal", axis: "mass" });
+    for (const key of ["width", "thickness", "leadLength", "leadRadius"] satisfies (keyof typeof COLLAR)[])
+      assert.throws((): unknown => createDogArchetype({ mass: 22, collar: { ...COLLAR, [key]: 0 } }), { name: "AutoMovieArchetypeRefusal", axis: `collar.${key}` }, key);
+  });
 });

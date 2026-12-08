@@ -15,9 +15,16 @@ const STEP: number = 0.35;
  * performer's chain is composed before the second's. So the first performer
  * leads: the second's defences answer the leader's strikes by their anchors,
  * and the second's counters are synced onto the leader's own reactions (a
- * held guard, a lean back, a step away, a fall), so each blow arrives as the
+ * held guard, a flinch, a step away, a fall), so each blow arrives as the
  * leader blocks or sells it. The wrestlers' exchange is the grappling
  * mutual's, whose two roles share one clock.
+ *
+ * An unarmed defence against a named strike (`defend`) has no public
+ * template until #4881 ships it, so the boxing bout keeps its defences and
+ * waits on that issue. The kickboxing round is the landing film, which must
+ * play with the public commands of today: Kai takes each strike of the
+ * combination on his guard and flinches, and his sway, parry, cover, check,
+ * roll and high block return with #4881.
  */
 export const SCENES_BOUTS: readonly IScene[] = [
   scene(
@@ -34,9 +41,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
     "kickboxing-round",
     [
       // Both elite, opening at kicking range: Ren presses behind a feint and
-      // a Dutch combination that ends in a low kick; Kai defends it with a
-      // parry, a slip, a roll and a check and counters off the check; Ren
-      // answers, then feints, digs the liver and ends it with a head kick.
+      // a Dutch combination that ends in a low kick; Kai takes it on his guard
+      // and counters; Ren answers, then feints, digs the liver and ends it
+      // with a head kick.
       person(
         "red",
         "m1",
@@ -44,24 +51,23 @@ export const SCENES_BOUTS: readonly IScene[] = [
         0,
         0,
         [
-          act("guard", {
-            duration: 0.5,
+          act("strikeGuard", {
+            duration: 0.6,
             style: "kickboxing",
             facing: at("blu", "face"),
           }),
           act("step", { direction: "right", steps: 2 }),
           act(
-            "leanBack",
-            { target: at("blu", "handBackLeft") },
+            "flinch",
+            { target: at("blu", "handBackLeft"), intensity: 0.3 },
             { anchor: "kr-lean" },
           ),
-          act("step", { direction: "forward", steps: 1 }),
+          act("step", { direction: "forward", steps: 3 }),
           act(
             "jab",
             { at: at("blu", "face"), feint: 0.4 },
             { anchor: "kr-feint" },
           ),
-          act("step", { direction: "forward", steps: 1 }),
           act("jab", { at: at("blu", "face") }, { anchor: "kr-jab" }),
           act("cross", { at: at("blu", "chin") }, { anchor: "kr-cross" }),
           act("leadHook", { at: at("blu", "jawRight") }, { anchor: "kr-hook" }),
@@ -70,24 +76,27 @@ export const SCENES_BOUTS: readonly IScene[] = [
             { at: at("blu", "thighOuterLeft") },
             { anchor: "kr-low" },
           ),
-          // Kai's counters land on Ren's guard and braced elbow: Ren is
+          // Kai's counters land on Ren's guard and braced guard: Ren is
           // composed first, so Kai's strikes are timed to these instants.
           act(
-            "guard",
-            { duration: 0.5, style: "kickboxing" },
+            "strikeGuard",
+            { duration: 0.6, style: "kickboxing" },
             { anchor: "kr-shell" },
           ),
-          act("braceImpact", {}, { anchor: "kr-brace" }),
-          act("guard", { duration: 0.4, style: "kickboxing" }),
+          act(
+            "strikeGuard",
+            { duration: 1.8, style: "kickboxing" },
+            { anchor: "kr-brace" },
+          ),
           act(
             "rearHook",
             { at: at("blu", "jawLeft") },
             { anchor: "kr-counter" },
           ),
-          act("guard", { duration: 0.8, style: "kickboxing" }),
+          act("strikeGuard", { duration: 0.8, style: "kickboxing" }),
           act(
-            "pushed",
-            { target: at("blu", "soleRight") },
+            "flinch",
+            { target: at("blu", "soleRight"), intensity: 0.9 },
             { anchor: "kr-teeped" },
           ),
           act("step", { direction: "forward", steps: 1 }),
@@ -102,7 +111,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             { at: at("blu", "templeLeft") },
             { anchor: "kr-ko" },
           ),
-          act("victory"),
+          act("gestureCheer"),
         ],
         "elite",
       ),
@@ -113,8 +122,8 @@ export const SCENES_BOUTS: readonly IScene[] = [
         2.5,
         180,
         [
-          act("guard", {
-            duration: 0.5,
+          act("strikeGuard", {
+            duration: 0.6,
             style: "kickboxing",
             facing: at("red", "face"),
           }),
@@ -124,10 +133,21 @@ export const SCENES_BOUTS: readonly IScene[] = [
             { at: at("red", "face"), accuracy: "miss" },
             { sync: { of: "kr-lean", event: "stroke", align: "impact" } },
           ),
-          act("swayBack", { against: "kr-feint" }),
-          act("handParry", { against: "kr-jab" }),
-          act("cover", { against: "kr-cross" }),
-          act("checkKick", { against: "kr-low" }),
+          act(
+            "flinch",
+            { target: at("red", "handBackLeft"), intensity: 0.3 },
+            { sync: { of: "kr-jab", event: "impact" } },
+          ),
+          act(
+            "flinch",
+            { target: at("red", "handBackRight"), intensity: 0.4 },
+            { sync: { of: "kr-cross", event: "impact" } },
+          ),
+          act(
+            "flinch",
+            { target: at("red", "footTopRight"), intensity: 0.5 },
+            { sync: { of: "kr-low", event: "impact" } },
+          ),
           act(
             "cross",
             { at: at("red", "chin") },
@@ -135,7 +155,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
           ),
           act(
             "switchKick",
-            { at: at("red", "ribsRight") },
+            { at: at("red", "thighOuterRight") },
             {
               sync: {
                 of: "kr-brace",
@@ -145,13 +165,16 @@ export const SCENES_BOUTS: readonly IScene[] = [
               },
             },
           ),
-          act("rollUnder", { against: "kr-counter" }),
+          act(
+            "flinch",
+            { target: at("red", "handBackRight"), intensity: 0.4 },
+            { sync: { of: "kr-counter", event: "impact" } },
+          ),
           act(
             "teep",
             { at: at("red", "abdomen") },
             { sync: { of: "kr-teeped", event: "start", align: "impact" } },
           ),
-          act("highBlock", { against: "kr-feint2" }),
           act(
             "flinch",
             { target: at("red", "handBackLeft"), intensity: 0.8 },
@@ -177,11 +200,14 @@ export const SCENES_BOUTS: readonly IScene[] = [
       roles: { ana: "boxer", bea: "boxer" },
       needs: [],
       view: "side",
+      // Bea's parries, slips, sways, blocks and rolls are `defend`, which has
+      // no public template until #4881 ships it.
+      refusedUntil: 4881,
     },
     "boxing-counters",
     [
       person("ana", "f1", 0, 0, 0, [
-        act("guard", {
+        act("strikeGuard", {
           duration: 1,
           style: "boxing",
           facing: at("bea", "face"),
@@ -193,13 +219,13 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act("leadHook", { at: at("bea", "liver") }, { anchor: "ba-body" }),
         act("leadHook", { at: at("bea", "jawRight") }, { anchor: "ba-hook" }),
         act(
-          "guard",
+          "strikeGuard",
           { duration: 1.2, style: "boxing" },
           { anchor: "ba-shell" },
         ),
         act(
-          "leanBack",
-          { target: at("bea", "handBackRight") },
+          "flinch",
+          { target: at("bea", "handBackRight"), intensity: 0.4 },
           { anchor: "ba-lean" },
         ),
         act("cross", { at: at("bea", "chin") }, { anchor: "ba-counter" }),
@@ -208,31 +234,31 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act("leadUppercut", { at: at("bea", "chin") }, { anchor: "ba-up" }),
         act("rearHook", { at: at("bea", "jawLeft") }, { anchor: "ba-rhook" }),
         act(
-          "guard",
+          "strikeGuard",
           { duration: 1.4, style: "boxing" },
           { anchor: "ba-shell2" },
         ),
         act(
-          "leanBack",
-          { target: at("bea", "handBackLeft") },
+          "flinch",
+          { target: at("bea", "handBackLeft"), intensity: 0.4 },
           { anchor: "ba-lean2" },
         ),
         act("cross", { at: at("bea", "chin") }, { anchor: "ba-fin1" }),
         act("leadHook", { at: at("bea", "jawRight") }, { anchor: "ba-fin2" }),
         act("step", { direction: "back", steps: 1, guard: "boxing" }),
-        act("guard", { duration: 1.5, style: "boxing" }),
+        act("strikeGuard", { duration: 1.5, style: "boxing" }),
       ]),
-      person("bea", "f2", 0, 1.55, 180, [
-        act("guard", {
+      person("bea", "f2", 0, 1.45, 180, [
+        act("strikeGuard", {
           duration: 1.4,
           style: "boxing",
           facing: at("ana", "face"),
         }),
-        act("handParry", { against: "ba-jab1" }),
-        act("slip", { against: "ba-jab2" }),
-        act("swayBack", { against: "ba-cross" }),
-        act("elbowBlock", { against: "ba-body" }),
-        act("rollUnder", { against: "ba-hook" }),
+        act("defend", { kind: "parry", against: "ba-jab1" }),
+        act("defend", { kind: "slip", against: "ba-jab2" }),
+        act("defend", { kind: "sway", against: "ba-cross" }),
+        act("defend", { kind: "elbowBlock", against: "ba-body" }),
+        act("defend", { kind: "roll", against: "ba-hook" }),
         act(
           "jab",
           { at: at("ana", "face") },
@@ -253,11 +279,11 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act(
           "flinch",
           { target: at("ana", "handBackRight"), intensity: 0.6 },
-          { sync: { of: "ba-counter" } },
+          { sync: { of: "ba-counter", event: "impact" } },
         ),
-        act("elbowBlock", { against: "ba-jab3" }),
-        act("cover", { against: "ba-up" }),
-        act("rollUnder", { against: "ba-rhook" }),
+        act("defend", { kind: "elbowBlock", against: "ba-jab3" }),
+        act("defend", { kind: "cover", against: "ba-up" }),
+        act("defend", { kind: "roll", against: "ba-rhook" }),
         act(
           "jab",
           { at: at("ana", "face") },
@@ -287,10 +313,10 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { at: at("ana", "jawRight"), accuracy: "miss" },
           { sync: { of: "ba-lean2", event: "stroke", align: "impact" } },
         ),
-        act("cover", { against: "ba-fin1" }),
-        act("cover", { against: "ba-fin2" }),
+        act("defend", { kind: "cover", against: "ba-fin1" }),
+        act("defend", { kind: "cover", against: "ba-fin2" }),
         act("step", { direction: "back", steps: 1, guard: "boxing" }),
-        act("guard", { duration: 1.5, style: "boxing" }),
+        act("strikeGuard", { duration: 1.5, style: "boxing" }),
       ]),
     ],
   ),
@@ -304,6 +330,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
       roles: { red: "wrestler", blue: "wrestler" },
       needs: [],
       skill: "novice",
+      // The grappling mutual's `grapple` law has no template until #4942
+      // ships it.
+      refusedUntil: 4942,
 
       // The alternate cast cannot reach the staged grips at these marks.
       bodySwap: false,
@@ -378,9 +407,13 @@ export const SCENES_BOUTS: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "sabreR", duration: 0.8 }),
-        act("advance", { length: STEP }),
+        act("stageBladeFootwork", {
+          style: "sabre",
+          direction: "forward",
+          distance: STEP,
+        }),
         act(
-          "cut",
+          "strikeCut",
           {
             blade: "sabreR",
             target: at("blu", "crown"),
@@ -390,7 +423,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { anchor: "sb-head" },
         ),
         act(
-          "slash",
+          "strikeCut",
           {
             blade: "sabreR",
             target: at("blu", "ribsLeft"),
@@ -410,10 +443,22 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { blade: "sabreR", target: at("blu", "chestRight") },
           { anchor: "sb-touch" },
         ),
-        act("retreat", { length: STEP }),
-        act("ochs", { blade: "sabreR", duration: 1 }),
-        act("advance", { length: STEP }),
-        act("feint", { blade: "sabreR", target: at("blu", "shoulderLeft") }),
+        act("stageBladeFootwork", {
+          style: "sabre",
+          direction: "back",
+          distance: STEP,
+        }),
+        act("fencingGuard", { blade: "sabreR", guard: "ox", duration: 1 }),
+        act("stageBladeFootwork", {
+          style: "sabre",
+          direction: "forward",
+          distance: STEP,
+        }),
+        act("strikeCut", {
+          blade: "sabreR",
+          target: at("blu", "shoulderLeft"),
+          feint: 0.5,
+        }),
         act(
           "lunge",
           {
@@ -424,8 +469,12 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { anchor: "sb-lunge" },
         ),
         act("enGarde", { blade: "sabreR", duration: 2.4 }),
-        act("voidStep", { length: 0.3 }, { anchor: "sb-hit" }),
-        act("alber", { blade: "sabreR", duration: 1.6 }),
+        act(
+          "stageBladeFootwork",
+          { style: "sabre", direction: "back", distance: 0.3 },
+          { anchor: "sb-hit" },
+        ),
+        act("fencingGuard", { blade: "sabreR", guard: "low", duration: 1.6 }),
       ]),
       person("blu", "m2", 0, 1.55, 180, [
         act("pickUp", {
@@ -458,11 +507,11 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { target: at("red", "palmRight"), intensity: 0.5 },
           { sync: { of: "sb-touch" } },
         ),
-        act("vomTag", { blade: "sabreB", duration: 1 }),
-        act("pflug", { blade: "sabreB", duration: 1.2 }),
+        act("fencingGuard", { blade: "sabreB", guard: "high", duration: 1 }),
+        act("fencingGuard", { blade: "sabreB", guard: "middle", duration: 1.2 }),
         act(
-          "beat",
-          { blade: "sabreB", against: "sb-lunge" },
+          "parry",
+          { blade: "sabreB", against: "sb-lunge", hold: 0 },
           { sync: { of: "sb-lunge", align: "stroke" } },
         ),
         act(
@@ -474,7 +523,11 @@ export const SCENES_BOUTS: readonly IScene[] = [
           },
           { sync: { of: "sb-hit", event: "start", align: "stroke" } },
         ),
-        act("retreat", { length: STEP }),
+        act("stageBladeFootwork", {
+          style: "sabre",
+          direction: "back",
+          distance: STEP,
+        }),
         act("enGarde", { blade: "sabreB", duration: 1.4 }),
       ]),
     ],
@@ -496,26 +549,37 @@ export const SCENES_BOUTS: readonly IScene[] = [
     },
     "stage-brawl",
     [
+      // Rex leads and sells: Ned's strikes are synced onto Rex's reactions.
       person("rex", "m2", 0, 0, 0, [
         act(
-          "grab",
-          { target: at("ned", "upperArmRight") },
+          "touch",
+          { target: at("ned", "upperArmRight"), kind: "hold", hold: 0.4 },
           { anchor: "br-grab" },
         ),
         act(
-          "stageSlap",
-          { target: at("ned", "cheekLeft") },
+          "touch",
+          {
+            target: at("ned", "cheekLeft"),
+            kind: "tap",
+            hand: "right",
+            clear: 0.5,
+          },
           { anchor: "br-slap" },
         ),
         act("stand", { hold: 0.7 }),
         act(
-          "slapped",
-          { target: at("ned", "handBackRight") },
+          "give",
+          { target: at("ned", "handBackRight"), part: "trunk" },
           { anchor: "br-sold" },
         ),
         act(
-          "shove",
-          { target: at("ned", "chestLeft") },
+          "touch",
+          {
+            target: at("ned", "chestLeft"),
+            other: at("ned", "chestRight"),
+            kind: "press",
+            arms: "straight",
+          },
           { anchor: "br-shove" },
         ),
         act("stand", { hold: 0.1 }),
@@ -525,10 +589,10 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { anchor: "br-swing" },
         ),
         act("step", { direction: "back", steps: 1, length: 0.3 }),
-        act("guard", { duration: 1, facing: at("ned", "face") }),
+        act("strikeGuard", { duration: 1, facing: at("ned", "face") }),
         act(
-          "pushed",
-          { target: at("ned", "soleRight") },
+          "flinch",
+          { target: at("ned", "soleRight"), intensity: 0.9 },
           { anchor: "br-pushed" },
         ),
         act("step", { direction: "back", steps: 1, length: 0.3 }),
@@ -541,29 +605,35 @@ export const SCENES_BOUTS: readonly IScene[] = [
       ]),
       person("ned", "m1", 0, 0.6, 180, [
         act(
-          "grabbed",
+          "give",
+          { target: at("rex", "palmRight"), part: "trunk", way: "toward" },
+          { sync: { of: "br-grab" } },
+        ),
+        act("flinch", { target: at("rex", "palmRight") }),
+        act(
+          "give",
           { target: at("rex", "palmRight") },
-          { sync: { of: "br-grab", event: "stroke" } },
-        ),
-        act("leanBack", { target: at("rex", "palmRight") }),
-        act(
-          "slapped",
-          { target: at("rex", "palmRight") },
-          { sync: { of: "br-slap", event: "stroke" } },
+          { sync: { of: "br-slap", event: "strokeStart" } },
         ),
         act(
-          "backhand",
-          { target: at("rex", "cheekRight") },
-          { sync: { of: "br-sold", event: "start", align: "stroke" } },
+          "touch",
+          {
+            target: at("rex", "cheekRight"),
+            kind: "tap",
+            hand: "right",
+            effector: "handBack",
+            clear: 0.5,
+          },
+          { sync: { of: "br-sold", event: "start", align: "strokeStart" } },
         ),
         act(
-          "pushed",
-          { target: at("rex", "palmRight") },
-          { sync: { of: "br-shove", event: "stroke" } },
+          "give",
+          { target: at("rex", "palmRight"), part: "trunk" },
+          { sync: { of: "br-shove", event: "strokeStart" } },
         ),
         act(
-          "duck",
-          {},
+          "crouch",
+          { depth: "partial", hold: 0.2 },
           { sync: { of: "br-swing", align: "lowest", offset: -0.1 } },
         ),
         act(
@@ -577,7 +647,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { sync: { of: "br-drop", event: "start", align: "impact" } },
         ),
         act("step", { direction: "back", steps: 1, length: 0.3 }),
-        act("guard", { duration: 1, facing: at("rex", "face") }),
+        act("strikeGuard", { duration: 1, facing: at("rex", "face") }),
       ]),
     ],
   ),

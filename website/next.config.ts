@@ -41,7 +41,6 @@ const config: NextConfig = {
   output: "export",
   trailingSlash: true,
 
-  // GitHub Pages serves the site under the repository name.
   basePath: SITE_BASE,
   eslint: {
     ignoreDuringBuilds: true,

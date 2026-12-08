@@ -4,6 +4,7 @@ import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRender
 import { isMesh } from "../three-kinds/isMesh";
 import type { IJointedRecord } from "./IJointedRecord";
 import { JOINTED } from "./JOINTED";
+import { JOINTED_BINDINGS } from "./JOINTED_BINDINGS";
 import { bindCollisionGeometry } from "./bindCollisionGeometry";
 
 /**
@@ -47,4 +48,14 @@ export function bindCollisionJointedBody(
   for (const part of body.parts)
     if (isMesh(part)) bindCollisionGeometry(part.geometry);
   root.userData[JOINTED] = record;
+  JOINTED_BINDINGS.set(root, {
+    record,
+    parts: [...body.parts],
+    exclusions: body.exclusions.map(
+      ([a, b]: readonly [THREE.Object3D, THREE.Object3D]): readonly [
+        THREE.Object3D,
+        THREE.Object3D,
+      ] => [a, b],
+    ),
+  });
 }

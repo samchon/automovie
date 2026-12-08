@@ -63,14 +63,26 @@ export function prepareSolveChainFit(
   const source: IPrepareChainFitWorkspace["props"] = chain.props;
   const own: IAutoMovieSwivelNear | undefined =
     source.near?.prescribed === true ? source.near : undefined;
-  const fitBend: (
+  let fitBendReader:
+    | ((props: IAutoMovieFitChainToTargetProps) => IAutoMovieSeededChainFit)
+    | undefined;
+  let orientBendReader:
+    | ((
+        near: IAutoMovieSwivelNear | undefined,
+        bend: IAutoMovieSeededChainFit,
+        capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
+      ) => IAutoMovieSeededChainFit)
+    | undefined;
+  const fitBend = (
     props: IAutoMovieFitChainToTargetProps,
-  ) => IAutoMovieSeededChainFit = prepareFitChainBend(chain);
-  const orientBend: (
+  ): IAutoMovieSeededChainFit =>
+    (fitBendReader ??= prepareFitChainBend(chain))(props);
+  const orientBend = (
     near: IAutoMovieSwivelNear | undefined,
     bend: IAutoMovieSeededChainFit,
     capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
-  ) => IAutoMovieSeededChainFit = prepareOrientChainBend(chain);
+  ): IAutoMovieSeededChainFit =>
+    (orientBendReader ??= prepareOrientChainBend(chain))(near, bend, capture);
   const seedTwist: (
     seed: IAutoMovieSwivelSeed | null,
     pose: IAutoMoviePose,

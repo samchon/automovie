@@ -50,6 +50,8 @@ describe("auditDecodedFrames", (): void => {
     const cases: [label: string, text: string, message: string][] = [
       ["two time bases", `#tb 0: 1/24\n#tb 0: 1/24\n0,0,0,1,4,${A}`, "Duplicate decoded time base"],
       ["a zero time base", `#tb 0: 0/24\n0,0,0,1,4,${A}`, "Invalid decoded time base"],
+      // Both terms round to 2^53 as doubles, so the ratio cannot name its interval.
+      ["an unsafe time base", `#tb 0: 9007199254740993/9007199254740992\n0,0,0,1,4,${A}`, "Invalid decoded time base"],
       ["five fields", report("0, 0, 0, 2, 4"), "Malformed decoded video row"],
       ["a fractional field", report(`0, 0, 0, 2.5, 4, ${A}`), "Malformed decoded video row"],
       ["a short hash", report(`0, 0, 0, 2, 4, ${A.slice(1)}`), "Malformed decoded video row"],

@@ -5,6 +5,7 @@ import type { IReadTopology } from "./IReadTopology";
 import type { ITopologyInput } from "./ITopologyInput";
 import { TOPOLOGY } from "./TOPOLOGY";
 import { extract } from "./extract";
+import { sameTopologyInput } from "./sameTopologyInput";
 
 /*
  * Drawn triangles, bounds, closure, lazy posing and world boxes shared by every
@@ -16,26 +17,7 @@ export function bindCollisionGeometry(geometry: IBoundGeometry): void {
     return;
   let current: IPreparedTopology | undefined;
   const read: IReadTopology = (input: ITopologyInput): ICollisionTopology | null => {
-    const before: ITopologyInput | undefined = current?.input;
-    if (
-      before === undefined ||
-      before.positions !== input.positions ||
-      before.positionArray !== input.positionArray ||
-      before.positionsVersion !== input.positionsVersion ||
-      before.positionStride !== input.positionStride ||
-      before.positionOffset !== input.positionOffset ||
-      before.positionCount !== input.positionCount ||
-      before.positionItemSize !== input.positionItemSize ||
-      before.positionNormalized !== input.positionNormalized ||
-      before.index !== input.index ||
-      before.indexArray !== input.indexArray ||
-      before.indexVersion !== input.indexVersion ||
-      before.indexCount !== input.indexCount ||
-      before.indexItemSize !== input.indexItemSize ||
-      before.indexNormalized !== input.indexNormalized ||
-      before.start !== input.start ||
-      before.count !== input.count
-    )
+    if (!sameTopologyInput(current?.input, input))
       current = { input, topology: extract(input) };
     return current!.topology;
   };

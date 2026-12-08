@@ -7,10 +7,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
+import type { IResolvedArchetypeMasses } from "../physical-properties/IResolvedArchetypeMasses";
+import { resolveArchetypeMasses } from "../physical-properties/resolveArchetypeMasses";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 import { buildNativeArchetype } from "./buildNativeArchetype";
 
@@ -42,6 +43,13 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
           contact.ground ?? AutoMovieArchetypeFriction.GROUND,
           props.draw.archetype,
         );
+  const resolvedMasses: IResolvedArchetypeMasses = resolveArchetypeMasses(
+    inventory.parts,
+    mass,
+    inventory.density,
+    inventory.shares,
+    inventory.cells,
+  );
   return buildNativeArchetype<Id, Dimension>({
     archetype: props.draw.archetype,
     id: props.id ?? props.draw.archetype,
@@ -50,13 +58,7 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
     cells: inventory.cells,
     affordances: affordances,
     materials: [...inventory.materials.values()],
-    properties: AutoMovieArchetypeMass.of(
-      inventory.parts,
-      mass,
-      inventory.density,
-      inventory.shares,
-      inventory.cells,
-    ),
+    properties: resolvedMasses.properties,
     friction:
       pair === null
         ? null
@@ -83,13 +85,7 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
     drag: contact?.drag ?? null,
     contact: contact?.outcome ?? null,
     fractures: fractures,
-    masses: AutoMovieArchetypeMass.parts(
-      inventory.parts,
-      mass,
-      inventory.density,
-      inventory.shares,
-      inventory.cells,
-    ),
+    masses: resolvedMasses.masses,
     dimensions: props.draw.values,
     provenance: props.draw.provenance,
     spans: spans,

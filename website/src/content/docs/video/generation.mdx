@@ -1,0 +1,56 @@
+---
+title: Generating the video
+---
+
+# Generating the video
+
+A generated film takes its motion from the motion hint and its look from reference images and prompts, and a video model draws the finished picture. This page explains the decisions that are yours, the order the agent works in, and how it judges what the model returns.
+
+## What you decide
+
+The model, the budget and the look are yours.
+
+A video model runs at a provider, such as a cloud service, or on your own machine. Its use has a cost, a content policy and terms for what you may do with the output. The agent spends only within the budget you authorize. You decide:
+
+- The provider, model and endpoint, which the agent records in `PROJECT.md`.
+- The budget, and how many takes each request may produce.
+- The look, compared on the same subject and action when you choose between looks.
+- Each character's appearance, by accepting the reference images the agent prepares.
+- What to do when the provider refuses a scene, such as a violent beat.
+
+Choose the model early. It decides which channels the hint needs and how each scene is divided into requests, so the agent chooses it with you before it renders anything that depends on it.
+
+## The order of work
+
+From a shared description to the assembled film.
+
+1. The shared description. One written description of the film's look, which every request's prompt carries.
+2. The appearance references. For each character, a front full-body view and a face close-up in flat light, and other views the shots need; for props and locations, plain views. You accept each one before it is used.
+3. The requests. Each request covers one shot, or several where the model supports the edits, with extra frames for the planned transitions. Each records its interval, inputs, settings and prompt.
+4. A first take. When it is uncertain whether the model can carry a required cue, the agent tries one representative request first and fixes any failure at its source before repeating it.
+5. The remaining requests. The agent submits them, records the exact input files and the source revision of each, and keeps every downloaded original.
+6. Choosing takes. The agent compares the takes of each request against the hint and adopts the one that keeps the beat.
+7. Finishing. The adopted takes are repaired where needed, placed in time, matched across cuts and assembled into the film.
+
+## How a take is judged
+
+Against the hint, on matched frames.
+
+Stills drawn from the take sit beside stills of the hint at the same seconds. The agent checks the contacts and outcomes first, then the identity of each character, the placements, the camera and the motion, and then watches the take continuously.
+
+| What went wrong | What the agent does |
+| --- | --- |
+| The take lost the action, a character's identity or what caused what | Fixes the hint, the request or the choice of take, and generates again |
+| One local flaw in an otherwise right take | Repairs that part of the take |
+| The framing is lost again and again | Compares the hint with the request and the take to find which one loses it |
+| The motion or camera drifts | Tries a supported control or a shorter request |
+
+A take is never adopted for its look alone if it loses the action. A model keeps the hint's timing only approximately, so each take is placed by its own decoded frames, not by the hint's clock.
+
+## What is recorded
+
+Every request is kept with its exact inputs, so a take can be traced to what produced it.
+
+The handoff of a generated film adds the rights and attribution of every source, each generation request with the parts of the film it produced, the takes that carry content credentials, and the disclosure the release requires for generated video.
+
+The film is then reviewed as a whole, as [Independent review](/docs/screenplay/review#review-of-the-film) describes, and you watch it before it is accepted.

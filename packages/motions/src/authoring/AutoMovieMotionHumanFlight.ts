@@ -350,9 +350,13 @@ export namespace AutoMovieMotionHumanFlight {
   /**
    * Crouch and push off the displayed, still ground support.
    *
-   * The first half lowers the root to the requested knee depth. The second
-   * half raises it as the bearing foot or feet pivot on their balls and
-   * reaches the requested root rate at `time`. A two-foot push is vertical.
+   * The push first lowers the root to the requested knee depth, then raises
+   * it as the bearing foot or feet pivot on their balls and reaches the
+   * requested root rate at `time`. A two-foot push lowers for 413 of every
+   * 672 ms, the measured countermovement's unweighting and braking before its
+   * propulsion (Ferreira et al. 2023, Int J Exerc Sci 16(4):1038, Table 2); a
+   * one-foot push lowers for half its time. The vertical rate can reach 2.5
+   * times the mean rate of the rise from the crouch to the release. A two-foot push is vertical.
    * A one-foot push holds the other leg in its displayed shape, clear of the
    * ground through the crouch. Arms optionally swing forward. Emits
    * `takeoff` at `time` and ends `airborne`. Skill and seed leave this unchanged.
@@ -375,10 +379,13 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Absorb a flat touchdown and settle on its bearing feet.
+   * Absorb a touchdown and settle flat on its bearing feet.
    *
    * Read an airborne entry or a keyed incoming root tangent. The displayed
-   * soles must already meet the floor or their fixed world targets at `time`.
+   * soles must already meet the floor or their fixed world targets at `time`;
+   * on two feet a sole may instead touch with its ball, heel raised as a push
+   * leaves it, and the heel lowers about the ball onto the plane in the first
+   * 0.05 s (provisional) while the knees absorb.
    * On two feet the root keeps its incoming vertical speed at contact and
    * stops horizontal travel. On one foot it arrests the displayed incoming
    * tangent over the compression interval before recovering, with the other

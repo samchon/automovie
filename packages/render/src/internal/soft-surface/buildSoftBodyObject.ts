@@ -9,6 +9,7 @@ import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isFloat32Array } from "../three-kinds/isFloat32Array";
 import type { IBuildSoftBodyObjectProps } from "./IBuildSoftBodyObjectProps";
 import { fillSoftBodyGeometry } from "./fillSoftBodyGeometry";
+import { needsUint32Index } from "./needsUint32Index";
 import { softBodyBoundingSphere } from "./softBodyBoundingSphere";
 import { softBodyGeometryRetirement } from "./softBodyGeometryRetirement";
 
@@ -72,65 +73,79 @@ export function buildSoftBodyObject(
       if (closed) throw new Error("The cloth projection is closed.");
       if (failure !== undefined) throw failure.error;
       const surface: IAutoMovieSoftBodySurface = frame.surface;
-      // Let the installed SDK choose index width rather than duplicating its primitive-restart boundary; this staging geometry has never been drawn.
+      const rawPositions: readonly number[] = surface.mesh.positions;
+      const rawNormals: readonly number[] = surface.mesh.normals ?? [];
+      const rawUvs: readonly number[] = surface.mesh.uvs ?? [];
+      const rawIndices: number[] | null = surface.mesh.indices ?? null;
+      const indexLength: number = rawIndices?.length ?? 0;
+      const previousIndex: THREE.BufferAttribute | null = geometry.getIndex();
+      const position:
+        | THREE.BufferAttribute
+        | THREE.InterleavedBufferAttribute
+        | undefined = geometry.getAttribute("position");
+      const normal:
+        | THREE.BufferAttribute
+        | THREE.InterleavedBufferAttribute
+        | undefined = geometry.getAttribute("normal");
+      const uv:
+        | THREE.BufferAttribute
+        | THREE.InterleavedBufferAttribute
+        | undefined = geometry.getAttribute("uv");
+      // Match three.js r187 index-width selection (`src/utils.js#L61`, MIT)
+      // in place so compatible frames update without allocating and retiring a
+      // throwaway BufferGeometry and index TypedArray on every step.
+      const indexCtor: Uint32ArrayConstructor | Uint16ArrayConstructor =
+        needsUint32Index(rawIndices) ? Uint32Array : Uint16Array;
+      if (
+        isBufferAttribute(position) &&
+        isFloat32Array(position.array) &&
+        position.array.length === rawPositions.length &&
+        isBufferAttribute(normal) &&
+        isFloat32Array(normal.array) &&
+        normal.array.length === rawNormals.length &&
+        isBufferAttribute(uv) &&
+        isFloat32Array(uv.array) &&
+        uv.array.length === rawUvs.length &&
+        previousIndex !== null &&
+        previousIndex.array.length === indexLength &&
+        previousIndex.array.constructor === indexCtor
+      ) {
+        try {
+          position.array.set(rawPositions);
+          position.needsUpdate = true;
+          normal.array.set(rawNormals);
+          normal.needsUpdate = true;
+          uv.array.set(rawUvs);
+          uv.needsUpdate = true;
+          if (rawIndices !== null && indexLength !== 0)
+            previousIndex.array.set(rawIndices);
+          previousIndex.needsUpdate = true;
+          geometry.boundingSphere = softBodyBoundingSphere(surface);
+          metadata(frame);
+        } catch (error) {
+          if (failure === undefined) failure = { error };
+          throw error;
+        }
+        return;
+      }
+
       const candidate: THREE.BufferGeometry = new THREE.BufferGeometry();
       const candidateRetire: () => void =
         softBodyGeometryRetirement(candidate);
       let transferred: boolean = false;
       try {
-        candidate.setIndex(surface.mesh.indices ?? []);
-        const index: THREE.BufferAttribute = candidate.getIndex()!;
-        const previousIndex: THREE.BufferAttribute | null = geometry.getIndex();
-        const position:
-          | THREE.BufferAttribute
-          | THREE.InterleavedBufferAttribute
-          | undefined = geometry.getAttribute("position");
-        const normal:
-          | THREE.BufferAttribute
-          | THREE.InterleavedBufferAttribute
-          | undefined = geometry.getAttribute("normal");
-        const uv:
-          | THREE.BufferAttribute
-          | THREE.InterleavedBufferAttribute
-          | undefined = geometry.getAttribute("uv");
-        if (
-          isBufferAttribute(position) &&
-          isFloat32Array(position.array) &&
-          position.array.length === surface.mesh.positions.length &&
-          isBufferAttribute(normal) &&
-          isFloat32Array(normal.array) &&
-          normal.array.length === (surface.mesh.normals ?? []).length &&
-          isBufferAttribute(uv) &&
-          isFloat32Array(uv.array) &&
-          uv.array.length === (surface.mesh.uvs ?? []).length &&
-          previousIndex !== null &&
-          previousIndex.array.length === index.array.length &&
-          previousIndex.array.constructor === index.array.constructor
-        ) {
-          position.array.set(surface.mesh.positions);
-          position.needsUpdate = true;
-          normal.array.set(surface.mesh.normals ?? []);
-          normal.needsUpdate = true;
-          uv.array.set(surface.mesh.uvs ?? []);
-          uv.needsUpdate = true;
-          previousIndex.array.set(index.array);
-          previousIndex.needsUpdate = true;
-          geometry.boundingSphere = softBodyBoundingSphere(surface);
-          candidateRetire();
-        } else {
-          fillSoftBodyGeometry(candidate, surface, index);
-          const previousRetire: () => void = retire;
-          geometry = candidate;
-          mesh.geometry = candidate;
-          retire = candidateRetire;
-          transferred = true;
-          try {
-            previousRetire();
-          } catch (error) {
-            failedRetirement = previousRetire;
-            failure = { error };
-            throw error;
-          }
+        fillSoftBodyGeometry(candidate, surface);
+        const previousRetire: () => void = retire;
+        geometry = candidate;
+        mesh.geometry = candidate;
+        retire = candidateRetire;
+        transferred = true;
+        try {
+          previousRetire();
+        } catch (error) {
+          failedRetirement = previousRetire;
+          failure = { error };
+          throw error;
         }
         metadata(frame);
       } catch (error) {

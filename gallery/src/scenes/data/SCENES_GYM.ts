@@ -27,48 +27,53 @@ export const SCENES_GYM: readonly IScene[] = [
     "gym",
     [
       person("ada", "m2", -3, 0, 0, [
-        act("backSquat", { count: 3 }),
-        act("overheadPress", { count: 1 }),
+        act("workout", { kind: "backSquat", count: 3 }),
+        act("workout", { kind: "overheadPress", count: 1 }),
       ]),
       person("bo", "f1", -1.8, 0, 0, [
-        act("deadlift", { count: 4 }),
-        act("romanianDeadlift", { count: 1 }),
+        act("workout", { kind: "deadlift", count: 4 }),
+        act("workout", { kind: "romanianDeadlift", count: 1 }),
       ]),
       person("cy", "m1", -0.6, 0, 0, [
-        act("kettlebellSwing", { count: 5 }),
-        act("gobletSquat", { count: 1 }),
-        act("kettlebellSwing", { count: 3 }),
+        act("workout", { kind: "kettlebellSwing", count: 5 }),
+        act("workout", { kind: "gobletSquat", count: 1 }),
+        act("workout", { kind: "kettlebellSwing", count: 3 }),
       ]),
       person("di", "f2", 0.6, 0, 0, [
         act("pullUp", {
+          bar: { type: "site", entity: "pullBar", site: "bar" },
           count: 3,
           stay: true,
-          on: { prop: "pullBar", affordance: "bar" },
         }),
-        act("kneeRaise", {
+        act("hangingKneeRaise", {
+          bar: { type: "site", entity: "pullBar", site: "bar" },
           count: 2,
-          on: { prop: "pullBar", affordance: "bar" },
         }),
       ]),
       person("ed", "m1", 1.8, 0, 0, [
         act("dip", {
+          left: { type: "site", entity: "dips", site: "barLeft" },
+          right: { type: "site", entity: "dips", site: "barRight" },
           count: 4,
           stay: true,
-          on: { prop: "dips", affordance: "barLeft", other: "barRight" },
         }),
-        act("kneeRaise", {
+        act("supportedKneeRaise", {
+          left: { type: "site", entity: "dips", site: "barLeft" },
+          right: { type: "site", entity: "dips", site: "barRight" },
           count: 1,
-          on: { prop: "dips", affordance: "barLeft", other: "barRight" },
         }),
       ]),
       person("fe", "m2", 3, -1, 0, [
-        act("farmersWalk", { to: SceneBuild.to(3, 2) }),
-        act("farmersWalk", { to: SceneBuild.to(3, -1) }),
-        act("calfRaise", { count: 2 }),
+        // A mimed farmer's walk: the arms hang still a little off the sides
+        // under the loads, on shortened steps.
+        act("walk", { to: SceneBuild.to(3, 2), armSwing: 0, elbows: 8, stride: 0.85 }),
+        act("walk", { to: SceneBuild.to(3, -1), armSwing: 0, elbows: 8, stride: 0.85 }),
+        act("workout", { kind: "calfRaise", count: 2 }),
       ]),
     ],
     [
-      object("pullBar", "createPullUpBar", "gym", 0.6, 0),
+      // Low enough for the shorter lifter to take from her toes.
+      object("pullBar", "createPullUpBar", "gym", 0.6, 0, 0, 0, { height: 2.05 }),
       object("dips", "createParallelBars", "dipStation", 1.8, 0),
     ],
   ),
@@ -87,6 +92,7 @@ export const SCENES_GYM: readonly IScene[] = [
         s4: "student",
       },
       needs: [],
+      refusedUntil: 4928,
     },
     "yoga",
     [
@@ -95,7 +101,7 @@ export const SCENES_GYM: readonly IScene[] = [
         act("warriorOne", { count: 1, hold: 0.8, stay: true }),
         act("warriorTwo", { count: 1, hold: 0.8, stay: true }),
         act("triangle", { count: 1, hold: 0.8 }),
-        act("treePose", { hold: 1 }),
+        act("drillDrill", { kind: "treePose", hold: 1 }),
       ]),
       ...[-1.5, -0.5, 0.5, 1.5].map(
         (x: number, i: number): SceneBuild.Performer =>
@@ -110,7 +116,7 @@ export const SCENES_GYM: readonly IScene[] = [
               act("warriorOne", { count: 1, hold: 0.8, stay: true }),
               act("warriorTwo", { count: 1, hold: 0.8, stay: true }),
               act("triangle", { count: 1, hold: 0.8 }),
-              act("treePose", { hold: 1 }),
+              act("drillDrill", { kind: "treePose", hold: 1 }),
             ],
             i % 2 === 0 ? "amateur" : "novice",
           ),
@@ -126,6 +132,7 @@ export const SCENES_GYM: readonly IScene[] = [
       setting: "gym",
       roles: { gi: "member", ha: "member", io: "member", ju: "member" },
       needs: [],
+      refusedUntil: 4928,
     },
     "core",
     [
@@ -135,7 +142,7 @@ export const SCENES_GYM: readonly IScene[] = [
       ]),
       person("ha", "m1", -0.5, 0, 0, [
         act("birdDog", { count: 2, hold: 0.3, stay: true }),
-        act("plank", { count: 1, hold: 3 }),
+        act("plank", { hold: 3 }),
       ]),
       person("io", "f2", 0.5, 0, 0, [
         act("russianTwist", { count: 6, hold: 0.2, stay: true }),
@@ -156,32 +163,33 @@ export const SCENES_GYM: readonly IScene[] = [
       setting: "gym",
       roles: { ka: "runner", lo: "runner", mi: "runner", no: "runner" },
       needs: [],
+      refusedUntil: 4929,
     },
     "stretch",
     [
       person("ka", "f1", 0, 0, 0, [
-        act("quadStretch", { side: "left", hold: 1.2 }),
-        act("quadStretch", { side: "right", hold: 1.2 }),
+        act("drillDrill", { kind: "quadStretch", side: "left", hold: 1.2 }),
+        act("drillDrill", { kind: "quadStretch", side: "right", hold: 1.2 }),
         act("calfStretch", { count: 1, hold: 1 }),
-        act("legSwings", { count: 2, hold: 0 }),
+        act("workout", { kind: "legSwings", count: 2, hold: 0 }),
       ]),
       person("lo", "m1", 1.4, 1.4, 270, [
-        act("legSwings", { count: 2, hold: 0 }),
-        act("chestStretch", { count: 1, hold: 1 }),
-        act("sideStretch", { side: "right", hold: 1.2 }),
-        act("tricepsStretch", { count: 1, hold: 1 }),
+        act("workout", { kind: "legSwings", count: 2, hold: 0 }),
+        act("workout", { kind: "chestStretch", count: 1, hold: 1 }),
+        act("drillDrill", { kind: "sideStretch", side: "right", hold: 1.2 }),
+        act("workout", { kind: "tricepsStretch", count: 1, hold: 1 }),
       ]),
       person("mi", "f2", 0, 2.8, 180, [
-        act("shoulderStretch", { side: "right", hold: 1.2 }),
-        act("shoulderStretch", { side: "left", hold: 1.2 }),
-        act("armCircles", { count: 2, hold: 0 }),
-        act("neckStretch", { hold: 0.6 }),
+        act("drillDrill", { kind: "shoulderStretch", side: "right", hold: 1.2 }),
+        act("drillDrill", { kind: "shoulderStretch", side: "left", hold: 1.2 }),
+        act("workout", { kind: "armCircles", count: 2, hold: 0 }),
+        act("drillDrill", { kind: "neckStretch", hold: 0.6 }),
       ]),
       person("no", "m2", -1.4, 1.4, 90, [
-        act("sideStretch", { side: "right", hold: 1.2 }),
-        act("sideStretch", { side: "left", hold: 1.2 }),
+        act("drillDrill", { kind: "sideStretch", side: "right", hold: 1.2 }),
+        act("drillDrill", { kind: "sideStretch", side: "left", hold: 1.2 }),
         act("calfStretch", { count: 1, hold: 0.6 }),
-        act("armCircles", { count: 2, hold: 0 }),
+        act("workout", { kind: "armCircles", count: 2, hold: 0 }),
       ]),
     ],
   ),
@@ -194,7 +202,7 @@ export const SCENES_GYM: readonly IScene[] = [
       setting: "gym",
       roles: { coa: "coach", m1: "member", m2: "member", m3: "member" },
       needs: [],
-      refusedUntil: 3528,
+      refusedUntil: 4924,
       skill: "novice",
     },
     "boxing",
@@ -202,9 +210,9 @@ export const SCENES_GYM: readonly IScene[] = [
       person("coa", "m2", 0, 1.0, 180, [
         act("jab", { at: at("m2", "face") }),
         act("cross", { at: at("m2", "face") }),
-        act("guard"),
-        act("frontKick", { at: at("m2", "abdomen") }),
-        act("guard", { duration: 0.3 }),
+        act("strikeGuard"),
+        act("kick", { technique: "push", leg: "lead", at: at("m2", "abdomen") }),
+        act("strikeGuard", { duration: 0.6 }),
         act("exercise", {
           kind: "jumpingJack",
           count: 4,
@@ -235,8 +243,8 @@ export const SCENES_GYM: readonly IScene[] = [
             [
               act("jab", { at: at("coa", "face") }),
               act("cross", { at: at("coa", "face") }),
-              act("hook", { at: at("coa", "jawRight") }),
-              act("uppercut", { at: at("coa", "chin") }),
+              act("leadHook", { at: at("coa", "jawRight") }),
+              act("rearUppercut", { at: at("coa", "chin") }),
               act("roundKick", { at: at("coa", "ribsLeft") }),
               act("exercise", {
                 kind: "jumpingJack",

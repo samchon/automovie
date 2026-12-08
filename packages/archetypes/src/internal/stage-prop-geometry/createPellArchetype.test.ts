@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPellArchetype } from "./createPellArchetype";
 
 test("faces the target out of the post's front at half its height and caps it at the top", (): void => {
@@ -17,4 +18,10 @@ test("faces the target out of the post's front at half its height and caps it at
     assert.deepEqual(pell.affordance("top").frame.translation, { x: 0, y: height, z: 0 });
     assert.equal(pell.properties.mass, pell.dimensions.mass);
   }
+});
+
+test("runs the target's sites from the ground at v 0 to the top at v 1", (): void => {
+  const pell = createPellArchetype();
+  const span: number = Math.abs(pell.site("target", 0.5, 1).translation.y - pell.site("target", 0.5, 0).translation.y);
+  assert.ok(Math.abs(span - archetypeExtent(pell, "y").size) <= 1e-9, `${span}`);
 });

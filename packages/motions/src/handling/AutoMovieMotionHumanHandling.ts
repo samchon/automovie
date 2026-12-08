@@ -1,5 +1,11 @@
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanDrawFromCarrier,
   IAutoMovieMotionHumanFasten,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
@@ -9,6 +15,12 @@ import type {
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
+import { prepareDrawFromCarrier } from "../internal/carrier-draw/prepareDrawFromCarrier";
 import { prepareFastenAction } from "../internal/fastening/prepareFastenAction";
 import { prepareHarpAction } from "../internal/instrument-performance/prepareHarpAction";
 import { prepareInstrumentPlayAction } from "../internal/instrument-performance/prepareInstrumentPlayAction";
@@ -18,6 +30,8 @@ import { prepareTakeFromCarrierAction } from "../internal/pickup/prepareTakeFrom
 import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
 import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
 import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
+import { preparePutDownApertureAction } from "../internal/put-down/preparePutDownApertureAction";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -79,6 +93,36 @@ export namespace AutoMovieMotionHumanHandling {
   }
 
   /**
+   * Draw a gripped object out of its carrier along the carrier's line: a
+   * sword out of its scabbard.
+   *
+   * The hand already holds the object seated (`takeFromCarrier` with no
+   * lift). The object travels from the carrier's seat (`from.point`) to its
+   * opening (`from.aperture`), the line the carrier's slider runs, as one
+   * aimed movement over that length, held in the seat's frame
+   * (`AutoMovieMotionHumanCustody.move`), so a canted or worn carrier keeps it
+   * on its own line. Where the opening lies beyond the arm, the body lowers,
+   * leans, turns or steps by the move's recourse. The other hand's `pull` is
+   * not taken.
+   *
+   * Events: `start` and `drawn`, decisive, when the object's frame reaches the
+   * opening.
+   *
+   * @param context The performer, the gripped object, the hand and the
+   *   carrier's seat, opening, slider and slide.
+   * @returns The prepared draw.
+   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanCustody.move`:
+   *   `affordance` (axis `prop`) when the hand does not hold the object, and
+   *   the reach's refusals for an opening beyond the arm and its recourse.
+   * @mechanics delegated
+   */
+  export function drawFromCarrier(
+    context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanDrawFromCarrier, "pull">>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareDrawFromCarrier(context);
+  }
+
+  /**
    * Set a held prop at a world mark, on a bone or on another prop's socket.
    *
    * The hand transports the prop with its entry grip offset. A direct
@@ -102,6 +146,31 @@ export namespace AutoMovieMotionHumanHandling {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return preparePutDownAction(context);
+  }
+
+  /**
+   * Put a held prop through a receptacle's opening into its seat: a blade
+   * returned to its scabbard.
+   *
+   * The prop passes the receptacle's `approach` stops, its `aperture` and its
+   * `insertion` stops in order and mounts on the seat (`point`) at `placed`;
+   * the hand opens and returns as `putDown`'s does
+   * (`AutoMovieMotionHumanCustody.preparePutDownAperture`). The hand carries
+   * the prop the whole way; a receptacle's guide is not taken.
+   *
+   * Events: `aperture`, `placed` (decisive) and `release`.
+   *
+   * @param context The performer, the held prop, the hand and the
+   *   receptacle's sites.
+   * @returns The prepared placement and release.
+   * @throws {AutoMovieMotionHumanRefusal} As
+   *   `AutoMovieMotionHumanCustody.preparePutDownAperture`.
+   * @mechanics delegated
+   */
+  export function putDownAperture(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCustody.IPutDownAperture>,
+  ): IAutoMovieMotionHumanPrepared {
+    return preparePutDownApertureAction(context);
   }
 
   /**
@@ -208,6 +277,139 @@ export namespace AutoMovieMotionHumanHandling {
     context: IAutoMovieMotionHumanActionContext<IHarp>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareHarpAction(context);
+  }
+
+  /**
+   * Bring a site of each held prop to a frame and hold it there: a pen's tip
+   * to its `ready` point above the paper, chopstick tips around a morsel, a
+   * knife's blade onto the food while the fork's tines go in beside it.
+   *
+   * Each named hand keeps the grip it entered with, and its arm lays the held
+   * site (`IAutoMovieMotionHumanEffectorHeld`) on the hand's target by
+   * `brought`, after an aimed movement timed by Fitts's law over the longest
+   * site's straight-line travel to its target and the target's `width`. The
+   * sites stay there for `hold` seconds, until `end`. Play the held-tool
+   * action, such as `AutoMovieMotionHumanHeldTool.write` or
+   * `AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork`, next.
+   *
+   * @param context The held props, their sites and targets, and the hold.
+   * @returns The prepared bring, decisive at `brought`.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hands` when none is
+   *   named, on `width` below 0 and on `hold` below 0; `Custody.carry`'s
+   *   refusal for a hand that does not hold its prop, and the reach's for a
+   *   target the arm cannot lay the site on.
+   * @mechanics delegated
+   */
+  export function bring(
+    context: IAutoMovieMotionHumanActionContext<IBring>,
+  ): IAutoMovieMotionHumanPrepared {
+    const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+      (side: AutoMovieHumanSide): boolean => context.params.hands[side] !== undefined,
+    );
+    if (sides.length === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "hands",
+        value: context.params.hands,
+        feasible: null,
+        reason: "no hand brings a held site",
+        fix: "name the left or the right hand's prop, site and target",
+      });
+    const width: number = AutoMovieMotionHumanRefusal.Bound.least(
+      "width",
+      context.params.width ?? 0,
+      0,
+      "m",
+    );
+    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+      "hold",
+      context.params.hold ?? 0,
+      0,
+      "s",
+    );
+    const effector = (side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorHeld => ({
+      type: "held",
+      prop: context.params.hands[side]!.prop,
+      site: context.params.hands[side]!.site,
+    });
+    const travel: number = Math.max(
+      ...sides.map(
+        (side: AutoMovieHumanSide): number =>
+          AutoMovieMotionHumanReach.prepareMeasure(context, {
+            limb: `${side}Arm`,
+            side,
+            target: context.params.hands[side]!.target,
+            effector: effector(side),
+          })(0).travel,
+      ),
+    );
+    const phases = AutoMovieMotionHumanPhases.sequence<"bring" | "brought">(
+      context,
+      {
+        phases: [
+          {
+            name: "bring",
+            length: { type: "aimed", reach: travel, target: width },
+            event: false,
+          },
+          { name: "brought", length: hold, fixed: true },
+        ],
+      },
+    );
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: sides.flatMap((side: AutoMovieHumanSide) => {
+        const hand: IBringHand = context.params.hands[side]!;
+        return [
+          AutoMovieMotionHumanReach.arm(context, {
+            phases,
+            side,
+            stages: [
+              {
+                type: "goal",
+                goal: {
+                  effector: effector(side),
+                  target: hand.target,
+                  align: hand.align ?? "frame",
+                },
+                start: "brought",
+              },
+            ],
+          }),
+          AutoMovieMotionHumanCustody.carry(context, {
+            phases,
+            prop: hand.prop,
+            sides: [side],
+            start: "start",
+            end: "end",
+          }),
+        ];
+      }),
+      decisive: "brought",
+    });
+  }
+
+  /** Held sites brought to frames, by hand. */
+  export interface IBring {
+    /** Each bringing hand's held prop, its site and the frame it goes to. */
+    hands: Partial<Record<AutoMovieHumanSide, IBringHand>>;
+    /** The targets' width for the aimed movement, metres; 0 (a point) when absent. */
+    width?: number;
+    /** Seconds the sites stay on their frames, at least 0; 0 when absent. */
+    hold?: number;
+  }
+
+  /** One hand's held site and the frame it is brought to. */
+  export interface IBringHand {
+    /** The prop the hand holds at entry. */
+    prop: string;
+    /** The prop's site brought to the target, such as a pen's tip. */
+    site: string;
+    /** The frame the site's frame meets. */
+    target: IAutoMovieMotionFrameTarget;
+    /** How the site's frame meets the target's; `frame` (coincide) when absent. */
+    align?: IAutoMovieMotionGoal<IAutoMovieMotionHumanEffectorHeld>["align"];
   }
 
   /** An open-string passage on a staged harp. */

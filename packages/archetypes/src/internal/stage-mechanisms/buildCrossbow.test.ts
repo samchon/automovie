@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
-
+import { test, describe } from "vitest";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { createBowArchetype } from "../seeded-parameters/createBowArchetype";
 import { BOW_UNITS } from "../stage-prop-geometry/BOW_UNITS";
 import { buildCrossbow } from "./buildCrossbow";
 
@@ -50,4 +53,56 @@ test("swings both bow halves by the same table to their last turn and weighs the
   assert.deepEqual(upper.follows.table, lower.follows.table);
   assert.equal(upper.travel, upper.follows.table.at(-1)?.follower);
   assert.equal(bow.properties.mass, 7);
+});
+
+describe("buildCrossbow cranequin", (): void => {
+  /** Payne-Gallwey's cranequin spans 5½ in over thirty turns (The Crossbow, p. 134). */
+  const SPAN: number = 5.5 * AutoMovieArchetypeUnits.INCH;
+  const FULL: number = 30 * 360;
+  const HALVES = ["string-upper", "string-lower"] as const;
+
+  test("spans the string by the crank's ratio, the nock back along the stock and each tip on its arc", (): void => {
+    const bow = createBowArchetype({ kind: "crossbow" });
+    const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
+    const centre: IAutoMovieVector3 = bow.affordance("upperLimb").frame.translation;
+    const reach = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, centre)]));
+    for (let k: number = 0; k <= 10; ++k) {
+      const turned: number = (k / 10) * FULL;
+      const spanned = bow.articulate({ crank: turned });
+      const travel: number = spanned.travel("string");
+      assert.ok(Math.abs(travel - (turned * SPAN) / FULL) <= 1e-12, `string at ${turned} degrees`);
+      const nock: IAutoMovieVector3 = spanned.affordance("nock").frame.translation;
+      assert.ok(Math.hypot(nock.x - braced.x, nock.y - braced.y) <= 1e-4, `nock on the stock at ${turned} degrees`);
+      assert.ok(Math.abs(braced.z - nock.z - travel) <= 1e-4, `nock back at ${turned} degrees`);
+      for (const half of HALVES) {
+        const line = spanned.span(half);
+        assert.ok(AutoMovieEngineVector3.distance(line.to, nock) <= 1e-9, `${half} on the nock at ${turned} degrees`);
+        // The bow's half turns about the bow's centre, so its tip keeps its braced distance from it.
+        assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, centre) - reach[half]!) <= 1e-9, `${half} tip on its arc at ${turned} degrees`);
+      }
+    }
+    assert.ok(Math.abs(bow.articulate({ crank: FULL }).travel("string") - SPAN) <= 1e-12);
+    // The trigger's ⅛ in into the nut (p. 98).
+    assert.ok(Math.abs(bow.affordance("trigger").travel! - 0.125 * AutoMovieArchetypeUnits.INCH) <= 1e-12);
+  });
+
+  test("keeps each string half its braced length at every whole turn", (): void => {
+    const bow = createBowArchetype({ kind: "crossbow" });
+    const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
+    const length = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, braced)]));
+    for (let k: number = 0; k <= 30; ++k) {
+      const spanned = bow.articulate({ crank: (k / 30) * FULL });
+      for (const half of HALVES) {
+        const line = spanned.span(half);
+        // Within the string's radius, the tolerance the limbs' table is bisected to.
+        assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, line.to) - length[half]!) <= AutoMovieArchetypeBow.STRING, `${half} at ${k} turns`);
+      }
+    }
+  });
+
+  test("refuses the string named in a state and the crank turned past either end of its count", (): void => {
+    const bow = createBowArchetype({ kind: "crossbow" });
+    for (const state of [{ string: 0.01 }, { crank: -1 }, { crank: FULL + 1 }])
+      assert.throws(() => bow.articulate(state), AutoMovieArchetypeRefusal, JSON.stringify(state));
+  });
 });

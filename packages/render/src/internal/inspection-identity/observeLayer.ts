@@ -11,11 +11,17 @@ import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION
 import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
 import type { CollisionSolidResult } from "../collision-inspection/CollisionSolidResult";
 import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
+import type { IRigidPairCacheEntry } from "../collision-inspection/IRigidPairCacheEntry";
+import type { IRigidSurfaceSnapshot } from "../collision-inspection/IRigidSurfaceSnapshot";
+import { RIGID_SURFACE_SNAPSHOTS } from "../collision-inspection/RIGID_SURFACE_SNAPSHOTS";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { observeSweptCollision } from "../collision-inspection/observeSweptCollision";
 import { prepareCollisionSolidLookup } from "../collision-inspection/prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
+import { sameMatrix16 } from "../collision-inspection/sameMatrix16";
+import type { IAtOutcome } from "./IAtOutcome";
+import type { IObserveLayerSettled } from "./IObserveLayerSettled";
 
 /**
  * Collect, search and witness one layer, then check its motion cells.
@@ -27,6 +33,8 @@ export function observeLayer(
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
   coverage: IAutoMovieInspectionDiagnostics.ICoverage[],
   collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
+  onSettled?: (settled: IObserveLayerSettled) => void,
+  pairCache?: Map<string, IRigidPairCacheEntry>,
 ): void {
   const required: boolean = layer.required ?? false;
   const shotPath: string | undefined =
@@ -126,7 +134,23 @@ export function observeLayer(
     report(key("group", group.kind, group.id), "excluded", group.kind);
   for (const body of collected.bodies)
     report(key("body", body), "excluded", "jointed-body");
-  for (const pair of result.unavailablePairs)
+  const recordSettledOutcomes: boolean =
+    onSettled !== undefined &&
+    !result.budgetExhausted &&
+    !collected.truncated &&
+    !collected.boundsDeferred;
+  const settledOutcomes: Map<string, IAtOutcome> | undefined =
+    recordSettledOutcomes ? new Map() : undefined;
+  function pairKey(first: string, second: string): string {
+    return first < second
+      ? `${first}\u0000${second}`
+      : `${second}\u0000${first}`;
+  }
+  for (const pair of result.unavailablePairs) {
+    settledOutcomes?.set(pairKey(pair.first, pair.second), {
+      kind: "limit",
+      reason: "motion-pair-unavailable",
+    });
     report(
       key("frame", pair.first, pair.second),
       "deferred",
@@ -134,19 +158,88 @@ export function observeLayer(
       required,
       { paths: [pair.first, pair.second], basis: "static" },
     );
+  }
+  const usePairCache: boolean =
+    pairCache !== undefined &&
+    (layer.allowances?.length ?? 0) === 0 &&
+    budget.comparisons > 1e12 &&
+    budget.surfaceTriangles > 1e12 &&
+    budget.posedVertices > 1e12;
   for (const hit of result.findings) {
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
     const location = { paths, basis: "static" as const };
-    const outcome: CollisionHitResolution = resolveCollisionHit({
-      hit,
-      surfaces: collected.surfaces,
-      solidOf,
-      allowances: layer.allowances ?? [],
-      seconds: layer.localSeconds,
-      give: readCollisionAllowance(collected, hit.first, hit.second),
-      budget,
-    });
+    const give: number = readCollisionAllowance(
+      collected,
+      hit.first,
+      hit.second,
+    );
+    const cacheKey: string | undefined = usePairCache
+      ? `${layer.id}\u0000${pairKey(hit.first, hit.second)}`
+      : undefined;
+    const firstSurf:
+      | AutoMovieRenderInspectionGeometry.IPartSurface
+      | undefined = usePairCache
+        ? collected.surfaces.get(hit.first)
+        : undefined;
+    const secondSurf:
+      | AutoMovieRenderInspectionGeometry.IPartSurface
+      | undefined = usePairCache
+        ? collected.surfaces.get(hit.second)
+        : undefined;
+    const snapA: IRigidSurfaceSnapshot | undefined =
+      firstSurf !== undefined && firstSurf.owns === undefined
+        ? RIGID_SURFACE_SNAPSHOTS.get(firstSurf)
+        : undefined;
+    const snapB: IRigidSurfaceSnapshot | undefined =
+      secondSurf !== undefined && secondSurf.owns === undefined
+        ? RIGID_SURFACE_SNAPSHOTS.get(secondSurf)
+        : undefined;
+    const cached: IRigidPairCacheEntry | undefined =
+      cacheKey !== undefined && snapA !== undefined && snapB !== undefined
+        ? pairCache!.get(cacheKey)
+        : undefined;
+    let outcome: CollisionHitResolution;
+    if (
+      cached !== undefined &&
+      cached.topologyA === snapA!.topology &&
+      cached.topologyB === snapB!.topology &&
+      cached.give === give &&
+      cached.status === hit.status &&
+      cached.basis === hit.basis &&
+      cached.separation === hit.separation &&
+      sameMatrix16(cached.worldA, snapA!.world.elements) &&
+      sameMatrix16(cached.worldB, snapB!.world.elements)
+    )
+      outcome = cached.outcome;
+    else {
+      outcome = resolveCollisionHit({
+        hit,
+        surfaces: collected.surfaces,
+        solidOf,
+        allowances: layer.allowances ?? [],
+        seconds: layer.localSeconds,
+        give,
+        budget,
+      });
+      if (
+        cacheKey !== undefined &&
+        snapA !== undefined &&
+        snapB !== undefined &&
+        (outcome.success || outcome.type !== "budget")
+      )
+        pairCache!.set(cacheKey, {
+          topologyA: snapA.topology,
+          topologyB: snapB.topology,
+          worldA: snapA.world.elements.slice(),
+          worldB: snapB.world.elements.slice(),
+          give,
+          status: hit.status,
+          basis: hit.basis,
+          separation: hit.separation,
+          outcome,
+        });
+    }
     if (outcome.success && outcome.type === "permitted") {
       report(
         identity,
@@ -157,11 +250,26 @@ export function observeLayer(
       );
       continue;
     }
-    if (outcome.success && outcome.type === "clear") {
-      report(identity, "checked", "", required, location);
-      continue;
-    }
+    if (outcome.success && outcome.type === "clear") continue;
     const confirmed: boolean = outcome.success && outcome.type === "witness";
+    if (settledOutcomes !== undefined) {
+      if (outcome.success && outcome.type === "witness")
+        settledOutcomes.set(pairKey(hit.first, hit.second), {
+          kind: "witness",
+          point: outcome.point,
+          separation: outcome.separation,
+        });
+      else if (!outcome.success && outcome.type === "budget")
+        settledOutcomes.set(pairKey(hit.first, hit.second), {
+          kind: "limit",
+          reason: "motion-surface-witness-limit",
+        });
+      else if (!outcome.success && outcome.type === "incomplete")
+        settledOutcomes.set(pairKey(hit.first, hit.second), {
+          kind: "limit",
+          reason: "motion-surface-witness-incomplete",
+        });
+    }
     report(
       identity,
       confirmed ? "checked" : "deferred",
@@ -201,6 +309,13 @@ export function observeLayer(
         ),
       );
   }
+  onSettled?.({
+    layerId: layer.id,
+    localSeconds: layer.localSeconds,
+    collected,
+    solidOf,
+    ...(settledOutcomes === undefined ? {} : { settledOutcomes }),
+  });
   observeSweptCollision({
     sweeps: layer.sweeps,
     allowances: layer.allowances ?? [],

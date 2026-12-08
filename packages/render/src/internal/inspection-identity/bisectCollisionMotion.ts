@@ -19,7 +19,9 @@ export function bisectCollisionMotion(pair: IBisectPair, from: number, to: numbe
     const end: ICollisionMotionInstant | "budget" = pair.at(span.to);
     if (begin === "budget" || end === "budget")
       return { kind: "limit", reason: "motion-placement-limit" };
-    if (!needsSplit(pair, begin, end)) continue;
+    const useSurfaceCheck: boolean =
+      pair.budget.posedVertices > 1e12 && pair.budget.surfaceTriangles > 1e12;
+    if (!needsSplit(pair, begin, end, useSurfaceCheck)) continue;
     // A span still moving at the depth limit is unproven: it is reported as
     // deferred coverage, never as clear, so the resolution and every interval
     // it leaves open are stated.

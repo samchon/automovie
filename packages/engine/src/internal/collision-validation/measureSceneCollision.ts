@@ -1,6 +1,7 @@
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieSceneCollision,
+  IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
@@ -193,15 +194,21 @@ export function measureSceneCollision(
       }
   }
 
-  for (const [index, left] of groups.entries()) {
-    const excluded: ReadonlySet<string> | undefined =
-      left.parts.length === 1
-        ? exclusions?.get(left.parts[0]!.source.id)
-        : undefined;
+  for (let index: number = 0; index < groups.length; ++index) {
+    const left: ICollisionGroup = groups[index]!;
+    const leftSingle: boolean = left.parts.length === 1;
+    const excluded: ReadonlySet<string> | undefined = leftSingle
+      ? exclusions?.get(left.parts[0]!.source.id)
+      : undefined;
+    const leftMaxX: number = left.bounds.max.x;
+    const leftMinY: number = left.bounds.min.y;
+    const leftMaxY: number = left.bounds.max.y;
+    const leftMinZ: number = left.bounds.min.z;
+    const leftMaxZ: number = left.bounds.max.z;
     for (let other: number = index + 1; other < groups.length; ++other) {
       const right: ICollisionGroup = groups[other]!;
       if (!spend("groups")) break;
-      if (right.bounds.min.x > left.bounds.max.x) break;
+      if (right.bounds.min.x > leftMaxX) break;
       // As in Jolt 7f019b736a52 (QuadTree::FindCollidingPairs, MIT), apply
       // the exact pair filter before the final overlap test for two leaves.
       if (
@@ -210,7 +217,13 @@ export function measureSceneCollision(
         excluded.has(right.parts[0]!.source.id)
       )
         continue;
-      if (AutoMovieEngineGeometry.subjectBoxesOverlap(left.bounds, right.bounds))
+      const rb: IAutoMovieSubjectBox = right.bounds;
+      if (
+        leftMinY <= rb.max.y &&
+        rb.min.y <= leftMaxY &&
+        leftMinZ <= rb.max.z &&
+        rb.min.z <= leftMaxZ
+      )
         visitGroupPair(left, right);
       if (budgetExhausted) break;
     }

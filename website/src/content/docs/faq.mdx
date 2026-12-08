@@ -4,26 +4,38 @@ title: FAQ
 
 # FAQ
 
-## Coding agents
+## Do I need to know programming?
 
-Use a coding agent that reads `AGENTS.md`. The scaffold installs the entry file and its supporting skills.
+No. The agent writes the code, and you read text and watch the film. You type a few commands during [Setup](/docs/setup), and the agent runs the rest. Knowing TypeScript lets you read the staging code, but nothing requires it.
 
-## Your own screenplay
+## Which coding agent should I use?
 
-At intake you choose whether your screenplay is fixed or refined. A fixed screenplay is used exactly as given and never edited; a missing exchange or an unperformable beat goes back to you. A refined one enters as material for the route's layers.
+One that works in a folder on your computer, reads `AGENTS.md` and can start subagents. [Setup](/docs/setup#install-a-coding-agent) explains why and names two.
 
-## The evidence graph
+## What does it cost?
 
-The scaffold's default checks the source and tests against the development checklists. The narrative stages turn on for a route that runs narrative passes. A screenplay written directly, without passes, uses `narrative: { mode: "none" }`, and the code then cites the instructions it realizes.
+AutoMovie is free and open source under the [MIT license](https://github.com/samchon/automovie/blob/master/LICENSE). Your coding agent's provider bills its use. A video model, if you generate the finished video, is billed by its provider, and the agent spends only within the budget you authorize.
 
-## Choosing a video model
+## Can I work in my own language?
 
-The agent chooses the model with you for each production and records it in `PROJECT.md`. The model decides which control channels the hint needs and how each request is planned.
+Yes. The agent writes to you in your language. The screenplay is written in the language you choose for the film, and the Evidence questions check the wording in that language and its period and register.
 
-## Example productions
+## Can I use a screenplay I already have?
 
-Example productions live in [automovie-examples](https://github.com/samchon/automovie-examples). The [gallery](/gallery/) shows motion examples, actions and seeded objects. [Scene studies](/scenes/) plays longer takes alongside their composition code.
+Yes. At the start, choose whether it is fixed, used word for word, or refined through the workflow. [Deciding the story](/docs/screenplay/conversation#your-own-screenplay) explains the difference.
 
-## License
+## Does the film have sound?
 
-AutoMovie is released under the [MIT license](https://github.com/samchon/automovie/blob/master/LICENSE).
+A motion hint and a direct 3D film are silent unless you commission sound. With sound, the agent plans it from the screenplay: dialogue, effects and music, made by the method recorded in `PROJECT.md`. When no agent can listen to it, the director asks you to.
+
+## Is the result the same every time?
+
+The 3D film is: the same code computes the same frames. A generated video is not, because a video model's takes for the same request can differ. So the agent records each request's exact inputs, generates the agreed number of takes, and keeps the one it adopted.
+
+## Why does the agent ask me to watch?
+
+The agents judge pictures on still frames. Pace shows only at normal speed, and sound only by listening. When no agent can observe them, the acceptance record names you as the observer, and the film is not accepted until those observations exist.
+
+## Can I stop after the screenplay?
+
+Yes. Choose "screenplay only" at the start. Under the recommended workflow the screenplay goes through the same research, Evidence and review, and you get the text with the record of its checks.

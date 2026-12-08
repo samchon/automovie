@@ -388,6 +388,7 @@ export function everydayGestureVerdicts(
         ),
       ];
     }
+    case "fistPump":
     case "point":
     case "clap":
     case "touchFace":

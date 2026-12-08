@@ -1,0 +1,66 @@
+---
+title: Watching and notes
+---
+
+# Watching and notes
+
+The agents judge the film on still frames. What a still cannot show, you judge: the pace, whether the action reads at normal speed, and the sound. This page explains how to watch the film, what to watch for, and how to give a note the agent can act on.
+
+## Three ways to watch
+
+The page, a recording of it, or the rendered file.
+
+| Way | Command | Use it for |
+| --- | --- | --- |
+| The inspector page | `pnpm run dev` | Playing, pausing and scrubbing any film while it is being made |
+| A playback recording | `pnpm run review --url <page address> --seconds <s>` | A video of the inspector's playback, to watch without running the page |
+| The rendered film | `pnpm run render --subject <film>` | The exact delivered file, `media/automovie/<film>/videos/film.mp4` |
+
+The inspector page plays the same computed frames the render exports. Its address names the film and the moment, and it shows the capture command that draws the same picture as a still, so a moment you find there can be handed to the agent exactly.
+
+A browser can drop frames while it plays a heavy scene, which makes the pace look wrong. When the page stutters, judge the pace on the rendered file.
+
+You need not run these commands yourself. Ask the agent for the recording or the render when you want to watch.
+
+## What to watch for
+
+Watch the whole cut once without stopping, then the passages that bothered you.
+
+Watch before you read any plan or note.
+
+- Is the pace right? Does a moment hold too long, or pass before you understand it?
+- Can you tell who does what to whom, and what changed?
+- Does each reaction follow something the character could see or hear?
+- Do the cuts keep you oriented: who is where, who holds what?
+- If the film has sound, does it match the picture and the mood?
+
+Note how far you watched and what you did not check. The acceptance record keeps who watched what, at what speed, so nobody's observation is claimed for more than it covered.
+
+## Giving a note
+
+Give the time, what you saw, and what you expected.
+
+The time lets the agent find the frames:
+
+> At 0:42 Kai drops his guard before Ren's feint, so the knockdown looks like Kai's mistake rather than Ren's skill.
+
+A note about what you experienced lets the agent find the cause. The cause may be in the staging, the camera, the screenplay or a missing capability, and each has a different owner:
+
+| Cause | Repaired by |
+| --- | --- |
+| The staging, the camera, the edit or the sound | The film author, in the scene's code |
+| A story decision the faithful staging exposes as missing or wrong | The writer, in the screenplay or the brief |
+| An action the vocabulary cannot perform | A defect for AutoMovie's packages |
+| The export drops or cuts frames | The assembly and render step |
+
+After the repair, the agent rechecks the passage and its joins, and asks you to watch again when the note was yours.
+
+## Marking the rendered file
+
+A note can be attached to the rendered file at the exact time.
+
+```bash
+pnpm run review --file media/automovie/<film>/videos/film.mp4 --at 42 --note "Kai drops his guard before the feint"
+```
+
+`--at` is the time in seconds; `--from` and `--to` mark an interval instead. The mark is saved as `review.json` under `media/automovie/review/`. It names the video and the frames it was made on, so it stays tied to that version of the film.

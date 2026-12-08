@@ -61,8 +61,7 @@ describe("pogo", () => {
       limit: { type: "range", min: 0, max: 0 },
     });
     const travel = pogo({ ...props(), entity: short });
-    assert.equal(travel.success, false);
-    if (travel.success || !("axis" in travel)) return;
+    assert.ok(!travel.success && "axis" in travel, "a refusal on an axis");
     assert.equal(travel.axis, "tip.limit.max");
     assert.ok((travel.feasible as { minimum: number }).minimum > 0);
   });

@@ -120,31 +120,54 @@ export namespace AutoMovieMotionHumanWorkout {
   /** A stationary hang from two staged grips. */
   export type IHang = Omit<AutoMovieMotionHumanApparatus.IHold, "apparatus">;
 
-  /** The straight, solo figures of a beat-locked dance. */
-  export interface IDance extends Pick<
+  /**
+   * The straight, solo figures of a beat-locked dance: a floor pattern the
+   * feet walk, or the hips bouncing over planted feet.
+   */
+  export type IDance = IDanceSteps | IDancePlanted;
+
+  /** A floor pattern walked by the feet. */
+  export interface IDanceSteps extends Pick<
     IAutoMovieMotionHumanDance.IParams,
     "bpm" | "count" | "lock" | "side" | "manner"
   > {
-    /** The floor pattern walked by the feet. */
+    /** The pattern: a lateral step-touch or a six-step box. */
     kind: "stepTouch" | "boxStep";
   }
 
+  /** The hips dropping on each beat over both feet planted. */
+  export interface IDancePlanted extends Pick<
+    IAutoMovieMotionHumanDance.IParams,
+    "bpm" | "count" | "lock" | "side"
+  > {
+    /** The figure: the hips dropping into the knees. */
+    kind: "bounce";
+
+    /** Metres the hips drop on each beat, positive. */
+    excursion: number;
+  }
+
   /**
-   * Step through a repeating lateral step-touch or six-step box.
+   * Step through a repeating lateral step-touch or six-step box, or bounce on
+   * the spot.
    *
    * Each footprint is placed relative to its own entry foot. A forward step
    * is 0.35 of the hip height, and the box's side step opens the stance by
    * half a shoulder width. A foot swings over the last 80 % of the
    * preceding beat interval, a walking step's swing share, and lands on its
-   * beat. The last beat opens a settled hold
-   * one beat long and admits cuts to standing, walking or another dance. The
-   * figure starts on `side`, else the dancer's dominant foot; the beat fixes
-   * the timing, and the manner's extent scales the swing foot's lift.
+   * beat. In `bounce` both feet stay planted: the hips drop on each beat by
+   * the `excursion` and rise to standing again by the next beat's lead-in.
+   * The last beat opens a settled hold one beat long and admits cuts to
+   * standing, walking or another dance. The figure starts on `side`, else
+   * the dancer's dominant foot; the beat fixes the timing, and the
+   * manner's extent scales a stepping figure's swing-foot lift.
    *
    * @param context The standing entry, figure and tempo or score.
-   * @returns The prepared figure with one beat and one footfall cue per landing.
+   * @returns The prepared figure with one beat cue per beat, and one footfall
+   *   cue per landing of a stepping figure.
    * @throws {AutoMovieMotionHumanRefusal} For an invalid beat clock, an
-   *   unplanted entry foot or an infeasible footfall.
+   *   unplanted entry foot or an infeasible footfall; `parameter` on
+   *   `excursion` for a bounce's excursion that is not positive.
    * @mechanics delegated
    */
   export function dance(

@@ -2,6 +2,7 @@ import type { IAutoMovieCaptureCompleteRecord } from "@automovie/interface";
 
 import { CAPTURE_RECORD_FILE } from "./CAPTURE_RECORD_FILE";
 import type { ICaptureFolder } from "./ICaptureFolder";
+import { serializeCaptureRecord } from "./serializeCaptureRecord";
 
 /**
  * Write a capture folder's `complete` record, listing every file written and
@@ -18,7 +19,7 @@ export async function closeCaptureFolder(
   };
   await folder.storage.writeFile(
     `${folder.directory}/${CAPTURE_RECORD_FILE}`,
-    JSON.stringify(complete, null, 2),
+    serializeCaptureRecord(complete),
   );
   return complete;
 }

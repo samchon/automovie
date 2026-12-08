@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
@@ -10,7 +11,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareDecodeHumanArm } from "../arm-placement/prepareDecodeHumanArm";
 import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
@@ -19,6 +19,10 @@ import { prepareDeepest } from "./human-arm-trajectory-pairs/prepareDeepest";
 import { HUMAN_ARM_DIMENSIONS } from "./kinematics/HUMAN_ARM_DIMENSIONS";
 import { prepareHumanArmSetup } from "./kinematics/prepareHumanArmSetup";
 import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
+import { windowHumanArmTrajectoryContext } from "./kinematics/windowHumanArmTrajectoryContext";
+import { syntheticArmPath } from "../test/motions/armPlanner/syntheticArmPath";
+import type { IArm as IHumanArmTrajectoryArm } from "./human-arm-trajectory/IArm";
+import { prepareHolds as humanArmSeedPrepareHolds } from "./clearance/human-arm-seed/prepareHolds";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
@@ -112,5 +116,64 @@ describe("prepareHumanArmTrajectoryContext", async () => {
     });
     for (const frame of context.frames[0]!)
       assert.deepStrictEqual(frame.colliders.at(-1)!.pose, held.pose);
+  });
+});
+
+/**
+ * When the law fixes the arm at the end of a hold, the last waypoint is a
+ * boundary condition that the hold seed skips.
+ *
+ * The arm begins a hold at 1 s. An end arm with 100 degrees of elbow flexion
+ * fixes the last waypoint even though the hold continues to that instant.
+ *
+ * Scenarios:
+ *
+ * 1. Without an end arm, the context leaves the last waypoint to be solved.
+ * 2. With the end arm, the context fixes the last waypoint: closed, its fixed arm
+ *    the end's coordinates.
+ * 3. A window of that context ending on its last waypoint stays fixed there, and
+ *    one ending earlier on the hold is left to be solved.
+ * 4. The hold poses the seed solves include no pose at the fixed last waypoint.
+ */
+describe("prepareHumanArmTrajectoryContext end hold", () => {
+  test("fixes the last waypoint an end arm closes and leaves it out of the hold seed", () => {
+    const times = [0, 0.5, 1, 1.5, 2];
+    const last = times.length - 1;
+    const fixture = syntheticArmPath(times);
+    const { rest } = fixture.problem.arms[0]!;
+    const end = { ...rest, lower: [100, 0, -25] as const };
+    const site = fixture.site(end);
+    const arm: IHumanArmTrajectoryArm = {
+      side: "right",
+      rest,
+      sites: [undefined, undefined, site, site, site],
+    };
+    const problem = { ...fixture.problem, arms: [arm] };
+    const ended = { ...problem, arms: [{ ...arm, end }] };
+    const of = prepareHumanArmTrajectoryContext(problem.body, ["right"]);
+    const free = of(problem);
+    assert.ok(free.open, "a hold to the end is solved at its last waypoint");
+  
+    const fixed = of(ended);
+    const expected = fixture.coordinates(end);
+    assert.ok(!fixed.open &&
+        fixed.back[0]!.length === expected.length &&
+        fixed.back[0]!.every((value, index) =>
+          nclose(value, expected[index]!, 1e-12),
+        ), "the end arm fixes the last waypoint");
+  
+    const ending = windowHumanArmTrajectoryContext(fixed, [1, 2, 3, 4], false);
+    const inner = windowHumanArmTrajectoryContext(fixed, [0, 1, 2, 3], false);
+    assert.deepStrictEqual([ending?.open, inner?.open], [false, true], "a window ending on the fixed waypoint stays fixed there");
+  
+    const seeded = [expected];
+    const holds = humanArmSeedPrepareHolds(
+      ended,
+      fixed,
+      [1, 1.5, 2],
+      [seeded, seeded, seeded],
+    )();
+    assert.ok(holds[last - 1] === seeded, "the preceding hold keeps its supplied seed");
+    assert.ok(holds[last] === undefined, "the seed solves no hold pose at the fixed last waypoint");
   });
 });

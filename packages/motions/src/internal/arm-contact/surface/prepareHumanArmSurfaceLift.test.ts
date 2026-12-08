@@ -84,4 +84,37 @@ describe("prepareHumanArmSurfaceLift", () => {
     );
     assert.deepEqual(farSide.normal, { x: 0, y: 1, z: 0 });
   });
+
+  /**
+   * On a unit sphere the allowed side follows the surface, not the site's
+   * normal: the 3–4–5 point at (0.6, 0.8) lies lower along the site's normal
+   * yet has zero lift. A site held 1/8 m above the face reads the opposite
+   * point at (0, −1.25) as 2.375 m short of the authored face.
+   */
+  test("follows the sphere's tangent disc and reads a raised site's far side through it", () => {
+    const located: ILocated = {
+      point: { x: 0, y: 1, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      shape: sphereShape(1),
+      gap: (p: IAutoMovieVector3): number => AutoMovieEngineVector3.length(p) - 1,
+      normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.normalize(p),
+    };
+    // Two products, a sum and a square root on the unit 3–4–5 triangle.
+    const tangent: IHumanArmSurfaceLiftReading | undefined =
+      prepareHumanArmSurfaceLift(located)({ x: 0.6, y: 0.8, z: 0 });
+    assert.ok(tangent !== undefined);
+    assert.ok(Math.abs(tangent.metres) <= 4 * Number.EPSILON);
+
+    const behind: IHumanArmSurfaceLiftReading | undefined =
+      prepareHumanArmSurfaceLift({
+        ...located,
+        point: { x: 0, y: 1.125, z: 0 },
+        height: 1 / 8,
+      })({ x: 0, y: -1.25, z: 0 });
+    assert.ok(behind !== undefined);
+    assert.deepEqual(behind.normal, { x: 0, y: 1, z: 0 });
+    assert.ok(-behind.metres >= 2.375);
+    assert.ok(-behind.metres - 2.375 <= HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000);
+  });
 });

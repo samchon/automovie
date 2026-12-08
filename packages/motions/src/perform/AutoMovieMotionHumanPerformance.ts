@@ -46,6 +46,7 @@ import {
 import {
   readHumanPerformanceInstant,
 } from "../internal/performance-layers/readHumanPerformanceInstant";
+import { HUMAN_PERFORMANCE_INSTANCES } from "../internal/performance-playback/HUMAN_PERFORMANCE_INSTANCES";
 import { bakeHumanPlayback } from "../internal/performance-playback/bakeHumanPlayback";
 import { fractureHumanPerformanceProp } from "../internal/performance-playback/fractureHumanPerformanceProp";
 import { prepareHumanDisplayedPerformer } from "../internal/performance-playback/prepareHumanDisplayedPerformer";
@@ -104,6 +105,25 @@ export class AutoMovieMotionHumanPerformance
   /** The simulated windows in bake order. */
   private readonly windows: readonly IHumanSimulationReading[];
 
+  /** Cached stateless readers per subject on this immutable performance. */
+  private readonly poseReaders: Map<string, (t: number) => IAutoMoviePose> =
+    new Map();
+
+  private readonly boneReaders: Map<
+    string,
+    (t: number) => IAutoMovieResolvedBones
+  > = new Map();
+
+  private readonly postureReaders: Map<
+    string,
+    (t: number) => IAutoMovieMotionHumanPosture
+  > = new Map();
+
+  private readonly propReaders: Map<
+    string,
+    (t: number) => IAutoMovieRigidTransform
+  > = new Map();
+
   /**
    * Resolve the film schedule and prepare its playback.
    *
@@ -137,6 +157,7 @@ export class AutoMovieMotionHumanPerformance
     this.schedule = this.resolved.schedule;
     this.end = this.resolved.end;
     this.performers = this.resolved.performers;
+    HUMAN_PERFORMANCE_INSTANCES.add(this);
   }
 
   /**
@@ -146,7 +167,13 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the pose from film seconds.
    */
   public pose(subject: string): (t: number) => IAutoMoviePose {
-    return prepareHumanPlaybackPose(this.resolved, this.windows, subject);
+    let reader: ((t: number) => IAutoMoviePose) | undefined =
+      this.poseReaders.get(subject);
+    if (reader === undefined) {
+      reader = prepareHumanPlaybackPose(this.resolved, this.windows, subject);
+      this.poseReaders.set(subject, reader);
+    }
+    return reader;
   }
 
   /**
@@ -220,7 +247,13 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the posture from film seconds.
    */
   public posture(subject: string): (t: number) => IAutoMovieMotionHumanPosture {
-    return prepareHumanPerformancePosture(this.resolved, subject);
+    let reader: ((t: number) => IAutoMovieMotionHumanPosture) | undefined =
+      this.postureReaders.get(subject);
+    if (reader === undefined) {
+      reader = prepareHumanPerformancePosture(this.resolved, subject);
+      this.postureReaders.set(subject, reader);
+    }
+    return reader;
   }
 
   /**
@@ -230,7 +263,13 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the resolved bones by rig bone from film seconds.
    */
   public bones(subject: string): (t: number) => IAutoMovieResolvedBones {
-    return prepareHumanPlaybackBones(this.resolved, this.windows, subject);
+    let reader: ((t: number) => IAutoMovieResolvedBones) | undefined =
+      this.boneReaders.get(subject);
+    if (reader === undefined) {
+      reader = prepareHumanPlaybackBones(this.resolved, this.windows, subject);
+      this.boneReaders.set(subject, reader);
+    }
+    return reader;
   }
 
   /**
@@ -275,7 +314,13 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of its frame from film seconds.
    */
   public prop(subject: string): (t: number) => IAutoMovieRigidTransform {
-    return prepareHumanPerformanceProp(this.resolved, subject);
+    let reader: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      this.propReaders.get(subject);
+    if (reader === undefined) {
+      reader = prepareHumanPerformanceProp(this.resolved, subject);
+      this.propReaders.set(subject, reader);
+    }
+    return reader;
   }
 
   /**

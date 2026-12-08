@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanGuard,
+  IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanKnee,
   IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanPrepared,
@@ -19,6 +20,7 @@ import { strikeParry } from "../internal/strike/strikeParry";
 import { strikeRiposte } from "../internal/strike/strikeRiposte";
 import { strikeStageBladeFootwork } from "../internal/strike/strikeStageBladeFootwork";
 import { strikeTaken } from "../internal/strike/strikeTaken";
+import { kick as prepareKick } from "../internal/striking-actions/kick";
 import { prepareHumanCloseStrike } from "../internal/striking-actions/prepareHumanCloseStrike";
 import { prepareHumanFootStrike } from "../internal/striking-actions/prepareHumanFootStrike";
 import { prepareHumanStrikeDefend } from "../internal/striking-actions/prepareHumanStrikeDefend";
@@ -333,6 +335,39 @@ export namespace AutoMovieMotionHumanStrike {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareHumanCloseStrike(context);
+  }
+
+  /**
+   * Throw a round kick with the lower shin or a push kick (teep) with the ball
+   * of the foot, and recoil to the stance.
+   *
+   * The knee rises toward a point a thigh's length before the hips, then the
+   * striking surface is driven onto the target and back
+   * (`AutoMovieMotionHumanWeapon.strike`) while both gloves hold the guard.
+   * The delivery and the recoil are Gavagan and Sayers' (2017) round kick read
+   * at the performer's skill (`STRIKING_RANGES`): the chamber at 0.66 of the
+   * delivery, the contact at its end. The round kick lands at 0.55 of the
+   * leg's peak speed, the push kick at 0.8 as it drives through. A round kick
+   * entered before another round kick's `chamber` redirects it, landing at
+   * what is left of that kick's delivery.
+   *
+   * Events: `launch` (`start`), `chamber`, `impact`, the decisive instant, and
+   * `recovered` (`end`).
+   *
+   * @param context The occurrence, with the `technique` (`round` or `push`),
+   *   the target `at`, the `leg` (`lead` or `rear`; the rear for a round kick
+   *   and the lead for a push kick when absent), the `accuracy` and a `feint`
+   *   share.
+   * @returns The prepared motion.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) for a target
+   *   of kind `none`; aim the kick at a person, a prop or a point. `parameter`
+   *   (axis `feint`) for a share outside (0, 0.66]; show part of the chamber.
+   * @mechanics delegated
+   */
+  export function kick(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareKick(context);
   }
 
   /**

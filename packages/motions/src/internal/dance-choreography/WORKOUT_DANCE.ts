@@ -7,7 +7,7 @@ import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotion
  * widths, forward in figure steps (`WORKOUT_DANCE_STEP`).
  */
 export const WORKOUT_DANCE: Readonly<Record<
-  AutoMovieMotionHumanWorkout.IDance["kind"],
+  AutoMovieMotionHumanWorkout.IDanceSteps["kind"],
   IAutoMovieMotionHumanFoot.IPattern<string>["pattern"]
 >> = {
   stepTouch: [

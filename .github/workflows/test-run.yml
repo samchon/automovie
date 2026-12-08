@@ -18,7 +18,6 @@ on:
       - "test/src/**/*.tsx"
       - "test/src/**/*.cts"
       - "test/src/**/*.mts"
-      - "test/vitest.config.ts"
       - "test/package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -33,7 +32,7 @@ concurrency:
 
 jobs:
   # The build and test-build workflows check types and lints. This job only
-  # runs the unit suites from esbuild bundles. It keeps the job name `test`,
+  # runs the workspace unit suites. It keeps the job name `test`,
   # the check the master ruleset requires.
   test:
     runs-on: ubuntu-latest

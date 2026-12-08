@@ -29,10 +29,12 @@ export function weaponStageBlade(
         ...staging.params,
         guard: "middle",
       });
+    case "guard":
+      return prepareBlade(context, humanSwordGuardGuard, staging.params);
     case "cut":
       return prepareBlade(context, humanSwordCut, {
         ...staging.params,
-        from: "above",
+        from: staging.params.from ?? "above",
       });
     case "lunge":
       return prepareBlade(context, humanSwordThrustThrust, {

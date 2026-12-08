@@ -6,7 +6,6 @@ import { MotionIndex } from "../../../../motions/package/MotionIndex";
 import SceneMovie from "../../../../movies/SceneMovie";
 import { SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
-import { SceneStatus } from "@automovie/gallery/compute";
 import { SceneFacts } from "../../../../scenes/SceneFacts";
 import { SceneChainNames } from "../../../../scenes/package/SceneChainNames";
 
@@ -47,9 +46,8 @@ export async function generateMetadata(props: IPageProps): Promise<Metadata> {
 }
 
 /**
- * One scene's route: its record, whether the installed packages compute its
- * takes, whether the build baked its first take, and which of its actions
- * have a motion page.
+ * One scene's route: its record, whether the build baked its first take, and
+ * which of its actions have a motion page.
  *
  * @param props The route's parameters.
  * @returns The page.
@@ -63,7 +61,6 @@ export default async function ScenePage(
   return (
     <SceneMovie
       scene={scene}
-      computes={SceneStatus.computes(SceneStatus.of(scene))}
       baked={BakedManifest.read().scenes[scene.id] !== undefined}
       motions={SceneFacts.actions(scene).filter((name: string): boolean =>
         MotionIndex.has(name),

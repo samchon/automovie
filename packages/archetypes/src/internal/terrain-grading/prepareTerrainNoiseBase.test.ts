@@ -22,6 +22,22 @@ test("stays within the amplitude about its mean and reproduces from the same see
   assert.equal(noise.rule, undefined);
 });
 
+test("changes with the seed and does not repeat one wavelength along", (): void => {
+  // Rolling relief repeats every wavelength; noise of three octaves must not.
+  const relief: IAutoMovieTerrainRecipeReliefNoise = { kind: "noise", amplitude: 3, wavelength: 40, octaves: 3 };
+  const noise = prepareTerrainNoiseBase(context(1), relief, 0);
+  const other = prepareTerrainNoiseBase(context(2), relief, 0);
+  let shift: number = 0;
+  let reseeded: number = 0;
+  for (let k: number = 0; k < 64; ++k) {
+    const point = { x: 0.3 + 0.3 * k, z: 20 };
+    shift += Math.abs(noise.sample({ ...point, x: point.x + 40 }) - noise.sample(point));
+    reseeded += Math.abs(other.sample(point) - noise.sample(point));
+  }
+  assert.ok(shift / 64 > 0.3, `${shift / 64}`);
+  assert.ok(reseeded > 0);
+});
+
 test("samples its finest octave eight times per wavelength and names it in its advice", (): void => {
   // Four octaves of a 32 m wavelength reach 4 m: a 0.5 m first pitch.
   const four = prepareTerrainNoiseBase(context(3), { kind: "noise", amplitude: 1, wavelength: 32 }, 0);

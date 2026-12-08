@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTarget,
@@ -171,6 +172,23 @@ export function prepareGestureStrokeUpright(
           }),
           rotation: facing("up", "forward"),
           out: 0.2,
+        };
+      }
+      case "fistPump": {
+      // The fist held at the authored place, the knuckles up and the palm
+      // in; the trough of each cycle drops it the authored share of the arm
+      // and the crest brings it back, so each pump rises to the held place.
+        const pump: IAutoMovieMotionHumanGesture.IParamsPump = input.pump!;
+        const held: IAutoMovieVector3 = put(pump.place);
+        return {
+          surface: "fist",
+          shape: "fist",
+          point: {
+            ...held,
+            y: held.y - pump.drop * L * e * Math.max(0, -wave),
+          },
+          rotation: facing("up", "in"),
+          out: 0,
         };
       }
       case "stopPalm":

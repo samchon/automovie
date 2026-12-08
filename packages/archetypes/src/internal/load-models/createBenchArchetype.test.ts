@@ -14,7 +14,9 @@ test("stands its legs from the floor to the pad's underside, inside the pad's fo
     const model = createBenchArchetype({ kind: "flat" }, seed);
     const { length, width, height } = model.dimensions;
     assert.ok(length !== undefined && width !== undefined && height !== undefined);
-    for (const part of model.parts.filter(({ id }) => id.startsWith("leg-"))) {
+    const legs = model.parts.filter(({ id }) => id.startsWith("leg-"));
+    assert.deepEqual(legs.map(({ id }) => id), ["leg-left-front", "leg-left-back", "leg-right-front", "leg-right-back"]);
+    for (const part of legs) {
       assert.ok(part.geometry.type === "primitive" && part.geometry.shape.type === "cylinder" && part.transform);
       const half = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: part.geometry.shape.height / 2, z: 0 });
       const { x, y, z } = part.transform.translation;

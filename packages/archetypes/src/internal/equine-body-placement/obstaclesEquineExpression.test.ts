@@ -25,6 +25,11 @@ describe("obstaclesEquineExpression", (): void => {
 
   test("turns every capsule and cylinder bar into a bar of its radius between its ends", (): void => {
     const obstacles = obstaclesEquineExpression(pose, pose);
+    assert.ok(bars.length > 0, "the horse has capsule or cylinder bars");
+    assert.deepEqual(
+      obstacles.filter((each): boolean => each.kind === "bar").map(({ id }): string => id).sort(),
+      bars.map(({ id }): string => id).sort(),
+    );
     for (const part of bars) {
       const obstacle = obstacles.find((each): boolean => each.id === part.id);
       assert.ok(obstacle !== undefined && obstacle.kind === "bar", part.id);
@@ -50,6 +55,7 @@ describe("obstaclesEquineExpression", (): void => {
     const near = obstaclesEquineExpression(pose, pose);
     const far = obstaclesEquineExpression(pose, { archetype: horse, placement: { ...upright, translation: { x: 0, y: 0, z: 3 } } });
     const moved = obstaclesEquineExpression({ archetype: horse, placement: shift }, pose);
+    assert.ok(near.some((each): boolean => each.kind === "bar"), "the other body has bars to move");
     for (const [index, obstacle] of near.entries()) {
       const there = far[index];
       const here = moved[index];

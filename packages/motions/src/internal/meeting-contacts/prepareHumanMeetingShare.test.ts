@@ -10,6 +10,7 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import { prepareHumanMeetingShare } from "./prepareHumanMeetingShare";
 
 /** The fist bump's two roles, the acting performer "a" the initiator. */
@@ -120,7 +121,27 @@ test("refuses roles the acting performer is not in, or that repeat", async () =>
   assert.equal(calls.length, 0);
 });
 
-test("blames the role whose performer the performance lacks", async () => {
-  const { context } = await performer({ refuse: new Error("no performer b") });
-  assert.throws(() => share(context), refusal("roles[1].subject"));
+test("blames the role whose performer the performance lacks, naming the role and the performer", async () => {
+  // The performance's own refusal of a performer it has none of.
+  const { context } = await performer({ refuse: refuseHumanMissing("performer", "b", ["a"]) });
+  assert.throws(() => share(context), (error: unknown): boolean =>
+    refusal("roles[1].subject")(error) &&
+    (error as AutoMovieMotionHumanRefusal).value === "b" &&
+    (error as AutoMovieMotionHumanRefusal).message.includes('role "responder" names b') &&
+    (error as AutoMovieMotionHumanRefusal).message.includes("the performance has no performer named b"));
+});
+
+test("passes a failure that is not a missing performer through unchanged", async () => {
+  // Only the performance's typed missing-performer refusal is a role's fault.
+  // A thrown record, a crash, a plain error whose text names a subject and a
+  // missing performer no role names surface as themselves, never as a roles
+  // refusal whose reason prints "[object Object]".
+  const record: Error = Object.assign(Object.create(null) as Error, { reason: "unrelated" });
+  const crash: TypeError = new TypeError("Cannot read properties of undefined (reading 'x')");
+  const text: Error = new Error("no performer b");
+  const stranger: Error = refuseHumanMissing("performer", "c", ["a", "b"]);
+  for (const thrown of [record, crash, text, stranger]) {
+    const { context } = await performer({ refuse: thrown });
+    assert.throws(() => share(context), (error: unknown): boolean => error === thrown);
+  }
 });

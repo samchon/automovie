@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanForm
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanWalkCadence } from "./IAutoMovieMotionHumanWalkCadence";
 import type { IAutoMovieMotionHumanWalkFacing } from "./IAutoMovieMotionHumanWalkFacing";
+import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -77,6 +78,28 @@ export interface IAutoMovieMotionHumanWalkParams {
    * 30]; 0 when absent.
    */
   elbows?: number;
+
+  /**
+   * A limp: the leg spared and the share of its stance moved to the other
+   * leg, as a painful leg is stood on briefly (the antalgic gait of Perry and
+   * Burnfield's Gait Analysis). The share is in (0, 0.2], the most a step's
+   * time may stretch. Even steps when absent.
+   */
+  limp?: IAutoMovieMotionHumanWalkGait.ILimp;
+
+  /**
+   * The step width, the feet's side-to-side distance, in hip heights, at
+   * least 0 (0 walks the feet on one line); the gait's own 0.1 when absent. An
+   * unsteady walker, such as a drunk one, walks wider.
+   */
+  width?: number;
+
+  /**
+   * The multiple of a walk's own step-to-step variation in time the walk
+   * keeps, at least 0; 1 when absent. Each step still stays within the most a
+   * step's time may stretch. An unsteady walker varies more.
+   */
+  unevenness?: number;
 
   /**
    * How the walk is performed (`motionManner`), a preset such as `weary` or
