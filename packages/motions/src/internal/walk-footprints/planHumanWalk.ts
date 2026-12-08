@@ -13,6 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
+import { prepareUnevenness } from "../walk-tempo/walk-clock/prepareUnevenness";
 import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
@@ -37,7 +39,8 @@ import { prepareWalkPath } from "./prepareWalkPath";
  * People of different leg length walk alike at equal Froude number
  * `Fr = v^2 / (g l)`, `l` the hip height (Alexander 1984). A step is
  * `1.2 l Fr^(1/4)` (Grieve and Gear 1966), at most the two legs' reach at the
- * hip's range; the count is rounded up and each step keeps the pace's period.
+ * hip's range; the count is rounded up and each step keeps the pace's period,
+ * stretched by the performer's seeded stride-time variability.
  * A foot swings 40 % of its stride, so a double support lasts a tenth of it
  * (Perry and Burnfield). The comfortable pace is Froude 0.25, the metabolic
  * minimum (PMID 21653821); a walk becomes a run past 0.5 (Alexander 1984).
@@ -95,6 +98,22 @@ export function planHumanWalk(
       ? 2 * (props.cycles ?? 1)
       : Math.max(1, Math.ceil(path.length / full));
   const period: number = full / speed;
+  // Each step lasts the period stretched by its own draw, the stride-time
+  // variability of `walkClock` (3 % at novice to 1 % at elite, Hausdorff), so
+  // no two takes or performers step in lockstep. Swing keeps its share.
+  const uneven: (index: number) => number = prepareUnevenness(context, {});
+  const durations: readonly number[] = Array.from(
+    { length: count + 1 },
+    (_unused: unknown, i: number): number =>
+      period *
+      (1 + Math.max(-WALK_TEMPO_HOLD, Math.min(WALK_TEMPO_HOLD, uneven(i)))),
+  );
+  let elapsed: number = 0;
+  const lifts: readonly number[] = durations.map((duration: number): number => {
+    const lift: number = elapsed;
+    elapsed += duration;
+    return lift;
+  });
   const stride: number = path.length / count;
   const center: IAutoMovieVector3 | undefined = turnCenter(
     context,
@@ -167,8 +186,8 @@ export function planHumanWalk(
         side,
         ...(ground === undefined ? { ankle } : ground[side].place(ankle, yaw)),
         yaw,
-        lifts: i * period,
-        lands: (i + SWING) * period,
+        lifts: lifts[i]!,
+        lands: lifts[i]! + SWING * durations[i]!,
         middle: ground === undefined ? support : { ...support, y: ground.height(support) },
         heading,
       };
@@ -179,7 +198,7 @@ export function planHumanWalk(
     plan: {
       period,
       stride,
-      end: (count + SWING) * period,
+      end: lifts[count]! + SWING * durations[count]!,
       entered: [
         entered(context, lead, ground !== undefined),
         entered(context, other, ground !== undefined),

@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
+
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
+import type { IPlannedWalk } from "./IPlannedWalk";
+import { planHumanWalk } from "./planHumanWalk";
+
+describe("planHumanWalk", async () => {
+  const body = await humanFixtureBody("m-average");
+  // A long straight walk gives enough steps to read the timing spread.
+  const props: IAutoMovieMotionHumanStep.IMeasureLocomote = {
+    mode: "walk",
+    path: [{ x: 0, y: 0, z: 40 }],
+  };
+
+  function steps(seed: string, p: number): readonly IHumanWalkStep[] {
+    const context = {
+      ...motionActionContext(body, {}, { seed }),
+      skill: motionActionContext.skill(p, seed),
+    };
+    const planned = planHumanWalk(context, props) as IPlannedWalk;
+    return planned.plan.steps;
+  }
+
+  function durations(walk: readonly IHumanWalkStep[]): number[] {
+    return walk
+      .slice(1)
+      .map((step: IHumanWalkStep, i: number): number => step.lifts - walk[i]!.lifts);
+  }
+
+  // Relative standard deviation of the step durations about their mean.
+  function spread(walk: readonly IHumanWalkStep[]): number {
+    const d: number[] = durations(walk);
+    const mean: number = d.reduce((a, b) => a + b, 0) / d.length;
+    const variance: number =
+      d.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (d.length - 1);
+    return Math.sqrt(variance) / mean;
+  }
+
+  test("replays the same steps for the same seed and skill", () => {
+    assert.deepEqual(steps("take", 2 / 3), steps("take", 2 / 3));
+  });
+
+  test("times the steps differently under another take seed", () => {
+    const a: number[] = durations(steps("take-a", 2 / 3));
+    const b: number[] = durations(steps("take-b", 2 / 3));
+    assert.equal(a.length, b.length);
+    assert.ok(a.some((x: number, i: number): boolean => x !== b[i]));
+  });
+
+  test("spreads step time by the stride variability of the skill", () => {
+    // Stride time varies by 3 % at novice and 1 % at elite (Hausdorff); a
+    // step, half a stride, carries sqrt(2) of it.
+    const novice: number = spread(steps("spread", 0));
+    const elite: number = spread(steps("spread", 1));
+    assert.ok(
+      novice > 0.6 * Math.SQRT2 * 0.03 && novice < 1.4 * Math.SQRT2 * 0.03,
+      `novice ${novice}`,
+    );
+    assert.ok(
+      elite > 0.6 * Math.SQRT2 * 0.01 && elite < 1.4 * Math.SQRT2 * 0.01,
+      `elite ${elite}`,
+    );
+  });
+
+  test("keeps the swing at 40 % of each stride", () => {
+    // A foot swings 40 % of its stride (Perry and Burnfield): 0.8 of a step.
+    const walk: readonly IHumanWalkStep[] = steps("swing", 0);
+    for (let i: number = 0; i + 1 < walk.length; ++i) {
+      const step: IHumanWalkStep = walk[i]!;
+      const share: number =
+        (step.lands - step.lifts) / (walk[i + 1]!.lifts - step.lifts);
+      assert.ok(Math.abs(share - 0.8) < 1e-9, `step ${i}: ${share}`);
+    }
+  });
+});
