@@ -34,20 +34,12 @@ describe("floor historical rows plan", () => {
   }
 
   /**
-   * Pin the original floor rows' timed cues and support choices.
+   * One knee or bear cycle keeps diagonal partners on the same gait beat.
    *
-   * Scenarios:
-   * 1. One knee or bear cycle keeps diagonal partners on the same gait beat.
-   *    The knee row bears on the knees and the bear row keeps them clear.
-   * 2. An inchworm reaches a plank, folds and rises in that order.
-   * 3. Each crawl row admits one cycle and refuses zero.
-   * 4. The four resting floor rows keep their three-second hold and terminal base.
-   * 5. The two roll rows use the same cuts and travel in opposite directions.
-   * 6. Chest-up travel just beyond one stride takes two cycles, and diagonal
-   *    partners bear together on the same clock.
-   *
+   * The knee row bears on the knees and the bear row keeps them clear. Each
+   * crawl row admits one cycle and refuses zero.
    */
-  test("Pin the original floor rows' timed cues and support choices", async () => {
+  test("One knee or bear cycle keeps diagonal partners on the same gait beat", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const one = motionActionContext(body, { count: 1 });
     const zero = motionActionContext(body, { count: 0 });
@@ -79,7 +71,13 @@ describe("floor historical rows plan", () => {
       );
       assert.throws(() => prepare(zero), invalidCount);
     }
+  });
 
+  /** An inchworm reaches a plank, folds and rises in that order, and refuses zero cycles. */
+  test("An inchworm reaches a plank, folds and rises in that order", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const one = motionActionContext(body, { count: 1 });
+    const zero = motionActionContext(body, { count: 0 });
     const inchworm: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanFloor.inchworm(one);
     assert.equal(inchworm.ends?.kind, "standing");
@@ -88,7 +86,11 @@ describe("floor historical rows plan", () => {
     assert.ok(cue(inchworm, "folded1") < cue(inchworm, "standing"));
     assert.ok(!inchworm.events.some(({ name }) => name === "plank2"));
     assert.throws(() => AutoMovieMotionHumanFloor.inchworm(zero), invalidCount);
+  });
 
+  /** The four resting floor rows keep their three-second hold and terminal base. */
+  test("The four resting floor rows keep their three-second hold and terminal base", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const rest = motionActionContext(body, {}, { seed: "floor-rows" });
     for (const [prepare, arrival, exit] of [
       [AutoMovieMotionHumanFloor.lieStill, "supine", "lying"],
@@ -106,7 +108,12 @@ describe("floor historical rows plan", () => {
         end: 1,
       });
     }
+  });
 
+  /** The two roll rows use the same cuts and travel in opposite directions. */
+  test("The two roll rows use the same cuts and travel in opposite directions", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const rest = motionActionContext(body, {}, { seed: "floor-rows" });
     for (const [prepare, direction] of [
       [AutoMovieMotionHumanFloor.forwardRoll, 1],
       [AutoMovieMotionHumanFloor.backwardRoll, -1],
@@ -127,7 +134,14 @@ describe("floor historical rows plan", () => {
         end: 1,
       });
     }
+  });
 
+  /**
+   * Chest-up travel just beyond one stride takes two cycles, and diagonal
+   * partners bear together on the same clock.
+   */
+  test("Chest-up travel just beyond one stride takes two cycles", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const crabContext = motionActionContext(body, {
       to: { x: 0, y: 0, z: 0.16 * body.measure.stature },
     });
