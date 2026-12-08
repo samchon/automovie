@@ -30,12 +30,10 @@ import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget"
  *   (provisional).
  * - `raiseHand`: the open palm forward, raised from the shoulder to overhead by
  *   the extent; `cheer` raises both fists and pumps them `0.08` arm lengths.
- * - `fistPump`: one fist at eye height, a forearm ahead of the shoulder, the
- *   knuckles up and the palm in; it drops a fifth of the arm and rises again
- *   on each pump, three when no count is given. These are a staging
- *   convention, not measurements: the fist held above the shoulder where it
- *   reads in silhouette, and a drop large enough to read as a pump
- *   (provisional).
+ * - `fistPump`: one fist, the knuckles up and the palm in, held at the
+ *   authored `pump.place`; it drops `pump.drop` arm lengths and rises back on
+ *   each of the authored `count` pumps. No measured fist pump fixes the place,
+ *   size or count, so the gesture takes all three from the scene.
  * - `stopPalm`: the open palm faces forward at shoulder height, inside the
  *   shoulder and far, pushed `0.05` arm lengths further in the stroke.
  * - `point`: the index fingertip on the line from the eye on the pointing side

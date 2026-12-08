@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTarget,
@@ -16,7 +17,6 @@ import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
-import { FIST_PUMP_PLACE } from "./FIST_PUMP_PLACE";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { STOP_PLACE } from "./STOP_PLACE";
 import { WAVE_PLACE } from "./WAVE_PLACE";
@@ -157,25 +157,23 @@ export function prepareGestureStrokeUpright(
           rotation: facing("up", "forward"),
           out: 0.2,
         };
-      case "fistPump":
-      // The fist held at eye height a forearm ahead of the shoulder, the
-      // knuckles up and the palm in; the trough of each cycle drops it a
-      // fifth of the arm and the crest brings it back, so each pump rises to
-      // the held place.
+      case "fistPump": {
+      // The fist held at the authored place, the knuckles up and the palm
+      // in; the trough of each cycle drops it the authored share of the arm
+      // and the crest brings it back, so each pump rises to the held place.
+        const pump: IAutoMovieMotionHumanGesture.IParamsPump = input.pump!;
+        const held: IAutoMovieVector3 = put(pump.place);
         return {
           surface: "fist",
           shape: "fist",
-          point: put(
-            {
-              at: FIST_PUMP_PLACE,
-              nudge: { forward: 0.2, up: -0.2 * e * Math.max(0, -wave) },
-            },
-            1,
-            FIST_PUMP_PLACE,
-          ),
+          point: {
+            ...held,
+            y: held.y - pump.drop * L * e * Math.max(0, -wave),
+          },
           rotation: facing("up", "in"),
           out: 0,
         };
+      }
       case "stopPalm":
         return {
           surface: "palm",

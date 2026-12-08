@@ -1,4 +1,5 @@
 import type { IScene } from "../structures/IScene";
+import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -246,7 +247,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("ballSport", { kind: "ready", hold: 0.85 }),
         act("volleyDig", {}, { anchor: "vb-dig3" }),
         act("ballSport", { kind: "ready", hold: 1.4 }),
-        act("gesture", { kind: "fistPump", count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
       ]),
       person("v2", "f2", 0, 0, 0, [
         act("ballSport", { kind: "ready", hold: 0.8 }),
@@ -317,7 +318,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("step", { direction: "back", steps: 1 }),
-        act("gesture", { kind: "fistPump", count: 3 }),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
       person("v4", "m2", 1.5, 2.6, 180, [
         act("bounce", { count: 5 }),
@@ -376,12 +377,15 @@ export const SCENES_GAMES: readonly IScene[] = [
               frame: "world",
               at: { x: 1.7, y: 0.9, z: 11.4 },
             },
-            speed: 22,
-            lift: 4,
+            // An instep kick sends the ball about 1.3 times as fast as the
+            // foot meets it (Lees and Nolan 1998, J Sports Sci 16:211), so a
+            // 22 m/s penalty takes a 17 m/s foot.
+            footSpeed: 17,
+            launch: { speed: 22, lift: 4 },
           },
           { anchor: "pen-kick" },
         ),
-        act("gesture", { kind: "fistPump", count: 1 }),
+        act("gesture", { kind: "fistPump", count: 1, pump: FIST_PUMP }),
       ]),
       person("kee", "m2", 0, 11, 180, [
         act("bounce", { count: 6 }),
@@ -571,7 +575,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("look", { target: at("hj", "face"), cue: "seen", duration: 2 }),
         act(
           "gesture",
-          { kind: "fistPump", count: 2 },
+          { kind: "fistPump", count: 2, pump: FIST_PUMP },
           { sync: { of: "hj-flop", event: "touchdown" } },
         ),
       ]),
@@ -618,7 +622,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("jog", { to: to(2.5, -1.4), face: 90 }),
         act("rest", { left: "hip", right: "hip", hold: 1.8 }),
         act("walk", { to: to(6, -1.4), face: 90 }),
-        act("gesture", { kind: "fistPump", count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
       ]),
       person("r2", "f1", -6, 0.6, 90, [
         act("workout", { kind: "legSwings", count: 2 }),
@@ -679,7 +683,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             over: [act("relayOutgoing", { partner: "r3", time: 8.7 })],
           },
         ),
-        act("gesture", { kind: "fistPump", count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
         act("gesture", { kind: "cheer" }),
       ]),
     ],
@@ -698,11 +702,11 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("w1", "m1", 0, -5, 0, [
         act("jog", { to: to(0, 0), face: 0 }),
-        act("gesture", { kind: "fistPump" }),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
         act("gesture", { kind: "cheer" }),
         act("fistBump", { partner: "w2" }),
         act("gestureWave", { count: 3 }),
-        act("gesture", { kind: "fistPump", count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
       ]),
       // The third keeps his distance until he comes in for the hand on the
       // shoulder.
@@ -747,7 +751,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gestureBeckon"),
         act("leap", { to: to(0, 1.8) }),
         act("jog", { to: to(-1.5, 2.6), face: 45 }),
-        act("gesture", { kind: "fistPump" }),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
@@ -760,18 +764,29 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gestureClap"),
         act("leap", { to: to(0, 4.6) }),
         act("jog", { to: to(-0.8, 5.4), face: 180 }),
-        act("gesture", { kind: "fistPump" }),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
-        act("kickBall", { ball: "football" }),
+        // A firm pass along the ground: the foot at 8 m/s sends the ball at
+        // 10 m/s by the instep kick's ratio of about 1.3 (Lees and Nolan 1998,
+        // J Sports Sci 16:211); the effort is provisional.
+        act("kickBall", {
+          ball: "football",
+          footSpeed: 8,
+          launch: { speed: 10, lift: 0 },
+        }),
         act("gestureBeckon"),
         act("twoHandCatch", {
           partner: "by-pass",
           ball: "handball",
         }),
         act("walk", { to: to(2, 1.3), face: 270 }),
-        act("kickLeft", { ball: "football2" }),
+        act("kickLeft", {
+          ball: "football2",
+          footSpeed: 8,
+          launch: { speed: 10, lift: 0 },
+        }),
         act("gestureCheer"),
         act("jog", { to: to(0.8, 1.6), face: 270 }),
       ]),
@@ -847,7 +862,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           target: { kind: "point", frame: "world", at: { x: 0, y: 3, z: 30 } },
           duration: 1.2,
         }),
-        act("gesture", { kind: "fistPump" }),
+        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
     ],
   ),

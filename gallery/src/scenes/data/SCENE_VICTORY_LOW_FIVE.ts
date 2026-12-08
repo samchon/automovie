@@ -1,4 +1,5 @@
 import type { IScene } from "../structures/IScene";
+import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, person, scene }: typeof SceneBuild = SceneBuild;
@@ -17,7 +18,7 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
   "victory",
   [
     person("w1", "m1", 0, 0, 0, [
-      act("gesture", { kind: "fistPump" }),
+      act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       act("gesture", { kind: "cheer" }),
       act("lowFive", { partner: "w2" }),
     ]),
