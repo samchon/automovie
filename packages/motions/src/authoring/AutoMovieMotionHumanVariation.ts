@@ -13,6 +13,8 @@ import { HUMAN_VARIATION_STROKES } from "../internal/seeded-variation/HUMAN_VARI
 import { HUMAN_VARIATION_STYLE } from "../internal/seeded-variation/HUMAN_VARIATION_STYLE";
 import { chooseHumanVariation } from "../internal/seeded-variation/chooseHumanVariation";
 import { drawHumanVariationBetween } from "../internal/seeded-variation/drawHumanVariationBetween";
+import { humanVariationStrike } from "../internal/seeded-variation/humanVariationStrike";
+import { motionHumanVariation } from "../internal/seeded-variation/motionHumanVariation";
 import { varyHumanAccuracy } from "../internal/seeded-variation/varyHumanAccuracy";
 import { varyHumanAnticipation } from "../internal/seeded-variation/varyHumanAnticipation";
 import { varyHumanCoordination } from "../internal/seeded-variation/varyHumanCoordination";
@@ -199,6 +201,38 @@ export namespace AutoMovieMotionHumanVariation {
     props: IAutoMovieMotionHumanVariation.IChoice,
   ): IAutoMovieMotionHumanVariation.IQuantified {
     return chooseHumanVariation(context, props);
+  }
+
+  /**
+   * A seeded aim offset of one strike within the struck region, in the
+   * region's tangent plane, metres.
+   *
+   * The offset is the performer's intent scatter, a share of the region's
+   * radius read at its path skill (`manner.consistency` replacing it), joined
+   * by the striking limb's end point scatter, and spread by
+   * `manner.variation`. It is narrower across a known travel direction
+   * (`along`), and shrunk by one factor of at most 1 until every draw the
+   * truncation allows lies within the radius, so a refusal judged on the
+   * region's own point never depends on the seed. Each key draws once per
+   * instance, so repeats differ and the same seed replays. No spread, the
+   * region's own point, without a manner variation or a positive radius.
+   *
+   * @param context The occurrence's skill and series.
+   * @param props The region's radius, the scatter, the travel, the key and
+   *   the manner.
+   * @returns The offset, `up` and `out` in the region's tangent plane.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `manner.variation` or
+   *   `manner.consistency` outside 0 to 1.
+   */
+  export function strike(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariation.IStrikeDraw,
+  ): IAutoMovieMotionHumanVariation.ITangent {
+    return humanVariationStrike(
+      motionHumanVariation(context, props.manner),
+      props.key,
+      props,
+    );
   }
 
   /**
