@@ -12,40 +12,44 @@ Then it makes the film. It stages the screenplay in 3D, with every person, objec
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
 
+- **Long series**: settings fix the world, cast and rules once, and the treatments and scripts plan every episode against them before the screenplay is written.
+- **Scenes from parts**: 160 actions and archetypes from props to buildings, vehicles and animals compose into almost any scene, from a conversation to a fight.
+
 ## How a film is made
 
-Each stage builds on the stages before it, and cites them.
+The story is written in layers, then staged and rendered.
 
 ```mermaid
 flowchart TB
-  decisions["Your decisions"] --> brief["Brief"]
-  principles["Principles"] --> brief
-  principles --> screenplay
-  principles --> code
-  brief --> screenplay["Screenplay"]
-  brief --> code["3D film code"]
-  screenplay --> code
-  code -.->|render| film["Film"]
-  code -.->|render| hint["Motion hint"]
-  hint -.->|video diffusion| film
+  you([Your story]) --> settings
+  subgraph story["Story"]
+    direction LR
+    settings["Settings"] --> treatments["Treatments"] --> scripts["Scripts"] --> screenplay["Screenplay"]
+  end
+  subgraph video["Video"]
+    direction LR
+    film3d["3D film"] --> diffusion["Video diffusion"] --> film(["Film"])
+  end
+  screenplay --> film3d
+  film3d -.->|render directly| film
 ```
 
-- Your decisions: what you want, and what you leave to the agent.
-- Principles: the questions each stage must answer.
-- Brief: each character, place, important prop and rule the story relies on.
+- Settings: the world and its rules, the cast, the sets, the camera style and the sound.
+- Treatments: the events, their causes and effects, and when each secret is revealed.
+- Scripts: the first draft of each scene, grouped into episodes or parts.
 - Screenplay: what the audience sees and hears, scene by scene.
-- 3D film code: the people, sets, motion and cameras, in TypeScript.
-- Motion hint: the 3D film rendered for a video diffusion model.
+- 3D film: every person, object, motion and camera, written as TypeScript.
+- Video diffusion: draws the finished picture over the 3D film's motion.
 
-You choose where the work stops: the screenplay, the motion hint or the finished film.
+A short film skips the middle layers and goes from a brief to the screenplay. You choose where the work stops: the screenplay, the 3D film or the finished film.
 
 ## The screenplay
 
-Written with you, and checked scene by scene.
+Written with you, and checked layer by layer.
 
 The agent asks what you want to decide and decides the rest. It studies how practitioners perform what the film shows, such as a sport or a craft, before writing about it.
 
-Each scene must answer written questions that name the faults of AI writing:
+Every layer cites the layers above it, and must answer written questions that name the faults of AI writing:
 
 | Question | Looks for |
 | --- | --- |
@@ -54,34 +58,21 @@ Each scene must answer written questions that name the faults of AI writing:
 | Voice distribution | A tactic or tone that erases the differences between speakers |
 | Beat decisions | Position or possession a later beat depends on but the text does not track |
 
-- An agent that did not write the scene answers each question from the finished text.
-- What it cannot answer truthfully goes back to the writer.
-- `pnpm run evidence` fails while a question has no answer, or one of your decisions is cited by nothing.
-- A reviewer that did not write the scene then reads it as its audience would.
+- An agent that did not write the text answers each question from the finished text.
+- `pnpm run evidence` fails while a question has no answer, or a decision of yours is cited by nothing.
+- A reviewer that did not write the text then reads it as its audience would.
+- A changed section loses its review until a reviewer reads it again.
 
 ## The film
 
-Staged in 3D as TypeScript, then rendered.
+Staged in 3D, then rendered.
 
-```ts
-const kid = AutoMovieMotionHumanChain.subject("kid")
-  .play({ name: "look", template: AutoMovieMotionHumanEveryday.look, params: {
-      target: { kind: "person", subject: "par", region: "face" },
-      cue: "seen",
-      duration: 1,
-    } })
-  // ...
-  .play({ name: "gesture", template: AutoMovieMotionHumanEveryday.gesture, params: { kind: "wave", hand: "left" } })
-  .sync({ of: "goodnight-wave", event: "strokeStart", offset: 0.3 });
-```
-
-In this abridged excerpt of the [goodnight](https://samchon.github.io/automovie/scenes/goodnight/) scene study, the child waves 0.3 seconds after the parent's wave begins.
-
-- AutoMovie computes each action on the body that performs it, so the same code renders the same frames.
-- People are the polygon man, plain blocks over a human skeleton; objects are simple shapes.
-- You watch the film and give notes; the agent fixes the screenplay or the code that caused the problem.
-- Rendered directly, people, objects and sets can take detail after the motion is accepted.
-- As a motion hint, the film carries the guide channels your video diffusion model accepts, such as pose, depth and masks, and the model draws faces, clothes and surfaces.
+- People are the polygon man, plain blocks over a human skeleton; objects come from the archetypes.
+- The [motion engine](https://samchon.github.io/automovie/motions/) computes each action on the body that performs it, so the same code renders the same frames.
+- The [scene studies](https://samchon.github.io/automovie/scenes/) show what the actions and archetypes compose.
+- You watch the film and give notes; the agent fixes the screenplay or the staging that caused the problem.
+- Rendered directly, people, objects and sets take detail after the motion is accepted.
+- For video diffusion, the 3D film is rendered as the guide channels your model accepts, such as pose, depth and masks.
 
 ## Setup
 
