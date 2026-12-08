@@ -54,6 +54,19 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
     }
   });
 
+  test("bends the side within the lean's own joints on a body that leaves a spinal joint free", async () => {
+    // The fixture body leaves `upperChest` free. Summing a free joint's range
+    // once asked the lean for an infinite angle, which it refused.
+    const prepared = AutoMovieMotionHumanStretching.stretch(
+      motionActionContext<IAutoMovieMotionHumanStretch.IParams>(await fixture(), {
+        kind: "overheadSide",
+        depth: "mild",
+        hold: 0,
+      }),
+    );
+    assert.ok(Number.isFinite(prepared.end) && prepared.end > 0);
+  });
+
   test("refuses the poses that wait on their own-body contact laws", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     for (const kind of ["crossBody", "quadriceps", "tree"] as const)
