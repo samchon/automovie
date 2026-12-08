@@ -24,7 +24,9 @@
 //
 // Every take of a scene marked `refusedUntil` plays too. A marked scene whose
 // takes all play fails as a stale mark, and a marked take that fails for any
-// cause but a package refusal fails as itself.
+// cause but a package refusal fails as itself. A mark whose number is not an
+// open issue of the repository fails too: a closed issue or a pull request
+// tracks no limit, so it excuses no refusal.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -123,6 +125,39 @@ function record(id: string): IScene {
 /* A marked take's refusal, by its job's key. */
 function refusal(notes: string, key: string): string {
   return path.join(notes, `${key.replaceAll(" ", "-")}.refused.txt`);
+}
+
+/**
+ * Why a `refusedUntil` mark tracks no limit, or null when it names an open
+ * issue of the repository.
+ *
+ * @param issue The mark's issue number.
+ * @returns The reason, or null for an open issue.
+ */
+async function untrackedMark(issue: number): Promise<string | null> {
+  const response: Response = await fetch(
+    `https://api.github.com/repos/${repository()}/issues/${issue}`,
+    { headers: { accept: "application/vnd.github+json" } },
+  );
+  if (!response.ok)
+    throw new Error(`GitHub answered ${response.status} for issue #${issue}`);
+  const found: { state: string; pull_request?: object } =
+    (await response.json()) as { state: string; pull_request?: object };
+  if (found.pull_request !== undefined) return `#${issue} is a pull request`;
+  return found.state === "open" ? null : `#${issue} is ${found.state}`;
+}
+
+/**
+ * The repository's `owner/name`: the one CI runs in, or else the one this
+ * package declares.
+ */
+function repository(): string {
+  const running: string | undefined = process.env.GITHUB_REPOSITORY;
+  if (running !== undefined) return running;
+  const declared: { repository: { url: string } } = JSON.parse(
+    fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"),
+  ) as { repository: { url: string } };
+  return new URL(declared.repository.url).pathname.replace(/^\/|\.git$/g, "");
 }
 
 async function main(): Promise<void> {
@@ -276,10 +311,20 @@ async function main(): Promise<void> {
       failed.push(
         `FAIL ${scene}: every take plays, so its refusedUntil #${record(scene).refusedUntil} mark is stale`,
       );
+  for (const scene of scenes) {
+    const untracked: string | null = await untrackedMark(
+      record(scene).refusedUntil!,
+    );
+    if (untracked !== null)
+      failed.push(
+        `FAIL ${scene}: its refusedUntil mark tracks no limit, since ${untracked}`,
+      );
+  }
   for (const line of failed) console.error(line);
   for (const { job, type, stage, message } of failures)
     console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
-  const total: number = jobs.length + judged + scenes.length;
+  // Each marked scene is checked twice: as a stale mark and as a tracked one.
+  const total: number = jobs.length + judged + 2 * scenes.length;
   const passed: number = total - failed.length - failures.length;
   console.log(
     `${passed} of ${total} jobs passed in ${Math.round((performance.now() - started) / 1000)} s`,
