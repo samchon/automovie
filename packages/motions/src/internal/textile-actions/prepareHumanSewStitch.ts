@@ -8,6 +8,7 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
@@ -60,6 +61,8 @@ export function prepareHumanSewStitch(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
+      // The needle hand keeps its needle through the stitch.
+      AutoMovieMotionHumanCustody.carry(context, { phases, prop: needle, sides: [side], start: "start", end: "end" }),
       trace,
       AutoMovieMotionHumanHand.sequence(
         AutoMovieMotionHumanAuthoring.over(context, [trace]),
