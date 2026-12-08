@@ -15,16 +15,19 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { motionManner } from "../phase-clock/motionManner";
 import type { IPreparedSwimPath } from "./IPreparedSwimPath";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { BUTTERFLY_V50_SPEED } from "./butterfly/BUTTERFLY_V50_SPEED";
 import { butterflyPeriod } from "./butterfly/butterflyPeriod";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
+import { readSurfaceSwimPeriod } from "./readSurfaceSwimPeriod";
+import { readSurfaceSwimStrokeLength } from "./readSurfaceSwimStrokeLength";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
 
 /**
  * Bind authored waypoints to the native straight crawl or butterfly stroke.
  *
- * Tempo scales the cycle clock and divides the speed by the same value.
+ * Tempo scales the cycle clock and divides the speed by the same value. A
+ * crawl covers the swimmer's stroke length a cycle, which skill sets and the
+ * seed never moves, so its cycle count never depends on the seed.
  * Butterfly is admitted only at the measured V50 pace.
  */
 export function prepareBaseSwimPath(
@@ -53,7 +56,7 @@ export function prepareBaseSwimPath(
   const distance: number = Math.hypot(last.x - hips.x, last.z - hips.z);
   const metresPerCycle: number = stroke === "butterfly"
     ? BUTTERFLY_V50_SPEED * butterflyPeriod(1)
-    : SURFACE_SWIM_CYCLE_CYCLE;
+    : readSurfaceSwimStrokeLength(context).value;
   const cycles: number = Math.round(distance / metresPerCycle);
   if (
     cycles < 1 ||
@@ -62,9 +65,10 @@ export function prepareBaseSwimPath(
     refuse(distance, "the terminal point must finish a whole number of stroke cycles");
 
   const { tempo } = motionManner(context, undefined);
+  // The crawl's speed is its stroke length over this swimmer's cycle.
   const secondsPerMetre: number = stroke === "butterfly"
     ? tempo / BUTTERFLY_V50_SPEED
-    : tempo;
+    : (readSurfaceSwimPeriod(context, true).value * tempo) / metresPerCycle;
   const motion: IHumanPlan = prepareSurfaceStroke({
     ...context,
     // The path starts at the displayed hips. Without a previous stroke, the
