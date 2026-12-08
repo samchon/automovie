@@ -66,7 +66,7 @@ export function probeSolidMeshCorridor(
     }
   }
   // Another constraint through this edge's midpoint, or an edge too short to measure, leaves this edge no corridor.
-  if (clearance <= 0 || length <= 0) return { success: true, value: null };
+  if (!(clearance > 0) || !(length > 0)) return { success: true, value: null };
   for (let attempt: number = 0; attempt < 64; attempt++) {
     const step: number = clearance / 4;
     const probe: Readonly<AutoMovieVector2Tuple> = [

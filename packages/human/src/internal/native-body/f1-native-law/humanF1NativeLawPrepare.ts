@@ -9,8 +9,12 @@ import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoM
 import type { AutoMovieHumanF1NativeCalibration } from "../../../generation/AutoMovieHumanF1NativeCalibration";
 import { humanF1NativeCalibrationReadReference } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationReadReference";
 import { humanF1BreastProjectionPrepare } from "../../chest/f1-breast-projection/humanF1BreastProjectionPrepare";
+import { HUMAN_F1_EYE_PARAMS } from "../../head/HUMAN_F1_EYE_PARAMS";
+import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import type { HumanF1NativeBuildResult } from "../f1-native-build/HumanF1NativeBuildResult";
 import { buildHumanF1Native } from "../f1-native-build/buildHumanF1Native";
+import { HUMAN_F1_NOSTRIL_ADVANCE_PARAMS } from "../f1/HUMAN_F1_NOSTRIL_ADVANCE_PARAMS";
+import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
 
 /**
  * Resolve the actual F1 calibration once for this original assembly/source-bank lifetime.
@@ -26,6 +30,8 @@ import { buildHumanF1Native } from "../f1-native-build/buildHumanF1Native";
 export function humanF1NativeLawPrepare(
   original: IAutoMovieHumanF1.IAssembly,
   originals: ReadonlyMap<string, IAutoMovieViewPart>,
+  eyeParams: IHumanEyeConstructionParams = HUMAN_F1_EYE_PARAMS,
+  nostrilAdvance: IHumanNostrilAdvanceParams = HUMAN_F1_NOSTRIL_ADVANCE_PARAMS,
 ): IAutoMovieHumanF1NativeLaw.IPrepared {
   const began: number = performance.now();
   let nativeSourceReadAttempts: number = 0;
@@ -63,6 +69,8 @@ export function humanF1NativeLawPrepare(
           rootCalibrations,
           projectionOwner,
           breastProjection,
+          eyeParams,
+          nostrilAdvance,
         );
       if (result.scope !== "all")
         throw new Error("complete native builder returned another scope");
@@ -81,6 +89,8 @@ export function humanF1NativeLawPrepare(
           rootCalibrations,
           projectionOwner,
           breastProjection,
+          eyeParams,
+          nostrilAdvance,
         );
       if (result.scope !== "tapes")
         throw new Error("tape native builder returned another scope");

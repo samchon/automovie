@@ -1,0 +1,96 @@
+---
+title: Evidence
+---
+
+# Evidence
+
+Evidence is the set of written questions every part of a production must answer, and the check that fails until each one has an answer. It is how AutoMovie finds and repairs the faults AI writing tends to have in a screenplay, and keeps the film faithful to the screenplay.
+
+## The faults it looks for
+
+A language model asked for a story writes fluent text with faults that recur from story to story:
+
+- characters explain to each other what both already know;
+- a line states the theme the scene has already shown;
+- a sentence names a feeling the action has already shown;
+- a scene ends on a closing maxim or a balanced summary;
+- every character speaks in the same voice;
+- scene after scene opens and ends the same way;
+- a description lists things without their place, material or size;
+- a fact changes between scenes, such as which hand a fighter leads with or who holds the key;
+- an event you asked for disappears in a later draft.
+
+Some of these faults, such as a drifting fact or a repeated scene shape, read acceptably in any one passage and show only when the whole work is read against what was decided. Evidence makes the agents do that reading and write down what they found.
+
+## Questions that name the faults
+
+Each layer of the writing has its checklists, called contracts. Each item asks one question, lists the failures to look for, and names the cases where the same form is right. These are some of the screenplay's items:
+
+| Item | Asks | Looks for |
+| --- | --- | --- |
+| Speech yield | What does each exchange accomplish through its wording and the listener's response? | Speakers explaining what both already know, arguments recited as lists, theme declarations, action repeated in words |
+| Reads as written | Does each line, direction and detail serve its moment? | Closing maxims, balanced summaries, thoughts that repeat a visible emotion, interchangeable metaphors, description without location |
+| Voice distribution | Do recurring speakers keep recognizable voices? | A tactic, metaphor or tone that erases the differences between speakers |
+| Execution distribution | Does the pattern of entry, action, speech, silence and exit vary with the pressure of the scenes? | Scenes that open, hand over the floor and close the same way |
+| Beat decisions | Does the text establish each exchange's cause and the changes of state? | Position, gaze, possession or condition that a later beat depends on but the text does not track |
+| Performance timing | Can the action, speech and holds fill the intended screen time? | An interval that outlasts what happens in it |
+| Expression fidelity | Does the wording keep the facts, events and voice it inherited? | A changed name, quantity, cause or order of reveals |
+
+An item does not forbid a form. A lie, a refrain, a speech habit or a direct explanation may be exactly what a scene needs. The item asks the answer to show what the form achieves, so a repair does not trade one habit for another.
+
+The other layers have their own items. A brief record must identify each character by build, appearance and wardrobe, and give the skill or habit that affects their choices. A study must trace a skilled performance as a continuous passage, from cue to outcome, at the level the film depicts.
+
+## Answers in writing, from someone who did not write the text
+
+A separate agent, the Evidence answerer, answers the questions. It works in its own session, without the writer's conversation. It reads the whole current text, the layers it inherits from and the sources it cites, and answers every item for every section. It checks quotations, counts, order, causes, places and states across the work.
+
+The answerer does not edit the text. When it cannot answer an item truthfully, it returns the passage and the failed criterion to the writer, who repairs the text. The answer is then written from the repaired text.
+
+The answers are kept in `docs/evidence/construction/`, apart from the screenplay. The screenplay you read carries no annotations. An answer names the section it answers for and the item it answers:
+
+```markdown
+# docs/body/screenplay/round/010-round-one.md#s01-b02
+
+## @evidence principles/screenplay.md#beat-decisions
+
+The beat decides its intent and outcome: Ren commits to the whole combination, and Kai defends every strike of it.
+```
+
+This answer is an illustration of the format, not output from a production.
+
+## Every decision must be realized
+
+Evidence also follows the citations between stages. The check fails when:
+
+- a requirement in `docs/instructions/` is realized by no stage;
+- a fact of the brief or the settings is cited by none of the sections that build on it, and none says why it is absent;
+- a screenplay scene, section or beat is staged by no code;
+- a reviewed section changes after its review, so the review no longer covers the current text.
+
+The failure names the address that is missing. The agent cannot report a stage finished while `pnpm run evidence` fails, so the failures are its list of remaining work.
+
+## The code answers too
+
+The TypeScript that stages the film answers in its doc comments. Each scene's code cites the screenplay beats it realizes, with what it realizes in a few words:
+
+```ts
+/**
+ * @evidence docs/body/screenplay/round/010-round-one.md#s01-b05
+ *   The feint, the liver hook and the head kick; Kai goes down.
+ */
+export const secondExchange = {
+  // ...
+};
+```
+
+This doc comment, like the answer above, illustrates the format. A beat that no code cites fails the check. So does code that leaves a development checklist item unanswered. [Staging in 3D](/docs/film/staging) describes that code.
+
+## What Evidence does not decide
+
+Evidence checks that every answer exists and every decision is cited. It does not decide whether an answer is true. The answerer owns the truth of its answers, and the [independent reviewer](/docs/screenplay/review) reads the work afresh and checks them.
+
+The played film, the prompts and the generated video are judged by watching them. Those observations go into the acceptance record, outside Evidence.
+
+## Your own questions
+
+You can add questions for your production. Tell the agent what must hold, for example that no character in 1920s Seoul uses modern idioms. The agent writes it as an item with an observable failure and a similar case that is valid, chooses which part of the work answers it, and keeps it under `docs/contracts/` beside the shipped contracts.

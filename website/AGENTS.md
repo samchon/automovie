@@ -8,7 +8,7 @@ Lead with the screenplay, its staged performance and deterministic frame generat
 
 State only what the repository does. Take each command, file path, option, diagnostic and number from the source or a run. Show real output, or mark an excerpt as abridged and say whose numbers it shows. Leave out what a release does not ship, and show people only as the polygon man.
 
-Link to a rule a package owns, in its JSDoc, reference page or `/api/` entry, instead of restating it. Write every page, label and doc under [documentation](../.agents/skills/prompting/documentation.md); a landing page may use short headlines, but each sentence still makes one plain claim.
+Link to a rule a package owns, in its JSDoc or `/api/` entry, instead of restating it. Write every page, label and doc under [documentation](../.agents/skills/prompting/documentation.md); a landing page may use short headlines, but each sentence still makes one plain claim.
 
 ## Pages
 
@@ -16,12 +16,11 @@ Show a card or a player from a baked take, never by planning a take in the brows
 
 A scene that plays must bake. The bake exits 1 when the packages refuse one, so fix the scene record or mark it `refusedUntil` in the same change.
 
-The guide in `src/content/docs/` tells the filmmaker what to do, what happens and why. The reference in `src/content/reference/` gives whoever writes against the packages the commands, configuration, formats and APIs. Split a page that mixes the two, linking the guide to the reference.
+The guide in `src/content/docs/` tells the filmmaker what to do, what happens and why. The site keeps no API reference: a page links the packages' APIs and formats to their `/api/` entries.
 
 | Change | Place |
 | --- | --- |
 | A guide page | `src/content/docs/`, listed in its folder's `_meta.ts` |
-| A reference page | `src/content/reference/`, listed in its folder's `_meta.ts` |
 | A scene study | `../gallery/src/scenes/data/`, listed in `../gallery/src/scenes/SCENES.ts` |
 | An archetype producer | Its ID in `../gallery/src/archetypes/ArchetypeRegistry.ts` |
 | Pre-export checks and baking | `build/` |

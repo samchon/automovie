@@ -1,0 +1,42 @@
+---
+title: Rendering directly
+---
+
+# Rendering directly
+
+In a direct 3D film, the frames of the staged 3D scene are the delivered picture. This page explains how a staged film becomes a finished render.
+
+## When to choose it
+
+A direct render keeps the accepted motion exactly and needs no video model. Its look is what the 3D forms, materials, lights and camera response draw. A generated film takes its look from a video model, which keeps the hint's motion as closely as the model and its inputs allow. Choose between them on the look you want and the motion you must keep.
+
+## Detail after motion
+
+The timing, staging and camera are approved on the simple forms first. Detail is then added as an option of each entity: a detailed body for a person, a modeled or sourced object, a dressed set. The entity keeps its dimensions, pivots, attachments and contacts, so the accepted performance does not change.
+
+The agent compares the look and the detail on the decisive passage before detailing the rest. It adds detail where the shot's nearest view needs it, and leaves simple forms where the look calls for them.
+
+## The look
+
+The look is recorded in `PROJECT.md`: on a short from what you decide, on a series from the settings' cinematography record. The film carries it in code:
+
+- the lights, each placed at the source that motivates it, such as a lamp or a window;
+- the camera response: exposure, white balance, tone curve, and a grade when the look calls for one;
+- focus and depth of field, set per shot.
+
+Exposure is measured on the key subject by a metering rule recorded in `PROJECT.md`, and checked for jumps across the cuts of each scene.
+
+## How it is checked
+
+The agent previews the cut and inspects the rendered picture at delivery size:
+
+- the finished silhouettes serve the adopted look;
+- contacts and moving edges show no intersections, hidden cues or flicker;
+- focus, shadows and exposure hold across each cut;
+- each actor and prop keeps its state through transitions.
+
+It then decodes the delivered file and inspects its frames, because the encoded file is what the audience sees. You watch the film at normal speed, which a still cannot replace.
+
+## The render
+
+`pnpm run render --subject <film>` draws every frame and encodes the film as `media/automovie/<film>/videos/film.mp4`, with a report of what was drawn beside it. Its normal output is H.264 video in an MP4 file, with one stereo AAC track when the film has a soundtrack. A delivery that needs another format is converted in a separate assembly step and checked again after the conversion.

@@ -79,15 +79,7 @@ export async function test_integration_production_check_native_module_verificati
     ): SpawnSyncReturns<string> {
       const result: SpawnSyncReturns<string> = spawnSync(
         process.execPath,
-        [
-          ...nodeOptions,
-          cli,
-          "check",
-          "--subject",
-          "chair",
-          "--json",
-          ...args,
-        ],
+        [...nodeOptions, cli, "check", "--subject", "chair", "--json", ...args],
         { cwd: root, encoding: "utf8", windowsHide: true, timeout: 20_000 },
       );
       assert.ifError(result.error);
@@ -198,7 +190,10 @@ export async function test_integration_production_check_native_module_verificati
         );
         expect(check(root, RUN), 0, "passed");
 
-        const aliasPreload: string = path.join(root, "src/executable/alias.cjs");
+        const aliasPreload: string = path.join(
+          root,
+          "src/executable/alias.cjs",
+        );
         const external: string = pathToFileURL(
           path.join(linkedPackage, "index.js"),
         ).href;
@@ -508,7 +503,10 @@ export default [{
         observed.stdout,
       );
       assert.equal(report.items.length, 1);
-      assert.equal(report.items[0]?.scope, "receiver right hand, mug at 0.75 s");
+      assert.equal(
+        report.items[0]?.scope,
+        "receiver right hand, mug at 0.75 s",
+      );
       assert.match(report.items[0]!.message, /0\.001 m/u);
 
       await write(

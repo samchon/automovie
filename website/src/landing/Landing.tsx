@@ -103,9 +103,9 @@ export function Landing(): ReactElement {
             both.{" "}
             <Link
               className="am-text-link"
-              href="/docs/screenplay/authoring-chain/"
+              href="/docs/screenplay/writing/"
             >
-              The authoring chain
+              How the agent writes
             </Link>
           </p>
         </header>
@@ -262,9 +262,9 @@ export function Landing(): ReactElement {
           </ul>
           <Link
             className="am-button am-button-light"
-            href="/docs/screenplay/evidence-graph/"
+            href="/docs/screenplay/evidence/"
           >
-            How the evidence graph works
+            How Evidence works
           </Link>
         </div>
       </section>
@@ -344,8 +344,8 @@ export function Landing(): ReactElement {
             and when, never what. Change the bodies or the skill and the same
             code fits them.
           </p>
-          <Link className="am-text-link" href="/docs/motion-as-code/">
-            Motion as code
+          <Link className="am-text-link" href="/docs/film/staging/">
+            Staging in 3D
           </Link>
         </div>
         <figure className="am-chain-panel am-motion-code">

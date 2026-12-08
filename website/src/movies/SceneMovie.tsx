@@ -365,8 +365,8 @@ export default function SceneMovie(props: {
           Each person is a chain of typed actions from{" "}
           <code>@automovie/motions</code>. This is what an agent writes for the
           scene;{" "}
-          <Link href="/reference/motion/composing/">Composing motion</Link>{" "}
-          explains the parts.
+          <Link href="/docs/film/staging/">Staging in 3D</Link> explains
+          how it is written.
         </p>
         <pre className="am-code">
           <code>{formatSceneChain(composition, props.names!)}</code>

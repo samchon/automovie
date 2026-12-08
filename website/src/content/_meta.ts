@@ -23,9 +23,8 @@ const APPLICATION: {
 
 /**
  * The site's top-level pages, in the order the navigation bar lists them. The
- * index is the landing page, which the logo links to. The guide, the reference
- * and the gallery are in the bar. Each catalogue also has a direct entry in the
- * reference. Former addresses stay as hidden pages that forward.
+ * index is the landing page, which the logo links to. The guide and the gallery
+ * are in the bar. Former addresses stay as hidden pages that forward.
  */
 const meta: MetaRecord = {
   index: {
@@ -36,10 +35,6 @@ const meta: MetaRecord = {
   },
   docs: {
     title: "Docs",
-    type: "page",
-  },
-  reference: {
-    title: "Reference",
     type: "page",
   },
   gallery: {

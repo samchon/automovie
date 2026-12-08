@@ -4,11 +4,12 @@ import type { ReactElement } from "react";
 /** The catalogues that share the gallery's navigation. */
 const SECTIONS = [
   { id: "gallery", label: "Overview", href: "/gallery/" },
+  { id: "scenes", label: "Scene studies", href: "/scenes/" },
   { id: "motions", label: "Motions", href: "/motions/" },
   { id: "archetypes", label: "Archetypes", href: "/archetypes/" },
 ] as const;
 
-/** Links between the gallery and its two catalogues. */
+/** Links between the gallery and its catalogues. */
 export function GalleryNav(props: {
   current: (typeof SECTIONS)[number]["id"];
 }): ReactElement {
