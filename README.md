@@ -25,8 +25,8 @@ flowchart TB
   end
   subgraph video["Video"]
     direction LR
-    animation["3D animation"] -->|render| hint["Motion hint"] -->|video diffusion| final(["Final film"])
-    animation -->|detail| detailed["Detailed 3D"] -->|render| final
+    animation["3D animation"] -->|render| hint[/"Motion hint"/] -->|video diffusion| final(["Final film"])
+    animation -->|detail| detailed[/"Detailed 3D"/] -->|render| final
   end
   story --> video
 ```
@@ -47,11 +47,11 @@ A short film replaces the settings, treatments and scripts with a single brief.
 The screenplay is staged in 3D from ready-made actions and objects, then rendered.
 
 - 3D animation: every person, object, motion and camera of the film, written as TypeScript.
-  - People: block figures over a human skeleton, performing actions such as walking, sitting or punching.
-  - Objects: simple shapes of everything the scenes use, from chairs to cars and horses.
+  - People: block figures over a human skeleton.
+  - Objects: simple shapes of everything the scenes use.
 - Final film: made one of two ways.
-  - Video diffusion: the 3D animation is rendered as it is, as a motion hint, and a video diffusion model draws the picture over it.
-  - Detailed 3D: the same animation takes realistic people and detailed objects, and is rendered directly.
+  - Video diffusion: a model draws the picture over the plain render, the motion hint.
+  - Detailed 3D: realistic people and detailed objects, rendered directly.
 
 ## Setup
 
