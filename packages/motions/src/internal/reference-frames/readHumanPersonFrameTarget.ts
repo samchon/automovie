@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionTargetPerson,
 } from "@automovie/interface";
 
+import { readHumanPersonSite } from "./readHumanPersonSite";
+
 /**
  * The frame target of a person target: the person's region as their site, or,
  * for a point laid beside the region (`tangent`), a surface patch centred on
@@ -21,7 +23,7 @@ export function readHumanPersonFrameTarget(
   target: IAutoMovieMotionTargetPerson,
 ): IAutoMovieMotionFrameTarget {
   return target.tangent === undefined
-    ? { type: "site", entity: target.subject, site: target.region }
+    ? readHumanPersonSite(target)
     : {
         type: "surfacePatch",
         of: target,

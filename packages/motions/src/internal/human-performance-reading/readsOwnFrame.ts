@@ -1,8 +1,12 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
+import { readHumanPersonSite } from "../reference-frames/readHumanPersonSite";
+
 /**
  * Whether a frame target reads the acting performer's own body: one of its
- * frames names no entity, which is the acting one, or names them.
+ * frames names no entity, which is the acting one, or names them. A surface
+ * patch centred on a person target reads that subject's body, as its region's
+ * site does.
  */
 export function readsOwnFrame(
   target: IAutoMovieMotionFrameTarget,
@@ -23,9 +27,11 @@ export function readsOwnFrame(
     case "surfacePatch":
       return (
         ("kind" in target.of
-          ? target.of.kind === "none" ||
-            target.of.frame !== "world" ||
-            target.of.normal === undefined
+          ? target.of.kind === "person"
+            ? readsOwnFrame(readHumanPersonSite(target.of), subject)
+            : target.of.kind === "none" ||
+              target.of.frame !== "world" ||
+              target.of.normal === undefined
           : readsOwnFrame(target.of, subject)) ||
         (target.placement.type === "nearest" &&
           readsOwnFrame(target.placement.toward, subject))
