@@ -110,6 +110,15 @@ export function weaponStrike<Instant extends string>(
       reason: "a stopped strike offers its limb's capsules as the weapon, and a held weapon has none yet",
       fix: "use land, whose contact is authored, for a held weapon's blow",
     });
+  const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
+  if (AutoMovieEngineVector3.length(through) === 0 || through.y >= 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "through",
+      value: `${through.x} ${through.y} ${through.z}`,
+      reason: "a strike drives into its target's surface, along the frame's -Y",
+      fix: "point the direction into the surface; -Y is straight on",
+    });
   const outcome: IAutoMovieMotionHumanWeapon.IOutcome = props.outcome;
   if (outcome.type === "feint" && (outcome.share <= 0 || outcome.share >= 1))
     throw new AutoMovieMotionHumanRefusal({
@@ -163,48 +172,6 @@ export function weaponStrike<Instant extends string>(
   if (outcome.type === "feint" && tracking?.corrections.length)
     throw trackingRefusal("feint");
   const target: IAutoMovieMotionFrameTarget = tracking?.target ?? props.target;
-  // The drive's direction in the target's frame: the authored one, or the
-  // level line from the limb's root to the target at the contact, on the
-  // body the parts beneath carry, so a strike runs from the striker onto the
-  // target, not along a tilted surface's normal. It is level so the wind-up
-  // drawn back along it stays at the target's height, off the root. A
-  // surface the level line meets nearer its plane than its normal (one facing
-  // up, as a downed body's) is struck straight into it.
-  // The body the parts beneath carry, the target and the limb's root, all
-  // at the contact.
-  const beneath: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(time);
-  const aimFrame: IAutoMovieRigidTransform = prepareHumanFrame(
-    context,
-    target,
-  )().at(time);
-  const rooted: IAutoMovieVector3 = prepareCheckHumanReach(context.body, limb)(
-    beneath,
-    aimFrame.position,
-  ).root;
-  const through: IAutoMovieVector3 =
-    props.through ??
-    ((): IAutoMovieVector3 => {
-      const frame: IAutoMovieRigidTransform = aimFrame;
-      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        frame.position,
-        rooted,
-      );
-      const line: IAutoMovieVector3 = { x: toward.x, y: 0, z: toward.z };
-      if (AutoMovieEngineVector3.length(line) === 0) return STRAIGHT;
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame.rotation),
-        AutoMovieEngineVector3.normalize(line),
-      );
-      return local.y <= -Math.SQRT1_2 ? local : STRAIGHT;
-    })();
-  if (AutoMovieEngineVector3.length(through) === 0 || through.y >= 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "through",
-      value: `${through.x} ${through.y} ${through.z}`,
-      reason: "a strike drives into its target's surface, along the frame's -Y",
-      fix: "point the direction into the surface; -Y is straight on",
-    });
 
   // The run toward the contact, on the nominal target: one minimum-jerk
   // unit whose speed has fallen to the impact share at the contact share
@@ -232,6 +199,9 @@ export function weaponStrike<Instant extends string>(
       ...(props.peak.axis === undefined ? {} : { axis: props.peak.axis }),
     },
   }).value;
+  const contact: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const covered: number = share(contact);
   // The follow-through at a peak speed, metres, and the unit's time from it.
   // A target the posture at the contact reaches (the entry's, or the body
   // the parts beneath carry, such as a step in) bounds it by the limb's
@@ -251,60 +221,6 @@ export function weaponStrike<Instant extends string>(
     ...(landed === undefined ? [] : [landed.use]),
     ...(tolerance === undefined ? [] : [tolerance.use]),
   ];
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  // An extension lands near the end of its own unit: the unit runs from the
-  // wind-up to where the reach ends and on by the tolerance, so its contact
-  // falls at the share of the unit that leaves the tolerance, and its speed
-  // there is the minimum-jerk profile's at that share (`16 u^2 (1 - u)^2` of
-  // the peak). The wind-up is the drive line's point at which the limb stands
-  // folded at a right angle, `sqrt(a^2 + b^2)` from its root for its two long
-  // segments `a` and `b`, behind the reach's end: a chamber the limb reaches.
-  const driven: number = extended
-    ? ((): number => {
-        const m = context.body.measure;
-        const folded: number = leg
-          ? Math.hypot(m.thigh, m.shank)
-          : Math.hypot(m.upperArm, m.forearm);
-        // The reach's end on the line from the root to the target, and the
-        // drive's world direction.
-        const reach: number = measured.reach - tolerance!.value;
-        const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          rooted,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.subtract(aimFrame.position, rooted),
-            ),
-            reach,
-          ),
-        );
-        const drive: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          aimFrame.rotation,
-          AutoMovieEngineVector3.normalize(through),
-        );
-        // The point `end - s drive` at `folded` from the root.
-        const along: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(end, rooted),
-          drive,
-        );
-        const way: number = Math.max(
-          along -
-            Math.sqrt(Math.max(0, along * along - (reach * reach - folded * folded))),
-          tolerance!.value,
-        );
-        const goal: number = way / (way + tolerance!.value);
-        let low: number = 0.5;
-        let high: number = 1;
-        for (let i: number = 0; i < 60; ++i) {
-          const middle: number = (low + high) / 2;
-          if (share(middle) < goal) low = middle;
-          else high = middle;
-        }
-        const u: number = (low + high) / 2;
-        return 16 * u * u * (1 - u) * (1 - u);
-      })()
-    : impact;
-  const contact: number = (1 + Math.sqrt(1 - Math.sqrt(driven))) / 2;
-  const covered: number = share(contact);
   const room: number =
     tolerance === undefined
       ? Infinity
@@ -391,7 +307,8 @@ export function weaponStrike<Instant extends string>(
           of: target,
           transform: { position: place, rotation: IDENTITY },
         };
-        const posture: IAutoMovieMotionHumanPosture = beneath;
+        const posture: IAutoMovieMotionHumanPosture =
+          prepareHumanBeneath(context)(time);
         const end: IAutoMovieVector3 = (
           leg ? prepareHumanReachTrajectoryLeg : prepareHumanReachTrajectoryArm
         )(context, {
@@ -479,8 +396,8 @@ export function weaponStrike<Instant extends string>(
       limb,
       side,
       goal,
-      drive: { type: "speed", speed: peak.value * driven },
-      impact: driven,
+      drive: { type: "speed", speed: peak.value * impact },
+      impact,
       through,
       follow: follow(peak.value),
       ...(tracking?.corrections.length ? { corrections: tracking.corrections } : {}),

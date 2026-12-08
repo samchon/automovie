@@ -170,8 +170,8 @@ export namespace IAutoMovieMotionHumanWeapon {
    * - `parameter` (axis `outcome.clearance`) for a miss's clearance that is not
    *   positive: state the gap in metres, such as 0.15 across a face.
    * - `parameter` (axis `through`) for a zero direction or one that leaves the
-   *   surface (a non-negative Y in the target's frame): point it into the
-   *   surface; -Y is straight on.
+   *   surface (a non-negative Y in the target's frame): point it into the surface;
+   *   -Y is straight on.
    * - `parameter` (axis `limb`) for a limb surface with no limb named.
    * - `parameter` (axis `outcome`) for a head strike that would `stop` or
    *   `graze`: use `land`.
@@ -264,11 +264,8 @@ export namespace IAutoMovieMotionHumanWeapon {
 
     /**
      * The direction the effector drives through the target, a unit vector in the
-     * target's frame, whose -Y points into the surface. When absent, the level
-     * line from the striking limb's root (the shoulder or the hip) to the
-     * target at the contact, on the body the parts beneath carry, where it
-     * lies within 45 degrees of straight on, and straight on (-Y) otherwise; a hook's arrives
-     * across that line, and an uppercut's rises.
+     * target's frame, whose -Y points into the surface. Straight on (-Y) when
+     * absent; a hook's arrives across the line, and an uppercut's rises.
      */
     through?: IAutoMovieVector3;
 

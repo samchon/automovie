@@ -159,12 +159,8 @@ export namespace AutoMovieMotionHumanWeapon {
    * contact speed is `peak` read at the performer's skill times `impact`, and
    * the unit's run toward the contact takes half the time from `start` to `time`,
    * or less where the effector's travel to the target is shorter, so the
-   * follow-through is the rest of that same unit, driven along `through`:
-   * when absent, the level line from the limb's root to the target at the
-   * contact where it lies within 45 degrees of straight on, and straight on
-   * otherwise.
-   * The goal is the target moved on its tangent plane by `aim` and the
-   * landing scatter. `tracking`
+   * follow-through is the rest of that same unit. The goal is the target
+   * moved on its tangent plane by `aim` and the landing scatter. `tracking`
    * chooses between the live target and a predicted line observed at launch,
    * with optional delayed, superposed minimum-jerk corrections before contact
    * (Flash and Henis 1991):
@@ -178,9 +174,7 @@ export namespace AutoMovieMotionHumanWeapon {
    *   (`AutoMovieMotionHumanGuard.opponent`), driven there and back; toward a
    *   point beyond the limb's reach at the contact (on the body the parts
    *   beneath carry), it stops where the reach ends, short by the contact's
-   *   tolerance (`contact.point`), and follows through within it: the run is
-   *   one minimum-jerk unit over the way there and the tolerance, so it
-   *   arrives slowed near the unit's end and its wind-up stays a run behind.
+   *   tolerance (`contact.point`), and follows through within it.
    * - `feint`: the limb is reached, not struck, to the point `share` of its
    *   travel along the line, held there at `time` and taken back by `end`
    *   (`AutoMovieMotionHumanReach.arm` or `leg`). It offers the limb from
