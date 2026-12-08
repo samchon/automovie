@@ -55,7 +55,7 @@ function bearing(plan: IAutoMovieMotionHumanPrepared): string[] {
  * Scenarios:
  *
  * 1. Two squats publish their departure and arrival cues in order on the
- *    row's seconds, bear on both feet, and at each bottom drop the hips by
+ *    row's seconds beside the feet's support window, bear on both feet, and at each bottom drop the hips by
  *    more than a sixth of the leg's length below their entry height.
  * 2. A right knee raise bears on the left foot and lifts the right knee more
  *    than 0.3 m above the left; the left side mirrors both.
@@ -73,9 +73,12 @@ describe("exercise drill template plan", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, { kind: "squat" as const, count: 2 });
     const squat: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanDrill.drill(context);
-    assert.deepStrictEqual(squat.events.map(({ name }) => name), [
+    // The brace publishes its own window as `support1.start` and `support1.end`; the drill's cues are the rest.
+    const names: string[] = squat.events.map(({ name }) => name);
+    assert.deepStrictEqual(names.filter((name) => !/^support\d+\.(start|end)$/.test(name)), [
       "enter", "lower1", "bottom1", "rise1", "top1", "lower2", "bottom2", "rise2", "top2", "release", "relax",
     ], "the cues repeat in order");
+    assert.ok(names.includes("support1.start") && names.includes("support1.end"), "the feet's support window is published");
     assert.ok(nclose(at(squat, "bottom1"), 2.1, SECONDS) && nclose(at(squat, "top1"), 3.3, SECONDS) && nclose(squat.end, 6.6, SECONDS), "0.6 s to enter, 1.5 s down, 1.2 s up, 0.6 s to release");
     assert.deepStrictEqual(bearing(squat), ["leftFoot", "rightFoot"], "both feet bear");
     const entry: IAutoMovieResolvedBones = motionActionContext.prepareDisplay(body)(context.entry.posture).bones;
