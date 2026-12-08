@@ -98,7 +98,9 @@ export function stretch(
     });
   const rise: number = phases.time("reachEnd") - phases.time("start");
   const fall: number = phases.end - phases.time("release");
-  const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(context);
+  const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(
+    context,
+  );
   // A side bend toward the right is a positive abduction of each cervical and
   // spinal joint (+Z, negative toward the left), so its room is the range's
   // maximum; toward the left, the negated minimum.
@@ -188,9 +190,8 @@ export function stretch(
     }),
     phases,
     base,
-    parts: parts.map(
-      (part: IAutoMovieMotionHumanPreparedPart, index: number) =>
-        index === 0 ? { ...part, defaults: [...part.defaults, ...uses] } : part,
+    parts: parts.map((part: IAutoMovieMotionHumanPreparedPart, index: number) =>
+      index === 0 ? { ...part, defaults: [...part.defaults, ...uses] } : part,
     ),
   });
 }

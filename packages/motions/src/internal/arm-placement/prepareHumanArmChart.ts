@@ -53,14 +53,19 @@ function build(setup: IAutoMovieMotionHumanArmGeometry.ISetup): IHumanArmChart {
   const clinical = prepareReadHumanArmJointRotation(setup, setup.bones.upper);
   // The rest direction, the centre (forward) and the hanging arm, in the
   // joint's frame.
-  const rest: IAutoMovieVector3 = read(AutoMovieEngineQuaternion.identity()).direction;
+  const rest: IAutoMovieVector3 = read(
+    AutoMovieEngineQuaternion.identity(),
+  ).direction;
   const centre: IAutoMovieVector3 = read(clinical([90, 0, 0])).direction;
   const hanging: IAutoMovieVector3 = read(clinical([0, 0, 0])).direction;
   // The azimuth's zero points from the centre toward the hanging arm.
   const e1: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(
       hanging,
-      AutoMovieEngineVector3.scale(centre, AutoMovieEngineVector3.dot(hanging, centre)),
+      AutoMovieEngineVector3.scale(
+        centre,
+        AutoMovieEngineVector3.dot(hanging, centre),
+      ),
     ),
   );
   const e2: IAutoMovieVector3 = AutoMovieEngineVector3.cross(centre, e1);
@@ -79,7 +84,10 @@ function build(setup: IAutoMovieMotionHumanArmGeometry.ISetup): IHumanArmChart {
   // The engine chart's place of a direction: the least swing from rest that
   // points the bone there, read for its azimuth and swing.
   function engineOf(d: IAutoMovieVector3, twist: number): IAutoMovieSwingTwistChartPosition {
-    const cos: number = Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(rest, d)));
+    const cos: number = Math.max(
+      -1,
+      Math.min(1, AutoMovieEngineVector3.dot(rest, d)),
+    );
     const angle: number = Math.acos(cos) / radians;
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(rest, d);
     const swing: IAutoMovieQuaternion =

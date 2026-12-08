@@ -293,11 +293,6 @@ export function planJump(
   });
   return {
     ...plan,
-    variations: [
-      ...(plan.variations ?? []),
-      push.use,
-      absorb.use,
-      rose.use,
-    ],
+    variations: [...(plan.variations ?? []), push.use, absorb.use, rose.use],
   };
 }

@@ -53,8 +53,8 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
-import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { STRIKING_MISS } from "./STRIKING_MISS";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { STRIKING_STANCE } from "./STRIKING_STANCE";
 import { PUNCH_GUARD_DROP } from "./prepare-human-strike-punch/PUNCH_GUARD_DROP";
 import { PUNCH_HOOK_FLEXION } from "./prepare-human-strike-punch/PUNCH_HOOK_FLEXION";

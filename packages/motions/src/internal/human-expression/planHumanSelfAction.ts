@@ -29,18 +29,6 @@ import type { IHumanSelfActionRaise } from "./self-action/IHumanSelfActionRaise"
 import { SELF_ACTION_RAISES } from "./self-action/SELF_ACTION_RAISES";
 import { selfActionGoal } from "./self-action/selfActionGoal";
 
-/** A roll's instants. */
-type SelfInstant =
-  | "start"
-  | "prepare"
-  | "strokeStart"
-  | "strokeEnd"
-  | "recover"
-  | "end";
-
-/** A raise's instants: a roll's, and the swept arm's vias up and down. */
-type RaiseInstant = SelfInstant | "lift" | "lower";
-
 /**
  * A whole-body self action while standing (`IAutoMovieMotionHumanSelfAction`).
  *
@@ -76,6 +64,18 @@ export function planHumanSelfAction(
     return roll(context, kind, manner);
   return raise(context, SELF_ACTION_RAISES[kind], kind === "fistPump");
 }
+
+/** A roll's instants. */
+type SelfInstant =
+  | "start"
+  | "prepare"
+  | "strokeStart"
+  | "strokeEnd"
+  | "recover"
+  | "end";
+
+/** A raise's instants: a roll's, and the swept arm's vias up and down. */
+type RaiseInstant = SelfInstant | "lift" | "lower";
 
 function roll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
@@ -160,7 +160,9 @@ function raise(
   const yawn: readonly IAutoMovieMotionHumanDefault.IValued[] =
     raised.shape === "flat"
       ? [
-          AutoMovieMotionHumanDefaults.value(context, { key: "selfAction.yawn" }),
+          AutoMovieMotionHumanDefaults.value(context, {
+            key: "selfAction.yawn",
+          }),
           AutoMovieMotionHumanDefaults.value(context, {
             key: "selfAction.yawnRise",
           }),

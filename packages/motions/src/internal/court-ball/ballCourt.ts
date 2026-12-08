@@ -25,6 +25,7 @@ import {
 import {
   AutoMovieMotionHumanCustody,
 } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -53,7 +54,6 @@ import { headingTurn } from "./ball-court/headingTurn";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtSphere } from "./ballCourtSphere";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its

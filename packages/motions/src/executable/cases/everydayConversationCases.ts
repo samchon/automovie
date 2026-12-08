@@ -150,8 +150,12 @@ export function everydayConversationCases(
         c.body,
       );
       for (const turn of turns) {
-        const toward: string = turn.speaker === "a" ? turn.addressee : turn.speaker;
-        const side: number = others.find(([s]) => s === toward)![1].x > 0 ? 1 : -1;
+        const toward: string = turn.speaker === "a"
+          ? turn.addressee
+          : turn.speaker;
+        const side: number = others.find(([s]) => s === toward)![1].x > 0
+          ? 1
+          : -1;
         const turned: number = side * yaw((turn.start + turn.end) / 2);
         verdicts.push({
           name: `head turned toward ${toward} in the turn from ${turn.start} s`,
@@ -164,9 +168,13 @@ export function everydayConversationCases(
         times: FamilyCaseKit.times(
           performance,
           0.25,
-          turns.map((t) => [(t.start + t.end) / 2, `to ${t.addressee}`] satisfies [number, string]),
+          turns.map(
+            (t) => [(t.start + t.end) / 2, `to ${t.addressee}`] satisfies [number, string],
+          ),
         ),
-        performers: ["a", "b", "c"].map((id) => FamilyCaseKit.figure(performance, c.man, id)),
+        performers: ["a", "b", "c"].map((id) =>
+          FamilyCaseKit.figure(performance, c.man, id),
+        ),
         verdicts,
       });
     }
@@ -206,5 +214,7 @@ function looks(
  * A participant's seeded stream.
  */
 function random(seed: string) {
-  return AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(seed));
+  return AutoMovieEngineRandom.createRandom(
+    AutoMovieEngineRandom.deriveSeed(seed),
+  );
 }

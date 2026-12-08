@@ -1,4 +1,3 @@
-
 /** Collect the interior quarter-cycle instants of the held stance bouncing `rate` times a second. */
 export function readHumanGuardBounceTimes(
   start: number,

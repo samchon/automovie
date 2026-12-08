@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
@@ -19,7 +20,6 @@ import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-bal
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { planCatchObject } from "./catch-object/planCatchObject";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { stageCatchHands } from "./stageCatchHands";
 
 /** The staged plan and the source prop and launch it admitted. */

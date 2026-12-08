@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
@@ -31,7 +32,6 @@ import {
   prepareSymmetricFeet,
 } from "./motion-human-get-up/prepareSymmetricFeet";
 import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -88,7 +88,10 @@ export function motionHumanGetUp<Instant extends string>(
     if (s.stage === "squat") squat = true;
   }
   const rolls: boolean = supine && prone;
-  const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(context, props.lead);
+  const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
+    context,
+    props.lead,
+  );
   const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
   const stood: IAutoMovieMotionHumanLieDown.IPose = standQuietKey(context.body);
   const floorFeet: FootTargets = squat

@@ -15,8 +15,8 @@ import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHuma
 import { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanStandingTransitions } from "../../everyday/AutoMovieMotionHumanStandingTransitions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { everydayConversationCases } from "./everydayConversationCases";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { everydayConversationCases } from "./everydayConversationCases";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
@@ -264,9 +264,7 @@ function kneel(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
   for (const [row, chain] of rows) {
     const name: string = `everyday-kneel-${row}${suffix}`;
     const performance: IAutoMovieMotionHumanPerformance.IView | null =
-      FamilyCaseKit.attempt(out, name, () =>
-        everydayCaseKit.one(c, chain),
-      );
+      FamilyCaseKit.attempt(out, name, () => everydayCaseKit.one(c, chain));
     if (performance === null) continue;
     const segment = performance.segments("a")[0]!;
     out.push({

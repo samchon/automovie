@@ -39,7 +39,10 @@ export function readVirtualHumanGuardContact(
   const height: number = readHumanAimHeights(context.body)[
     props.at?.line ?? "middle"
   ];
-  const origin: IAutoMovieVector3 = { ...context.entry.posture.root, y: height };
+  const origin: IAutoMovieVector3 = {
+    ...context.entry.posture.root,
+    y: height,
+  };
   const range: number =
     props.at?.range ??
     ((): number => {

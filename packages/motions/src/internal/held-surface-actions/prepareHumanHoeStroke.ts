@@ -38,7 +38,11 @@ export function prepareHumanHoeStroke(
     ],
   });
   const ratio: (time: number) => number = phases.linear("start", "end");
-  const effector: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop: hoe, site: blade };
+  const effector: IAutoMovieMotionHumanEffectorHeld = {
+    type: "held",
+    prop: hoe,
+    site: blade,
+  };
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

@@ -1,8 +1,9 @@
-import type { IHumanGuardForm } from "./IHumanGuardForm";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IHumanGuardForm } from "./IHumanGuardForm";
 
 /** The entry pose, facing and support geometry of the forming stance. */
 export interface IHumanGuardStanceState {

@@ -21,25 +21,24 @@ export function varyStandingWorkoutSteps(
   kind: string,
   steps: readonly [StandingWorkoutStep, ...StandingWorkoutStep[]],
 ): [StandingWorkoutStep, ...StandingWorkoutStep[]] {
-  return steps.map(
-    (step: StandingWorkoutStep): StandingWorkoutStep =>
-      typeof step.seconds !== "number" || step.seconds === 0
-        ? step
-        : {
-            ...step,
-            seconds: {
-              type: "range",
-              range: {
-                key: `workout.${kind}.${step.leave}`,
-                novice: step.seconds,
-                elite: step.seconds,
-                unit: "s",
-                axis: "timing",
-                scatter: SCATTER,
-                source: SOURCE,
-              },
+  return steps.map((step: StandingWorkoutStep): StandingWorkoutStep =>
+    typeof step.seconds !== "number" || step.seconds === 0
+      ? step
+      : {
+          ...step,
+          seconds: {
+            type: "range",
+            range: {
+              key: `workout.${kind}.${step.leave}`,
+              novice: step.seconds,
+              elite: step.seconds,
+              unit: "s",
+              axis: "timing",
+              scatter: SCATTER,
+              source: SOURCE,
             },
           },
+        },
   ) as [StandingWorkoutStep, ...StandingWorkoutStep[]];
 }
 

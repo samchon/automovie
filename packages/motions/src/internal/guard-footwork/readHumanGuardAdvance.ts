@@ -54,8 +54,12 @@ function shortening(
   leg: boolean,
   flexion: number,
 ): number {
-  const a: number = leg ? context.body.measure.thigh : context.body.measure.upperArm;
-  const b: number = leg ? context.body.measure.shank : context.body.measure.forearm;
+  const a: number = leg
+    ? context.body.measure.thigh
+    : context.body.measure.upperArm;
+  const b: number = leg
+    ? context.body.measure.shank
+    : context.body.measure.forearm;
   const chord: number = Math.sqrt(
     a * a + b * b + 2 * a * b * Math.cos((flexion * Math.PI) / 180),
   );

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanLieDown } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanLieDown,
+} from "@automovie/interface";
 
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
@@ -216,7 +219,10 @@ export const MAT_POSES = {
       rightLowerArm: [5, 0, 0],
     },
   },
-  seated: { ...LIE_DOWN_POSES.sit, joints: { ...LIE_DOWN_POSES.sit.joints, ...FLAT } },
+  seated: {
+    ...LIE_DOWN_POSES.sit,
+    joints: { ...LIE_DOWN_POSES.sit.joints, ...FLAT },
+  },
   hook: HOOK,
   curled: {
     ...HOOK,
@@ -265,8 +271,14 @@ export const MAT_POSES = {
     },
   },
   vSit: V_SIT,
-  twistLeft: { ...V_SIT, joints: { ...V_SIT.joints, spine: [0, 0, 25], chest: [0, 0, 20] } },
-  twistRight: { ...V_SIT, joints: { ...V_SIT.joints, spine: [0, 0, -25], chest: [0, 0, -20] } },
+  twistLeft: {
+    ...V_SIT,
+    joints: { ...V_SIT.joints, spine: [0, 0, 25], chest: [0, 0, 20] },
+  },
+  twistRight: {
+    ...V_SIT,
+    joints: { ...V_SIT.joints, spine: [0, 0, -25], chest: [0, 0, -20] },
+  },
   bicycleLeft: bicycle("left"),
   bicycleRight: bicycle("right"),
   quadruped: QUADRUPED,

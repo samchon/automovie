@@ -12,10 +12,10 @@ import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReferenc
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanComposed } from "./IAutoMovieMotionHumanComposed";
+import type { IAutoMovieMotionHumanDominance } from "./IAutoMovieMotionHumanDominance";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
-import type { IAutoMovieMotionHumanDominance } from "./IAutoMovieMotionHumanDominance";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";

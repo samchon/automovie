@@ -30,11 +30,11 @@ export function measureBaseSwim(
     const period: number =
       kind === "treadWater" || kind === "frontCrawl"
         ? readSurfaceSwimPeriod(context, kind === "frontCrawl").value * tempo
-          : kind === "dogPaddle"
-            ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.paddle * tempo
-            : kind === "falter"
-              ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.falter * tempo
-              : swimStrokePeriod(kind, tempo);
+        : kind === "dogPaddle"
+          ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.paddle * tempo
+          : kind === "falter"
+            ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.falter * tempo
+            : swimStrokePeriod(kind, tempo);
     return { success: true, cycles, duration: cycles * period };
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;

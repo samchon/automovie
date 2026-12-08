@@ -46,9 +46,9 @@ import type { IGuard } from "./martial-art-stance-forms/IGuard";
 import type { Kind } from "./martial-art-stance-forms/Kind";
 import { martialArtGuardSite } from "./martialArtGuardSite";
 import { martialArtStanceClock } from "./martialArtStanceClock";
-import { readMartialArtQuantity } from "./readMartialArtQuantity";
 import { prepareHumanPlacedJoint } from "./prepareHumanPlacedJoint";
 import { prepareMartialArtStanceTurn } from "./prepareMartialArtStanceTurn";
+import { readMartialArtQuantity } from "./readMartialArtQuantity";
 
 /**
  * A lead step into two linked planted weight shifts and a return to entry. The

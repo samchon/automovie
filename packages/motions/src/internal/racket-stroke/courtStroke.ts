@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import {
   prepareHumanArmAnglesAngles,
 } from "../arm-placement/prepareHumanArmAnglesAngles";
@@ -64,7 +65,6 @@ import { REFERENCE_STATURE } from "./court-stroke/REFERENCE_STATURE";
 import { courtRacketWrist } from "./courtRacketWrist";
 import { courtStrokeFeet } from "./courtStrokeFeet";
 import { readHeldRacket } from "./readHeldRacket";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /** Plan a stroke with a held racket or hand, including its footing and contact. */
 export function courtStroke(

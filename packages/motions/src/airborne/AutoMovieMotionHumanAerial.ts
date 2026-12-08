@@ -81,9 +81,6 @@ export namespace AutoMovieMotionHumanAerial {
     depth?: number;
   }
 
-  /** The clock of a jump: the push, then the flight to the take-off height. */
-  type Instant = "start" | "push" | "flight" | "end" | "touchdown";
-
   /**
    * Stage free-fall, canopy inflation and descent to the touchdown instant.
    *
@@ -246,6 +243,9 @@ export namespace AutoMovieMotionHumanAerial {
       decisive: "touchdown",
     });
   }
+
+  /** The clock of a jump: the push, then the flight to the take-off height. */
+  type Instant = "start" | "push" | "flight" | "end" | "touchdown";
 
   /**
    * The take-off velocity and flight time for the apex: straight up, or from

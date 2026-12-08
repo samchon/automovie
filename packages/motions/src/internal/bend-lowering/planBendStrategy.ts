@@ -22,6 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
@@ -63,7 +64,6 @@ import { prepareBendFloorHand } from "./prepareBendFloorHand";
 import { prepareBendLowerLateralTilt } from "./prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { prepareBendSquat } from "./prepareBendSquat";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
@@ -81,7 +81,10 @@ export function planBendStrategy(
   authored?: IAuthoredBend,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, context.params.hand);
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
   const hold: number = context.params.hold ?? BEND_HOLD;
   AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
   const sway: number | undefined = authored === undefined ? undefined : 0;

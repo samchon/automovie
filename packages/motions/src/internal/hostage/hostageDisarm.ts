@@ -10,9 +10,9 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 
 /**
@@ -22,7 +22,10 @@ export function hostageDisarm(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const { partner, prop, kind, armed, hand, lever } = context.params;
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, hand);
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    hand,
+  );
   const wrist: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: partner,

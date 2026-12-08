@@ -60,17 +60,35 @@ export function householdWorkCases(
   const right: IAutoMovieVector3 = { x: -0.25, y: bench, z: 0.3 };
   const left: IAutoMovieVector3 = { x: 0.25, y: bench, z: 0.3 };
   const stand = (c: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
-    c.play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.3 } });
+    c.play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.3 },
+    });
   const take = (c: AutoMovieMotionHumanChain, prop: string, handle: string, hand: "left" | "right") =>
-    c.play({ name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp, params: { prop, handle, hand } });
+    c.play({
+      name: "pickUp",
+      template: AutoMovieMotionHumanHandling.pickUp,
+      params: { prop, handle, hand },
+    });
   const resting: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "resting",
     AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" }),
     { at: left, yaw: 0 },
   );
-  const brick: IAutoMovieMotionHumanProp = slim("tool", right, 0.2, 0.02, "base");
+  const brick: IAutoMovieMotionHumanProp = slim(
+    "tool",
+    right,
+    0.2,
+    0.02,
+    "base",
+  );
   const lie = (c: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
-    c.play({ name: "lieDown", template: AutoMovieMotionHumanFloor.lieDown, params: { kind: "supine", hold: 0.5 } });
+    c.play({
+      name: "lieDown",
+      template: AutoMovieMotionHumanFloor.lieDown,
+      params: { kind: "supine", hold: 0.5 },
+    });
   const rows: IWorkRow[] = [
     {
       row: "infant",
@@ -279,8 +297,16 @@ export function householdWorkCases(
   ];
   for (const { row, props, chain } of rows) {
     const name: string = `household-${row}${suffix}`;
-    const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(out, name, () =>
-      FamilyCaseKit.perform("household", [{ subject: "a", body: who.body }], chain(AutoMovieMotionHumanChain.subject("a")).node, props),
+    const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(
+      out,
+      name,
+      () =>
+        FamilyCaseKit.perform(
+          "household",
+          [{ subject: "a", body: who.body }],
+          chain(AutoMovieMotionHumanChain.subject("a")).node,
+          props,
+        ),
     );
     if (performance === null) continue;
     out.push({
@@ -303,13 +329,34 @@ export function householdWorkCases(
     const name: string = `household-plank${suffix}`;
     const ahead: number = 1.3;
     const height: number = m.shoulderHeight - m.upperArm - m.forearm + 0.05;
-    const plank: IAutoMovieMotionHumanProp = slim("plank", { x: 0, y: height, z: ahead / 2 }, ahead - 0.3, 0.03, "base", ALONG);
+    const plank: IAutoMovieMotionHumanProp = slim(
+      "plank",
+      { x: 0, y: height, z: ahead / 2 },
+      ahead - 0.3,
+      0.03,
+      "base",
+      ALONG,
+    );
     const ends: IAutoMovieMotionHumanProp = {
       ...plank,
       affordances: [
         ...(plank.affordances ?? []),
-        toolCaseContact("front", "handle", { x: 0, y: ahead / 2 - 0.2, z: 0 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 }, { grip: "power", aperture: 0.06, length: 0.1 }),
-        toolCaseContact("rear", "handle", { x: 0, y: -(ahead / 2 - 0.2), z: 0 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 }, { grip: "power", aperture: 0.06, length: 0.1 }),
+        toolCaseContact(
+          "front",
+          "handle",
+          { x: 0, y: ahead / 2 - 0.2, z: 0 },
+          { x: 0, y: 0, z: -1 },
+          { x: 0, y: 1, z: 0 },
+          { grip: "power", aperture: 0.06, length: 0.1 },
+        ),
+        toolCaseContact(
+          "rear",
+          "handle",
+          { x: 0, y: -(ahead / 2 - 0.2), z: 0 },
+          { x: 0, y: 0, z: -1 },
+          { x: 0, y: 1, z: 0 },
+          { grip: "power", aperture: 0.06, length: 0.1 },
+        ),
       ],
     };
     const departure: IAutoMovieRigidTransform = ends.frame;
@@ -317,7 +364,10 @@ export function householdWorkCases(
       load: "plank",
       frame: { type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY } } satisfies IAutoMovieMotionFrameTargetWorld,
       departure,
-      arrival: { ...departure, position: { ...departure.position, z: departure.position.z + 0.6 } },
+      arrival: {
+        ...departure,
+        position: { ...departure.position, z: departure.position.z + 0.6 },
+      },
       holders: [
         { subject: "a", side: "right", site: "rear", start: "start" },
         { subject: "b", side: "right", site: "front", start: "start" },
@@ -372,7 +422,9 @@ interface IWorkRow {
 const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
 
 /* A long prop laid level, its +Y ahead: a quarter turn about x. */
-const ALONG: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+const ALONG: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+  90,
+);
 
 /* A prop site's rotation in the prop's frame. */
 function siteRotation(prop: IAutoMovieMotionHumanProp, id: string): IAutoMovieQuaternion {
@@ -401,14 +453,22 @@ function aboveSternum(offset: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
 
 /* A level world frame. */
 function level(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
+  return {
+    type: "world",
+    transform: { position: { x, y, z }, rotation: IDENTITY },
+  };
 }
 
 /* A wall's frame ahead, its +Y toward the performer, its +Z up. */
 function wall(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld {
   return {
     type: "world",
-    transform: { position: { x, y, z }, rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) },
+    transform: {
+      position: { x, y, z },
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        -90,
+      ),
+    },
   };
 }
 
@@ -436,7 +496,10 @@ function slim(
       {
         id: "body",
         material: "wood",
-        transform: { position: { x: 0, y: site === "base" ? 0 : length / 2, z: 0 }, rotation: IDENTITY },
+        transform: {
+          position: { x: 0, y: site === "base" ? 0 : length / 2, z: 0 },
+          rotation: IDENTITY,
+        },
         kind: "capsule",
         radius,
         halfLength: Math.max(0, length / 2 - radius),
@@ -445,11 +508,21 @@ function slim(
     affordances: [
       site === "tip"
         ? toolCaseContact("tip", "socket", { x: 0, y: length, z: 0 }, y, x)
-        : toolCaseContact("base", "surface", { x: 0, y: 0, z: radius }, { x: 0, y: 0, z: 1 }, x),
+        : toolCaseContact(
+            "base",
+            "surface",
+            { x: 0, y: 0, z: radius },
+            { x: 0, y: 0, z: 1 },
+            x,
+          ),
       toolCaseContact(
         "grip",
         "handle",
-        { x: 0, y: site === "base" ? 0 : Math.min(0.08, length / 2), z: -radius },
+        {
+          x: 0,
+          y: site === "base" ? 0 : Math.min(0.08, length / 2),
+          z: -radius,
+        },
         { x: 0, y: 0, z: -1 },
         y,
         { grip: "power", aperture: 2 * radius, length: Math.min(0.1, length) },

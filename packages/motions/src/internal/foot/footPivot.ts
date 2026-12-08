@@ -53,7 +53,11 @@ export function footPivot<Instant extends string>(
     props.side === "left" ? joints.leftFoot : joints.rightFoot
   )?.flexion;
   const room: number =
-    props.point !== "ball" ? 0 : ankle === undefined ? Infinity : -ankle.minimum;
+    props.point !== "ball"
+      ? 0
+      : ankle === undefined
+        ? Infinity
+        : -ankle.minimum;
   if (heel < 0 || room < heel)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

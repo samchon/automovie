@@ -65,10 +65,14 @@ export function householdActionCases(
   const shelf: IAutoMovieVector3 = { x: -0.25, y: bench, z: 0.3 };
   const mouth: IAutoMovieMotionFrameTarget = { type: "site", site: "mouth" };
   const cup = (): IAutoMovieMotionHumanProp =>
-    AutoMovieMotionHumanObject.prop("item", AutoMovieArchetypeDrinkware.create({ kind: "cup" }), {
-      at: shelf,
-      yaw: 0,
-    });
+    AutoMovieMotionHumanObject.prop(
+      "item",
+      AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
+      {
+        at: shelf,
+        yaw: 0,
+      },
+    );
   const rows: IHouseholdRow[] = [
     {
       row: "laundry",
@@ -248,7 +252,9 @@ export function householdActionCases(
   ];
   const region = who.body.surfaces.regions.mouth;
   const mouthAt: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      region,
+    );
   for (const { row, prop, handle, decisive, plan } of rows) {
     const name: string = `household-${row}${suffix}`;
     const planned: IHouseholdPlanned = plan(prop);
@@ -273,7 +279,9 @@ export function householdActionCases(
     const path: IAutoMovieVector3[] = [];
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) path.push(frameOf(t).position);
     const time: number = FamilyCaseKit.event(performance, decisive);
-    const verdicts: IMotionCaptureCase.IVerdict[] = [...everydayVerdicts.standard(performance, "a", who.body)];
+    const verdicts: IMotionCaptureCase.IVerdict[] = [
+      ...everydayVerdicts.standard(performance, "a", who.body),
+    ];
     const check: IHouseholdCheck | undefined = planned.check;
     if (check?.kind === "pose")
       verdicts.push(
@@ -294,7 +302,12 @@ export function householdActionCases(
         performance.bones("a")(time)[AutoMovieEngineBoneIndex[region.bone]]!,
       ).point;
       verdicts.push(
-        everydayVerdicts.within(`prop at the mouth at ${decisive}`, AutoMovieEngineVector3.distance(point, lips), 0.01, "mm"),
+        everydayVerdicts.within(
+          `prop at the mouth at ${decisive}`,
+          AutoMovieEngineVector3.distance(point, lips),
+          0.01,
+          "mm",
+        ),
       );
     }
     out.push({
@@ -349,7 +362,9 @@ const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
 /*
  * A long prop laid level, its +Y ahead: a quarter turn about x.
  */
-const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+  90,
+);
 
 /*
  * An upright prop in the mouth's frame, its -Z side toward the face and its
@@ -357,7 +372,9 @@ const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ 
  * turn about x, which takes its +Y up (the frame's -Z) and its -Z to the
  * frame's -Y.
  */
-const UPRIGHT_AT_MOUTH: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
+const UPRIGHT_AT_MOUTH: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+  -90,
+);
 
 /*
  * How far an inhaler's mouthpiece juts past its canister, metres.
@@ -403,7 +420,14 @@ function atMouth(point: IAutoMovieVector3, tip: number): IAutoMovieRigidTransfor
  */
 function lowered(point: IAutoMovieVector3): IAutoMovieRigidTransform {
   const pose: IAutoMovieRigidTransform = atMouth(point, 0);
-  return { ...pose, position: AutoMovieEngineVector3.add(pose.position, { x: 0, y: 0.15, z: 0.25 }) };
+  return {
+    ...pose,
+    position: AutoMovieEngineVector3.add(pose.position, {
+      x: 0,
+      y: 0.15,
+      z: 0.25,
+    }),
+  };
 }
 
 /*
@@ -425,7 +449,10 @@ function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
  */
 function compose(frame: IAutoMovieRigidTransform, pose: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
   return {
-    position: AutoMovieEngineVector3.add(frame.position, AutoMovieEngineQuaternion.rotateVector(frame.rotation, pose.position)),
+    position: AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, pose.position),
+    ),
     rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, pose.rotation),
   };
 }
@@ -454,15 +481,30 @@ function held(
       {
         id: "body",
         material: "wood",
-        transform: { position: { x: 0, y: length / 2, z: 0 }, rotation: IDENTITY },
+        transform: {
+          position: { x: 0, y: length / 2, z: 0 },
+          rotation: IDENTITY,
+        },
         kind: "capsule",
         radius,
         halfLength: Math.max(0, length / 2 - radius),
       },
     ],
     affordances: [
-      toolCaseContact("base", "surface", { x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, x),
-      toolCaseContact("mouthpiece", "surface", { x: 0, y: radius, z: -radius - MOUTHPIECE }, { x: 0, y: 0, z: -1 }, x),
+      toolCaseContact(
+        "base",
+        "surface",
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: -1, z: 0 },
+        x,
+      ),
+      toolCaseContact(
+        "mouthpiece",
+        "surface",
+        { x: 0, y: radius, z: -radius - MOUTHPIECE },
+        { x: 0, y: 0, z: -1 },
+        x,
+      ),
       toolCaseContact(
         "grip",
         "handle",

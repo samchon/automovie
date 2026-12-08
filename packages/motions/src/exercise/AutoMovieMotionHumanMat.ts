@@ -81,7 +81,10 @@ export namespace AutoMovieMotionHumanMat {
   export function pushUp(
     context: IAutoMovieMotionHumanActionContext<IPushUp>,
   ): IAutoMovieMotionHumanPrepared {
-    return set(context, MAT_ROWS.pushUp, { count: context.params.count, stay: context.params.stay });
+    return set(context, MAT_ROWS.pushUp, {
+      count: context.params.count,
+      stay: context.params.stay,
+    });
   }
 
   /**
@@ -102,8 +105,18 @@ export namespace AutoMovieMotionHumanMat {
   export function plank(
     context: IAutoMovieMotionHumanActionContext<IPlank>,
   ): IAutoMovieMotionHumanPrepared {
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.above("hold", context.params.hold, 0, "s");
-    return planned(context, "front", context.params.stay, matStances.still("front", hold));
+    const hold: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "hold",
+      context.params.hold,
+      0,
+      "s",
+    );
+    return planned(
+      context,
+      "front",
+      context.params.stay,
+      matStances.still("front", hold),
+    );
   }
 
   /**
@@ -278,9 +291,14 @@ export namespace AutoMovieMotionHumanMat {
     row: IMatRow,
     params: ISet,
   ): IAutoMovieMotionHumanPrepared {
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", params.count);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+      "count",
+      params.count,
+    );
     const hold: number =
-      params.hold === undefined ? 0 : AutoMovieMotionHumanRefusal.Bound.least("hold", params.hold, 0, "s");
+      params.hold === undefined
+        ? 0
+        : AutoMovieMotionHumanRefusal.Bound.least("hold", params.hold, 0, "s");
     const rest = matStances.rest(row.family);
     return planned(context, row.family, params.stay, [
       ...matStances.repeat(count, row.cycle, hold),
@@ -300,6 +318,9 @@ export namespace AutoMovieMotionHumanMat {
       ...work,
       ...(stay === true ? [] : matStances.leave(family)),
     ];
-    return AutoMovieMotionHumanTerrain.support({ ...context, params: { stances } });
+    return AutoMovieMotionHumanTerrain.support({
+      ...context,
+      params: { stances },
+    });
   }
 }

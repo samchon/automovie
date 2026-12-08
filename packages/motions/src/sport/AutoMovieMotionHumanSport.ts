@@ -176,17 +176,19 @@ export namespace AutoMovieMotionHumanSport {
       parts: [],
       ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
       interrupts: Object.fromEntries(
-        cuts.map((name: string): [string, IAutoMovieMotionHumanInterruptRow[]] => [
-          name,
-          [
-            {
-              window: { start: "relax", end: 1 },
-              kind: "inertialize",
-              entry: 0,
-              blend: AutoMovieMotionHumanCut.blend("deliberate"),
-            },
+        cuts.map(
+          (name: string): [string, IAutoMovieMotionHumanInterruptRow[]] => [
+            name,
+            [
+              {
+                window: { start: "relax", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                blend: AutoMovieMotionHumanCut.blend("deliberate"),
+              },
+            ],
           ],
-        ]),
+        ),
       ),
     });
   }

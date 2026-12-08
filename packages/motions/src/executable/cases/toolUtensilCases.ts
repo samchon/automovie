@@ -94,7 +94,14 @@ export function toolUtensilCases(
         c.play({
           name: "snip",
           template: AutoMovieMotionHumanUtensilTasks.snip,
-          params: { scissors: "tool", side: "right", thumbRing: "thumbRing", openSeconds: 0.3, dwellSeconds: 0.15, closeSeconds: 0.35 },
+          params: {
+            scissors: "tool",
+            side: "right",
+            thumbRing: "thumbRing",
+            openSeconds: 0.3,
+            dwellSeconds: 0.15,
+            closeSeconds: 0.35,
+          },
         }),
     },
     {
@@ -105,7 +112,14 @@ export function toolUtensilCases(
         c.play({
           name: "pinchChopsticks",
           template: AutoMovieMotionHumanUtensilTasks.pinchChopsticks,
-          params: { chopsticks: "tool", side: "right", indexSite: "pinch", pinchSeconds: 0.3, dwellSeconds: 0.3, openSeconds: 0.4 },
+          params: {
+            chopsticks: "tool",
+            side: "right",
+            indexSite: "pinch",
+            pinchSeconds: 0.3,
+            dwellSeconds: 0.3,
+            openSeconds: 0.4,
+          },
         }),
     },
     {
@@ -129,28 +143,50 @@ export function toolUtensilCases(
             fork: "steady",
             forkSide: "left",
             course: plate,
-            path: { type: "polyline", points: [{ x: -0.03, y: 0, z: 0 }, { x: -0.03, y: -0.01, z: 0.04 }] },
+            path: {
+              type: "polyline",
+              points: [
+                { x: -0.03, y: 0, z: 0 },
+                { x: -0.03, y: -0.01, z: 0.04 },
+              ],
+            },
             seconds: 0.8,
           },
         }),
     },
     {
       row: "jar",
-      props: [vessel("steady", 0.11, 0.045, left), vessel("tool", 0.02, 0.05, right)],
+      props: [
+        vessel("steady", 0.11, 0.045, left),
+        vessel("tool", 0.02, 0.05, right),
+      ],
       takes: [
         ["steady", "grip", "left"],
         ["tool", "grip", "right"],
       ],
-      act: (c) => c.play({ name: "openJar", template: AutoMovieMotionHumanUtensilTasks.openJar, params: { ...closure, jar: "steady", lid: "tool" } }),
+      act: (c) =>
+        c.play({
+          name: "openJar",
+          template: AutoMovieMotionHumanUtensilTasks.openJar,
+          params: { ...closure, jar: "steady", lid: "tool" },
+        }),
     },
     {
       row: "bottle",
-      props: [vessel("steady", 0.22, 0.035, left), vessel("tool", 0.02, 0.015, right)],
+      props: [
+        vessel("steady", 0.22, 0.035, left),
+        vessel("tool", 0.02, 0.015, right),
+      ],
       takes: [
         ["steady", "grip", "left"],
         ["tool", "grip", "right"],
       ],
-      act: (c) => c.play({ name: "openBottle", template: AutoMovieMotionHumanUtensilTasks.openBottle, params: { ...closure, bottle: "steady", cap: "tool" } }),
+      act: (c) =>
+        c.play({
+          name: "openBottle",
+          template: AutoMovieMotionHumanUtensilTasks.openBottle,
+          params: { ...closure, bottle: "steady", cap: "tool" },
+        }),
     },
     {
       row: "wrench",
@@ -196,31 +232,51 @@ export function toolUtensilCases(
     },
     {
       row: "sweep",
-      props: [object("tool", AutoMovieArchetypeBroom.create(), { x: 0, y: 0, z: 0.4 })],
+      props: [
+        object("tool", AutoMovieArchetypeBroom.create(), { x: 0, y: 0, z: 0.4 }),
+      ],
       takes: [
         ["tool", "shaft", "left"],
         ["tool", "shaft", "right"],
       ],
-      act: (c) => c.play({ name: "sweep", template: AutoMovieMotionHumanUtensilTasks.sweep, params: floor("tool", "shaft", "shaft") }),
+      act: (c) =>
+        c.play({
+          name: "sweep",
+          template: AutoMovieMotionHumanUtensilTasks.sweep,
+          params: floor("tool", "shaft", "shaft"),
+        }),
     },
     {
       row: "mop",
-      props: [object("tool", AutoMovieArchetypeMop.create(), { x: 0, y: 0, z: 0.4 })],
+      props: [
+        object("tool", AutoMovieArchetypeMop.create(), { x: 0, y: 0, z: 0.4 }),
+      ],
       takes: [
         ["tool", "upperGrip", "left"],
         ["tool", "lowerGrip", "right"],
       ],
-      act: (c) => c.play({ name: "mop", template: AutoMovieMotionHumanUtensilTasks.mop, params: floor("tool", "upperGrip", "lowerGrip") }),
+      act: (c) =>
+        c.play({
+          name: "mop",
+          template: AutoMovieMotionHumanUtensilTasks.mop,
+          params: floor("tool", "upperGrip", "lowerGrip"),
+        }),
     },
     {
       row: "vacuum",
-      props: [object("tool", AutoMovieArchetypeMop.create(), { x: 0, y: 0, z: 0.4 })],
+      props: [
+        object("tool", AutoMovieArchetypeMop.create(), { x: 0, y: 0, z: 0.4 }),
+      ],
       takes: [["tool", "upperGrip", "right"]],
       act: (c) =>
         c.play({
           name: "vacuum",
           template: AutoMovieMotionHumanUtensilTasks.vacuum,
-          params: { ...floor("tool", "upperGrip", "upperGrip"), side: "right", grip: "upperGrip" },
+          params: {
+            ...floor("tool", "upperGrip", "upperGrip"),
+            side: "right",
+            grip: "upperGrip",
+          },
         }),
     },
   ];
@@ -274,12 +330,16 @@ const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
 
 /* A turn about +Y, degrees. */
 function yawed(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    degrees,
+  );
 }
 
 /* A turn about +X, degrees: negative tips an upright tool's top back. */
 function tilted(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees);
+  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    degrees,
+  );
 }
 
 /* A rigid pose at authored coordinates, metres. */
@@ -319,13 +379,26 @@ function vessel(subject: string, height: number, radius: number, at: IAutoMovieV
       },
     ],
     affordances: [
-      toolCaseContact("base", "surface", { x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, x),
+      toolCaseContact(
+        "base",
+        "surface",
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: -1, z: 0 },
+        x,
+      ),
       toolCaseContact("top", "surface", { x: 0, y: height, z: 0 }, y, x),
-      toolCaseContact("grip", "handle", { x: -radius, y: height / 2, z: 0 }, { x: -1, y: 0, z: 0 }, y, {
-        grip: "power",
-        aperture: 2 * radius,
-        length: Math.min(0.1, height),
-      }),
+      toolCaseContact(
+        "grip",
+        "handle",
+        { x: -radius, y: height / 2, z: 0 },
+        { x: -1, y: 0, z: 0 },
+        y,
+        {
+          grip: "power",
+          aperture: 2 * radius,
+          length: Math.min(0.1, height),
+        },
+      ),
     ],
   };
 }
@@ -343,25 +416,58 @@ function drill(subject: string, at: IAutoMovieVector3): IAutoMovieMotionHumanPro
     frame: { position: at, rotation: IDENTITY },
     points: { tip: { point: { x: 0, y: 0.13, z: 0.2 }, normal: z } },
     shapes: [
-      { id: "grip", material: "wood", transform: pose(0, 0.06, 0, IDENTITY), kind: "capsule", radius: 0.02, halfLength: 0.04 },
+      {
+        id: "grip",
+        material: "wood",
+        transform: pose(0, 0.06, 0, IDENTITY),
+        kind: "capsule",
+        radius: 0.02,
+        halfLength: 0.04,
+      },
       {
         id: "body",
         material: "wood",
-        transform: pose(0, 0.13, 0.06, AutoMovieEngineQuaternion.prepareAxisAngle(x)(90)),
+        transform: pose(
+          0,
+          0.13,
+          0.06,
+          AutoMovieEngineQuaternion.prepareAxisAngle(x)(90),
+        ),
         kind: "capsule",
         radius: 0.03,
         halfLength: 0.08,
       },
     ],
     affordances: [
-      toolCaseContact("grip", "handle", { x: 0, y: 0.06, z: -0.02 }, { x: 0, y: 0, z: -1 }, y, {
-        grip: "power",
-        aperture: 0.04,
-        length: 0.1,
-      }),
+      toolCaseContact(
+        "grip",
+        "handle",
+        { x: 0, y: 0.06, z: -0.02 },
+        { x: 0, y: 0, z: -1 },
+        y,
+        {
+          grip: "power",
+          aperture: 0.04,
+          length: 0.1,
+        },
+      ),
       toolCaseContact("tip", "socket", { x: 0, y: 0.13, z: 0.2 }, z, x),
-      toolCaseContact("triggerSlider", "slider", { x: 0, y: 0.1, z: 0.02 }, z, y, { travel: 0.002 }),
-      toolCaseContact("triggerPad", "button", { x: 0, y: 0.1, z: 0.025 }, z, y, { rides: "triggerSlider" }),
+      toolCaseContact(
+        "triggerSlider",
+        "slider",
+        { x: 0, y: 0.1, z: 0.02 },
+        z,
+        y,
+        { travel: 0.002 },
+      ),
+      toolCaseContact(
+        "triggerPad",
+        "button",
+        { x: 0, y: 0.1, z: 0.025 },
+        z,
+        y,
+        { rides: "triggerSlider" },
+      ),
     ],
   };
 }

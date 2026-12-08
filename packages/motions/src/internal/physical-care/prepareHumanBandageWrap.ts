@@ -32,7 +32,11 @@ export function prepareHumanBandageWrap(
         { name: "wrapped", length: 0, fixed: true },
       ],
     });
-  const effector: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop: roll, site };
+  const effector: IAutoMovieMotionHumanEffectorHeld = {
+    type: "held",
+    prop: roll,
+    site,
+  };
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

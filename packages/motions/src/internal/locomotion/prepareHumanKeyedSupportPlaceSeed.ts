@@ -37,16 +37,18 @@ export function prepareHumanKeyedSupportPlaceSeed(
   return (seed, goals) => {
     if (goals.length === 0) return seed;
     const bones: IAutoMovieResolvedBones = frames(resolve(seed).pose);
-    const points: IAutoMovieVector3[] = goals.map(({ contact }: IGoal): IAutoMovieVector3 => {
-      const bone = bones[AutoMovieEngineBoneIndex[contact.frame.bone]]!;
-      return AutoMovieEngineVector3.add(
-        bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
-          bone.worldRotation,
-          contact.frame.point,
-        ),
-      );
-    });
+    const points: IAutoMovieVector3[] = goals.map(
+      ({ contact }: IGoal): IAutoMovieVector3 => {
+        const bone = bones[AutoMovieEngineBoneIndex[contact.frame.bone]]!;
+        return AutoMovieEngineVector3.add(
+          bone.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(
+            bone.worldRotation,
+            contact.frame.point,
+          ),
+        );
+      },
+    );
     const targets: IAutoMovieVector3[] = goals.map(
       ({ frame }: IGoal): IAutoMovieVector3 => frame.position,
     );

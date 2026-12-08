@@ -117,11 +117,11 @@ export function plan(
   const punch: number = readMartialArtQuantity(context, "punch");
   const push: number = readMartialArtQuantity(context, "taiChiPush");
   const step: number =
-    p.kind === "taiChiPush" ? readMartialArtQuantity(context, "taiChiStep") : 0.6;
+    p.kind === "taiChiPush"
+      ? readMartialArtQuantity(context, "taiChiStep")
+      : 0.6;
   const middle: number =
-    p.kind === "chokuZuki"
-      ? count * 2 * punch + punch
-      : hold;
+    p.kind === "chokuZuki" ? count * 2 * punch + punch : hold;
   const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClockPhrase({
       prepare: step,

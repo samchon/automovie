@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanArmPhraseStroke } from "../../arm-motion-phrases/humanArmPhraseStroke";
@@ -59,7 +60,6 @@ import { prepareHumanArmTargetOrigin } from "../prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../prepareHumanArmTargetPoint";
 import type { IPlanStroke } from "./IPlanStroke";
 import { balance as operateBalance } from "./balance";
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Plan an operation.
@@ -80,7 +80,10 @@ export function plan(
   const body: IAutoMovieMotionHumanBody = context.body;
   const mechanism: IAutoMovieMotionHumanOperate.IMechanism =
     context.params.kind;
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, context.params.hand);
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,

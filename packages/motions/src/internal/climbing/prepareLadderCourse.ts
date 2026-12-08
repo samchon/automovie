@@ -233,12 +233,15 @@ export function prepareLadderCourse(
   const closes: ILadderClose[] = (["left", "right"] as const).flatMap(
     (side: AutoMovieHumanSide): ILadderClose[] => {
       const limb: string = `${side}Hand`;
-      return Array.from({ length: count + 1 }, (_, n: number): ILadderClose => ({
-        side,
-        site: site(side, admitted.hands + n),
-        start: n === 0 ? "handsOn" : `${limb}Contact${n}`,
-        ...(n === count ? {} : { end: `${limb}Release${n + 1}` }),
-      }));
+      return Array.from(
+        { length: count + 1 },
+        (_, n: number): ILadderClose => ({
+          side,
+          site: site(side, admitted.hands + n),
+          start: n === 0 ? "handsOn" : `${limb}Contact${n}`,
+          ...(n === count ? {} : { end: `${limb}Release${n + 1}` }),
+        }),
+      );
     },
   );
   return { phases, stances, defaults: admitted.defaults, closes };

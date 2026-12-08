@@ -180,7 +180,12 @@ export function* ballSportCases(
                   AutoMovieEngineVector3.distance(centre(t).position, aim),
                 );
             verdicts.push(
-              everydayVerdicts.within("displayed ball passes its aim", miss, 0.01, "mm"),
+              everydayVerdicts.within(
+                "displayed ball passes its aim",
+                miss,
+                0.01,
+                "mm",
+              ),
             );
           }
           break;
@@ -403,13 +408,21 @@ function paramsOf(
     case "dribbleRelease":
       return { kind, prop: BALL.subject };
     case "chestPass":
-      return { kind, prop: BALL.subject, at: { x: 0, y: body.measure.chestHeight, z: 4 } };
+      return {
+        kind,
+        prop: BALL.subject,
+        at: { x: 0, y: body.measure.chestHeight, z: 4 },
+      };
     case "bouncePass":
       return { kind, prop: BALL.subject, at: { x: 0, y: 0, z: 2.4 } };
     case "setShot":
       return { kind, prop: BALL.subject, at: { x: 0, y: 3.05, z: 4.6 } };
     case "handballThrow":
-      return { kind, prop: BALL.subject, at: { x: 0, y: body.measure.chestHeight, z: 7 } };
+      return {
+        kind,
+        prop: BALL.subject,
+        at: { x: 0, y: body.measure.chestHeight, z: 7 },
+      };
     case "highHandContest":
       return { kind, at: { x: 0, y: body.measure.stature + 0.5, z: 1.5 } };
     case "dribble":

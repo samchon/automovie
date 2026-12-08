@@ -366,7 +366,9 @@ export function* selfCases(
         "a",
         "strokeEnd",
       );
-      const held: number = kind === "fistPump" ? strokeEnd : (strokeStart + strokeEnd) / 2;
+      const held: number = kind === "fistPump"
+        ? strokeEnd
+        : (strokeStart + strokeEnd) / 2;
       const bones = performance.bones("a")(held);
       const raised: readonly AutoMovieHumanSide[] =
         kind === "fistPump" ? ["right"] : ["left", "right"];
@@ -386,7 +388,9 @@ export function* selfCases(
         if (kind === "fistPump") {
           // The fist stands at the eyes' height, a forearm ahead.
           const eye: number = body.measure.eyeHeight;
-          const fist: number = humanHandPrepareFrame(body, side, "fist", "fist")(bones).point.y;
+          const fist: number = humanHandPrepareFrame(body, side, "fist", "fist")(
+            bones,
+          ).point.y;
           verdicts.push({
             name: `${side} fist within a hand length of the eyes' height`,
             passed: Math.abs(fist - eye) <= body.measure.hand,
@@ -400,7 +404,9 @@ export function* selfCases(
           detail: `${((hand.y - top) * 1000).toFixed(1)} mm above`,
         });
         if (kind === "stretch") {
-          const up: number = humanHandPrepareFrame(body, side, "palm", "flat")(bones).forward.y;
+          const up: number = humanHandPrepareFrame(body, side, "palm", "flat")(
+            bones,
+          ).forward.y;
           verdicts.push({
             name: `${side} fingers point up within 45 deg`,
             passed: up >= Math.SQRT1_2,

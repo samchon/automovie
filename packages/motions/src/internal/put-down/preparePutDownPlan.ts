@@ -27,6 +27,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -56,7 +57,6 @@ import { preparePutDownTargetSeated } from "./preparePutDownTargetSeated";
 import { preparePutDownTravel } from "./preparePutDownTravel";
 import { preparePutDownWrist } from "./preparePutDownWrist";
 import { putDownTargetTranslation } from "./putDownTargetTranslation";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Plan a put down.

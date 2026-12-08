@@ -53,7 +53,9 @@ export namespace AutoMovieMotionHumanJumping {
     );
     const phases: IAutoMovieMotionHumanPhases<"jump" | "start" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "jump", length: motion.end, fixed: true, event: false }],
+        phases: [
+          { name: "jump", length: motion.end, fixed: true, event: false },
+        ],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases: { ...phases, events: () => [] },

@@ -30,7 +30,11 @@ export function prepareHumanPaintStroke(
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "stroke", length: seconds, fixed: true }],
     });
-  const effector: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop: brush, site: tip };
+  const effector: IAutoMovieMotionHumanEffectorHeld = {
+    type: "held",
+    prop: brush,
+    site: tip,
+  };
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

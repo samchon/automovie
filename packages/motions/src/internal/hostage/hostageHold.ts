@@ -29,8 +29,13 @@ export function hostageHold(
 ): IAutoMovieMotionHumanPrepared {
   const { partner, arm, weapon, back, speed, duration } = context.params;
   // The weapon hand, the dominant one when unnamed; the other arm holds.
-  const armed: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, weapon?.hand);
-  const holding: AutoMovieHumanSide = AutoMovieMotionHumanDominance.other(armed);
+  const armed: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    weapon?.hand,
+  );
+  const holding: AutoMovieHumanSide = AutoMovieMotionHumanDominance.other(
+    armed,
+  );
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "reach" | "held" | "loosed" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {

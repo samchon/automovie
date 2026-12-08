@@ -38,9 +38,9 @@ import type { IWalkFootSpan } from "./prepare-human-walk-foot-tracks/IWalkFootSp
 import type { IWalkSwingPelvis } from "./prepare-human-walk-foot-tracks/IWalkSwingPelvis";
 import { bake } from "./prepare-human-walk-foot-tracks/bake";
 import { preparePivot } from "./prepare-human-walk-foot-tracks/preparePivot";
-import { LEAST } from "./prepare-human-walk/LEAST";
 import { prepareTerrainClearance } from "./prepare-human-walk-foot-tracks/prepareTerrainClearance";
 import { stepsBackward } from "./prepare-human-walk-foot-tracks/stepsBackward";
+import { LEAST } from "./prepare-human-walk/LEAST";
 
 /**
  * Prepare native walk foot tracks on the planned footfalls.
@@ -242,11 +242,7 @@ export function prepareHumanWalkFootTracks(
           return backwardSwing!(pelvis(at), sampled, u, undefined, 0, flexion);
         const { placement, toes }: IAutoMovieMotionHumanWalkFoot.IFoot = sampled;
         const { ankle, rotation }: IAutoMovieMotionHumanFoot.IPlacement = placement;
-        const ranged: IAutoMovieQuaternion = range(
-          hip(at),
-          ankle,
-          rotation,
-        );
+        const ranged: IAutoMovieQuaternion = range(hip(at), ankle, rotation);
         if (ranged === rotation) return { ankle, rotation, toes };
         // The shared swing raises the sole before leaving its spot and
         // finishes travel before touchdown. Keep that sole path when
@@ -266,7 +262,11 @@ export function prepareHumanWalkFootTracks(
         if (clearanceAt !== undefined) {
           const shifted: IWalkFootEnd = {
             ...placed,
-            ankle: { x: ankle.x + correction.x, y: ankle.y, z: ankle.z + correction.z },
+            ankle: {
+              x: ankle.x + correction.x,
+              y: ankle.y,
+              z: ankle.z + correction.z,
+            },
           };
           shifted.ankle.y += clearanceAt(placement, toes) - clearanceAt(shifted, toes);
           return shifted;

@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -22,7 +23,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { balanced } from "./balanced";
 import { cut } from "./cut";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Wiping a table, counter or other level surface with the flat palm in
@@ -60,7 +60,10 @@ export function wipe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanWipe.IParams = context.params;
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, params.hand);
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    params.hand,
+  );
   const defaulted = (
     key: IAutoMovieMotionHumanDefault.Key,
   ): IAutoMovieMotionHumanDefault.INumbered =>

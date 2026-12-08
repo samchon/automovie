@@ -157,7 +157,9 @@ export function prepareGestureStrokeUpright(
         });
         const low: number = (m.stature + m.hand) / m.stature;
         const pump: number =
-          kind === "cheer" ? (CHEER_PUMP * e * Math.max(0, wave) * L) / m.stature : 0;
+          kind === "cheer"
+            ? (CHEER_PUMP * e * Math.max(0, wave) * L) / m.stature
+            : 0;
         return {
           surface: kind === "cheer" ? "fist" : "palm",
           shape: kind === "cheer" ? "fist" : "flat",

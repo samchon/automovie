@@ -20,6 +20,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   AutoMovieMotionHumanEvaluator,
@@ -34,7 +35,6 @@ import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
 import { findSupport } from "./findSupport";
 import { prepareEnteredDescent } from "./prepareEnteredDescent";
 import { unavailable } from "./unavailable";
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /** Reverse the fitted half-kneel phases from the displayed entry. */
 export function prepareBaseKneelRise<Instant extends string>(
@@ -78,7 +78,10 @@ export function prepareBaseKneelRise<Instant extends string>(
     first.name === HALF_KNEEL_DESCENT_TRACK
       ? from
       : undefined;
-  const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(context, props.lead);
+  const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
+    context,
+    props.lead,
+  );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   const motion: IAutoMovieMotionHumanPrepared =

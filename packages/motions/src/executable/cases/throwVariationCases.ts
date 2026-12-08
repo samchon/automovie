@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
@@ -18,8 +21,6 @@ const BALL = THROW_CASE_BALL;
  * The skill levels a variation series compares, and the takes per level.
  */
 const LEVELS = ["novice", "elite"] as const;
-const TAKES: number = 8;
-
 /**
  * Capture how a planted overarm throw varies by take seed and skill.
  *
@@ -49,6 +50,8 @@ export function* throwVariationCases(
     yield* out;
   }
 }
+
+const TAKES: number = 8;
 
 /*
  * One take: its performance, release second, release angle, wrist path and

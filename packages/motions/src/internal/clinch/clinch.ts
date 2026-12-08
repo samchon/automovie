@@ -33,8 +33,14 @@ export function clinch(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanClinch.IParams = context.params;
   const grip: IAutoMovieMotionHumanClinch.Grip = p.grip ?? "plum";
-  const collar: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, p.hand);
-  const table: IAutoMovieMotionHumanClinch.IRegionsResult = regions(grip, collar);
+  const collar: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    p.hand,
+  );
+  const table: IAutoMovieMotionHumanClinch.IRegionsResult = regions(
+    grip,
+    collar,
+  );
   const site = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetSite => ({
     type: "site",
     entity: p.partner,
@@ -43,7 +49,9 @@ export function clinch(
   // The plum's palms lie either side of the nape, a share of the partner's
   // half shoulder width toward its left; the nape faces backward, so its
   // tangent plane's `out` runs toward the partner's right.
-  const half: number = context.performer(p.partner).body.measure.shoulderHalfWidth;
+  const half: number = context.performer(
+    p.partner,
+  ).body.measure.shoulderHalfWidth;
   const offset = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetSurfacePatch.IOffset => ({
     type: "offset",
     up: 0,

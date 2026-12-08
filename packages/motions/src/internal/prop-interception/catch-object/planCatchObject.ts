@@ -23,13 +23,15 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../../action-placement/human-segment-clock/STEP";
 import { prepareHumanArmMoveMove } from "../../arm-motion-phrases/prepareHumanArmMoveMove";
@@ -62,7 +64,6 @@ import { prepareCatchObjectFingers } from "../prepareCatchObjectFingers";
 import { prepareCatchSphereHandSupport } from "../prepareCatchSphereHandSupport";
 import { prepareCatchSphereHandSupportIn } from "../prepareCatchSphereHandSupportIn";
 import { prepareHumanPalmOnSpherePlace } from "../prepareHumanPalmOnSpherePlace";
-import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { CATCH_GIVE } from "./CATCH_GIVE";
 import { CATCH_GIVE_TIME } from "./CATCH_GIVE_TIME";
 import { CATCH_ROLLS } from "./CATCH_ROLLS";
@@ -75,7 +76,6 @@ import { prepareCatchChestward } from "./prepareCatchChestward";
 import { prepareCatchClock } from "./prepareCatchClock";
 import { prepareCatchGave } from "./prepareCatchGave";
 import { prepareCatchPocketPoint } from "./prepareCatchPocketPoint";
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Prepare a fitted reception and carry the ball into the hold.
@@ -993,11 +993,7 @@ export function planCatchObject(
   }
   return {
     ...composed,
-    variations: [
-      ...(composed.variations ?? []),
-      giveLength.use,
-      giveTime.use,
-    ],
+    variations: [...(composed.variations ?? []), giveLength.use, giveTime.use],
     object: path,
   };
 }

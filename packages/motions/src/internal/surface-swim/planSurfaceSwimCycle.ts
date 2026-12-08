@@ -17,6 +17,8 @@ import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanActio
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { SURFACE_SWIM_CYCLE_COORDINATION } from "./SURFACE_SWIM_CYCLE_COORDINATION";
 import { SURFACE_SWIM_CYCLE_PROPULSIVE } from "./SURFACE_SWIM_CYCLE_PROPULSIVE";
+import { readSurfaceSwimPeriod } from "./readSurfaceSwimPeriod";
+import { readSurfaceSwimStrokeLength } from "./readSurfaceSwimStrokeLength";
 import type { ISurfaceSwimCycleProps } from "./surface-swim-cycle/ISurfaceSwimCycleProps";
 import { prepareSurfaceSwimBreath } from "./surface-swim-cycle/prepareSurfaceSwimBreath";
 import { prepareSurfaceSwimCrawl } from "./surface-swim-cycle/prepareSurfaceSwimCrawl";
@@ -24,8 +26,6 @@ import { prepareSurfaceSwimKicks } from "./surface-swim-cycle/prepareSurfaceSwim
 import { prepareSurfaceSwimProne } from "./surface-swim-cycle/prepareSurfaceSwimProne";
 import { prepareSurfaceSwimScull } from "./surface-swim-cycle/prepareSurfaceSwimScull";
 import { prepareSurfaceSwimUpright } from "./surface-swim-cycle/prepareSurfaceSwimUpright";
-import { readSurfaceSwimPeriod } from "./readSurfaceSwimPeriod";
-import { readSurfaceSwimStrokeLength } from "./readSurfaceSwimStrokeLength";
 import { surfaceSwimCycleInstants } from "./surfaceSwimCycleInstants";
 
 /** Plan a crawl or a tread on the water plane, with its cues and variation. */

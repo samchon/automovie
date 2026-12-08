@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import type { pickUpIntercept } from "./pickUpIntercept";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 import { resolvePickUpLift } from "./resolvePickUpLift";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /** Match the prop's incoming motion before the ordinary upright lift. */
 export function planMovingPickUpGrasp(

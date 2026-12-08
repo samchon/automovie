@@ -144,7 +144,10 @@ export function prepareStandingExercise(
     }),
     family: "exercise",
     parts: [],
-    interrupts: { ...STANDING_WORKOUT_CUTS, exercise: STANDING_WORKOUT_CUTS.stand! },
+    interrupts: {
+      ...STANDING_WORKOUT_CUTS,
+      exercise: STANDING_WORKOUT_CUTS.stand!,
+    },
   });
 }
 

@@ -81,7 +81,10 @@ export function pushPull(
       { side: "right", site: params.right ?? "right" },
     ],
     direction: params.way,
-    resistance: { type: "force", newtons: LOAD_NEWTONS[params.load ?? "moderate"] },
+    resistance: {
+      type: "force",
+      newtons: LOAD_NEWTONS[params.load ?? "moderate"],
+    },
   };
   const effort: IAutoMovieMotionHumanCustodyPushed =
     AutoMovieMotionHumanRefusal.unwrap(
@@ -113,7 +116,13 @@ export function pushPull(
     parts: [
       AutoMovieMotionHumanCustody.push(
         AutoMovieMotionHumanAuthoring.over(context, [base]),
-        { ...measured, phases, start: "roll", end: "release", release: "release" },
+        {
+          ...measured,
+          phases,
+          start: "roll",
+          end: "release",
+          release: "release",
+        },
       ),
     ],
     decisive: "release",

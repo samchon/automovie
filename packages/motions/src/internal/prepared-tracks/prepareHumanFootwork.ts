@@ -230,9 +230,9 @@ export function prepareHumanFootwork<Instant extends string>(
       : atEntry("left", left) && atEntry("right", right)
         ? requested.y
         : reach(requested, yaw, {
-          left: left.ankle,
-          right: right.ankle,
-        });
+            left: left.ankle,
+            right: right.ankle,
+          });
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       { ...requested, y: height },
       hips,

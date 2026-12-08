@@ -9,13 +9,13 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { tool as operateInsertTool } from "../../striking-held/operate-insert/tool";
 import type { IConstants as IOperateInsertRouteConstants } from "./operate-insert-route/IConstants";
 import type { IRouted as IOperateInsertRouteRouted } from "./operate-insert-route/IRouted";
 import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
 import { operateLongInsert } from "./operateLongInsert";
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Route an operation: an insertion's depth resolved from its socket when not
@@ -66,7 +66,10 @@ export function operateInsertRoute(
   };
   const routed: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams> =
     { ...context, params: { ...context.params, kind: resolved } };
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, context.params.hand);
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = operateInsertTool(
     routed,
     resolved,

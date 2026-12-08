@@ -47,24 +47,26 @@ import { STRIKING_RANGES } from "./STRIKING_RANGES";
 type Instant = "wait" | "read" | "set" | "contact" | "release";
 
 /** The head's regions, which a cover meets with the gloves. */
-const HEAD: ReadonlySet<AutoMovieHumanoidRegion> = new Set<AutoMovieHumanoidRegion>([
-  "crown",
-  "forehead",
-  "face",
-  "noseBridge",
-  "nose",
-  "mouth",
-  "chin",
-  "jawLeft",
-  "jawRight",
-  "cheekLeft",
-  "cheekRight",
-  "templeLeft",
-  "templeRight",
-  "earLeft",
-  "earRight",
-  "headBack",
-]);
+const HEAD: ReadonlySet<AutoMovieHumanoidRegion> = new Set<AutoMovieHumanoidRegion>(
+  [
+    "crown",
+    "forehead",
+    "face",
+    "noseBridge",
+    "nose",
+    "mouth",
+    "chin",
+    "jawLeft",
+    "jawRight",
+    "cheekLeft",
+    "cheekRight",
+    "templeLeft",
+    "templeRight",
+    "earLeft",
+    "earRight",
+    "headBack",
+  ],
+);
 
 /**
  * Prepares a defence against one placed strike: its timing decided by
@@ -368,7 +370,11 @@ export function prepareHumanStrikeDefend(
 
 /** A region's own side; none for a central region. */
 function sideOf(region: AutoMovieHumanoidRegion): AutoMovieHumanSide | undefined {
-  return region.endsWith("Left") ? "left" : region.endsWith("Right") ? "right" : undefined;
+  return region.endsWith("Left")
+    ? "left"
+    : region.endsWith("Right")
+      ? "right"
+      : undefined;
 }
 
 /**

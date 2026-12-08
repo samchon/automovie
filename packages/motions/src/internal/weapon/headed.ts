@@ -104,8 +104,8 @@ export function headed<Instant extends string>(
       : outcome.type === "extend"
         ? "extended"
         : outcome.type === "feint"
-        ? "shown"
-        : "contact";
+          ? "shown"
+          : "contact";
   return joinHumanParts([
     AutoMovieMotionHumanTrunk.lean(context, {
       phases: props.phases,
