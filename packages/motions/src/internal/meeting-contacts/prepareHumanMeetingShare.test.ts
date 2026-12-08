@@ -120,7 +120,23 @@ test("refuses roles the acting performer is not in, or that repeat", async () =>
   assert.equal(calls.length, 0);
 });
 
-test("blames the role whose performer the performance lacks", async () => {
+test("blames the role whose performer the performance lacks, naming the role and the performer", async () => {
   const { context } = await performer({ refuse: new Error("no performer b") });
-  assert.throws(() => share(context), refusal("roles[1].subject"));
+  assert.throws(() => share(context), (error: unknown): boolean =>
+    refusal("roles[1].subject")(error) &&
+    (error as AutoMovieMotionHumanRefusal).value === "b" &&
+    (error as AutoMovieMotionHumanRefusal).message.includes('role "responder" names b') &&
+    (error as AutoMovieMotionHumanRefusal).message.includes("no performer b"));
+});
+
+test("passes a failure that names no role's performer through unchanged", async () => {
+  // A thrown value that is no Error, or an Error naming no role's performer,
+  // is no role's fault: it must surface as itself, never as a roles refusal
+  // whose reason prints "[object Object]".
+  const record: Error = Object.assign(Object.create(null) as Error, { reason: "unrelated" });
+  const crash: TypeError = new TypeError("Cannot read properties of undefined (reading 'x')");
+  for (const thrown of [record, crash]) {
+    const { context } = await performer({ refuse: thrown });
+    assert.throws(() => share(context), (error: unknown): boolean => error === thrown);
+  }
 });
