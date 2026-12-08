@@ -25,9 +25,5 @@ const meta: MetaRecord = {
     title: "⇲ API documents",
     href: "https://samchon.github.io/automovie/api/",
   },
-  examples: {
-    title: "⇲ Example productions",
-    href: "https://github.com/samchon/automovie-examples",
-  },
 };
 export default meta;

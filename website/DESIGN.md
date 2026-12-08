@@ -25,7 +25,7 @@ Rejected:
 
 ## The frame
 
-Nextra draws the navigation bar: the logo, Docs and Gallery, then the search, the repository link and the theme switch. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with an Appendix linking the TypeDoc API and the example productions. The sidebar does not list the catalogues: the Gallery in the navigation bar holds them, and its Overview, Scene studies, Motions and Archetypes share one section navigation. The scenes on this site are studies of what the motion grammar composes, not films, so a showcase of finished films gets a place of its own when there are films to show.
+Nextra draws the navigation bar: the logo, Docs and Gallery, then the search, the repository link and the theme switch. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with an Appendix linking the TypeDoc API. The sidebar does not list the catalogues: the Gallery in the navigation bar holds them, and its Overview, Scene studies, Motions and Archetypes share one section navigation. The scenes on this site are studies of what the motion grammar composes, not films, so a showcase of finished films gets a place of its own when there are films to show.
 
 The footer holds the brand line and three columns of links: Learn, Catalogues and Project.
 

@@ -43,11 +43,6 @@ const COLUMNS: readonly {
         external: true,
       },
       {
-        label: "Examples",
-        href: "https://github.com/samchon/automovie-examples",
-        external: true,
-      },
-      {
         label: "Issues",
         href: "https://github.com/samchon/automovie/issues",
         external: true,
