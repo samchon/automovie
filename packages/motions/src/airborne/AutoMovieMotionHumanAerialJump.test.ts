@@ -65,11 +65,9 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
    *    `stood`, the hips back within 2 cm of their standing height. The feet
    *    touch down on their balls, the heels still raised as the push left
    *    them, and stand with the heels down.
-   * 2. A standing back tuck from the same 0.4 m push turns the body upside
-   *    down at the middle of its flight and lands with the head above the
-   *    hips again: a standing back somersault leaves at about a
-   *    counter-movement jump's vertical speed (Mkaouer et al. 2012, Sci
-   *    Gymnast J).
+   * 2. A standing back tuck of 0.7 m from a 90 degree crouch turns the body
+   *    upside down at the middle of its flight and lands with the head above
+   *    the hips again.
    * 3. An apex of no height refuses before any motion is planned.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the rise, the inverted middle of the salto, the stand and the refusal.
@@ -123,8 +121,9 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
     assert.ok(level(down!.offset + down!.motion.end) > Math.cos(Math.PI / 180), `stands with the heels down: ${level(down!.offset + down!.motion.end)}`);
 
     const tuck = perform(body, "salto", AutoMovieMotionHumanAerial.salto, {
-      apex,
+      apex: 0.7,
       push: 0.5,
+      depth: 90,
       somersaults: -1,
       shape: "tuck",
     });

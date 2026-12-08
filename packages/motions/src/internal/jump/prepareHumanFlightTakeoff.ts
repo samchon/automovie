@@ -162,6 +162,9 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       root: pushing ? push(t - bottom) : lower(t - start),
       joints: swing(weight),
     };
+    // The feet leave at `end`: a read past it, as the action's limb seeding
+    // samples its whole span, holds no foot on the floor the root has left.
+    if (t > end) return { ...posture, limbs: {} };
     return {
       ...posture,
       limbs: {
