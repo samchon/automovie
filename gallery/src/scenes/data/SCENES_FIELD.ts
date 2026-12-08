@@ -76,8 +76,9 @@ export const SCENES_FIELD: readonly IScene[] = [
         dag: "goalkeeper",
       },
       needs: [],
-      // The throw-in has no public template until #4915, and the shot's
-      // kickLeft none until #4921.
+      // The throw-in has no public template until #4915, the shot's kickLeft
+      // none until #4921, and the header, traps and keeper's dive none until
+      // #4965.
       refusedUntil: 4915,
     },
     "five-a-side",
@@ -341,18 +342,22 @@ export const SCENES_FIELD: readonly IScene[] = [
     [
       person("hed", "f1", -1.2, -4.5, 0, [
         act("breaststroke", { count: 6, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 3, water: SWIM_POOL.water }),
         act("backstroke", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("ivo", "m1", 0, 4.5, 0, [
         act("backstroke", { count: 6, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
         act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
       ]),
-      // Treading and floating start immersed, so each swimmer who treads
-      // first is in the water by a stroke before it.
+      // Treading and floating start immersed, and a surface stroke leaves the
+      // swimmer on a standing base, so each tread after a stroke follows a
+      // water entry (#4919).
       person("jul", "f2", 1.2, -4.5, 0, [
         act("breaststroke", { count: 2, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
         act("floating", { cycles: 3, water: SWIM_POOL.water }),
         act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
@@ -360,13 +365,16 @@ export const SCENES_FIELD: readonly IScene[] = [
       ]),
       person("kip", "m2", 2.4, -4.5, 0, [
         act("frontCrawl", { count: 6, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
         act("backstroke", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("lum", "f1", 3.6, -4.5, 0, [
         act("frontCrawl", { count: 2, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 3, water: SWIM_POOL.water }),
         act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
+        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 5, water: SWIM_POOL.water }),
       ]),
     ],

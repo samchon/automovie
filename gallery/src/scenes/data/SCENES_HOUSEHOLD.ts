@@ -217,7 +217,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         }),
         // One pass: the pad slides 0.25 m on with the shaft leaning back 20
         // degrees toward her, and comes back to stand where it was.
-        act("mop", {
+        act("mopTwoHanded", {
           tool: "mop",
           frame: MOP_FRAME,
           ready: MOP_PARKED,
