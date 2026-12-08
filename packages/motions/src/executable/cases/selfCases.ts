@@ -42,7 +42,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   a public template (#4862).
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot. A
- * touch row adds the issue's acceptance for each hand: the effector within 10
+ * touch row adds the issue's acceptance for each hand, a one-hand row's being
+ * the hand nearer its region as the stroke starts: the effector within 10
  * mm of its region's surface through the contact window (along the normal for a
  * moving kind, as a point for a still one), a pat coming down exactly `count`
  * times, and the forearm never deeper than 10 mm into the rest of the body. A
@@ -150,8 +151,24 @@ export function* selfCases(
       const target: IAutoMovieMotionTarget = params.target;
       const other: IAutoMovieMotionTarget | undefined = params.other;
       if (target.kind !== "self") continue;
+      // A one-hand row is read on the hand the touch chose: the one nearer its
+      // region as the stroke starts.
+      const missAt = (side: AutoMovieHumanSide): number =>
+        TouchVerdicts.prepareMiss(
+          performance,
+          "a",
+          body,
+          side,
+          effector,
+          { subject: "a", body, region: target.region },
+          prepareHumanTouchEffectorPad(body, side)(effector),
+        )(strokeStart);
+      const acting: AutoMovieHumanSide =
+        other !== undefined || missAt("right") <= missAt("left")
+          ? "right"
+          : "left";
       const hands: [AutoMovieHumanSide, AutoMovieHumanoidRegion][] = [
-        ["right", target.region],
+        [acting, target.region],
         ...(other?.kind === "self"
           ? [
               ["left", other.region] satisfies [
