@@ -2,13 +2,15 @@
 
 <!-- Banner: a screenplay passage, its 3D staging and the video drawn from it. -->
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/automovie.svg)](https://www.npmjs.com/package/automovie) [![NPM Downloads](https://img.shields.io/npm/dm/automovie.svg)](https://www.npmjs.com/package/automovie) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/automovie.svg)](https://www.npmjs.com/package/automovie) [![NPM Downloads](https://img.shields.io/npm/dm/automovie.svg)](https://www.npmjs.com/package/automovie) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
 AutoMovie, a 3D film production tool for coding agents.
 
-Tell your coding agent the story you want, and it writes the screenplay with you. It researches what the film shows, settles the characters, places and props, and writes the screenplay scene by scene.
+Tell your coding agent the story you want, and it writes the screenplay with you. It studies how the people in your story would really look, move and act, settles the characters, places and props, and writes the screenplay scene by scene.
 
-Then it makes the film. It stages the screenplay in 3D, renders it, and either keeps the render as the finished film or hands it to a video diffusion model, which draws the picture over its motion.
+Then it makes the film. It stages the screenplay in 3D and renders it, then keeps the render as the finished film or hands it to a video diffusion model.
+
+It is built for long work. Every episode of a series is written from the same settings, and every scene is staged from ready-made human motions and objects, from walking and punching to riding a horse.
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
 
@@ -33,18 +35,20 @@ flowchart TB
 
 ### Story
 
-Each layer cites the layer above it, and the Evidence check fails while any of it goes uncited.
+The story is written in four layers, from the world down to the screenplay.
+
+Each layer cites the facts it uses from the layers above. Evidence, AutoMovie's citation check, fails while any part cites nothing, so no scene invents what the settings never said. A short film replaces the settings, treatments and scripts with a single brief.
 
 - Settings: the world and its rules, the cast, the sets, the camera style and the sound.
 - Treatments: the events, their causes and effects, and when each secret is revealed.
 - Scripts: the first draft of each scene, grouped into episodes or parts.
 - Screenplay: what the audience sees and hears, scene by scene.
 
-A short film replaces the settings, treatments and scripts with a single brief.
-
 ### Video
 
-The screenplay is staged in 3D from ready-made actions and objects, then rendered.
+The screenplay becomes a 3D animation, and the animation becomes the film.
+
+The agent stages each scene in TypeScript from ready-made motions and objects and renders it. You watch the render and give notes before the final film is made.
 
 - 3D animation: every person, object, motion and camera of the film, written as TypeScript.
   - People: block figures over a human skeleton.
@@ -64,44 +68,49 @@ pnpm install
 pnpm run dev
 ```
 
-You need Node.js 22.23.2 or later, pnpm, Git, and a coding agent that reads `AGENTS.md` and starts subagents, such as Claude Code or Codex. `dev` opens a page that plays your films. If you have never used a terminal, [Setup](https://samchon.github.io/automovie/docs/setup/) walks through each step.
+You need:
+
+- pnpm and Git
+- a coding agent that starts subagents, such as Claude Code or Codex
+
+`dev` opens a page that plays your films. New to the terminal? [Setup](https://automovie.dev/docs/setup/) walks through each step.
 
 ## Guide Documents
 
-Check out the documents on the [website](https://samchon.github.io/automovie/docs/):
+Check out the documents on the [website](https://automovie.dev/docs/):
 
 ### 🏠 Home
 
-- [Introduction](https://samchon.github.io/automovie/docs/)
-- [Setup](https://samchon.github.io/automovie/docs/setup/)
-  - [Several films](https://samchon.github.io/automovie/docs/setup/workspace/)
-- [How AutoMovie works](https://samchon.github.io/automovie/docs/how-it-works/)
+- [Introduction](https://automovie.dev/docs/)
+- [Setup](https://automovie.dev/docs/setup/)
+  - [Several films](https://automovie.dev/docs/setup/workspace/)
+- [How AutoMovie works](https://automovie.dev/docs/how-it-works/)
 
 ### 🎬 Making a film
 
-- [Your first film](https://samchon.github.io/automovie/docs/first-film/)
+- [Your first film](https://automovie.dev/docs/first-film/)
 - The screenplay
-  - [Deciding the story](https://samchon.github.io/automovie/docs/screenplay/conversation/)
-  - [How the agent writes](https://samchon.github.io/automovie/docs/screenplay/writing/)
-  - [Evidence](https://samchon.github.io/automovie/docs/screenplay/evidence/)
-  - [Independent review](https://samchon.github.io/automovie/docs/screenplay/review/)
-  - [Reading the screenplay](https://samchon.github.io/automovie/docs/screenplay/reading/)
+  - [Deciding the story](https://automovie.dev/docs/screenplay/conversation/)
+  - [How the agent writes](https://automovie.dev/docs/screenplay/writing/)
+  - [Evidence](https://automovie.dev/docs/screenplay/evidence/)
+  - [Independent review](https://automovie.dev/docs/screenplay/review/)
+  - [Reading the screenplay](https://automovie.dev/docs/screenplay/reading/)
 - The film
-  - [Staging in 3D](https://samchon.github.io/automovie/docs/film/staging/)
-  - [Watching and notes](https://samchon.github.io/automovie/docs/film/watching/)
+  - [Staging in 3D](https://automovie.dev/docs/film/staging/)
+  - [Watching and notes](https://automovie.dev/docs/film/watching/)
 - The video
-  - [The motion hint](https://samchon.github.io/automovie/docs/video/motion-hint/)
-  - [Generating the video](https://samchon.github.io/automovie/docs/video/generation/)
-  - [Rendering directly](https://samchon.github.io/automovie/docs/video/rendering/)
-- [FAQ](https://samchon.github.io/automovie/docs/faq/)
+  - [The motion hint](https://automovie.dev/docs/video/motion-hint/)
+  - [Generating the video](https://automovie.dev/docs/video/generation/)
+  - [Rendering directly](https://automovie.dev/docs/video/rendering/)
+- [FAQ](https://automovie.dev/docs/faq/)
 
 ### 🔗 Appendix
 
-- [Gallery](https://samchon.github.io/automovie/gallery/)
-  - [Scene studies](https://samchon.github.io/automovie/scenes/)
-  - [Motions](https://samchon.github.io/automovie/motions/)
-  - [Archetypes](https://samchon.github.io/automovie/archetypes/)
-- [⇲ API Documents](https://samchon.github.io/automovie/api/)
+- [Gallery](https://automovie.dev/gallery/)
+  - [Scene studies](https://automovie.dev/scenes/)
+  - [Motions](https://automovie.dev/motions/)
+  - [Archetypes](https://automovie.dev/archetypes/)
+- [⇲ API Documents](https://automovie.dev/api/)
 
 ## Sponsors
 
