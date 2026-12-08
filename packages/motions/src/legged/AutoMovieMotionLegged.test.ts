@@ -4,11 +4,13 @@ import {
   AutoMovieArchetypeDog,
   AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeQuadrupedEntity,
+  AutoMovieArchetypeQuadrupedGait,
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -151,5 +153,73 @@ describe("legged postures sit", () => {
     });
     assert.ok(!noGroundUnderSeat.success && noGroundUnderSeat.axis === "ground" &&
         noGroundUnderSeat.reason.includes("Terrain ends behind the paws"), "a seated pelvis also needs a ground height");
+  });
+});
+
+/**
+ * Plan a walk between two rows that each override one pair's stance: each pair
+ * interpolates its own stance, the omitted pair keeping its row's stance.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the partial pair overrides and the refused override's owning axis.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans footfalls over a 3 m/s straight on a two-row walk table and reads each footfall's duty, then plans invalid overrides.
+ * @evidence contracts/development/testing.md#independent-expectations Halfway between the rows the fore pair interpolates its own 0.25 s override toward the second row's 0.75 s stance, and the hind pair the first row's 0.5 s stance toward its own 1.5 s override; over the interpolated stride time these give fore and hind duties of 5/16 and 5/8.
+ */
+describe("AutoMovieMotionLegged.plan pair stances", () => {
+  const walk: AutoMovieArchetypeQuadrupedGait.IGait = {
+    rows: [
+      { speed: 2, stride: 1, deviation: 0.25, stance: 0.5, stances: { fore: 0.25 } },
+      { speed: 4, stride: 2, deviation: 0.5, stance: 0.75, hindStance: 1.25, stances: { hind: 1.5 } },
+    ],
+    phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.25, rightHind: 0.75 },
+    bob: 0.1,
+    nod: { range: 5, timing: "support" },
+    fold: { fore: 15, hind: 20 },
+    lift: { fore: 0.1, hind: 0.15 },
+  };
+  const table = (gait: AutoMovieArchetypeQuadrupedGait.IGait): AutoMovieArchetypeQuadrupedGait.ITable => ({
+    limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
+    order: ["walk"],
+    gaits: { walk: gait },
+    reference: 1,
+    hysteresis: 0,
+    follow: { fore: 0, hind: 0.25 },
+  });
+  function props(): Omit<Parameters<typeof AutoMovieMotionLegged.plan>[0], "table"> {
+    const route = AutoMovieEngineMotionTrajectoryPlanner.plan({
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 24 }],
+      cruise: 3,
+      startSpeed: 3,
+      endSpeed: 3,
+    });
+    if (!route.success) throw new Error(route.reason);
+    return { body: { withers: 1, hip: 0.8 }, trajectory: route.plan };
+  }
+
+  test("interpolates each pair's own stance and keeps the omitted pair's row stance", () => {
+    const planned = AutoMovieMotionLegged.plan({ ...props(), table: table(walk) });
+    assert.ok(planned.success);
+    const stride = planned.value.strides[1]!;
+    assert.equal(stride.footfalls.length, 4);
+    for (const footfall of stride.footfalls)
+      assert.ok(
+        nclose(footfall.duty, footfall.effector.endsWith("Fore") ? 5 / 16 : 5 / 8, 1e-12),
+        `${footfall.effector} duty ${footfall.duty}`,
+      );
+  });
+
+  test("refuses an override with no contact, no swing or no number on its pair", () => {
+    for (const [pair, duration] of [
+      ["fore", 0],
+      ["hind", 1],
+      ["fore", Number.NaN],
+    ] as const) {
+      const refused = AutoMovieMotionLegged.plan({
+        ...props(),
+        table: table({ ...walk, rows: [{ ...walk.rows[0]!, stances: { [pair]: duration } }, walk.rows[1]!] }),
+      });
+      assert.ok(!refused.success);
+      assert.equal(refused.axis, `table.gaits.walk.rows[0].stances.${pair}`);
+    }
   });
 });

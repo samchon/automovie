@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
   AutoMovieArchetypeBox,
+  AutoMovieArchetypeCar,
   AutoMovieArchetypeCookingPot,
 } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
@@ -1429,5 +1430,51 @@ describe("perform initial hold stance", () => {
     ]);
     assertOpeningFloor("mover", place(setDown.bones("mover")(0)));
     assertTakeClean("the carton held since the start put down", setDown);
+  });
+});
+
+/**
+ * Read one articulated site of a model-projected prop without posing the whole
+ * model, and let an authored provider decide over the projection.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the projected narrow site, the explicit callback's precedence and the dropped projection.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a stock car's prop record and reads its narrow site adapter with and without authored providers.
+ * @evidence contracts/development/testing.md#independent-expectations The projected wheel site matches the car articulated by the same travel through the archetype itself.
+ */
+describe("AutoMovieMotionHumanObject.articulateSite", () => {
+  test("projects a model's narrow site and yields to authored providers", () => {
+    const car = AutoMovieArchetypeCar.create({ kind: "hatchback" });
+    const prop = AutoMovieMotionHumanObject.prop("car", car, {
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+    });
+    assert.equal(Object.hasOwn(prop, "articulateSite"), false);
+    const site = AutoMovieMotionHumanObject.articulateSite({ ...prop })?.(
+      "wheel",
+      { wheel: 45 },
+    );
+    assert.ok(
+      site !== undefined &&
+        qclose(
+          site.frame.rotation,
+          car.articulate({ wheel: 45 }).affordance("wheel").frame.rotation,
+          1e-12,
+        ),
+      "the narrow adapter reads the turned wheel",
+    );
+    const external: NonNullable<typeof prop.articulateSite> = () => undefined;
+    assert.equal(
+      AutoMovieMotionHumanObject.articulateSite({ ...prop, articulateSite: external }),
+      external,
+      "an explicit callback supersedes the model projection",
+    );
+    assert.equal(
+      AutoMovieMotionHumanObject.articulateSite({
+        ...prop,
+        articulate: (state) => prop.articulate!(state),
+      }),
+      undefined,
+      "replacing the full provider drops the old projection",
+    );
   });
 });

@@ -51,6 +51,7 @@ import type {
 } from "@automovie/interface";
 
 import {
+  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
@@ -62,10 +63,12 @@ import {
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSelectiveSetDown,
 } from "../index";
+import { motionHumanChannel } from "../internal/action-channels/motionHumanChannel";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -1690,5 +1693,112 @@ describe("handling take from carrier plan", () => {
           params: { ...params, lift: -0.01 },
         }),
       )?.axis, "lift", "negative lift stays refused");
+  });
+});
+
+/**
+ * Pick a side-handled carton up by either rail: the displayed index and middle
+ * pads approach clear of the bar and close onto it without entering it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the approach clearance, the closure contact and the hold through loading on each rail.
+ * @evidence contracts/development/testing.md#behavioral-verification Plays ordinary pickups of the stock carton's left and right rails by two performers and reads the displayed palm and pads every 5 ms over the last 0.3 s before closure.
+ * @evidence contracts/development/testing.md#independent-expectations Each pad's distance to the rail comes from the carton's own capsule collider; the pads are over 7 mm off it 80 ms before closure, nothing enters it by more than 1 mm, and contact is within 3 mm at closure.
+ */
+describe("handling side handle rails", () => {
+  test("closes the pads onto either carton rail without entering it on the way in", () => {
+    const { body } = FamilyCaseKit.body("m-average");
+    const model = AutoMovieArchetypeBox.create({
+      width: 0.43,
+      height: 0.33,
+      depth: 0.36,
+      sideHandles: true,
+    });
+    const rails = model
+      .shapes()
+      .filter(({ id }) => id === "left-handle" || id === "right-handle");
+    assert.equal(rails.length, 2);
+    const prop = AutoMovieMotionHumanObject.prop(
+      "carton",
+      model,
+      { at: { x: 0, y: 0.9, z: 0.37 }, yaw: 0 },
+      () => ({ at: { x: 0, y: 0.9, z: 0.37 }, yaw: 0 }),
+    );
+    for (const [actor, hand, site, sign, wait] of [
+      ["first", "left", "right", -1, 0.4],
+      ["second", "right", "left", 1, 1.18],
+    ] as const) {
+      const rail = rails.find(
+        ({ transform }) => Math.sign(transform.position.x) === sign,
+      )!;
+      assert.ok(rail.kind === "capsule");
+      const film = new AutoMovieMotionHumanPerformance({
+        seed: "joint-approach-by-role",
+        performers: [
+          {
+            subject: actor,
+            body,
+            at: { x: sign * 0.57, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          },
+        ],
+        props: [prop],
+        composition: AutoMovieMotionHumanChain.subject(actor)
+          .play({
+            name: "stand",
+            template: AutoMovieMotionHumanEveryday.stand,
+            params: { hold: wait },
+          })
+          .play({
+            name: "pickUp",
+            template: AutoMovieMotionHumanHandling.pickUp,
+            params: { prop: "carton", handle: site, hand, lift: 0 },
+            anchor: "grasp",
+          })
+          .play({
+            name: "stand",
+            template: (context: IAutoMovieMotionHumanActionContext<{ hold: number }>) => {
+              const phases = AutoMovieMotionHumanPhases.sequence(context, {
+                phases: [{ name: "hold", length: context.params.hold, fixed: true }],
+              });
+              const base = AutoMovieMotionHumanBase.entered(context, { phases });
+              return AutoMovieMotionHumanAuthoring.prepare(context, {
+                phases,
+                base: {
+                  ...base,
+                  tracks: base.tracks.filter((track) => {
+                    if (track.type !== "joint") return true;
+                    const channel = motionHumanChannel(track.bone);
+                    return channel !== `${hand}Arm` && channel !== `${hand}Hand`;
+                  }),
+                  contacts: base.contacts.filter(({ part }) => part !== `${hand}Hand`),
+                },
+                parts: [],
+              });
+            },
+            params: { hold: 0.2 },
+          }).node,
+      });
+      const closed: number = film.time({ of: "grasp", event: "gripClosed" });
+      const centre: IAutoMovieVector3 = film.site("carton", site)(closed).position;
+      const gapOf = (point: IAutoMovieVector3): number =>
+        Math.hypot(
+          point.x - centre.x,
+          point.y - centre.y,
+          Math.max(0, Math.abs(point.z - centre.z) - rail.halfLength),
+        ) - rail.radius;
+      for (const pad of ["palm", "indexPad", "middlePad"] as const) {
+        const frame = AutoMovieMotionHumanHandFrame.prepareAt(film, actor, hand, pad);
+        const gap = (seconds: number): number => gapOf(frame(seconds).point);
+        const title: string = `${site} ${pad}`;
+        // The palm may reach the rail before the digits close on it.
+        if (pad !== "palm")
+          assert.ok(gap(closed - 0.08) > 0.007, `${title} approaches clear of the rail`);
+        for (let i: number = 0; i <= 60; i++)
+          assert.ok(gap(closed - (0.3 * i) / 60) > -0.001, `${title} never enters the rail on the way in`);
+        assert.ok(Math.abs(gap(closed)) < 0.003, `${title} contacts material at closure`);
+        assert.ok(Math.abs(gap(closed + 0.045)) < 0.004, `${title} remains at the rail during loading`);
+      }
+    }
   });
 });
