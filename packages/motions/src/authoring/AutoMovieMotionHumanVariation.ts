@@ -12,6 +12,7 @@ import { HUMAN_VARIATION_POINT } from "../internal/seeded-variation/HUMAN_VARIAT
 import { HUMAN_VARIATION_STROKES } from "../internal/seeded-variation/HUMAN_VARIATION_STROKES";
 import { HUMAN_VARIATION_STYLE } from "../internal/seeded-variation/HUMAN_VARIATION_STYLE";
 import { chooseHumanVariation } from "../internal/seeded-variation/chooseHumanVariation";
+import { drawHumanVariationBetween } from "../internal/seeded-variation/drawHumanVariationBetween";
 import { varyHumanAccuracy } from "../internal/seeded-variation/varyHumanAccuracy";
 import { varyHumanAnticipation } from "../internal/seeded-variation/varyHumanAnticipation";
 import { varyHumanCoordination } from "../internal/seeded-variation/varyHumanCoordination";
@@ -159,6 +160,27 @@ export namespace AutoMovieMotionHumanVariation {
     props: IAutoMovieMotionHumanVariation.IQuantity,
   ): IAutoMovieMotionHumanVariation.IQuantified {
     return varyHumanQuantity(context, props);
+  }
+
+  /**
+   * A bounded quantity for this occurrence, drawn evenly between the bounds
+   * an author gives, once per instance (keyed like a range's instance draw):
+   * a hold that lasts 1.6 to 2.1 s.
+   *
+   * Use it where a law's parameters state two bounds rather than a skill
+   * range; a quantity that differs with skill is a {@link quantity}.
+   *
+   * @param context The occurrence's context.
+   * @param props The key, the bounds and their source.
+   * @returns The value and its report entry.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `maximum`) for a
+   *   maximum below the minimum.
+   */
+  export function between(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariation.IBetween,
+  ): IAutoMovieMotionHumanVariation.IQuantified {
+    return drawHumanVariationBetween(context, props);
   }
 
   /**

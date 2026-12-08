@@ -117,6 +117,24 @@ export namespace IAutoMovieMotionHumanVariation {
   }
 
   /**
+   * A quantity an author bounds and the seed draws evenly between, once per
+   * instance: a puff on a cigarette lasting 1.6 to 2.1 s.
+   */
+  export interface IBetween {
+    /** The quantity's key; the draw is keyed by it as a range's is. */
+    key: string;
+
+    /** The least value, in the quantity's own unit. */
+    minimum: number;
+
+    /** The greatest value, in the same unit; at least `minimum`. */
+    maximum: number;
+
+    /** Where the bounds come from. */
+    source: IAutoMovieMotionHumanDefault.ISource;
+  }
+
+  /**
    * A discipline's skill differences: its cited ranges, and its own ranges for the
    * mechanisms the common layer models, where its studies measured them.
    */
