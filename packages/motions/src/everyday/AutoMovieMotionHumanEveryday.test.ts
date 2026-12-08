@@ -432,6 +432,77 @@ describe("everyday gesture geometry", () => {
       stopPalm(body, side);
     }
   });
+
+  /**
+   * A fist pump closes the hand and raises the wrist above the shoulder on
+   * each pump.
+   *
+   * Scenarios, the right hand pumping three times on an m-average body:
+   *
+   * 1. At the stroke's middle the middle finger's distal joint lies nearer
+   *    the wrist than its knuckle: the finger is folded into a fist.
+   * 2. In each third of the stroke the wrist drops and then rises at least a
+   *    tenth of the arm, to above the shoulder.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Samples the pump through the gesture entry point and reads the posed bones.
+   * @evidence contracts/development/testing.md#independent-expectations The posed shoulder and finger joints give the heights and distances the stroke is checked against.
+   */
+  test("A fist pump closes the hand and raises the wrist above the shoulder on each pump", () => {
+    const { body }: FamilyCaseKit.IBody = FamilyCaseKit.body("m-average");
+    const count: number = 3;
+    const take: AutoMovieMotionHumanPerformance = perform(body, {
+      kind: "fistPump",
+      hand: "right",
+      count,
+    });
+    const start: number = FamilyCaseKit.event(take, "strokeStart");
+    const end: number = FamilyCaseKit.event(take, "strokeEnd");
+    const bones = take.bones(ACTOR);
+    function at(t: number, bone: keyof typeof AutoMovieEngineBoneIndex) {
+      return bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    }
+
+    const mid: number = (start + end) / 2;
+    const wrist: IAutoMovieVector3 = at(mid, "rightHand");
+    assert.ok(
+      AutoMovieEngineVector3.distance(at(mid, "rightMiddleDistal"), wrist) <
+        AutoMovieEngineVector3.distance(at(mid, "rightMiddleProximal"), wrist),
+      "the middle finger folds back toward the wrist",
+    );
+
+    const arm: number = body.measure.upperArm + body.measure.forearm;
+    const step: number = 1 / 240;
+    for (let k: number = 0; k < count; ++k) {
+      const a: number = start + ((end - start) * k) / count;
+      const b: number = start + ((end - start) * (k + 1)) / count;
+      let low: number = Infinity;
+      let trough: number = a;
+      for (let t: number = a; t <= b + 1e-9; t += step) {
+        const y: number = at(t, "rightHand").y;
+        if (y < low) {
+          low = y;
+          trough = t;
+        }
+      }
+      let high: number = -Infinity;
+      let crest: number = trough;
+      for (let t: number = trough; t <= b + 1e-9; t += step) {
+        const y: number = at(t, "rightHand").y;
+        if (y > high) {
+          high = y;
+          crest = t;
+        }
+      }
+      assert.ok(
+        high - low >= 0.1 * arm,
+        `pump ${k + 1} rises ${((high - low) * 1000).toFixed(1)} mm`,
+      );
+      assert.ok(
+        high > at(crest, "rightUpperArm").y,
+        `pump ${k + 1} lifts the wrist above the shoulder`,
+      );
+    }
+  });
 });
 
 describe("everyday look take", () => {

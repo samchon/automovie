@@ -9,6 +9,7 @@ export const GESTURE_STROKE_RHYTHM: Readonly<
   wave: { cycles: 3, period: "beat" },
   raiseHand: { cycles: 1, period: { pause: "beat", scale: 1.25 } },
   cheer: { cycles: 2, period: { pause: "beat", scale: 1.25 } },
+  fistPump: { cycles: 3, period: { pause: "beat", scale: 1.25 } },
   stopPalm: { cycles: 1, period: { pause: "beat", scale: 0.875 } },
   point: { cycles: 1, period: { pause: "beat", scale: 1.25 } },
   palmsUp: { cycles: 1, period: { pause: "beat", scale: 1.5 } },

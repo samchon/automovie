@@ -246,7 +246,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("ballSport", { kind: "ready", hold: 0.85 }),
         act("volleyDig", {}, { anchor: "vb-dig3" }),
         act("ballSport", { kind: "ready", hold: 1.4 }),
-        act("fistPump", { count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2 }),
       ]),
       person("v2", "f2", 0, 0, 0, [
         act("ballSport", { kind: "ready", hold: 0.8 }),
@@ -281,7 +281,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
         act("stand", { hold: 0.3 }),
         act("ballSport", { kind: "ready", hold: 0.7 }),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
       ]),
       person("v3", "m1", 1, 0.2, 0, [
         act("bounce", { count: 5 }),
@@ -317,7 +317,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("step", { direction: "back", steps: 1 }),
-        act("fistPump", { count: 3 }),
+        act("gesture", { kind: "fistPump", count: 3 }),
       ]),
       person("v4", "m2", 1.5, 2.6, 180, [
         act("bounce", { count: 5 }),
@@ -381,7 +381,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "pen-kick" },
         ),
-        act("fistPump", { count: 1 }),
+        act("gesture", { kind: "fistPump", count: 1 }),
       ]),
       person("kee", "m2", 0, 11, 180, [
         act("bounce", { count: 6 }),
@@ -493,11 +493,11 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("cartwheelLeft"),
         act("roundOffLeft"),
         act("frontHandspring"),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
         act("cartwheelRight"),
         act("roundOffRight"),
         act("frontHandspring"),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
       ]),
       person("g2", "f2", -3, 1, 90, [
         act("forwardRoll"),
@@ -506,7 +506,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 0.3 }),
         act("forwardRoll"),
         act("cartwheelRight"),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
       ]),
       person("g3", "m1", -3, 4, 90, [
         act("leap", { to: to(-1.5, 4) }),
@@ -517,7 +517,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("backSalto", { to: to(2.5, 4) }),
         act("cartwheelRight"),
         act("roundOffRight"),
-        act("victory"),
+        act("gesture", { kind: "cheer" }),
       ]),
     ],
   ),
@@ -570,8 +570,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gestureClap", {}, { sync: { of: "hj-clap" } }),
         act("look", { target: at("hj", "face"), cue: "seen", duration: 2 }),
         act(
-          "fistPump",
-          { count: 2 },
+          "gesture",
+          { kind: "fistPump", count: 2 },
           { sync: { of: "hj-flop", event: "touchdown" } },
         ),
       ]),
@@ -618,7 +618,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("jog", { to: to(2.5, -1.4), face: 90 }),
         act("rest", { left: "hip", right: "hip", hold: 1.8 }),
         act("walk", { to: to(6, -1.4), face: 90 }),
-        act("fistPump", { count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2 }),
       ]),
       person("r2", "f1", -6, 0.6, 90, [
         act("workout", { kind: "legSwings", count: 2 }),
@@ -679,8 +679,8 @@ export const SCENES_GAMES: readonly IScene[] = [
             over: [act("relayOutgoing", { partner: "r3", time: 8.7 })],
           },
         ),
-        act("fistPump", { count: 2 }),
-        act("victory"),
+        act("gesture", { kind: "fistPump", count: 2 }),
+        act("gesture", { kind: "cheer" }),
       ]),
     ],
   ),
@@ -698,11 +698,11 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("w1", "m1", 0, -5, 0, [
         act("jog", { to: to(0, 0), face: 0 }),
-        act("fistPump"),
-        act("victory"),
+        act("gesture", { kind: "fistPump" }),
+        act("gesture", { kind: "cheer" }),
         act("fistBump", { partner: "w2" }),
         act("gestureWave", { count: 3 }),
-        act("fistPump", { count: 2 }),
+        act("gesture", { kind: "fistPump", count: 2 }),
       ]),
       // The third keeps his distance until he comes in for the hand on the
       // shoulder.
@@ -747,7 +747,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gestureBeckon"),
         act("leap", { to: to(0, 1.8) }),
         act("jog", { to: to(-1.5, 2.6), face: 45 }),
-        act("fistPump"),
+        act("gesture", { kind: "fistPump" }),
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
@@ -760,7 +760,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gestureClap"),
         act("leap", { to: to(0, 4.6) }),
         act("jog", { to: to(-0.8, 5.4), face: 180 }),
-        act("fistPump"),
+        act("gesture", { kind: "fistPump" }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
@@ -847,7 +847,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           target: { kind: "point", frame: "world", at: { x: 0, y: 3, z: 30 } },
           duration: 1.2,
         }),
-        act("fistPump"),
+        act("gesture", { kind: "fistPump" }),
       ]),
     ],
   ),
