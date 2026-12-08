@@ -615,12 +615,12 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("ula", "f1", -1, -4, 0, [
         act("mediumWalk", { to: to(-1, -1), medium: [WADE] }),
         act("breaststroke", { count: 4, water: WATER }),
-        act("floating", { count: 2, water: WATER }),
+        act("floating", { cycles: 2, water: WATER }),
       ]),
       person("vic", "m1", 0.6, 0, 0, [
-        act("treadWater", { count: 2, water: WATER }),
-        act("floating", { count: 3, water: WATER }),
-        act("treadWater", { count: 1, water: WATER }),
+        act("treadWater", { cycles: 2, water: WATER }),
+        act("floating", { cycles: 3, water: WATER }),
+        act("treadWater", { cycles: 1, water: WATER }),
       ]),
       person("wes", "m2", 2.2, -4.5, 0, [
         act("mediumWalk", { to: to(2.2, -1.5), medium: [WADE] }),
