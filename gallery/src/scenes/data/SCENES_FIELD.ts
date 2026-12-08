@@ -285,11 +285,14 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("treadWater", { count: 2, water: SWIM_POOL.water }),
         act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
       ]),
+      // Treading and floating start immersed, so each swimmer who treads
+      // first is in the water by a stroke before it.
       person("jul", "f2", 1.2, -4.5, 0, [
+        act("breaststroke", { count: 2, water: SWIM_POOL.water }),
         act("treadWater", { count: 2, water: SWIM_POOL.water }),
         act("floating", { count: 3, water: SWIM_POOL.water }),
         act("treadWater", { count: 2, water: SWIM_POOL.water }),
-        act("breaststroke", { count: 4, water: SWIM_POOL.water }),
+        act("breaststroke", { count: 2, water: SWIM_POOL.water }),
       ]),
       person("kip", "m2", 2.4, -4.5, 0, [
         act("frontCrawl", { count: 6, water: SWIM_POOL.water }),
@@ -297,8 +300,9 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("backstroke", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("lum", "f1", 3.6, -4.5, 0, [
+        act("frontCrawl", { count: 2, water: SWIM_POOL.water }),
         act("treadWater", { count: 3, water: SWIM_POOL.water }),
-        act("frontCrawl", { count: 5, water: SWIM_POOL.water }),
+        act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
         act("treadWater", { count: 5, water: SWIM_POOL.water }),
       ]),
     ],
