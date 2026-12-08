@@ -174,7 +174,7 @@ export function prepareHumanHighFive(
       // The hand that brings a held glass grips it through the whole act and
       // keeps it after, so the performance takes the hand over from the hold
       // instead of refusing a holding hand that moves.
-      ...(held === undefined || true
+      ...(held === undefined
         ? []
         : [
             prepareHumanPart({
