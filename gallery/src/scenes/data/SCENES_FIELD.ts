@@ -20,16 +20,12 @@ const SHOT_TARGET: IAutoMovieMotionTarget = {
 };
 
 /**
- * The instep shot's speeds, m/s, from Kellis and Katis (2007, J Sports Sci
- * Med 6:154): the ball at the low end of the 18 to 35 m/s of a maximal instep
- * kick, as a small-sided shot after a trap, and the foot at 15 m/s, a ball to
- * foot ratio of 1.2 inside their 1.06 to 1.65. The 1 m/s lift keeps it low
- * (the scene's choice).
+ * The instep shot's launch, m/s: the ball leaves at 18 m/s horizontally, the
+ * low end of the 18 to 35 m/s of a maximal instep kick (Kellis and Katis
+ * 2007, J Sports Sci Med 6:154), as a small-sided shot after a trap. The
+ * 1 m/s lift keeps it low (the scene's choice).
  */
-const SHOT: { footSpeed: number; launch: { speed: number; lift: number } } = {
-  footSpeed: 15,
-  launch: { speed: 18, lift: 1 },
-};
+const SHOT: { speed: number; lift: number } = { speed: 18, lift: 1 };
 
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
@@ -140,8 +136,8 @@ export const SCENES_FIELD: readonly IScene[] = [
           {
             ball: "ball",
             target: SHOT_TARGET,
-            footSpeed: SHOT.footSpeed,
-            launch: SHOT.launch,
+            speed: SHOT.speed,
+            lift: SHOT.lift,
           },
           { anchor: "shot" },
         ),
