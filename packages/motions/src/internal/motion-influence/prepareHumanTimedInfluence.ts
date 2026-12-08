@@ -11,10 +11,10 @@ import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
  * peak 1 when absent, refused when the window is empty, the ramps do not fit
  * it or the peak leaves [0, 1].
  *
- * The rise takes the window's head, and the fall fits in the rest, `end -
- * start - rise` as computed here. Ramps that meet at an inner instant fill
- * the window exactly when the fall is given as that rest,
- * `AutoMovieMotionHumanPhases.span(phases, start, end) - rise`: the span reads
+ * The fall takes the window's tail, and the rise fits in the rest, `end -
+ * start - fall` as computed here. Ramps that meet at an inner instant fill
+ * the window exactly when the rise is given as that rest,
+ * `AutoMovieMotionHumanPhases.span(phases, start, end) - fall`: the span reads
  * the same instants, so the subtraction is the one made here. Two spans read
  * separately can pass the window by the rounding of their instants and are
  * refused.
@@ -44,8 +44,8 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   const rise: number = spec.rise ?? HUMAN_INFLUENCE_RAMP * window;
   const fall: number = spec.fall ?? HUMAN_INFLUENCE_RAMP * window;
   for (const [axis, ramp, room] of [
-    ["rise", rise, window],
-    ["fall", fall, window - rise],
+    ["fall", fall, window],
+    ["rise", rise, window - fall],
   ] as const)
     if (ramp < 0 || ramp > room)
       throw new AutoMovieMotionHumanRefusal({
