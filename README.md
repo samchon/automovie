@@ -32,15 +32,19 @@ The agent stages a scene like this abridged excerpt: the child looks at the pare
 
 ## Setup
 
+You need Node.js 22.23.2 or later, pnpm, Git, and a coding agent that reads `AGENTS.md` and can start subagents, such as Claude Code or Codex.
+
 ```bash
 npx automovie create my-film
 cd my-film
 pnpm install
+pnpm run review:setup
+pnpm run dev
 ```
 
-Open `my-film` in your coding agent, such as Claude Code or Codex, and tell it the film you want. It asks what you want to decide before it writes.
+`review:setup` installs the browser and encoder that stills and videos use, and `dev` serves the page that plays your films. Open `my-film` in your coding agent and tell it the film you want. It asks what you want to decide before it writes.
 
-You need Node.js 22.23.2 or later and pnpm. If you have never used a terminal, [Setup](https://samchon.github.io/automovie/docs/setup/) walks through each step on Windows, macOS and Linux.
+If you have never used a terminal, [Setup](https://samchon.github.io/automovie/docs/setup/) walks through each step on Windows, macOS and Linux.
 
 ## Guide Documents
 
