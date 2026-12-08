@@ -245,12 +245,13 @@ test("collects placed collision parts and observes them in place and in motion",
         );
       assert.deepEqual(collected.parts.map((part): string => part.id),
         Array.from({ length: allowance }, (_, i): string => `${prefix}/${i}`),
+        label,
       );
       assert.deepEqual(budget, {
         posedVertices: 0,
         parts: 0,
       });
-      assert.deepEqual(collected.truncated, omitted);
+      assert.deepEqual(collected.truncated, omitted, label);
 
       if (count !== 401) continue;
       const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = {

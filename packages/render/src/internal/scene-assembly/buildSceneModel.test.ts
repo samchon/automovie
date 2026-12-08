@@ -132,7 +132,7 @@ describe("vertex colour", (): void => {
         shape: { type: "box", width: 1, height: 1, depth: 1 },
       },
     });
-    const built: import("@automovie/render").IAutoMovieRenderModelObject =
+    const built: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(model);
     const parts: THREE.Mesh[] = [...built.parts.values()].filter(
       (part: THREE.Object3D): part is THREE.Mesh =>

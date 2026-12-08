@@ -30,8 +30,13 @@ function kiosk(kind: "surface" | "handle"): IAutoMovieModel {
 const plain: IAutoMovieSurfaceGraphic = { emission: { kind: "emissive", luminance: 100 }, background: { r: 0, g: 0, b: 0, a: null, hex: null }, layers: [] };
 const fed: IAutoMovieSurfaceGraphic = { ...plain, layers: [{ kind: "feed", camera: "lobby", pixels: 32, x: 0, y: 0, width: 1, height: 1 }] };
 
-function setup(keys: IAutoMovieSurfaceGraphicTrack.IKey[], model: IAutoMovieModel = kiosk("surface")): [IAutoMovieRenderPrepareSurfaceGraphicsProps, IAutoMovieRenderModelObject] {
-  const prop: IAutoMovieRenderModelObject = { object: new THREE.Group(), bones: new Map(), parts: new Map() };
+function setup(
+  keys: IAutoMovieSurfaceGraphicTrack.IKey[],
+  model: IAutoMovieModel = kiosk("surface"),
+  parts: ReadonlyMap<string, THREE.Object3D> = new Map(),
+): [IAutoMovieRenderPrepareSurfaceGraphicsProps, IAutoMovieRenderModelObject] {
+  const prop: IAutoMovieRenderModelObject = { object: new THREE.Group(), bones: new Map(), parts };
+  for (const part of parts.values()) prop.object.add(part);
   return [
     {
       shot: { surfaceGraphics: [{ node: "booth", surface: "screen", keys }], duration: 2 },
@@ -97,11 +102,9 @@ describe("prepare", (): void => {
         { id: "screen", kind: "surface", rides: "fold", frame: { ...identity, translation: { x: 1.5, y: 0.01, z: 0 } }, extent: null, width: 1, depth: 1 },
       ],
     };
-    const [props, prop] = setup([{ time: 0, graphic: plain }], folding);
     const leaf: THREE.Group = new THREE.Group();
     leaf.position.set(1, 0, 0);
-    prop.object.add(leaf);
-    prop.parts.set("leaf", leaf);
+    const [props, prop] = setup([{ time: 0, graphic: plain }], folding, new Map([["leaf", leaf]]));
     await prepare(props);
     const root: THREE.Object3D | undefined = leaf.children[0];
     assert.ok(root !== undefined && root.userData[SURFACE_GRAPHIC_KEY] === true);

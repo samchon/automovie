@@ -529,7 +529,7 @@ describe("mark colour law", (): void => {
         assert.ok(false);
       } catch (error) {
         const message: string = error instanceof Error ? error.message : "";
-        assert.ok(named.every((name: string): boolean => message.includes(name)),
+        assert.ok(named.every((name: string): boolean => message.includes(name)), `${title}: ${message}`,
         );
       }
       assert.ok(stage.children.length === 1 && panel.material === material,
@@ -1742,8 +1742,8 @@ describe("refusals", (): void => {
     for (const [title, request] of refusals) {
       assert.throws((): void => {
         AutoMovieRenderInspection.apply({ scene: kept, request });
-      });
-      assert.ok(untouched());
+      }, Error, title);
+      assert.ok(untouched(), title);
     }
 
     // 2. A failure after changes began.
