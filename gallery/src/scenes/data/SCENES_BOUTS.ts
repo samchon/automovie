@@ -20,11 +20,11 @@ const STEP: number = 0.35;
  * mutual's, whose two roles share one clock.
  *
  * An unarmed defence against a named strike (`defend`) has no public
- * template yet, so the boxing bout waits on it as a missing template rather
- * than replacing its defences with other actions. The kickboxing round is the
- * landing film, which must play: until `defend` is public (#4882), Kai takes
- * each strike of the combination on his guard and flinches, and his sway,
- * parry, cover, check, roll and high block return with the template.
+ * template until #4881 ships it, so the boxing bout keeps its defences and
+ * waits on that issue. The kickboxing round is the landing film, which must
+ * play with the public commands of today: Kai takes each strike of the
+ * combination on his guard and flinches, and his sway, parry, cover, check,
+ * roll and high block return with #4881.
  */
 export const SCENES_BOUTS: readonly IScene[] = [
   scene(
@@ -200,6 +200,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
       roles: { ana: "boxer", bea: "boxer" },
       needs: [],
       view: "side",
+      // Bea's parries, slips, sways, blocks and rolls are `defend`, which has
+      // no public template until #4881 ships it.
+      refusedUntil: 4881,
     },
     "boxing-counters",
     [
@@ -327,6 +330,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
       roles: { red: "wrestler", blue: "wrestler" },
       needs: [],
       skill: "novice",
+      // The grappling mutual's `grapple` law has no template, and its grips
+      // wait on the clinch template #4908 rebuilds.
+      refusedUntil: 4908,
 
       // The alternate cast cannot reach the staged grips at these marks.
       bodySwap: false,
