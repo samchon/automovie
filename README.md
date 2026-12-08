@@ -10,9 +10,9 @@ Tell your coding agent the story you want, and it writes the screenplay with you
 
 Then it makes the film. It stages the screenplay in 3D, and either renders it as the finished film or hands it to a video diffusion model as a motion hint.
 
-- No drift across a series: every fact, character and event holds from the first episode to the last.
-- 400+ motion primitives and 200+ action templates, combined freely.
-- 2.4 generations per accepted shot, down from 6.2 with prompts alone.
+- A story that never contradicts itself, even across a long series.
+- Any action a scene needs, from 400+ motion primitives and 200+ templates.
+- Each shot from a single generation of the video diffusion model.
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
 
