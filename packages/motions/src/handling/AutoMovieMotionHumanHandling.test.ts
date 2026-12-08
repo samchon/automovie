@@ -1229,27 +1229,8 @@ describe("handling selective set down", () => {
     return pose.joints.find((joint) => joint.bone === bone)?.flexion ?? 0;
   }
 
-  /**
-   * One hand carries two separate dice and leaves only the named die on a mark.
-   *
-   * Scenarios:
-   *
-   * 1. The left hand keeps a separate task prop. The right hand picks up the
-   *    keeper, moves it into the palm, and picks up the selected die. The two
-   *    paths stay separated while both belong to the same hand, with both feet
-   *    remaining on their entry contacts through the trunk's reach.
-   * 2. The selected die comes to rest on the table while the pinch opens and
-   *    the palm digits retain their grip. An ordinary following placement uses
-   *    the keeper with the same hand.
-   * 3. A missing or oversized loose item is refused. An ordinary pickup
-   *    refuses a second item in the occupied hand. The other hand can still
-   *    peel and place a die from a preassembled stack.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States each item's custody and the difference between the explicit episode and ordinary pickups.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the native episode, its ordinary successor, denied acquisitions, and a mounted stack through the performance entry point.
-   * @evidence contracts/development/testing.md#independent-expectations Closure order determines ownership. Displayed entry feet, a material box distance, wrist-local transforms, digit separation, and the authored tabletop plane and mark independently constrain each path.
-   */
-  test("One hand carries two separate dice and leaves only the named die on a mark", { timeout: 600_000 }, async () => {
+  /** Stage the bench, the three dice and the episode chains once for the describe. */
+  async function prepareStage() {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const bench = AutoMovieArchetypeTable.create({ kind: "workbench" });
     const benchAt: IAutoMovieVector3 = { x: 0, y: 0, z: 0.72 };
@@ -1318,6 +1299,80 @@ describe("handling selective set down", () => {
       });
     const staged: AutoMovieMotionHumanChain =
       AutoMovieMotionHumanSelectiveSetDown.stage(params).chain;
+    function film(
+      composition: IAutoMovieComposition,
+      props: readonly IAutoMovieMotionHumanProp[],
+    ): AutoMovieMotionHumanPerformance {
+      return new AutoMovieMotionHumanPerformance({
+        seed: "two-loose-dice",
+        performers: [
+          {
+            subject: params.performer,
+            body,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          },
+        ],
+        props: [...props],
+        composition,
+      });
+    }
+    return {
+      body,
+      top,
+      tabletop,
+      selected,
+      retained,
+      other,
+      params,
+      retainedMark,
+      base,
+      lead,
+      follow,
+      staged,
+      film,
+    };
+  }
+
+  let staging: ReturnType<typeof prepareStage> | undefined;
+
+  function stage(): ReturnType<typeof prepareStage> {
+    return (staging ??= prepareStage());
+  }
+
+  /**
+   * One hand carries two separate dice and leaves only the named die on a mark.
+   *
+   * Scenarios:
+   *
+   * 1. The left hand keeps a separate task prop. The right hand picks up the
+   *    keeper, moves it into the palm, and picks up the selected die. The two
+   *    paths stay separated while both belong to the same hand, with both feet
+   *    remaining on their entry contacts through the trunk's reach.
+   * 2. The selected die comes to rest on the table while the pinch opens and
+   *    the palm digits retain their grip. An ordinary following placement uses
+   *    the keeper with the same hand.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation States each item's custody and the difference between the explicit episode and ordinary pickups.
+   * @evidence contracts/development/testing.md#behavioral-verification Plays the native episode and its ordinary successor through the performance entry point.
+   * @evidence contracts/development/testing.md#independent-expectations Closure order determines ownership. Displayed entry feet, a material box distance, wrist-local transforms, digit separation, and the authored tabletop plane and mark independently constrain each path.
+   */
+  test("One hand carries two separate dice and leaves only the named die on a mark", async () => {
+    const {
+      body,
+      top,
+      tabletop,
+      selected,
+      retained,
+      other,
+      params,
+      retainedMark,
+      lead,
+      follow,
+      staged,
+      film,
+    } = await stage();
     const performance: AutoMovieMotionHumanPerformance = film(
       { type: "sequence", parts: [lead.node, staged.node, follow.node] },
       [tabletop, selected, retained, other],
@@ -1555,7 +1610,16 @@ describe("handling selective set down", () => {
       vclose(shownRetained(performance.end).position, retainedMark, 0.01),
     );
     sameFrame(shownSelected(performance.end), landed, millimetre);
+  });
 
+  /**
+   * A missing or oversized loose item is refused, and an ordinary pickup
+   * refuses a second item in the occupied hand.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Plays the denied acquisitions through the performance entry point.
+   */
+  test("A missing or oversized loose item and a second item in an occupied hand are refused", async () => {
+    const { tabletop, selected, retained, base, staged, film } = await stage();
     assert.throws(
       () => film(take(take(base, selected, "right"), retained, "right").node,
         [tabletop, selected, retained]),
@@ -1583,7 +1647,17 @@ describe("handling selective set down", () => {
     };
     for (const unavailable of [[tabletop, selected], [tabletop, selected, oversized]])
       assert.throws(() => film(staged.node, unavailable), AutoMovieMotionHumanRefusal);
+  });
 
+  /**
+   * The other hand can still peel and place a die from a preassembled stack.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Plays a mounted stack through the performance entry point.
+   */
+  test("The other hand peels and places a die from a preassembled stack", { timeout: 300_000 }, async () => {
+    const { top, tabletop, selected, retained, params, base, film } = await stage();
+    const millimetre: number = 0.001;
+    const hand = { subject: params.performer, side: "right" } as const;
     const stackTop: IAutoMovieMotionHumanProp = {
       ...retained,
       mounted: {
@@ -1626,26 +1700,6 @@ describe("handling selective set down", () => {
       selected.subject,
     );
     assert.deepEqual(bottomReader.holderAt!(peeled.end), hand);
-
-    function film(
-      composition: IAutoMovieComposition,
-      props: readonly IAutoMovieMotionHumanProp[],
-    ): AutoMovieMotionHumanPerformance {
-      return new AutoMovieMotionHumanPerformance({
-        seed: "two-loose-dice",
-        performers: [
-          {
-            subject: params.performer,
-            body,
-            at: { x: 0, y: 0, z: 0 },
-            yaw: 0,
-            proficiency: { type: "level", level: "trained" },
-          },
-        ],
-        props: [...props],
-        composition,
-      });
-    }
   });
 });
 

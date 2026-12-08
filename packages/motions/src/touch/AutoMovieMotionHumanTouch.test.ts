@@ -268,28 +268,25 @@ describe("touch partner takes", () => {
     return (ready! + relax!) / 2;
   }
 
-  /**
-   * A cheek kiss and a shoulder pat between two standing partners, each staged
-   * through the public chain.
-   *
-   * Scenarios, two m-average performers facing each other 0.45 m apart after a
-   * 0.4 s stand:
-   *
-   * 1. `a` kisses `b`'s right cheek: the kiss publishes `ready` (the lips arrive)
-   *    before `relax` (they leave), the displayed lips reach the cheek within
-   *    5 mm during the hold, and the take passes the take verdicts.
-   * 2. `a` pats `b`'s left shoulder: the touch publishes `ready` before `relax`,
-   *    and the take passes the take verdicts.
-   */
-  test("A cheek kiss and a shoulder pat between two standing partners, each staged through the public chain", { timeout: 300_000 }, async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const approach = AutoMovieMotionHumanChain.subject("a").play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.4 },
-    });
+  /* `a`'s 0.4 s stand before acting. */
+  const approach: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
+    "a",
+  ).play({
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: { hold: 0.4 },
+  });
 
-    // 1. The cheek kiss.
+  /**
+   * A cheek kiss between two standing partners, staged through the public chain.
+   *
+   * Two m-average performers face each other 0.45 m apart after a 0.4 s stand.
+   * `a` kisses `b`'s right cheek: the kiss publishes `ready` (the lips
+   * arrive) before `relax` (they leave), the displayed lips reach the cheek
+   * within 5 mm during the hold, and the take passes the take verdicts.
+   */
+  test("A cheek kiss between two standing partners, staged through the public chain", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const kissed: AutoMovieMotionHumanPerformance = stage(
       body,
       "kiss",
@@ -317,8 +314,16 @@ describe("touch partner takes", () => {
     );
     assert.ok(separation <= AutoMovieEngineFilmTolerance.SITE, `the displayed lips reach the cheek at ${held.toFixed(3)} s (${(separation * 1000).toFixed(1)} mm)`);
     assertTakeClean("the cheek kiss", kissed);
+  });
 
-    // 2. The shoulder pat.
+  /**
+   * A shoulder pat between two standing partners, staged through the public chain.
+   *
+   * `a` pats `b`'s left shoulder: the touch publishes `ready` before
+   * `relax`, and the take passes the take verdicts.
+   */
+  test("A shoulder pat between two standing partners, staged through the public chain", { timeout: 300_000 }, async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const patted: AutoMovieMotionHumanPerformance = stage(
       body,
       "touch",
