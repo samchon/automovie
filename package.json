@@ -15,7 +15,7 @@
     "automovie": "ttsx --no-plugins -P packages/cli/tsconfig.json packages/cli/src/bin.ts",
     "build": "pnpm --filter=./packages/** -r build",
     "test": "pnpm --filter @automovie/test start",
-    "test:unit": "pnpm --filter=./config --filter=./packages/** --filter=./gallery -r --no-bail test",
+    "test:unit": "pnpm --filter=./config --filter=./packages/** --filter=./gallery -r --no-bail --no-sort test",
     "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch > type.watch.log 2>&1",
     "format": "pnpm --filter=./config --filter=./packages/** --filter=./gallery --filter=./test -r exec ttsc format",
     "evidence": "pnpm --filter=./packages/** --filter=./test --no-bail --no-sort -r evidence",

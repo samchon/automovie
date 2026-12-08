@@ -12,7 +12,7 @@ Run only the affected cases, from PowerShell. Run the full suite only in CI.
 | All workspace unit suites | `pnpm test:unit` from the root |
 | Integration E2E scenarios | `pnpm test` or `pnpm test --include <terms>` from `test/`, or `pnpm test` from the root |
 
-`pnpm test:unit` runs `pnpm -r --no-bail test` across `config`, `packages/**` and `gallery`, excluding `test/` and `website/`, so every package reports its verdict and the run still fails if any one fails. Each of those packages runs `vitest run` from its own `vitest.config.ts`.
+`pnpm test:unit` runs `pnpm -r --no-bail --no-sort test` across `config`, `packages/**` and `gallery`, excluding `test/` and `website/`, so every package reports its verdict, dependents of a failed package included, and the run still fails if any one fails. Each of those packages runs `vitest run` from its own `vitest.config.ts`.
 
 `@automovie/test` (`test/`) uses `@nestia/e2e` (`DynamicExecutor`), not Vitest, and holds no `*.test.ts` files. It discovers `test/src/integration/**/test_*.ts` and filters scenario names with `--include` and `--exclude`.
 
