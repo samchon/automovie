@@ -22,7 +22,6 @@ import {
   prepareHumanArmAnglesAngles,
 } from "../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanOpenPalmReturn } from "../internal/arm-targeting/prepareHumanOpenPalmReturn";
-import { measureHumanReachFace } from "../internal/held-prop/measureHumanReachFace";
 import { prepareHumanReachFace } from "../internal/held-prop/prepareHumanReachFace";
 import type {
   IHumanReachMeasuring as IMeasuring,
@@ -224,66 +223,28 @@ export namespace AutoMovieMotionHumanReach {
    * arrives at `start` and leaves at `end`. Omit `end` to keep contact
    * through the last active sample. Palm placements use the hand's skin.
    *
-   * A hand-to-face task (`IAutoMovieMotionHumanHandToFaceRows.Task`, or a
-   * production's own row) is performed as its row: the implied tool's tip
-   * (a spoon's bowl, a brush's head) stands where the tool would put it, its
-   * stroke repeats `count` times from `start` to `strokes`, and the head
-   * turns as the row states. `drink` and `sip` bring a vessel's rim to the
-   * mouth and tip the head during contact; take the vessel with a grip
-   * prepared to present its rim to the mouth. `phone` places the held prop's
-   * `screen` site at an ear. `read` holds a sheet before the eyes and flexes
-   * the head to it. Omitting the prop mimes the task. Other held tools use
-   * the named `point`, the row's, or the site their grip was acquired to
-   * present to the region, else the point held steadiest. With `grasp`, the
-   * prop is held as that grasp presents it at the region; with `other` as
-   * well, the other hand takes the prop's other handle from `other.hold` to
-   * `other.release`, and the repetitions start at `other.hold`.
+   * `drink` brings a vessel's rim to the mouth and tips the head during
+   * contact. Take the vessel with a grip prepared to present its rim to the
+   * mouth. `phone` places the held prop's `screen` site at an ear. Omitting
+   * the prop in either case mimes the movement. Other held tools use the
+   * site their grip was acquired to present to the named region.
    *
    * The part emits the arrival under the name given by `start`, and records
    * bare hand contact or continued prop custody. Sampling is deterministic.
-   * Skill and seed change nothing here: time the phases with `measureFace`.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, hand, region, contact and held prop.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `reach` for an incompatible region
    *   or an infeasible arm trajectory. `affordance` for a missing grip, use
-   *   or prop site. `parameter` (axis `end`) for unordered contact instants
-   *   or a stroked task with no time to stroke, (axis `region`) for a bare
-   *   contact with no region, (axis `count`) for a count that is not a whole
-   *   number of 1 or more, (axis `other` or `grasp`) for another hand with no
-   *   held prop or grasp, or a grasp with no prop, point or face region.
+   *   or prop site. `parameter` (axis `end`) for reversed contact instants
+   *   or a wipe with no time to travel.
    */
   export function face<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IFace<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanReachFace(context, props);
-  }
-
-  /**
-   * Measure a face reach before its phases are laid: the distance its
-   * effector travels from the entry to its place at the face, and one
-   * stroke's period there.
-   *
-   * Use the travel as the approach's and the return's transport reach, and
-   * the period times the count as the strokes' length. The effector is the
-   * row's implied tool, whose tip a held prop's point stands in for, so the
-   * travel is the same mimed or held.
-   *
-   * Skill and seed change nothing here.
-   *
-   * @param context The occurrence's context.
-   * @param props The hand, contact and region.
-   * @returns The travel and the period.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `region`) for a
-   *   bare contact with no region.
-   */
-  export function measureFace(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanReach.IFaceMeasure,
-  ): IAutoMovieMotionHumanReach.IFaceMeasured {
-    return measureHumanReachFace(context, props);
   }
 
   /**
@@ -829,10 +790,8 @@ export namespace AutoMovieMotionHumanReach {
    * distance from the shoulder or hip, the reach within the margin, the slack,
    * and the lean or step that would close a negative slack.
    *
-   * The root is the shoulder or hip joint on the entry posture, or, when the
-   * context carries parts (`AutoMovieMotionHumanAuthoring.over`), on the body
-   * they carry at the second, so a step or lean beneath brings it along; the
-   * target is the frame's origin at the second. The reach is the limb's two segments as
+   * The root is the shoulder or hip joint on the entry posture and the target
+   * the frame's origin at the second. The reach is the limb's two segments as
    * far apart as the margin lets them be (a share of their length, or the
    * middle joint flexed at least the margin's least, by the law of cosines),
    * plus the effector's own distance from the end joint (the hand surface or
