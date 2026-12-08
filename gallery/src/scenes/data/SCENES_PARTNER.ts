@@ -379,6 +379,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "judo-randori",
+      // The grappling throw has no public template until #4942.
+      refusedUntil: 4942,
       title: "Judo randori",
       summary:
         "Two judoka bow, loosen up and square off, and one throws the other with a shoulder throw.",
