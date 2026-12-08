@@ -22,17 +22,21 @@ The [gallery](/gallery/) shows what is installed: the [motions](/motions/) the v
 
 ## How an action is written
 
-An action is a typed call on a performer: walk to a point, take a cup, throw a jab at a named target on the other body. The motion vocabulary computes how the body moves through it, scaled to that body, with the hands and feet arriving on their targets. Actions chain one after another, and an action can wait for another performer's action:
+An action is a typed call on a performer: walk to a point, look at someone's face, wave with the left hand. The motion vocabulary computes how the body moves through it, scaled to that body, with the hands and feet arriving on their targets. Actions chain one after another, and an action can wait for another performer's action:
 
 ```ts
-kai: Chain.subject("blu")
-  .guard({ seconds: 0.5, style: "kickboxing", facing: at("red", "face") })
-  .jab({ at: at("red", "face"), accuracy: "miss" })
-  .handParry({ against: "kr-jab" })
-  .checkKick({ against: "kr-low" }),
+const kid = AutoMovieMotionHumanChain.subject("kid")
+  .play({ name: "look", template: AutoMovieMotionHumanEveryday.look, params: {
+      target: { kind: "person", subject: "par", region: "face" },
+      cue: "seen",
+      duration: 1,
+    } })
+  // ...
+  .play({ name: "gesture", template: AutoMovieMotionHumanEveryday.gesture, params: { kind: "wave", hand: "left" } })
+  .sync({ of: "goodnight-wave", event: "strokeStart", offset: 0.3 });
 ```
 
-This excerpt is from the code behind the [kickboxing round](/scenes/kickboxing-round/), where it plays beside the rest of its scene. Kai parries the jab Ren's chain names `kr-jab` and checks the kick it names `kr-low`, so each defence lands on the strike it answers.
+This abridged excerpt is from the [goodnight](/scenes/goodnight/) scene study, which plays beside its whole code. The child looks at the parent's face. Later the child waves with the left hand, timed to start 0.3 seconds after the stroke of the parent's wave, which the parent's chain names `goodnight-wave`.
 
 When the vocabulary has no action for a beat, the agent composes one from the vocabulary's public commands. If no command can express it, the agent writes up the missing capability as a defect for AutoMovie's packages, with the case that shows it, and continues with other passages. If the beat itself is physically impossible, the beat goes back to the screenplay.
 
