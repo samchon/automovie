@@ -115,8 +115,9 @@ function onRay(
  *    ready wrist sits more than 0.35 m below the eye, below the high ready
  *    wrist, which is below the eye.
  * 3. A shot breaks at 0.1 s, the muzzle rises to 0.17 s and returns by
- *    0.42 s: the wrist moves between `break` and `risen` and is back within
- *    0.02 m of its place at `break` by the end.
+ *    0.42 s: the hand holding the gun pitches up more than 3 degrees from
+ *    `break` to `risen`, and by the end the wrist is back within 0.02 m and
+ *    the hand within 2 degrees of their place at `break`.
  * 4. A surrender reaches the head at `surrendered`, 0.8 s in, and holds
  *    two seconds with both arms claimed; mid-hold both wrists are within
  *    0.25 m of the head joint and above the shoulders.
@@ -160,11 +161,19 @@ describe("firearm template plan", () => {
         nclose(at(shot, "risen"), 0.17, SECONDS) &&
         nclose(shot.end, 0.42, SECONDS), "break at 0.1 s, risen at 0.17 s, back by 0.42 s");
     const sample = sampler(context, shot);
+    /** The elevation of the hand, which holds the gun rigidly, from the wrist to the middle knuckle. */
+    const pitch = (t: number): number => {
+      const bones: IAutoMovieResolvedBones = sample(t);
+      const wrist: IAutoMovieVector3 = joint(bones, "rightHand");
+      const knuckle: IAutoMovieVector3 = joint(bones, "rightMiddleProximal");
+      return Math.asin((knuckle.y - wrist.y) / distance(knuckle, wrist));
+    };
+    const rise: number = ((pitch(0.17) - pitch(0.1)) * 180) / Math.PI;
+    assert.ok(rise > 3, `the hand and the gun in it pitch up ${rise.toFixed(1)} degrees at the rise`);
     const broke: IAutoMovieVector3 = joint(sample(0.1), "rightHand");
-    const risen: IAutoMovieVector3 = joint(sample(0.17), "rightHand");
     const back: IAutoMovieVector3 = joint(sample(0.42), "rightHand");
-    assert.ok(distance(broke, risen) > 0.005, "the recoil moves the wrist");
     assert.ok(distance(broke, back) < 0.02, "the wrist returns to its place at the break");
+    assert.ok(Math.abs(pitch(0.42) - pitch(0.1)) < (2 * Math.PI) / 180, "the hand returns to its pitch at the break");
   });
 
   test("A surrender lays both hands on the head and holds", async () => {
