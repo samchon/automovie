@@ -173,7 +173,7 @@ describe("firearm template plan", () => {
     const broke: IAutoMovieVector3 = joint(sample(0.1), "rightHand");
     const back: IAutoMovieVector3 = joint(sample(0.42), "rightHand");
     assert.ok(distance(broke, back) < 0.02, "the wrist returns to its place at the break");
-    assert.ok(Math.abs(pitch(0.42) - pitch(0.1)) < (2 * Math.PI) / 180, "the hand returns to its pitch at the break");
+    assert.ok(nclose(pitch(0.42), pitch(0.1), (2 * Math.PI) / 180), "the hand returns to its pitch at the break");
   });
 
   test("A surrender lays both hands on the head and holds", async () => {
