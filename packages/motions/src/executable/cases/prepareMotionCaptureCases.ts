@@ -33,7 +33,7 @@ import { standCases } from "./standCases";
 import { stretchCases } from "./stretchCases";
 import { strikingCases } from "./strikingCases";
 import { swimCases } from "./swimCases";
-import { throwCases } from "./throwCases";
+import { throwCases, throwVariationCases } from "./throwCases";
 import { toolCases } from "./toolCases";
 import { variationCases } from "./variationCases";
 
@@ -111,6 +111,22 @@ export function prepareMotionCaptureCases(
       return everydayCases("brace", MotionBodies.SWEEP);
     case "everyday-type-sweep":
       return everydayCases("type", MotionBodies.SWEEP);
+    case "everyday-stance":
+      return everydayCases("stance");
+    case "everyday-kneel":
+      return everydayCases("kneel");
+    case "everyday-seated":
+      return everydayCases("seated");
+    case "everyday-conversation":
+      return everydayCases("conversation");
+    case "everyday-stance-sweep":
+      return everydayCases("stance", MotionBodies.SWEEP);
+    case "everyday-kneel-sweep":
+      return everydayCases("kneel", MotionBodies.SWEEP);
+    case "everyday-seated-sweep":
+      return everydayCases("seated", MotionBodies.SWEEP);
+    case "everyday-conversation-sweep":
+      return everydayCases("conversation", MotionBodies.SWEEP);
     case "reaction":
       return reactionCases();
     case "reaction-sweep":
@@ -121,6 +137,8 @@ export function prepareMotionCaptureCases(
       return handlingCases("grasp");
     case "handling-handover":
       return handlingCases("handover");
+    case "handling-grasp-sweep":
+      return handlingCases("grasp", MotionBodies.SWEEP);
     case "striking":
       return strikingCases(undefined, only);
     case "striking-jab-cover":
@@ -159,6 +177,8 @@ export function prepareMotionCaptureCases(
       return throwCases();
     case "throw-sweep":
       return throwCases(MotionBodies.SWEEP);
+    case "throw-variation":
+      return throwVariationCases();
     case "affordance":
       return affordanceCases();
     case "affordance-sweep":

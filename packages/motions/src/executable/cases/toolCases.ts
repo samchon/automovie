@@ -23,13 +23,15 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { toolCaseHeld } from "./internal/toolCaseHeld";
 import { toolCasePot } from "./internal/toolCasePot";
+import { toolUtensilCases } from "./toolUtensilCases";
 
 /*
  * Capture cases of the cyclic tool-use family, four cycles each with the right
  * hand from quiet standing, the tool first taken up from a bench beside the
  * right hand: `tool-hammer` on a nail at bench height, `tool-saw` over a cut
  * line at bench height, `tool-stir` in a pot on a counter, `tool-screwdriver`
- * on a screw in a wall at chest height.
+ * on a screw in a wall at chest height; then the utensil rows
+ * (`toolUtensilCases`).
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot,
  * and that at every `contact<n>` the tool's working point, read from the
@@ -171,6 +173,7 @@ export function* toolCases(
         ],
       });
     }
+    out.push(...toolUtensilCases(who, suffix, only));
     // Release this body's performances before the next body is built.
     yield* out.splice(0);
   }
