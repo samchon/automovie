@@ -79,23 +79,38 @@ export namespace SceneBuildTypes {
   /** Every registered lexicon row name across the families. */
   type LexiconName = { [F in Family]: keyof FamilyRows<F> }[Family];
 
-  /** The installed vocabulary and lexicon names a scene can call. */
-  export type ActionName =
-    | keyof IAutoMovieMotionHumanActionParams
-    | LexiconName;
+  /** Every name the inventory binds, with its template's own inputs. */
+  type Entry = MotionInventory.IActionEntry;
+
+  /** A name the inventory binds. */
+  type BoundName = Entry["name"];
 
   /**
-   * The law inputs of a built-in action, or of the lexicon row registered under
-   * the name.
+   * A name of the deleted lexicon. Transitional: the scene records of #4882
+   * still name these while they are re-authored, and the bake type-checks
+   * them all; this goes once every record names only bound templates.
+   */
+  type LegacyName = keyof IAutoMovieMotionHumanActionParams | LexiconName;
+
+  /** The names a scene can call. */
+  export type ActionName = BoundName | LegacyName;
+
+  /** The deleted lexicon's inputs for one of its names. */
+  type LegacyParams<N> = N extends keyof IAutoMovieMotionHumanActionParams
+    ? IAutoMovieMotionHumanActionParams[N]
+    : {
+        [F in Family]: N extends keyof FamilyRows<F>
+          ? FamilyRows<F>[N]
+          : never;
+      }[Family];
+
+  /**
+   * The inputs of the template bound under the name, or of the deleted
+   * lexicon's row while a record still names it.
    */
   type LawParams<N extends ActionName> =
-    N extends keyof IAutoMovieMotionHumanActionParams
-      ? IAutoMovieMotionHumanActionParams[N]
-      : {
-          [F in Family]: N extends keyof FamilyRows<F>
-            ? FamilyRows<F>[N]
-            : never;
-        }[Family];
+    | Extract<Entry, { name: N }>["params"]
+    | LegacyParams<N>;
 
   /** An object's seat, resolved by the playground adapter before planning. */
   export interface ISeatReference {

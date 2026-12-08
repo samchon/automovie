@@ -1,6 +1,6 @@
 import { PlaygroundAddress, SCENES } from "@automovie/gallery";
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
-import { MotionInventory, SceneStatus } from "@automovie/gallery/compute";
+import { PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
 import { MOTION_SOLO_DEFAULTS, MOTION_SOLO_TRIALS } from "./MOTION_SOLO_TRIALS";
 
 /**
@@ -65,7 +65,9 @@ export namespace MotionUsage {
       const mutual: boolean = scene.composition.mutuals.some(
         (m: IPlaygroundComposition.IMutual): boolean =>
           m.name === name ||
-          (MotionInventory.mutual(m.name)?.actions.includes(name) ?? false),
+          PlaygroundChain.parts(m, scene.composition!.objects ?? []).some(
+            ({ act }: PlaygroundChain.IPart): boolean => act.name === name,
+          ),
       );
       if (params === null && !mutual) continue;
       scenes.push({ id: scene.id, title: scene.title });
