@@ -1143,8 +1143,9 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
       let refused: boolean = false;
       try {
         prepareFit(body, "right", "Index", rate);
-      } catch {
-        refused = true;
+      } catch (error: unknown) {
+        // Only the fit's own refusal counts; any other error is a crash.
+        refused = error instanceof Error && error.message === "A digit fit's rate must be positive";
       }
       check(`rate ${rate} is refused`, refused);
     }
@@ -3002,6 +3003,8 @@ describe("AutoMovieEngineKinematics.measureAutoMovieHumanoidBody", (): void => {
             ),
           },
         );
+      for (const key of HEIGHTS)
+        assert.equal(typeof rest[key], "number", `${name}: ${key} is measured`);
       for (const key of Object.keys(rest) as (keyof IAutoMovieBodyMeasure)[]) {
         const a: unknown = rest[key];
         const b: unknown = raised[key];
