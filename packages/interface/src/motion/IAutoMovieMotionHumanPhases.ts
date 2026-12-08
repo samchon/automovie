@@ -231,8 +231,12 @@ export namespace IAutoMovieMotionHumanPhases {
     /** The arrival cue stem, suffixed with the repetition. */
     arrive: string;
 
-    /** The seconds until arrival. */
-    seconds: number;
+    /**
+     * The seconds until arrival, or a range read at the performer's skill. A
+     * range is drawn again for each repetition, so each repetition takes its
+     * own trial of the declared scatter.
+     */
+    seconds: number | IAutoMovieMotionHumanPhasesRanged;
 
     /** The value reached at arrival and kept across any hold. */
     key: Value;

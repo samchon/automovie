@@ -41,7 +41,10 @@ export namespace IAutoMovieMotionHumanFoot {
 
   /** A footprint pattern repeated through supplied footfall windows. */
   export interface IPattern<Instant extends string> {
-    /** The lead side. Across is positive toward that side. */
+    /**
+     * The lead side. A positive lateral offset steps away from that side,
+     * toward the other foot.
+     */
     lead: AutoMovieHumanSide;
 
     /** The nonempty pattern in shoulder widths, relative to each entry foot. */
