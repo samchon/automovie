@@ -60,7 +60,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
     "waiting-room",
     [
       person("sol", "m2", 0, 0.3, 0, [
-        act("sit", { seat: seat("chair"), hold: 0.7 }),
+        act("everydaySit", { seat: seat("chair"), hold: 0.7 }),
         act("checkWatch"),
         act("shift", { by: -0.08 }),
         act("rise"),

@@ -390,13 +390,13 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("gesture", { kind: "rubHands" }),
         act("shakeFist"),
         act("gesture", { kind: "squareShoulders" }),
-        act("sit", { seat: seat("chairT"), hold: 1 }),
+        act("everydaySit", { seat: seat("chairT"), hold: 1 }),
       ]),
       person("uri", "m2", 0, 0.45, 180, [
         act("rest", { left: "crossed", right: "crossed", hold: 1.5 }),
         act("gesture", { kind: "chinLift" }),
         act("gesture", { kind: "beckon" }),
-        act("sit", { seat: seat("chairU"), hold: 1 }),
+        act("everydaySit", { seat: seat("chairU"), hold: 1 }),
       ]),
     ],
     [

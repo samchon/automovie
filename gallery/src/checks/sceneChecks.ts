@@ -1,10 +1,6 @@
 import { SCENES } from "../scenes/SCENES";
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
 import { SceneTake } from "../scenes/SceneTake";
-import { SCENES_ASSISTANCE } from "../scenes/data/SCENES_ASSISTANCE";
-import { SCENES_HOUSEHOLD } from "../scenes/data/SCENES_HOUSEHOLD";
-import { SCENES_VEHICLES } from "../scenes/data/SCENES_VEHICLES";
-import { SCENES_WARDROBE } from "../scenes/data/SCENES_WARDROBE";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
 import { checkDrivingScrew } from "./checkDrivingScrew";
@@ -26,31 +22,15 @@ import { checkVictoryLap } from "./checkVictoryLap";
  */
 export namespace sceneChecks {
   /**
-   * The scenes whose every take must play: the families these takes added and
-   * the scenes they repaired or restored.
+   * The scenes whose every take must play: every scene with a composition but
+   * those marked `refusedUntil`, which `MARKED` plays instead. A page computes
+   * any take of a listed or hidden scene on demand, so a take left out here
+   * would first be played by a visitor.
    */
-  export const PLAYED: readonly string[] = [
-    ...[
-      ...SCENES_ASSISTANCE,
-      ...SCENES_WARDROBE,
-      ...SCENES_HOUSEHOLD,
-      ...SCENES_VEHICLES,
-    ]
-      .filter((scene: IScene): boolean => scene.refusedUntil === undefined)
-      .map((scene: IScene): string => scene.id),
-    "office",
-    "fall-and-rise",
-    "farewell",
-    "tourists",
-    "charades",
-    "driving-a-screw",
-    "walk-and-talk",
-    "snap-and-flinch",
-    "schoolyard-games",
-    "toasts",
-    "victory-lap",
-    "victory-lap-low-five",
-  ];
+  export const PLAYED: readonly string[] = SCENES.filter(
+    (scene: IScene): boolean =>
+      scene.composition !== null && scene.refusedUntil === undefined,
+  ).map((scene: IScene): string => scene.id);
 
   /**
    * One named check that throws on failure. It reads played takes in their own
