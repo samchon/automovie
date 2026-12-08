@@ -41,8 +41,9 @@ import { planCatchObject } from "./catch-object/planCatchObject";
  * Neurosci 9:134). The hands move with the object before it arrives (velocity
  * matching): the place they meet it slides along its path at the give's
  * starting speed, so they reach it at contact moving as the give starts, never
- * faster than the object. After contact the hands give `CATCH_GIVE` along the
- * object's velocity over `CATCH_GIVE_TIME` (the issue's 0.05 to 0.15 m, provisional)
+ * faster than the object. After contact the hands give along the object's
+ * velocity by `CATCH_GIVE` over `CATCH_GIVE_TIME`, both read at the catcher's
+ * skill and scattered from catch to catch (the issue's 0.05 to 0.15 m, provisional)
  * to rest, at a constant deceleration that spreads the impact evenly over the
  * give unless the object arrives slower than its start, which is `secured`, then carry it to before the sternum and hold it. Events: `reach`,
  * `prepare`, `contact`, `secured`, `held`.
