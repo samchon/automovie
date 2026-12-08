@@ -247,11 +247,11 @@ export function handoverCases(): IMotionCaptureCase[] {
     const ended: IAutoMovieResolvedBones = bonesA(giving.end);
     const wrist: IAutoMovieVector3 =
       ended[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    const shoulder: IAutoMovieVector3 =
+    const endedShoulder: IAutoMovieVector3 =
       ended[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
     const hangs: boolean =
       wrist.y < ended[AutoMovieEngineBoneIndex.hips]!.worldPosition.y &&
-      Math.hypot(wrist.x - shoulder.x, wrist.z - shoulder.z) <= 0.12;
+      Math.hypot(wrist.x - endedShoulder.x, wrist.z - endedShoulder.z) <= 0.12;
     let deepest: number = Infinity;
     const deepestBetween: ReturnType<typeof HandOverlap.prepareDeepest> =
       HandOverlap.prepareDeepest(a, b);
@@ -346,7 +346,7 @@ export function handoverCases(): IMotionCaptureCase[] {
         {
           name: "the giver's emptied arm hangs by its end (wrist below the hip joint, within 0.12 m of the shoulder across the floor)",
           passed: hangs,
-          detail: `wrist ${((wrist.y - ended[AutoMovieEngineBoneIndex.hips]!.worldPosition.y) * 1000).toFixed(0)} mm above the hip joint, ${(Math.hypot(wrist.x - shoulder.x, wrist.z - shoulder.z) * 1000).toFixed(0)} mm from the shoulder`,
+          detail: `wrist ${((wrist.y - ended[AutoMovieEngineBoneIndex.hips]!.worldPosition.y) * 1000).toFixed(0)} mm above the hip joint, ${(Math.hypot(wrist.x - endedShoulder.x, wrist.z - endedShoulder.z) * 1000).toFixed(0)} mm from the shoulder`,
         },
         {
           name: "ankles move at most 5 mm",
