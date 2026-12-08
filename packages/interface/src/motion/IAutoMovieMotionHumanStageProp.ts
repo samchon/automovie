@@ -21,7 +21,10 @@ export interface IAutoMovieMotionHumanStageProp {
   /** Scene id of the digital prop the performer already holds. */
   prop: string;
 
-  /** Main holding hand. Right when absent. */
+  /**
+   * Main holding hand; the performer's dominant hand when absent
+   * (`IAutoMovieMotionHumanDominance`).
+   */
   hand?: AutoMovieHumanSide;
 
   /** Prop-local mark id. Uses the selected beat's mark when absent. */

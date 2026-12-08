@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
@@ -72,7 +73,10 @@ function plan(
 ): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanStageProp = context.params;
   const beat: IHumanStagePropBeatBeat = humanStagePropBeat(params.beat);
-  const hand: AutoMovieHumanSide = params.hand ?? "right";
+  const hand: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    params.hand,
+  );
   const other: AutoMovieHumanSide = hand === "left" ? "right" : "left";
   const duration: number = params.duration ?? beat.duration;
   if (duration <= 0)
