@@ -14,6 +14,7 @@ Then it makes the film. It stages the screenplay in 3D, and either renders it as
 - Any action, staged from 400+ motion primitives and 200+ templates.
 - Any set, furnished from 390+ object archetypes, from chairs to cars and horses.
 - The same frames every time, from a deterministic 3D engine.
+- Fast iteration in TypeScript, with every change played back at once in the browser.
 - The same characters and places in every shot.
 - One video diffusion generation per shot.
 
