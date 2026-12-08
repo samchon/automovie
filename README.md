@@ -10,9 +10,9 @@ Tell your coding agent the story you want, and it writes the screenplay with you
 
 Then it makes the film. It stages the screenplay in 3D, and either renders it as the finished film or hands it to a video diffusion model as a motion hint.
 
-- Consistent story, even across a long series.
-- Any action, from 400+ motion primitives and 200+ templates.
-- One generation per shot.
+- Well-structured screenplays without contradictions, even for a long series.
+- Precise control of any action, built from 400+ motion primitives and 200+ templates.
+- Each shot right in one video diffusion generation, at a fraction of the usual cost.
 
 <!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
 
