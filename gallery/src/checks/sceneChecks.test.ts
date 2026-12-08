@@ -11,8 +11,8 @@ describe("sceneChecks.PLAYED", () => {
    * `scenes` plays every take of every composed scene, so no take a page
    * computes on demand is first played by a visitor.
    *
-   * A composed scene is either played, every take, or marked refused and
-   * played by `MARKED`, never both and never neither. The takes `scenes`
+   * A composed scene is either played, every take, or marked `refusedUntil`
+   * and set aside by `MARKED`, never both and never neither. The takes `scenes`
    * lists for the played scenes are every published take of each.
    */
   test("plays every take of every composed scene", () => {

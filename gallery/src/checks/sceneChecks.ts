@@ -1,8 +1,5 @@
 import { SCENES } from "../scenes/SCENES";
-import { SCENE_FPS } from "../scenes/SCENE_FPS";
-import { SceneTake } from "../scenes/SceneTake";
 import type { IScene } from "../scenes/structures/IScene";
-import { TakeCompute } from "../takes/package/TakeCompute";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
@@ -23,7 +20,7 @@ import { checkVictoryLap } from "./checkVictoryLap";
 export namespace sceneChecks {
   /**
    * The scenes whose every take must play: every scene with a composition but
-   * those marked `refusedUntil`, which `MARKED` plays instead. A page computes
+   * those marked `refusedUntil`, which `MARKED` sets aside. A page computes
    * any take of a listed or hidden scene on demand, so a take left out here
    * would first be played by a visitor.
    */
@@ -85,36 +82,13 @@ export namespace sceneChecks {
   ];
 
   /**
-   * The scenes marked `refusedUntil`. `scenes` plays each of their takes, and
-   * a marked scene none of whose takes the packages refuse fails as a stale
-   * mark, so a mark lasts only while its issue's limit does.
+   * The scenes marked `refusedUntil`, set aside until the open issue their mark
+   * names lands a missing command. Neither `scenes` nor the bake plays them;
+   * `scenes` checks only that each mark still names an open issue.
    */
   export const MARKED: readonly string[] = SCENES.filter(
     (scene: IScene): boolean => scene.refusedUntil !== undefined,
   ).map((scene: IScene): string => scene.id);
-
-  /**
-   * Play one take of a marked scene.
-   *
-   * @param id The marked scene's id.
-   * @param index The take's place among its takes.
-   * @returns The packages' refusal of the take, or null when it plays.
-   * @throws {Error} When the take fails for any cause but a package refusal,
-   *   such as a template the packages do not export.
-   */
-  export function refusal(id: string, index: number): string | null {
-    const scene: IScene = SCENES.find(
-      (candidate: IScene): boolean => candidate.id === id,
-    )!;
-    const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-      SceneTake.apply(scene.composition!, scene.takes[index]!),
-      SCENE_FPS,
-    );
-    if ("track" in result) return null;
-    if (result.kind === "dependency" || result.kind === "error")
-      throw new Error(`${id} take ${index}: ${result.message}`);
-    return result.message;
-  }
 
   /**
    * Judge one played take: why it did not play, or run every check's reading

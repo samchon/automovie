@@ -1,10 +1,9 @@
 import type {
   IAutoMovieIntent,
-  IAutoMovieMotionHumanActionParams,
-  IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
+import type { MISSING_COMMANDS } from "../../motions/package/MISSING_COMMANDS";
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
@@ -14,71 +13,6 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
  * scene input the moment a law changes.
  */
 export namespace SceneBuildTypes {
-  /** Registration names that differ from their canonical family export keys. */
-  type LexiconAliases = {
-    stageFight: { HumanStageProp: "stageProp" };
-    ride: {
-      HumanHandrimStroke: "handrimStroke";
-      HumanBicycleEffort: "bicycleEffort";
-      HumanBikeTransfer: "bikeTransfer";
-      HumanBikeGuide: "bikeGuide";
-      HumanLeadHorse: "leadHorse";
-      HumanLunge: "lungeHorse";
-      HumanHoldHandles: "holdHandles";
-      HumanFloatBeside: "floatBeside";
-      HumanMounted: "mounted";
-      HumanUnseat: "unseat";
-      HumanPolo: "polo";
-      HumanBoard: "board";
-      HumanClasp: "clasp";
-      HumanDrape: "drape";
-      HumanTrick: "trick";
-      HumanRoman: "roman";
-      HumanLasso: "lasso";
-      HumanSabre: "sabre";
-      HumanLanceCouch: "lanceCouch";
-    };
-    sport: { HumanSittingVolley: "sittingVolley" };
-    support: {
-      HumanAidWalk: "aidWalk";
-      HumanAssistedTransfer: "assistedTransferBody";
-    };
-    sword: {
-      cut: "swordCut";
-      guard: "swordGuard";
-      parry: "swordParry";
-      thrust: "swordThrust";
-    };
-    weaponFirearm: {
-      present: "presentFirearm";
-      fire: "fireFirearm";
-      draw: "drawFirearm";
-      holster: "holsterFirearm";
-    };
-    weaponMelee: { reload: "reloadFirearm" };
-    manipulate: { sequence: "manipulate" };
-    upperPhrase: { phrase: "armPhrase" };
-    revolver: { cock: "cockRevolver" };
-  };
-
-  /** A lexicon family the motions package installs. */
-  type Family = keyof IAutoMovieMotionHumanLexiconParams;
-
-  /**
-   * One family's rows keyed by their registered names, each with its law
-   * inputs.
-   */
-  type FamilyRows<F extends Family> = {
-    [K in keyof IAutoMovieMotionHumanLexiconParams[F] as F extends keyof LexiconAliases
-      ? K extends keyof LexiconAliases[F]
-        ? LexiconAliases[F][K] & string
-        : K
-      : K]: IAutoMovieMotionHumanLexiconParams[F][K];
-  };
-
-  /** Every registered lexicon row name across the families. */
-  type LexiconName = { [F in Family]: keyof FamilyRows<F> }[Family];
-
   /** Every name the inventory binds, with its template's own inputs. */
   type Entry = MotionInventory.IActionEntry;
 
@@ -86,31 +20,22 @@ export namespace SceneBuildTypes {
   type BoundName = Entry["name"];
 
   /**
-   * A name of the deleted lexicon. Transitional: the scene records of #4882
-   * still name these while they are re-authored, and the bake type-checks
-   * them all; this goes once every record names only bound templates.
+   * A filed missing command's name, which only a scene set aside for its issue
+   * may call (`SceneStatus.flaws`).
    */
-  type LegacyName = keyof IAutoMovieMotionHumanActionParams | LexiconName;
+  type MissingName = keyof typeof MISSING_COMMANDS;
 
   /** The names a scene can call. */
-  export type ActionName = BoundName | LegacyName;
-
-  /** The deleted lexicon's inputs for one of its names. */
-  type LegacyParams<N> = N extends keyof IAutoMovieMotionHumanActionParams
-    ? IAutoMovieMotionHumanActionParams[N]
-    : {
-        [F in Family]: N extends keyof FamilyRows<F>
-          ? FamilyRows<F>[N]
-          : never;
-      }[Family];
+  export type ActionName = BoundName | MissingName;
 
   /**
-   * The inputs of the template bound under the name, or of the deleted
-   * lexicon's row while a record still names it.
+   * The inputs of the template bound under the name alone. A missing
+   * command's inputs are free until its template lands, since no law states
+   * them yet.
    */
-  type LawParams<N extends ActionName> =
-    | Extract<Entry, { name: N }>["params"]
-    | LegacyParams<N>;
+  type LawParams<N extends ActionName> = N extends BoundName
+    ? Extract<Entry, { name: N }>["params"]
+    : Readonly<Record<string, unknown>>;
 
   /** An object's seat, resolved by the playground adapter before planning. */
   export interface ISeatReference {

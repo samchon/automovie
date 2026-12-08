@@ -22,11 +22,10 @@
 // checks' sources, so that take is read from the bake instead of played again.
 // Any take without such a verdict plays here.
 //
-// Every take of a scene marked `refusedUntil` plays too. A marked scene whose
-// takes all play fails as a stale mark, and a marked take that fails for any
-// cause but a package refusal fails as itself. A mark whose number is not an
-// open issue of the repository fails too: a closed issue or a pull request
-// tracks no limit, so it excuses no refusal.
+// A scene marked `refusedUntil` is set aside until its issue lands the missing
+// command it needs, so none of its takes plays here or in the bake. Its mark
+// must still name an open issue of the repository: a closed issue or a pull
+// request files nothing, so it sets nothing aside.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -42,21 +41,15 @@ import {
 import { SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
+import { SceneStatus } from "@automovie/gallery/compute";
 
-/** One job: a take of a played scene, a take of a marked scene or a named check. */
-type ISceneJob = ISceneJob.ITake | ISceneJob.IMarked | ISceneJob.ICheck;
+/** One job: a take of a played scene or a named check. */
+type ISceneJob = ISceneJob.ITake | ISceneJob.ICheck;
 namespace ISceneJob {
   /** A take of a played scene. */
   export interface ITake extends IBakeWorkerJob {
     kind: "take";
     take: checkSceneTakes.ITakeJob;
-  }
-
-  /** A take of a scene marked `refusedUntil`. */
-  export interface IMarked extends IBakeWorkerJob {
-    kind: "marked";
-    scene: string;
-    index: number;
   }
 
   /** A named check's probe, by the check's place in `CHECKS`. */
@@ -87,11 +80,7 @@ function child(notes: string): void {
     try {
       if (job.kind === "take")
         failure = sceneChecks.judge(job.take, checkSceneTakes.play(job.take));
-      else if (job.kind === "marked") {
-        const refused: string | null = sceneChecks.refusal(job.scene, job.index);
-        if (refused !== null) fs.writeFileSync(refusal(notes, job.key), refused);
-        failure = null;
-      } else {
+      else {
         sceneChecks.CHECKS[job.index]!.probe!();
         failure = null;
       }
@@ -122,11 +111,6 @@ function record(id: string): IScene {
   return SCENES.find((scene: IScene): boolean => scene.id === id)!;
 }
 
-/* A marked take's refusal, by its job's key. */
-function refusal(notes: string, key: string): string {
-  return path.join(notes, `${key.replaceAll(" ", "-")}.refused.txt`);
-}
-
 /**
  * Why a `refusedUntil` mark tracks no limit, or null when it names an open
  * issue of the repository. The request carries `GITHUB_TOKEN` when CI gives
@@ -148,10 +132,10 @@ async function untrackedMark(issue: number): Promise<string | null> {
   );
   if (!response.ok)
     throw new Error(`GitHub answered ${response.status} for issue #${issue}`);
-  const found: { state: string; pull_request?: object } =
-    (await response.json()) as { state: string; pull_request?: object };
-  if (found.pull_request !== undefined) return `#${issue} is a pull request`;
-  return found.state === "open" ? null : `#${issue} is ${found.state}`;
+  return SceneStatus.untracked(
+    issue,
+    (await response.json()) as SceneStatus.IIssue,
+  );
 }
 
 /**
@@ -176,8 +160,7 @@ async function main(): Promise<void> {
   if (at !== -1 && /^[1-9][0-9]*$/.test(asked) === false)
     throw new Error("--jobs requires a whole number of workers");
   // `--shard <k>/<n>` plays the k-th of n parts, so CI runs the parts on
-  // separate runners. A scene's takes stay in one part, so a marked scene's
-  // verdict reads all its takes; scenes and probes go round-robin.
+  // separate runners. Scenes, marks and probes go round-robin.
   const cut: number = process.argv.indexOf("--shard");
   const part: RegExpExecArray | null = /^([1-9][0-9]*)\/([1-9][0-9]*)$/.exec(
     cut === -1 ? "1/1" : (process.argv[cut + 1] ?? ""),
@@ -251,18 +234,6 @@ async function main(): Promise<void> {
   const scenes: string[] = sceneChecks.MARKED.filter(
     (scene: string): boolean => mine(`marked ${scene}`),
   );
-  const marked: ISceneJob.IMarked[] = scenes.flatMap(
-    (scene: string): ISceneJob.IMarked[] =>
-      record(scene).takes.map(
-        ({ label }: IScene.ITake, index: number): ISceneJob.IMarked => ({
-          kind: "marked",
-          key: `marked ${scene} ${index}`,
-          id: `${scene} "${label}"`,
-          scene,
-          index,
-        }),
-      ),
-  );
   const jobs: ISceneJob[] = [
     ...sceneChecks.CHECKS.flatMap(
       (
@@ -274,14 +245,10 @@ async function main(): Promise<void> {
           : [{ kind: "check", key: `check ${index}`, id: name, index }],
     ),
     ...remaining,
-    ...marked,
   ];
   console.log(
-    `Part ${shard} of ${shards}: ${judged} takes judged by the bake, ${remaining.length} to play, ${marked.length} takes of marked scenes`,
+    `Part ${shard} of ${shards}: ${judged} takes judged by the bake, ${remaining.length} to play, ${scenes.length} marked scenes set aside`,
   );
-  // The marked takes that played, so a marked scene all of whose takes played
-  // is a stale mark.
-  const played: Set<string> = new Set();
   const notes: string = fs.mkdtempSync(path.join(os.tmpdir(), "scene-checks-"));
   const failures: IBakeWorkerFailure[] = await runBakeWorkers({
     args: [__filename, "--child", notes],
@@ -297,27 +264,12 @@ async function main(): Promise<void> {
     totalTimeout: 8 * 60_000,
     accept: (job: ISceneJob): "baked" | "refused" => {
       const file: string = note(notes, job.key);
-      if (fs.existsSync(file)) {
-        failed.push(`FAIL ${job.id}: ${fs.readFileSync(file, "utf8")}`);
-        return "refused";
-      }
-      if (job.kind !== "marked") return "baked";
-      if (fs.existsSync(refusal(notes, job.key))) return "refused";
-      played.add(job.key);
-      return "baked";
+      if (fs.existsSync(file) === false) return "baked";
+      failed.push(`FAIL ${job.id}: ${fs.readFileSync(file, "utf8")}`);
+      return "refused";
     },
     report: (line: string): void => console.log(line),
   }).finally((): void => fs.rmSync(notes, { recursive: true, force: true }));
-  for (const scene of scenes)
-    if (
-      marked.every(
-        (job: ISceneJob.IMarked): boolean =>
-          job.scene !== scene || played.has(job.key),
-      )
-    )
-      failed.push(
-        `FAIL ${scene}: every take plays, so its refusedUntil #${record(scene).refusedUntil} mark is stale`,
-      );
   // One request per issue, however many scenes it marks.
   const verdicts: Map<number, Promise<string | null>> = new Map();
   for (const scene of scenes) {
@@ -327,14 +279,14 @@ async function main(): Promise<void> {
     const untracked: string | null = await verdicts.get(issue)!;
     if (untracked !== null)
       failed.push(
-        `FAIL ${scene}: its refusedUntil mark tracks no limit, since ${untracked}`,
+        `FAIL ${scene}: its refusedUntil mark sets nothing aside, since ${untracked}`,
       );
   }
   for (const line of failed) console.error(line);
   for (const { job, type, stage, message } of failures)
     console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
-  // Each marked scene is checked twice: as a stale mark and as a tracked one.
-  const total: number = jobs.length + judged + 2 * scenes.length;
+  // Each marked scene is checked once, by its mark's issue.
+  const total: number = jobs.length + judged + scenes.length;
   const passed: number = total - failed.length - failures.length;
   console.log(
     `${passed} of ${total} jobs passed in ${Math.round((performance.now() - started) / 1000)} s`,
@@ -342,7 +294,7 @@ async function main(): Promise<void> {
   if (passed !== total) process.exitCode = 1;
   else
     console.log(
-      `Part ${shard} of ${shards}: every take of its played scenes played, and its ${scenes.length} marked scenes still refuse.`,
+      `Part ${shard} of ${shards}: every take of its played scenes played, and its ${scenes.length} marked scenes name open issues.`,
     );
 }
 

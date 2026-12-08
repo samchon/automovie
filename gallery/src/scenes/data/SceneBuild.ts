@@ -377,11 +377,8 @@ export namespace SceneBuild {
   }
 
   /**
-   * Return a held blade to its carrier's seat (`putDownAperture`, bound to
-   * `Handling.putDown`).
-   *
-   * No public template yet guides a blade in through the carrier's entry along
-   * its slider, so the blade is put down at the seat directly.
+   * Return a held blade to its carrier's seat: `putDownAperture` passes it
+   * through the carrier's entry and mounts it on the seat.
    *
    * @param blade The blade's id.
    * @param holder The carrier's id.
@@ -390,7 +387,7 @@ export namespace SceneBuild {
   export function sheathe(blade: string, holder: string): Action {
     return act("putDownAperture", {
       prop: blade,
-      onto: { prop: holder, point: "sheathSeat" },
+      onto: { prop: holder, aperture: "sheathEntry", point: "sheathSeat" },
     });
   }
 

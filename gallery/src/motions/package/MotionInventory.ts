@@ -99,9 +99,6 @@ import { HUMAN_STRIKE_LEAD_UPPERCUT } from "../../../../packages/motions/src/int
 import { HUMAN_STRIKE_REAR_HOOK } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_REAR_HOOK";
 import { HUMAN_STRIKE_REAR_UPPERCUT } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_REAR_UPPERCUT";
 import {
-  flinch,
-} from "../../../../packages/motions/src/internal/human-reaction/contact-response/flinch";
-import {
   give,
 } from "../../../../packages/motions/src/internal/human-reaction/contact-response/give";
 import {
@@ -109,7 +106,6 @@ import {
 } from "../../../../packages/motions/src/internal/human-reaction/contact-response/perturb/preparePerturb";
 import { prepareSprintStart } from "../../../../packages/motions/src/internal/sprint-start/prepareSprintStart";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
-import { kick } from "../../../../packages/motions/src/internal/striking-actions/kick";
 import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
 import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
 import { release } from "../../../../packages/motions/src/internal/throwing/release";
@@ -513,6 +509,9 @@ export namespace MotionInventory {
       fasten: "handlingFasten",
       play: "play",
       harp: "harp",
+      bring: "bring",
+      putDownAperture: "putDownAperture",
+      drawFromCarrier: "drawFromCarrier",
     },
     AutoMovieMotionHumanHeldTool: {
       write: "write",
@@ -586,6 +585,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanReaction: {
       balanceRecovery: "balanceRecovery",
       knockdown: "knockdown",
+      flinch: "flinch",
     },
     AutoMovieMotionHumanSeatedTransitions: {
       sit: "seatedTransitionsSit",
@@ -618,6 +618,7 @@ export namespace MotionInventory {
       punch: "punch",
       closeStrike: "closeStrike",
       footStrike: "footStrike",
+      kick: "kick",
     },
     AutoMovieMotionHumanSwimming: {
       immersed: "immersed",
@@ -767,11 +768,9 @@ export namespace MotionInventory {
     action("actions", "athletics", prepareSprintStart, "athletics.template"),
     action("actions", "swim", prepareSurfaceSwim, "prepareSurfaceSwim"),
     action("actions", "martialArt", martialArtTemplate, "martialArt.template"),
-    action("actions", "kick", kick, "kick"),
     action("actions", "release", release, "release"),
     action("actions", "useTool", useTool, "useTool"),
     action("actions", "wipe", wipe, "wipe"),
-    action("actions", "flinch", flinch, "flinch"),
     action("actions", "give", give, "give"),
     action("actions", "perturb", preparePerturb, "preparePerturb"),
     action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
@@ -812,9 +811,9 @@ export namespace MotionInventory {
     action("emblem", "handOnHeart", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_HAND_ON_HEART),
     action("emblem", "blownKiss", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_BLOWN_KISS),
     action("emblem", "blownKissSend", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND),
-    action("strike", "roundKick", kick, "kick", HUMAN_STRIKE_ROUND_KICK),
-    action("strike", "switchKick", kick, "kick", HUMAN_STRIKE_SWITCH_KICK),
-    action("strike", "teep", kick, "kick", HUMAN_STRIKE_TEEP),
+    action("strike", "roundKick", AutoMovieMotionHumanStrike.kick, "AutoMovieMotionHumanStrike.kick", HUMAN_STRIKE_ROUND_KICK),
+    action("strike", "switchKick", AutoMovieMotionHumanStrike.kick, "AutoMovieMotionHumanStrike.kick", HUMAN_STRIKE_SWITCH_KICK),
+    action("strike", "teep", AutoMovieMotionHumanStrike.kick, "AutoMovieMotionHumanStrike.kick", HUMAN_STRIKE_TEEP),
     action("strike", "jab", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_JAB),
     action("strike", "cross", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_CROSS),
     action("strike", "leadHook", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_LEAD_HOOK),
@@ -842,7 +841,6 @@ export namespace MotionInventory {
     action("affordance", "openDoor", humanTravelLeafOpenDoor, "HumanTravelLeaf.openDoor"),
     action("affordance", "pour", pour, "pour"),
     action<IAutoMovieMotionHumanBikeTransfer, "bikeTransfer">("ride", "bikeTransfer", (context) => prepareMobilityPlan(context, HumanBikeTransfer), "HumanBikeTransfer"),
-    action("handling", "putDownAperture", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
     action("handling", "carryHang", carryHang, "carryHang"),
     action("handling", "regrasp", regrasp, "regrasp"),
     action("weaponFirearm", "drawFirearm", humanWeaponFirearmDraw, "HumanWeaponFirearm.draw"),
