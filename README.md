@@ -12,7 +12,7 @@ Then it makes the film. It stages the screenplay in 3D, and either renders it as
 
 - Screenplay
   - Well-structured and without contradictions, even for a series.
-- 3D staging
+- 3D animation
   - Any action, from 400+ motion primitives and 200+ templates.
   - Any set, from 390+ object archetypes, from chairs to cars and horses.
   - Fast iteration in TypeScript, played back at once in the browser.
@@ -60,7 +60,7 @@ The agent stages each scene and renders it. You watch the render and give notes 
 
 - 3D animation: every person, object, motion and camera of the film, written as TypeScript.
   - People: block figures over a human skeleton.
-  - Objects: archetypes in simple shapes, from chairs to cars and horses.
+  - Objects: archetypes in simple shapes.
 - Final film: made one of two ways.
   - Video diffusion: a model draws the picture over the plain render, the motion hint.
   - Detailed 3D: realistic people and detailed objects, rendered directly.
