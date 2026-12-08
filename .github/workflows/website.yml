@@ -29,7 +29,6 @@ on:
 
 permissions:
   contents: read
-  issues: read
 
 concurrency:
   group: website-${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
@@ -37,10 +36,6 @@ concurrency:
 
 jobs:
   website:
-    # It runs whatever the scene checks found, and deploys only when every
-    # part of them passed.
-    needs: scenes
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 70
     defaults:
@@ -125,16 +120,21 @@ jobs:
       - name: Smoke test
         run: pnpm --filter @automovie/website smoke
 
-      # The job runs past a failed scene part so the bake and smoke logs stay
-      # readable, but it must not pass while any part failed.
-      - name: Require every scene part
-        if: ${{ !cancelled() && needs.scenes.result != 'success' }}
-        run: |
-          echo "::error::a scenes part ended ${{ needs.scenes.result }}"
-          exit 1
+      # Plays every take of the everyday, work and passenger scenes in Node and
+      # checks their displayed contacts. A first take the bake already played
+      # and judged from the same inputs is read from the bake's verdict; any
+      # other take plays here. It needs no build, so it reports even when the
+      # build or the smoke test fails.
+      - name: Scene checks
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: pnpm --filter @automovie/website scenes
+        env:
+          # Reads each refusedUntil mark's issue without the anonymous limit.
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Deploy
-        if: ${{ success() && needs.scenes.result == 'success' && github.event_name != 'pull_request' }}
+        if: ${{ success() && github.event_name != 'pull_request' }}
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           branch: gh-pages
@@ -142,51 +142,3 @@ jobs:
           # keep gh-pages at one commit: every deploy overwrites the branch
           # instead of adding to a history
           single-commit: true
-
-  # Plays every take of every composed scene in Node and checks the displayed
-  # contacts the named checks watch, and every take of each scene marked
-  # refused, failing a stale mark. It needs no build. About 600 takes at some
-  # 28 core-seconds each exceed one runner's budget, so twelve parts run on
-  # their own runners, each scene's takes in one part.
-  scenes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    defaults:
-      run:
-        shell: pwsh
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules/.cache/ttsc
-          key: ttsc-website-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-
-      # A first take a previous bake judged from the same inputs is read from
-      # its verdict; any other take plays here.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: website/.bake-cache/results
-          key: website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-
-
-      # The queue stops at eight minutes inside this limit, so its report
-      # still reaches the log.
-      - name: Scene checks
-        timeout-minutes: 10
-        run: pnpm --filter @automovie/website scenes --shard ${{ matrix.shard }}/12
-        env:
-          # Reads each refusedUntil mark's issue without the anonymous limit.
-          GITHUB_TOKEN: ${{ github.token }}

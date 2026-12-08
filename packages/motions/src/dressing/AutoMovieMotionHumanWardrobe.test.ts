@@ -892,15 +892,17 @@ describe("dressing wardrobe template plan thread", () => {
     const { entry, shoe } = await stageSeated();
     // Keep the admitted authored clock separate from the natural-clock fit.
     // The Reach footwear case measures the same geometry and verifies its path.
+    const approach: number = 2.1552;
+    const passage: number = 0.7056;
     const params: AutoMovieMotionHumanWardrobe.IThread = {
       kind: "footwearOn",
       prop: shoe.subject,
       side: "right",
-      approach: 2.1552,
-      passage: 0.7056,
+      approach,
+      passage,
       recover: 1.34,
     };
-    const clear: number = params.approach + params.passage;
+    const clear: number = approach + passage;
     const seated: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IThread> =
       { ...entry, params };
     const fitted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWardrobe.thread(
@@ -908,7 +910,7 @@ describe("dressing wardrobe template plan thread", () => {
     );
     assert.equal(fitted.decisive, "footwearWorn");
     assert.ok(
-      nclose(eventTime(fitted, "footwearOpening"), params.approach, CLOCK_ERROR),
+      nclose(eventTime(fitted, "footwearOpening"), approach, CLOCK_ERROR),
     );
     assert.ok(nclose(eventTime(fitted, "footwearWorn"), clear, CLOCK_ERROR));
     const wear = fitted.wears.find(({ prop }) => prop === shoe.subject);
