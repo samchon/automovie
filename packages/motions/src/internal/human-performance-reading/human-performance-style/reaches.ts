@@ -5,27 +5,26 @@ import type {
 
 import { reachArmSwing as humanPerformanceStyleReachArmSwing } from "./reachArmSwing";
 import { reachEffort as humanPerformanceStyleReachEffort } from "./reachEffort";
+import { reachManner as humanPerformanceStyleReachManner } from "./reachManner";
 
 /**
- * Whether each preference the style states reaches an action, and why not.
+ * Whether each preference the style states reaches an action, and why not, in
+ * the order `armSwing`, `effort`, `intensity`, `pace`, `variation`.
  */
 export function reaches(
   family: AutoMovieMotionHumanActionKey,
   resolved: object,
   style: IAutoMovieMotionHumanStyle,
 ): IAutoMovieMotionHumanStyle.IReach[] {
-  const swing: IAutoMovieMotionHumanStyle.IReach | undefined = humanPerformanceStyleReachArmSwing(
-    family,
-    resolved,
-    style,
-  );
-  const effort: IAutoMovieMotionHumanStyle.IReach | undefined = humanPerformanceStyleReachEffort(
-    family,
-    resolved,
-    style,
-  );
   return [
-    ...(swing === undefined ? [] : [swing]),
-    ...(effort === undefined ? [] : [effort]),
-  ];
+    humanPerformanceStyleReachArmSwing(family, resolved, style),
+    humanPerformanceStyleReachEffort(family, resolved, style),
+    humanPerformanceStyleReachManner(family, resolved, style, "intensity"),
+    humanPerformanceStyleReachManner(family, resolved, style, "pace"),
+    humanPerformanceStyleReachManner(family, resolved, style, "variation"),
+  ].filter(
+    (
+      reach: IAutoMovieMotionHumanStyle.IReach | undefined,
+    ): reach is IAutoMovieMotionHumanStyle.IReach => reach !== undefined,
+  );
 }

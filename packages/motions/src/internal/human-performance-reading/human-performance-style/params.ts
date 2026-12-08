@@ -1,12 +1,13 @@
 import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanStyle,
+  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import type { IEffortParams } from "./IEffortParams";
+import type { IMannerParams } from "./IMannerParams";
 import { preferred as humanPerformanceStylePreferred } from "./preferred";
-import { reachArmSwing as humanPerformanceStyleReachArmSwing } from "./reachArmSwing";
-import { reachEffort as humanPerformanceStyleReachEffort } from "./reachEffort";
+import { reaches as humanPerformanceStyleReaches } from "./reaches";
 
 /*
  * A performer's persistent style and family skill at one placed action. The
@@ -18,7 +19,8 @@ import { reachEffort as humanPerformanceStyleReachEffort } from "./reachEffort";
  */
 
 /**
- * The resolved parameters with the style's preferences filled in.
+ * The resolved parameters with the style's preferences filled in, exactly
+ * where `reaches` reports them applied.
  */
 export function params(
   family: AutoMovieMotionHumanActionKey,
@@ -26,16 +28,47 @@ export function params(
   style: IAutoMovieMotionHumanStyle | undefined,
 ): object {
   if (style === undefined) return resolved;
-  const swings: boolean =
-    humanPerformanceStyleReachArmSwing(family, resolved, style)?.type === "applied";
-  const moves: boolean =
-    humanPerformanceStyleReachEffort(family, resolved, style)?.type === "applied";
-  if (!swings && !moves) return resolved;
+  const applied: ReadonlySet<IAutoMovieMotionHumanStyle.Preference> = new Set(
+    humanPerformanceStyleReaches(family, resolved, style)
+      .filter(
+        (reach: IAutoMovieMotionHumanStyle.IReach): boolean =>
+          reach.type === "applied",
+      )
+      .map(
+        (
+          reach: IAutoMovieMotionHumanStyle.IReach,
+        ): IAutoMovieMotionHumanStyle.Preference => reach.preference,
+      ),
+  );
+  if (applied.size === 0) return resolved;
+  const gesture: boolean = family === "gesture";
+  const own: IAutoMovieMotionManner | undefined = (resolved as IMannerParams)
+    .manner;
+  const manner: IAutoMovieMotionManner = {
+    ...own,
+    ...(applied.has("effort") && !gesture
+      ? { effort: humanPerformanceStylePreferred(own?.effort, style) }
+      : {}),
+    ...(applied.has("intensity") ? { intensity: style.intensity } : {}),
+    ...(applied.has("pace") ? { pace: style.pace } : {}),
+    ...(applied.has("variation") ? { variation: style.variation } : {}),
+  };
+  const fillsManner: boolean =
+    (applied.has("effort") && !gesture) ||
+    applied.has("intensity") ||
+    applied.has("pace") ||
+    applied.has("variation");
   return {
     ...resolved,
-    ...(swings ? { armSwing: style.armSwing } : {}),
-    ...(moves
-      ? { effort: humanPerformanceStylePreferred((resolved as IEffortParams).effort, style) }
+    ...(applied.has("armSwing") ? { armSwing: style.armSwing } : {}),
+    ...(applied.has("effort") && gesture
+      ? {
+          effort: humanPerformanceStylePreferred(
+            (resolved as IEffortParams).effort,
+            style,
+          ),
+        }
       : {}),
+    ...(fillsManner ? { manner } : {}),
   };
 }
