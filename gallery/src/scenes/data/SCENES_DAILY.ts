@@ -283,6 +283,9 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { fay: "early riser" },
       needs: [],
+      // The overhead side stretch has no public template until #4862 lands
+      // the stretch template (#4892 names it there).
+      refusedUntil: 4862,
     },
     "morning",
     [
