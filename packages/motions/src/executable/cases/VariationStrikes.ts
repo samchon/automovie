@@ -332,7 +332,9 @@ type IDefendedReadResult = {
  * the same punch without variation by what the varied point moves from the
  * region's own point. The two are compared as moves because the record's plan
  * is a prediction made at the launch, not the partner's point at the contact.
- * Against a cover forced in time, the cover classes as declared.
+ * Against a cover forced to fail, the cover classes as declared: a reactive
+ * cover is never in time against a lead straight, whose preparation shows the
+ * least, so the failed cover is the outcome its timing reaches.
  */
 function defended(
   body: IAutoMovieMotionHumanBody,
@@ -394,29 +396,25 @@ function defended(
       AutoMovieEngineVector3.subtract(moved.point, plain.point),
     ),
   );
-  const template = strikingScenarios.DEFEND;
-  const covered: IAutoMovieMotionHumanPerformance.IView | undefined =
-    template === undefined
-      ? undefined
-      : VariationSeries.perform(
-          body,
-          ready()
-            .play({
-              name: "punch",
-              template: AutoMovieMotionHumanStrike.punch,
-              params: varied,
-              anchor: "body",
-              discipline: STRIKING_DISCIPLINE,
-            })
-            .with(
-              waits(0.8).play({
-                name: "defend",
-                template,
-                params: { kind: "cover", against: "body", outcome: "inTime" },
-              }),
-            ),
-          { body: struck, gap: range(body) },
-        );
+  const covered: IAutoMovieMotionHumanPerformance.IView = VariationSeries.perform(
+    body,
+    ready()
+      .play({
+        name: "punch",
+        template: AutoMovieMotionHumanStrike.punch,
+        params: varied,
+        anchor: "body",
+        discipline: STRIKING_DISCIPLINE,
+      })
+      .with(
+        waits(0.8).play({
+          name: "defend",
+          template: strikingScenarios.DEFEND,
+          params: { kind: "cover", against: "body", outcome: "fail" },
+        }),
+      ),
+    { body: struck, gap: range(body) },
+  );
   return [
     {
       name: "the performed punch carries the owner's strike offset",
@@ -432,19 +430,11 @@ function defended(
       passed: apart <= VariationStrikes.ON,
       detail: `${(1000 * apart).toFixed(3)} mm between the record's move and the varied point's move; bound ${1000 * VariationStrikes.ON} mm`,
     },
-    covered === undefined
-      ? {
-          name: "b cover defence",
-          passed: false,
-          detail: "defend has no prepared template",
-        }
-      : StrikingEventVerdicts.defence(
-          "b",
-          covered
-            .segments("b")
-            .find(
-              (g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend",
-            )!,
-        ),
+    StrikingEventVerdicts.defence(
+      "b",
+      covered
+        .segments("b")
+        .find((g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend")!,
+    ),
   ];
 }
