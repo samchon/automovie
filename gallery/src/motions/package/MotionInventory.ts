@@ -554,6 +554,14 @@ export namespace MotionInventory {
     AutoMovieMotionHumanMat: {
       pushUp: "pushUp",
       plank: "plank",
+      mountainClimber: "mountainClimber",
+      crunch: "crunch",
+      sitUp: "sitUp",
+      bicycleCrunch: "bicycleCrunch",
+      lyingLegRaise: "lyingLegRaise",
+      gluteBridge: "gluteBridge",
+      russianTwist: "russianTwist",
+      birdDog: "birdDog",
     },
     AutoMovieMotionHumanMovingSupport: {
       supportTransfer: "movingSupportSupportTransfer",
