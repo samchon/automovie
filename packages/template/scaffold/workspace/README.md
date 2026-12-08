@@ -1,21 +1,23 @@
 # {{name}}
 
-An AutoMovie workspace for productions that share instructions, package versions and code.
+An AutoMovie workspace: several films that share instructions, package versions and code.
 
-## Add a production
+## Add a film
 
-Use Node.js 22.23.2 or later and pnpm. Run these commands from the workspace root.
-
-```powershell
+```bash
 pnpm install
 pnpm automovie add shorts/my-film
 pnpm install
 ```
 
-Use `series/<name>` for a long production. The add command creates `movies/shorts/my-film` and fills missing catalog entries in `pnpm-workspace.yaml`, keeping existing pins. Open the new directory and follow its README. Its own commands run from the directory with `PROJECT.md`.
+Use `series/<name>` for a long film. Each film is a folder under `movies/shorts/` or `movies/series/`. Open that folder in your coding agent and follow its README.
 
-## Share code
+## Where things are
 
-Put libraries several productions use under `packages/` and declare them in each consumer with a `workspace:^` dependency. Keep shared agent instructions at this root in `AGENTS.md` and `.agents/skills/`.
+| What | Where |
+| --- | --- |
+| The films | `movies/shorts/`, `movies/series/` |
+| Code several films share | `packages/` |
+| Instructions every film's agent follows | `AGENTS.md`, `.agents/skills/` |
 
-From the root, run `pnpm lint`, `pnpm run watch` (the single `ttsc --watch` for the whole workspace) or `pnpm test` to check all workspace members. Never start separate `ttsc --watch` processes inside member productions. Use `pnpm --filter <name> <script>` for one member.
+The [guide](https://samchon.github.io/automovie/docs/setup/workspace/) explains workspaces and the difference between shorts and series.
