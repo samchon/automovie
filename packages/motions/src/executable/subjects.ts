@@ -17,7 +17,8 @@ import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
  * The subject is the case's scene on a light background under an ambient light
  * and one sun: its performers as solid polygon men named by their ids, its
  * ghosts translucent and named `ghost-<id>`, its boxes as shaded meshes named
- * `box-<i>`, and a ground grid named `ground`, lines every 0.25 m over the
+ * `box-<i>`, its moving props (`solids`) as groups of their sphere, capsule
+ * and box shapes named by their ids and placed by their frames, and a ground grid named `ground`, lines every 0.25 m over the
  * floor's rectangle under everything drawn at any instant with a margin of 0.18
  * m, so the ground widens no fitted view. Its clock is the case's grid. Seeking
  * a second places every figure in its pose at the sampled second within a
@@ -157,6 +158,47 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
       targets: data.targets ?? [],
       drift: data.drift ?? [],
     });
+  const solids: IBuildSphere[] = (data.solids ?? []).map(
+    ({ id, color, shapes, frames }: IMotionCaptureProps.ISolid): IBuildSphere => {
+      const group: THREE.Group = new THREE.Group();
+      group.name = id;
+      const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial(
+        { color },
+      );
+      disposers.push((): void => material.dispose());
+      for (const shape of shapes) {
+        const geometry: THREE.BufferGeometry | null =
+          shape.kind === "sphere"
+            ? new THREE.SphereGeometry(shape.radius, 24, 16)
+            : shape.kind === "capsule"
+              ? new THREE.CapsuleGeometry(shape.radius, 2 * shape.halfLength, 8, 16)
+              : shape.kind === "box"
+                ? new THREE.BoxGeometry(
+                    2 * shape.halfExtents.x,
+                    2 * shape.halfExtents.y,
+                    2 * shape.halfExtents.z,
+                  )
+                : null;
+        if (geometry === null) continue;
+        disposers.push((): void => geometry.dispose());
+        const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+        const { position: p, rotation: q } = shape.transform;
+        mesh.position.set(p.x, p.y, p.z);
+        mesh.quaternion.set(q.x, q.y, q.z, q.w);
+        group.add(mesh);
+      }
+      scene.add(group);
+      return {
+        mesh: group,
+        place(index: number): void {
+          const { position: p, rotation: q } = frames[index]!;
+          group.position.set(p.x, p.y, p.z);
+          group.quaternion.set(q.x, q.y, q.z, q.w);
+        },
+      };
+    },
+  );
+
   const extent: THREE.Box3 = new THREE.Box3();
   const sampled: Record<number, number> = {};
   const point: THREE.Vector3 = new THREE.Vector3();
@@ -168,6 +210,10 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
       extent.expandByObject(figure.object);
     }
     for (const { mesh, place } of spheres) {
+      place(index);
+      extent.expandByObject(mesh);
+    }
+    for (const { mesh, place } of solids) {
       place(index);
       extent.expandByObject(mesh);
     }
@@ -266,6 +312,7 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
         );
       for (const { place } of figures) place(at);
       for (const { place } of spheres) place(at);
+      for (const { place } of solids) place(at);
     },
     dispose: (): void =>
       disposers.forEach((dispose: () => void): void => dispose()),
@@ -282,6 +329,6 @@ type IBuildFiguresItem = {
 
 /** A spherical prop placed by the same frame index as the figures. */
 interface IBuildSphere {
-  mesh: THREE.Mesh;
+  mesh: THREE.Object3D;
   place(index: number): void;
 }

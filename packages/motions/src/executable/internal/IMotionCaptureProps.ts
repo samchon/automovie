@@ -2,7 +2,9 @@ import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieMark,
   IAutoMovieMotionHumanMotionCaptureOverlays,
+  IAutoMoviePhysicalShape,
   IAutoMoviePose,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -60,6 +62,11 @@ export interface IMotionCaptureProps
   spheres?: IMotionCaptureProps.ISphere[];
 
   /*
+   * Moving rigid props, each placed at every grid and case instant.
+   */
+  solids?: IMotionCaptureProps.ISolid[];
+
+  /*
    * Translucent figures.
    */
   ghosts: (IMotionCaptureProps.IFigure & IMotionCapturePropsGhostsItem)[];
@@ -81,6 +88,16 @@ export namespace IMotionCaptureProps {
     radius: number;
     color: number;
     centres: IAutoMovieVector3[];
+  }
+
+  /*
+   * A rigid prop's shapes and its frame at every instant of `times`.
+   */
+  export interface ISolid {
+    id: string;
+    color: number;
+    shapes: IAutoMoviePhysicalShape[];
+    frames: IAutoMovieRigidTransform[];
   }
 
   /*

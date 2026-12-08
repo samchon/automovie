@@ -1,6 +1,8 @@
 import type {
   IAutoMovieHumanCanonicalBody,
+  IAutoMoviePhysicalShape,
   IAutoMoviePose,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,6 +33,12 @@ export interface IMotionCaptureCase {
 
   /** Spherical props placed from their displayed centre at each instant. */
   spheres?: readonly IMotionCaptureCase.ISphere[];
+
+  /*
+   * Moving rigid props drawn from their own shapes: a bottle handed over, a
+   * racket swung. Each is placed by its frame at every drawn second.
+   */
+  solids?: readonly IMotionCaptureCase.ISolid[];
 
   /*
    * Translucent figures, such as the uninterrupted source or a seed fan.
@@ -79,6 +87,14 @@ export namespace IMotionCaptureCase {
     radius: number;
     color: number;
     centre(t: number): IAutoMovieVector3;
+  }
+
+  /** A displayed rigid prop: its sphere, capsule and box shapes in its frame. */
+  export interface ISolid {
+    id: string;
+    color: number;
+    shapes: readonly IAutoMoviePhysicalShape[];
+    frame(t: number): IAutoMovieRigidTransform;
   }
 
   /*
