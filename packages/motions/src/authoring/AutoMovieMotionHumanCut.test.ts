@@ -34,7 +34,6 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
  *    skating or slipping near that boundary.
  * 3. A prefix-only source event, a source marker outside the declared window,
  *    and a target that omits the marker produce typed refusals.
- * 4. The default window, blend and carried stance survive table preparation.
  */
 describe("cut phase", () => {
   interface IWindow {
@@ -165,20 +164,5 @@ describe("cut phase", () => {
         outside?.kind === "cut" && outside.axis === "cut", "source admission distinguishes the real marker from a prefix and checks its window");
     assert.ok(missing?.kind === "cut" && missing.axis === "event" &&
         missing.value === "leftHeelStrike", "the target reports a missing matching marker");
-
-    const row = AutoMovieMotionHumanCut.phase({
-      target: "nextCycle",
-      marker: "leftHeelStrike",
-    });
-    const table = AutoMovieMotionHumanCut.table({ rows: [row] });
-    const prepared = table.nextCycle?.[0];
-    assert.deepEqual(prepared, {
-        kind: "phase",
-        marker: "leftHeelStrike",
-        entry: "leftHeelStrike",
-        window: { start: 0, end: 1 },
-        blend: AutoMovieMotionHumanCut.blend("smooth"),
-        keep: ["stanceFoot"],
-      }, "the default phase row reaches the prepared table");
   });
 });

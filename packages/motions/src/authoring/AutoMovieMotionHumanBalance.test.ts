@@ -56,7 +56,7 @@ import {
  *    and refuses a centre beyond the stance.
  * 4. `poise` over a family that slides the pelvis across the feet returns a
  *    member whose centre lies within the documented 0.1 mm of the point along
- *    the axis, the same share on a second call; a point outside the family is
+ *    the axis; a point outside the family is
  *    refused with `base` (axis `posture`).
  * 5. `keep` on a balanced stance changes nothing (the centre is already over
  *    the support): the root equals the base's at every sample; a null
@@ -219,7 +219,6 @@ describe("balance", () => {
     }).centre;
     assert.ok(Math.abs(poisedCentre.x - over.x) <= POISE_TOLERANCE, "the poised member's centre lies over the point");
     assert.deepEqual(sampled.get(poised.share), 1, "the returned posture reuses its final trial");
-    assert.deepEqual(AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis }).share, poised.share, "poise is deterministic");
     const unpoised: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
       () =>

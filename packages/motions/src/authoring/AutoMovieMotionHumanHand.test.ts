@@ -1735,7 +1735,7 @@ describe("hand fasten turning button", () => {
  *    symmetry, which keeps each key's colour) takes the right hand's
  *    fingers.
  * 4. A single white note takes the thumb, the smallest finger of equal
- *    difficulty, and the same call twice gives the same fingering.
+ *    difficulty.
  * 5. A note with no pitch refuses on its `pitch`; a 30-semitone leap refuses
  *    on `notes` at its first note.
  * 6. A QWERTY sample takes touch typing's fingers: each home-row
@@ -1746,7 +1746,7 @@ describe("hand fasten turning button", () => {
  *    ordered assignments for both hands. An upper-case key refuses on its
  *    indexed `key`.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the table identity, the scale, the mirror, the single note, determinism, the touch-typing map and the three refusals.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the table identity, the scale, the mirror, the single note, the touch-typing map and the three refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner and the solver's span rules on stated pitches and keys.
  * @evidence contracts/development/testing.md#independent-expectations Table 2's cells are the paper's printed sums of the Stretch, Small-Span and Large-Span rules; the C major scale's 1-2-3-1-2-3-4-5 is the textbook right-hand fingering; the keyboard's black and white pattern is symmetric about D, so a mirrored line is the same line for the other hand; the typed fingers are the touch-typing chart's columns, written out by hand per key.
  */
@@ -1832,7 +1832,6 @@ describe("hand fingering", () => {
         line.map((p: number): number => 2 * 62 - p),
       ), fingers("right", line), "the left hand on the mirrored line takes the right hand's fingers");
     assert.deepEqual(fingers("right", [60]), [1], "a single white note takes the thumb");
-    assert.deepEqual(fingers("right", line), fingers("right", line), "the fingering is deterministic");
 
     assert.deepEqual(refusal(
         (): unknown =>

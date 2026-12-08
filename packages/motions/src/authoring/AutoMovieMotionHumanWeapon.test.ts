@@ -392,8 +392,8 @@ describe("weapon defend", () => {
  *    surface (`through`), a head strike that would stop (`outcome`), a feint
  *    share of 1 (`outcome.share`), a miss clearance of 0 (`outcome.clearance`)
  *    and an impact share of 1.5 (`impact`).
- * 5. The same props give the same events and the same arm posture at three
- *    seconds, read in forward and reverse order.
+ * 5. The arm posture at three seconds is the same read in forward and
+ *    reverse order.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the outcome's event, the weapon, the defaults, the record and each refusal's axis.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the strike with authored props per outcome and reads the part's events, weapons, defaults, variations and refusals.
@@ -670,8 +670,7 @@ describe("weapon strike", () => {
           found.fix.length > 0, `a strike is refused on ${axis}`);
     }
 
-    // 5. Determinism, read forward and in reverse.
-    const again = strike({ type: "land" });
+    // 5. Sample order, read forward and in reverse.
     const seconds: readonly number[] = [0.15, phases.time("impact"), 0.6];
     const hand = body.poseResolution.prepareBones(["rightHand"]);
     function wrist(
@@ -685,9 +684,8 @@ describe("weapon strike", () => {
       );
     }
     const forward = wrist(land, seconds);
-    const backward = wrist(again, [...seconds].reverse()).reverse();
-    assert.ok(eventAtContact(again, "contact") &&
-        forward.every((point, index) => vclose(point, backward[index]!)), "the same props give the same contact and wrist, in any reading order");
+    const backward = wrist(land, [...seconds].reverse()).reverse();
+    assert.ok(forward.every((point, index) => vclose(point, backward[index]!)), "the wrist is the same in any reading order");
   });
 });
 

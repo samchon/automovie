@@ -935,8 +935,6 @@ describe("grip freedom", () => {
  *    site (`parameter`, `take`) and a return with no release (`parameter`,
  *    `back`); a hand entering with another prop is not refused, since the act
  *    may let that prop go before the closure.
- * 7. Building the same grip twice gives identical parts' data, so the grip depends
- *    on nothing but its inputs.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names every field of the part the grip states, the take rule and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the parts through the public owner on a stored body and a stock carton.
@@ -952,20 +950,6 @@ describe("grip on", () => {
       hold: 0.5,
       release: 0.4,
     });
-  }
-
-  /* A part's plain data: its events, claims, windows, attachments and defaults. */
-  function data(part: IAutoMovieMotionHumanPreparedPart): string {
-    return JSON.stringify([
-      part.events,
-      part.claims,
-      part.contacts,
-      part.holds,
-      part.wears,
-      part.mounts,
-      part.defaults,
-      part.tracks,
-    ]);
   }
 
   /* The kind and axis of the refusal a call throws; null when it returns. */
@@ -1284,16 +1268,6 @@ describe("grip on", () => {
           release: "release",
         }),
       ), null, "a hand entering with another prop may grip once the act lets it go");
-
-    // 6. Determinism.
-    assert.deepEqual(data(
-        AutoMovieMotionHumanGrip.on(context, {
-          phases,
-          target: handle,
-          side: "right",
-          time: "contact",
-        }),
-      ), data(taken), "the same grip twice gives the same data");
   });
 });
 

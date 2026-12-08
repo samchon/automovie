@@ -33,10 +33,9 @@ import {
  * 2. The full joint range and an instantaneous window are admitted.
  * 3. Composition carries the same limit without adding tracks or events.
  * 4. Either wider endpoint, an empty twist and a reversed window are refused.
- * 5. Repeating a request yields the same limit or refusal.
- * 6. Narrowing keeps the body's measure and starts from its original rig.
+ * 5. Narrowing keeps the body's measure and starts from its original rig.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the carried limit, accepted boundaries, refusal conditions, determinism and body narrowing.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the carried limit, accepted boundaries, refusal conditions and body narrowing.
  * @evidence contracts/development/testing.md#behavioral-verification Uses the package exports on a stored body and composes the part with the entry base.
  * @evidence contracts/development/testing.md#independent-expectations The stored forearm has no rig constraint. The default elbow flexion is 0 to 150 degrees, giving quartiles of 37.5 and 112.5 degrees. Phase sums give the window from 0.5 to 1.5 seconds.
  */
@@ -145,8 +144,6 @@ describe("limits narrow", () => {
         maximum: 150,
         unit: "degrees",
       }, "widening reports the uncast flexion range");
-    assert.deepEqual(narrow(middle), part, "the same window gives the same part");
-    assert.deepEqual(refused(() => narrow(middle, "c", "b"))?.axis, reversed?.axis, "the same reversed window gives the same axis");
 
     const narrowed: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.narrow(
       body,

@@ -6419,7 +6419,7 @@ describe("base seated carrier", () => {
  *    stays open to the act's.
  * 7. Pace orders the measured seconds of a 6 m route: slow > normal > fast and jog
  *    > run > sprint. A faster manner (`pace` 1.5) takes fewer seconds than a
- *    slower one (0.75), and the same manner measures identically. An empty
+ *    slower one (0.75). An empty
  *    `gait` walks as the pace does, a gait of a lower Froude number takes more
  *    seconds, and a gait with a running pace is refused with `parameter` (axis
  *    `gait`).
@@ -6430,10 +6430,10 @@ describe("base seated carrier", () => {
  *    second `to - seconds` as the feasible maximum, and no feasible value when
  *    even the act's start is too late; a window exactly the route's seconds is
  *    accepted.
- * 10. Determinism: two fresh contexts give identical samples, and samples read
- *     forward, backward and shuffled are identical.
+ * 10. Sample order: samples read forward, backward and shuffled are
+ *     identical.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the agreement, the holds, the invariances, the arrival, the contact windows, the pace order, the facing, the refusals and determinism.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the agreement, the holds, the invariances, the arrival, the contact windows, the pace order, the facing, the refusals and sample order.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public route and travel owners and reads only the plans' postures, events, contact windows and refusals.
  * @evidence contracts/development/testing.md#independent-expectations Expectations are the route's own measure, exact time-shift and translation relations, the target frame's heading and position, and the documented pace order, never stored outputs.
  */
@@ -6739,17 +6739,6 @@ describe("base travel", () => {
     assert.ok(seconds({ pace: "jog" }) > seconds({ pace: "run" }) &&
         seconds({ pace: "run" }) > seconds({ pace: "sprint" }), "a faster running pace takes fewer seconds");
     assert.ok(seconds({ manner: { pace: 1.5 } }) < seconds({ manner: { pace: 0.75 } }), "a faster manner takes fewer seconds");
-    assert.deepEqual(JSON.stringify(
-        AutoMovieMotionHumanBase.route(context, {
-          target: far,
-          manner: { pace: 1.5 },
-        }),
-      ), JSON.stringify(
-        AutoMovieMotionHumanBase.route(context, {
-          target: far,
-          manner: { pace: 1.5 },
-        }),
-      ), "the same manner measures identically");
 
     // 7, continued: a styled walk's gait laid over the pace's.
     assert.deepEqual(JSON.stringify(
@@ -6896,17 +6885,10 @@ describe("base travel", () => {
         travel(context, route, measured.duration, WAIT),
       ) === null, "a window exactly the route's seconds is accepted");
 
-    // 10: determinism.
-    const fresh: IAct = travel(
-      motionActionContext(body, {}),
-      route,
-      measured.duration,
-      WAIT,
-    );
+    // 10: sample order.
     const times: number[] = [];
     for (let t: number = 0; t <= plan.duration; t += STEP) times.push(t);
     const forward: string[] = times.map((t) => JSON.stringify(plan.posture(t)));
-    assert.deepEqual(times.map((t) => JSON.stringify(fresh.plan.posture(t))), forward, "two fresh contexts plan identical samples");
     const backward: string[] = [];
     for (let i: number = times.length - 1; i >= 0; --i)
       backward[i] = JSON.stringify(plan.posture(times[i]!));

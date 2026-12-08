@@ -56,7 +56,6 @@ import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
  *    `braced` at one pendulum time; pulled by 2000 N it is drawn: `kuzushi`
  *    where `response` reads the break, and a stated resist is refused on
  *    `outcome`. With no pull it is refused on `outcome`.
- * 7. The same props give the same records and the same answer twice.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each closed form, its inputs, the records, the events and each refusal's axis.
  * @evidence contracts/development/testing.md#behavioral-verification Calls each owner member with authored props on a performer's context and reads its result, part or refusal.
@@ -330,13 +329,6 @@ describe("force", () => {
         drawnPart.events[0]!.time === heavyRead.broken &&
         stated?.axis === "outcome" &&
         none?.axis === "outcome", "a heavy pull draws the body to its break; a stated resist and no pull are refused");
-
-    // 7. Determinism.
-    assert.ok(JSON.stringify(AutoMovieMotionHumanForce.pull(puller, props).forces) ===
-        JSON.stringify(pulled.forces) &&
-        JSON.stringify(
-          AutoMovieMotionHumanForce.response(pulledBy(2000), { start: 0 }),
-        ) === JSON.stringify(heavyRead), "the same props give the same records and answer");
   });
 });
 

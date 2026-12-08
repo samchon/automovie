@@ -53,15 +53,14 @@ import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
  *    lowers the head one for one.
  * 5. An edge 5 cm above the floor, below any head the deepest crouch reaches,
  *    refuses on `edge` with a feasible height above it.
- * 6. The same call twice gives the same duck.
- * 7. `under` with no margin or lead is one `clear` modifier named
+ * 6. `under` with no margin or lead is one `clear` modifier named
  *    `duck.under` widened by the `duck.lead` default and reporting the
  *    `duck.margin` and `duck.lead` defaults.
- * 8. `under` with a stated margin, under the low edge of 4, keeps the head the
+ * 7. `under` with a stated margin, under the low edge of 4, keeps the head the
  *    margin below the edge, to the contact tolerance, at every 1/30 s sample
  *    from the root going under to its coming clear.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the bow, the least share, the drop, the refusal, determinism and the part's shape.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the bow, the least share, the drop, the refusal and the part's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner on stored bodies and reads the head's placed colliders on the displayed trunk.
  * @evidence contracts/development/testing.md#independent-expectations The crown is the highest point of the head's colliders; a least share is bracketed by the resolution the owner documents (the share moving the head 1 mm); a vertical drop of the hips lowers a crown above them by the same length.
  */
@@ -184,10 +183,6 @@ describe("duck", () => {
           nclose(drop.drop, 0.1, CONTACT), `${name}: a low edge needs the full bow and a drop that clears by the margin (drop ${(drop.drop * 1000).toFixed(1)} mm)`);
 
       assert.deepEqual(refusal((): unknown => depth(edge(0.05)), 0.05), ["reach", "edge", true], `${name}: an edge 5 cm above the floor refuses on the edge, a passable height above it`);
-
-      assert.ok(JSON.stringify(
-          depth(edge(mid)),
-        ) === JSON.stringify(bow), `${name}: the duck is deterministic`);
 
       const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
         context,

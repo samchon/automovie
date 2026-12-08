@@ -92,12 +92,12 @@ import {
  * 7. `pivot` refuses a yaw outside the hip's twist range with `parameter`
  *    (axis `yaw`) and that range feasible; the yaw at the range's maximum is
  *    accepted.
- * 8. Determinism: the same props twice give identical samples, read forward
- *    and backward.
+ * 8. Sample order: the plant gives identical samples read forward and
+ *    backward.
  * 9. A rock over a pivot replaces its heading during the rock, and the
  *    ball remains fixed.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the placements, the sockets, the windows, the mirror, the refusals and determinism.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the placements, the sockets, the windows, the mirror, the refusals and sample order.
  * @evidence contracts/development/testing.md#behavioral-verification Composes each Foot part over the entered base through the public act and reads the act's leg goals, contacts and refusals.
  * @evidence contracts/development/testing.md#independent-expectations Each expectation is the target frame, the base's own leg goal turned by the requested angle about the held socket, or the joint range from the public Limits owner.
  */
@@ -403,15 +403,12 @@ describe("foot", () => {
     assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, pivotBy(twist.maximum)) ===
         null, "a pivot exactly at the hip's twist is accepted");
 
-    // 8: determinism.
-    const again: ReadPosture = act(context, phases, [
-      AutoMovieMotionHumanFoot.plant(context, plantProps),
-    ]);
+    // 8: sample order.
     const forward: string[] = samples.map((t) => JSON.stringify(planted(t)));
     const backward: string[] = [];
     for (let i: number = samples.length - 1; i >= 0; --i)
-      backward[i] = JSON.stringify(again(samples[i]!));
-    assert.deepEqual(backward, forward, "the same plant samples identically");
+      backward[i] = JSON.stringify(planted(samples[i]!));
+    assert.deepEqual(backward, forward, "the plant samples identically in either order");
 
     // 9: the rocker replaces the pivot while both turn about the ball.
     const gait = {

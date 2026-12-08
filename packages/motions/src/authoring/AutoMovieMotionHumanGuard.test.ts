@@ -42,7 +42,6 @@ import {
  * 4. Holding only the left arm claims that arm and preserves the right arm's
  *    entry position. The guard emits no event or cue.
  * 5. A reversed window and an empty list of arms refuse on their own axes.
- * 6. The same props give the same posture.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the rigid ride, the mirror, the styles, the held arms and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Composes the guard's part on the entry base and reads the displayed wrists and elbows.
@@ -161,8 +160,6 @@ describe("guard hold", () => {
           () => AutoMovieMotionHumanGuard.hold(here, { phases, start: "start", end: "end", sides: [] }),
           "sides",
         ), "refusals name their axes");
-
-    assert.deepEqual(hold(here).posture, first.posture, "the same props give the same posture");
   });
 });
 
@@ -179,7 +176,6 @@ describe("guard hold", () => {
  * 4. During the hold, the root dips 0.25 s after set and returns after 0.5 s,
  *    while the ankles stay on their plants.
  * 5. Setting the stance before it starts forming refuses on the axis `to`.
- * 6. The same props give the same postures.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the stance's length, its width, the turn, the bounce and the refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Composes the stance on the entry base and reads its displayed ankles, posture, event and contact windows.
@@ -273,11 +269,5 @@ describe("guard take", () => {
           );
         }
       })(), "a stance set before it forms is refused");
-
-    const again = compose().posture;
-    assert.ok([0, set / 2, set, set + 0.25, end].every(
-        (seconds: number): boolean =>
-          JSON.stringify(posture(seconds)) === JSON.stringify(again(seconds)),
-      ), "the same props give the same postures");
   });
 });

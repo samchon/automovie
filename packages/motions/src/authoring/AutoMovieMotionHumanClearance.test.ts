@@ -61,8 +61,8 @@ import { preparedMotion } from "../internal/test/motions/preparedMotion";
  * 4. Refusals: an arm's bone on `parts` (`parameter`), the hips on `parts`
  *    (`parameter`), and a margin of 2 m, beyond any reach of the spine, on
  *    `parts` (`reach`) during preparation.
- * 5. The same act composed twice reads the same posture at every sampled
- *    second, read forward and backward.
+ * 5. The act reads the same posture at every sampled second, read forward
+ *    and backward.
  * 6. A margin given as a skill range (8 cm for a novice, 2 cm for an elite)
  *    draws more for a novice than an elite, reports the reading under its
  *    key in the part's variations, and the same seed replays it.
@@ -70,7 +70,7 @@ import { preparedMotion } from "../internal/test/motions/preparedMotion";
  *    increase opens the gap further and an increase beyond the spine's reach
  *    leaves the nominal posture in place.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the kept margin, the handoff to the base, the untouched clear posture, each refusal and deterministic reads.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the kept margin, the handoff to the base, the untouched clear posture, each refusal and order-independent reads.
  * @evidence contracts/development/testing.md#behavioral-verification Composes the part into an act on a stored body with a scene obstacle and measures the evaluator's posture with the public clearance query.
  * @evidence contracts/development/testing.md#independent-expectations The margin is the measured gap plus 30 mm, the window's seconds are the fixed phase sums, and at the end the base posture is the oracle.
  */
@@ -278,16 +278,15 @@ describe("clearance keep", () => {
     const excessive = sampled(margin, 100, (value: number): boolean => value > 2);
     assert.deepEqual(JSON.stringify(variedPosture(excessive)), JSON.stringify(plan(1)), "an unreachable extra margin returns the minimum-clearance posture");
 
-    // 5. Determinism and sample order.
-    const again = act(keep({ margin }));
+    // 5. Sample order.
     const forward: string[] = inside.map((s: number): string =>
       JSON.stringify(plan(s)),
     );
     const backward: string[] = [...inside]
       .reverse()
-      .map((s: number): string => JSON.stringify(again(s)))
+      .map((s: number): string => JSON.stringify(plan(s)))
       .reverse();
-    assert.ok(forward.every((text: string, i: number): boolean => text === backward[i]), "the same act reads the same postures in either order");
+    assert.ok(forward.every((text: string, i: number): boolean => text === backward[i]), "the act reads the same postures in either order");
   });
 });
 

@@ -266,7 +266,7 @@ describe("fall", () => {
  *    the arc spans adjacent representable seconds.
  * 7. Two reads of the same second agree exactly in either order.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the closed forms, the refusals, the flight record and determinism.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the closed forms, the refusals, the flight record and sample order.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the owner's solves and parts and evaluates their prepared postures and refusals.
  * @evidence contracts/development/testing.md#independent-expectations Positions and rates follow the drag-free projectile equations. The rotation hits its authored yaw at a named key. The interior jump exceeds the angular bound on either side of any continuous curve.
  */

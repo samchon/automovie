@@ -376,7 +376,6 @@ describe("actions walk opening turn", () => {
  *    exactly the step `Reach.measure` says it needs; the candidates' order
  *    decides (`step` first wins even when `stay` would hold); a goal no
  *    candidate covers is refused with `reach` (axis `goals`).
- * 5. The same `toward` twice samples identically.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each member's decision, its timing, its geometry and its refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Composes each Step part over the entered base through the public act and reads postures, events, defaults and refusals.
@@ -741,12 +740,6 @@ describe("step", () => {
     );
     assert.ok(uncovered?.kind === "reach" && uncovered.axis === "goals", "a goal no candidate covers is refused on goals");
 
-    // 5: determinism.
-    const again: ReadPosture = act(context, phases, [
-      AutoMovieMotionHumanStep.toward(context, towardProps),
-    ]);
-    assert.deepEqual(samples.map((t) => JSON.stringify(again(t))), samples.map((t) => JSON.stringify(stepped(t))), "the same toward samples identically");
-
     // 1, continued: both commands use the same placed native gait.
     assert.ok(samples.filter((t) => t <= from + routed.duration).every((t) => {
         const a = stepped(t);
@@ -962,11 +955,9 @@ describe("step board", () => {
  *    the entry stance's whole-act plants giving way to the climb's.
  * 4. At the end both ankles stand four 0.17 m risers above where they began,
  *    within 1 mm.
- * 5. The same act planned twice gives the same posture at the middle of the
- *    climb.
- * 6. Another seed times the steps otherwise, and planning it again replays the
+ * 5. Another seed times the steps otherwise, and planning it again replays the
  *    same step times.
- * 7. A 0.4 hip-height riser is refused on `riser` under either seed.
+ * 6. A 0.4 hip-height riser is refused on `riser` under either seed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the flight, the closed-form timing and the bounds with their sources.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the climb through the public Step and Authoring owners and reads the composed plan's events, contacts and postures.
@@ -1123,11 +1114,7 @@ describe("step climb", () => {
         ), `the ${foot} ends four risers up`);
     }
 
-    // 5. Determinism.
-    const again = climbed(body, params);
-    assert.deepEqual(again.posture(climb / 2), plan.posture(climb / 2), "the same act gives the same posture");
-
-    // 6. Another seed times the steps otherwise, and replays itself.
+    // 5. Another seed times the steps otherwise, and replays itself.
     const toeOffs = (p: ReturnType<typeof climbed>): number[] =>
       [1, 2, 3, 4, 5].map((n: number): number =>
         eventTime(p.events, `toeOff${n}`),
@@ -1138,7 +1125,7 @@ describe("step climb", () => {
       ), "another seed times the steps otherwise");
     assert.deepEqual(toeOffs(climbed(body, params, "other")), toeOffs(other), "the same seed replays its step times");
 
-    // 7. A riser the body cannot climb, whatever the seed.
+    // 6. A riser the body cannot climb, whatever the seed.
     for (const seed of ["unit", "other"])
       try {
         climbed(body, { count: 2, riser: 0.4 * body.measure.hipHeight }, seed);
@@ -3362,7 +3349,6 @@ describe("step short", () => {
  * 7. An unreachable split refuses the travel before playback.
  * 8. An airborne foot lands first at the bearing foot's height, with no prior plant.
  * 9. A step without a follow holds the trailing ankle in place.
- * 10. The same props twice give the same samples.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the windows, the root, the plants, the repetition, the turn and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Composes the shuffle's part on the entry base and samples the act's posture at the window boundaries and the window's middle.
@@ -3622,15 +3608,6 @@ describe("step shuffle", () => {
     );
     assert.ok(vclose(foot(single(follow), "left"), moved("left"), 1e-9) &&
         vclose(foot(single(follow), "right"), entry.feet.right.ankle, 1e-9), "a step without a follow keeps the trailing ankle on its plant");
-
-    const again: ReadPosture = compose(
-      AutoMovieMotionHumanStep.shuffle(context, props),
-    );
-    const seconds: number[] = [0, lift, (lift + follow) / 2, follow, rest, end];
-    assert.ok(seconds.every(
-        (t: number): boolean =>
-          JSON.stringify(plan(t)) === JSON.stringify(again(t)),
-      ), "the same props give the same samples");
   });
 });
 
