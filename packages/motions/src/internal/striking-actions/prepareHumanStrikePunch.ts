@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
@@ -90,11 +91,11 @@ export function prepareHumanStrikePunch(
           : "fist",
   };
   // The manner's aim spread: where this repeat aims within the struck
-  // person's region, the owner's seeded strike offset on the region's tangent
-  // plane, bounded by its radius, spread by the manner's variation and read at
-  // its aim skill. The limb's own endpoint scatter is the strike's
+  // person's region, the owner's seeded strike offset across the region,
+  // bounded by its radius, spread by the manner's variation and read at its
+  // aim skill. The limb's own endpoint scatter is the strike's
   // (`Weapon.strike`), so none is joined here. An authored aim replaces it.
-  const aimed: IAutoMovieMotionHumanVariation.ITangent | undefined =
+  const spread: IAutoMovieMotionHumanVariation.ITangent | undefined =
     p.at.kind === "person" &&
     typeof p.accuracy !== "object" &&
     (p.manner?.variation ?? 0) > 0
@@ -112,18 +113,28 @@ export function prepareHumanStrikePunch(
           },
         })
       : undefined;
+  // The spread is laid around the author's own point on the region, its
+  // `tangent`, as one point on the body's curved surface: the point the
+  // struck region's audit reads (`prepareStrikingRegion`).
+  const aimed: IAutoMovieHumanoidSurfaces.ITangent | undefined =
+    p.at.kind !== "person"
+      ? undefined
+      : spread === undefined
+        ? p.at.tangent
+        : {
+            up: (p.at.tangent?.up ?? 0) + spread.up,
+            out: (p.at.tangent?.out ?? 0) + spread.out,
+          };
   const target: IAutoMovieMotionFrameTarget =
     p.at.kind === "none"
       ? AutoMovieMotionHumanGuard.opponent(context, { at: p.at, limb: "arm" })
-      : aimed === undefined
-        ? AutoMovieMotionHumanFrame.of(context, { target: p.at, facing: "entry" })
-        : AutoMovieMotionHumanFrame.surfacePatch(context, {
-            of: AutoMovieMotionHumanFrame.of(context, {
-              target: p.at,
-              facing: "entry",
-            }),
-            placement: { type: "offset", up: aimed.up, out: aimed.out },
-          });
+      : AutoMovieMotionHumanFrame.of(context, {
+          target:
+            p.at.kind === "person" && aimed !== undefined
+              ? { ...p.at, tangent: aimed }
+              : p.at,
+          facing: "entry",
+        });
   const before: Partial<IAutoMovieMotionHumanPunch.IParams> | undefined =
     context.entry.from?.params;
   const delivery: number = AutoMovieMotionHumanGuard.delivery(context, {

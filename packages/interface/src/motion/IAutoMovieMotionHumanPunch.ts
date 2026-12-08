@@ -93,7 +93,8 @@ export namespace IAutoMovieMotionHumanPunch {
      * How much repeats of the punch differ (`IManner`): `variation` scales the
      * spread of the point aimed at within a person's region, and `aimSkill`
      * replaces the performer's skill for that spread. Absent or 0, every repeat
-     * is aimed at the region's own point. Neither member changes the times or
+     * is aimed at the target's own point: the region's, or the one its
+     * `tangent` lays. Neither member changes the times or
      * the fist's speed: these follow the performer's skill (see the
      * namespace).
      */
@@ -106,8 +107,9 @@ export namespace IAutoMovieMotionHumanPunch {
    */
   export interface IManner {
     /**
-     * How far repeats spread the point aimed at within a person's region, in
-     * [0, 1]; 0 when absent: every repeat aims at the region's own point.
+     * How far repeats spread the point aimed at within a person's region,
+     * around the target's own point (the region's, or the one its `tangent`
+     * lays), in [0, 1]; 0 when absent: every repeat aims at that point.
      */
     variation?: number;
 
