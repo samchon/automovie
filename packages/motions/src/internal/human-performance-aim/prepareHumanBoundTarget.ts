@@ -19,6 +19,15 @@ export function prepareHumanBoundTarget(
 ): (place: IAutoMovieVector3) => IAutoMovieMotionFrameTarget {
   switch (target.kind) {
     case "person":
+      // A point laid beside the region rides the same surface the aim reads:
+      // a patch centred on the person target itself, which the aim resolves
+      // with its tangent, live.
+      if (target.tangent !== undefined)
+        return (): IAutoMovieMotionFrameTarget => ({
+          type: "surfacePatch",
+          of: target,
+          placement: { type: "offset", up: 0, out: 0 },
+        });
       return prepareSite({
         type: "site",
         entity: target.subject,

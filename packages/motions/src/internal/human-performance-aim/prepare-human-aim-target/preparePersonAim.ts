@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
@@ -16,6 +17,7 @@ import { REACTION as HUMAN_PERCEPTION_REACTION } from "../../law/human-perceptio
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { HumanAimReader } from "../HumanAimReader";
 import { prepareSelfAim } from "./prepareSelfAim";
+import { readHumanRegionTangent } from "./readHumanRegionTangent";
 
 /**
  * The aim at another performer's region, or at one's own.
@@ -28,7 +30,7 @@ export function preparePersonAim(
 ): HumanAimReader {
   // The aiming performer's own body is its own, as a `self` target's.
   if (aimer.subject !== undefined && target.subject === aimer.subject)
-    return prepareSelfAim(aimer, target.region);
+    return prepareSelfAim(aimer, target.region, target.tangent);
   const index: number = findHumanPersonSlot(self, target.subject);
   // A person whose place at the perceived second is not decided yet is
   // refused, as every other reader of a performer refuses it, never
@@ -43,8 +45,13 @@ export function preparePersonAim(
   );
   const regions: IAutoMovieHumanoidSurfaces.ISurfaces["regions"] | undefined =
     self.people[index]?.performer.body.surfaces.regions;
+  // The region's frame, or the surface point a tangent offset lays beside it.
+  const body: IAutoMovieMotionHumanBody | undefined =
+    self.people[index]?.performer.body;
   const region: IAutoMovieHumanoidSurfaces.IFrame | undefined =
-    regions?.[target.region];
+    body === undefined
+      ? undefined
+      : readHumanRegionTangent(body, target.region, target.tangent);
   const bones: ReturnType<typeof prepareHumanPerformanceBones> =
     prepareHumanPerformanceBones(
       self,

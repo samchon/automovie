@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
+import { readHumanRegionTangent } from "./readHumanRegionTangent";
+
+describe("readHumanRegionTangent", () => {
+  test("lays a point beside a region on the body's surface, on its bone", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const own: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.abdomen;
+    assert.deepEqual(readHumanRegionTangent(body, "abdomen", undefined), own);
+    assert.deepEqual(
+      readHumanRegionTangent(body, "abdomen", { up: 0, out: 0 }),
+      own,
+    );
+    const beside: IAutoMovieHumanoidSurfaces.IFrame = readHumanRegionTangent(
+      body,
+      "abdomen",
+      { up: 0.03, out: 0.04 },
+    )!;
+    assert.equal(beside.bone, own.bone);
+    // On the curved surface the point stands about as far from the region's
+    // point as the offset's length, never farther.
+    const apart: number = AutoMovieEngineVector3.distance(beside.point, own.point);
+    assert.ok(apart > 0.04 && apart <= 0.05 + 1e-9, `${apart}`);
+    assert.ok(Math.abs(AutoMovieEngineVector3.length(beside.normal) - 1) < 1e-9);
+  });
+
+  test("refuses an offset across a region no ray places", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    assert.throws(
+      () => readHumanRegionTangent(body, "palmRight", { up: 0.01, out: 0 }),
+      (error: unknown) =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "parameter" &&
+        error.axis === "target.tangent",
+    );
+  });
+});
