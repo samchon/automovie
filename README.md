@@ -10,7 +10,8 @@ Tell your coding agent the story you want, and it writes the screenplay with you
 
 Then it makes the film. It stages the screenplay in 3D, and either renders it as the finished film or hands it to a video diffusion model as a motion hint.
 
-- Screenplay: well-structured and without contradictions, even for a series.
+- Screenplay
+  - Well-structured and without contradictions, even for a series.
 - 3D staging
   - Any action, from 400+ motion primitives and 200+ templates.
   - Any set, from 390+ object archetypes, from chairs to cars and horses.
@@ -23,7 +24,7 @@ Then it makes the film. It stages the screenplay in 3D, and either renders it as
 
 ## Workflow
 
-The story is written in layers, then staged and rendered.
+From your idea to the final film.
 
 ```mermaid
 flowchart TB
@@ -44,7 +45,7 @@ flowchart TB
 
 The story is written in four layers, from the world down to the screenplay.
 
-Each layer cites the facts it uses from the layers above. Evidence, AutoMovie's citation check, fails while any part cites nothing, so no scene invents what the settings never said. A short film replaces the settings, treatments and scripts with a single brief.
+Each layer cites the facts it uses from the layers above. Evidence, AutoMovie's citation check, fails while any part cites nothing. A short film replaces the settings, treatments and scripts with a single brief.
 
 - Settings: the world and its rules, the cast, the sets, the camera style and the sound.
 - Treatments: the events, their causes and effects, and when each secret is revealed.
@@ -55,11 +56,11 @@ Each layer cites the facts it uses from the layers above. Evidence, AutoMovie's 
 
 The screenplay becomes a 3D animation, and the animation becomes the film.
 
-The agent stages each scene in TypeScript from ready-made motions and objects and renders it. You watch the render and give notes before the final film is made.
+The agent stages each scene and renders it. You watch the render and give notes before the final film is made.
 
 - 3D animation: every person, object, motion and camera of the film, written as TypeScript.
   - People: block figures over a human skeleton.
-  - Objects: simple shapes of everything the scenes use.
+  - Objects: archetypes in simple shapes, from chairs to cars and horses.
 - Final film: made one of two ways.
   - Video diffusion: a model draws the picture over the plain render, the motion hint.
   - Detailed 3D: realistic people and detailed objects, rendered directly.
@@ -78,7 +79,7 @@ pnpm run dev
 You need:
 
 - pnpm and Git
-- a coding agent that starts subagents, such as Claude Code or Codex
+- A coding agent that starts subagents, such as Claude Code or Codex
 
 `dev` opens a page that plays your films. New to the terminal? [Setup](https://automovie.dev/docs/setup/) walks through each step.
 
@@ -123,6 +124,4 @@ Check out the documents on the [website](https://automovie.dev/docs/):
 
 [![Sponsors](https://raw.githubusercontent.com/samchon/sponsor-images/refs/heads/master/public/circle.svg)](https://github.com/sponsors/samchon)
 
-Thanks for your support.
-
-Your [donation](https://github.com/sponsors/samchon) encourages AutoMovie development.
+Your [donation](https://github.com/sponsors/samchon) supports AutoMovie's development.
