@@ -15,6 +15,26 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
  * own Node process and proves each measured result by the bytes Node loaded.
  * Only the executable in a real process, with real files, preloads and links,
  * shows that.
+ *
+ * Scenarios, each a type-module production checked by the bundled CLI:
+ *
+ * 1. The imported target beside the entry is read, and a disabled required row
+ *    blocks its stage.
+ * 2. A measured result turns stale when its source changes and failed when
+ *    rerun; it stays when an unselected target changes and is invalidated when
+ *    its own dependency changes.
+ * 3. Installed and linked dependencies verify; outside aliases and missing
+ *    imports are refused.
+ * 4. Authored bytes verify despite loader transforms; a source changed during
+ *    load, a source a preload placed in Node's module caches first, and an ES
+ *    module entry a preload imported before it changed (and its CommonJS
+ *    require) are refused.
+ * 5. A named passage is measured at the observed instant and fails once its
+ *    witness no longer holds.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names each verified load path, the stale, failed and invalidated states, and each refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs `automovie check --json` from the bundled CLI in a new Node process per case against real production folders, preloads and links.
+ * @evidence contracts/development/testing.md#independent-expectations Expects exit codes, check states and refusal reasons that follow from the file changes and preloads each case makes, not from the CLI's own output.
  */
 export async function test_integration_production_check_native_module_verification(): Promise<void> {
   const workspace: string = await fs.mkdtemp(

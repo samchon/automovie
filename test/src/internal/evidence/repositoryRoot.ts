@@ -5,10 +5,8 @@ import path from "node:path";
  * The repository's root directory: the nearest directory at or above this
  * file's that holds the workspace's `pnpm-workspace.yaml`.
  *
- * A test reaches the repository's own files from here, so it reads the same
- * files whether it runs from its source under `test/src` (`pnpm test`) or
- * from a bundle under `test/bin/<process id>` (`pnpm test:esbuild`), whose
- * `__dirname` is the built file's directory at another depth.
+ * A scenario reaches the repository's own files from here without assuming
+ * its own file's depth below the root.
  *
  * @returns The absolute root directory.
  * @throws {Error} When no directory up to the file system's root holds a `pnpm-workspace.yaml`.
