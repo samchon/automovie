@@ -8,7 +8,6 @@ export * from "./carrying";
 export * from "./chain";
 export * from "./climbing";
 export * from "./daily";
-export * from "./dance";
 export * from "./dressing";
 export * from "./entity";
 export * from "./everyday";

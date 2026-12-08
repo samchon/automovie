@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanRide,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanSit,
@@ -80,7 +79,6 @@ import { prepareTimedCrabWalk } from "../internal/floor-support/travel/prepareTi
 import { prepareBaseTumble } from "../internal/gymnastics/prepareBaseTumble";
 import { prepareBaseRopeTranslation } from "../internal/jump-rope/prepareBaseRopeTranslation";
 import { prepareBaseRopeTraverse } from "../internal/jump-rope/prepareBaseRopeTraverse";
-import { prepareBaseHandToFace } from "../internal/held-prop/prepareBaseHandToFace";
 import { prepareBaseSeatedRide } from "../internal/rider-placement/riding/prepareBaseSeatedRide";
 import { prepareBaseCarEntry } from "../internal/vehicle-transfers/prepareBaseCarEntry";
 import { fitHeight as humanSeatingFitHeight } from "../internal/locomotion/human-seating/fitHeight";
@@ -1533,38 +1531,6 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanTravelCar.IParams,
   ): IAutoMovieMotionHumanBase.IPreparedCarEntry {
     return prepareBaseCarEntry(context, props);
-  }
-
-  /**
-   * Bring a hand, bare or holding a prop, to the face or before the eyes for a
-   * task of daily living, hold it there and bring it back.
-   *
-   * The task is a row of the hand-to-face table by name (`drink`, `phone`,
-   * `read` and the others), or a row of the production's own: the face region
-   * or `null` for a place before the eyes, the effector stated in the hand's
-   * axes, the movement and count at the face, the hold, the head's bow and the
-   * arrival event. It runs the drinking task's phases (Alt Murphy et al. 2006):
-   * reach and transport, the task at the face, back transport and return. With
-   * `prop` the held prop's own point replaces the implied tool and the grip is
-   * kept; with `grasp` the prop is held at the face as that grasp presents it,
-   * and `other` brings the other hand to the prop's other handle.
-   *
-   * The clock is one fixed `task` span; the base publishes the phrase instants
-   * and the row's arrival event.
-   *
-   * @param context The standing occurrence with its entry custody.
-   * @param props The task, the hand, the count and hold, and the prop.
-   * @returns The task's clock and its base part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` for a prop not in the
-   *   hand or a missing point, handle or grasp; `parameter` for a negative
-   *   count or hold; `reach` for a face region or a place the arm cannot
-   *   reach.
-   */
-  export function handToFace(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanHandToFace.IParams,
-  ): IAutoMovieMotionHumanBase.IPreparedHandToFace {
-    return prepareBaseHandToFace(context, props);
   }
 
   /**

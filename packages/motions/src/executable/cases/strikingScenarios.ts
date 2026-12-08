@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
@@ -269,6 +270,11 @@ export function strikingScenarios(
  * family names and the range shares.
  */
 export namespace strikingScenarios {
+  /** The cover scenarios require a prepared defence template. */
+  export const DEFEND:
+    | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanDefend.IParams>
+    | undefined = undefined;
+
   /*
    * One scenario.
    */
@@ -360,11 +366,10 @@ function cover(
   chain: AutoMovieMotionHumanChain,
   params: IAutoMovieMotionHumanDefend.IParams,
 ): AutoMovieMotionHumanChain {
-  return chain.play({
-    name: "defend",
-    template: AutoMovieMotionHumanStrike.defend,
-    params,
-  });
+  const template = strikingScenarios.DEFEND;
+  if (template === undefined)
+    throw new Error("defend has no prepared template");
+  return chain.play({ name: "defend", template, params });
 }
 
 /*

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCloseStrike,
-  IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKick,
@@ -12,7 +11,6 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { prepareHumanDefend } from "../internal/defend/prepareHumanDefend";
 import { strikeBind } from "../internal/strike/strikeBind";
 import { strikeCut } from "../internal/strike/strikeCut";
 import { strikeEnGarde } from "../internal/strike/strikeEnGarde";
@@ -273,65 +271,6 @@ export namespace AutoMovieMotionHumanStrike {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareHumanCloseStrike(context);
-  }
-
-  /**
-   * Defend against one placed strike at this performer: block it with a
-   * glove, an elbow, a forearm or a shin, or move the head off its line.
-   *
-   * When comes from the defence outcome law
-   * (`AutoMovieMotionHumanWeapon.defend`): the movement starts after the
-   * defender's reaction to the strike's `launch`, earlier by what the strike's
-   * preparation shows (provisional telegraphs: a round kick 1.0, a push kick
-   * or a knee 0.8, a rear-hand punch 0.6, a lead jab 0.4), or as `outcome`
-   * forces it; the placed strike is never stretched. The movement takes 0.30 s
-   * at novice to 0.20 s at elite (provisional), holds 0.05 s past the strike's
-   * contact (provisional) and returns over a punch's recovery
-   * (`STRIKING_RANGES`). A feint is defended at its shown peak.
-   *
-   * Where comes from what the defender sees at `read`: the attacker's limb
-   * moving most toward the struck region and the line from it to the region
-   * (IBA coaching manual pp. 57 to 67; the offsets and shares are
-   * provisional):
-   *
-   * - `cover`: the attacked side's palm over the region, a forearm's radius
-   *   and a fist's width before it; both palms for a central region;
-   * - `parry`: the palm on the weapon's outer side a forearm ahead of the
-   *   region;
-   * - `elbowBlock`: the attacked side's elbow a forearm's radius before the
-   *   region;
-   * - `highBlock`: the attacked side's forearm before its temple;
-   * - `slip`: the trunk leaned outside the weapon so the head clears the line
-   *   by 0.7 of its radius, a fist's half-width and 4 cm, the hips 0.3 of it;
-   * - `roll`: the hips dropped two head radii with the trunk 15° forward;
-   * - `sway`: the trunk leaned back off the line by 1.05 of that clearance;
-   * - `check`: the attacked side's knee up and out over the hips carried 0.6
-   *   of the way to the standing ankle.
-   *
-   * A hand no block uses keeps the guard. A central region's side is the
-   * stance's lead.
-   *
-   * Events: `read`, `set`, the decisive instant, `contact` (the strike's
-   * contact or shown peak), `release` and `recovered` (`end`).
-   *
-   * @param context The occurrence, with the `kind`, the anchor of the strike
-   *   it answers `against`, and a forced `outcome`.
-   * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `against`) for a
-   *   strike not aimed at this performer's body or with no contact or shown
-   *   peak; name the anchor of a strike at this performer. As
-   *   `AutoMovieMotionHumanWeapon.defend` refuses a forced outcome plausible
-   *   timing cannot meet.
-   * @mechanics local the incoming line read from the attacker's limb moving
-   *   most toward the region, the block points offset back along it, and the
-   *   lean's azimuth and its angle, the arcsine of the head's clearance over
-   *   the trunk's length; a primitive reading an attacker's line would carry
-   *   them.
-   */
-  export function defend(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    return prepareHumanDefend(context);
   }
 
   /**

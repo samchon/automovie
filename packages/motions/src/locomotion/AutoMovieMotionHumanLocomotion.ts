@@ -26,9 +26,6 @@ import {
   prepareHumanSideShuffle,
 } from "../internal/travel-actions/prepareHumanSideShuffle";
 import {
-  prepareHumanTiptoeTravel,
-} from "../internal/travel-actions/prepareHumanTiptoeTravel";
-import {
   prepareHumanTravelAction,
 } from "../internal/travel-actions/prepareHumanTravelAction";
 import {
@@ -116,15 +113,6 @@ export namespace AutoMovieMotionHumanLocomotion {
     /** Mean pelvis displacement during the gait, negative, in hip heights. */
     pelvis: number;
 
-    /** A walking pace, slow when omitted. */
-    pace?: IAutoMovieMotionHumanGait.WalkPace;
-  }
-
-  /** A walk on the balls of the feet, the heels never set down. */
-  export interface ITiptoe
-    extends
-      IWindow,
-      Pick<IAutoMovieMotionHumanBase.IRoute, "target" | "via" | "arrivalFacing"> {
     /** A walking pace, slow when omitted. */
     pace?: IAutoMovieMotionHumanGait.WalkPace;
   }
@@ -260,30 +248,6 @@ export namespace AutoMovieMotionHumanLocomotion {
     context: IAutoMovieMotionHumanActionContext<ICrouchWalk>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareHumanCrouchedTravel(context);
-  }
-
-  /**
-   * Tiptoe along the route on the balls of the feet and settle into a stance.
-   *
-   * Each foot lands and stays on its ball with the heel held 25° off the floor
-   * about the toes' joint (provisional, missing: a measured heel rise of adult
-   * voluntary toe walking), and the arms are held close with the elbows bent
-   * 30° (the sneak's carriage). The gait places footsteps between the route's
-   * floor frames at the `pace` (slow when absent) and emits `arrive` by the
-   * `hold` deadline. The route frames are read when `move` opens. A stand can
-   * take over at the end.
-   *
-   * @param context The occurrence with its standing entry and route.
-   * @returns The prepared tiptoe walk, with the walking gait's events and
-   *   contacts.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link travel} and
-   *   {@link AutoMovieMotionHumanBase.travel} refuse the window and route.
-   * @mechanics delegated
-   */
-  export function tiptoe(
-    context: IAutoMovieMotionHumanActionContext<ITiptoe>,
-  ): IAutoMovieMotionHumanPrepared {
-    return prepareHumanTiptoeTravel(context);
   }
 
   /**
