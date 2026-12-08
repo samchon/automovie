@@ -129,15 +129,22 @@ function refusal(notes: string, key: string): string {
 
 /**
  * Why a `refusedUntil` mark tracks no limit, or null when it names an open
- * issue of the repository.
+ * issue of the repository. The request carries `GITHUB_TOKEN` when CI gives
+ * it, since an anonymous runner shares 60 requests an hour per address.
  *
  * @param issue The mark's issue number.
  * @returns The reason, or null for an open issue.
  */
 async function untrackedMark(issue: number): Promise<string | null> {
+  const token: string | undefined = process.env.GITHUB_TOKEN;
   const response: Response = await fetch(
     `https://api.github.com/repos/${repository()}/issues/${issue}`,
-    { headers: { accept: "application/vnd.github+json" } },
+    {
+      headers: {
+        accept: "application/vnd.github+json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+    },
   );
   if (!response.ok)
     throw new Error(`GitHub answered ${response.status} for issue #${issue}`);
@@ -311,10 +318,13 @@ async function main(): Promise<void> {
       failed.push(
         `FAIL ${scene}: every take plays, so its refusedUntil #${record(scene).refusedUntil} mark is stale`,
       );
+  // One request per issue, however many scenes it marks.
+  const verdicts: Map<number, Promise<string | null>> = new Map();
   for (const scene of scenes) {
-    const untracked: string | null = await untrackedMark(
-      record(scene).refusedUntil!,
-    );
+    const issue: number = record(scene).refusedUntil!;
+    if (verdicts.has(issue) === false)
+      verdicts.set(issue, untrackedMark(issue));
+    const untracked: string | null = await verdicts.get(issue)!;
     if (untracked !== null)
       failed.push(
         `FAIL ${scene}: its refusedUntil mark tracks no limit, since ${untracked}`,

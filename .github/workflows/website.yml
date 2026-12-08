@@ -29,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 concurrency:
   group: website-${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
@@ -186,3 +187,6 @@ jobs:
       - name: Scene checks
         timeout-minutes: 10
         run: pnpm --filter @automovie/website scenes --shard ${{ matrix.shard }}/12
+        env:
+          # Reads each refusedUntil mark's issue without the anonymous limit.
+          GITHUB_TOKEN: ${{ github.token }}
