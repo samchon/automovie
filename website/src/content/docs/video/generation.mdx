@@ -8,17 +8,21 @@ A generated film takes its motion from the motion hint and its look from referen
 
 ## What you decide
 
-A video model runs at a provider, such as a cloud service, or on your own machine. Its use has a cost, a content policy and terms for what you may do with the output. So these decisions are yours, and the agent spends only within the budget you authorize:
+The model, the budget and the look are yours.
 
-- the provider, model and endpoint, which the agent records in `PROJECT.md`;
-- the budget, and how many takes each request may produce;
-- the look, compared on the same subject and action when you choose between looks;
-- each character's appearance, by accepting the reference images the agent prepares;
-- what to do when the provider refuses a scene, such as a violent beat.
+A video model runs at a provider, such as a cloud service, or on your own machine. Its use has a cost, a content policy and terms for what you may do with the output. The agent spends only within the budget you authorize. You decide:
+
+- The provider, model and endpoint, which the agent records in `PROJECT.md`.
+- The budget, and how many takes each request may produce.
+- The look, compared on the same subject and action when you choose between looks.
+- Each character's appearance, by accepting the reference images the agent prepares.
+- What to do when the provider refuses a scene, such as a violent beat.
 
 Choose the model early. It decides which channels the hint needs and how each scene is divided into requests, so the agent chooses it with you before it renders anything that depends on it.
 
 ## The order of work
+
+From a shared description to the assembled film.
 
 1. The shared description. One written description of the film's look, which every request's prompt carries.
 2. The appearance references. For each character, a front full-body view and a face close-up in flat light, and other views the shots need; for props and locations, plain views. You accept each one before it is used.
@@ -30,7 +34,9 @@ Choose the model early. It decides which channels the hint needs and how each sc
 
 ## How a take is judged
 
-A take is compared with the hint on matched frames: stills drawn from the take beside stills of the hint at the same seconds. The agent checks the contacts and outcomes first, then the identity of each character, the placements, the camera and the motion, and then watches the take continuously.
+Against the hint, on matched frames.
+
+Stills drawn from the take sit beside stills of the hint at the same seconds. The agent checks the contacts and outcomes first, then the identity of each character, the placements, the camera and the motion, and then watches the take continuously.
 
 | What went wrong | What the agent does |
 | --- | --- |
@@ -43,6 +49,8 @@ A take is never adopted for its look alone if it loses the action. A model keeps
 
 ## What is recorded
 
-Every request is kept with its exact inputs, so a take can be traced to what produced it. The handoff of a generated film adds the rights and attribution of every source, each generation request with the parts of the film it produced, the takes that carry content credentials, and the disclosure the release requires for generated video.
+Every request is kept with its exact inputs, so a take can be traced to what produced it.
+
+The handoff of a generated film adds the rights and attribution of every source, each generation request with the parts of the film it produced, the takes that carry content credentials, and the disclosure the release requires for generated video.
 
 The film is then reviewed as a whole, as [Independent review](/docs/screenplay/review#review-of-the-film) describes, and you watch it before it is accepted.

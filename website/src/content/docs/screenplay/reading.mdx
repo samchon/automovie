@@ -8,20 +8,24 @@ The screenplay is the complete text of what the audience sees and hears. A chang
 
 ## Where the files are
 
-Each scene is one Markdown file, for one continuous place and time. A short keeps one folder per delivered film:
+One Markdown file per scene, read in the order of their numbers.
+
+Each file holds one continuous place and time. A short keeps one folder per delivered film:
 
 ```text
 docs/body/screenplay/<film>/010-<scene>.md
 docs/body/screenplay/<film>/020-<scene>.md
 ```
 
-Read the files in the order of their numbers. The numbers leave room for insertions, so a scene added later between `010` and `020` becomes `015`. A series keeps its parts and episodes as folders: `docs/body/screenplay/<part>/<episode>/<scene>.md`.
+The numbers leave room for insertions, so a scene added later between `010` and `020` becomes `015`. A series keeps its parts and episodes as folders: `docs/body/screenplay/<part>/<episode>/<scene>.md`.
 
 Markdown is plain text with light marks: `#` starts a heading, and `[text](address)` is a link. Any text editor opens it.
 
 ## The format
 
-The text follows the standard screenplay format of the BBC and Final Draft, unless you commissioned another:
+The standard screenplay format, unless you commissioned another.
+
+It follows the BBC and Final Draft conventions:
 
 - A scene heading names the place and time, such as `INT. BOXING GYM - NIGHT`.
 - Action is short paragraphs in the present tense, of what is seen or heard. A new paragraph starts at each change of action, response or attention.
@@ -38,7 +42,9 @@ Music, where the text names it, is marked by how it is used:
 
 ## Headings and addresses
 
-Each file adds headings to the screenplay text. The file's first heading names the scene, a section heading marks a part of it, and a beat heading marks one exchange. A beat ends when the intent or the initiative changes. Each section and beat heading carries an address in braces, such as `{#s01-b02}`.
+Headings give each part of a scene an address.
+
+The file's first heading names the scene, a section heading marks a part of it, and a beat heading marks one exchange. A beat ends when the intent or the initiative changes. Each section and beat heading carries an address in braces, such as `{#s01-b02}`.
 
 ```markdown
 # The round
@@ -64,7 +70,9 @@ The addresses are what the code, the Evidence answers and the reviews cite. They
 
 ## What to read for
 
-Read it as an audience would, in order, without the brief. These questions are yours to answer:
+Read it as an audience would, in order, without the brief.
+
+These questions are yours to answer:
 
 - Is this the film you asked for? Compare it with `docs/instructions/`.
 - Does each scene make you want the next?
@@ -76,7 +84,9 @@ The Evidence answerer and the reviewer check the format, the continuity and the 
 
 ## Giving notes
 
-Name the file and the address, and say what you experienced rather than how to fix it:
+Say what you experienced, not how to fix it.
+
+Name the file and the address:
 
 > In `010-round-one.md#s01-b03`, I lose track of who is winning. I want to feel Ren gaining before the teep.
 

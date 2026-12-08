@@ -8,23 +8,27 @@ Evidence is the set of written questions every part of a production must answer,
 
 ## The faults it looks for
 
+AI-written stories repeat the same faults.
+
 A language model asked for a story writes fluent text with faults that recur from story to story:
 
-- characters explain to each other what both already know;
-- a line states the theme the scene has already shown;
-- a sentence names a feeling the action has already shown;
-- a scene ends on a closing maxim or a balanced summary;
-- every character speaks in the same voice;
-- scene after scene opens and ends the same way;
-- a description lists things without their place, material or size;
-- a fact changes between scenes, such as which hand a fighter leads with or who holds the key;
-- an event you asked for disappears in a later draft.
+- Characters explain to each other what both already know.
+- A line states the theme the scene has already shown.
+- A sentence names a feeling the action has already shown.
+- A scene ends on a closing maxim or a balanced summary.
+- Every character speaks in the same voice.
+- Scene after scene opens and ends the same way.
+- A description lists things without their place, material or size.
+- A fact changes between scenes, such as which hand a fighter leads with or who holds the key.
+- An event you asked for disappears in a later draft.
 
 Some of these faults, such as a drifting fact or a repeated scene shape, read acceptably in any one passage and show only when the whole work is read against what was decided. Evidence makes the agents do that reading and write down what they found.
 
 ## Questions that name the faults
 
-Each layer of the writing has its checklists, called contracts. Each item asks one question, lists the failures to look for, and names the cases where the same form is right. These are some of the screenplay's items:
+Each layer has checklists, called contracts.
+
+Each item asks one question, lists the failures to look for, and names the cases where the same form is right. These are some of the screenplay's items:
 
 | Item | Asks | Looks for |
 | --- | --- | --- |
@@ -62,10 +66,10 @@ This answer is an illustration of the format, not output from a production.
 
 Evidence also follows the citations between stages. The check fails when:
 
-- a requirement in `docs/instructions/` is realized by no stage;
-- a fact of the brief or the settings is cited by none of the sections that build on it, and none says why it is absent;
-- a screenplay scene, section or beat is staged by no code;
-- a reviewed section changes after its review, so the review no longer covers the current text.
+- A requirement in `docs/instructions/` is realized by no stage.
+- A fact of the brief or the settings is cited by none of the sections that build on it, and none says why it is absent.
+- A screenplay scene, section or beat is staged by no code.
+- A reviewed section changes after its review, so the review no longer covers the current text.
 
 The failure names the address that is missing. The agent cannot report a stage finished while `pnpm run evidence` fails, so the failures are its list of remaining work.
 

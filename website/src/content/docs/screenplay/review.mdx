@@ -8,7 +8,9 @@ Evidence checks that every question has an answer. Independent review checks whe
 
 ## A fresh reader
 
-The reviewer starts in a new session, with the same model as the writer but without the writer's conversation or memory. It receives the task, the intended reader and the text, with no annotations. It sees the Evidence answers, the earlier verdicts and the writer's notes only after its first reading.
+The reviewer reads without the writer's conversation.
+
+It starts in a new session, with the same model as the writer but without the writer's conversation or memory. It receives the task, the intended reader and the text, with no annotations. It sees the Evidence answers, the earlier verdicts and the writer's notes only after its first reading.
 
 Each layer is read as its next user would read it:
 
@@ -22,6 +24,8 @@ Each layer is read as its next user would read it:
 
 ## How it reads
 
+First as the reader, then against what the text inherits.
+
 The reviewer reads every section and records its first response before reading anything else. For every section it quotes the text and gives its location, even where the section reads clearly, so a verdict cannot rest on a passage it never read.
 
 Then it compares the text with what it inherits: the brief or the script, your requirements, the cited studies and the contracts. For the screenplay it reads the dialogue and action in context, and compares recurring forms and voices across the whole film.
@@ -30,7 +34,9 @@ A loss the audience would feel counts even when an earlier layer explains it. A 
 
 ## Findings and decisions
 
-Each finding names the passage, quotes it, and states the loss. The writer decides each one and records the reason:
+The writer accepts or refuses each finding with a reason.
+
+Each finding names the passage, quotes it, and states the loss. The exchange runs in three steps:
 
 1. The writer accepts the finding, or refuses it with grounds.
 2. The reviewer withdraws a refused finding, or rebuts it.
@@ -42,12 +48,16 @@ On the short route, one reviewer reads the screenplay and compares it with the b
 
 ## The records
 
-The review records mirror the text: one review per section, and one verdict for the whole layer that holds the findings and the writer's decisions. They are kept in `docs/review/draft/`, which Git ignores. The acceptance record in `docs/acceptance/` keeps the review coverage and the accepted revision.
+The records mirror the text.
+
+There is one review per section, and one verdict per layer that holds the findings and the writer's decisions. They are kept in `docs/review/draft/`, which Git ignores. The acceptance record in `docs/acceptance/` keeps the review coverage and the accepted revision.
 
 A review applies to the exact text it read. When a reviewed section changes, its review expires, and the Evidence check names the section to read again.
 
 ## Review of the film
 
-The finished film is reviewed the same way. An independent viewer watches the exact cut continuously at normal speed and records what the audience would understand and miss before reading any plan or repair note. Separately, every visible actor is followed on decoded frames, and each defect is recorded with its frame and time. A film is accepted only after both.
+The finished film is reviewed the same way.
+
+An independent viewer watches the exact cut continuously at normal speed and records what the audience would understand and miss before reading any plan or repair note. Separately, every visible actor is followed on decoded frames, and each defect is recorded with its frame and time. A film is accepted only after both.
 
 When no agent can watch at normal speed, the director asks you. [Watching and notes](/docs/film/watching) describes what to look for.
