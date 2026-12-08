@@ -76,6 +76,9 @@ export const SCENES_FIELD: readonly IScene[] = [
         dag: "goalkeeper",
       },
       needs: [],
+      // The throw-in has no public template until #4915, and the shot's
+      // kickLeft none until #4921.
+      refusedUntil: 4915,
     },
     "five-a-side",
     [
@@ -171,6 +174,8 @@ export const SCENES_FIELD: readonly IScene[] = [
       setting: "sport",
       roles: { eli: "guard", fen: "forward" },
       needs: [],
+      // The set shot has no public template until #4915.
+      refusedUntil: 4915,
     },
     "shoot-around",
     [
@@ -285,6 +290,8 @@ export const SCENES_FIELD: readonly IScene[] = [
       setting: "sport",
       roles: { eun: "gymnast", flo: "gymnast" },
       needs: [],
+      // cartwheelRight has no public template until #4930.
+      refusedUntil: 4930,
       view: "side",
     },
     "vault-hall",
@@ -327,6 +334,9 @@ export const SCENES_FIELD: readonly IScene[] = [
         lum: "swimmer",
       },
       needs: [],
+      // The water entry into an immersed base has no public template until
+      // #4919.
+      refusedUntil: 4919,
     },
     "swim-strokes",
     [

@@ -320,6 +320,8 @@ export const SCENES_HANDLING: readonly IScene[] = [
       setting: "everyday",
       roles: { volunteer: "volunteer" },
       needs: [],
+      // A toss of a held bottle has no public template until #4916.
+      refusedUntil: 4916,
     },
     "sorting-recycling",
     [

@@ -104,6 +104,8 @@ export const SCENES_STREET: readonly IScene[] = [
         h: "reading",
       },
       needs: [],
+      // checkPhone has no public template until #4912.
+      refusedUntil: 4912,
       view: "top",
       featured: 6,
     },
@@ -213,6 +215,8 @@ export const SCENES_STREET: readonly IScene[] = [
         esc: "escort",
       },
       needs: [],
+      // checkPhone has no public template until #4912.
+      refusedUntil: 4912,
       view: "top",
     },
     "pursuit",
@@ -308,6 +312,8 @@ export const SCENES_STREET: readonly IScene[] = [
       setting: "street",
       roles: { ike: "burglar", joy: "burglar" },
       needs: [],
+      // tiptoe has no public template until #4914.
+      refusedUntil: 4914,
       skill: "novice",
     },
     "sneak",

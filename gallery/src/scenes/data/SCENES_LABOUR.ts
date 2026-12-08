@@ -37,6 +37,9 @@ export const SCENES_LABOUR: readonly IScene[] = [
       setting: "work",
       roles: { kat: "cook", lev: "server", mak: "porter", nel: "stable hand" },
       needs: [],
+      // mak's carries with no named prop have no public template until #4917,
+      // and nel's ball-less aimed throw none until #4916.
+      refusedUntil: 4917,
     },
     "kitchen-and-yard",
     [

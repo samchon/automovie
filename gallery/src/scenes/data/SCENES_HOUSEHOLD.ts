@@ -195,6 +195,8 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       setting: "everyday",
       roles: { resident: "resident" },
       needs: [],
+      // A held mop's second hand takes no custody until #4918.
+      refusedUntil: 4918,
     },
     "mop-the-floor",
     [

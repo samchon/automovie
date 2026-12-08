@@ -166,6 +166,8 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { ana: "friend", ben: "friend", cal: "latecomer" },
       needs: [],
+      // checkPhone has no public template until #4912.
+      refusedUntil: 4912,
       featured: 5,
     },
     "cafe",
@@ -312,6 +314,8 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { gus: "smoker", hal: "colleague" },
       needs: [],
+      // smoke and lightCigarette have no public template until #4913.
+      refusedUntil: 4913,
     },
     "smoke",
     [
@@ -374,6 +378,8 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { ivy: "photographer", jay: "tourist", kit: "tourist" },
       needs: [],
+      // photograph, selfie and checkPhone have no public template until #4912.
+      refusedUntil: 4912,
     },
     "tourists",
     [
@@ -448,6 +454,8 @@ export const SCENES_DAILY: readonly IScene[] = [
         sue: "passer-by",
       },
       needs: [],
+      // checkPhone has no public template until #4912.
+      refusedUntil: 4912,
     },
     "fright",
     [
