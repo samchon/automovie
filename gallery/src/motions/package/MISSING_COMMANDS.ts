@@ -26,6 +26,7 @@ export const MISSING_COMMANDS = {
   carryLoad: 4917,
   mopTwoHanded: 4918,
   waterEntry: 4919,
+  aidWalk: 4966,
 
   // Exercise and stretch.
   stretch: 4920,
@@ -135,7 +136,8 @@ export const MISSING_COMMANDS = {
   dodge: 4941,
   diveForCover: 4941,
   wind: 4943,
-  armWrestleRole: 4945,
+  armWrestle: 4945,
+  grapple: 4942,
   sabre: 4946,
   frontStance: 4947,
 } as const satisfies Readonly<Record<string, number>>;
