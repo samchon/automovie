@@ -40,8 +40,12 @@ function createSyntheticFields(): IAutoMovieHumanF1NativeLaw.IFields {
       hand: { depth: 28, breadth: 78 },
       finger: { depth: 15, breadth: 16 },
       foot: { depth: 70, breadth: 92 },
+      toe: { depth: 18, breadth: 20 },
     },
     lengths: {
+      pelvisToThorax: 430,
+      thoraxToHead: 210,
+      headHeight: 225,
       upperArm: 280,
       forearm: 240,
       thigh: 400,

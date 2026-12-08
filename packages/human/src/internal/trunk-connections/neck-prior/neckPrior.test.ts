@@ -50,6 +50,8 @@ describe("buildHumanNeckSource", () => {
           girth: baseGirth,
           cervicaleHeight: cervicaleY,
           cervicaleOrigin: cervicaleX,
+          sideNeckPointHeight: cervicaleY - 5,
+          suprasternaleHeight: cervicaleY - 35,
         },
         sex: 0,
       },
@@ -83,7 +85,13 @@ describe("buildHumanNeckSource", () => {
   test("refuses non-positive tapes, non-positive scale, or degenerate vertical drop", () => {
     const validInput = {
       neck: 330,
-      neckBase: { girth: 380, cervicaleHeight: 1400, cervicaleOrigin: -20 },
+      neckBase: {
+        girth: 380,
+        cervicaleHeight: 1400,
+        cervicaleOrigin: -20,
+        sideNeckPointHeight: 1395,
+        suprasternaleHeight: 1365,
+      },
       sex: 0,
     };
     assert.ok(

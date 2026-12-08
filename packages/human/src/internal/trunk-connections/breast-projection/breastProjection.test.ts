@@ -231,8 +231,9 @@ describe("breast projection window, relief net, reflection, shift, and fan fill"
       );
     assert.strictEqual(anchored[0].radius, 0.005);
     assert.strictEqual(anchored[1].radius, 0.005);
-    assert.strictEqual(anchored[0].anchor?.face, "band.breast");
-    assert.strictEqual(anchored[1].anchor?.face, "band.breast.mirror");
+    assert.ok("anchor" in anchored[0] && "anchor" in anchored[1]);
+    assert.strictEqual(anchored[0].anchor.face, "band.breast");
+    assert.strictEqual(anchored[1].anchor.face, "band.breast.mirror");
 
     const world: [IAutoMovieConstructionFill, IAutoMovieConstructionFill] =
       buildHumanBreastFanFill(
@@ -240,11 +241,12 @@ describe("breast projection window, relief net, reflection, shift, and fan fill"
         false,
         [100, 1200, 80],
       );
-    assert.ok(nclose(world[0].point![0], 0.1, 1e-12));
-    assert.ok(nclose(world[0].point![1], 1.2, 1e-12));
-    assert.ok(nclose(world[0].point![2], 0.08, 1e-12));
-    assert.ok(nclose(world[1].point![0], 0.1, 1e-12));
-    assert.ok(nclose(world[1].point![1], 1.2, 1e-12));
-    assert.ok(nclose(world[1].point![2], -0.08, 1e-12));
+    assert.ok("point" in world[0] && "point" in world[1]);
+    assert.ok(nclose(world[0].point[0], 0.1, 1e-12));
+    assert.ok(nclose(world[0].point[1], 1.2, 1e-12));
+    assert.ok(nclose(world[0].point[2], 0.08, 1e-12));
+    assert.ok(nclose(world[1].point[0], 0.1, 1e-12));
+    assert.ok(nclose(world[1].point[1], 1.2, 1e-12));
+    assert.ok(nclose(world[1].point[2], -0.08, 1e-12));
   });
 });

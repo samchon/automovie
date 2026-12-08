@@ -41,7 +41,7 @@ export function createHumanDivideSurfaces(
   ) {
     throw new Error("divide: every planar reach must be positive");
   }
-  const parts: AutoMovieHumanF1Divide.IParts = input.parts;
+  const parts: AutoMovieHumanF1Divide.IInputParts = input.parts;
 
   function tubed(
     p: AutoMovieHumanF1Divide.V,

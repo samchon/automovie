@@ -28,10 +28,15 @@ export function buildHumanWallScaleProfile(
   const baseProfile: (station: number) => AutoMovieVector2Tuple =
     humanNativeScaleProfileCreate(sites);
   const shoulderDepthRatio: number = baseProfile(shoulderStationMm)[0];
+  const shoulderEntry: readonly [number, AutoMovieVector2Tuple] = [
+    shoulderStationMm,
+    [shoulderDepthRatio, shoulderBreadthRatio],
+  ];
   const merged: (readonly [number, AutoMovieVector2Tuple])[] = [
     ...sites,
-    [shoulderStationMm, [shoulderDepthRatio, shoulderBreadthRatio]],
-  ].sort(
+    shoulderEntry,
+  ];
+  merged.sort(
     (
       p: readonly [number, AutoMovieVector2Tuple],
       q: readonly [number, AutoMovieVector2Tuple],

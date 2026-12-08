@@ -123,8 +123,7 @@ describe("reflectHumanViewAxis", () => {
     expect(frameOnce.v[1]).toBeCloseTo(0, 12);
     expect(frameOnce.v[2]).toBeCloseTo(1, 12);
 
-    const jetOnce: IAutoMovieViewAxisJet.IJet | null =
-      once.jet?.(4, 1) ?? null;
+    const jetOnce: IAutoMovieViewAxisJet.IJet | null = once.jet?.(4) ?? null;
     expect(jetOnce?.first.origin).toEqual([2, 3, -1]);
 
     // Involution: reflecting twice returns the exact original frame and derivatives.
@@ -133,6 +132,6 @@ describe("reflectHumanViewAxis", () => {
     expect(frameTwice.origin).toEqual([18, 32, 34]);
     expect(frameTwice.u[0]).toBe(1);
     expect(frameTwice.v[2]).toBe(1);
-    expect(twice.jet?.(4, 1)?.first.origin).toEqual([2, 3, 1]);
+    expect(twice.jet?.(4)?.first.origin).toEqual([2, 3, 1]);
   });
 });

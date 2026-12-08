@@ -90,8 +90,9 @@ describe("buildHumanPortLoopFromOutline", () => {
     expect(loop.centre.phase).toBeCloseTo(0.5, 10);
     expect(loop.semi.stationMetres).toBeCloseTo(0.02, 10);
     expect(loop.semi.phaseRadians).toBeCloseTo(0.2, 10);
+    expect(loop.shape).toBeDefined();
     expect(loop.shape).toHaveLength(16);
-    for (const share of loop.shape) {
+    for (const share of loop.shape!) {
       // Base unit circle share (1.0) + physical margin (4 / 20 = 0.2) = 1.2 everywhere.
       expect(share).toBeCloseTo(1.2, 4);
     }

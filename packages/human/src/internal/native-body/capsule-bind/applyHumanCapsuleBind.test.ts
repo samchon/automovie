@@ -139,12 +139,12 @@ describe("capsule-bind", () => {
     };
     // Symmetric pair on +Z and -Z limb + one excluded head vertex.
     const mesh = {
-      positions: new Float64Array([
+      positions: [
         0, 0.2, 2.5,
         0, 0.2, -2.5,
         0, 0.2, 2.5,
-      ]),
-      coordinates: new Float64Array([0, 0, 0, 0, 0, 0, 1, 0, 0]),
+      ],
+      coordinates: [0, 0, 0, 0, 0, 0, 1, 0, 0],
       owners: ["limb", "head"],
     };
     // Identity target leaves every vertex untouched.

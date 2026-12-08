@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import { HUMAN_F1_NEUTRAL_THUMB_PARAMS } from "../../../generation/f1/AutoMovieHumanF1NeutralThumbPreset";
+import { HUMAN_F1_NEUTRAL_THUMB_PARAMS } from "../../../generation/f1/HUMAN_F1_NEUTRAL_THUMB_PARAMS";
 import type { IHumanNeutralThumbParams } from "../../limbs/neutral-thumb/IHumanNeutralThumbParams";
 import { solveHumanNeutralThumbRotation } from "../../limbs/neutral-thumb/solveHumanNeutralThumbRotation";
 import { humanF1PlacementPoint } from "../../native-body/f1-placement/humanF1PlacementPoint";

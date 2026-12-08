@@ -22,7 +22,6 @@ function createSyntheticFamily(): IAutoMovieHumanConicLoft.IFamily {
         { kind: "u", mid: false, guide: true },
         { kind: "v", mid: false, guide: true },
       ],
-      splits: [0, 0, 0, 0],
     },
     values: Array.from({ length: 12 }, (): number[] => [1, 1, 1]),
     tips: [

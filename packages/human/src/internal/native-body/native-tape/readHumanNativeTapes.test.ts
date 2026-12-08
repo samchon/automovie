@@ -39,7 +39,6 @@ function createSyntheticCircularCylinder(
         { kind: "u", mid: false, guide: true },
         { kind: "v", mid: false, guide: true },
       ],
-      splits: [0, 0, 0, 0],
     },
     values: [
       knots.map((): number => radiusMm),

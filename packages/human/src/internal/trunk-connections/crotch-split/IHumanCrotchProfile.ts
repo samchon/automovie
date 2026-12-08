@@ -9,12 +9,12 @@
  */
 export interface IHumanCrotchProfile {
   /** Strictly increasing longitudinal arch knots in metres. */
-  readonly knots: readonly {
+  knots: {
     /** Distance from the anterior fork along the midsagittal chord, metres. */
-    readonly alongM: number;
+    alongM: number;
     /** Vertical recess below the trunk end ring, metres. */
-    readonly depthM: number;
+    depthM: number;
   }[];
   /** Angular clock span over which each thigh band rounds the fork, radians. */
-  readonly corner: number;
+  corner: number;
 }

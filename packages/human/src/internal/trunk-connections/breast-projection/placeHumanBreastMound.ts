@@ -38,7 +38,7 @@ export function placeHumanBreastMound(
         ),
       part: (
         owner: IAutoMovieHumanConicLoft.IFamily,
-        stations: readonly number[],
+        stations: number[],
       ): IAutoMovieViewPart =>
         carryHumanBreastMound(
           native.part({ ...owner, native }, stations),
