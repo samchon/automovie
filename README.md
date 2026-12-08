@@ -21,7 +21,7 @@ The story is written in layers, then staged and rendered.
 
 ```mermaid
 flowchart TB
-  you([Your story]) --> settings
+  you([Your story]) --> story
   subgraph story["Story"]
     direction LR
     settings["Settings"] --> treatments["Treatments"] --> scripts["Scripts"] --> screenplay["Screenplay"]
