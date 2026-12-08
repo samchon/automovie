@@ -24,12 +24,14 @@ import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
 import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
+import { DRAW_PACKED_METHOD } from "./DRAW_PACKED_METHOD";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import type { ILoaded } from "./ILoaded";
 import { createDrawInspection } from "./createDrawInspection";
 import { createDrawPlacement } from "./createDrawPlacement";
 import { describeDrawScene } from "./describeDrawScene";
 import { drawCall } from "./drawCall";
+import { drawCallPacked } from "./drawCallPacked";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { selectDrawSubject } from "./selectDrawSubject";
 import { speakDrawPlacement } from "./speakDrawPlacement";
@@ -194,6 +196,12 @@ export function installDraw<Props = unknown>(
     draw: async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
       drawCall(await load(), call),
   };
+  Reflect.set(
+    draw,
+    DRAW_PACKED_METHOD,
+    async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
+      drawCallPacked(await load(), call),
+  );
   target[DRAW_GLOBALS.draw] = draw;
 
   // Leaving the page releases what it holds.

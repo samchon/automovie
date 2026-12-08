@@ -2,6 +2,7 @@ import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
+import type { ICachedRigidMesh } from "./ICachedRigidMesh";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ITopologyInput } from "./ITopologyInput";
 import type { IVersionedRigidGeometry } from "./IVersionedRigidGeometry";
@@ -39,11 +40,13 @@ export function createVersionedGeometryReadings(): ICollisionGeometryReadings {
     entries.set(geometry, { input, hasMorphTargets, rigid });
     return rigid;
   }
+  const rigidMeshes: WeakMap<THREE.Mesh, ICachedRigidMesh> = new WeakMap();
   return {
     boxes: new Map(),
     rigid: new Map(),
     readRigid,
     readBox: (geometry: THREE.BufferGeometry): THREE.Box3 | null =>
       readRigid(geometry).localBox,
+    rigidMeshes,
   };
 }

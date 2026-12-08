@@ -6,6 +6,9 @@ import { readNodeCrypto } from "./readNodeCrypto";
 
 /** Pixels packed per streaming SHA-256 update on Node hosts (48 KiB RGB). */
 const CHUNK_PIXELS: number = 16_384;
+const SCRATCH_HEADER: Uint8Array = new Uint8Array(8);
+const SCRATCH_HEADER_VIEW: DataView = new DataView(SCRATCH_HEADER.buffer);
+const SCRATCH_RGB_CHUNK: Uint8Array = new Uint8Array(CHUNK_PIXELS * 3);
 
 /** Hash the size and RGB bytes of a picture as `sha256:` plus lowercase hex. */
 export function hashRasterImage(
@@ -20,14 +23,12 @@ export function hashRasterImage(
   if (crypto !== undefined) {
     const hash: ReturnType<INodeCrypto["createHash"]> =
       crypto.createHash("sha256");
-    const header: Uint8Array = new Uint8Array(8);
-    const view: DataView = new DataView(header.buffer);
-    view.setUint32(0, width);
-    view.setUint32(4, height);
-    hash.update(header);
+    SCRATCH_HEADER_VIEW.setUint32(0, width);
+    SCRATCH_HEADER_VIEW.setUint32(4, height);
+    hash.update(SCRATCH_HEADER);
     const chunkSize: number = Math.min(CHUNK_PIXELS, count);
     if (chunkSize > 0) {
-      const chunk: Uint8Array = new Uint8Array(chunkSize * 3);
+      const chunk: Uint8Array = SCRATCH_RGB_CHUNK;
       for (let base: number = 0; base < count; base += chunkSize) {
         const take: number = Math.min(chunkSize, count - base);
         let source: number = base * 4;
@@ -41,7 +42,7 @@ export function hashRasterImage(
           destination += 3;
         }
         hash.update(
-          take === chunkSize ? chunk : chunk.subarray(0, destination),
+          take === CHUNK_PIXELS ? chunk : chunk.subarray(0, destination),
         );
       }
     }
