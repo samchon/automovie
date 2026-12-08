@@ -50,6 +50,7 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVariation,
   AutoMovieMotionHumanWardrobe,
@@ -846,6 +847,24 @@ describe("dressing wardrobe template plan thread", () => {
         "times",
       );
     }
+    // Left out, the three lengths are the measured passage's own clock.
+    const params: AutoMovieMotionHumanWardrobe.IThread = {
+      kind: "sleeveIn",
+      prop: jacket.subject,
+      side: "left",
+    };
+    const context = motionActionContext(body, params, { props: [jacket] });
+    const measured = AutoMovieMotionHumanReach.measureThread(context, {
+      garment: jacket.subject,
+      limb: "leftArm",
+      opening: "leftSleeveOpening",
+      direction: "on",
+    });
+    const motion: IAutoMovieMotionHumanPrepared =
+      AutoMovieMotionHumanWardrobe.thread(context);
+    assert.ok(nclose(eventTime(motion, "sleeveOpening"), measured.opening, CLOCK_ERROR));
+    assert.ok(nclose(eventTime(motion, "sleeveClear"), measured.clear, CLOCK_ERROR));
+    assert.ok(nclose(eventTime(motion, "relax"), measured.end, CLOCK_ERROR));
   });
 
   test("A standing entry refuses both footwear rows", async () => {
