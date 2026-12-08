@@ -27,4 +27,29 @@ describe("MotionInventory.templates", () => {
       }
     assert.deepEqual(wrong, []);
   });
+
+  /**
+   * A public template's gallery name is its member name, and only a member
+   * several public owners declare takes its owner as a prefix, on every one of
+   * those owners, so no owner's template is hidden behind another's.
+   */
+  test("prefixes a member name only where several owners declare it", () => {
+    const owners: Map<string, string[]> = new Map();
+    for (const [owner, members] of Object.entries(MotionInventory.PUBLIC_NAMES))
+      for (const member of Object.keys(members))
+        owners.set(member, [...(owners.get(member) ?? []), owner]);
+    const wrong: string[] = [];
+    for (const [owner, members] of Object.entries(MotionInventory.PUBLIC_NAMES))
+      for (const [member, name] of Object.entries(
+        members as Record<string, string>,
+      )) {
+        const bare: string = owner.slice("AutoMovieMotionHuman".length);
+        const expected: string =
+          owners.get(member)!.length === 1
+            ? member
+            : `${bare[0]!.toLowerCase()}${bare.slice(1)}${member[0]!.toUpperCase()}${member.slice(1)}`;
+        if (name !== expected) wrong.push(`${owner}.${member}: ${name}, not ${expected}`);
+      }
+    assert.deepEqual(wrong, []);
+  });
 });

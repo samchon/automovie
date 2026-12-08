@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanRide,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieRigidTransform,
   IAutoMovieMotionHumanPlaying,
@@ -21,20 +20,16 @@ import {
 } from "@automovie/motions";
 
 import { pour } from "../../../../packages/motions/src/internal/action-preparation/pour";
-import { carry } from "../../../../packages/motions/src/internal/carrying/carry";
 import { bindPartner } from "../../../../packages/motions/src/internal/apparel/bindPartner";
 import { coatPartner } from "../../../../packages/motions/src/internal/apparel/coatPartner";
-import { dress } from "../../../../packages/motions/src/internal/apparel/dress";
 import { dressPartner } from "../../../../packages/motions/src/internal/apparel/dressPartner";
 import { presentHand } from "../../../../packages/motions/src/internal/apparel/presentHand";
 import { slipRing } from "../../../../packages/motions/src/internal/apparel/slipRing";
 import { tipHat } from "../../../../packages/motions/src/internal/apparel/tipHat";
-import { wardrobe } from "../../../../packages/motions/src/internal/wardrobe/wardrobe";
 import { rest } from "../../../../packages/motions/src/internal/rest-placement/rest";
 import { HUMAN_STANCE_THINKING } from "../../../../packages/motions/src/internal/ground-contact/posture-presets/HUMAN_STANCE_THINKING";
 import { checkWatch } from "../../../../packages/motions/src/internal/face-gestures/checkWatch";
 import { prepareRubEyes } from "../../../../packages/motions/src/internal/face-gestures/prepareRubEyes";
-import { prepareSeatedShift } from "../../../../packages/motions/src/internal/seated-transitions/prepareSeatedShift";
 import { logRoll } from "../../../../packages/motions/src/internal/floor/logRoll";
 import { turnOver } from "../../../../packages/motions/src/internal/floor/turnOver";
 import { carryHang } from "../../../../packages/motions/src/internal/prop-custody/carryHang";
@@ -45,10 +40,8 @@ import { assistedTransferMutual } from "../../../../packages/motions/src/interna
 import { prepareAssistedTransferRole } from "../../../../packages/motions/src/internal/assisted-transitions/prepareAssistedTransferRole";
 import { humanCarriedBorne } from "../../../../packages/motions/src/internal/assisted-transitions/humanCarriedBorne";
 import { humanCarriedBearing } from "../../../../packages/motions/src/internal/assisted-transitions/humanCarriedBearing";
-import { HumanCarrierCustody } from "../../../../packages/motions/src/internal/vehicle-transfers/HumanCarrierCustody";
 import { HumanBikeTransfer } from "../../../../packages/motions/src/internal/bicycle-transfers/HumanBikeTransfer";
 import { prepareMobilityPlan } from "../../../../packages/motions/src/internal/door-traversal/scene-mobility/prepareMobilityPlan";
-import { humanRideRide } from "../../../../packages/motions/src/internal/rider-placement/riding/humanRideRide";
 import { humanCoupledGrappling } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledGrappling";
 import { humanCoupledCarry } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledCarry";
 import { humanCoupledHelpUp } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledHelpUp";
@@ -120,7 +113,6 @@ import { kick } from "../../../../packages/motions/src/internal/striking-actions
 import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
 import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
 import { release } from "../../../../packages/motions/src/internal/throwing/release";
-import { template as climbLadderTemplate } from "../../../../packages/motions/src/internal/action-preparation/climb-ladder/template";
 import { template as martialArtTemplate } from "../../../../packages/motions/src/internal/martial-forms/martial-art/template";
 
 /** Package-defined templates available to the website's serialized action IDs. */
@@ -366,8 +358,8 @@ export namespace MotionInventory {
    *
    * Its type is derived from the package's exports, so a public template the
    * gallery does not name fails the type check. A member name is the gallery
-   * name, except where another public owner or a different internal motion
-   * the gallery already binds uses it; there the owner prefixes it.
+   * name, except where several public owners declare it; there each owner
+   * prefixes it.
    */
   export const PUBLIC_NAMES = {
     AutoMovieMotionHumanAerial: {
@@ -386,8 +378,8 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanAquatic: {
       surfaceInPlace: "surfaceInPlace",
-      treadWater: "aquaticTreadWater",
-      floating: "aquaticFloating",
+      treadWater: "treadWater",
+      floating: "floating",
     },
     AutoMovieMotionHumanBalanceWalk: {
       lineWalk: "lineWalk",
@@ -400,7 +392,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanCarrying: {
       carryBox: "carryBox",
       carryTray: "carryTray",
-      carry: "carryingCarry",
+      carry: "carry",
     },
     AutoMovieMotionHumanCourt: {
       chestPass: "chestPass",
@@ -420,7 +412,7 @@ export namespace MotionInventory {
       kneel: "kneel",
       pointAt: "pointAt",
       gesture: "gesture",
-      sit: "sit",
+      sit: "everydaySit",
       typeText: "typeText",
       swipeTouchscreen: "swipeTouchscreen",
       stand: "stand",
@@ -488,9 +480,9 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanHandling: {
       pickUp: "pickUp",
-      takeFromCarrier: "handlingTakeFromCarrier",
+      takeFromCarrier: "takeFromCarrier",
       putDown: "putDown",
-      fasten: "fasten",
+      fasten: "handlingFasten",
       play: "play",
       harp: "harp",
     },
@@ -518,7 +510,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanLadderTreeClimb: {
       dropFromBranch: "dropFromBranch",
       climbLadderAccess: "climbLadderAccess",
-      climbLadder: "ladderTreeClimbClimbLadder",
+      climbLadder: "climbLadder",
       climbTree: "climbTree",
     },
     AutoMovieMotionHumanLedge: {
@@ -538,7 +530,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanMovingSupport: {
       supportTransfer: "movingSupportSupportTransfer",
-      ride: "movingSupportRide",
+      ride: "ride",
     },
     AutoMovieMotionHumanMusic: {
       conduct: "conduct",
@@ -559,7 +551,7 @@ export namespace MotionInventory {
       sit: "seatedTransitionsSit",
       sitCarried: "sitCarried",
       rise: "rise",
-      shift: "seatedTransitionsShift",
+      shift: "shift",
       crossAnkleOverKnee: "crossAnkleOverKnee",
       seatedHeelBounce: "seatedHeelBounce",
     },
@@ -651,13 +643,13 @@ export namespace MotionInventory {
       rideScooter: "rideScooter",
     },
     AutoMovieMotionHumanWardrobe: {
-      dressHat: "wardrobeDressHat",
+      dressHat: "dressHat",
       dressGlasses: "dressGlasses",
       dressHelmet: "dressHelmet",
       placeOverHead: "placeOverHead",
       thread: "thread",
-      dress: "wardrobeDress",
-      wardrobe: "wardrobeWardrobe",
+      dress: "dress",
+      wardrobe: "wardrobe",
     },
     AutoMovieMotionHumanWorkout: {
       dance: "dance",
@@ -714,16 +706,12 @@ export namespace MotionInventory {
   const hand = [
     action("actions", "rest", rest, "rest"),
     action("stance", "thinking", rest, "rest", HUMAN_STANCE_THINKING),
-    action("stance", "shift", prepareSeatedShift, "prepareSeatedShift"),
     action("habit", "rubEyes", prepareRubEyes, "prepareRubEyes"),
     action("habit", "checkWatch", checkWatch, "checkWatch"),
     action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
-    action("actions", "climbLadder", climbLadderTemplate, "climbLadder.template"),
     action("actions", "athletics", prepareSprintStart, "athletics.template"),
     action("actions", "swim", prepareSurfaceSwim, "prepareSurfaceSwim"),
     action("actions", "martialArt", martialArtTemplate, "martialArt.template"),
-    action("actions", "dress", dress, "dress"),
-    action("actions", "carry", carry, "carry"),
     action("actions", "kick", kick, "kick"),
     action("actions", "release", release, "release"),
     action("actions", "useTool", useTool, "useTool"),
@@ -744,8 +732,6 @@ export namespace MotionInventory {
     action("swim", "frontCrawl", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "frontCrawl" }),
     action("swim", "backstroke", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "backstroke" }),
     action("swim", "breaststroke", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "breaststroke" }),
-    action("swim", "floating", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "float" }),
-    action("swim", "treadWater", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "treadWater" }),
     action("swim", "dogPaddle", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "dogPaddle" }),
     action("swim", "falter", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "falter" }),
     action("athletics", "sprintStart", prepareSprintStart, "athletics.template"),
@@ -792,8 +778,6 @@ export namespace MotionInventory {
     action("social", "flickOff", humanSocialFlickOff, "HumanSocial.flickOff"),
     action("floor", "turnOver", turnOver, "turnOver"),
     action("floor", "logRoll", logRoll, "logRoll"),
-    action("wardrobe", "wardrobe", wardrobe, "wardrobe"),
-    action("wardrobe", "dressHat", dress, "dress", { item: "hat" }),
     action("wardrobe", "tipHat", tipHat, "tipHat"),
     action("wardrobe", "slipRing", slipRing, "slipRing"),
     action("wardrobe", "presentHand", presentHand, "presentHand"),
@@ -802,9 +786,7 @@ export namespace MotionInventory {
     action("wardrobe", "bindPartner", bindPartner, "bindPartner"),
     action("affordance", "openDoor", humanTravelLeafOpenDoor, "HumanTravelLeaf.openDoor"),
     action("affordance", "pour", pour, "pour"),
-    action("affordance", "takeFromCarrier", HumanCarrierCustody, "HumanCarrierCustody"),
     action<IAutoMovieMotionHumanBikeTransfer, "bikeTransfer">("ride", "bikeTransfer", (context) => prepareMobilityPlan(context, HumanBikeTransfer), "HumanBikeTransfer"),
-    action<IAutoMovieMotionHumanRide.IParams, "ride">("ride", "ride", (context) => prepareMobilityPlan(context, humanRideRide), "humanRideRide"),
     action("handling", "putDownAperture", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
     action("handling", "carryHang", carryHang, "carryHang"),
     action("handling", "regrasp", regrasp, "regrasp"),
