@@ -266,7 +266,7 @@ export const SCENES_DAILY: readonly IScene[] = [
     "cafe",
     [
       person("ana", "f1", -0.66, 1.5, 90, [
-        act("sit", { seat: seat("chairA"), hold: 1 }),
+        act("everydaySit", { seat: seat("chairA"), hold: 1 }),
         act("pickUp", { prop: "mugA", handle: "handle" }),
         act("handToFace", { kind: "sip", prop: "mugA" }),
         act("putDown", {
@@ -277,7 +277,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("handOnHeart"),
       ]),
       person("ben", "m1", 0.66, 1.5, 270, [
-        act("sit", { seat: seat("chairB"), hold: 1 }),
+        act("everydaySit", { seat: seat("chairB"), hold: 1 }),
         act("handToFace", { kind: "read", hold: 2 }),
         act("pickUp", { prop: "mugB", handle: "handle" }),
         act("handToFace", { kind: "sip", prop: "mugB" }),
@@ -322,7 +322,7 @@ export const SCENES_DAILY: readonly IScene[] = [
     "office",
     [
       person("dee", "f2", -1.2, 0.3, 0, [
-        act("sit", { seat: seat("chairD"), hold: 0.5 }),
+        act("everydaySit", { seat: seat("chairD"), hold: 0.5 }),
         act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
         act("rubEyes"),
         // The thinker's pose is a standing rest, so she gets up first.
@@ -330,7 +330,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("thinking", { hold: 1.5 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
-        act("sit", { seat: seat("chairE"), hold: 0.5 }),
+        act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
         act("shift", { by: 0.1 }),
         act("handToFace", { kind: "phone" }),

@@ -40,7 +40,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           hand: "left",
           lift: 0.04,
         }),
-        act("sit", { seat: seat("chair"), hold: 0.8 }),
+        act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
         // The hand that holds the shoe dons its own side's foot, the
         // one-handed technique whose arm never crosses the body.
         act("wardrobe", {
@@ -51,7 +51,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         }),
         act("rise"),
         act("stand", { hold: 0.35 }),
-        act("sit", { seat: seat("chair"), hold: 0.8 }),
+        act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
         act("wardrobe", {
           kind: "footwearOff",
           prop: "shoe",

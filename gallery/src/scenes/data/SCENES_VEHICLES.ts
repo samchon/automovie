@@ -300,7 +300,10 @@ function twoWheelRide(
         mode: "mount",
         line: { x: 0, z: -0.6, heading: 0 },
       })
-    : act("sit", { seat: seat(support.subject, seatName), hold: 0.25 });
+    : act("everydaySit", {
+        seat: seat(support.subject, seatName),
+        hold: 0.25,
+      });
   const leave: SceneBuild.Action = act("bikeTransfer", {
     on: support.subject,
     mode: "dismount",
