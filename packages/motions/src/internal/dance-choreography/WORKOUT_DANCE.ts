@@ -4,7 +4,7 @@ import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotion
 
 /** Forward and lateral footfall offsets for the step-touch and box figures. */
 export const WORKOUT_DANCE: Readonly<Record<
-  Exclude<AutoMovieMotionHumanWorkout.IDance["kind"], "bounce" | "sway">,
+  AutoMovieMotionHumanWorkout.IDanceSteps["kind"],
   IAutoMovieMotionHumanFoot.IPattern<string>["pattern"]
 >> = {
   stepTouch: [

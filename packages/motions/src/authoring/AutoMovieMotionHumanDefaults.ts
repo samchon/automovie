@@ -791,24 +791,6 @@ export namespace AutoMovieMotionHumanDefaults {
       ),
     ),
     entry(
-      "dance.bounce",
-      0.04,
-      "m",
-      provisional(
-        "the pelvis marker's vertical range per beat of a planted rhythmic knee bounce, captured as Sato, Nunome and Ikegami 2015 (J Appl Biomech 31:1) captured the basic rhythmic movement of hip-hop at 100 bpm but did not report in metres",
-      ),
-      { type: "body" },
-    ),
-    entry(
-      "dance.sway",
-      0.05,
-      "m",
-      provisional(
-        "the pelvis marker's lateral range per beat of a planted rhythmic side-to-side sway, captured over both feet at a social-dance tempo",
-      ),
-      { type: "body" },
-    ),
-    entry(
       "secondary.frequency",
       2,
       "Hz",

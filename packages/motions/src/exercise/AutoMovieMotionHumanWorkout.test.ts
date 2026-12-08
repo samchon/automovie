@@ -23,8 +23,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPose,
@@ -380,70 +378,62 @@ describe("exercise beat footwork plan figures", () => {
   });
 
   /**
-   * Pin the hips of the planted bounce and sway on their beats.
+   * Pin the hips of the planted bounce on its beats.
    *
    * Scenarios:
-   * 1. A bounce at 120 bpm authored with a 60 mm `dance.bounce` lowers the
-   *    hips 60 mm on each half-second beat and raises them back to standing
-   *    height at each lead-in between beats, the hips never travelling over
-   *    the floor.
-   * 2. A sway authored with a 70 mm `dance.sway` carries the hips 70 mm to the
-   *    right on the first beat, to the left on the second and so on, upright
-   *    over the feet at each lead-in.
-   * 3. In both, each foot bears one plant from entry to the end, and the plan
-   *    reports the authored excursion as the default it used.
+   * 1. A bounce at 120 bpm with a 60 mm excursion lowers the hips 60 mm on
+   *    each half-second beat and raises them back to standing height at each
+   *    lead-in between beats, the hips never travelling over the floor.
+   * 2. Each foot bears one plant from entry to the end.
+   * 3. An excursion of zero is refused on `excursion`.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each figure's hip travel, its timing, the planted feet and the reported default.
-   * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares each figure under an authored override and the evaluator reads its displayed hips.
-   * @evidence contracts/development/testing.md#independent-expectations The expected depths, sides and beat seconds follow from the tempo and the authored excursions, which differ from the table's defaults, not from the plan.
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the bounce's hip travel, its timing, the planted feet and the refused excursion.
+   * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares the bounce from its authored excursion and the evaluator reads its displayed hips.
+   * @evidence contracts/development/testing.md#independent-expectations The expected depth and beat seconds follow from the tempo and the authored excursion, not from the plan.
    */
-  test("Pin the hips of the planted bounce and sway on their beats", async () => {
+  test("Pin the hips of the planted bounce on its beats", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const TOLERANCE: number = 0.002;
-    const EXCURSION: Readonly<Record<"bounce" | "sway", number>> = { bounce: 0.06, sway: 0.07 };
+    const EXCURSION: number = 0.06;
     const beats: readonly number[] = [0.5, 1, 1.5, 2];
-    for (const kind of ["bounce", "sway"] as const) {
-      const authored: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDance> =
-        motionActionContext(body, { kind, count: beats.length }, { tempo: 2 });
-      const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDance> = {
-        ...AutoMovieMotionHumanAuthoring.over(authored, [
-          AutoMovieMotionHumanDefaults.override(authored, {
-            overrides: [{ key: `dance.${kind}`, value: EXCURSION[kind], citation: "dance fixture" }],
-          }),
-        ]),
-        params: authored.params,
-      };
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(context);
-      assert.ok(plan.defaults.some(({ key, value, overridden }) =>
-          key === `dance.${kind}` && value === EXCURSION[kind] && overridden,
-        ), `${kind} reports the authored dance.${kind} it used`);
-      const entry: IAutoMovieMotionHumanPosture = authored.entry.posture;
-      const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-        AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      function hips(t: number): IAutoMovieMotionHumanPosture["root"] {
-        return read(t, [], undefined, entry).root;
-      }
-      for (const foot of ["leftFoot", "rightFoot"] as const)
-        assert.ok(plan.contacts.filter(({ part }) => part === foot).length === 1 &&
-            plan.contacts.some(({ part, kind: contact, start, end }) =>
-              part === foot && contact === "plant" && nclose(start, 0) && nclose(end, 1),
-            ), `${kind} keeps the ${foot} planted throughout`);
-      for (const [index, beat] of beats.entries()) {
-        const lead: number = beat - 0.25;
-        const down: IAutoMovieMotionHumanPosture["root"] = hips(beat);
-        const up: IAutoMovieMotionHumanPosture["root"] = hips(lead);
-        assert.ok(nclose(up.y, entry.root.y, TOLERANCE) &&
-            nclose(up.x, entry.root.x, TOLERANCE) &&
-            nclose(up.z, entry.root.z, TOLERANCE), `${kind} is upright over the feet at lead-in ${index + 1}: hips ${JSON.stringify(up)} against ${JSON.stringify(entry.root)}`);
-        // The performer faces +Z, so their left is +X; the right leads.
-        const across: number = kind === "sway" ? (index % 2 === 0 ? -1 : 1) * EXCURSION.sway : 0;
-        const drop: number = EXCURSION.bounce;
-        assert.ok(nclose(down.x - entry.root.x, across, TOLERANCE) &&
-            nclose(down.z, entry.root.z, TOLERANCE), `${kind} beat ${index + 1} carries the hips ${across} m across: hips ${JSON.stringify(down)} against ${JSON.stringify(entry.root)}`);
-        if (kind === "bounce")
-          assert.ok(nclose(entry.root.y - down.y, drop, TOLERANCE), `bounce beat ${index + 1} lowers the hips ${drop} m, not ${entry.root.y - down.y} m`);
-      }
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDance> =
+      motionActionContext<AutoMovieMotionHumanWorkout.IDance>(
+        body,
+        { kind: "bounce", count: beats.length, excursion: EXCURSION },
+        { tempo: 2 },
+      );
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(context);
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    function hips(t: number): IAutoMovieMotionHumanPosture["root"] {
+      return read(t, [], undefined, entry).root;
     }
+    for (const foot of ["leftFoot", "rightFoot"] as const)
+      assert.ok(plan.contacts.filter(({ part }) => part === foot).length === 1 &&
+          plan.contacts.some(({ part, kind: contact, start, end }) =>
+            part === foot && contact === "plant" && nclose(start, 0) && nclose(end, 1),
+          ), `the bounce keeps the ${foot} planted throughout: ${JSON.stringify(
+            plan.contacts
+              .filter(({ part }) => part === foot)
+              .map(({ kind: contact, start, end }) => ({ contact, start, end })),
+          )}`);
+    for (const [index, beat] of beats.entries()) {
+      const down: IAutoMovieMotionHumanPosture["root"] = hips(beat);
+      const up: IAutoMovieMotionHumanPosture["root"] = hips(beat - 0.25);
+      assert.ok(nclose(up.y, entry.root.y, TOLERANCE) &&
+          nclose(up.x, entry.root.x, TOLERANCE) &&
+          nclose(up.z, entry.root.z, TOLERANCE), `the bounce stands upright at lead-in ${index + 1}: hips ${JSON.stringify(up)} against ${JSON.stringify(entry.root)}`);
+      assert.ok(nclose(entry.root.y - down.y, EXCURSION, TOLERANCE) &&
+          nclose(down.x, entry.root.x, TOLERANCE) &&
+          nclose(down.z, entry.root.z, TOLERANCE), `bounce beat ${index + 1} lowers the hips ${EXCURSION} m in place: hips ${JSON.stringify(down)} against ${JSON.stringify(entry.root)}`);
+    }
+    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () =>
+        AutoMovieMotionHumanWorkout.dance({ ...context, params: { kind: "bounce", count: beats.length, excursion: 0 } }),
+    );
+    assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "excursion"], "a bounce of no excursion");
   });
 });
 
