@@ -103,7 +103,8 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("gesture", { kind: "wave", count: 2 }),
         act("wipe", { on: work(-0.15), count: 3 }),
       ]),
-      person("trv", "m2", -0.75, 0.05, 90, [
+      // Near enough for his reach to meet the attendant's held-out tote.
+      person("trv", "m2", -0.55, 0.05, 90, [
         act("checkWatch"),
         act("gesture", { kind: "raiseHand", hand: "left" }),
         act("receive", { prop: "bag", partner: "att", handle: "strap" }),
