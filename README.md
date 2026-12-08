@@ -26,13 +26,14 @@ flowchart TB
     direction LR
     settings["Settings"] --> treatments["Treatments"] --> scripts["Scripts"] --> screenplay["Screenplay"]
     settings --> scripts
+    settings --> screenplay
   end
   subgraph video["Video"]
     direction LR
     film3d["3D film"] --> diffusion["Video diffusion"] --> film(["Film"])
+    film3d -.->|render directly| film
   end
-  screenplay --> film3d
-  film3d -.->|render directly| film
+  story --> video
 ```
 
 - Settings: the world and its rules, the cast, the sets, the camera style and the sound.
