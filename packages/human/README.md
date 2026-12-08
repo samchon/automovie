@@ -1,51 +1,28 @@
-# @automovie/human
+# `@automovie/human`
 
-Prepares a person's body from typed measurements: a skeleton, a contact profile, joint placements and anthropometry, in metres. `@automovie/motions` performs actions on that body, and `@automovie/render` draws it.
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/human.svg)](https://www.npmjs.com/package/@automovie/human) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/human.svg)](https://www.npmjs.com/package/@automovie/human) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
 
-## Prepare a body
+Builds a person's body from measurements: the skeleton, the surfaces that touch the world and the body's proportions. AutoMovie draws this body as the polygon man.
 
-Describe the person with `IAutoMovieHumanParameters` from `@automovie/interface`. Its body and head dimensions are millimetres.
+A production made by `npx automovie create` already depends on this package. Install it yourself to build bodies for your own motion or drawing code.
+
+## Example
 
 ```ts
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
-declare const params: IAutoMovieHumanParameters; // the person's measurements
+declare const params: IAutoMovieHumanParameters; // measurements in millimetres
 
 const body = AutoMovieHumanCanonicalBody.prepare(params, {
-  id: "a", // names the skeleton and the profile
+  id: "a",
   mass: 78, // kilograms
 });
 ```
 
-`prepare` returns the body in the canonical T-pose: its `skeleton`, contact `profile`, Human `joints` and `anthropometry`. Prepare it once per performer and reuse it.
+`@automovie/motions` performs actions on this body, and `@automovie/render` draws it.
 
-For typia validation or schema generation, use `IAutoMovieHumanParametersSchema` and the other `*Schema` types from this package. They add unit and range metadata to the same input shapes.
+## Learn more
 
-## Use the body
-
-- Perform actions: pass `skeleton`, `profile` and `anthropometry` in order.
-  - They go to `AutoMovieMotionHumanBody.create` from `@automovie/motions`.
-- Read joint centres under a pose with `AutoMovieHumanCanonicalBody.place`.
-- Draw the body with `AutoMovieRenderHumanPolygon` from `@automovie/render`.
-
-```ts
-import type { IAutoMoviePose } from "@automovie/interface";
-import { AutoMovieRenderHumanPolygon } from "@automovie/render";
-import * as THREE from "three";
-
-const drawing = AutoMovieRenderHumanPolygon.build(
-  AutoMovieHumanCanonicalBody.display(body),
-  { profile: body.profile },
-);
-const figure = new THREE.Group();
-figure.matrixAutoUpdate = false;
-figure.matrix.fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]);
-figure.add(drawing.object);
-
-// Each frame, such as a pose a motions performance reads at a film second.
-declare const pose: IAutoMoviePose;
-drawing.setPose(AutoMovieHumanCanonicalBody.display(body, pose));
-```
-
-`display` gives the bones in Human's frame, and `REFLECTION` on their parent maps them into the scene's frame. For many frames, call `prepareDisplay(body)` once and pass `{ posed: prepared.posed(pose) }` to `setPose`.
+- [Staging in 3D](https://samchon.github.io/automovie/docs/film/staging/): how people and objects are built
+- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_human.html)

@@ -1,21 +1,12 @@
-# @automovie/evidence
+# `@automovie/evidence`
 
-Builds the configuration with which `@wrtnlabs/evidence` checks an AutoMovie production's source, tests and story documents against their checklists. A production made by `automovie create` already has `evidence.config.ts` and runs it with `pnpm run evidence`.
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/evidence.svg)](https://www.npmjs.com/package/@automovie/evidence) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/evidence.svg)](https://www.npmjs.com/package/@automovie/evidence) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
 
-## Configure
+Configures the [Evidence](https://github.com/wrtnlabs/evidence) checks of an AutoMovie production: which screenplay layers, research and code must answer which written questions.
 
-Export the result of `AutoMovieEvidenceConfig.create` from `evidence.config.ts`. Engineering checks of source and tests always apply. The other options add checks.
+A production made by `npx automovie create` already depends on this package. Its `evidence.config.ts` calls this package, and `pnpm run evidence` runs the checks.
 
-| Option | Use |
-| --- | --- |
-| `location` | Absolute production directory, such as `import.meta.dirname` |
-| `skills` | Path to the workspace root's skills, for a workspace member |
-| `narrative` | The `short` or `long` story route, or `none` |
-| `development` | Stages `entities`, `behaviors`, `composition` and `catalog` |
-| `research` | Checks of studies under `docs/research/` |
-| `claims` | Your own Evidence claims, added after AutoMovie's |
-
-Use `narrative: { mode: "none" }` for a screenplay without story passes. Add `screenplay: "fixed"` within it to preserve supplied scene files and check scene-file coverage without new headings.
+## Example
 
 ```ts
 import { AutoMovieEvidenceConfig } from "@automovie/evidence";
@@ -30,4 +21,9 @@ export default AutoMovieEvidenceConfig.create({
 });
 ```
 
-Each stage is `"disabled"`, `"evidence"`, or `"complete"` (an accepted pass whose checks stay inactive like `"disabled"`). The installed `.agents/skills/evidence/configuration.md` says when to open and complete each stage.
+The coding agent opens each stage as the production reaches it. Add your own questions with the `claims` option.
+
+## Learn more
+
+- [Evidence](https://samchon.github.io/automovie/docs/screenplay/evidence/): what the checks ask and why
+- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_evidence.html)

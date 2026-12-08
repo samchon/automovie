@@ -1,22 +1,12 @@
-# @automovie/ingest
+# `@automovie/ingest`
 
-Decodes external media into AutoMovie data: glTF, GLB and VRM models, WAVE audio, P6 PPM images and TrueType fonts. Your code reads the files and passes their bytes.
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/ingest.svg)](https://www.npmjs.com/package/@automovie/ingest) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/ingest.svg)](https://www.npmjs.com/package/@automovie/ingest) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
 
-## Entry points
+Decodes outside media into AutoMovie data: glTF, GLB and VRM models, WAVE audio, PPM images and TrueType fonts. Your code reads each file and passes its bytes.
 
-- `AutoMovieIngestExternalModel`
-  - `inspectBytes`: check glTF, GLB or VRM bytes against a profile
-  - `adoptMotion`: admit an inspected motion as is or for retargeting
-- `AutoMovieIngestDocument`
-  - `ingestDocument`: map a parsed glTF document to nodes and clips
-  - `humanoidSkeleton`: map a glTF skin to the humanoid skeleton
-- `AutoMovieIngestAudio`
-  - `decodeAsset`: decode WAVE audio to mono samples
-  - `admitReceipt`: admit a generated speech receipt and its audio
-- `AutoMovieIngestPpmImage.decode`: decode a P6 RGB image under size limits
-- `AutoMovieIngestFont.decode`: read glyph outlines and metrics from a font
+A production made by `npx automovie create` already depends on this package. Install it yourself to decode these formats in your own program.
 
-Each entry throws a reason for unsupported or malformed input. `AutoMovieIngestDocument` reads a `Document` parsed by `@gltf-transform/core`.
+## Example
 
 ```ts
 import { AutoMovieIngestAudio } from "@automovie/ingest";
@@ -27,7 +17,10 @@ const rain = AutoMovieIngestAudio.decodeAsset({
   bytes: fs.readFileSync("audio/rain.wav"),
   sampleRate: 48000,
 });
-console.log(rain.durationSeconds, rain.samples.length);
 ```
 
-Result types come from `@automovie/interface`.
+Unsupported or malformed input throws with its reason.
+
+## Learn more
+
+- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_ingest.html)

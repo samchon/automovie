@@ -1,8 +1,10 @@
-# @automovie/interface
+# `@automovie/interface`
 
-TypeScript types for AutoMovie records: models, scripts, staging, shots, sequences and motion. The package holds types only, so import it with `import type`.
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/interface.svg)](https://www.npmjs.com/package/@automovie/interface) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/interface.svg)](https://www.npmjs.com/package/@automovie/interface) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
 
-A type checks nothing at runtime. `@automovie/engine` validates and computes these records.
+The TypeScript types of AutoMovie records: models, scripts, staging, shots, sequences and motion. It holds types only, so import it with `import type`.
+
+A production made by `npx automovie create` already depends on this package. Install it yourself to type records your own program reads or writes.
 
 ## Example
 
@@ -24,18 +26,8 @@ export const script: IAutoMovieScript = {
 };
 ```
 
-`AutoMovieEngineStage.stageScene` takes this script and an `IAutoMovieStage` that places its cast.
+A type checks nothing at runtime. `@automovie/engine` validates these records.
 
-## Main types
+## Learn more
 
-| Type | Describes |
-| --- | --- |
-| `IAutoMovieModel` | A character with a skeleton, or a prop without one |
-| `IAutoMovieScript` | The cast and the ordered beats |
-| `IAutoMovieStage` | Actors, set pieces, cameras and lights before a shot |
-| `IAutoMovieShot` | One continuous take over shot-local seconds |
-| `IAutoMovieEditPlan` | The cut list over built shots |
-| `IAutoMovieSequence` | The edited timeline of shots |
-| `IAutoMovieValidation` | A check's success, or every violation it found |
-
-The [API reference](https://samchon.github.io/automovie/api/) lists every type.
+- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_interface.html)

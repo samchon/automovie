@@ -1,8 +1,12 @@
-# @automovie/archetypes
+# `@automovie/archetypes`
 
-Seeded producers of coarse objects for a scene, from props and furniture to buildings, vehicles and animals. Each model names its affordances, such as seats, grips and surfaces, so a motion targets the same geometry the viewer draws.
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/archetypes.svg)](https://www.npmjs.com/package/@automovie/archetypes) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/archetypes.svg)](https://www.npmjs.com/package/@automovie/archetypes) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
 
-## Create an object
+Makes the objects a scene uses, from props and furniture to buildings, vehicles and animals. Each object names the places a person touches, such as a seat, a grip or a surface, so an action reaches the same geometry the picture draws.
+
+A production made by `npx automovie create` already depends on this package. Install it yourself to place these objects in your own three.js scene or program.
+
+## Example
 
 ```ts
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
@@ -11,34 +15,9 @@ const chair = AutoMovieArchetypeSeat.create({ kind: "dining" }, 31);
 const seat = chair.affordance("seat").frame;
 ```
 
-Each producer is an `AutoMovieArchetype<Name>` namespace whose `create(params, seed)` returns an `AutoMovieArchetype` model. The seed draws the dimensions the parameters leave free, so the same parameters and seed give the same model. A parameter out of range throws `AutoMovieArchetypeRefusal`.
+The seed draws the dimensions the parameters leave free, so the same parameters and seed make the same chair.
 
-| Method | Returns |
-| --- | --- |
-| `affordance(id)` | A named contact and its frame |
-| `site(id, u, v)` | A place on a contact |
-| `placed(id, placement)` | A contact's frame in the world |
-| `articulate(state)` | The model at the given travels, such as an open door |
-| `shapes()` | Colliders for a hand to close on |
+## Learn more
 
-## Families
-
-Import a producer from the package root or its family subpath, such as `@automovie/archetypes/furniture`.
-
-| Subpath | Examples |
-| --- | --- |
-| `props` | `Phone`, `Umbrella`, `Book` |
-| `furniture` | `Seat`, `Table`, `Bed` |
-| `architecture` | `Door`, `Stairs`, `Elevator` |
-| `vehicles` | `Car`, `Bicycle`, `Rowboat` |
-| `animals` | `Horse`, `Dog`, `Cat` |
-| `weapons` | `Sword`, `Bow`, `Shield` |
-| `gym` | `Barbell`, `Trampoline`, `PullUpBar` |
-| `sport` | `Racket`, `GolfClub`, `Skateboard` |
-| `music` | `Guitar`, `Violin`, `UprightPiano` |
-| `nature` | `Tree`, `Rock`, `Tent` |
-| `environments` | `Environment`, with buildings, lifts, passages and terrain |
-
-Each example drops the `AutoMovieArchetype` prefix. `environments` is a subpath only. The [object catalogue](https://samchon.github.io/automovie/archetypes/) shows every producer.
-
-`AutoMovieMotionHumanObject` in `@automovie/motions` places a person's actions on these affordances.
+- [Archetypes](https://samchon.github.io/automovie/archetypes/): every object, drawn
+- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_archetypes.html)

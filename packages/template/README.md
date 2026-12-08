@@ -1,16 +1,12 @@
-# @automovie/template
+# `@automovie/template`
 
-The files of a new AutoMovie production or workspace, returned as a map from path to text. The `automovie` CLI writes them with its `create` and `add` commands.
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/template.svg)](https://www.npmjs.com/package/@automovie/template) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/template.svg)](https://www.npmjs.com/package/@automovie/template) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
 
-## Start a production
+The files of a new AutoMovie production or workspace, as a map from path to text.
 
-Run the CLI, then follow the new production's `README.md`.
+The `automovie create` and `automovie add` commands write these files. Install this package yourself to write them from your own tool.
 
-```sh
-npx automovie create my-film
-```
-
-To write the files from your own tool, call `AutoMovieTemplateScaffold.create` and write each entry under the target directory.
+## Example
 
 ```ts
 import { AutoMovieTemplateScaffold } from "@automovie/template";
@@ -21,38 +17,9 @@ const files: Record<string, string> = AutoMovieTemplateScaffold.create({
 });
 ```
 
-## What a production contains
+AutoMovie owns `AGENTS.md` and `.agents/` in the written files, and replaces them on update. Every other file belongs to the production.
 
-| Path | Content |
-| --- | --- |
-| `AGENTS.md`, `.agents/` | Instructions and skills for the coding agent |
-| `PROJECT.md` | The production's scope, empty until adopted |
-| `src/composition/films/` | The film registry and an empty `starter` film |
-| `src/subjects.ts` | The films as subjects to inspect, capture and render |
-| `src/main.ts`, `index.html`, `vite.config.ts` | The inspector page |
-| `package.json` | Scripts such as `dev`, `capture`, `render` and `test` |
-| `pnpm-workspace.yaml` | Version catalogs of AutoMovie and its dependencies |
-| `evidence.config.ts` | Evidence checks of source and tests |
-| `README.md` | Commands to run, capture and render the starter |
-| `tsconfig.json`, `lint.config.ts` | Compiler and lint settings |
-| `.gitignore` | Keeps dependencies, builds and rendered media out of Git |
+## Learn more
 
-AutoMovie owns only `AGENTS.md` and `.agents/`. Every other file belongs to the production once written.
-
-## Kinds
-
-| `kind` | Creates |
-| --- | --- |
-| `production` | A standalone production, as above |
-| `workspace` | A pnpm workspace root with shared skills and catalogs |
-| `workspace-production` | A workspace member that uses the root's skills |
-
-## Other entry points
-
-`AutoMovieTemplateScaffold` also has these functions.
-
-| Function | Use |
-| --- | --- |
-| `isInstruction` | Tell whether an update may replace a path |
-| `renderWorkspace` | Write or complete `pnpm-workspace.yaml` |
-| `assertProjectName` | Trim and check a production name |
+- [Setup](https://samchon.github.io/automovie/docs/setup/): creating a production
+- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_template.html)

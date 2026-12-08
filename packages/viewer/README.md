@@ -1,10 +1,12 @@
-# @automovie/viewer
+# `@automovie/viewer`
 
-Plays and inspects AutoMovie films in a browser. It mounts the subjects `@automovie/render` registers as an inspector page, a React component or a bare canvas loop.
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/viewer.svg)](https://www.npmjs.com/package/@automovie/viewer) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/viewer.svg)](https://www.npmjs.com/package/@automovie/viewer) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://samchon.github.io/automovie/docs/)
 
-React 19 and React DOM 19 are peer dependencies.
+Plays and inspects AutoMovie films in a browser, as an inspector page, a React component or a canvas loop. React 19 is a peer dependency.
 
-## Inspector page
+A production made by `npx automovie create` already depends on this package. Its `src/main.ts` mounts the inspector that `pnpm run dev` serves.
+
+## Example
 
 ```ts
 import { AutoMovieViewerInspector } from "@automovie/viewer";
@@ -20,15 +22,9 @@ AutoMovieViewerInspector.mountPage({
 });
 ```
 
-`./subjects` exports the films registered with `AutoMovieRenderFilm.subjects`. The page keeps its address equal to the inspection request, so a link reopens the same picture. It shows `captureCommand` with the request's options, a command that captures that picture as stills.
+The page keeps its address equal to what it shows, so a link reopens the same frame.
 
-## Entry points
+## Learn more
 
-| Entry | Use |
-| --- | --- |
-| `AutoMovieViewerInspector.mountPage` | Mount the inspector on an element |
-| `AutoMovieViewerInspectorPage` | Embed the inspector in a React tree |
-| `AutoMovieViewer.mount` | Run a render loop on a canvas until `stop()` |
-| `AutoMovieViewerTransport` | Seek and play a film clock, with optional sound |
-
-To embed `AutoMovieViewerInspectorPage`, pass `AutoMovieViewerInspector.createAddressWriter({ location, history })` as its `onRequestChange` to keep the address equal to the request.
+- [Watching and notes](https://samchon.github.io/automovie/docs/film/watching/): watching a film in the inspector
+- [API Documents](https://samchon.github.io/automovie/api/modules/_automovie_viewer.html)
