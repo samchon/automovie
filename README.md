@@ -46,7 +46,7 @@ A short film replaces the settings, treatments and scripts with a single brief.
 
 The screenplay is staged in 3D, then rendered.
 
-- 3D film: every person, object, motion and camera, composed from actions such as [walk](https://samchon.github.io/automovie/motions/walk/), [sit](https://samchon.github.io/automovie/motions/sit/) or [punch](https://samchon.github.io/automovie/motions/punch/) and [objects](https://samchon.github.io/automovie/archetypes/) from chairs to cars and horses.
+- 3D film: every person, object, motion and camera, composed from actions such as walking, sitting or punching and objects from chairs to cars and horses.
 - Video diffusion: draws the finished picture over the 3D film's motion.
 - Film: the 3D film rendered directly, or the video diffusion model's output.
 
