@@ -1248,21 +1248,24 @@ describe("AutoMovieEngineMotionTrajectory.speedProfile", (): void => {
     );
 
     // 6. Impossible profiles.
-    for (const [name, stretches] of [
+    for (const [name, stretches, reason] of [
       [
         "a mark beyond reach",
         [{ kind: "distance", length: 1, speed: 9, cap: 10 }],
+        "stretch 0's mark 9 lies outside",
       ],
       [
         "a cap below a mark",
         [{ kind: "distance", length: 50, speed: 9, cap: 8 }],
+        "stretch 0's cap 8 is not positive or lies below",
       ],
       [
         "a seconds stretch too fast",
         [{ kind: "seconds", duration: 1, speed: 10 }],
+        "stretch 0 speeds up at 10 m/s squared",
       ],
     ] as const) {
-      let threw: boolean = false;
+      let refusal: unknown = null;
       try {
         AutoMovieEngineMotionTrajectory.speedProfile({
           start: 0,
@@ -1271,10 +1274,12 @@ describe("AutoMovieEngineMotionTrajectory.speedProfile", (): void => {
           deceleration: 3,
           stretches,
         });
-      } catch {
-        threw = true;
+      } catch (error: unknown) {
+        refusal = error;
       }
-      if (!threw) findings.push(`${name} is laid`);
+      // Only the profile's own refusal counts; any other error is a crash.
+      if (!(refusal instanceof Error && refusal.message.startsWith(`speedProfile: ${reason}`)))
+        findings.push(`${name} is not refused for its reason: ${String(refusal)}`);
     }
 
     // 7. The zero-length cruise of this triangle rounds backwards by one ulp.

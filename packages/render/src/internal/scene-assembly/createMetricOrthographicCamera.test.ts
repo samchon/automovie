@@ -93,29 +93,36 @@ test("frames a metric orthographic view at the requested metres per pixel", (): 
       );
     }
   }
-  const inputs: Parameters<
-    typeof AutoMovieRenderSceneLayout.createMetricOrthographicCamera
-  >[0][] = [
-    { ...base, pixelPitchMeters: 0 },
-    { ...base, farMeters: base.nearMeters },
-    { ...base, pixelPitchMeters: 1e308 },
-    {
-      ...base,
-      width: 2,
-      height: 2,
-      principalPointPx: { x: 1, y: 1 },
-      pixelPitchMeters: 1e110,
-      nearMeters: 1,
-      farMeters: 1e110,
-    },
+  const CHART: string =
+    "A horizontal metric pixel chart and positive ordered depth limits are required";
+  const inputs: [
+    Parameters<typeof AutoMovieRenderSceneLayout.createMetricOrthographicCamera>[0],
+    string,
+  ][] = [
+    [{ ...base, pixelPitchMeters: 0 }, CHART],
+    [{ ...base, farMeters: base.nearMeters }, CHART],
+    [
+      { ...base, pixelPitchMeters: 1e308 },
+      "Metric orthographic frustum exceeds representable chart limits",
+    ],
+    [
+      {
+        ...base,
+        width: 2,
+        height: 2,
+        principalPointPx: { x: 1, y: 1 },
+        pixelPitchMeters: 1e110,
+        nearMeters: 1,
+        farMeters: 1e110,
+      },
+      "Metric orthographic native projection or inverse exceeds the matrix element limit or is singular",
+    ],
   ];
-  for (const input of inputs) {
-    let refused: boolean = false;
-    try {
-      AutoMovieRenderSceneLayout.createMetricOrthographicCamera(input);
-    } catch {
-      refused = true;
-    }
-    assert.ok(refused);
-  }
+  for (const [input, message] of inputs)
+    // Only the camera's own refusal counts; any other error is a crash.
+    assert.throws(
+      (): unknown => AutoMovieRenderSceneLayout.createMetricOrthographicCamera(input),
+      (error: unknown): boolean => error instanceof Error && error.message === message,
+      message,
+    );
 });

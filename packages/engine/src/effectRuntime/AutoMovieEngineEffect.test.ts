@@ -2129,10 +2129,13 @@ describe("AutoMovieEngineEffect compiled impact sprays", (): void => {
           upwardFraction: 1,
           maximumEffects: 1,
         });
-      } catch {
-        refused = true;
+      } catch (error: unknown) {
+        // Only the transport's own refusal counts; any other error is a crash.
+        refused =
+          error instanceof Error &&
+          error.message === "Invalid effect ballistic transport";
       }
-      if (!refused) findings.push(`invalid transport ${index} admitted`);
+      if (!refused) findings.push(`invalid transport ${index} not refused as invalid transport`);
     }
     assert.deepEqual(findings, [], "all measured spray, stain and refusal outcomes");
   });

@@ -313,7 +313,11 @@ describe("AutoMovieEngineMotionMechanism.prepareAlong", (): void => {
         ...SLIDER,
       );
       findings.push("rig admitted a rod no longer than its crank");
-    } catch {}
+    } catch (error: unknown) {
+      // Only the rig's own refusal counts; any other error is a crash.
+      if (!(error instanceof RangeError && error.message.endsWith("needs a rod longer than its crank and offset")))
+        findings.push(`rig refused a rod no longer than its crank for another reason: ${String(error)}`);
+    }
 
     // 5. Cam.
     const cam: IAutoMovieJointCouplingTable = AutoMovieEngineMotionMechanism.cam(

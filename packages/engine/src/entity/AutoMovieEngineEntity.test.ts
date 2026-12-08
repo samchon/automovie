@@ -962,55 +962,70 @@ describe("AutoMovieEngineEntity.pose", (): void => {
 
     // 4. Admission.
     const findings: string[] = [];
-    for (const [label, damage] of [
+    /** Record a finding unless the task throws this very range refusal. */
+    function refuses(label: string, task: () => unknown, message: string): void {
+      try {
+        task();
+        findings.push(`${label} was admitted`);
+      } catch (error: unknown) {
+        // Only the admission's own refusal counts; any other error is a crash.
+        if (!(error instanceof RangeError && error.message === message))
+          findings.push(`${label} was refused for another reason: ${String(error)}`);
+      }
+    }
+    for (const [label, damage, message] of [
       [
         "site on a missing link",
         (e: IAutoMovieEntity<Link, Site>): void => {
           e.sites[0]!.link = "nowhere" as Link;
         },
+        "Site handle names no link nowhere",
       ],
       [
         "site affordance id differs",
         (e: IAutoMovieEntity<Link, Site>): void => {
           e.sites[0]!.affordance.id = "seat";
         },
+        "Site handle carries affordance seat",
       ],
       [
         "two slots on one site",
         (e: IAutoMovieEntity<Link, Site>): void => {
           e.slots.push({ ...e.slots[0]! });
         },
+        "Site seat has two slots",
       ],
       [
         "zero capacity",
         (e: IAutoMovieEntity<Link, Site>): void => {
           e.slots[0]!.capacity = 0;
         },
+        "Slot seat needs a positive whole capacity",
       ],
       [
         "broken effector chain",
         (e: IAutoMovieEntity<Link, Site>): void => {
           e.effectors[0]!.chain = ["chassis", "wheel"];
         },
+        "Effector frontLeft's chain ends off its link",
       ],
       [
         "part on two links",
         (e: IAutoMovieEntity<Link, Site>): void => {
           e.bodies[1]!.parts = ["body"];
         },
+        "Part body rides two links",
       ],
     ] as const) {
       const damaged: IAutoMovieEntity<Link, Site> = entity();
       damage(damaged);
-      try {
-        AutoMovieEngineEntity.prepare(damaged);
-        findings.push(`${label} was admitted`);
-      } catch {}
+      refuses(label, (): unknown => AutoMovieEngineEntity.prepare(damaged), message);
     }
-    try {
-      car.pose({ ...pose({}), links: { door: IDENTITY } });
-      findings.push("a rotated revolute link was posed");
-    } catch {}
+    refuses(
+      "a rotated revolute link",
+      (): unknown => car.pose({ ...pose({}), links: { door: IDENTITY } }),
+      "No spherical link door to rotate",
+    );
     assert.deepEqual(findings, [], "admission refusals");
 
     // 5. The reader of a plan.
@@ -1079,19 +1094,21 @@ describe("AutoMovieEngineEntity.pose", (): void => {
     const segment = AutoMovieEngineMotionFrame.prepareTransform(scope, segmentTarget)(
       segmentTarget,
     )(3);
-    let refusedBranch: boolean = false;
-    try {
-      reader.segment("chassis", 0.5, undefined)(3);
-    } catch {
-      refusedBranch = true;
-    }
-    let refusedFace: boolean = false;
-    try {
-      reader.segment("knuckle", 0.5, "front")(3);
-    } catch {
-      refusedFace = true;
-    }
-    assert.ok(vclose(segment.position, knuckle3.position) && refusedBranch && refusedFace, "segment along a single child, refusals otherwise");
+    assert.ok(vclose(segment.position, knuckle3.position), "segment along a single child");
+    assert.throws(
+      (): unknown => reader.segment("chassis", 0.5, undefined)(3),
+      (error: unknown): boolean =>
+        error instanceof RangeError &&
+        /^Entity car's link chassis has \d+ children, not one to run toward$/u.test(error.message),
+      "a branching link is refused",
+    );
+    assert.throws(
+      (): unknown => reader.segment("knuckle", 0.5, "front")(3),
+      (error: unknown): boolean =>
+        error instanceof RangeError &&
+        error.message === "Entity car reads no front collider surface on knuckle at 0.5",
+      "a face without a collider is refused",
+    );
 
     // 6. The tilted face on a posed door.
     const door: IAutoMovieEntity<Link, Site> = entity();

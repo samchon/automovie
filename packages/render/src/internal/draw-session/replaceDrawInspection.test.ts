@@ -119,8 +119,9 @@ test("binds the actual replacement graph before bounds, drawing and contact mark
           throw new Error("authored placement failure");
         },
       });
-    } catch {
-      refused = true;
+    } catch (error: unknown) {
+      // The placement's own failure must propagate; any other error is a crash.
+      refused = error instanceof Error && error.message === "authored placement failure";
     }
     if (
       !refused ||

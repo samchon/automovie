@@ -98,26 +98,26 @@ test("builds a construction's curves, members and labels as drawn lines and mesh
       },
     ],
   ];
-  for (const invalid of variants) {
-    let refused: boolean = false;
-    try {
+  /** Whether an error is the builder's own refusal; any other error is a crash. */
+  const refusal =
+    (message: string) =>
+    (error: unknown): boolean =>
+      error instanceof Error && error.message === message;
+  for (const invalid of variants)
+    assert.throws(
+      (): unknown =>
+        AutoMovieRenderSceneLayout.buildConstruction({
+          lines: invalid,
+          options: { color: 0, maxPoints: 5 },
+        }),
+      refusal("Construction lines need unique identities and enough ordered points"),
+    );
+  assert.throws(
+    (): unknown =>
       AutoMovieRenderSceneLayout.buildConstruction({
-        lines: invalid,
-        options: { color: 0, maxPoints: 5 },
-      });
-    } catch {
-      refused = true;
-    }
-    assert.ok(refused);
-  }
-  let exhausted: boolean = false;
-  try {
-    AutoMovieRenderSceneLayout.buildConstruction({
-      lines,
-      options: { color: 0, maxPoints: 4 },
-    });
-  } catch {
-    exhausted = true;
-  }
-  assert.ok(exhausted);
+        lines,
+        options: { color: 0, maxPoints: 4 },
+      }),
+    refusal("Construction point population exceeds maxPoints"),
+  );
 });

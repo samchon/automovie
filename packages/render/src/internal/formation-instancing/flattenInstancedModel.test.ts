@@ -211,8 +211,17 @@ test("bakes a given pose table into each take's part matrices and refuses uneven
       takes: [take("march", 8, 0.1), take("stand", 6, 0)],
     });
     findings.push("takes of 8 and 6 poses were baked");
-  } catch {
-    // Refused: every take of a table holds the same count of poses.
+  } catch (error: unknown) {
+    // Refused: every take of a table holds the same count of poses. Any other
+    // error is a crash.
+    if (
+      !(
+        error instanceof Error &&
+        error.message ===
+          "bakeFormationCycle: every pose take holds the same positive count of poses"
+      )
+    )
+      findings.push(`takes of 8 and 6 poses failed for another reason: ${String(error)}`);
   }
 
   // 5. No takes, no gaits.
