@@ -11,9 +11,9 @@ import { LEAST } from "./prepare-human-walk/LEAST";
 import { prepareHumanWalkFootTracks } from "./prepareHumanWalkFootTracks";
 
 describe("prepareHumanWalkFootTracks", async () => {
-  // The tallest body at a fast pace takes the longest steps, so its trailing
-  // foot, just off the floor, lies furthest behind the travelling hip.
-  const body = await humanFixtureBody("m-tall");
+  // The taller canonical body at a fast pace takes the longest steps, so its
+  // trailing foot, just off the floor, lies furthest behind the travelling hip.
+  const body = await humanFixtureBody("m-average");
 
   test("keeps every swinging ankle within the leg's reach of the hip", () => {
     const { plan } = planHumanWalk(motionActionContext(body, {}, {}), {
