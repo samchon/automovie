@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -24,6 +25,7 @@ import type { IPair } from "./ladder-access-rails/IPair";
 import type { IRail } from "./ladder-access-rails/IRail";
 import { prepareRead } from "./ladder-access-rails/prepareRead";
 import { FASTEST } from "./prepare-ladder-course/FASTEST";
+import type { ILadderClose } from "./prepare-ladder-course/ILadderClose";
 import type { ILadderCourse } from "./prepare-ladder-course/ILadderCourse";
 import type { ILadderGrip } from "./prepare-ladder-course/ILadderGrip";
 import type { IMove } from "./prepare-ladder-course/IMove";
@@ -83,9 +85,14 @@ export function prepareLadderCourse(
   // The schedule: the hands' reach, then four beats a rung. Each phase is
   // named by the instant it opens, which is the arrival of the move before;
   // the last arrival is the end.
+  // The climber reaches first with the dominant hand, its foot after it.
+  const order: readonly IPart[] =
+    AutoMovieMotionHumanDominance.of(context).hand === "right"
+      ? ORDER
+      : [...ORDER.slice(2), ...ORDER.slice(0, 2)];
   const moves: IMove[] = [];
   for (let n: number = 1; n <= count; ++n)
-    for (const [i, part] of ORDER.entries()) moves.push({ part, n, i });
+    for (const [i, part] of order.entries()) moves.push({ part, n, i });
   const arrivals: string[] = [
     "handsOn",
     ...moves.map(
@@ -93,7 +100,9 @@ export function prepareLadderCourse(
     ),
   ];
   // A beat is a quarter of a rung at the climber's cadence, read at their
-  // skill between the slowest and the fastest measured.
+  // skill between the slowest and the fastest measured. Each beat is its own
+  // trial of that cadence, so a novice's beats are uneven and an elite's
+  // nearly regular.
   const beat: IAutoMovieMotionHumanPhasesRanged = {
     type: "range",
     range: {
@@ -102,10 +111,11 @@ export function prepareLadderCourse(
       elite: 60 / (FASTEST * ORDER.length),
       unit: "s",
       axis: "timing",
+      scatter: [0.12, 0.05],
       source: {
         type: "cited",
         citation:
-          "Barron et al. 2017, the climb-assist study: 17 to 34.5 rungs a minute on short fixed ladders, four beats a rung",
+          "Barron et al. 2017, the climb-assist study: 17 to 34.5 rungs a minute on short fixed ladders, four beats a rung; the beat-to-beat scatter (12 % novice, 5 % elite) is provisional, the whole-body stage scatter the floor family declares",
       },
     },
   };
@@ -149,9 +159,9 @@ export function prepareLadderCourse(
 
   // Each stance holds every limb where its moves have brought it: a hand on
   // its rung, a foot on the floor until its first move and on its rung after.
-  // A level is the rung of each limb, in the order of `ORDER`.
+  // A level is the rung of each limb, in the climber's `order`.
   const levels: number[][] = [
-    ORDER.map((part: IPart): number => part.hand ? admitted.hands : 0),
+    order.map((part: IPart): number => part.hand ? admitted.hands : 0),
   ];
   for (const move of moves)
     levels.push(
@@ -171,7 +181,7 @@ export function prepareLadderCourse(
   ): IAutoMovieMotionHumanBase.IHangStance<string> {
     return {
       time: arrival === arrivals.at(-1) ? "end" : arrival,
-      holds: ORDER.map(
+      holds: order.map(
         (
           part: IPart,
           i: number,
@@ -218,7 +228,24 @@ export function prepareLadderCourse(
     ): IAutoMovieMotionHumanBase.IHangStance<string> =>
       stance(arrivals[j]!, level),
   );
-  return { phases, stances, defaults: admitted.defaults };
+  // Each hand grasps its first hold from `handsOn` and each later one from
+  // its contact; it lets go at its next release, the last hold at the end.
+  const closes: ILadderClose[] = (["left", "right"] as const).flatMap(
+    (side: AutoMovieHumanSide): ILadderClose[] => {
+      const limb: string = `${side}Hand`;
+      return Array.from({ length: count + 1 }, (_, n: number): ILadderClose => ({
+        side,
+        site: site(side, admitted.hands + n),
+        start: n === 0 ? "handsOn" : `${limb}Contact${n}`,
+        ...(n === count ? {} : { end: `${limb}Release${n + 1}` }),
+      }));
+    },
+  );
+  return { phases, stances, defaults: admitted.defaults, closes };
+
+  function site(side: AutoMovieHumanSide, index: number): string {
+    return rails?.[side]?.id ?? `rung${index}`;
+  }
 
   function grip(side: AutoMovieHumanSide, index: number): ILadderGrip {
     return handGrips[side][index - admitted.hands]!;

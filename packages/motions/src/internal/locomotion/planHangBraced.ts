@@ -29,7 +29,6 @@ import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 import { prepareHumanLegPlacement } from "../leg-placement/prepareHumanLegPlacement";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import type { IHangBracedHold } from "./IHangBracedHold";
 import type { IHangBracedStance } from "./IHangBracedStance";
 import type { IPlanHangBracedAt as IAt } from "./IPlanHangBracedAt";
@@ -87,6 +86,12 @@ export function planHangBraced(
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     { x: centre.x, y: 0, z: centre.z },
     AutoMovieEngineVector3.scale(out, back.value * leg),
+  );
+  // The level axis a left thumb points along in an overhand grip: toward the
+  // climber's right, square to the grip plane.
+  const medial: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    { x: 0, y: 1, z: 0 },
+    out,
   );
   const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;
   const facing: IAutoMovieQuaternion =
@@ -207,9 +212,18 @@ export function planHangBraced(
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieHumanLimbGoal {
     const at: (t: number) => IAt = prepareAt(holds);
+    // Each hand grips overhand, the left thumb toward the climber's right
+    // (`medial`) and the right toward the left (`prepareHangHands`): a
+    // bar's own axis has either sign, and taken as it is, it may turn both
+    // palms up beneath the bar.
     const grips: readonly ReturnType<ReturnType<typeof gripOn>>[] = holds.map(
       (hold: IHangBracedHold): ReturnType<ReturnType<typeof gripOn>> =>
-        gripOn(hold.normal, hold.along)(side),
+        gripOn(
+          hold.normal,
+          AutoMovieEngineVector3.dot(hold.along, medial) >= 0
+            ? hold.along
+            : AutoMovieEngineVector3.scale(hold.along, -1),
+        )(side),
     );
     const moves: readonly ((u: number) => IAutoMovieVector3)[] = holds.map(
       (hold: IHangBracedHold, i: number) =>
@@ -298,9 +312,12 @@ export function planHangBraced(
     };
   }
   // Every second's posture is whole: the entry's trunk and digits with the
-  // root and the four limbs placed, so it is the plan's posture outright.
+  // root and the four limbs placed, so it is the plan's posture outright. The
+  // body moves throughout, so the plan declares no still window.
   return {
-    ...humanBaseStill(duration, entry, windows(stances, duration)),
+    end: duration,
+    events: [],
+    contacts: windows(stances, duration),
     posture,
     defaults: [clearance.use, back.use],
   };
