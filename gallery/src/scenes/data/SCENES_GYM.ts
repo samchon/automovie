@@ -92,6 +92,7 @@ export const SCENES_GYM: readonly IScene[] = [
         s4: "student",
       },
       needs: [],
+      refusedUntil: 4928,
     },
     "yoga",
     [
@@ -131,6 +132,7 @@ export const SCENES_GYM: readonly IScene[] = [
       setting: "gym",
       roles: { gi: "member", ha: "member", io: "member", ju: "member" },
       needs: [],
+      refusedUntil: 4928,
     },
     "core",
     [
@@ -161,6 +163,7 @@ export const SCENES_GYM: readonly IScene[] = [
       setting: "gym",
       roles: { ka: "runner", lo: "runner", mi: "runner", no: "runner" },
       needs: [],
+      refusedUntil: 4929,
     },
     "stretch",
     [
@@ -199,6 +202,7 @@ export const SCENES_GYM: readonly IScene[] = [
       setting: "gym",
       roles: { coa: "coach", m1: "member", m2: "member", m3: "member" },
       needs: [],
+      refusedUntil: 4924,
       skill: "novice",
     },
     "boxing",

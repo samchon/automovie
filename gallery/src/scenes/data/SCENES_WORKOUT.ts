@@ -50,6 +50,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { ann: "member", bud: "member", cid: "member" },
       needs: [],
+      refusedUntil: 4913,
     },
     "dumbbell-corner",
     [
@@ -79,6 +80,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { dax: "lifter", eva: "lifter", fox: "lifter", gia: "lifter" },
       needs: [],
+      refusedUntil: 4926,
       skill: "elite",
     },
     "barbell-platform",
@@ -116,6 +118,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { hap: "member", ike: "member", jem: "member", kai: "member" },
       needs: [],
+      refusedUntil: 4925,
     },
     "leg-day",
     [
@@ -185,6 +188,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { lia: "member", mo: "member", nat: "member", oz: "member" },
       needs: [],
+      refusedUntil: 4927,
     },
     "push-up-ladder",
     [
@@ -267,6 +271,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { sol: "member", tai: "member" },
       needs: [],
+      refusedUntil: 4930,
     },
     "bar-work",
     [
@@ -313,6 +318,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { uli: "member", val: "member", wil: "member", xen: "member" },
       needs: [],
+      refusedUntil: 4926,
     },
     "cardio-corner",
     [
@@ -366,6 +372,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { yul: "athlete", zed: "athlete" },
       needs: [],
+      refusedUntil: 4944,
       view: "side",
     },
     "sled-and-carry",
@@ -436,6 +443,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { ama: "member", bex: "member", cas: "member", dov: "member" },
       needs: [],
+      refusedUntil: 4928,
     },
     "cool-down",
     [
@@ -471,6 +479,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { fly: "stretched", gia: "partner" },
       needs: [],
+      refusedUntil: 4929,
     },
     "partner-stretch",
     [

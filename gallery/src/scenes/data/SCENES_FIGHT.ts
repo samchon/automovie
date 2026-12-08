@@ -21,6 +21,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       setting: "combat",
       roles: { red: "fencer", blu: "fencer" },
       needs: [],
+      refusedUntil: 4943,
       view: "side",
       skill: "novice",
       featured: 7,
@@ -46,7 +47,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { anchor: "lunge" },
         ),
         act(
-          "thrust",
+          "wind",
           {
             blade: "swordR",
             target: at("blu", "chestRight"),
@@ -78,7 +79,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
         act("fencingCut", {
           blade: "swordB",
           target: at("red", "shoulderLeft"),
-          advance: "none",
+          advance: "lunge",
           feint: 0.5,
         }),
         act("riposte", {
@@ -100,78 +101,45 @@ export const SCENES_FIGHT: readonly IScene[] = [
       id: "bar-fight",
       title: "Bar fight",
       summary:
-        "A stage fight between two brawlers: a grab and a headlock, a shove and the stumble back, a slap and the head turned by it, each reaction at its blow's contact, a wild swing ducked at its instant and a sidestep, and a bystander who startles and drops for cover.",
+        "A stage fight between two brawlers: a grab and a headlock, a shove and the stumble back, a slap and the head turned by it, each reaction at its blow's contact, a mimed bat swing ducked and dodged at its instant, and a bystander who startles and dives for cover.",
       setting: "combat",
       roles: { joe: "brawler", mac: "brawler", ned: "bystander" },
       needs: [],
+      refusedUntil: 4937,
     },
     "bar-fight",
     [
       person("joe", "m2", 0, 0, 0, [
+        act("grab", { target: at("mac", "upperArmRight") }, { anchor: "grab" }),
+        act("headlock", { partner: "mac" }),
+        act("shove", { target: at("mac", "sternum") }, { anchor: "shove" }),
+        act("slap", { target: at("mac", "jawLeft") }, { anchor: "slap" }),
         act(
-          "touch",
-          { target: at("mac", "upperArmRight"), kind: "hold", hold: 0.4 },
-          { anchor: "grab" },
-        ),
-        act("touch", {
-          target: at("mac", "neckLeft"),
-          other: at("mac", "neckRight"),
-          kind: "hold",
-          hold: 1,
-        }),
-        act(
-          "touch",
-          {
-            target: at("mac", "chestLeft"),
-            other: at("mac", "chestRight"),
-            kind: "press",
-            arms: "straight",
-          },
-          { anchor: "shove" },
-        ),
-        act(
-          "touch",
-          { target: at("mac", "cheekLeft"), kind: "tap", hand: "left" },
-          { anchor: "slap" },
-        ),
-        act(
-          "punch",
-          {
-            technique: "hook",
-            hand: "rear",
-            at: at("mac", "shoulderLeft"),
-            accuracy: "miss",
-          },
+          "clubSwing",
+          { target: at("mac", "shoulderLeft") },
           { anchor: "swing" },
         ),
       ]),
       person("mac", "m1", 0, 0.52, 180, [
         act(
-          "give",
-          { target: at("joe", "palmRight"), part: "trunk", way: "toward" },
+          "grabbed",
+          { target: at("joe", "palmRight") },
           { sync: { of: "grab" } },
         ),
         act(
-          "give",
-          { target: at("joe", "palmRight"), part: "trunk" },
-          { sync: { of: "shove", event: "strokeStart" } },
+          "shoved",
+          { target: at("joe", "palmRight") },
+          { sync: { of: "shove" } },
         ),
         act(
-          "give",
-          { target: at("joe", "palmLeft") },
-          { sync: { of: "slap", event: "strokeStart" } },
+          "slapped",
+          { target: at("joe", "palmRight") },
+          { sync: { of: "slap" } },
         ),
-        act(
-          "crouch",
-          { depth: "partial", hold: 0.3 },
-          { sync: { of: "swing", offset: -0.2 } },
-        ),
-        act("step", { direction: "left", length: 0.3 }),
+        act("duck", {}, { sync: { of: "swing", offset: -0.2 } }),
+        act("dodge", { length: 0.3 }),
       ]),
-      person("ned", "f1", 2, 1, 270, [
-        act("flinch"),
-        act("crouch", { depth: "full", hold: 1 }),
-      ]),
+      person("ned", "f1", 2, 1, 270, [act("startle"), act("diveForCover")]),
     ],
   ),
   scene(

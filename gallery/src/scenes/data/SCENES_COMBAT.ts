@@ -90,6 +90,7 @@ const SPARRING: SceneBuild.Composition = {
           },
           anchor: "upper",
         },
+        { name: "clinch", params: { partner: "blue", hold: 0.3 } },
         {
           name: "knee",
           params: { at: at("blue", "abdomen") },
@@ -97,8 +98,8 @@ const SPARRING: SceneBuild.Composition = {
         },
         { name: "strikeGuard", params: { duration: 1, facing: at("blue", "face") } },
         {
-          name: "give",
-          params: { target: at("blue", "soleRight"), part: "trunk" },
+          name: "pushed",
+          params: { target: at("blue", "soleRight") },
           anchor: "teeped",
         },
         { name: "step", params: { direction: "back", steps: 1 } },
@@ -232,6 +233,7 @@ export const SCENES_COMBAT: readonly IScene[] = [
     camera: { view: "side" },
     needs: [],
     featured: 2,
+    refusedUntil: 4908,
   },
   {
     id: "dojo",
