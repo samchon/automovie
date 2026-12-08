@@ -43,7 +43,9 @@ const SUPPORTED: IAutoMovieMotionHumanLieDown.IPose["joints"] = {
  *   up to it, as a bar above a standing reach is taken.
  * - `hang`: the dead hang, arms straight, knees bent clear of the floor.
  * - `pullTop`: a pull-up's top, the elbows out to the sides and bent past a
- *   right angle, the chin at the bar.
+ *   right angle, the chin at the bar; the upper arms turned a quarter outward
+ *   so that the bent forearms rise under the bar rather than swing forward
+ *   of it.
  * - `chinTop`: a chin-up's top, the elbows down in front of the ribs.
  * - `hangKnees`: the hang with the thighs raised level.
  * - `press`: standing between parallel bars with the palms on them.
@@ -84,10 +86,10 @@ export const BAR_POSES: Readonly<
     roll: 0,
     joints: {
       ...TUCKED,
-      leftUpperArm: [30, 60, 0],
-      rightUpperArm: [30, 60, 0],
-      leftLowerArm: [125, 0, 0],
-      rightLowerArm: [125, 0, 0],
+      leftUpperArm: [0, 75, 90],
+      rightUpperArm: [0, 75, 90],
+      leftLowerArm: [105, 0, 0],
+      rightLowerArm: [105, 0, 0],
     },
   },
   chinTop: {
