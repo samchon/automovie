@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPunch,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -88,13 +89,45 @@ export function prepareHumanStrikePunch(
           ? "handBack"
           : "fist",
   };
-  const target: IAutoMovieMotionFrameTarget =
+  // The manner's aim spread: where this repeat aims within the struck
+  // person's region, the owner's seeded strike offset on the region's tangent
+  // plane, bounded by its radius, spread by the manner's variation and read at
+  // its aim skill. The limb's own endpoint scatter is the strike's
+  // (`Weapon.strike`), so none is joined here. An authored aim replaces it.
+  const aimed: IAutoMovieMotionHumanVariation.ITangent | undefined =
+    p.at.kind === "person" &&
+    typeof p.accuracy !== "object" &&
+    (p.manner?.variation ?? 0) > 0
+      ? AutoMovieMotionHumanVariation.strike(context, {
+          key: "point",
+          radius:
+            context.performer(p.at.subject).body.surfaces.regions[p.at.region]
+              .radius ?? 0,
+          scatter: 0,
+          manner: {
+            variation: p.manner!.variation!,
+            ...(p.manner!.aimSkill === undefined
+              ? {}
+              : { consistency: p.manner!.aimSkill }),
+          },
+        })
+      : undefined;
+  const region: IAutoMovieMotionFrameTarget | undefined =
     p.at.kind === "none"
-      ? AutoMovieMotionHumanGuard.opponent(context, { at: p.at, limb: "arm" })
+      ? undefined
       : AutoMovieMotionHumanFrame.of(context, {
           target: p.at,
           facing: "entry",
         });
+  const target: IAutoMovieMotionFrameTarget =
+    region === undefined
+      ? AutoMovieMotionHumanGuard.opponent(context, { at: p.at, limb: "arm" })
+      : aimed === undefined
+        ? region
+        : AutoMovieMotionHumanFrame.surfacePatch(context, {
+            of: region,
+            placement: { type: "offset", up: aimed.up, out: aimed.out },
+          });
   const before: Partial<IAutoMovieMotionHumanPunch.IParams> | undefined =
     context.entry.from?.params;
   const delivery: number = AutoMovieMotionHumanGuard.delivery(context, {
@@ -208,44 +241,11 @@ export function prepareHumanStrikePunch(
     context,
     [base, ...body],
   );
-  // The manner's aim spread: where repeats aim within a person's region, a
-  // seeded draw on its tangent plane of the aimed scatter over the arm's
-  // length at the aim skill, scaled by the manner's variation and bounded by
-  // the struck body's head radius, a region's half width. An authored aim
-  // replaces it.
-  const spread: number = p.manner?.variation ?? 0;
   const aim: { x: number; z: number } | undefined =
     typeof p.accuracy === "object"
       ? { x: p.accuracy.x, z: p.accuracy.z }
-      : spread > 0 && p.at.kind === "person"
-        ? ((): { x: number; z: number } => {
-            const level: number = p.manner?.aimSkill ?? context.skill.p;
-            const drawn = AutoMovieMotionHumanVariation.offset(context, {
-              key: "punch.aim",
-              deviation:
-                spread *
-                AutoMovieMotionHumanVariation.accuracy(context, {
-                  distance: context.body.measure.upperArm + context.body.measure.forearm,
-                  target: 0,
-                  ...(p.manner?.aimSkill === undefined
-                    ? {}
-                    : {
-                        skill: {
-                          ...context.skill,
-                          p: level,
-                          axes: Object.fromEntries(
-                            Object.keys(context.skill.axes).map((axis) => [axis, level]),
-                          ) as typeof context.skill.axes,
-                        },
-                      }),
-                }).scatter,
-              bound: context.performer(p.at.subject).body.measure.headRadius,
-              dimensions: 2,
-            });
-            return { x: drawn.offset[0]!, z: drawn.offset[1]! };
-          })()
-        : undefined;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+      : undefined;
+  const prepared: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         {
@@ -321,4 +321,5 @@ export function prepareHumanStrikePunch(
     ],
     decisive: "impact",
   });
+  return aimed === undefined ? prepared : { ...prepared, aimed };
 }

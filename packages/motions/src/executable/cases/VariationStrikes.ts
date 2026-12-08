@@ -343,7 +343,7 @@ function defended(
   const varied = {
     technique: "straight",
     at: ABDOMEN,
-    manner: { variation: 1, consistency: 0 },
+    manner: { variation: 1, aimSkill: 0 },
   } as const;
   function read(manner: boolean): IDefendedReadResult {
     const standing: IAutoMovieMotionHumanPerformance.IView =

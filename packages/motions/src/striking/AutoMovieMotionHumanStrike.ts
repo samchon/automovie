@@ -269,9 +269,10 @@ export namespace AutoMovieMotionHumanStrike {
    * miss passes 0.15 m clear (Liles, stage combat).
    *
    * Variation: a manner's `variation` spreads the point aimed at within a
-   * person's region by a seeded draw of the aimed scatter over the arm's
-   * length, read at `aimSkill` when given, bounded by the struck body's head
-   * radius; an authored `accuracy` point replaces it. The striking
+   * person's region by the seeded strike offset on its tangent plane
+   * (`AutoMovieMotionHumanVariation.strike`, keyed `point`), read at
+   * `aimSkill` when given and bounded by the region's radius; the plan
+   * carries it as `aimed`. An authored `accuracy` point replaces it. The striking
    * discipline's `guard.drop` fault lowers the returning arm through the
    * return, at full depth for a novice and none for an elite, in a seeded
    * share of punches (`STRIKING_DISCIPLINE`); a feint shows none.
