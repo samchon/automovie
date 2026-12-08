@@ -8,8 +8,8 @@ import { createFrameTransport } from "./createFrameTransport";
 describe("createFrameTransport", (): void => {
   test("receives raw binary POST bodies by transfer id, returns them once and clears on close", async (): Promise<void> => {
     const server: http.Server = http.createServer();
-    await new Promise<void>((resolve: () => void): void => {
-      server.listen(0, "127.0.0.1", resolve);
+    await new Promise<undefined>((resolve: (value: undefined) => void): void => {
+      server.listen(0, "127.0.0.1", (): void => resolve(undefined));
     });
     const address = server.address();
     assert.ok(address !== null && typeof address === "object");
@@ -59,8 +59,8 @@ describe("createFrameTransport", (): void => {
     } finally {
       transport.clear();
       server.closeAllConnections();
-      await new Promise<void>((resolve: () => void): void => {
-        server.close((): void => resolve());
+      await new Promise<undefined>((resolve: (value: undefined) => void): void => {
+        server.close((): void => resolve(undefined));
       });
     }
   });

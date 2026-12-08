@@ -54,16 +54,14 @@ export function openFfmpegPipe(
   // `write()` and `finish()` both observe `done`.
   done.catch((): undefined => undefined);
 
-  function write(chunk: Uint8Array): Promise<void> {
-    if (failure !== undefined) return Promise.reject(failure);
+  async function write(chunk: Uint8Array): Promise<void> {
+    if (failure !== undefined) throw failure;
     if (closed)
-      return Promise.reject(
-        new Error(`FFmpeg ${binary} closed before receiving all frames`),
-      );
+      throw new Error(`FFmpeg ${binary} closed before receiving all frames`);
     const stdin: NonNullable<ReturnType<typeof spawn>["stdin"]> = child.stdin!;
-    if (stdin.write(chunk)) return Promise.resolve();
-    return new Promise<void>(
-      (resolve: () => void, reject: (error: Error) => void): void => {
+    if (stdin.write(chunk)) return;
+    await new Promise<undefined>(
+      (resolve: (value: undefined) => void, reject: (error: Error) => void): void => {
         function cleanup(): void {
           stdin.off("drain", onDrain);
           child.off("close", onClose);
@@ -71,7 +69,7 @@ export function openFfmpegPipe(
         }
         function onDrain(): void {
           cleanup();
-          resolve();
+          resolve(undefined);
         }
         function onClose(): void {
           cleanup();

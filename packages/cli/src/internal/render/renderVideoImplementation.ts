@@ -364,19 +364,23 @@ export async function renderVideoImplementation(
                           success: false,
                           reason: referenceFailure,
                         })
-                      : referencePipe.finish().then(
-                          (log: string): IStreamedReferenceVideo => ({
-                            success: true,
-                            log,
-                          }),
-                          (error: unknown): IStreamedReferenceVideo => ({
-                            success: false,
-                            reason:
-                              error instanceof Error
-                                ? error.message
-                                : String(error),
-                          }),
-                        );
+                      : referencePipe
+                          .finish()
+                          .then(
+                            (log: string): IStreamedReferenceVideo => ({
+                              success: true,
+                              log,
+                            }),
+                          )
+                          .catch(
+                            (error: unknown): IStreamedReferenceVideo => ({
+                              success: false,
+                              reason:
+                                error instanceof Error
+                                  ? error.message
+                                  : String(error),
+                            }),
+                          );
                   try {
                     await encoder.finish();
                   } catch (encodeError) {
