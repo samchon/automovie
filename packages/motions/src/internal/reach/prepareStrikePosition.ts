@@ -9,9 +9,11 @@ import { polynomialThroughReads } from "../prepared-tracks/polynomialThroughRead
 import type { IStrikePosition } from "./IStrikePosition";
 
 /**
- * Keep the drive's polynomial through contact. Add a rest-to-rest unit for
- * the difference between the prescribed travel and each pair of wrist keys,
- * as Henis and Flash (1991) superpose point-to-point movements. Such offsets
+ * Keep the drive's polynomial through contact, on every span from the
+ * wind-up to the follow-through however finely the keys refine it. Add a
+ * rest-to-rest unit for the difference between the prescribed travel and
+ * each pair of wrist keys, as Henis and Flash (1991) superpose point-to-point
+ * movements. Such offsets
  * include a target or attitude that changes between the keys. The unit has
  * zero endpoint velocity, preserving the drive's tangent at each join.
  * Each local power basis is written once, as in SciPy's PPoly.
@@ -37,8 +39,9 @@ export function prepareStrikePosition(
       (_: unknown, power: number): number => Math.pow(span, power),
     );
     const start: number = first.time - time;
-    const runs: boolean =
-      first.time === windup || (first.time === time && last.time === through);
+    // Every span from the wind-up to the follow-through runs the drive, so
+    // keys refined between them keep its rate and line at each join.
+    const runs: boolean = first.time >= windup && last.time <= through;
     const initial: number = runs ? profile.along(start) : 0;
     const travel: number = runs ? profile.along(last.time - time) - initial : 0;
     const drive: readonly number[] = runs

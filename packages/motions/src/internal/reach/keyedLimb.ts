@@ -175,6 +175,11 @@ export function keyedLimb(
                 : ridden.local(goal, ridden.frame(posture, time));
             return { position: local.point, rotation: local.rotation };
           },
+          // Only a stop key rests; a pass key keeps its speed, and every
+          // key's second is placed.
+          keys
+            .filter((key: ITrajectoryKey): boolean => key.type === "stop")
+            .map((key: ITrajectoryKey): number => key.time),
           keys.map((key: ITrajectoryKey): number => key.time),
         );
   const track: IAutoMovieMotionHumanPreparedLimb = prepareHumanLimbTrack({

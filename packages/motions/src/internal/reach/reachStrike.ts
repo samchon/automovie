@@ -20,6 +20,7 @@ import type {
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
@@ -32,6 +33,7 @@ import { prepareHumanStrikeCorrection } from "../striking-target/prepareHumanStr
 import { CHANNELS } from "./CHANNELS";
 import type { IStrikeProfile } from "./IStrikeProfile";
 import type { ITrajectory } from "./ITrajectory";
+import type { ITrajectoryKey } from "./ITrajectoryKey";
 import { keyedLimb } from "./keyedLimb";
 import { landed } from "./landed";
 import { peaked } from "./peaked";
@@ -196,17 +198,10 @@ export function reachStrike<Instant extends string>(
     units.length === 0
       ? undefined
       : prepareHumanStrikeCorrection(units, through, end);
-  const shifts: readonly IAutoMovieVector3[] = correction === undefined
-    ? []
-    : [correction.at(windup), correction.at(time), correction.at(through)];
+  // The observed submovements' offset at a second, read wherever the fit
+  // places a key, so the declared path stays continuous between keys.
   function adjustment(t: number): IAutoMovieVector3 | undefined {
-    return t === windup
-      ? shifts[0]
-      : t === time
-        ? shifts[1]
-        : t === through
-          ? shifts[2]
-          : undefined;
+    return correction?.at(t);
   }
   const trajectory: ITrajectory = {
     read: (
@@ -273,8 +268,15 @@ export function reachStrike<Instant extends string>(
     ready: windup,
     relax: through,
     end,
+    // The drive's last stretch is keyed at the finest step a recording
+    // resolves, so the displayed effector meets the contact at the drive's
+    // rate and along its line rather than at a joint interpolation's.
     keys: [
       { time: windup, type: "stop" },
+      ...[2, 1]
+        .map((steps: number): number => time - steps * HUMAN_PATH_FINEST)
+        .filter((t: number): boolean => t > windup)
+        .map((t: number): ITrajectoryKey => ({ time: t, type: "pass" })),
       { time, type: "pass" },
       { time: through, type: "stop" },
     ],
