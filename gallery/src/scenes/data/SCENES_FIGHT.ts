@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionTarget } from "@automovie/interface";
+
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -15,14 +17,13 @@ export const SCENES_FIGHT: readonly IScene[] = [
       id: "longsword-duel",
       title: "Longsword duel",
       summary:
-        "Two fencers draw their longswords from the hip and fight in the German school: guards from the roof and in plough, an advance and a lunge met by a parry at its instant, a wind met in a bind, a feint and a riposte, the guard in ox and a retreat, a void step back and the fool.",
+        "Two fencers draw their longswords from the hip and fight a staged phrase: an advance and a lunge met by a parry at its instant, a cut met in a bind, a feint and a riposte, then a retreat and a step back to guard.",
       setting: "combat",
       roles: { red: "fencer", blu: "fencer" },
       needs: [],
       view: "side",
       skill: "novice",
       featured: 7,
-      refusedUntil: 3528,
     },
     "duel",
     [
@@ -33,8 +34,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordR" }),
-        act("vomTag", { blade: "swordR" }),
-        act("advance", { length: STEP }),
+        act("step", { direction: "forward", length: STEP }),
         act(
           "lunge",
           {
@@ -45,7 +45,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { anchor: "lunge" },
         ),
         act(
-          "wind",
+          "cut",
           {
             blade: "swordR",
             target: at("blu", "chestRight"),
@@ -53,8 +53,8 @@ export const SCENES_FIGHT: readonly IScene[] = [
           },
           { anchor: "wind" },
         ),
-        act("ochs", { blade: "swordR", duration: 1 }),
-        act("retreat", { length: STEP }),
+        act("enGarde", { blade: "swordR", duration: 1 }),
+        act("step", { direction: "back", length: STEP }),
       ]),
       person("blu", "m2", 0, 2.2, 180, [
         act("pickUp", {
@@ -63,7 +63,6 @@ export const SCENES_FIGHT: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordB" }),
-        act("pflug", { blade: "swordB" }),
         act(
           "parry",
           { blade: "swordB", against: "lunge" },
@@ -74,18 +73,19 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { blade: "swordB", against: "wind" },
           { sync: { of: "wind", align: "stroke" } },
         ),
-        act("feint", {
+        act("riposte", {
           blade: "swordB",
           target: at("red", "shoulderLeft"),
-          advance: "lunge",
+          advance: "none",
+          feint: 0.5,
         }),
         act("riposte", {
           blade: "swordB",
           target: at("red", "chestRight"),
           advance: "lunge",
         }),
-        act("voidStep", { length: 0.3 }),
-        act("alber", { blade: "swordB" }),
+        act("step", { direction: "back", length: 0.3 }),
+        act("enGarde", { blade: "swordB" }),
       ]),
     ],
     [
@@ -98,45 +98,74 @@ export const SCENES_FIGHT: readonly IScene[] = [
       id: "bar-fight",
       title: "Bar fight",
       summary:
-        "A stage fight between two brawlers: a grab and a headlock, a shove and the stumble back, a slap and the head turned by it, each reaction at its blow's contact, a mimed bat swing ducked and dodged at its instant, and a bystander who startles and dives for cover.",
+        "A stage fight between two brawlers: a grab and a headlock, a shove and the stumble back, a slap and the head turned by it, each reaction at its blow's contact, a wild swing ducked at its instant and a sidestep, and a bystander who startles and drops for cover.",
       setting: "combat",
       roles: { joe: "brawler", mac: "brawler", ned: "bystander" },
       needs: [],
-      refusedUntil: 3551,
     },
     "bar-fight",
     [
       person("joe", "m2", 0, 0, 0, [
-        act("grab", { target: at("mac", "upperArmRight") }, { anchor: "grab" }),
-        act("headlock", { partner: "mac" }),
-        act("shove", { target: at("mac", "sternum") }, { anchor: "shove" }),
-        act("slap", { target: at("mac", "jawLeft") }, { anchor: "slap" }),
         act(
-          "clubSwing",
-          { target: at("mac", "shoulderLeft") },
+          "touch",
+          { target: at("mac", "upperArmRight"), kind: "hold", hold: 0.4 },
+          { anchor: "grab" },
+        ),
+        act("touch", {
+          target: at("mac", "neckLeft"),
+          other: at("mac", "neckRight"),
+          kind: "hold",
+          hold: 1,
+        }),
+        act(
+          "punch",
+          { technique: "palmHeel", hand: "rear", at: at("mac", "sternum") },
+          { anchor: "shove" },
+        ),
+        act(
+          "punch",
+          {
+            technique: "palmHeel",
+            hand: "lead",
+            at: at("mac", "jawLeft"),
+            accuracy: "graze",
+          },
+          { anchor: "slap" },
+        ),
+        act(
+          "punch",
+          {
+            technique: "hook",
+            hand: "rear",
+            at: at("mac", "shoulderLeft"),
+            accuracy: "miss",
+          },
           { anchor: "swing" },
         ),
       ]),
       person("mac", "m1", 0, 0.52, 180, [
         act(
-          "grabbed",
-          { target: at("joe", "palmRight") },
+          "give",
+          { target: at("joe", "palmRight"), part: "trunk", way: "toward" },
           { sync: { of: "grab" } },
         ),
         act(
-          "shoved",
-          { target: at("joe", "palmRight") },
+          "give",
+          { target: at("joe", "palmRight"), part: "trunk" },
           { sync: { of: "shove" } },
         ),
+        act("give", { target: at("joe", "palmLeft") }, { sync: { of: "slap" } }),
         act(
-          "slapped",
-          { target: at("joe", "palmRight") },
-          { sync: { of: "slap" } },
+          "crouch",
+          { depth: "partial", hold: 0.3 },
+          { sync: { of: "swing", offset: -0.2 } },
         ),
-        act("duck", {}, { sync: { of: "swing", offset: -0.2 } }),
-        act("dodge", { length: 0.3 }),
+        act("step", { direction: "left", length: 0.3 }),
       ]),
-      person("ned", "f1", 2, 1, 270, [act("startle"), act("diveForCover")]),
+      person("ned", "f1", 2, 1, 270, [
+        act("flinch"),
+        act("crouch", { depth: "full", hold: 1 }),
+      ]),
     ],
   ),
   scene(
@@ -149,23 +178,27 @@ export const SCENES_FIGHT: readonly IScene[] = [
       roles: { gun: "gunman", ace: "gunman" },
       needs: [],
       view: "side",
-      refusedUntil: 3528,
     },
     "standoff",
     [
       person("gun", "m1", 0, 0, 0, [
         act("drawFirearm", { prop: "pistol" }),
-        act("presentFirearm", {
+        act("present", {
           gun: "pistol",
           carriage: "highReady",
           target: at("ace", "sternum"),
         }),
-        act("takeAim", { gun: "pistol", target: at("ace", "sternum") }),
-        act("recoil", { gun: "pistol" }),
+        act("present", { gun: "pistol", target: at("ace", "sternum") }),
+        act("fire", { gun: "pistol", target: at("ace", "sternum") }),
       ]),
       person("ace", "m2", 0, 6, 180, [
         act("drawFirearm", { prop: "pistolB" }),
-        act("highReady", { gun: "pistolB", hold: 1.5 }),
+        act("present", {
+          gun: "pistolB",
+          carriage: "highReady",
+          target: at("gun", "sternum"),
+          hold: 1.5,
+        }),
         act("holsterFirearm", {
           prop: "pistolB",
           to: { x: 0.18, y: SceneBuild.COUNTER_TOP, z: 5.7 },
@@ -197,24 +230,29 @@ export const SCENES_FIGHT: readonly IScene[] = [
       roles: { f1: "shooter", f2: "shooter", f3: "shooter" },
       needs: [],
       skill: "novice",
-      refusedUntil: 3528,
     },
     "range",
     [-2.2, 0, 2.2].map(
-      (x: number, i: number): SceneBuild.Performer =>
-        person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
-          act("drawFirearm", { prop: `gun${i + 1}` }),
-          act("lowReady", { gun: `gun${i + 1}` }),
-          act("takeAim", {
-            gun: `gun${i + 1}`,
-            target: { kind: "point", at: { x, y: 1.4, z: 10 }, frame: "world" },
+      (x: number, i: number): SceneBuild.Performer => {
+        const gun: string = `gun${i + 1}`;
+        const mark: IAutoMovieMotionTarget = {
+          kind: "point",
+          at: { x, y: 1.4, z: 10 },
+          frame: "world",
+        };
+        return person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
+          act("drawFirearm", { prop: gun }),
+          act("present", { gun, carriage: "lowReady", target: mark }),
+          act("present", { gun, target: mark }),
+          act("fire", { gun, target: mark }),
+          act("touch", {
+            target: { kind: "prop", subject: gun, point: "magazine" },
+            kind: "press",
+            hand: "left",
           }),
-          act("recoil", { gun: `gun${i + 1}` }),
-          act("reloadFirearm", {
-            target: { kind: "prop", subject: `gun${i + 1}`, point: "magazine" },
-          }),
-          act("highReady", { gun: `gun${i + 1}`, hold: 1 }),
-        ]),
+          act("present", { gun, carriage: "highReady", target: mark, hold: 1 }),
+        ]);
+      },
     ),
     [-2.2, 0, 2.2].flatMap(
       (x: number, i: number): IPlaygroundComposition.IObject[] =>

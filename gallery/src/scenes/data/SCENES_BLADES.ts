@@ -164,20 +164,20 @@ export const SCENES_BLADES: readonly IScene[] = [
     [
       person("eve", "m2", 0, 0.12, 0, [
         act("drawFirearm", { prop: "gun" }),
-        act("lowReady", { gun: "gun" }),
-        act("takeAim", { gun: "gun", target: DOWNRANGE }),
-        act("recoil", { gun: "gun" }),
-        act("recoil", { gun: "gun" }),
-        act("highReady", { gun: "gun", hold: 1 }),
-        act("takeAim", { gun: "gun", target: DOWNRANGE }),
-        act("recoil", { gun: "gun" }),
-        act("recoil", { gun: "gun" }),
-        act("recoil", { gun: "gun" }),
-        act("recoil", { gun: "gun" }),
-        act("lowReady", { gun: "gun" }),
-        act("takeAim", { gun: "gun", target: DOWNRANGE }),
-        act("recoil", { gun: "gun" }),
-        act("recoil", { gun: "gun" }),
+        act("present", { gun: "gun", carriage: "lowReady", target: DOWNRANGE }),
+        act("present", { gun: "gun", target: DOWNRANGE }),
+        act("fire", { gun: "gun", target: DOWNRANGE }),
+        act("fire", { gun: "gun", target: DOWNRANGE }),
+        act("present", { gun: "gun", carriage: "highReady", target: DOWNRANGE, hold: 1 }),
+        act("present", { gun: "gun", target: DOWNRANGE }),
+        act("fire", { gun: "gun", target: DOWNRANGE }),
+        act("fire", { gun: "gun", target: DOWNRANGE }),
+        act("fire", { gun: "gun", target: DOWNRANGE }),
+        act("fire", { gun: "gun", target: DOWNRANGE }),
+        act("present", { gun: "gun", carriage: "lowReady", target: DOWNRANGE }),
+        act("present", { gun: "gun", target: DOWNRANGE }),
+        act("fire", { gun: "gun", target: DOWNRANGE }),
+        act("fire", { gun: "gun", target: DOWNRANGE }),
         act("holsterFirearm", {
           prop: "gun",
           to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
@@ -206,14 +206,15 @@ export const SCENES_BLADES: readonly IScene[] = [
       setting: "combat",
       roles: { fil: "shooter" },
       needs: [],
-      refusedUntil: 3528,
     },
     "reload-drill",
     [
       person("fil", "m2", 0, 0.12, 0, [
         act("drawFirearm", { prop: "gun" }),
-        act("reloadFirearm", {
+        act("touch", {
           target: { kind: "prop", subject: "gun", point: "magazine" },
+          kind: "press",
+          hand: "left",
         }),
         act("holsterFirearm", {
           prop: "gun",

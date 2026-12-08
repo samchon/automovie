@@ -184,7 +184,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
             kind: "hold",
             hold: 0.8,
           },
-          { sync: { of: "choke" } },
+          { sync: { of: "choke", event: "strokeStart" } },
         ),
         act(
           "punch",
