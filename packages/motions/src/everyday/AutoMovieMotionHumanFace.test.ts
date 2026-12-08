@@ -43,6 +43,7 @@ describe("everyday hand to face", () => {
     contact: AutoMovieMotionHumanFace.IHandContact;
     hand?: AutoMovieHumanSide;
     hold?: number;
+    seed?: string;
     release: number;
     end: number;
   }
@@ -61,7 +62,12 @@ describe("everyday hand to face", () => {
   async function checkSelfContact(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const cases: readonly IHandCase[] = [
-      { contact: { type: "touch", region: "nose" }, release: 1.625, end: 2.125 },
+      {
+        contact: { type: "touch", region: "nose" },
+        seed: "touch-replay",
+        release: 1.625,
+        end: 2.125,
+      },
       {
         contact: { type: "cover", region: "cheekLeft" },
         hand: "left",
@@ -80,16 +86,29 @@ describe("everyday hand to face", () => {
         end: 1.925,
       },
     ];
-    for (const { contact, hand, hold, release, end } of cases) {
+    let touched:
+      | {
+          context: IAutoMovieMotionHumanActionContext<
+            AutoMovieMotionHumanFace.IHandToFace
+          >;
+          plan: IAutoMovieMotionHumanPrepared;
+        }
+      | undefined;
+    for (const { contact, hand, hold, seed, release, end } of cases) {
       const context: IAutoMovieMotionHumanActionContext<
         AutoMovieMotionHumanFace.IHandToFace
-      > = motionActionContext(body, {
-        contact,
-        ...(hand === undefined ? {} : { hand }),
-        ...(hold === undefined ? {} : { hold }),
-      });
+      > = motionActionContext(
+        body,
+        {
+          contact,
+          ...(hand === undefined ? {} : { hand }),
+          ...(hold === undefined ? {} : { hold }),
+        },
+        seed === undefined ? undefined : { seed },
+      );
       const plan: IAutoMovieMotionHumanPrepared =
         AutoMovieMotionHumanFace.handToFace(context);
+      if (contact.type === "touch") touched = { context, plan };
       checkClock(contact.type, plan, 0.625, release, end);
       const windows: readonly IAutoMovieMotionHumanPreparedContact[] =
         plan.contacts.filter(
@@ -107,18 +126,12 @@ describe("everyday hand to face", () => {
       assert.deepStrictEqual(plan.holds.length, 0, `${contact.type} leaves its hands free`);
     }
 
-    const touch: AutoMovieMotionHumanFace.IHandToFace = {
-      contact: { type: "touch", region: "nose" },
-    };
-    const context: IAutoMovieMotionHumanActionContext<
-      AutoMovieMotionHumanFace.IHandToFace
-    > = motionActionContext(body, touch, { seed: "touch-replay" });
-    const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanFace.handToFace(context);
+    assert.ok(touched !== undefined, "the touch row prepares its plan");
+    const { context, plan } = touched;
     checkClock(
       "alternate seed",
       AutoMovieMotionHumanFace.handToFace(
-        motionActionContext(body, touch, { seed: "touch-other" }),
+        motionActionContext(body, context.params, { seed: "touch-other" }),
       ),
       0.625,
       1.625,
@@ -379,25 +392,37 @@ describe("everyday hand to face", () => {
   }
 
   /**
-   * Check self-contact, held props and mimed acts in hand-to-face plans.
+   * Hand-to-face rows preserve their cues, dwell and displayed contact.
    *
-   * Scenarios:
-   *
-   * 1. Hand-to-face rows preserve their cues, dwell and displayed contact.
-   * 2. Drinking and phone acts keep prop custody and their authored clocks.
-   * 3. Unusable hands and contact intervals are refused.
-   * 4. A standing performer approaches, touches their nose and returns in a complete take.
-   * 5. Mimed cup and phone acts preserve the cues without creating prop custody.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The cases distinguish self-contact, held and mimed acts, refusals and complete playback.
-   * @evidence contracts/development/testing.md#behavioral-verification The cases use the public hand-to-face template and audit the fingertip touch through the motions SDK.
-   * @evidence contracts/development/testing.md#independent-expectations The specified dwell, contact sites and custody boundaries constrain the cues and displayed poses.
+   * @evidence contracts/development/testing.md#independent-expectations The specified dwell and contact sites constrain the cues and displayed poses.
    */
-  test("Check self-contact, held props and mimed acts in hand-to-face plans", { timeout: 300_000 }, async () => {
-    await checkSelfContact();
-    await checkHeldActs();
-    await checkRefusals();
-    await checkTake();
-    await checkMimedActs();
-  });
+  test("Hand-to-face rows preserve their cues, dwell and displayed contact", checkSelfContact);
+
+  /**
+   * Drinking and phone acts keep prop custody and their authored clocks.
+   *
+   * @evidence contracts/development/testing.md#independent-expectations The measured clocks and custody boundaries constrain the held acts.
+   */
+  test("Drinking and phone acts keep prop custody and their authored clocks", checkHeldActs);
+
+  /**
+   * Unusable hands and contact intervals are refused.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification The refusals are read through the public hand-to-face template.
+   */
+  test("Unusable hands and contact intervals are refused", checkRefusals);
+
+  /**
+   * A standing performer approaches, touches their nose and returns in a complete take.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification The fingertip touch is audited through the motions SDK.
+   */
+  test("A standing performer approaches, touches their nose and returns in a complete take", checkTake);
+
+  /**
+   * Mimed cup and phone acts preserve the cues without creating prop custody.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The case distinguishes mimed acts from held ones.
+   */
+  test("Mimed cup and phone acts preserve the cues without creating prop custody", checkMimedActs);
 });
