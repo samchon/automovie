@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieChannelLimit, IAutoMovieClip, IAutoMovieCopyDriver, IAutoMovieDrivenDriver, type IAutoMovieDriver, IAutoMovieIKDriver, IAutoMovieLight, IAutoMovieLightShadow, type IAutoMovieModel, IAutoMovieNode, IAutoMovieProfile, IAutoMovieProfileBinding, type IAutoMoviePropPlacement, type IAutoMoviePropSpec, type IAutoMovieResolveOutput, type IAutoMovieSampledChannel, IAutoMovieScene, IAutoMovieTrack, IAutoMovieTransform, type IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieChannelLimit, IAutoMovieClip, IAutoMovieCopyDriver, IAutoMovieDrivenDriver, type IAutoMovieDriver, IAutoMovieIKDriver, IAutoMovieLight, IAutoMovieLightShadow, IAutoMovieModel, type IAutoMovieMotion, type IAutoMovieMotionClipBridge, IAutoMovieNode, type IAutoMoviePose, IAutoMovieProfile, IAutoMovieProfileBinding, type IAutoMoviePropPlacement, type IAutoMoviePropSpec, IAutoMovieQuaternion, type IAutoMovieResolvedBone, type IAutoMovieResolveOutput, type IAutoMovieSampledChannel, IAutoMovieScene, type IAutoMovieSkeleton, IAutoMovieTrack, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
+import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { createDoorPropSpec } from "../internal/test/engine/createDoorPropSpec";
 import { createModel } from "../internal/test/engine/createModel";
 import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
+import { joint } from "../internal/test/engine/joint";
+import { keyframe } from "../internal/test/engine/keyframe";
+import { makeMotion } from "../internal/test/engine/makeMotion";
+import { makePose } from "../internal/test/engine/makePose";
+import { resolveScene } from "../internal/test/resolve/resolveScene";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineMotionClip } from "../motion/AutoMovieEngineMotionClip";
 import { AutoMovieEngineResolve } from "./AutoMovieEngineResolve";
 
 describe("AutoMovieEngineResolve.applyLightOverride", (): void => {
@@ -1943,5 +1953,734 @@ describe("AutoMovieEngineResolve.resolveShotLighting", (): void => {
         throwsOnClipGhostTrack: true,
         throwsOnClipSunRange: true,
       }, "a node channel, a foreign pointer, a missing light, and a kind mismatch all throw");
+  });
+});
+
+describe("AutoMovieEngineResolve.sceneToNodes", (): void => {
+  function T(
+    x: number,
+    y: number,
+    z: number,
+    rotY?: { y: number; w: number },
+  ): IAutoMovieTransform {
+    return {
+      translation: { x, y, z },
+      rotation:
+        rotY === undefined
+          ? { x: 0, y: 0, z: 0, w: 1 }
+          : { x: 0, y: rotY.y, z: 0, w: rotY.w },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
+
+  /**
+   * Lower scene rest structure into placement groups, camera/light payloads and
+   * prefixed skeleton subtrees, then play a held pose through clip overrides.
+   * Checks cover placement position/rotation, camera/light positions, bone
+   * position/rotation parity and the folded root position; full matrix and scale
+   * parity are not established.
+   *
+   * Scenarios:
+   *
+   * 1. A placement group's world position/rotation match its scene-node transform;
+   *    camera and light world positions match authored translations. Full camera,
+   *    light and scale parity is not separately checked here.
+   * 2. A skeleton-less prop placement lowers no subtree: its group node is the only
+   *    node carrying its id prefix.
+   * 3. A held pose played as a constant clip (bridged with the placement's
+   *    `nodePrefix`) reproduces the specialized path on every bone: world ≡
+   *    `placement ∘ resolvePose(pose)` (position and rotation).
+   * 4. The actor's synthetic root world position matches `placement ∘ pose.root`
+   *    (the fold contract), not the placement alone: the negative twin
+   *    distinguishes the two whenever `pose.root` is non-identity.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Lowers existing scene placements/camera/light/skeleton nodes, composes rest worlds and plays a held-pose bridge, observing expected positions/rotations and a nonidentity root fold.
+   * @evidence contracts/development/testing.md#independent-expectations Authored scene transforms give rest translations; placement multiplied by specialized resolvePose supplies a parity oracle for held bones, sharing product math rather than an external FK reference. Camera/light assertions here check positions, not every transform coefficient.
+   * @evidence contracts/development/common.md#meaningful-documentation The placement group retains its authored world transform. An empty prop group and an articulated pose exercise distinct lowering paths and placement composition.
+   */
+  test("lower scene rest structure into placement groups, camera/light payloads and prefixed skeleton subtrees, then play a held pose through clip overrides", (): void => {
+    const skeleton: IAutoMovieSkeleton = createSkeleton();
+    const actorModel: IAutoMovieModel = { ...createModel(skeleton), id: "hero" };
+    const propModel: IAutoMovieModel = { ...createModel(null), id: "crate" };
+    const scene: IAutoMovieScene = {
+      id: "scene-1",
+      name: null,
+      nodes: [
+        {
+          id: "actor",
+          model: "hero",
+          // 90° about +Y at (1, 0, 2).
+          transform: T(1, 0, 2, { y: Math.SQRT1_2, w: Math.SQRT1_2 }),
+          motion: null,
+          pose: null,
+        },
+        {
+          id: "box",
+          model: "crate",
+          transform: T(-3, 0.5, 0),
+          motion: null,
+          pose: null,
+        },
+      ],
+      cameras: [
+        {
+          id: "cam",
+          transform: T(0, 1.5, 4),
+          fovY: 40,
+          near: 0.1,
+          far: 100,
+          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+        },
+      ],
+      lights: [
+        {
+          id: "sun",
+          type: "directional",
+          transform: T(0, 5, 0),
+          color: { r: 1, g: 1, b: 1, a: null, hex: null },
+          intensity: 1,
+        },
+      ],
+    };
+    const models: { hero: IAutoMovieModel; crate: IAutoMovieModel } = {
+      hero: actorModel,
+      crate: propModel,
+    };
+    const nodes: IAutoMovieNode[] = AutoMovieEngineResolve.sceneToNodes({
+      scene,
+      models,
+    });
+
+    // 1. rest structure worlds ≡ declared transforms
+    const rest: Map<string, number[]> =
+      AutoMovieEngineResolve.composeScene(nodes);
+    const placement: IAutoMovieTransform = scene.nodes[0]!.transform;
+    const placementMatrix: number[] = AutoMovieEngineMatrix4.compose(
+      placement.translation,
+      placement.rotation,
+      placement.scale,
+    );
+    assert.deepEqual(namedFacts([
+        [
+          "vcloseMatrix4Position",
+          (): boolean =>
+            vclose(
+              AutoMovieEngineMatrix4.position(rest.get("actor")!),
+              placement.translation,
+            ),
+        ],
+        [
+          "qcloseMatrix4Decompose",
+          (): boolean =>
+            qclose(
+              AutoMovieEngineMatrix4.decompose(rest.get("actor")!).rotation,
+              placement.rotation,
+            ),
+        ],
+      ]), { vcloseMatrix4Position: true, qcloseMatrix4Decompose: true }, "placement group world equals its scene transform");
+    assert.ok(vclose(AutoMovieEngineMatrix4.position(rest.get("cam")!), {
+        x: 0,
+        y: 1.5,
+        z: 4,
+      }), "camera node world equals the camera transform");
+    assert.ok(vclose(AutoMovieEngineMatrix4.position(rest.get("sun")!), {
+        x: 0,
+        y: 5,
+        z: 0,
+      }), "light node world equals the light transform");
+
+    // 2. the prop lowers no subtree
+    assert.deepEqual(nodes.filter((node: IAutoMovieNode): boolean => node.id.startsWith("box"))
+        .length, 1, "skeleton-less prop lowers only its group node");
+    assert.deepEqual(namedFacts([
+        [
+          "nodesSomeNode",
+          (): boolean =>
+            nodes.some(
+              (node: IAutoMovieNode): boolean => node.id === "actor/hips",
+            ),
+        ],
+        [
+          "nodesSomeNode2",
+          (): boolean =>
+            nodes.some(
+              (node: IAutoMovieNode): boolean => node.id === "actor/root",
+            ),
+        ],
+      ]), { nodesSomeNode: true, nodesSomeNode2: true }, "the actor lowers its bone subtree under the placement");
+
+    // 3.-4. held pose through the clip path ≡ placement ∘ resolvePose(pose)
+    const pose: IAutoMoviePose = makePose(
+      [
+        joint("leftUpperArm", { flexion: 30, abduction: 45 }),
+        joint("leftLowerArm", { flexion: 90 }),
+      ],
+      T(0.5, 0, 0, { y: Math.SQRT1_2, w: Math.SQRT1_2 }),
+    );
+    const held: IAutoMovieMotion = makeMotion(
+      [keyframe(0, pose), keyframe(1, pose)],
+      1,
+    );
+    const bridge: IAutoMovieMotionClipBridge =
+      AutoMovieEngineMotionClip.motionToClip({
+        motion: held,
+        skeleton,
+        nodePrefix: "actor/",
+      });
+    const world: Map<string, number[]> = AutoMovieEngineResolve.resolveFrame({
+      nodes,
+      clip: bridge.clip,
+      limits: [],
+      seconds: 0.5,
+    }).world;
+    const expected: IAutoMovieResolvedBone[] =
+      AutoMovieEngineKinematics.prepareResolvePose(skeleton)(pose);
+    let bonesMatch: boolean = true;
+    for (const bone of expected) {
+      const matrix: number[] | undefined = world.get(`actor/${bone.bone}`);
+      if (matrix === undefined) {
+        bonesMatch = false;
+        break;
+      }
+      const specialized: number[] = AutoMovieEngineMatrix4.multiply(
+        placementMatrix,
+        AutoMovieEngineMatrix4.compose(bone.worldPosition, bone.worldRotation, {
+          x: 1,
+          y: 1,
+          z: 1,
+        }),
+      );
+      if (
+        !vclose(
+          AutoMovieEngineMatrix4.position(matrix),
+          AutoMovieEngineMatrix4.position(specialized),
+        ) ||
+        !qclose(
+          AutoMovieEngineMatrix4.decompose(matrix).rotation,
+          AutoMovieEngineMatrix4.decompose(specialized).rotation,
+        )
+      ) {
+        bonesMatch = false;
+        break;
+      }
+    }
+    assert.ok(bonesMatch, "held pose through the clip path equals placement ∘ resolvePose");
+
+    const rootWorld: number[] = world.get("actor/root")!;
+    const folded: number[] = AutoMovieEngineMatrix4.multiply(
+      placementMatrix,
+      AutoMovieEngineMatrix4.compose(
+        pose.root!.translation,
+        pose.root!.rotation,
+        pose.root!.scale,
+      ),
+    );
+    assert.ok(vclose(
+        AutoMovieEngineMatrix4.position(rootWorld),
+        AutoMovieEngineMatrix4.position(folded),
+      ), "the synthetic root sits at placement ∘ pose.root");
+    assert.ok(!vclose(AutoMovieEngineMatrix4.position(rootWorld), placement.translation), "…which differs from the bare placement (the fold is real)");
+  });
+});
+
+describe("AutoMovieEngineResolve.recompose", (): void => {
+  /** Rounding of one matrix product of unit rotations. */
+  const ROUNDING: number = 1e-12;
+
+  /** A pure translation. */
+  function move(x: number, y: number, z: number): IAutoMovieTransform {
+    return {
+      translation: { x, y, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
+
+  /**
+   * `recompose` writes each descendant's world matrix as its parent's world
+   * matrix times its own local matrix, walking the children map.
+   *
+   * Scenarios:
+   *
+   * 1. A child at (1, 2, 3) of an identity root lands at (1, 2, 3).
+   * 2. A grandchild at (0, 1, 0) of that child lands at (1, 3, 3).
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names world composition through a child and a grandchild under an identity root.
+   * @evidence contracts/development/testing.md#behavioral-verification Supplies a world map, typed local transforms, and a child index to `recompose`, then reads the updated child and grandchild translation entries.
+   * @evidence contracts/development/testing.md#independent-expectations Identity parent plus child offset (1, 2, 3) yields (1, 2, 3). Adding the grandchild's local (0, 1, 0) yields (1, 3, 3), where a traversal that skipped parent accumulation would give (0, 1, 0).
+   */
+  test("recompose writes each descendant's world matrix as its parent's world matrix times its own local matrix, walking the children map", (): void => {
+    const world: Map<string, number[]> = new Map([
+      ["root", AutoMovieEngineMatrix4.identity()],
+    ]);
+    AutoMovieEngineResolve.recompose(
+      "root",
+      world,
+      new Map([
+        ["child", move(1, 2, 3)],
+        ["grand", move(0, 1, 0)],
+      ]),
+      new Map([
+        ["root", ["child"]],
+        ["child", ["grand"]],
+      ]),
+    );
+    const child: number[] = world.get("child")!;
+    const grand: number[] = world.get("grand")!;
+    assert.ok(nclose(child[12]!, 1, ROUNDING) &&
+        nclose(child[13]!, 2, ROUNDING) &&
+        nclose(child[14]!, 3, ROUNDING), "child translation");
+    assert.ok(nclose(grand[12]!, 1, ROUNDING) &&
+        nclose(grand[13]!, 3, ROUNDING) &&
+        nclose(grand[14]!, 3, ROUNDING), "grandchild translation");
+  });
+});
+
+describe("AutoMovieEngineResolve.resolveFrame matrices", (): void => {
+  /** Rounding of a few rotations of unit offsets and one interpolation. */
+  const ROUNDING: number = 1e-9;
+
+  /** The ball slides 4 m along X in one second, 3 m back along Z. */
+  const SLIDE: IAutoMovieClip = {
+    id: "slide",
+    name: null,
+    duration: 1,
+    loop: "none",
+    tracks: [
+      {
+        channel: { kind: "node", node: "ball", path: "translation" },
+        times: [0, 1],
+        values: [0, 0, 3, 4, 0, 3],
+        interpolation: "linear",
+      },
+    ],
+  };
+
+  /** The ball's X may not pass 1 m. */
+  const CAP: IAutoMovieChannelLimit = {
+    channel: { kind: "node", node: "ball", path: "translation" },
+    min: null,
+    max: [1, null, null],
+  };
+
+  /** The world place of a node of a result. */
+  function at(result: IAutoMovieResolveOutput, id: string): IAutoMovieVector3 {
+    return AutoMovieEngineMatrix4.position(result.world.get(id)!);
+  }
+
+  /**
+   * `resolveFrame` resolves one frame of a scene: it samples the clip, applies
+   * the value drivers and the limits, composes the node hierarchy into world
+   * matrices, applies the world drivers and defers the ones it cannot apply.
+   *
+   * Scenarios, on the arm scene (root -> mid -> tip along +X, goal at (0, 2, 0),
+   * ball at (0, 0, 3)):
+   *
+   * 1. With no clip the world is the scene's own: tip (2, 0, 0), ball (0, 0, 3).
+   * 2. The slide clip at 0.5 s puts the ball at (2, 0, 3).
+   * 3. With a cap of 1 on the ball's X the ball is at (1, 0, 3) and one violation
+   *    names the channel, component 0, the max bound, limit 1 and actual 2.
+   * 4. An aim driver turning the root's +X at the goal moves mid to (0, 1, 0) and
+   *    tip to (0, 2, 0).
+   * 5. A two-bone IK over two nodes is deferred.
+   * 6. A clip addressing a node that is not in the scene is refused.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names static, clipped, clamped, aimed, and deferred-chain frames plus an invalid clip target.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls `resolveFrame` on the same small typed arm scene with prepared clips, limits, and drivers. It compares world node positions, the whole limit violation, and the deferred short two-bone chain.
+   * @evidence contracts/development/testing.md#independent-expectations Two unit links along +X put the tip at (2, 0, 0). Halfway through the slide the ball reaches X 2, then a cap at 1 both moves it to X 1 and records actual 2. Aiming at +Y rotates the unit links to (0, 1, 0) and (0, 2, 0).
+   */
+  test("resolveFrame resolves one frame of a scene: it samples the clip, applies the value drivers and the limits, composes the node hierarchy into world matrices, applies the world drivers and defers the ones it cannot apply", (): void => {
+    const still: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
+      nodes: resolveScene(),
+      clip: null,
+      limits: [],
+      seconds: 0,
+    });
+    assert.ok(vclose(at(still, "tip"), { x: 2, y: 0, z: 0 }, ROUNDING) &&
+        vclose(at(still, "ball"), { x: 0, y: 0, z: 3 }, ROUNDING) &&
+        still.violations.length === 0, "the scene's own world");
+    const slid: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
+      nodes: resolveScene(),
+      clip: SLIDE,
+      limits: [],
+      seconds: 0.5,
+    });
+    assert.ok(vclose(at(slid, "ball"), { x: 2, y: 0, z: 3 }, ROUNDING), "a sampled slide");
+    const capped: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
+      nodes: resolveScene(),
+      clip: SLIDE,
+      limits: [CAP],
+      seconds: 0.5,
+    });
+    assert.ok(vclose(at(capped, "ball"), { x: 1, y: 0, z: 3 }, ROUNDING), "a limit clamps the ball");
+    assert.deepEqual(capped.violations, [
+      {
+        channel: "node:ball:translation",
+        component: 0,
+        bound: "max",
+        limit: 1,
+        actual: 2,
+      },
+    ], "and reports the violation");
+    const aim: IAutoMovieDriver = {
+      type: "aim",
+      owner: "root",
+      target: "goal",
+      aimAxis: { x: 1, y: 0, z: 0 },
+      upAxis: { x: 0, y: 0, z: 1 },
+      worldUp: { x: 0, y: 0, z: 1 },
+      influence: 1,
+    };
+    const aimed: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
+      nodes: resolveScene(),
+      clip: null,
+      limits: [],
+      drivers: [aim],
+      seconds: 0,
+    });
+    assert.ok(vclose(at(aimed, "mid"), { x: 0, y: 1, z: 0 }, ROUNDING) &&
+        vclose(at(aimed, "tip"), { x: 0, y: 2, z: 0 }, ROUNDING) &&
+        aimed.deferredDrivers.length === 0, "an aim driver");
+    const short: IAutoMovieDriver = {
+      type: "ik",
+      chain: ["mid", "tip"],
+      goal: "goal",
+      pole: null,
+      solver: "twoBone",
+      iterations: null,
+      influence: 1,
+    };
+    assert.ok(AutoMovieEngineResolve.resolveFrame({
+        nodes: resolveScene(),
+        clip: null,
+        limits: [],
+        drivers: [short],
+        seconds: 0,
+      }).deferredDrivers[0] === short, "a deferred two-node two-bone chain");
+    assert.ok(throwsError(
+        (): unknown =>
+          AutoMovieEngineResolve.resolveFrame({
+            nodes: resolveScene().filter(
+              (node: { id: string }): boolean => node.id !== "ball",
+            ),
+            clip: SLIDE,
+            limits: [],
+            seconds: 0.5,
+          }),
+        'missing node "ball"',
+      ), "a clip for a node that is not there");
+  });
+});
+
+describe("AutoMovieEngineResolve.resolveShotLighting transform channels", (): void => {
+  /**
+   * An offset lamp with nonidentity rotation and nonuniform scale distinguishes
+   * retained staged fields from accidental identity defaults.
+   */
+  const lamp: IAutoMovieLight = {
+    id: "lamp",
+    type: "spot",
+    transform: {
+      translation: { x: 2, y: 4, z: 0 },
+      rotation: { x: 0, y: 1, z: 0, w: 0 },
+      scale: { x: 1.5, y: 0.5, z: 2 },
+    },
+    color: { r: 1, g: 1, b: 1, a: null, hex: null },
+    intensity: 2,
+    range: 10,
+    coneAngle: 40,
+  };
+
+  const sun: IAutoMovieLight = {
+    id: "sun",
+    type: "directional",
+    transform: IDENTITY_TRANSFORM,
+    color: { r: 1, g: 1, b: 1, a: null, hex: null },
+    intensity: 3,
+  };
+
+  const bulb: IAutoMovieLight = {
+    id: "bulb",
+    type: "point",
+    transform: IDENTITY_TRANSFORM,
+    color: { r: 1, g: 1, b: 1, a: null, hex: null },
+    intensity: 1,
+    range: 5,
+  };
+
+  const LIGHTS: IAutoMovieLight[] = [lamp, sun, bulb];
+
+  function pointer(
+    target: string,
+    valueType: AutoMovieChannelValueType,
+  ): IAutoMovieChannel {
+    return { kind: "pointer", pointer: target, valueType };
+  }
+
+  /** A one-track light clip on a four-second beat. */
+  function clip(
+    id: string,
+    channel: IAutoMovieChannel,
+    times: number[],
+    values: number[],
+    interpolation: "step" | "linear" = "linear",
+  ): IAutoMovieClip {
+    return {
+      id,
+      name: null,
+      duration: 4,
+      loop: "none",
+      tracks: [{ channel, times, values, interpolation }],
+    };
+  }
+
+  /** A quaternion as the flat `[x, y, z, w]` a keyframe stores. */
+  function keyed(q: IAutoMovieQuaternion): number[] {
+    return [q.x, q.y, q.z, q.w];
+  }
+
+  /** Rotation of `deg` about world Y, the axis a light swings across a sky on. */
+  function aboutY(deg: number): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
+  }
+
+  /** The direction a light shines: its local −Z, carried by its rotation. */
+  function directionOf(light: IAutoMovieLight): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(light.transform.rotation, {
+      x: 0,
+      y: 0,
+      z: -1,
+    });
+  }
+
+  /** Angle in degrees between two unit vectors. */
+  function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    const dot: number = a.x * b.x + a.y * b.y + a.z * b.z;
+    return (Math.acos(Math.min(1, Math.max(-1, dot))) * 180) / Math.PI;
+  }
+
+  /** One light of a resolved set, by id. */
+  function lightOf(lights: IAutoMovieLight[], id: string): IAutoMovieLight {
+    return lights.find((light: IAutoMovieLight): boolean => light.id === id)!;
+  }
+
+  /** The lamp resolved at `seconds` under `clips`. */
+  function lampAt(clips: IAutoMovieClip[], seconds: number): IAutoMovieLight {
+    return lightOf(
+      AutoMovieEngineResolve.resolveShotLighting({
+        lights: LIGHTS,
+        clips,
+        seconds,
+      }),
+      "lamp",
+    );
+  }
+
+  /** A lamp turning a quarter turn about Y across the beat. */
+  const SWING: IAutoMovieClip = clip(
+    "lampSwings",
+    pointer("/lights/lamp/rotation", "quaternion"),
+    [0, 4],
+    [...keyed(aboutY(0)), ...keyed(aboutY(90))],
+  );
+
+  /**
+   * Light position and rotation tracks change placement while retaining
+   * unaddressed staged values.
+   *
+   * Existing placement/value tracks accumulate on one light through the
+   * shot-lighting pass, and property-kind mismatches must reject.
+   *
+   * A positive quarter-turn about Y carries local negative Z to negative X, with
+   * midpoint direction (-sin45,0,-cos45). Endpoints and the symmetric midpoint
+   * also match normalized lerp, so these checks do not independently establish
+   * constant angular speed.
+   *
+   * Scenarios:
+   *
+   * 1. The declared amount, at two times. A lamp keyed from 0° to 90° about Y faces
+   *    `(0, 0, -1)` at the start and `(-1, 0, 0)` at the end — 90° apart, the
+   *    amount declared — and passes through exactly 45° at the midpoint.
+   * 2. Position travels, and everything the track did not address is left alone: the
+   *    lamp keeps the scale it was staged with (a punctual light has no extent,
+   *    so scale is deliberately not an axis) and keeps its staged rotation, while
+   *    a light whose intensity alone is keyed keeps its staged transform BY
+   *    IDENTITY, so nothing downstream can read a re-boxed copy as a move.
+   * 3. Position and rotation accumulate onto one light together with the older axes,
+   *    since they are entries in the same table and not a second pass.
+   * 4. The kind split, refused loudly in both directions: a directional light is
+   *    infinitely distant and carries no `position`, a point light radiates every
+   *    way and carries no `rotation`. Each throws rather than resolving to
+   *    something plausible.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Resolves authored position/rotation tracks and observes transform values, orientation, retained scale/reference ownership and property-kind refusals through the real shot-lighting pass.
+   * @evidence contracts/development/testing.md#independent-expectations Linear endpoint arithmetic determines translated positions and sine/cosine of the authored half-angle determines the rotation midpoint; a symmetric midpoint also matches normalized lerp, so this case alone does not distinguish constant speed over the entire arc.
+   * @evidence contracts/development/common.md#meaningful-documentation Rotation and position tracks drive the applicable light kinds and accumulate with other properties. Unsupported kind/property combinations refuse.
+   */
+  test("light position and rotation tracks change placement while retaining unaddressed staged values", (): void => {
+    // 1. the declared amount, at two times.
+    const start: IAutoMovieVector3 = directionOf(lampAt([SWING], 0));
+    const middle: IAutoMovieVector3 = directionOf(lampAt([SWING], 2));
+    const end: IAutoMovieVector3 = directionOf(lampAt([SWING], 4));
+    assert.deepEqual(namedFacts([
+        [
+          "startsFacingMinusZ",
+          (): boolean => vclose(start, { x: 0, y: 0, z: -1 }),
+        ],
+        [
+          "sweepsHalfwayAtTheMidpoint",
+          (): boolean =>
+            vclose(middle, {
+              x: -Math.SQRT1_2,
+              y: 0,
+              z: -Math.SQRT1_2,
+            }),
+        ],
+        ["endsFacingMinusX", (): boolean => vclose(end, { x: -1, y: 0, z: 0 })],
+        [
+          "turnsNinetyDegreesInAll",
+          (): boolean => nclose(angleBetween(start, end), 90),
+        ],
+        [
+          "turnsFortyFiveByTheMidpoint",
+          (): boolean => nclose(angleBetween(start, middle), 45),
+        ],
+      ]), {
+        startsFacingMinusZ: true,
+        sweepsHalfwayAtTheMidpoint: true,
+        endsFacingMinusX: true,
+        turnsNinetyDegreesInAll: true,
+        turnsFortyFiveByTheMidpoint: true,
+      }, "a keyed light faces where it was keyed to, and turns by the declared amount");
+
+    // 2. position travels; everything unaddressed is untouched.
+    const walked: IAutoMovieLight = lampAt(
+      [
+        clip(
+          "lampWalks",
+          pointer("/lights/lamp/position", "vec3"),
+          [0, 4],
+          [2, 4, 0, 6, 4, -8],
+        ),
+      ],
+      2,
+    );
+    const dimmed: IAutoMovieLight = lampAt(
+      [
+        clip(
+          "lampDims",
+          pointer("/lights/lamp/intensity", "scalar"),
+          [0, 4],
+          [2, 0.5],
+        ),
+      ],
+      4,
+    );
+    assert.deepEqual(namedFacts([
+        [
+          "travelsToTheMidpoint",
+          (): boolean =>
+            vclose(walked.transform.translation, { x: 4, y: 4, z: -4 }),
+        ],
+        [
+          "keepsStagedRotation",
+          (): boolean => vclose(directionOf(walked), { x: 0, y: 0, z: 1 }),
+        ],
+        [
+          "keepsStagedScale",
+          (): boolean => vclose(walked.transform.scale, { x: 1.5, y: 0.5, z: 2 }),
+        ],
+        ["dimmedIsANewLight", (): boolean => dimmed !== lamp],
+        [
+          "dimmedKeepsTransformByIdentity",
+          (): boolean => dimmed.transform === lamp.transform,
+        ],
+      ]), {
+        travelsToTheMidpoint: true,
+        keepsStagedRotation: true,
+        keepsStagedScale: true,
+        dimmedIsANewLight: true,
+        dimmedKeepsTransformByIdentity: true,
+      }, "a moved light travels, keeps its staged rotation and scale, and an unmoved one keeps its transform by identity");
+
+    // 3. placement accumulates beside the older axes, on one light.
+    const both: IAutoMovieLight = lampAt(
+      [
+        SWING,
+        clip(
+          "lampWalks",
+          pointer("/lights/lamp/position", "vec3"),
+          [0, 4],
+          [2, 4, 0, 6, 4, -8],
+        ),
+        clip(
+          "lampOpens",
+          pointer("/lights/lamp/coneAngle", "scalar"),
+          [0, 4],
+          [40, 70],
+        ),
+      ],
+      4,
+    );
+    assert.deepEqual(namedFacts([
+        [
+          "turned",
+          (): boolean => vclose(directionOf(both), { x: -1, y: 0, z: 0 }),
+        ],
+        [
+          "travelled",
+          (): boolean =>
+            vclose(both.transform.translation, { x: 6, y: 4, z: -8 }),
+        ],
+        [
+          "opened",
+          (): boolean => both.type === "spot" && nclose(both.coneAngle, 70),
+        ],
+      ]), { turned: true, travelled: true, opened: true }, "rotation, position and cone all land on the same light");
+
+    // 4. the kind split, in both directions.
+    function throwsOn(clips: IAutoMovieClip[], fragment: string): boolean {
+      return throwsError(
+        (): IAutoMovieLight[] =>
+          AutoMovieEngineResolve.resolveShotLighting({
+            lights: LIGHTS,
+            clips,
+            seconds: 1,
+          }),
+        [fragment],
+      );
+    }
+    assert.deepEqual(namedFacts([
+        [
+          "throwsOnSunPosition",
+          (): boolean =>
+            throwsOn(
+              [
+                clip(
+                  "sunWalks",
+                  pointer("/lights/sun/position", "vec3"),
+                  [0, 4],
+                  [0, 0, 0, 1, 1, 1],
+                ),
+              ],
+              "which a directional light does not carry",
+            ),
+        ],
+        [
+          "throwsOnBulbRotation",
+          (): boolean =>
+            throwsOn(
+              [
+                clip(
+                  "bulbTurns",
+                  pointer("/lights/bulb/rotation", "quaternion"),
+                  [0, 4],
+                  [...keyed(aboutY(0)), ...keyed(aboutY(90))],
+                ),
+              ],
+              "which a point light does not carry",
+            ),
+        ],
+      ]), { throwsOnSunPosition: true, throwsOnBulbRotation: true }, "a directional light has no position and a point light has no rotation");
   });
 });
