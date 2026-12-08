@@ -19,29 +19,6 @@ const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
   seconds: 2,
 };
 
-/**
- * A sleeve's approach, passage and return, seconds. Provisional and unsourced:
- * Wardrobe.thread publishes no clock and keeps its measured one internal, so
- * these repeat the template test's inputs for this same stage jacket until
- * the template defaults to that measured clock.
- */
-const SLEEVE_PHASES: {
-  approach: number;
-  passage: number;
-  recover: number;
-} = { approach: 1, passage: 0.125, recover: 0.5 };
-
-/**
- * A seated shoe's approach, passage and return, seconds. Provisional and
- * unsourced for the same reason as the sleeve's: the template test's donning
- * inputs, until Wardrobe.thread defaults to its measured clock.
- */
-const SHOE_PHASES: {
-  approach: number;
-  passage: number;
-  recover: number;
-} = { approach: 2.1552, passage: 0.7056, recover: 1.34 };
-
 /** One complete wardrobe change and restoration using the displayed props. */
 export const SCENES_WARDROBE: readonly IScene[] = [
   scene(
@@ -65,13 +42,11 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           hand: "left",
           lift: 0.02,
         }),
-        act("wardrobe", { kind: "jacketOn", prop: "jacket", hand: "left" }),
-        act("thread", {
-          kind: "sleeveIn",
-          prop: "jacket",
-          side: "left",
-          ...SLEEVE_PHASES,
-        }),
+        // The jacket goes on one sleeve at a time: the right arm threads
+        // while the left hand holds the collar, then the left arm follows.
+        // Each passage keeps the template's measured clock.
+        act("thread", { kind: "sleeveIn", prop: "jacket", side: "right" }),
+        act("thread", { kind: "sleeveIn", prop: "jacket", side: "left" }),
         act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right" }),
         // The left hand takes the shoe by its rear pull, the grip the
         // donning presents to the right foot.
@@ -87,7 +62,6 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           kind: "footwearOn",
           prop: "shoe",
           side: "right",
-          ...SHOE_PHASES,
         }),
         act("rise", RISE),
         act("stand", { hold: 0.35 }),
@@ -96,7 +70,6 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           kind: "footwearOff",
           prop: "shoe",
           side: "right",
-          ...SHOE_PHASES,
         }),
         act("rise", RISE),
         act("putDown", {
@@ -109,13 +82,11 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           kind: "sleeveOut",
           prop: "jacket",
           side: "right",
-          ...SLEEVE_PHASES,
         }),
         act("thread", {
           kind: "sleeveOut",
           prop: "jacket",
           side: "left",
-          ...SLEEVE_PHASES,
         }),
         act("pickUp", {
           prop: "jacket",
