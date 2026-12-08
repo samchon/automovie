@@ -533,7 +533,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "ride",
     [
       person("rid", "f1", 0, -0.6, 90, [
-        act("sit", { seat: seat("horse") }),
+        act("everydaySit", { seat: seat("horse") }),
         act(
           "ride",
           { on: "horse", duration: 10 },
@@ -593,7 +593,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         0,
         [
           act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right" }),
-          act("sit", { seat: seat(`h${k}`) }),
+          act("everydaySit", { seat: seat(`h${k}`) }),
           act("ride", {
             on: `h${k}`,
             duration: 1,
@@ -745,8 +745,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("useTool", { tool: "hammer", prop: "hammerB", on: work(-0.15) }),
       ]),
       person("w3", "m2", 1.5, -1, 0, [
-        act("carryBox", { to: to(1.5, 2) }),
-        act("pushCart", { to: to(1.5, -1) }),
+        act("carry", { to: to(1.5, 2), kind: "twoHands" }),
+        act("carry", { to: to(1.5, -1), kind: "push" }),
         // A haul: both hands carry a quarter of the body mass at a slow walk.
         act("carry", {
           to: to(1.5, 1.2),

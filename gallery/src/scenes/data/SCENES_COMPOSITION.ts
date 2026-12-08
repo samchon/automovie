@@ -119,23 +119,44 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
     "night-out",
     [
       person("rae", "m1", -3, 0, 90, [
-        // A drunk's slow walk wanders off its line and back.
-        act("walk", { to: to(-0.5, 0), via: [to(-1.75, 0.15)], pace: "slow" }),
+        // A drunk walks slow, wide and uneven, off its line and back.
+        act("walk", {
+          to: to(-0.5, 0),
+          via: [to(-1.75, 0.15)],
+          pace: "slow",
+          width: 0.25,
+          unevenness: 3,
+        }),
         act("gesture", { kind: "cheer" }),
         act("balanceRecovery", {
           impulse: { x: 12, y: 0, z: 0 },
           wait: 0.2,
           recover: 1.2,
         }),
-        act("walk", { to: to(1.5, -0.3), via: [to(0.5, 0)], pace: "slow" }),
+        act("walk", {
+          to: to(1.5, -0.3),
+          via: [to(0.5, 0)],
+          pace: "slow",
+          width: 0.25,
+          unevenness: 3,
+        }),
         act("gesture", { kind: "wave" }),
       ]),
       person("sam", "f1", -3.5, 0.8, 90, [
-        act("stiffLimp", { to: to(-1, 0.8) }),
+        // A limp spares the right leg, stood on briefly at each step.
+        act("walk", {
+          to: to(-1, 0.8),
+          pace: "slow",
+          limp: { side: "right", share: 0.15 },
+        }),
         act("look", { target: at("rae", "face"), cue: "seen", duration: 1.2 }),
         act("gesture", { kind: "beckon" }),
         act("gesture", { kind: "shakeHead" }),
-        act("stiffLimp", { to: to(1.5, 0.6) }),
+        act("walk", {
+          to: to(1.5, 0.6),
+          pace: "slow",
+          limp: { side: "right", share: 0.15 },
+        }),
         act("look", { target: at("rae", "face"), cue: "seen", duration: 1.2 }),
         act("gesture", { kind: "shrug" }),
       ]),
