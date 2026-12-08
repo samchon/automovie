@@ -2,10 +2,10 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { ICollisionGeometryReadings } from "../collision-inspection/ICollisionGeometryReadings";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
-import type { ICollisionGeometryReadings } from "../collision-inspection/ICollisionGeometryReadings";
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
 import type { IAtOutcome } from "./IAtOutcome";

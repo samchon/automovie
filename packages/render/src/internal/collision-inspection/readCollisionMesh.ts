@@ -106,7 +106,9 @@ export function readCollisionMesh(
     budget.posedVertices > 1e12 &&
     singleMaterial !== undefined;
   if (canCacheRigid) {
-    const cached: ICachedRigidMesh | undefined = readings.rigidMeshes!.get(mesh);
+    const cached: ICachedRigidMesh | undefined = readings.rigidMeshes!.get(
+      mesh,
+    );
     if (
       cached !== undefined &&
       cached.geometry === mesh.geometry &&

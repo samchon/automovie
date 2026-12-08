@@ -13,20 +13,6 @@ import type {
 
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
-interface IPreparedSegment<Prepared> {
-  readonly segment: IAutoMovieMotionHumanColliders.ISegment;
-  readonly index: number;
-  readonly prepared: Prepared;
-  readonly ox: number;
-  readonly oy: number;
-  readonly oz: number;
-  readonly rx: number;
-  readonly ry: number;
-  readonly rz: number;
-  readonly rw: number;
-  readonly shapes: IAutoMovieMotionHumanColliders.ISegment["shapes"];
-}
-
 /**
  * One ordered numerical placement serves both full and fixed-demand readers.
  * Parameter segments: The neutral segments, in their order.
@@ -125,4 +111,18 @@ export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
     }
     return out;
   };
+}
+
+interface IPreparedSegment<Prepared> {
+  readonly segment: IAutoMovieMotionHumanColliders.ISegment;
+  readonly index: number;
+  readonly prepared: Prepared;
+  readonly ox: number;
+  readonly oy: number;
+  readonly oz: number;
+  readonly rx: number;
+  readonly ry: number;
+  readonly rz: number;
+  readonly rw: number;
+  readonly shapes: IAutoMovieMotionHumanColliders.ISegment["shapes"];
 }

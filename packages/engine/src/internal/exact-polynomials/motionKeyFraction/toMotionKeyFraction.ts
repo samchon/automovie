@@ -20,7 +20,9 @@ export function toMotionKeyFraction(value: number): IMotionKeyFraction {
       : 63 - Math.clz32(((mag / 4294967296) >>> 0) & -((mag / 4294967296) >>> 0));
   const negExp: number = -exponent;
   const shift: number = tz < negExp ? tz : negExp;
-  const reduced: bigint = shift === 0 ? significand : significand >> BigInt(shift);
+  const reduced: bigint = shift === 0
+    ? significand
+    : significand >> BigInt(shift);
   return {
     numerator: reduced,
     denominator: shift === negExp ? 1n : 1n << BigInt(negExp - shift),

@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_PERFORMANCE_INSTANCES } from "../performance-playback/HUMAN_PERFORMANCE_INSTANCES";
 import type { IHumanAuditPartners } from "../collider-audit/IHumanAuditPartners";
 import { measureHumanAuditPartnerPair } from "../collider-audit/measureHumanAuditPartnerPair";
 import { placeHumanAuditPartners } from "../collider-audit/placeHumanAuditPartners";
@@ -31,6 +30,7 @@ import { readHumanAuditUnsolvedIntervals } from "../motion-audit-timing/readHuma
 import { solvedHumanAuditSpans } from "../motion-audit-timing/solvedHumanAuditSpans";
 import { HUMAN_AUDIT_TURN_SNAP } from "../motion-continuity-audit/HUMAN_AUDIT_TURN_SNAP";
 import { measureHumanAuditBoneSpin } from "../motion-continuity-audit/measureHumanAuditBoneSpin";
+import { HUMAN_PERFORMANCE_INSTANCES } from "../performance-playback/HUMAN_PERFORMANCE_INSTANCES";
 import { HUMAN_AUDIT_STATIC_SUPPORT_SHARE } from "../support-balance-audit/HUMAN_AUDIT_STATIC_SUPPORT_SHARE";
 import { measureHumanAuditStatics } from "../support-balance-audit/measureHumanAuditStatics";
 import type { HumanVerdictPlace } from "./HumanVerdictPlace";

@@ -2,8 +2,6 @@ import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { exponent } from "./exponent";
 import { onGrid } from "./onGrid";
 
-const MAX_SAFE_BIGINT: bigint = 0x1fffffffffffffn;
-
 /**
  * Round a fraction to binary64.
  *
@@ -53,3 +51,5 @@ export function roundMotionKeyFraction(
   const value: number = Number(mantissa) * 2 ** grid;
   return negative ? -value : value;
 }
+
+const MAX_SAFE_BIGINT: bigint = 0x1fffffffffffffn;

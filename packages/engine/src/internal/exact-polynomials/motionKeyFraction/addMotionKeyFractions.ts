@@ -36,8 +36,7 @@ export function addMotionKeyFractions(
   const numerator: bigint = a.numerator * right + b.numerator * left;
   if (numerator === 0n) return MOTION_KEY_ZERO;
   const reduction: bigint = gcd(numerator, common);
-  if (reduction === 1n)
-    return { numerator, denominator: left * b.denominator };
+  if (reduction === 1n) return { numerator, denominator: left * b.denominator };
   return {
     numerator: numerator / reduction,
     denominator: left * (b.denominator / reduction),

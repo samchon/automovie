@@ -142,7 +142,9 @@ export function observeLayer(
   const settledOutcomes: Map<string, IAtOutcome> | undefined =
     recordSettledOutcomes ? new Map() : undefined;
   function pairKey(first: string, second: string): string {
-    return first < second ? `${first}\u0000${second}` : `${second}\u0000${first}`;
+    return first < second
+      ? `${first}\u0000${second}`
+      : `${second}\u0000${first}`;
   }
   for (const pair of result.unavailablePairs) {
     settledOutcomes?.set(pairKey(pair.first, pair.second), {
@@ -177,10 +179,14 @@ export function observeLayer(
       : undefined;
     const firstSurf:
       | AutoMovieRenderInspectionGeometry.IPartSurface
-      | undefined = usePairCache ? collected.surfaces.get(hit.first) : undefined;
+      | undefined = usePairCache
+        ? collected.surfaces.get(hit.first)
+        : undefined;
     const secondSurf:
       | AutoMovieRenderInspectionGeometry.IPartSurface
-      | undefined = usePairCache ? collected.surfaces.get(hit.second) : undefined;
+      | undefined = usePairCache
+        ? collected.surfaces.get(hit.second)
+        : undefined;
     const snapA: IRigidSurfaceSnapshot | undefined =
       firstSurf !== undefined && firstSurf.owns === undefined
         ? RIGID_SURFACE_SNAPSHOTS.get(firstSurf)

@@ -34,14 +34,12 @@ export function decodeQoiRgba(
         );
       const b1: number = src[p++]!;
       if (b1 === 0xfe) {
-        if (p + 3 > srcLen)
-          throw new Error("Truncated QOI RGB op");
+        if (p + 3 > srcLen) throw new Error("Truncated QOI RGB op");
         r = src[p++]!;
         g = src[p++]!;
         b = src[p++]!;
       } else if (b1 === 0xff) {
-        if (p + 4 > srcLen)
-          throw new Error("Truncated QOI RGBA op");
+        if (p + 4 > srcLen) throw new Error("Truncated QOI RGBA op");
         r = src[p++]!;
         g = src[p++]!;
         b = src[p++]!;

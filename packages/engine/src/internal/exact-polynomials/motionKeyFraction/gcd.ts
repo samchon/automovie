@@ -1,7 +1,5 @@
 import { bitLength } from "./bitLength";
 
-const MAX_SAFE_BIGINT: bigint = 0x1fffffffffffffn;
-
 /**
  * Return the greatest common divisor of two integers' magnitudes.
  *
@@ -94,3 +92,5 @@ export function gcd(a: bigint, b: bigint): bigint {
   }
   return BigInt(na);
 }
+
+const MAX_SAFE_BIGINT: bigint = 0x1fffffffffffffn;
