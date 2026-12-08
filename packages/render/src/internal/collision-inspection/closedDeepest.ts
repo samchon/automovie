@@ -1,10 +1,11 @@
+import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { ICollisionDepth } from "./ICollisionDepth";
 import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";
 import type { IDeepestPoint } from "./IDeepestPoint";
 import type { IEdgeQueryResult } from "./IEdgeQueryResult";
+import type { IPosedSurface } from "./IPosedSurface";
 import { closedDistance } from "./closedDistance";
 import { readCrossingCollisionTriangles } from "./readCrossingCollisionTriangles";
 import { spendTriangles } from "./spendTriangles";
@@ -15,11 +16,12 @@ import { spendTriangles } from "./spendTriangles";
  * between consecutive crossings is tested for containment and depth.
  */
 export function closedDeepest(
-  surface: AutoMovieRenderInspectionGeometry.ISurface,
+  surface: IPosedSurface,
   a: THREE.Vector3,
   b: THREE.Vector3,
   padding: number,
   budget: ICollisionWitnessBudget,
+  outsideHint: boolean = false,
 ): IEdgeQueryResult {
   const ray: THREE.Ray = new THREE.Ray(a, new THREE.Vector3().subVectors(b, a));
   const length: number = ray.direction.length();
@@ -29,14 +31,18 @@ export function closedDeepest(
   // Keep the crossing reservation independent of the boxes screened out.
   if (!spendTriangles(budget, triangleCount)) return "budget";
   ray.direction.divideScalar(length);
+  const candidates: readonly IAutoMovieSpatialQueryEntry[] =
+    readCrossingCollisionTriangles(surface, a, b, padding);
+  if (candidates.length === 0 && outsideHint) {
+    // Preserve the single-span winding budget reservation; no triangle lies
+    // within `padding` of the segment box and endpoint `a` is already strictly
+    // outside, so the entire segment lies strictly outside the closed solid.
+    if (!spendTriangles(budget, triangleCount)) return "budget";
+    return null;
+  }
   const crossings: number[] = [0, 1];
   const hit: THREE.Vector3 = new THREE.Vector3();
-  for (const { ordinal } of readCrossingCollisionTriangles(
-    surface,
-    a,
-    b,
-    padding,
-  )) {
+  for (const { ordinal } of candidates) {
     const i: number = ordinal * 3;
     if (
       ray.intersectTriangle(
@@ -64,7 +70,7 @@ export function closedDeepest(
       b,
       (crossings[i]! + crossings[i + 1]!) / 2,
     );
-    const depth: ICollisionDepth = closedDistance(surface, point);
+    const depth: ICollisionDepth = closedDistance(surface, point, outsideHint);
     if (best === null || depth.separation < best.separation)
       best = { ...depth, point };
   }

@@ -12,6 +12,7 @@ import { prepareCollisionSolidLookup } from "../collision-inspection/prepareColl
 import { readCollisionMotion } from "../collision-inspection/readCollisionMotion";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
+import type { IObserveLayerSettled } from "./IObserveLayerSettled";
 
 /**
  * Collect every layer at this placement and record feature poses for a swept
@@ -25,16 +26,23 @@ export function readInstant(
   readMotion: boolean,
   collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
     collectCollisionParts,
+  settled?: ReadonlyMap<string, IObserveLayerSettled>,
+  activeIds?: ReadonlySet<string>,
 ): ICollisionMotionInstant {
   const states: Map<string, ILayerState> = new Map();
   for (const layer of layers) {
+    const prior: IObserveLayerSettled | undefined = settled?.get(layer.id);
+    const reuse: IObserveLayerSettled | undefined =
+      prior !== undefined && prior.localSeconds === layer.localSeconds
+        ? prior
+        : undefined;
     const collected: AutoMovieRenderInspectionGeometry.IResult =
-      collect(layer, budget);
+      reuse !== undefined ? reuse.collected : collect(layer, budget);
     const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
     const motion: Map<string, ICollisionMotionPose> = new Map();
     for (const part of collected.parts) {
       parts.set(part.id, part);
-      if (readMotion) {
+      if (readMotion && (activeIds === undefined || activeIds.has(part.id))) {
         const pose: ICollisionMotionPose | null = readCollisionMotion(part);
         if (pose !== null) motion.set(part.id, pose);
       }
@@ -48,7 +56,13 @@ export function readInstant(
       collected,
       parts,
       motion,
-      solidOf: prepareCollisionSolidLookup(parts, collected.surfaces),
+      solidOf:
+        reuse !== undefined
+          ? reuse.solidOf
+          : prepareCollisionSolidLookup(parts, collected.surfaces),
+      ...(reuse?.settledOutcomes === undefined
+        ? {}
+        : { settledOutcomes: reuse.settledOutcomes }),
     });
   }
   return { seconds, layers: states };

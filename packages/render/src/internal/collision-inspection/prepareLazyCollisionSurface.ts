@@ -23,6 +23,7 @@ export function prepareLazyCollisionSurface(
   error: number | (() => number) = 0,
   labels?: (vertex: number) => string | undefined,
   admitted: boolean = false,
+  rigid: boolean = false,
 ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
   return prepareLazyPosedCollisionSurface(
     budget,
@@ -30,5 +31,6 @@ export function prepareLazyCollisionSurface(
     () => ({ pose, error: typeof error === "number" ? error : error() }),
     labels,
     admitted,
+    rigid,
   );
 }

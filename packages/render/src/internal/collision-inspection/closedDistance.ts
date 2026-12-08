@@ -1,23 +1,82 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { FOUR_PI } from "./FOUR_PI";
 import type { ICollisionDepth } from "./ICollisionDepth";
+import type { IHierarchy } from "./IHierarchy";
+import type { INearestSurfaceTriangle } from "./INearestSurfaceTriangle";
+import type { IPosedSurface } from "./IPosedSurface";
 import type { ITriangleAngle } from "./ITriangleAngle";
+import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
+import { nearestSurfaceTriangle } from "./nearestSurfaceTriangle";
 import { prepareTriangleAngle } from "./prepareTriangleAngle";
 import { readCollisionRayWinding } from "./readCollisionRayWinding";
 
 /**
  * Signed distance to a closed drawn surface. An exact directed cycle can
- * substitute its integer ray degree for the generalized winding sum. The
- * original nearest projection, triangle order and joint attribution apply to
- * both classifications.
+ * substitute its integer ray degree for the generalized winding sum, and a
+ * posed triangle hierarchy answers nearest-triangle distance via nearest-first
+ * branch-and-bound traversal. When `outsideCutoff` is true, a point whose
+ * exact ray degree is zero and whose nearest triangle is strictly beyond
+ * `surface.error` returns a positive separation immediately without computing
+ * its exact exterior distance.
  */
 export function closedDistance(
-  surface: AutoMovieRenderInspectionGeometry.ISurface,
+  surface: IPosedSurface,
   point: THREE.Vector3,
+  outsideCutoff: boolean = false,
 ): ICollisionDepth {
+  const hierarchy: IHierarchy | undefined = surface[POSED_TRIANGLES]?.();
   const degree: number | undefined = readCollisionRayWinding(surface, point);
+  const { triangles, values } = surface;
+
+  if (hierarchy !== undefined) {
+    if (degree === 0 && outsideCutoff) {
+      const errorSq: number = surface.error * surface.error;
+      const near: INearestSurfaceTriangle = nearestSurfaceTriangle(
+        surface,
+        hierarchy,
+        point,
+        errorSq,
+      );
+      if (near.owner < 0)
+        return {
+          separation:
+            surface.error > 0 ? surface.error : Number.MIN_VALUE,
+        };
+    }
+    const found: INearestSurfaceTriangle = nearestSurfaceTriangle(
+      surface,
+      hierarchy,
+      point,
+    );
+    const nearest: number = found.nearest;
+    const owner: number = found.owner;
+    let inside: boolean;
+    if (
+      degree !== undefined &&
+      nearest > surface.error &&
+      nearest !== Infinity
+    )
+      inside = Math.abs(degree) > 0.5;
+    else {
+      const nearAngle: ITriangleAngle = prepareTriangleAngle(point);
+      let solidAngle: number = 0;
+      for (let i: number = 0; i < triangles.length; i += 3)
+        solidAngle += nearAngle(
+          values[triangles[i]!]!,
+          values[triangles[i + 1]!]!,
+          values[triangles[i + 2]!]!,
+        );
+      inside = Math.abs(solidAngle / FOUR_PI) > 0.5;
+    }
+    const joint: string | undefined =
+      owner < 0 ? undefined : surface.label?.(owner);
+    return {
+      separation: inside ? -nearest : nearest,
+      ...(joint === undefined ? {} : { joint }),
+    };
+  }
+
   const angle: ITriangleAngle | undefined =
     degree === undefined ? prepareTriangleAngle(point) : undefined;
   const triangle: THREE.Triangle = new THREE.Triangle();
@@ -25,7 +84,6 @@ export function closedDistance(
   let solidAngle: number = 0;
   let nearest: number = Infinity;
   let owner: number = -1;
-  const { triangles, values } = surface;
   for (let i: number = 0; i < triangles.length; i += 3) {
     const pa: THREE.Vector3 = values[triangles[i]!]!;
     const pb: THREE.Vector3 = values[triangles[i + 1]!]!;
@@ -60,8 +118,7 @@ export function closedDistance(
           values[triangles[i + 2]!]!,
         );
     }
-    inside =
-      Math.abs(solidAngle / FOUR_PI) > 0.5;
+    inside = Math.abs(solidAngle / FOUR_PI) > 0.5;
   }
   const joint: string | undefined =
     owner < 0 ? undefined : surface.label?.(owner);

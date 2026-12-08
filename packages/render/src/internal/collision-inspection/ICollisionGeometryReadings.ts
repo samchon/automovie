@@ -14,4 +14,10 @@ export interface ICollisionGeometryReadings {
 
   /** Local box proof and drawn topology of each rigid mesh's geometry. */
   readonly rigid: Map<THREE.BufferGeometry, IRigidGeometry>;
+
+  /** Optional version-validated rigid geometry reader shared across placements. */
+  readonly readRigid?: (geometry: THREE.BufferGeometry) => IRigidGeometry;
+
+  /** Optional version-validated local box reader shared across placements. */
+  readonly readBox?: (geometry: THREE.BufferGeometry) => THREE.Box3 | null;
 }

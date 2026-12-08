@@ -55,6 +55,7 @@ export function collectCollisionParts(
   budget: ICollectCollisionPartsBudget,
   readInstances: typeof readCollisionInstances = readCollisionInstances,
   readings: ICollisionGeometryReadings = { boxes: new Map(), rigid: new Map() },
+  skipExclusions: boolean = false,
 ): ICollectedCollisionParts {
   const parts: IAutoMovieSceneCollision.IPart[] = [];
   const surfaces: Map<string, ICollisionPartSurface> = new Map();
@@ -209,20 +210,22 @@ export function collectCollisionParts(
       owners.set(id, { body, give: jointed.give });
       any = true;
     }
-    for (const [a, b] of jointed.exclusions) {
-      const first: string | undefined = identities.get(a);
-      const second: string | undefined = identities.get(b);
-      if (first === undefined || second === undefined) continue;
-      exclude(first, second);
-      exclude(second, first);
-    }
+    if (!skipExclusions)
+      for (const [a, b] of jointed.exclusions) {
+        const first: string | undefined = identities.get(a);
+        const second: string | undefined = identities.get(b);
+        if (first === undefined || second === undefined) continue;
+        exclude(first, second);
+        exclude(second, first);
+      }
     if (any) bodies.push(body);
   }
 
   // A built model some of whose parts moved apart (a turned hinge): a pair of
   // two groups that touched as built stays exempt under MoveIt's default-pose rule.
   // Every other pair of two groups is checked.
-  for (const { root, groups } of hinged) {
+  if (!skipExclusions)
+    for (const { root, groups } of hinged) {
     const contacts: ReadonlySet<string> | undefined =
       readCollisionAssemblyContacts(root);
     if (contacts === undefined || contacts.size === 0) continue;

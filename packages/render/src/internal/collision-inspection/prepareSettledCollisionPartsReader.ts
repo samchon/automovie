@@ -14,15 +14,15 @@ import { readCollisionInstances } from "./readCollisionInstances";
  * Replay each admitted part through the receiving reader's budget and leave
  * live surfaces and later placements to their normal readers.
  */
-export function prepareSettledCollisionPartsReader(): typeof AutoMovieRenderInspectionGeometry.collectCollisionParts {
-  // Receipts and readings live as long as this reader, which serves one
-  // settled instant.
-  const receipts: Map<THREE.InstancedMesh, ISettledCollisionInstances> =
-    new Map();
-  const readings: ICollisionGeometryReadings = {
+export function prepareSettledCollisionPartsReader(
+  readings: ICollisionGeometryReadings = {
     boxes: new Map(),
     rigid: new Map(),
-  };
+  },
+): typeof AutoMovieRenderInspectionGeometry.collectCollisionParts {
+  // Receipts live as long as this reader, which serves one settled instant.
+  const receipts: Map<THREE.InstancedMesh, ISettledCollisionInstances> =
+    new Map();
   const readInstances: typeof readCollisionInstances = (
     mesh,
     identity,
