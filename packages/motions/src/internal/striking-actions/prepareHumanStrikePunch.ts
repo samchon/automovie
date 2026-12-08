@@ -112,20 +112,16 @@ export function prepareHumanStrikePunch(
           },
         })
       : undefined;
-  const region: IAutoMovieMotionFrameTarget | undefined =
-    p.at.kind === "none"
-      ? undefined
-      : AutoMovieMotionHumanFrame.of(context, {
-          target: p.at,
-          facing: "entry",
-        });
   const target: IAutoMovieMotionFrameTarget =
-    region === undefined
+    p.at.kind === "none"
       ? AutoMovieMotionHumanGuard.opponent(context, { at: p.at, limb: "arm" })
       : aimed === undefined
-        ? region
+        ? AutoMovieMotionHumanFrame.of(context, { target: p.at, facing: "entry" })
         : AutoMovieMotionHumanFrame.surfacePatch(context, {
-            of: region,
+            of: AutoMovieMotionHumanFrame.of(context, {
+              target: p.at,
+              facing: "entry",
+            }),
             placement: { type: "offset", up: aimed.up, out: aimed.out },
           });
   const before: Partial<IAutoMovieMotionHumanPunch.IParams> | undefined =
