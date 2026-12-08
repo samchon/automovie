@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Validate the named free grip and resolve both roles' waist-height meeting. */
-export function prepareRetainedOfferMeeting(
+export function prepareOfferMeeting(
   context: IAutoMovieMotionHumanActionContext,
   prop: string,
   handle: string,

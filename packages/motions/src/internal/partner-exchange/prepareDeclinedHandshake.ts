@@ -8,19 +8,24 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
 import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
 
-/** Prepare an open palm offer or the matching stationary decline. */
+/** Prepare an open palm offer or the matching stationary refusal. */
 export function prepareDeclinedHandshake(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandshakeParams>,
 ): IAutoMovieMotionHumanPrepared {
   const { partner, outcome }: AutoMovieMotionHumanExchange.IHandshakeParams = context.params;
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const offers: boolean = outcome === "offer";
+  // Both roles use one hand: the named one, else the offerer's dominant hand.
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    offers ? context : context.performer(partner),
+    context.params.hand,
+  );
   const meeting: IAutoMovieMotionHumanMeeting.IShared =
     AutoMovieMotionHumanMeeting.share(context, {
       kind: "handshake",

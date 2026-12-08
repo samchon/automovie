@@ -1,0 +1,105 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHandover,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
+import { RECEIVE_INTERRUPTS } from "./RECEIVE_INTERRUPTS";
+import { RECEIVE_TAKEN_CUTS } from "./RECEIVE_TAKEN_CUTS";
+import { prepareOfferMeeting } from "./prepareOfferMeeting";
+import { prepareOfferPhases } from "./prepareOfferPhases";
+
+/**
+ * Take the offered prop at the shared meeting, hold it where it was offered
+ * until the giver lets go, and bring it to the carrying place; or stop short
+ * of a withdrawn offer, or stay at rest in a decline.
+ */
+export function prepareReceive(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IReceiveParams>,
+): IAutoMovieMotionHumanPrepared {
+  const { prop, partner, handle }: AutoMovieMotionHumanExchange.IReceiveParams = context.params;
+  const outcome: IAutoMovieMotionHumanHandover.Outcome =
+    context.params.outcome ?? "transfer";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
+  const meeting: IAutoMovieMotionHumanMeeting.IShared = prepareOfferMeeting(
+    context,
+    prop,
+    handle,
+    {
+      name: "giver",
+      subject: partner,
+      side: AutoMovieMotionHumanDominance.hand(
+        context.performer(partner),
+        context.params.giverHand,
+      ),
+    },
+    { name: "receiver", subject: context.subject, side },
+  );
+  const transfers: boolean = outcome === "transfer";
+  const phases = prepareOfferPhases(
+    context,
+    meeting,
+    outcome,
+    outcome === "withdraw" ? { contact: "stopped" } : {},
+  );
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "receive",
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.receive(context, {
+        phases,
+        prop,
+        site: handle,
+        side,
+        meeting,
+        outcome,
+        ...(transfers
+          ? {
+              // The taken prop stays where the giver offered it until the
+              // giver's hand opens, then comes to the carrying place.
+              stages: [
+                {
+                  type: "goal",
+                  goal: {
+                    effector: { type: "held", prop },
+                    target: {
+                      type: "world",
+                      transform: context
+                        .prop(prop)
+                        .frame(context.offset + phases.time("contact")),
+                    },
+                    align: "frame",
+                    track: "frozen",
+                  },
+                  start: "release",
+                },
+                {
+                  type: "goal",
+                  // Only the carrying place is asked: the arm brings the
+                  // gripped prop there in its most comfortable turn.
+                  goal: {
+                    effector: { type: "held", prop, site: handle },
+                    target: { type: "place", name: "carry", side },
+                    tolerance: { rotation: { type: "angle", degrees: 180 } },
+                  },
+                  start: "end",
+                },
+              ],
+            }
+          : {}),
+      }),
+    ],
+    interrupts: transfers ? RECEIVE_TAKEN_CUTS : RECEIVE_INTERRUPTS,
+  });
+}

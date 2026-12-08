@@ -749,10 +749,13 @@ export namespace AutoMovieMotionHumanCustody {
    * The giver opens only after the receiver's grip has closed at the meeting
    * and `handover.overlap` has passed, so both hands hold in between.
    *
-   * Result: the arm's reach to the giver's contact frame and back
+   * Result: the arm's reach to the giver's contact frame
    * (`AutoMovieMotionHumanReach.arm`), a grip window to `release` (a transfer)
-   * or through the action, the hand relaxing after `release` in a transfer, and
-   * for `withdraw` and `decline` a hold past the action. It reports
+   * or through the action, and after it: in a transfer with no `stages`, the
+   * emptied hand relaxing and the arm coming down to hang at the side (the
+   * `hang` place) by `end`; with `stages`, those goals and then the arm back
+   * on its entry angles; for `withdraw` and `decline`, the arm back on its
+   * entry angles and a hold past the action. It reports
    * `handover.overlap`.
    *
    * Refusals: `affordance` (axis `prop`) when the hand holds nothing or another

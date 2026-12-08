@@ -111,8 +111,22 @@ export function custodyGive<Instant extends string>(
           ? { type: "goal", goal, start: contact, touch: true }
           : { type: "goal", goal, start: contact, end: release, touch: true },
         ...(props.stages ?? []),
+        // A hand emptied by the transfer comes down to hang at the side
+        // instead of returning to where it held the prop.
+        ...(kept || props.stages !== undefined
+          ? []
+          : [
+              {
+                type: "goal" as const,
+                goal: {
+                  effector: { type: "hand" as const, side: props.side, surface: "grip" as const },
+                  target: { type: "place" as const, name: "hang" as const, side: props.side },
+                },
+                start: "end" as Instant,
+              },
+            ]),
       ],
-      back: "end" as Instant,
+      ...(kept || props.stages !== undefined ? { back: "end" as Instant } : {}),
     }),
     ...(kept
       ? []

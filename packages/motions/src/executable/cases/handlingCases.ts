@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { handoverCases } from "./handoverCases";
 import { handshakeCases } from "./handshakeCases";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -48,9 +49,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   forearm) from the shoulder where the standing body actually holds it at the
  *   action's entry. Key frames at the start, 60 and 70 % of the reach,
  *   `gripClosed`, `lifted`, mid-carry, `placed` and the end. Boxes: the two
- *   surfaces (sand), the bottle where it starts (green) and where it ends
- *   (brown), drawn statically since an overlay does not move; trails: the right
- *   wrist (red) and the bottle's centre (green). Verdicts: peak aperture inside
+ *   surfaces (sand); the bottle (green) drawn where it is at each instant;
+ *   trails: the right wrist (red) and the bottle's centre (green). Verdicts: peak aperture inside
  *   60-70 % of the transport, each digit within 2 mm of the bottle without
  *   entering it, the bottle within 1 mm of its grip through the carry, the put
  *   down's place and uprightness, ankle slip while handling, and the range of
@@ -58,24 +58,29 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * - `handling-handover-<giver>-<receiver>`: the small woman hands a bottle to the
  *   tall man, and an average man to another, standing at `handshake.gap`; key
  *   frames at the offer's start, `offered`, `gripClosed`, the shared hold,
- *   `release` and the end; the bottle's path is a trail and the chests'
- *   midpoint is marked. Verdicts: the release after the receiver's grip, the
- *   bottle's middle within 0.15 m of the chests' midpoint at the exchange, no
+ *   `release` and the end; the bottle is drawn where it is at each instant,
+ *   its path is a trail and the chests' midpoint is marked. Verdicts: the
+ *   release after the receiver's grip, the
+ *   bottle's middle within 0.15 m of the chests' midpoint across the floor at
+ *   the exchange (its height is the handover meeting's waist band), no
  *   jump of the bottle, the receiver's hold within 1 mm, no hand or forearm
  *   interpenetration beyond 10 mm (`HandOverlap`), ankle slip and the range of
  *   motion.
  * Parameter family: One case family (`handshake`, `grasp`, `handover`) or all when
  * absent.
+ * Parameter bodies: The grasp's bodies; the small woman, the average man and
+ * the tall man when absent.
  * Returns: The cases.
  */
 export function handlingCases(
   family?: HandlingCasesFamily,
+  bodies: readonly string[] = ["f-small", "m-average", "m-tall"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
   if (family === undefined || family === "handshake")
     out.push(...handshakeCases());
   if (family === undefined || family === "grasp")
-    for (const name of ["f-small", "m-average", "m-tall"]) {
+    for (const name of bodies) {
       const man: humanPolygonMan.IPolygonMan = MotionBodies.population(name);
       const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
         man.body.skeleton,
@@ -401,17 +406,8 @@ export function handlingCases(
             half: { x: 0.3, y: 0.015, z: 0.2 },
             color: 0xb8a888,
           },
-          {
-            centre: centre(0),
-            half: { x: 0.035, y: 0.095, z: 0.035 },
-            color: 0x4a8a5a,
-          },
-          {
-            centre: centre(performance.end),
-            half: { x: 0.035, y: 0.095, z: 0.035 },
-            color: 0x8a6a4a,
-          },
         ],
+        solids: [FamilyCaseKit.solid(performance, bottle, 0x4a8a5a)],
         targets: [{ at: centre(closed), radius: 0.02, color: 0x40a040 }],
         verdicts: [
           {

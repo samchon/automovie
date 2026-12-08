@@ -27,10 +27,10 @@ export namespace IAutoMovieMotionHumanHandoverAction {
     /** Grip affordance on the held prop that the receiver will take. */
     handle: string;
 
-    /** Giver's holding hand; the law selects the right hand when omitted. */
+    /** Giver's holding hand; the giver's dominant hand when omitted. */
     hand?: AutoMovieHumanSide;
 
-    /** Receiver's taking hand; the law selects the right hand when omitted. */
+    /** Receiver's taking hand; the receiver's dominant hand when omitted. */
     receiverHand?: AutoMovieHumanSide;
 
     /**

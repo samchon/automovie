@@ -9,8 +9,9 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * arranged by `AutoMovieMotionHumanChain.pair`.
  *
  * All outcomes publish `ready` and `relax`. A shake adds `clasp` and
- * `gripClosed` at `ready`, then `shakeEnd` and `release` at `relax`. Only a
- * shake produces a grip. Cutting into a stand before `ready` withdraws the
+ * `gripClosed` at `ready`, `shakeEnd` when its pumps end, and `release` at
+ * `relax`, the hands held still between the last pump and the release. Only a
+ * shake closes a hand on the partner's. Cutting into a stand before `ready` withdraws the
  * reach with continuous velocity.
  */
 export namespace IAutoMovieMotionHumanHandshake {
@@ -19,7 +20,10 @@ export namespace IAutoMovieMotionHumanHandshake {
     /** The partner's subject id. */
     partner: string;
 
-    /** The shaking hand; `right` when absent. */
+    /**
+     * The shaking hand, the same for both partners; when absent, the dominant
+     * hand of the partner whose subject sorts first, or of the offerer.
+     */
     hand?: AutoMovieHumanSide;
 
     /** Pump cycles, a whole number of at least 1; 2 when absent. */
