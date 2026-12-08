@@ -15,10 +15,15 @@ describe("readHumanRegionTangent", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const own: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.abdomen;
     assert.deepEqual(readHumanRegionTangent(body, "abdomen", undefined), own);
-    assert.deepEqual(
-      readHumanRegionTangent(body, "abdomen", { up: 0, out: 0 }),
-      own,
-    );
+    // No offset lays the point on the region's own point and normal.
+    const zero: IAutoMovieHumanoidSurfaces.IFrame = readHumanRegionTangent(
+      body,
+      "abdomen",
+      { up: 0, out: 0 },
+    )!;
+    assert.equal(zero.bone, own.bone);
+    assert.ok(AutoMovieEngineVector3.distance(zero.point, own.point) <= 1e-9);
+    assert.ok(AutoMovieEngineVector3.distance(zero.normal, own.normal) <= 1e-9);
     const beside: IAutoMovieHumanoidSurfaces.IFrame = readHumanRegionTangent(
       body,
       "abdomen",

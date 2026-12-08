@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { prepareResolveHumanTarget } from "./prepareResolveHumanTarget";
+import { readHumanPersonFrameTarget } from "./readHumanPersonFrameTarget";
 
 /** Resolve an authored target into a frame interpreted at the performer's entry. */
 export function resolveHumanReferenceTarget(
@@ -18,7 +19,7 @@ export function resolveHumanReferenceTarget(
   const target: IAutoMovieMotionTarget = props.target;
   switch (target.kind) {
     case "person":
-      return { type: "site", entity: target.subject, site: target.region };
+      return readHumanPersonFrameTarget(target);
     case "self":
       return { type: "site", site: target.region };
     case "prop":

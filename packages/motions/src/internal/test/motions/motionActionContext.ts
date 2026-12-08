@@ -34,6 +34,7 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
 } from "../../../index";
+import { readHumanRegionTangent } from "../../human-performance-aim/prepare-human-aim-target/readHumanRegionTangent";
 
 /**
  * Isolate an action from performance placement.
@@ -186,8 +187,13 @@ export function motionActionContext<P extends object>(
       const other: IAutoMovieMotionHumanPerformerReader = performer(
         target.subject,
       );
-      const frame: IAutoMovieHumanoidSurfaces.IFrame =
-        other.body.surfaces.regions[target.region];
+      // The region's point, or the point its tangent lays beside it, as the
+      // performance's aim reads it.
+      const frame: IAutoMovieHumanoidSurfaces.IFrame = readHumanRegionTangent(
+        other.body,
+        target.region,
+        target.tangent,
+      )!;
       const index: number = AutoMovieEngineBoneIndex[frame.bone];
       const readBones: (t: number) => IAutoMovieResolvedBones =
         other.prepareBones([frame.bone]);
