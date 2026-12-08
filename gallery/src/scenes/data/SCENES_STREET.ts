@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanHandToFaceRows,
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionManner,
@@ -69,25 +68,6 @@ const DOUBLE_TIME: Pick<
   IAutoMovieMotionHumanRun.IParams,
   "pace" | "stride"
 > = { pace: "jog", stride: 0.91 };
-
-/** A forefinger held upright on the lips: hush. */
-const HUSH: IAutoMovieMotionHumanHandToFaceRows.IRow = {
-  region: "mouth",
-  effector: {
-    surface: "indexTip",
-    shape: "point",
-    tool: { fingers: -0.2, thumb: 0.05 },
-    facing: "thumb",
-    along: "fingers",
-  },
-  kind: "hold",
-  count: 1,
-  hold: 1,
-  tangent: "up",
-  level: true,
-  head: 0,
-  at: "atLips",
-};
 
 /**
  * A point at eye height on the street, as a shop window a passer-by looks at.
@@ -201,15 +181,19 @@ export const SCENES_STREET: readonly IScene[] = [
         act(
           "walk",
           { to: to(-0.5, -3.3), manner: { pace: 2 / 3 } },
-          { over: [act("handToFace", { kind: "read", hold: 2 })] },
+          { over: [act("checkPhone", { hold: 2 })] },
         ),
-        act("handToFace", { kind: "phone", hold: 2 }),
+        act("handToFace", { contact: { type: "phone" }, hold: 2 }),
         act(
           "walk",
           { to: to(-4.5, -3.6) },
-          { over: [act("handToFace", { kind: "phone", hold: 1.5 })] },
+          {
+            over: [
+              act("handToFace", { contact: { type: "phone" }, hold: 1.5 }),
+            ],
+          },
         ),
-        act("handToFace", { kind: "read", hold: 1.5 }),
+        act("checkPhone", { hold: 1.5 }),
       ]),
     ],
   ),
@@ -237,7 +221,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act(
           "walk",
           { to: to(0, 0.5), manner: { pace: 2 / 3 } },
-          { over: [act("handToFace", { kind: "read", hold: 1.5 })] },
+          { over: [act("checkPhone", { hold: 1.5 })] },
         ),
         act(
           "look",
@@ -282,7 +266,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act("stroll", { to: to(-2.5, -3.5) }),
         act("flinch", { intensity: 1 }, { sync: { of: "bolt" } }),
         act("hurry", { to: to(-1.5, 3) }),
-        act("handToFace", { kind: "phone", hold: 3 }),
+        act("handToFace", { contact: { type: "phone" }, hold: 3 }),
       ]),
       person("vip", "f1", -3, 1.6, 90, [
         act("stroll", { to: to(-1, 1.6) }),
@@ -365,7 +349,7 @@ export const SCENES_STREET: readonly IScene[] = [
         }),
         act(
           "handToFace",
-          { kind: { type: "row", row: HUSH } },
+          { contact: { type: "touch", region: "mouth" } },
           { sync: { of: "ike-in", offset: 0.5 } },
         ),
         act("comeHere", { hand: "left" }),

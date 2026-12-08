@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieMotionHumanHandToFace,
-  IAutoMovieMotionHumanHandToFaceRows,
-  IAutoMovieMotionTarget,
-} from "@automovie/interface";
+import type { IAutoMovieMotionTarget } from "@automovie/interface";
 import type { AutoMovieMotionHumanReaction } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
@@ -16,128 +12,6 @@ const DINING_TOP: number = 0.736;
 
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
-
-/**
- * A draw on a held cigarette: its `mouth` end held at the lips between
- * fingers that point up and back, for a puff drawn between 1.6 and 2.1 s, the
- * mean puff durations of the Pennsylvania Adult Smoking Study and
- * NCT04844762.
- */
-const SMOKE: IAutoMovieMotionHumanHandToFace.IParams = {
-  prop: "cig",
-  point: "mouth",
-  hold: {
-    type: "range",
-    between: { minimumDuration: 1.6, maximumDuration: 2.1 },
-  },
-  kind: {
-    type: "row",
-    row: {
-      region: "mouth",
-      effector: {
-        surface: "indexTip",
-        shape: "relaxed",
-        tool: { palm: 0.15 },
-        facing: { fingers: 1, palm: 1 },
-        along: { fingers: 1, palm: -1 },
-      },
-      kind: "hold",
-      count: 1,
-      hold: 1,
-      tangent: "up",
-      point: "mouth",
-      head: 0,
-      at: "atLips",
-    },
-  },
-};
-
-/** A lighter's flame cupped at the lips, the head bowed to it. */
-const LIGHT_CIGARETTE: IAutoMovieMotionHumanHandToFaceRows.IRow = {
-  region: "mouth",
-  effector: {
-    surface: "grip",
-    shape: "fist",
-    tool: { thumb: 0.5 },
-    facing: "thumb",
-    along: "palm",
-  },
-  kind: "hold",
-  count: 1,
-  hold: 0.8,
-  tangent: "up",
-  head: 10,
-  at: "atLips",
-};
-
-/** A phone held out at arm's height, its screen turned to the face. */
-const SELFIE: IAutoMovieMotionHumanHandToFaceRows.IRow = {
-  region: null,
-  effector: {
-    surface: "grip",
-    shape: "fist",
-    tool: { thumb: 0.3 },
-    facing: "-palm",
-    along: "thumb",
-  },
-  kind: "hold",
-  count: 1,
-  hold: 1.5,
-  tangent: "up",
-  head: 0,
-  at: "shutter",
-};
-
-/** A forefinger held upright on the lips: hush. */
-const HUSH: IAutoMovieMotionHumanHandToFaceRows.IRow = {
-  region: "mouth",
-  effector: {
-    surface: "indexTip",
-    shape: "point",
-    tool: { fingers: -0.2, thumb: 0.05 },
-    facing: "thumb",
-    along: "fingers",
-  },
-  kind: "hold",
-  count: 1,
-  hold: 1,
-  tangent: "up",
-  level: true,
-  head: 0,
-  at: "atLips",
-};
-
-/**
- * A photograph through the camera's viewfinder: the right hand brings the
- * camera it took up by its `grip` to the bridge of the nose and the left hand
- * takes its `support` end.
- */
-const PHOTOGRAPH: IAutoMovieMotionHumanHandToFace.IParams = {
-  prop: "camera",
-  point: "screen",
-  grasp: { handle: "grip", line: "across" },
-  other: "support",
-  kind: {
-    type: "row",
-    row: {
-      region: "noseBridge",
-      other: "noseBridge",
-      effector: {
-        surface: "grip",
-        shape: "fist",
-        tool: { palm: 0.4, fingers: -0.2 },
-        facing: "-fingers",
-        along: "thumb",
-      },
-      kind: "hold",
-      count: 1,
-      hold: 1.5,
-      tangent: "up",
-      head: 0,
-      at: "atEye",
-    },
-  },
-};
 
 /**
  * A jolt from the front that sends a performer facing +Z back a recovery step:
@@ -268,7 +142,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("ana", "f1", -0.66, 1.5, 90, [
         act("everydaySit", { seat: seat("chairA"), hold: 1 }),
         act("pickUp", { prop: "mugA", handle: "handle" }),
-        act("handToFace", { kind: "sip", prop: "mugA" }),
+        act("handToFace", { contact: { type: "drink", prop: "mugA" } }),
         act("putDown", {
           prop: "mugA",
           to: { x: -0.45, y: DINING_TOP, z: 1.62 },
@@ -278,9 +152,9 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
       person("ben", "m1", 0.66, 1.5, 270, [
         act("everydaySit", { seat: seat("chairB"), hold: 1 }),
-        act("handToFace", { kind: "read", hold: 2 }),
+        act("checkPhone", { hold: 2 }),
         act("pickUp", { prop: "mugB", handle: "handle" }),
-        act("handToFace", { kind: "sip", prop: "mugB" }),
+        act("handToFace", { contact: { type: "drink", prop: "mugB" } }),
         act("putDown", {
           prop: "mugB",
           to: { x: 0.45, y: DINING_TOP, z: 1.38 },
@@ -333,7 +207,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
         act("shift", { by: 0.1 }),
-        act("handToFace", { kind: "phone" }),
+        act("handToFace", { contact: { type: "phone" } }),
         act("rise"),
         act("approach", {
           target: { kind: "prop", subject: "switch", point: "press" },
@@ -409,7 +283,7 @@ export const SCENES_DAILY: readonly IScene[] = [
     [
       person("gus", "m2", 0, 0.12, 0, [
         act("pickUp", { prop: "cig", handle: "grip" }),
-        act("handToFace", SMOKE),
+        act("smoke", { prop: "cig" }),
         act("touch", {
           prop: "cig",
           point: "flame",
@@ -417,7 +291,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           kind: "tap",
           count: 2,
         }),
-        act("handToFace", SMOKE),
+        act("smoke", { prop: "cig" }),
         act("touch", {
           prop: "cig",
           point: "flame",
@@ -433,7 +307,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
       ]),
       person("hal", "m1", 1.1, 0.6, 270, [
-        act("handToFace", { kind: { type: "row", row: LIGHT_CIGARETTE } }),
+        act("lightCigarette"),
         act("rest", { left: "pocket", right: "pocket", hold: 0.9 }),
         act("look", { target: at("gus", "face") }),
         act("gesture", { kind: "palmsUp" }),
@@ -477,17 +351,17 @@ export const SCENES_DAILY: readonly IScene[] = [
           handle: "grip",
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
-        act("handToFace", PHOTOGRAPH),
+        act("photograph", { prop: "camera" }),
         act("comeHere", { hand: "left" }),
       ]),
       person("jay", "m1", 0, -0.5, 0, [
         act("stroll", { to: to(0, 1.6) }),
-        act("handToFace", { kind: { type: "row", row: SELFIE } }),
+        act("selfie"),
         act("gesture", { kind: "wave", count: 6 }),
       ]),
       person("kit", "f1", 1, 0, 0, [
         act("stroll", { to: to(1, 2.2) }),
-        act("handToFace", { kind: "read", hold: 2 }),
+        act("checkPhone", { hold: 2 }),
         act("thumbsUp"),
       ]),
     ],
@@ -513,11 +387,11 @@ export const SCENES_DAILY: readonly IScene[] = [
     [
       person("lea", "f1", -1, 0, 45, [
         act("sitCrossLegged"),
-        act("handToFace", { kind: "sip" }),
+        act("handToFace", { contact: { type: "drink" } }),
       ]),
       person("max", "m1", 1, 0, 315, [
         act("sitOnFloor"),
-        act("handToFace", { kind: "sip" }),
+        act("handToFace", { contact: { type: "drink" } }),
       ]),
       person("nia", "f2", 0, 1.4, 180, [
         act("kneelSit"),
@@ -554,7 +428,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("walk", { to: to(-1.5, 2.8) }),
       ]),
       person("quy", "f1", -0.5, 0.5, 0, [
-        act("handToFace", { kind: "read", hold: 1 }),
+        act("checkPhone", { hold: 1 }),
         act("stand", { hold: 0.6 }),
         act(
           "flinch",
@@ -741,7 +615,9 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("yui", "m2", 0.4, 1.1, 200, [
         act("comeHere"),
         act("halt"),
-        act("handToFace", { kind: { type: "row", row: HUSH } }),
+        act("handToFace", {
+          contact: { type: "touch", region: "mouth" },
+        }),
         act("fingerSnap"),
         act("handsUp"),
       ]),

@@ -73,7 +73,7 @@ const MEETING: SceneBuild.Composition = {
       yaw: 0,
       proficiency: "trained",
       actions: [
-        { name: "handToFace", params: { kind: "read", hold: 1.5 } },
+        { name: "checkPhone", params: { hold: 1.5 } },
         {
           name: "approach",
           params: { target: at("ben", "face"), at: "social" },

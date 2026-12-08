@@ -165,7 +165,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("bea", "m1", 1.2, -1.5, 0, [
-        act("handToFace", { kind: "read" }),
+        act("checkPhone"),
         act("look", {
           recruit: "head",
           cue: "seen",
