@@ -5,10 +5,9 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanRacketPosition,
+  AutoMovieMotionHumanRacketStroke,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanRacket,
-  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,6 +16,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -24,16 +24,13 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
-// This case waits for its action's prepared entry.
-const TEMPLATE:
-  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanRacket.IParams>
-  | undefined = undefined;
-
 /*
- * Capture cases of the racket and golf positions from quiet standing.
+ * Capture cases of the racket and golf positions and the court strokes from
+ * quiet standing, rehearsed without a racket in the dominant (right) hand.
  *
- * Every case reports foot slip at most 5 mm (the issue's planted-foot bound,
- * pivot allowed) and no range-of-motion overshoot. Beyond that:
+ * Every case reports foot slip at most 5 mm within each plant (the issue's
+ * planted-foot bound, pivot allowed) and no range-of-motion overshoot. Beyond
+ * that:
  *
  * - `racket-readyPosition`: the two fists within one and a half hand lengths of
  *   each other on the implied handle and the feet at least three half shoulder
@@ -45,7 +42,12 @@ const TEMPLATE:
  * - `racket-golfAddress`: the trunk (hips to neck) inclined 25 to 45 degrees from
  *   the vertical (provisional band around the law's 35), the hands within 10 cm
  *   horizontally of the shoulders' midpoint (hanging arms), and two waggles
- *   counted as forward extremes of the hands.
+ *   counted as forward extremes of the hands;
+ * - `racket-<stroke>` for each `AutoMovieMotionHumanRacketStroke`: no collider
+ *   deeper than 10 mm below the floor through the stroke and its flight, and
+ *   the racket wrist's fastest instant inside the swing, from `strokeStart` to
+ *   `strokeEnd` (the proximal-to-distal chain peaks the distal segment about
+ *   contact, Putnam 1993).
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -57,19 +59,13 @@ export function* racketCases(
     "readyPosition",
     "splitStep",
     "golfAddress",
-  ] as const satisfies readonly AutoMovieMotionHumanRacketPosition[];
+    ...STROKES,
+  ] as const satisfies readonly (
+    | AutoMovieMotionHumanRacketPosition
+    | AutoMovieMotionHumanRacketStroke
+  )[];
   for (const id of bodies) {
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    if (TEMPLATE === undefined) {
-      for (const kind of kinds)
-        out.push(
-          FamilyCaseKit.refused(
-            `racket-${kind}${suffix}`,
-            "racket has no prepared template",
-          ),
-        );
-      continue;
-    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
@@ -95,7 +91,7 @@ export function* racketCases(
           ],
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "racket",
-            template: TEMPLATE,
+            template: AutoMovieMotionHumanSport.racket,
             params: { kind },
           }).node,
         });
@@ -128,6 +124,41 @@ export function* racketCases(
         ...everydayVerdicts.standard(performance, "a", body),
       ];
       switch (kind) {
+        default: {
+          let deepest: number = Infinity;
+          const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
+            prepareHumanCollidersLowest(body);
+          for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
+            deepest = Math.min(deepest, lowestOf(bonesOf(t)));
+          verdicts.push(
+            everydayVerdicts.within(
+              "deepest point below the floor",
+              Math.max(0, -deepest),
+              0.01,
+              "mm",
+            ),
+          );
+          let fastest: number = 0;
+          let fastestAt: number = 0;
+          const h: number = 1 / 240;
+          for (let t: number = h; t <= performance.end + 1e-9; t += h) {
+            const speed: number =
+              AutoMovieEngineVector3.distance(
+                at(t, "rightHand"),
+                at(t - h, "rightHand"),
+              ) / h;
+            if (speed > fastest) {
+              fastest = speed;
+              fastestAt = t - h / 2;
+            }
+          }
+          verdicts.push({
+            name: "racket wrist fastest inside the swing (strokeStart to strokeEnd)",
+            passed: fastestAt >= strokeStart && fastestAt <= strokeEnd,
+            detail: `${fastest.toFixed(2)} m/s at ${fastestAt.toFixed(3)} s, swing ${strokeStart.toFixed(3)} to ${strokeEnd.toFixed(3)} s, contact ${stroke.toFixed(3)} s`,
+          });
+          break;
+        }
         case "readyPosition": {
           const mid: number = (ready + relax) / 2;
           verdicts.push(
@@ -258,3 +289,18 @@ export function* racketCases(
   }
   yield* out;
 }
+
+/*
+ * The court strokes, each its own case.
+ */
+const STROKES = [
+  "tennisServe",
+  "tennisForehand",
+  "tennisBackhand",
+  "tennisVolley",
+  "badmintonLunge",
+  "badmintonClear",
+  "tableTennisTopspin",
+  "squashDrive",
+  "padelGlassReturn",
+] as const satisfies readonly AutoMovieMotionHumanRacketStroke[];
