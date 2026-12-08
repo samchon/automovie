@@ -121,7 +121,11 @@ function onRay(
  * 4. A surrender reaches the head at `surrendered`, 0.8 s in, and holds
  *    two seconds with both arms claimed; mid-hold both wrists are within
  *    0.25 m of the head joint and above the shoulders.
- * 5. A negative hold refuses on `hold`.
+ * 5. Entered with the gun already in the right hand, as a draw leaves it,
+ *    present and fire each grip that gun with the right hand from start to
+ *    end, carrying it, and leave it held after the act, so the hand that
+ *    holds the gun may lay it.
+ * 6. A negative hold refuses on `hold`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names each cue the firearm rows publish, the carriages, the shot's phases, the sampled pose outcomes and the refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public present, fire and surrender templates for a stored body holding a produced handgun, inspects the cue times and yielded channels, and samples the prepared posture at the cues.
@@ -188,6 +192,25 @@ describe("firearm template plan", () => {
       const wrist: IAutoMovieVector3 = joint(bones, `${side}Hand`);
       assert.ok(distance(wrist, head) < 0.25, `the ${side} wrist is at the head`);
       assert.ok(wrist.y > joint(bones, `${side}UpperArm`).y, `the ${side} wrist is above the shoulder`);
+    }
+  });
+
+  test("The hand that holds the gun from the draw presents and fires it", async () => {
+    for (const [name, act] of [
+      ["present", AutoMovieMotionHumanFirearm.present],
+      ["fire", AutoMovieMotionHumanFirearm.fire],
+    ] as const) {
+      const context = await shooter({ gun: "gun", target: DOWNRANGE });
+      const plan: IAutoMovieMotionHumanPrepared = act(context);
+      const grip = plan.contacts.find(
+        (c) => c.part === "rightHand" && c.kind === "grip" && c.support.kind === "prop" && c.support.subject === "gun",
+      );
+      assert.ok(grip !== undefined && nclose(grip.start, 0, 1e-9) && nclose(grip.end, 1, 1e-9), `${name}: the right hand grips the gun it holds from start to end`);
+      assert.ok(grip.support.kind === "prop" && grip.support.carries !== false, `${name}: the grip carries the gun`);
+      assert.ok(
+        plan.holds.some((h) => h.side === "right" && h.prop === "gun"),
+        `${name}: the right hand still holds the gun after the act`,
+      );
     }
   });
 

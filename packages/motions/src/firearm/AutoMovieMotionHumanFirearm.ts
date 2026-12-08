@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { FIREARM_POSES } from "../internal/firearm/FIREARM_POSES";
@@ -26,7 +27,9 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  * draw. Each act lays the gun's sights, its rear `sight` to its `frontSight`,
  * at a pose in the frame at the shooting side's eye aimed at the target as
  * the act starts: on the line of aim, or at a ready carriage below it. The
- * other hand stays free.
+ * shooting hand keeps its grip on the gun through the act and holds it past
+ * the act, so the hand that drew the gun presents and fires it. The other
+ * hand stays free.
  */
 export namespace AutoMovieMotionHumanFirearm {
   /** The carriages a handgun is presented to. */
@@ -192,9 +195,9 @@ export namespace AutoMovieMotionHumanFirearm {
   /** Lay the gun's sights through the keyed poses in the eye's aimed frame. */
   function wield<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext<IFire>,
-    phases: IAutoMovieMotionHumanPhases<Instant>,
+    phases: IAutoMovieMotionHumanPhases<Instant | "start" | "end">,
     decisive: Instant,
-    keys: readonly { time: Instant; pose: IAutoMovieRigidTransform }[],
+    keys: readonly { time: Instant | "end"; pose: IAutoMovieRigidTransform }[],
   ): IAutoMovieMotionHumanPrepared {
     const hand: AutoMovieHumanSide = context.params.hand ?? "right";
     const frame: IAutoMovieMotionFrameTarget = firearmEyeFrame(
@@ -215,7 +218,7 @@ export namespace AutoMovieMotionHumanFirearm {
         AutoMovieMotionHumanReach.arm(context, {
           phases,
           side: hand,
-          stages: keys.map(({ time, pose }): IAutoMovieMotionHumanReach.IStage<Instant> => ({
+          stages: keys.map(({ time, pose }): IAutoMovieMotionHumanReach.IStage<Instant | "start" | "end"> => ({
             type: "goal",
             goal: {
               effector,
@@ -225,6 +228,16 @@ export namespace AutoMovieMotionHumanFirearm {
             },
             start: time,
           })),
+        }),
+        // The shooting hand keeps the gun it entered with: a grip window on
+        // it through the act and a hold past it, so the hand that holds the
+        // gun is the one that lays it.
+        AutoMovieMotionHumanCustody.carry(context, {
+          phases,
+          prop: context.params.gun,
+          sides: [hand],
+          start: "start",
+          end: "end",
         }),
       ],
       decisive,
