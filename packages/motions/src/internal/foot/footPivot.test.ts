@@ -124,4 +124,50 @@ void describe("footPivot", () => {
       },
     );
   });
+
+  test("raises the heel over the ball with the turn and undoes both by back", () => {
+    const on: number = phases.time("on");
+    const off: number = phases.time("off");
+    const end: number = phases.end;
+    const base = act([]);
+    for (const [side, outward] of [
+      ["left", 1],
+      ["right", -1],
+    ] as const) {
+      const start: IFootFrame = leg(base(on), side);
+      const entry = humanFootHeadingPitch(start.rotation);
+      const pivoted = act([
+        footPivot(context, { ...pivot(side, 30), heel: 20, back: "end" }),
+      ]);
+      const attitude = (time: number) => humanFootHeadingPitch(leg(pivoted(time), side).rotation);
+      // Turned and rocked fully at `off`, the heel up (toes down), then back.
+      assert.ok(Math.abs(attitude(off).heading - (entry.heading + outward * 30)) <= 1e-6, `${side} turn`);
+      assert.ok(Math.abs(attitude(off).pitch - (entry.pitch - 20)) <= 1e-6, `${side} heel ${attitude(off).pitch}`);
+      assert.ok(Math.abs(attitude((off + end) / 2).heading - (entry.heading + outward * 15)) <= 1e-6, `${side} half back`);
+      assert.ok(Math.abs(attitude(end).heading - entry.heading) <= 1e-6, `${side} returned`);
+      assert.ok(Math.abs(attitude(end).pitch - entry.pitch) <= 1e-6, `${side} flat`);
+      for (const time of [(on + off) / 2, off, (off + end) / 2, end])
+        assert.ok(
+          AutoMovieEngineVector3.distance(ball(leg(pivoted(time), side), side), ball(start, side)) <= 1e-9,
+          `${side} ball kept at ${time} s`,
+        );
+    }
+  });
+
+  test("refuses a heel rise past the ankle's plantar flexion or about the heel", () => {
+    const flexion = AutoMovieMotionHumanLimits.of(context).joints.leftFoot!.flexion;
+    assert.doesNotThrow(() => footPivot(context, { ...pivot("left", 10), heel: -flexion.minimum }));
+    for (const props of [
+      { ...pivot("left", 10), heel: -flexion.minimum + 1e-6 },
+      { ...pivot("left", 10), point: "heel" as const, heel: 5 },
+    ])
+      assert.throws(
+        () => footPivot(context, props),
+        (error: unknown) => {
+          assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+          assert.deepEqual([error.kind, error.axis], ["parameter", "heel"]);
+          return true;
+        },
+      );
+  });
 });

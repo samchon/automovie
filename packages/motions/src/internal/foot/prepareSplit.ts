@@ -2,7 +2,8 @@ import type { ITurning } from "./ITurning";
 
 /**
  * The fewest equal pieces of a turning segment, from `start` to `end`
- * seconds, whose neighbouring keys turn at most `step` degrees apart.
+ * seconds, whose neighbouring keys turn, and rock, at most `step` degrees
+ * apart.
  */
 export function prepareSplit(
   turning: ITurning,
@@ -16,6 +17,10 @@ export function prepareSplit(
           Math.abs(
             turning.turn(start + ((k + 1) * (end - start)) / count) -
               turning.turn(start + (k * (end - start)) / count),
+          ) <= step &&
+          Math.abs(
+            (turning.pitch?.(start + ((k + 1) * (end - start)) / count) ?? 0) -
+              (turning.pitch?.(start + (k * (end - start)) / count) ?? 0),
           ) <= step;
       if (within) return count;
     }
