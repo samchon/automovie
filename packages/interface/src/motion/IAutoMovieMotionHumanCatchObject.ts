@@ -52,7 +52,7 @@ export namespace IAutoMovieMotionHumanCatchObject {
      */
     hands?: IAutoMovieMotionHumanCatchObject.Hands;
 
-    /** The catching hand when one; `right` when absent. */
+    /** The catching hand when one; the performer's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /**

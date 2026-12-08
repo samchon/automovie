@@ -29,6 +29,7 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { resolvePickUpLift } from "./resolvePickUpLift";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
@@ -76,7 +77,10 @@ export function preparePickUp(
   ) => IAutoMovieMotionHumanPreparedPart,
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
   const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
-  const side: AutoMovieHumanSide = params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    params.hand,
+  );
   const liftPlan: IPickUpLift = resolvePickUpLift(context, side);
   const calibrated: IAutoMovieMotionHumanActionPlan | undefined =
     planCalibratedPickUpGrasp(context, side, liftPlan);

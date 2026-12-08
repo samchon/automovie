@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { preparePutDownPlan } from "../put-down/preparePutDownPlan";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Prepare a held prop's placement and release at its requested destination.
@@ -19,7 +20,10 @@ export function custodyPreparePutDown(
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
   const action: IAutoMovieMotionHumanActionPlan = preparePutDownPlan(context);
   const motion = planHumanAction(action, context);
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
   return {
     phases: AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

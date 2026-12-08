@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Letting go: a hand opens on what it holds, and the held prop leaves it.
@@ -36,7 +37,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function release(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
 ): IAutoMovieMotionHumanPrepared {
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
   const held: string | undefined =
     context.params.prop ?? context.entry.holds[side];
   const launch: IAutoMovieMotionHumanRelease.IParams["launch"] =

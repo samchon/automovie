@@ -64,6 +64,7 @@ import { REFERENCE_STATURE } from "./court-stroke/REFERENCE_STATURE";
 import { courtRacketWrist } from "./courtRacketWrist";
 import { courtStrokeFeet } from "./courtStrokeFeet";
 import { readHeldRacket } from "./readHeldRacket";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /** Plan a stroke with a held racket or hand, including its footing and contact. */
 export function courtStroke(
@@ -75,7 +76,10 @@ export function courtStroke(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const profile: ICourtStrokeProfile =
     COURT_STROKE_PROFILES[kind];
-  const side: AutoMovieHumanSide = context.params.side ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.side,
+  );
   const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
   const handed: number = side === "left" ? 1 : -1;
   const size: number = body.measure.stature;

@@ -19,6 +19,7 @@ import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-bal
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { planCatchObject } from "./catch-object/planCatchObject";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { stageCatchHands } from "./stageCatchHands";
 
 /** The staged plan and the source prop and launch it admitted. */
@@ -66,7 +67,10 @@ export function prepareStageCatch(
 
   const released: number = source.offset + launch.time;
   const specified: number | undefined = context.params.intercept;
-  const hands: readonly AutoMovieHumanSide[] = stageCatchHands(context.params);
+  const hands: readonly AutoMovieHumanSide[] = stageCatchHands(
+    context.params,
+    AutoMovieMotionHumanDominance.hand(context),
+  );
   const sphereHands: boolean =
     specified !== undefined &&
     launch.sphere !== undefined &&

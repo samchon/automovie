@@ -68,6 +68,7 @@ import { READY } from "./plan-ball-sport/READY";
 import { RELEASE } from "./plan-ball-sport/RELEASE";
 import { palmExtent } from "./plan-ball-sport/palmExtent";
 import { throwInRelease } from "./throwInRelease";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -237,7 +238,7 @@ export function planBallSport(
   let thrown: ReturnType<typeof throwInRelease> = undefined;
   switch (p.kind) {
     case "dribble": {
-      const side: AutoMovieHumanSide = p.hand ?? "right";
+      const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, p.hand);
       const waist = prepareHumanPlacedGrid(body, side, {
         height: "waist",
         lateral: "outside",

@@ -20,7 +20,9 @@ export function bindPutDownPlaying(
     demands: [
       {
         prop: params.prop,
-        side: params.hand ?? "right",
+        // An unnamed hand is the performer's dominant one, which the demand's
+        // reader resolves.
+        ...(params.hand === undefined ? {} : { side: params.hand }),
         prepare: (context) => prepareHumanCustodyDemands(context, placement),
       },
     ],

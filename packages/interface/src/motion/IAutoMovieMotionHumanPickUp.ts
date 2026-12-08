@@ -92,7 +92,7 @@ export namespace IAutoMovieMotionHumanPickUp {
      */
     along?: IAutoMovieMotionHumanPickUp.Along;
 
-    /** The grasping hand; `right` when absent. */
+    /** The grasping hand; the performer's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /**

@@ -24,7 +24,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 export namespace IAutoMovieMotionHumanRelease {
   /** Parameters. */
   export interface IParams {
-    /** The opening hand; irighti when absent. */
+    /** The opening hand; the performer's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** The prop it lets go of; the one the hand holds at the entry when absent. */

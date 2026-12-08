@@ -53,6 +53,7 @@ import { headingTurn } from "./ball-court/headingTurn";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtSphere } from "./ballCourtSphere";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -95,7 +96,7 @@ export function ballCourt(
   const dribble: boolean = kind === "dribbleRelease";
   const one: boolean = dribble || kind === "handballThrow";
   const hands: readonly AutoMovieHumanSide[] = one
-    ? [params.hand ?? "right"]
+    ? [AutoMovieMotionHumanDominance.hand(context, params.hand)]
     : ["left", "right"];
   const phases: IAutoMovieMotionHumanPhases<BallCourtInstant> =
     ballCourtClock(context, row);

@@ -56,6 +56,7 @@ import { preparePutDownTargetSeated } from "./preparePutDownTargetSeated";
 import { preparePutDownTravel } from "./preparePutDownTravel";
 import { preparePutDownWrist } from "./preparePutDownWrist";
 import { putDownTargetTranslation } from "./putDownTargetTranslation";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 
 /**
  * Plan a put down.
@@ -79,7 +80,10 @@ export function preparePutDownPlan(
 ): IAutoMovieMotionHumanActionPlan {
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDownPlacement> =
     { ...input, params: admitPutDown(input.params) };
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    context.params.hand,
+  );
   const body: IAutoMovieMotionHumanBody = context.body;
   const held: IAutoMovieMotionHumanPosture = context.entry.posture;
   const setback: IAutoMovieMotionHumanDefault.INumbered | undefined =
