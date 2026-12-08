@@ -14,7 +14,11 @@ export function mountHumanCartoonFace(
     "min" | "max" | "frontAt"
   >,
 ): void {
+  const minY: number = head.min[1];
+  const maxY: number = head.max[1];
+  const maxX: number = head.max[0];
   const centreZ: number = (head.min[2] + head.max[2]) / 2;
+  const frontAt: (y: number, z: number) => number | undefined = head.frontAt;
   for (const child of object.children) {
     if (!isMesh(child)) throw new Error("A cartoon face part must be a mesh");
     const part: THREE.Mesh = child;
@@ -24,17 +28,16 @@ export function mountHumanCartoonFace(
       part.geometry,
       "position",
     );
-    for (let i: number = 0; i < positions.count; i++) {
-      const y: number = THREE.MathUtils.clamp(
-        positions.getY(i),
-        head.min[1],
-        head.max[1],
-      );
-      const requestedZ: number = positions.getZ(i);
+    const array: THREE.TypedArray = positions.array;
+    const count: number = positions.count;
+    for (let i: number = 0, o: number = 0; i < count; i++, o += 3) {
+      const rawY: number = array[o + 1]!;
+      const y: number = rawY < minY ? minY : rawY > maxY ? maxY : rawY;
+      const requestedZ: number = array[o + 2]!;
       let z: number = requestedZ;
-      let x: number | undefined = head.frontAt(y, z);
+      let x: number | undefined = frontAt(y, z);
       if (x === undefined) {
-        x = head.frontAt(y, centreZ);
+        x = frontAt(y, centreZ);
         if (x === undefined)
           throw new Error(
             "Polygon front has no centre support for a cartoon mark",
@@ -47,7 +50,7 @@ export function mountHumanCartoonFace(
           const fraction: number = (inside + outside) / 2;
           const candidateZ: number =
             centreZ + (requestedZ - centreZ) * fraction;
-          const candidateX: number | undefined = head.frontAt(y, candidateZ);
+          const candidateX: number | undefined = frontAt(y, candidateZ);
           if (candidateX === undefined) outside = fraction;
           else {
             inside = fraction;
@@ -56,8 +59,9 @@ export function mountHumanCartoonFace(
           }
         }
       }
-      const mountedX: number = x + positions.getX(i) - head.max[0];
-      positions.setXYZ(i, mountedX, y, z);
+      array[o] = x + array[o]! - maxX;
+      array[o + 1] = y;
+      array[o + 2] = z;
     }
     positions.needsUpdate = true;
     part.geometry.computeVertexNormals();

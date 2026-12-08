@@ -38,6 +38,13 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
     render: (
       props: IAutoMovieRenderInspectionDiagnosticsProps,
     ): IAutoMovieInspectionLegendEntry[] => {
+      if (
+        props.diagnostics === undefined ||
+        props.diagnostics.findings.length === 0
+      ) {
+        props.render();
+        return [];
+      }
       const witnesses: ICreateInspectionDiagnosticOverlayWitness[] = select(
         props.diagnostics,
       );
@@ -45,10 +52,21 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
         props.render();
         return [];
       }
-      const signature: string = `${props.stroke}|${witnesses
-        .map(({ color }: { color: number }): number => color)
-        .join(",")}`;
-      if (kept === undefined || kept.signature !== signature) {
+      let active: IKeptInspectionOverlay | undefined =
+        kept !== undefined &&
+        kept.stroke === props.stroke &&
+        kept.marks.length === witnesses.length
+          ? kept
+          : undefined;
+      if (active !== undefined) {
+        const keptMarks: IKeptInspectionMark[] = active.marks;
+        for (let i: number = 0; i < witnesses.length; ++i)
+          if (keptMarks[i]!.color !== witnesses[i]!.color) {
+            active = undefined;
+            break;
+          }
+      }
+      if (active === undefined) {
         kept?.overlay.dispose();
         kept = undefined;
         const marks: IKeptInspectionMark[] = witnesses.map(
@@ -68,27 +86,34 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
           },
         );
         for (const child of overlay.object.children)
-          if (isMesh(child))
-            for (const material of [child.material].flat())
-              material.opacity = 0.78;
-        kept = { overlay, marks, signature, width: 0, height: 0 };
-      } else
-        witnesses.forEach(
-          (
-            witness: { point: IAutoMovieVector3; color: number },
-            index: number,
-          ): void => placeInspectionCube(kept!.marks[index]!.mark, witness.point),
-        );
-      if (kept.width !== props.width || kept.height !== props.height) {
-        kept.overlay.resize(props.width, props.height);
-        kept.width = props.width;
-        kept.height = props.height;
+          if (isMesh(child)) {
+            if (Array.isArray(child.material)) {
+              for (const material of child.material) material.opacity = 0.78;
+            } else child.material.opacity = 0.78;
+          }
+        active = {
+          overlay,
+          marks,
+          stroke: props.stroke,
+          width: 0,
+          height: 0,
+        };
+        kept = active;
+      } else {
+        const keptMarks: IKeptInspectionMark[] = active.marks;
+        for (let i: number = 0; i < witnesses.length; ++i)
+          placeInspectionCube(keptMarks[i]!.mark, witnesses[i]!.point);
       }
-      const object: THREE.Object3D = kept.overlay.object;
+      if (active.width !== props.width || active.height !== props.height) {
+        active.overlay.resize(props.width, props.height);
+        active.width = props.width;
+        active.height = props.height;
+      }
+      const object: THREE.Object3D = active.overlay.object;
       props.scene.add(object);
       try {
         object.updateWorldMatrix(true, false);
-        kept.overlay.update();
+        active.overlay.update();
         props.render();
       } finally {
         props.scene.remove(object);

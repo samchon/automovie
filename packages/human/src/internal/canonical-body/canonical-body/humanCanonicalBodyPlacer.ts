@@ -45,11 +45,15 @@ export function humanCanonicalBodyPlacer(
   const topology: IAutoMovieSkeletonTopology =
     AutoMovieEngineKinematics.indexSkeletonTopology(body.skeleton);
   const joints = body.joints.map(
-    (joint: IAutoMovieHumanCanonicalBody.IJoint, index: number) => ({
-      bone: joint.bone,
-      carrier: topology.reachableBones.indexOf(joint.carrier),
-      offset: offsets[index]!,
-    }),
+    (joint: IAutoMovieHumanCanonicalBody.IJoint, index: number) => {
+      const offset: IAutoMovieVector3 = offsets[index]!;
+      return {
+        bone: joint.bone,
+        carrier: topology.reachableBones.indexOf(joint.carrier),
+        offset,
+        hasOffset: offset.x !== 0 || offset.y !== 0 || offset.z !== 0,
+      };
+    },
   );
   const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(
     body.skeleton,
@@ -60,14 +64,25 @@ export function humanCanonicalBodyPlacer(
   return (pose: IAutoMoviePose): IAutoMovieHumanCanonicalBody.IPlacement[] => {
     const resolved: IAutoMovieResolvedBone[] = resolvePose(pose);
     return joints.map(
-      ({ bone, carrier, offset }): IAutoMovieHumanCanonicalBody.IPlacement => {
+      ({
+        bone,
+        carrier,
+        offset,
+        hasOffset,
+      }): IAutoMovieHumanCanonicalBody.IPlacement => {
         const r: IAutoMovieResolvedBone = resolved[carrier]!;
         return {
           bone,
-          position: AutoMovieEngineVector3.add(
-            r.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(r.worldRotation, offset),
-          ),
+          position: hasOffset
+            ? AutoMovieEngineVector3.add(
+                r.worldPosition,
+                AutoMovieEngineQuaternion.rotateVector(r.worldRotation, offset),
+              )
+            : {
+                x: r.worldPosition.x,
+                y: r.worldPosition.y,
+                z: r.worldPosition.z,
+              },
           rotation: r.worldRotation,
         };
       },

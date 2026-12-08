@@ -7,7 +7,7 @@ import type { IKeptInspectionMark } from "./IKeptInspectionMark";
 export interface IKeptInspectionOverlay {
   overlay: IAutoMovieRenderInspectionOverlay;
   marks: IKeptInspectionMark[];
-  signature: string;
+  stroke: number;
   width: number;
   height: number;
 }

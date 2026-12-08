@@ -1,8 +1,10 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
-import { createClosedSphereGeometry } from "../soft-surface/createClosedSphereGeometry";
+import { CARTOON_EYE_SPHERE_TEMPLATE } from "./CARTOON_EYE_SPHERE_TEMPLATE";
+import { CARTOON_PUPIL_SPHERE_TEMPLATE } from "./CARTOON_PUPIL_SPHERE_TEMPLATE";
 import type { IBuildHumanCartoonFaceResult } from "./IBuildHumanCartoonFaceResult";
+import { SUPPORTED_CARTOON_UNITS } from "./SUPPORTED_CARTOON_UNITS";
 import { mountHumanCartoonFace } from "./mountHumanCartoonFace";
 
 /**
@@ -44,24 +46,6 @@ export function buildHumanCartoonFace(
   const actions: Map<string, [number, number]> = new Map();
   const used: Set<string> = new Set();
   const unsupported: string[] = [];
-  const supported: Set<string> = new Set([
-    "innerBrowRaiser",
-    "outerBrowRaiser",
-    "browLowerer",
-    "upperLidRaiser",
-    "cheekRaiser",
-    "lidTightener",
-    "lipCornerPuller",
-    "lipCornerDepressor",
-    "lipStretcher",
-    "lipTightener",
-    "lipPressor",
-    "lipsPart",
-    "jawDrop",
-    "mouthStretch",
-    "lidDroop",
-    "eyesClosed",
-  ]);
 
   /**
    * Admit one sided action and preserve explicit unsupported reporting.
@@ -87,7 +71,11 @@ export function buildHumanCartoonFace(
     const pair: [number, number] = actions.get(unit) ?? [0, 0];
     pair[side === "left" ? 0 : 1] = value;
     actions.set(unit, pair);
-    if (value !== 0 && !supported.has(unit) && !unsupported.includes(unit))
+    if (
+      value !== 0 &&
+      !SUPPORTED_CARTOON_UNITS.has(unit) &&
+      !unsupported.includes(unit)
+    )
       unsupported.push(unit);
   }
   for (const action of expression?.units ?? [])
@@ -239,7 +227,7 @@ export function buildHumanCartoonFace(
     );
     const eye: THREE.Mesh = mesh(
       "eye." + name,
-      createClosedSphereGeometry(1, 12, 8),
+      CARTOON_EYE_SPHERE_TEMPLATE.clone(),
       white,
     );
     eye.position.set(front, eyeY, eyeZ);
@@ -253,7 +241,7 @@ export function buildHumanCartoonFace(
       | undefined = side === 0 ? pose?.eyes?.left : pose?.eyes?.right;
     const pupil: THREE.Mesh = mesh(
       "pupil." + name,
-      createClosedSphereGeometry(1, 10, 6),
+      CARTOON_PUPIL_SPHERE_TEMPLATE.clone(),
       ink,
     );
     pupil.position.set(
