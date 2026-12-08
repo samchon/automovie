@@ -315,3 +315,112 @@ describe("AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit", (): void 
     );
   });
 });
+
+describe("AutoMovieEngineMotionKinematics.prepareFitSeededChainToTarget", (): void => {
+  /**
+   * A hinged limb reaching straight keeps a swivel seed. A limb of two 1 m
+   * segments on +Z, its root free within wide limits and its mid joint a
+   * hinge (an elbow, 0-145 degrees, or a knee, 0-150), is fitted to targets
+   * at full reach, past it and just short of it, ahead, below and along its
+   * rest line.
+   *
+   * Scenarios:
+   *
+   * 1. Each fit of the arm and of the leg carries the seed of its hinged
+   *    candidate, also where the root's range clamps that candidate off the
+   *    target and it is still the answer (sparring's `kick#1`, stage-slap's
+   *    and kickboxing-round's `punch#1`/`jab#1` and parade's `rest#1` took no
+   *    swivel, website runs 48042140128 and 48055044404).
+   * 2. The end lies on a target within reach and range, at full reach on the
+   *    line toward one past reach, and, for a target straight down past the
+   *    root's 170 degrees, straight at full reach 10 degrees off it.
+   */
+  test("keeps a swivel seed for a straight arm and a straight leg", (): void => {
+    const free: IAutoMovieJointConstraint = {
+      flexion: { min: -170, max: 170 },
+      abduction: { min: -170, max: 170 },
+      twist: { min: -90, max: 90 },
+    };
+    for (const [upper, lower, effector, bend] of [
+      ["rightUpperArm", "rightLowerArm", "rightHand", 145],
+      ["rightUpperLeg", "rightLowerLeg", "rightFoot", 150],
+    ] as const) {
+      const skeleton: IAutoMovieSkeleton = {
+        id: `straight-${upper}`,
+        bones: [
+          { bone: upper, parent: null, rest: rest(0), constraint: free },
+          {
+            bone: lower,
+            parent: upper,
+            rest: rest(1),
+            constraint: {
+              flexion: { min: 0, max: bend },
+              abduction: null,
+              twist: { min: -90, max: 90 },
+            },
+          },
+          {
+            bone: effector,
+            parent: lower,
+            rest: rest(1),
+            constraint: { flexion: null, abduction: null, twist: null },
+          },
+        ],
+      };
+      const fit = AutoMovieEngineMotionKinematics.prepareFitSeededChainToTarget({
+        skeleton,
+        pose: { skeleton: skeleton.id, root: null, joints: [] },
+        chain: { upper, lower, effector },
+        topology: AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
+        jointAxes: { [upper]: axes, [lower]: axes, [effector]: axes },
+      });
+      const end = AutoMovieEngineKinematics.prepareResolvePose(
+        skeleton,
+        { [upper]: axes, [lower]: axes, [effector]: axes },
+        undefined,
+        AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
+        [effector],
+      );
+      // Where each fit must put the end: on a target within reach and range,
+      // at full reach on the line toward one past reach.
+      for (const [label, target, expected] of [
+        ["at full reach ahead", { x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: 0 }],
+        ["past reach ahead", { x: 0, y: 2.3, z: 0 }, { x: 0, y: 2, z: 0 }],
+        ["just short ahead", { x: 0, y: 1.999, z: 0 }, { x: 0, y: 1.999, z: 0 }],
+        ["along the rest", { x: 0, y: 0, z: 2 }, { x: 0, y: 0, z: 2 }],
+        ["past the root's range below", { x: 0, y: 0, z: -2 }, null],
+      ] as const) {
+        const result: IAutoMovieSeededChainFit = fit(target);
+        assert.notEqual(
+          result.seed,
+          null,
+          `${upper} ${label}: the fit keeps a seed`,
+        );
+        const at: IAutoMovieVector3 = end(result.pose).find(
+          (bone) => bone.bone === effector,
+        )!.worldPosition;
+        if (expected !== null) {
+          const miss: number = Math.hypot(
+            at.x - expected.x,
+            at.y - expected.y,
+            at.z - expected.z,
+          );
+          assert.ok(
+            nclose(miss, 0, 1e-6),
+            `${upper} ${label}: the end lies ${miss} m from where it reaches`,
+          );
+          continue;
+        }
+        // Straight down is 180 degrees from the rest, past the root's 170:
+        // the limb stays straight at full reach, 10 degrees off the target.
+        const length: number = Math.hypot(at.x, at.y, at.z);
+        const off: number =
+          (Math.acos(Math.min(1, -at.z / length)) * 180) / Math.PI;
+        assert.ok(
+          nclose(length, 2, 1e-6) && nclose(off, 10, 1e-3),
+          `${upper} ${label}: the end lies ${length} m out, ${off} degrees off`,
+        );
+      }
+    }
+  });
+});

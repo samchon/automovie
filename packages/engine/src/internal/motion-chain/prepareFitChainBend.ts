@@ -149,9 +149,14 @@ export function prepareFitChainBend(
     ): IAutoMovieSolvedChainPlant | null => plant(reach, bendNormal);
     const rank: (solved: IAutoMovieSolvedChainPlant) => IPlantFittedCandidate =
       prepareRank(target);
+    // The hinged candidate a clamp kept off its target, ranked among the
+    // others; when it is the answer, the fit is that candidate and carries its
+    // seed (`IAutoMovieSeededChainFit.seed`), as an admitted one does.
+    let clamped: IPlantFittedCandidate | undefined;
+    let clampedSeed: IAutoMovieSeededChainFit["seed"] = null;
     const finish = (candidate: IPlantCandidate): IAutoMovieSeededChainFit => ({
       pose: plantPose(props, workspace, candidate),
-      seed: null,
+      seed: candidate === clamped ? clampedSeed : null,
     });
     const authored: IAutoMovieVector3 = workspace.authored();
     let best: IPlantCandidate = {
@@ -181,7 +186,9 @@ export function prepareFitChainBend(
     );
     if (hinged !== null) {
       if (hinged.fitted !== null) return hinged.fitted;
-      best = betterPlant(best, rank(hinged.candidate));
+      clamped = rank(hinged.candidate);
+      clampedSeed = hinged.candidate.seed ?? null;
+      best = betterPlant(best, clamped);
     }
 
     // A bend hint picks the bend plane as a pole vector does in two-bone IK, the
