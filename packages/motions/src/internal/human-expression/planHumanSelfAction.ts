@@ -1,51 +1,101 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanSelfAction,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
-import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionManner } from "../phase-clock/motionManner";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { ROLL_BONES } from "./ROLL_BONES";
+import type { IHumanSelfActionPlace } from "./self-action/IHumanSelfActionPlace";
+import type { IHumanSelfActionRaise } from "./self-action/IHumanSelfActionRaise";
+import { SELF_ACTION_RAISES } from "./self-action/SELF_ACTION_RAISES";
+import { selfActionGoal } from "./self-action/selfActionGoal";
+
+/** A roll's instants. */
+type SelfInstant =
+  | "start"
+  | "prepare"
+  | "strokeStart"
+  | "strokeEnd"
+  | "recover"
+  | "end";
+
+/** A raise's instants: a roll's, and the swept arm's vias up and down. */
+type RaiseInstant = SelfInstant | "lift" | "lower";
 
 /**
- * Roll the neck or both shoulders over the entry posture.
+ * A whole-body self action while standing (`IAutoMovieMotionHumanSelfAction`).
  *
- * Each orbit uses a quarter of the default clinical flexion and
- * abduction ranges, the historical self-action's provisional excursion.
- * The default is two one-second orbits. The repeat command varies their
- * peaks inside the roll window and returns the joints to the underlying
- * posture at each join. A cut to stand or gesture opens at recovery.
+ * A neck or shoulder roll circles its joints over the entry posture: each
+ * orbit uses a quarter of the default clinical flexion and abduction ranges,
+ * the historical self action's provisional excursion, two one-second orbits
+ * by default, their peaks varied by the repeat command inside the roll window.
  *
- * @param context The entry posture and selected roll.
- * @returns The roll window, its seeded peak cues and recovery cut.
- * @throws {AutoMovieMotionHumanRefusal} If the repetition count is not a
- *   positive integer.
+ * A stretch, a victory and a fist pump raise the arm to a place by its own
+ * shoulder (`SELF_ACTION_RAISES`) over the free-space transport of the hand's
+ * travel at the performer's skill, hold it, and lower it in the same time; the
+ * two arms of a stretch or a victory are planned together, each on its own
+ * side, and sweep up and down through the arm held level at the shoulder's
+ * height halfway. The stretch rises and comes down each over a share of a
+ * yawn's length (the defaults keys `selfAction.yawnRise` and
+ * `selfAction.yawn`), or the transport when longer, and holds for the rest, at
+ * least the brief pause; victory holds its
+ * fists for the long pause; the pump's fist drops a fifth of the arm, scaled by
+ * the manner's extent, and rises again `count` times, one beat each, on the
+ * dominant hand unless `hand` names one. A cut to stand or gesture opens at
+ * recovery.
+ *
+ * @param context The entry posture and the selected action.
+ * @returns The action's window, its stroke cues and recovery cut.
+ * @throws {AutoMovieMotionHumanRefusal} If the count is not a positive whole
+ *   number, or an arm cannot reach its place.
  */
 export function planHumanSelfAction(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpression.IRoll>,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
 ): IAutoMovieMotionHumanPrepared {
-  const { kind, manner }: AutoMovieMotionHumanExpression.IRoll = context.params;
+  const { kind, manner }: IAutoMovieMotionHumanSelfAction.IParams = context.params;
+  if (kind === "neckRoll" || kind === "shoulderRoll")
+    return roll(context, kind, manner);
+  return raise(context, SELF_ACTION_RAISES[kind], kind === "fistPump");
+}
+
+function roll(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
+  kind: "neckRoll" | "shoulderRoll",
+  manner: IAutoMovieMotionManner | undefined,
+): IAutoMovieMotionHumanPrepared {
   const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
     "count",
     context.params.count ?? 2,
   );
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "prepare" | "strokeStart" | "strokeEnd" | "recover" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    ...(manner === undefined ? {} : { manner }),
-    phases: [
-      { name: "prepare", length: 0.4, event: false },
-      { name: "strokeStart", length: count },
-      { name: "strokeEnd", length: 0.15, still: true },
-      { name: "recover", length: 0.4 },
-    ],
-  });
+  const phases: IAutoMovieMotionHumanPhases<SelfInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      ...(manner === undefined ? {} : { manner }),
+      phases: [
+        { name: "prepare", length: 0.4, event: false },
+        { name: "strokeStart", length: count },
+        { name: "strokeEnd", length: 0.15, still: true },
+        { name: "recover", length: 0.4 },
+      ],
+    });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -66,6 +116,160 @@ export function planHumanSelfAction(
           abduction: 0.25,
         }),
       }),
+    ],
+  });
+}
+
+function raise(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
+  raised: IHumanSelfActionRaise,
+  pump: boolean,
+): IAutoMovieMotionHumanPrepared {
+  const p: IAutoMovieMotionHumanSelfAction.IParams = context.params;
+  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+    "count",
+    p.count ?? (pump ? 3 : 1),
+  );
+  const sides: readonly AutoMovieHumanSide[] = raised.both
+    ? ["left", "right"]
+    : [AutoMovieMotionHumanDominance.hand(context, p.hand)];
+  const goal = (
+    side: AutoMovieHumanSide,
+    place: IHumanSelfActionPlace,
+    drop: number,
+  ): IAutoMovieMotionHumanEffectorGoal =>
+    selfActionGoal(context, side, place, raised.surface, drop);
+  const travel: number = Math.max(
+    ...sides.map(
+      (side: AutoMovieHumanSide): number =>
+        AutoMovieMotionHumanReach.prepareMeasure(context, {
+          limb: `${side}Arm`,
+          side,
+          target: goal(side, raised.place, 0).target,
+          effector: { type: "hand", side, surface: raised.surface },
+        })(0).travel,
+    ),
+  );
+  const rise: IAutoMovieMotionHumanVariation.IAccurate =
+    AutoMovieMotionHumanVariation.transport(context, {
+      distance: travel,
+      target: 0,
+    });
+  // A yawn's stretch rises and comes down languidly, each over a share of the
+  // yawn unless the skill's transport is longer, and holds for the rest.
+  const yawn: readonly IAutoMovieMotionHumanDefault.IValued[] =
+    raised.shape === "flat"
+      ? [
+          AutoMovieMotionHumanDefaults.value(context, { key: "selfAction.yawn" }),
+          AutoMovieMotionHumanDefaults.value(context, {
+            key: "selfAction.yawnRise",
+          }),
+        ]
+      : [];
+  const whole: number | null =
+    yawn.length === 0 ? null : (yawn[0]!.value as number);
+  const lift: number =
+    whole === null
+      ? rise.duration
+      : Math.max(rise.duration, whole * (yawn[1]!.value as number));
+  const stroke: number = pump
+    ? count * AutoMovieMotionHumanPhases.pause("beat")
+    : whole !== null
+      ? Math.max(AutoMovieMotionHumanPhases.pause("brief"), whole - 2 * lift)
+      : AutoMovieMotionHumanPhases.pause("long");
+  // A swept arm passes its via halfway up and halfway down.
+  const via: IHumanSelfActionPlace | null = raised.via;
+  const leg: number = via === null ? lift : lift / 2;
+  const phases: IAutoMovieMotionHumanPhases<RaiseInstant> =
+    AutoMovieMotionHumanPhases.sequence<Exclude<RaiseInstant, "start" | "end">>(
+      context,
+      {
+        ...(p.manner === undefined ? {} : { manner: p.manner }),
+        phases: [
+          { name: "prepare", length: leg, event: false },
+          ...(via === null
+            ? []
+            : [{ name: "lift" as const, length: leg, event: false }]),
+          { name: "strokeStart", length: stroke, still: !pump },
+          {
+            name: "strokeEnd",
+            length: AutoMovieMotionHumanPhases.pause("brief"),
+            still: true,
+          },
+          { name: "recover", length: leg },
+          ...(via === null
+            ? []
+            : [{ name: "lower" as const, length: leg, event: false }]),
+        ],
+      },
+    );
+  const drop: number = 0.2 * motionManner(context, p.manner).extent;
+  const arm = (
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanReach.IArm<RaiseInstant> => {
+    const top: IAutoMovieMotionHumanEffectorGoal = goal(side, raised.place, 0);
+    const swept: IAutoMovieMotionHumanEffectorGoal | null =
+      via === null ? null : goal(side, via, 0);
+    return {
+      phases,
+      side,
+      shape: raised.shape,
+      // The elbow hangs as the arm swings up in front: bent, it points down,
+      // never out to the side as a hand on the hip holds it.
+      elbow: { type: "preset", preset: "hang" },
+      stages: pump
+        ? [
+            {
+              type: "stroke",
+              stroke: {
+                type: "between",
+                from: top,
+                to: goal(side, raised.place, drop),
+              },
+              count,
+              start: "strokeStart",
+              end: "strokeEnd",
+              events: "pump",
+            },
+            // The fist ends each pump on the top and holds it to the recovery.
+            { type: "goal", goal: top, start: "recover" },
+          ]
+        : [
+            ...(swept === null
+              ? []
+              : [{ type: "goal" as const, goal: swept, start: "lift" as const }]),
+            { type: "goal", goal: top, start: "strokeStart", end: "recover" },
+            ...(swept === null
+              ? []
+              : [{ type: "goal" as const, goal: swept, start: "lower" as const }]),
+          ],
+      back: "end",
+    };
+  };
+  const part: IAutoMovieMotionHumanPreparedPart = raised.both
+    ? AutoMovieMotionHumanReach.both(context, {
+        left: arm("left"),
+        right: arm("right"),
+      })
+    : AutoMovieMotionHumanReach.arm(context, arm(sides[0]!));
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    family: "selfAction",
+    decisive: "strokeStart",
+    interrupts: RECOVERY_CUTS,
+    overlay: true,
+    parts: [
+      {
+        ...part,
+        defaults: [
+          ...part.defaults,
+          ...yawn.map(
+            (valued: IAutoMovieMotionHumanDefault.IValued) => valued.use,
+          ),
+        ],
+        variations: [...part.variations, ...rise.uses],
+      },
     ],
   });
 }

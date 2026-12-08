@@ -15,7 +15,8 @@ import { planHumanSelfAction } from "./planHumanSelfAction";
 
 /**
  * The roll's phases: 0.4 s to prepare, one second an orbit, a 0.15 s still
- * hold and a 0.4 s recovery, all scaled together by the clock's tempo.
+ * hold and a 0.4 s recovery, all scaled together by the clock's tempo. A
+ * raise rises and lowers over the same transport of the hand's travel.
  */
 describe("planHumanSelfAction", () => {
   test("gives each orbit one second against the 0.4 s preparation, and one peak cue each", async () => {
@@ -43,6 +44,49 @@ describe("planHumanSelfAction", () => {
     assert.equal(plan.events.filter(({ name }): boolean => /^rollPeak\d+$/.test(name)).length, 2);
   });
 
+  test("raises the stretch for the rest of a yawn and lowers it in the rise's time", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const plan: IAutoMovieMotionHumanPrepared = planHumanSelfAction(
+      motionActionContext(body, { kind: "stretch" }),
+    );
+    const start: number = time(plan, "strokeStart");
+    const recover: number = time(plan, "recover");
+    assert.ok(nclose(plan.end - recover, start), `${plan.end - recover} vs ${start}`);
+    assert.ok(time(plan, "strokeEnd") > start);
+    assert.ok(
+      plan.defaults.some(({ key }): boolean => key === "selfAction.yawn"),
+      plan.defaults.map(({ key }): string => key).join(", "),
+    );
+    assert.ok(plan.variations.length > 0);
+    assert.equal(plan.interrupts.stand?.[0]?.window.start, "recover");
+  });
+
+  test("holds victory without the yawn and pumps the fist three times by default", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const victory: IAutoMovieMotionHumanPrepared = planHumanSelfAction(
+      motionActionContext(body, { kind: "victory" }),
+    );
+    assert.ok(!victory.defaults.some(({ key }): boolean => key === "selfAction.yawn"));
+    assert.equal(pumps(victory), 0);
+    const pump: IAutoMovieMotionHumanPrepared = planHumanSelfAction(
+      motionActionContext(body, { kind: "fistPump" }),
+    );
+    assert.equal(pumps(pump), 3);
+    assert.equal(
+      pumps(planHumanSelfAction(motionActionContext(body, { kind: "fistPump", count: 2 }))),
+      2,
+    );
+  });
+
+  test("refuses a pump count that is not an integer", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => planHumanSelfAction(motionActionContext(body, { kind: "fistPump", count: 0 })),
+    );
+    assert.equal(refusal?.axis, "count");
+  });
+
   test("refuses a count that is not an integer", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
@@ -59,4 +103,8 @@ function time(plan: IAutoMovieMotionHumanPrepared, name: string): number {
   );
   assert.ok(event, name);
   return event.time;
+}
+
+function pumps(plan: IAutoMovieMotionHumanPrepared): number {
+  return plan.events.filter(({ name }): boolean => /^pump\d+$/.test(name)).length;
 }
