@@ -41,7 +41,7 @@ export function headed<Instant extends string>(
       kind: "parameter",
       axis: "outcome",
       value: outcome.type,
-      feasible: { kind: "alternatives", values: ["land", "miss", "feint"] },
+      feasible: { kind: "alternatives", values: ["land", "miss", "feint", "extend"] },
       reason: `a head strike cannot ${outcome.type}: the head offers no limb capsules to the contact resolution and no width to glance by`,
       fix: "use land, whose contact is authored, for a head butt",
     });
@@ -101,7 +101,9 @@ export function headed<Instant extends string>(
   const name: string =
     outcome.type === "miss"
       ? "passed"
-      : outcome.type === "feint"
+      : outcome.type === "extend"
+        ? "extended"
+        : outcome.type === "feint"
         ? "shown"
         : "contact";
   return joinHumanParts([

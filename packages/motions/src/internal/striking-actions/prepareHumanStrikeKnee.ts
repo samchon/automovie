@@ -6,6 +6,8 @@ import type {
   IAutoMovieMotionHumanKnee,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
@@ -14,6 +16,9 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanDefaults,
+} from "../../authoring/AutoMovieMotionHumanDefaults";
 import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -26,6 +31,9 @@ import {
 import {
   AutoMovieMotionHumanReach,
 } from "../../authoring/AutoMovieMotionHumanReach";
+import {
+  AutoMovieMotionHumanStep,
+} from "../../authoring/AutoMovieMotionHumanStep";
 import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
@@ -80,6 +88,7 @@ export function prepareHumanStrikeKnee(
   const phases: IAutoMovieMotionHumanPhases<
     "lift" | "drive" | "impact" | "start" | "end" | "launch" | "recovered"
   > = AutoMovieMotionHumanPhases.sequence(context, {
+    ...(p.manner === undefined ? {} : { manner: p.manner }),
     phases: [
       { name: "lift", length: lift, event: false },
       { name: "drive", length: drive, event: false },
@@ -90,34 +99,78 @@ export function prepareHumanStrikeKnee(
     ],
     names: { start: "launch", end: "recovered" },
   });
+  // The knee reaches only as far as its thigh: from beyond it, the stance
+  // steps in by what the thigh lacks before the knee drives, as a stepping
+  // punch does by what the arm lacks.
+  const travel: IAutoMovieVector3 = AutoMovieMotionHumanGuard.advance(context, {
+    side,
+    effector: { type: "knee", side },
+    target,
+  });
+  const steps: boolean = travel.x !== 0 || travel.z !== 0;
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
+  const body: readonly IAutoMovieMotionHumanPreparedPart[] = steps
+    ? [
+        AutoMovieMotionHumanStep.shuffle(context, {
+          phases,
+          travel,
+          first: stance.lead,
+          start: "start",
+          end: "drive",
+        }),
+      ]
+    : [];
+  // The step closes at most a stance length; the hips drive in over the lead
+  // foot by what the knee still lacks at the contact on the stepped body,
+  // and the contact's tolerance, as the trunk leans back from the target.
+  const lacking: number = -AutoMovieMotionHumanReach.prepareMeasure(
+    AutoMovieMotionHumanAuthoring.over(context, [base, ...body]),
+    { limb: `${side}Leg`, side, target, effector: { type: "knee", side } },
+  )(phases.time("impact")).slack;
+  const thrust: number =
+    lacking > 0
+      ? lacking +
+        AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" }).value
+      : 0;
+  const lean: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrunk.lean(
+    context,
+    {
+      phases,
+      toward: { type: "target", target, away: true },
+      angle: 10,
+      ...(thrust > 0 ? { shift: -thrust } : {}),
+      start: "start",
+      end: "end",
+      rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
+      fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
+    },
+  );
+  const over: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean]);
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: {},
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
-      AutoMovieMotionHumanWeapon.strike(context, {
+      ...body,
+      lean,
+      AutoMovieMotionHumanWeapon.strike(over, {
         phases,
         limb: `${side}Leg`,
         effector: { type: "knee", side },
         target,
         outcome: p.at.kind === "person" ? { type: "stop" } : { type: "land" },
-        peak: STRIKING_RANGES.kickPeak,
+        peak: STRIKING_RANGES.kneePeak,
         start: "start",
         time: "impact",
         end: "end",
       }),
-      AutoMovieMotionHumanTrunk.lean(context, {
-        phases,
-        toward: { type: "target", target, away: true },
-        angle: 10,
-        start: "start",
-        end: "end",
-        rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
-        fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
-      }),
       ...(p.at.kind === "person"
         ? [
-            AutoMovieMotionHumanReach.arm(context, {
+            AutoMovieMotionHumanReach.arm(over, {
               phases,
               side: "left",
               stages: [
@@ -138,7 +191,7 @@ export function prepareHumanStrikeKnee(
               start: "start",
               back: "end",
             }),
-            AutoMovieMotionHumanReach.arm(context, {
+            AutoMovieMotionHumanReach.arm(over, {
               phases,
               side: "right",
               stages: [
@@ -161,7 +214,7 @@ export function prepareHumanStrikeKnee(
             }),
           ]
         : [
-            AutoMovieMotionHumanGuard.hold(context, {
+            AutoMovieMotionHumanGuard.hold(over, {
               phases,
               start: "start",
               end: "end",

@@ -33,6 +33,9 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
 import {
+  AutoMovieMotionHumanPose,
+} from "../../authoring/AutoMovieMotionHumanPose";
+import {
   AutoMovieMotionHumanStep,
 } from "../../authoring/AutoMovieMotionHumanStep";
 import {
@@ -47,8 +50,12 @@ import {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
+import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
+import { STRIKING_MISS } from "./STRIKING_MISS";
 import { STRIKING_STANCE } from "./STRIKING_STANCE";
+import { PUNCH_GUARD_DROP } from "./prepare-human-strike-punch/PUNCH_GUARD_DROP";
+import { PUNCH_HOOK_FLEXION } from "./prepare-human-strike-punch/PUNCH_HOOK_FLEXION";
 import { PUNCH_TURN } from "./prepare-human-strike-punch/PUNCH_TURN";
 
 /** Prepares a staged punch with its placement and recovery. */
@@ -83,7 +90,7 @@ export function prepareHumanStrikePunch(
   };
   const target: IAutoMovieMotionFrameTarget =
     p.at.kind === "none"
-      ? AutoMovieMotionHumanGuard.opponent(context)
+      ? AutoMovieMotionHumanGuard.opponent(context, { at: p.at, limb: "arm" })
       : AutoMovieMotionHumanFrame.of(context, {
           target: p.at,
           facing: "entry",
@@ -123,7 +130,12 @@ export function prepareHumanStrikePunch(
   });
   const travel: IAutoMovieVector3 =
     p.feint === undefined
-      ? AutoMovieMotionHumanGuard.advance(context, { side, effector, target })
+      ? AutoMovieMotionHumanGuard.advance(context, {
+          side,
+          effector,
+          target,
+          ...(p.technique === "hook" ? { flexion: PUNCH_HOOK_FLEXION } : {}),
+        })
       : { x: 0, y: 0, z: 0 };
   const steps: boolean = travel.x !== 0 || travel.z !== 0;
   const airborne: boolean =
@@ -196,6 +208,43 @@ export function prepareHumanStrikePunch(
     context,
     [base, ...body],
   );
+  // The manner's aim spread: where repeats aim within a person's region, a
+  // seeded draw on its tangent plane of the aimed scatter over the arm's
+  // length at the aim skill, scaled by the manner's variation and bounded by
+  // the struck body's head radius, a region's half width. An authored aim
+  // replaces it.
+  const spread: number = p.manner?.variation ?? 0;
+  const aim: { x: number; z: number } | undefined =
+    typeof p.accuracy === "object"
+      ? { x: p.accuracy.x, z: p.accuracy.z }
+      : spread > 0 && p.at.kind === "person"
+        ? ((): { x: number; z: number } => {
+            const level: number = p.manner?.aimSkill ?? context.skill.p;
+            const drawn = AutoMovieMotionHumanVariation.offset(context, {
+              key: "punch.aim",
+              deviation:
+                spread *
+                AutoMovieMotionHumanVariation.accuracy(context, {
+                  distance: context.body.measure.upperArm + context.body.measure.forearm,
+                  target: 0,
+                  ...(p.manner?.aimSkill === undefined
+                    ? {}
+                    : {
+                        skill: {
+                          ...context.skill,
+                          p: level,
+                          axes: Object.fromEntries(
+                            Object.keys(context.skill.axes).map((axis) => [axis, level]),
+                          ) as typeof context.skill.axes,
+                        },
+                      }),
+                }).scatter,
+              bound: context.performer(p.at.subject).body.measure.headRadius,
+              dimensions: 2,
+            });
+            return { x: drawn.offset[0]!, z: drawn.offset[1]! };
+          })()
+        : undefined;
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
@@ -222,10 +271,12 @@ export function prepareHumanStrikePunch(
             : p.accuracy === "graze"
               ? { type: "graze" }
               : p.accuracy === "miss"
-                ? { type: "miss", clearance: 0.15 }
+                ? { type: "miss", clearance: STRIKING_MISS }
                 : p.at.kind === "person"
                   ? { type: "stop" }
-                  : { type: "land" },
+                  : p.at.kind === "none"
+                    ? { type: "extend" }
+                    : { type: "land" },
         peak: STRIKING_RANGES.punchPeak,
         start: "start",
         time: "impact",
@@ -238,10 +289,28 @@ export function prepareHumanStrikePunch(
               : p.technique === "hammerfist"
                 ? { type: "preset", preset: "front" }
                 : { type: "strain" },
-        ...(typeof p.accuracy === "object"
-          ? { aim: { x: p.accuracy.x, z: p.accuracy.z } }
-          : {}),
+        ...(aim === undefined ? {} : { aim }),
       }),
+      // The striking discipline's guard drop: the returning glove held low
+      // before it reaches the guard, weighed by the performer's skill and
+      // shown in a seeded share of punches. A feint never lands to drop.
+      ...(p.feint === undefined
+        ? [
+            AutoMovieMotionHumanVariation.fault(context, {
+              key: "guard.drop",
+              part: AutoMovieMotionHumanPose.add(context, {
+                phases,
+                start: "impact",
+                end: "end",
+                angles: {
+                  [`${side}UpperArm`]: [PUNCH_GUARD_DROP.upperArm, 0, 0],
+                  [`${side}LowerArm`]: [PUNCH_GUARD_DROP.lowerArm, 0, 0],
+                },
+              }),
+              discipline: STRIKING_DISCIPLINE,
+            }),
+          ]
+        : []),
       AutoMovieMotionHumanGuard.hold(over, {
         phases,
         start: "start",

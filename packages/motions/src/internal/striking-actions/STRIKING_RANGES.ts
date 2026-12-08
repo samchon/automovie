@@ -20,6 +20,16 @@ import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
  *   launch to contact (Pieter and Pieter 1995), a round kick's preparation,
  *   chamber and extension, its recoil and its peak foot speed (Gavagan and
  *   Sayers 2017).
+ * - `kneePeak`: a knee strike's peak knee speed, near half the round kick's
+ *   foot speed (provisional).
+ * - `kickPivot`, `kickHeel`: the round kick's support foot turned outward on
+ *   its ball, as a share of the support hip's outward rotation, and its heel
+ *   raised over it in degrees, more at elite skill (provisional). The pivot's
+ *   shares keep the two-spread envelope of both draws (about 1.57 times the
+ *   nominal at novice, 1.23 at elite) inside the hip's range.
+ *
+ * - `defendMovement`: a defence's limb or head moving from its start to its
+ *   set place, 0.30 s at novice to 0.20 s at elite (provisional).
  *
  * Every time scatters between repeats by a coefficient of variation of 7 % at
  * novice to 2.5 % at elite, the spread of repeated movement times that
@@ -136,6 +146,57 @@ export const STRIKING_RANGES = {
     source: {
       type: "cited",
       citation: "Gavagan and Sayers 2017: a round kick's peak foot speed; the novice end provisional",
+    },
+  },
+  kneePeak: {
+    key: "knee.peak",
+    novice: 3.5,
+    elite: 7,
+    unit: "m/s",
+    axis: "speed",
+    source: {
+      type: "provisional",
+      missing:
+        "a measured peak knee speed of a straight knee strike by skill; set near half the round kick's foot speed, the knee lying near the leg's middle",
+    },
+  },
+  kickPivot: {
+    key: "kick.pivot",
+    novice: 0.55,
+    elite: 0.8,
+    unit: "",
+    scatter: [0.2, 0.08],
+    axis: "path",
+    source: {
+      type: "provisional",
+      missing:
+        "a measured support-foot turn of the round kick by skill; coaching texts turn the heel toward the target, novices less",
+    },
+  },
+  kickHeel: {
+    key: "kick.heel",
+    novice: 15,
+    elite: 30,
+    unit: "degrees",
+    scatter: [0.2, 0.08],
+    axis: "path",
+    source: {
+      type: "provisional",
+      missing:
+        "a measured support heel rise of the round kick by skill; coaching texts rise onto the ball, novices flatter",
+    },
+  },
+  defendMovement: {
+    key: "defend.movement",
+    novice: 0.3,
+    elite: 0.2,
+    unit: "s",
+    scatter: [0.07, 0.025],
+    axis: "timing",
+    source: {
+      type: "provisional",
+      missing:
+        "a measured movement time of a boxing cover, block or slip by skill, from its start to the guard set",
     },
   },
 } as const satisfies Record<string, IAutoMovieMotionHumanVariation.IRange>;

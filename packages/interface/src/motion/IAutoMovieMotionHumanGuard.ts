@@ -187,6 +187,13 @@ export namespace IAutoMovieMotionHumanGuard {
 
     /** The point struck. */
     target: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The flexion the limb lands with at its middle joint (the elbow, or the
+     * knee), degrees: a bent limb reaches less, so the stance steps in by what
+     * it lacks bent. Straight (0) when absent.
+     */
+    flexion?: number;
   }
 
   /**

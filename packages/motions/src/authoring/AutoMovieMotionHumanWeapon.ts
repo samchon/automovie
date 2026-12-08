@@ -170,12 +170,17 @@ export namespace AutoMovieMotionHumanWeapon {
    *   reaches the act as `context.stops`.
    * - `graze`: one effector width beside the aim, across the strike's line.
    * - `miss`: `clearance` out along the target's normal.
+   * - `extend`: on a point that meets nothing, a strike at no target
+   *   (`AutoMovieMotionHumanGuard.opponent`), driven there and back; toward a
+   *   point beyond the limb's reach at the contact (on the body the parts
+   *   beneath carry), it stops where the reach ends, short by the contact's
+   *   tolerance (`contact.point`), and follows through within it.
    * - `feint`: the limb is reached, not struck, to the point `share` of its
    *   travel along the line, held there at `time` and taken back by `end`
    *   (`AutoMovieMotionHumanReach.arm` or `leg`).
    *
-   * The event at `time` is `contact`, `passed` for a miss, or `shown` for a
-   * feint.
+   * The event at `time` is `contact`, `passed` for a miss, `extended` for an
+   * extension, or `shown` for a feint.
    *
    * Use it for a punch, kick, elbow, knee or head butt, or a held weapon's
    * blow. Use `defend` to decide the timing of a staged defence.
