@@ -37,9 +37,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function climbCases(
+export function* climbCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -183,8 +183,10 @@ export function climbCases(
         },
       ],
     });
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

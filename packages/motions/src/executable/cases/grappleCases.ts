@@ -32,9 +32,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * absent.
  * Returns: The cases.
  */
-export function grappleCases(
+export function* grappleCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -144,8 +144,10 @@ export function grappleCases(
         ],
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

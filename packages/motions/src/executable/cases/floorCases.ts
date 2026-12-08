@@ -34,9 +34,9 @@ import { floorCaseSpan } from "./internal/floorCaseSpan";
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function floorCases(
+export function* floorCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   function TRUNK(b: string): boolean {
     return b === "hips" || b === "spine" || b === "chest" || b === "upperChest";
@@ -246,8 +246,10 @@ export function floorCases(
         ],
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

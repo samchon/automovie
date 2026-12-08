@@ -41,10 +41,10 @@ import { toolCasePot } from "./internal/toolCasePot";
  * absent.
  * Returns: The cases.
  */
-export function toolCases(
+export function* toolCases(
   bodies: readonly string[] = ["m-average"],
   only?: (name: string) => boolean,
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -171,8 +171,10 @@ export function toolCases(
         ],
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

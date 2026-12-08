@@ -64,9 +64,9 @@ const STYLES: readonly [AutoMovieMotionHumanThrowing.IStyledThrow["style"], numb
  * contact. The measured target and receipt come from the displayed prop,
  * and the release-rate estimate comes from the incoming grip samples.
  */
-export function throwCases(
+export function* throwCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
@@ -80,8 +80,10 @@ export function throwCases(
       );
       if (capture !== null) out.push(capture);
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 function build(

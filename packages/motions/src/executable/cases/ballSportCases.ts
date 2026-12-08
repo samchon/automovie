@@ -48,9 +48,9 @@ const TEMPLATE:
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function ballSportCases(
+export function* ballSportCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   const kinds = [
     "dribble",
@@ -264,8 +264,10 @@ export function ballSportCases(
         verdicts,
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*

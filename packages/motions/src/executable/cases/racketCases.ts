@@ -49,9 +49,9 @@ const TEMPLATE:
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function racketCases(
+export function* racketCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   const kinds = [
     "readyPosition",
@@ -253,6 +253,8 @@ export function racketCases(
         verdicts,
       });
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }

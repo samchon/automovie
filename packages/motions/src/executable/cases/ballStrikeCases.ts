@@ -34,9 +34,9 @@ const TEMPLATE:
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function ballStrikeCases(
+export function* ballStrikeCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const name: string = `ball-kick${bodies.length === 1 ? "" : `-${id}`}`;
@@ -105,6 +105,8 @@ export function ballStrikeCases(
         ),
       ],
     });
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }

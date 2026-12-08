@@ -76,10 +76,10 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Parameter bodies: The sweep bodies to run each case on; `m-average` when absent.
  * Returns: The cases.
  */
-export function everydayCases(
+export function* everydayCases(
   family?: EverydayCasesFamily,
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   function wants(name: string): boolean {
     return family === undefined || family === name;
   }
@@ -312,8 +312,10 @@ export function everydayCases(
     }
 
     if (wants("type")) out.push(...everydayTypeCases(c));
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 const { figure, event, angle, perform, frame } = everydayCaseKit;
 

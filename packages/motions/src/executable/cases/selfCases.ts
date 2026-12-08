@@ -15,6 +15,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
+import { ROLL_BONES } from "../../internal/human-expression/ROLL_BONES";
 import { HUMAN_TOUCH_EFFECTORS } from "../../internal/touch-contact/HUMAN_TOUCH_EFFECTORS";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
@@ -35,22 +37,23 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   nape rub, a scratch of the left forearm, a self hug (hands on the opposite
  *   shoulders), both hands over the ears, a hand on the heart, a slap of the
  *   thigh, a facepalm and a brow wiped with the back of the hand.
- * - Whole-body rows of the `selfAction` law: the stretch, victory arms, a fist
- *   pump, a neck roll and a shoulder roll.
+ * - The `selfAction` rolls: a neck roll and a shoulder roll of two orbits
+ *   each. The stretch, victory arms and fist pump stay refused until they have
+ *   a public template (#4862).
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot. A
  * touch row adds the issue's acceptance for each hand: the effector within 10
  * mm of its region's surface through the contact window (along the normal for a
  * moving kind, as a point for a still one), a pat coming down exactly `count`
- * times, and the forearm never deeper than 10 mm into the rest of the body. The
- * stretch and victory rows check both wrists above the crown at `stroke`; the
- * fist pump checks three drops of the fist.
+ * times, and the forearm never deeper than 10 mm into the rest of the body. A
+ * roll adds one `rollPeak` event per orbit and its orbiting joints back at
+ * their entry angles, within 1 degree, at `strokeEnd`.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
-export function selfCases(
+export function* selfCases(
   bodies: readonly string[] = ["m-average"],
-): IMotionCaptureCase[] {
+): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   function self(region: AutoMovieHumanoidRegion) {
     return { kind: "self", region } as const;
@@ -244,22 +247,85 @@ export function selfCases(
       });
     }
 
+    for (const kind of ["neckRoll", "shoulderRoll"] as const) {
+      const name: string = `self-${kind}${suffix}`;
+      const count: number = 2;
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
+        FamilyCaseKit.attempt(out, name, () =>
+          perform(
+            body,
+            AutoMovieMotionHumanChain.subject("a").play({
+              name: "selfAction",
+              template: AutoMovieMotionHumanExpression.selfAction,
+              params: { kind, count },
+            }),
+          ),
+        );
+      // A refused case is already recorded in its place.
+      if (performance === null) continue;
+      const strokeStart: number = TouchVerdicts.event(
+        performance,
+        "a",
+        "strokeStart",
+      );
+      const strokeEnd: number = TouchVerdicts.event(
+        performance,
+        "a",
+        "strokeEnd",
+      );
+      const peaks: number = performance
+        .segments("a")
+        .flatMap((segment) => segment.motion.events)
+        .filter((event) => /^rollPeak\d+$/.test(event.name)).length;
+      // The roll returns each orbiting joint to the posture it entered with.
+      const returned: number = Math.max(
+        ...ROLL_BONES[kind].flatMap((bone) =>
+          ([0, 1] as const).map((axis) =>
+            Math.abs(
+              FamilyCaseKit.angle(performance, "a", strokeEnd, bone, axis) -
+                FamilyCaseKit.angle(performance, "a", strokeStart, bone, axis),
+            ),
+          ),
+        ),
+      );
+      out.push({
+        name,
+        times: TouchVerdicts.times(performance.end, 0.1, [
+          [strokeStart, "strokeStart"],
+          [strokeEnd, "strokeEnd"],
+        ]),
+        performers: [TouchVerdicts.figure(performance, "a", man)],
+        verdicts: [
+          ...everydayVerdicts.standard(performance, "a", body),
+          {
+            name: `rolls ${count} orbits`,
+            passed: peaks === count,
+            detail: `${peaks} rollPeak events`,
+          },
+          {
+            name: "orbiting joints return to the entry posture within 1 degree",
+            passed: returned <= 1,
+            detail: `${returned.toFixed(2)} deg`,
+          },
+        ],
+      });
+    }
     for (const kind of [
       "stretch",
       "victory",
       "fistPump",
-      "neckRoll",
-      "shoulderRoll",
     ] satisfies IAutoMovieMotionHumanSelfAction.Kind[]) {
       out.push(
         FamilyCaseKit.refused(
           `self-${kind}${suffix}`,
-          "The selfAction action has no prepared template.",
+          `The selfAction ${kind} has no public template (#4862).`,
         ),
       );
     }
+    // Release this body's performances before the next body is built.
+    yield* out.splice(0);
   }
-  return out;
+  yield* out;
 }
 
 /*
