@@ -1,4 +1,5 @@
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * Plan a balance response from the performer's entered pose and support.
@@ -59,5 +60,11 @@ export namespace IAutoMovieMotionHumanPerturb {
      * abdomen when absent.
      */
     on?: AutoMovieHumanoidRegion;
+
+    /**
+     * How it is performed (`IAutoMovieMotionManner`): its effort, intensity,
+     * pace and variation; neutral when absent.
+     */
+    manner?: IAutoMovieMotionManner;
   }
 }

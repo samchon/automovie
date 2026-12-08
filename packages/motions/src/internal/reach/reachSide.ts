@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
@@ -23,7 +24,8 @@ import { sided } from "./sided";
  * least for the goal's wrist (`AutoMovieMotionHumanBend.solve`), and the hand
  * of the lesser strain chosen. Where neither hand reaches, the one with the
  * larger slack (`prepareMeasure`); on an exact tie, the hand on the target's side of
- * the body's heading.
+ * the body's heading, and the performer's dominant hand for a target on its
+ * midline.
  */
 export function reachSide(
   context: IAutoMovieMotionHumanActionContext,
@@ -92,14 +94,20 @@ export function reachSide(
     if (leftSlack !== rightSlack)
       return leftSlack > rightSlack ? "left" : "right";
   }
-  // The body's left is its heading's +X in the floor frame.
+  // The body's left is its heading's +X in the floor frame. A target on the
+  // midline, the tie a symmetric body gives, goes to the dominant hand, which
+  // people reach midline targets with (Bryden, Pryde and Roy 2000).
   const point: IAutoMovieVector3 = prepareHumanFrame(
     context,
     props.goal.target,
   )().at(time).position;
-  return prepareHumanFrameLocal({ origin: posture.root, yaw: posture.yaw })(
-    point,
-  ).x >= 0
+  const x: number = prepareHumanFrameLocal({
+    origin: posture.root,
+    yaw: posture.yaw,
+  })(point).x;
+  return x > 0
     ? "left"
-    : "right";
+    : x < 0
+      ? "right"
+      : AutoMovieMotionHumanDominance.hand(context);
 }

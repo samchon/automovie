@@ -10,6 +10,7 @@ import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArm
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanDominance } from "./IAutoMovieMotionHumanDominance";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
@@ -57,6 +58,15 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * always use the take seed.
    */
   styleSeed?: string;
+
+  /**
+   * The performer's resolved dominant hand and foot
+   * (`IAutoMovieMotionHumanPerformer.dominance`, its defaults filled), which
+   * performs an action that names no side of its own. Read it through
+   * `AutoMovieMotionHumanDominance` in `@automovie/motions`. Right for both
+   * when absent, on a context built outside a performance.
+   */
+  dominance?: IAutoMovieMotionHumanDominance;
 
   /**
    * The performer's group attributes

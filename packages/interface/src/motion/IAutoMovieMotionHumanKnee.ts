@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -21,6 +22,12 @@ export namespace IAutoMovieMotionHumanKnee {
 
     /** The stance's lead or rear leg. The rear leg strikes when omitted. */
     leg?: IAutoMovieMotionHumanKnee.Leg;
+
+    /**
+     * How it is performed (`IAutoMovieMotionManner`): its effort, intensity,
+     * pace and variation; neutral when absent.
+     */
+    manner?: IAutoMovieMotionManner;
   }
 
   /** The kneeing leg: the stance's lead leg or its rear leg. */

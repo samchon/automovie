@@ -22,6 +22,7 @@ import type { IAutoMovieMotionHumanVariationProfile } from "./IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanWalkFacingYaw } from "./IAutoMovieMotionHumanWalkFacingYaw";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * Contracts of stepping (`AutoMovieMotionHumanStep`): gaits, steps toward a
@@ -300,6 +301,13 @@ export namespace IAutoMovieMotionHumanStep {
      * guard.
      */
     guard?: IAutoMovieMotionHumanGuard.Style;
+
+    /**
+     * How it is performed (`IAutoMovieMotionManner`): its pace, variation and
+     * consistency only, since its contacts and outcome time it otherwise;
+     * neutral when absent.
+     */
+    manner?: Pick<IAutoMovieMotionManner, "pace" | "variation" | "consistency">;
   }
 
   /**

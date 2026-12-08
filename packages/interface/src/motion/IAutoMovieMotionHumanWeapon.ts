@@ -7,6 +7,7 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanWeaponExtend } from "./IAutoMovieMotionHumanWeaponExtend";
 import type { IAutoMovieMotionHumanWeaponFeintOutcome } from "./IAutoMovieMotionHumanWeaponFeintOutcome";
 import type { IAutoMovieMotionHumanWeaponGraze } from "./IAutoMovieMotionHumanWeaponGraze";
 import type { IAutoMovieMotionHumanWeaponLand } from "./IAutoMovieMotionHumanWeaponLand";
@@ -119,13 +120,16 @@ export namespace IAutoMovieMotionHumanWeapon {
    * - `graze`: the effector glances off the region's edge and follows through.
    * - `miss`: the effector passes clear of the target by a stated gap.
    * - `feint`: the delivery is shown in part and withdrawn.
+   * - `extend`: the effector is driven to a virtual point at no target and
+   *   back with no contact.
    */
   export type IOutcome =
     | IAutoMovieMotionHumanWeaponLand
     | IAutoMovieMotionHumanWeaponStop
     | IAutoMovieMotionHumanWeaponGraze
     | IAutoMovieMotionHumanWeaponMiss
-    | IAutoMovieMotionHumanWeaponFeintOutcome;
+    | IAutoMovieMotionHumanWeaponFeintOutcome
+    | IAutoMovieMotionHumanWeaponExtend;
 
   /**
    * A strike: a limb's effector driven onto a target at speed and back, with
@@ -143,7 +147,8 @@ export namespace IAutoMovieMotionHumanWeapon {
    * - Weapon: with a `stop` outcome, the striking limb from `from` until `at`
    *   plus the defaults key `weapon.tail`. With any other outcome, none.
    * - Event, the act's decisive instant, at `at`: `contact` for `land`, `stop`
-   *   and `graze`; `shown` for a `feint`; `passed` for a `miss`, the instant a
+   *   and `graze`; `shown` for a `feint`; `extended` for an `extend`; `passed`
+   *   for a `miss`, the instant a
    *   partner's reaction and its knap read. A `stop`'s committed contact is in
    *   its record.
    * - Record: with a `stop`, the strike record (the effector, the target, the

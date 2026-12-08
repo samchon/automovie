@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHumanStrikingQuality";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -14,8 +15,10 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * occur before the planned `impact`. The delivery and recoil vary with skill
  * and seed using the timing ranges from Gavagan and Sayers (2017).
  *
- * A target of kind `none` is refused on `at`. Supply a performer, prop or
- * point. To redirect an ongoing kick, place the cut before `chamber`.
+ * A target of kind `none` kicks the virtual opponent at the line's height and
+ * the kick's own range, and publishes `extended` instead of a contact; the
+ * round kick pivots the support foot on its ball, heel raised, and returns
+ * it. To redirect an ongoing kick, place the cut before `chamber`.
  */
 export namespace IAutoMovieMotionHumanKick {
   /** Parameters. */
@@ -44,6 +47,12 @@ export namespace IAutoMovieMotionHumanKick {
      * 0.66). A value outside that range is refused on `feint`.
      */
     feint?: number;
+
+    /**
+     * How it is performed (`IAutoMovieMotionManner`): its effort, intensity,
+     * pace and variation; neutral when absent.
+     */
+    manner?: IAutoMovieMotionManner;
   }
 
   /**

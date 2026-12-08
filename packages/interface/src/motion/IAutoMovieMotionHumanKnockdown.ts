@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -37,5 +38,11 @@ export namespace IAutoMovieMotionHumanKnockdown {
      * fits a stunned or unconscious body.
      */
     hold?: number;
+
+    /**
+     * How it is performed (`IAutoMovieMotionManner`): its effort, intensity,
+     * pace and variation; neutral when absent.
+     */
+    manner?: IAutoMovieMotionManner;
   }
 }

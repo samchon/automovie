@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanDefenceOutcome } from "./IAutoMovieMotionHumanDefenceOutcome";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * A defence against one placed strike: a glove, forearm or shin brought to
@@ -71,6 +72,13 @@ export namespace IAutoMovieMotionHumanDefend {
      * `late` or `fail`, or by another attack.
      */
     outcome?: IAutoMovieMotionHumanDefenceOutcome.Outcome;
+
+    /**
+     * How it is performed (`IAutoMovieMotionManner`): its pace, variation and
+     * consistency only, since its contacts and outcome time it otherwise;
+     * neutral when absent.
+     */
+    manner?: Pick<IAutoMovieMotionManner, "pace" | "variation" | "consistency">;
   }
 
   /**
