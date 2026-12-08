@@ -64,10 +64,16 @@ export function prepareHumanSewStitch(
       // The needle hand keeps its needle through the stitch.
       AutoMovieMotionHumanCustody.carry(context, { phases, prop: needle, sides: [side], start: "start", end: "end" }),
       trace,
-      AutoMovieMotionHumanHand.sequence(
-        AutoMovieMotionHumanAuthoring.over(context, [trace]),
-        { phases, side, prop: needle, keys: digits },
-      ),
+      // The fingers move on their own keys only when the author gives some;
+      // without any, the grip holds as the carry set it.
+      ...(digits.length === 0
+        ? []
+        : [
+            AutoMovieMotionHumanHand.sequence(
+              AutoMovieMotionHumanAuthoring.over(context, [trace]),
+              { phases, side, prop: needle, keys: digits },
+            ),
+          ]),
     ],
     decisive: "pierced",
   });

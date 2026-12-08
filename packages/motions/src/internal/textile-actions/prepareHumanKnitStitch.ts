@@ -80,10 +80,16 @@ export function prepareHumanKnitStitch(
     parts: [
       ...carried,
       trace,
-      AutoMovieMotionHumanHand.sequence(
-        AutoMovieMotionHumanAuthoring.over(context, [trace]),
-        { phases, side, prop: needle, keys: digits },
-      ),
+      // The fingers move on their own keys only when the author gives some;
+      // without any, the grip holds as the carry set it.
+      ...(digits.length === 0
+        ? []
+        : [
+            AutoMovieMotionHumanHand.sequence(
+              AutoMovieMotionHumanAuthoring.over(context, [trace]),
+              { phases, side, prop: needle, keys: digits },
+            ),
+          ]),
     ],
     decisive: "drawn",
   });
