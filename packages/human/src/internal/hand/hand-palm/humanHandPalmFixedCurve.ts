@@ -18,7 +18,7 @@ export function humanHandPalmFixedCurve(
       value.phaseUnit !== "normalized")
   )
     throw new Error(
-      "The fixed F1 curve has an unsupported representation or unit",
+      "The fixed contour curve has an unsupported representation or unit",
     );
   return {
     ...value,
@@ -28,7 +28,7 @@ export function humanHandPalmFixedCurve(
     spans: value.spans.map(
       (span: number[][]): AutoMovieCubicBezierControls3 => {
         if (span.length !== 4)
-          throw new Error("A fixed F1 cubic needs four ordered controls");
+          throw new Error("A fixed contour cubic needs four ordered controls");
         return [
           humanHandPalmFixedPoint(span[0]!),
           humanHandPalmFixedPoint(span[1]!),

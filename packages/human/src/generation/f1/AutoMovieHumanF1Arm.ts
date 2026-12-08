@@ -1,8 +1,29 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
+import type { IHumanCurvatureMatchParams } from "../../internal/limbs/curvature-match/IHumanCurvatureMatchParams";
+import { humanCurvatureMatchSpec } from "../../internal/limbs/curvature-match/humanCurvatureMatchSpec";
 import { AutoMovieHumanConicSection } from "../AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Joints } from "../AutoMovieHumanF1Joints";
 import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
+
+/**
+ * Pure F1 proximal-arm conic shoulder-curvature matching preset.
+ *
+ * Provenance and maturity:
+ * - Conic law (`Derived`): drives both rational-conic endpoint curvatures at
+ *   anchor 7 (the split shoulder median) to their geometric mean in log-weight
+ *   space while preserving endpoints, tangents, and control triangles.
+ * - Station window `[24, 36, 42, 65] mm` (`ESTIMATE`): calibrated around F1's
+ *   40.3 mm proximal shoulder rail; provisional until anchored to normalized
+ *   anatomical landmarks along the humerus.
+ */
+const HUMAN_F1_ARM_CURVATURE_MATCH_PARAMS: IHumanCurvatureMatchParams = {
+  anchor: 7,
+  startStationMm: 24,
+  enterStationMm: 36,
+  leaveStationMm: 42,
+  endStationMm: 65,
+};
 
 /*
  * f1's arm tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -35,7 +56,7 @@ export const AutoMovieHumanF1Arm: IAutoMovieHumanConicLoft.IFamily = {
   layout: AutoMovieHumanConicSection.limb(1),
   // Keep the measured median and calipers while the two conics share curvature
   // where the proximal arm meets the shoulder loft. The window is an estimate.
-  curvatureMatch: { anchor: 7, stations: [24, 36, 42, 65] },
+  curvatureMatch: humanCurvatureMatchSpec(HUMAN_F1_ARM_CURVATURE_MATCH_PARAMS),
   knots: [
     32, 40, 48, 60, 68, 80, 100, 124, 144, 190.73, 228, 240, 256, 268, 288, 300,
     312, 423.45, 447.45, 470, 482, 494, 506, 518, 532.5, 554, 566, 578, 595,

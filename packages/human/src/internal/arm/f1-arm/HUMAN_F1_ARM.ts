@@ -8,6 +8,21 @@ import { humanF1JointsHandEnd } from "../../kinematics/f1-joints/humanF1JointsHa
 import { humanF1JointsLowerarm } from "../../kinematics/f1-joints/humanF1JointsLowerarm";
 import { humanF1JointsMiddle1 } from "../../kinematics/f1-joints/humanF1JointsMiddle1";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import type { IHumanCurvatureMatchParams } from "../../limbs/curvature-match/IHumanCurvatureMatchParams";
+import { humanCurvatureMatchSpec } from "../../limbs/curvature-match/humanCurvatureMatchSpec";
+
+/**
+ * Pure F1 proximal-arm curvature-matching station window preset (`ESTIMATE`).
+ * Conic geometric-mean curvature equalization is `Derived`; absolute station
+ * bounds `[24, 36, 42, 65] mm` are calibrated on one experimental specimen.
+ */
+const HUMAN_F1_ARM_CURVATURE_MATCH_PARAMS: IHumanCurvatureMatchParams = {
+  anchor: 7,
+  startStationMm: 24,
+  enterStationMm: 36,
+  leaveStationMm: 42,
+  endStationMm: 65,
+};
 
 /**
  * f1's arm tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -40,7 +55,7 @@ export const HUMAN_F1_ARM: IAutoMovieHumanConicLoft.IFamily = {
   layout: humanConicSectionLimb(1),
   // Keep the measured median and calipers while the two conics share curvature
   // where the proximal arm meets the shoulder loft. The window is an estimate.
-  curvatureMatch: { anchor: 7, stations: [24, 36, 42, 65] },
+  curvatureMatch: humanCurvatureMatchSpec(HUMAN_F1_ARM_CURVATURE_MATCH_PARAMS),
   knots: [
     32, 40, 48, 60, 68, 80, 100, 124, 144, 190.73, 228, 240, 256, 268, 288, 300,
     312, 423.45, 447.45, 470, 482, 494, 506, 518, 532.5, 554, 566, 578, 595,

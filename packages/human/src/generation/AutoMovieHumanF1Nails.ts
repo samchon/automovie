@@ -10,6 +10,7 @@ import { humanF1NailsAll } from "../internal/digit/f1-nails/humanF1NailsAll";
 import { humanF1NailsBedded } from "../internal/digit/f1-nails/humanF1NailsBedded";
 import { humanF1NailsCreate } from "../internal/digit/f1-nails/humanF1NailsCreate";
 import { humanF1NailsNames } from "../internal/digit/f1-nails/humanF1NailsNames";
+import type { IHumanDigitNailsParams } from "../internal/limbs/nails/IHumanDigitNailsParams";
 
 /**
  * f1's twenty nails: which distal segment each digit's nail stands on, how that segment's axes read as distal and dorsal, and the
@@ -64,8 +65,12 @@ export namespace AutoMovieHumanF1Nails {
    * @param family The digit's family at the pose, without its bed.
    * @param frames Every segment's frame at the pose.
    */
-  export function create(family: IAutoMovieHumanConicLoft.IFamily, frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): IAutoMovieHumanF1Nails.IMade {
-    return humanF1NailsCreate(family, frames);
+  export function create(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+    params?: IHumanDigitNailsParams,
+  ): IAutoMovieHumanF1Nails.IMade {
+    return humanF1NailsCreate(family, frames, params);
   }
 
   /**
@@ -74,8 +79,12 @@ export namespace AutoMovieHumanF1Nails {
    * @param families The digits' families at the pose, without their beds.
    * @param frames Every segment's frame at the pose.
    */
-  export function all(families: readonly IAutoMovieHumanConicLoft.IFamily[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): IAutoMovieHumanF1Nails.IMade[] {
-    return humanF1NailsAll(families, frames);
+  export function all(
+    families: readonly IAutoMovieHumanConicLoft.IFamily[],
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+    params?: IHumanDigitNailsParams,
+  ): IAutoMovieHumanF1Nails.IMade[] {
+    return humanF1NailsAll(families, frames, params);
   }
 
   /**

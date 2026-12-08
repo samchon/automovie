@@ -4,17 +4,19 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import { humanF1NailsCreate } from "./humanF1NailsCreate";
+import { HUMAN_F1_NAILS_PARAMS } from "../../../generation/f1/AutoMovieHumanF1NailsPreset";
+import type { IHumanDigitNailsParams } from "../../limbs/nails/IHumanDigitNailsParams";
+import { buildHumanDigitNails } from "../../limbs/nails/buildHumanDigitNails";
 
 /**
- * The nails of one side's digits, each from its own digit and the frames, made once.
- *
- * @param families The digits' families at the pose, without their beds.
- * @param frames Every segment's frame at the pose.
+ * The nails of one side's digits, delegating to the general parameterized
+ * `buildHumanDigitNails` builder with `HUMAN_F1_NAILS_PARAMS` as the default
+ * specimen preset.
  */
-export function humanF1NailsAll(families: readonly IAutoMovieHumanConicLoft.IFamily[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): IAutoMovieHumanF1Nails.IMade[] {
-  return families.map(
-    (family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieHumanF1Nails.IMade =>
-      humanF1NailsCreate(family, frames),
-  );
+export function humanF1NailsAll(
+  families: readonly IAutoMovieHumanConicLoft.IFamily[],
+  frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  params: IHumanDigitNailsParams = HUMAN_F1_NAILS_PARAMS,
+): IAutoMovieHumanF1Nails.IMade[] {
+  return buildHumanDigitNails(families, frames, params);
 }
