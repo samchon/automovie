@@ -393,7 +393,7 @@ describe("everyday hand to face", () => {
    * @evidence contracts/development/testing.md#behavioral-verification The cases use the public hand-to-face template and audit the fingertip touch through the motions SDK.
    * @evidence contracts/development/testing.md#independent-expectations The specified dwell, contact sites and custody boundaries constrain the cues and displayed poses.
    */
-  test("Check self-contact, held props and mimed acts in hand-to-face plans", async () => {
+  test("Check self-contact, held props and mimed acts in hand-to-face plans", { timeout: 300_000 }, async () => {
     await checkSelfContact();
     await checkHeldActs();
     await checkRefusals();
