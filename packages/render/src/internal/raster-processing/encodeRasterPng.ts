@@ -92,7 +92,7 @@ export async function encodeRasterPng(
 
   const compressed: Uint8Array =
     zlib !== undefined
-      ? zlib.deflateSync(rows, { level: options?.compressionLevel ?? 1 })
+      ? zlib.deflateSync(rows, { level: 1 })
       : new Uint8Array(
           await new Response(
             new Blob([rows])

@@ -59,9 +59,6 @@ export interface ILoaded {
   /** Reusable downsampled top-down RGBA buffer sized to the output raster. */
   packedBuffer?: Uint8Array;
 
-  /** Reusable QOI compression buffer sized to the output raster. */
-  qoiBuffer?: Uint8Array;
-
-  /** Lazy WebGL2 GPU 2x2 downsample pass for supersampled beauty readback. */
+  /** Lazy WebGL2 GPU 1x / 2x2 filter and async PBO readback helper. */
   downsampler?: IDrawDownsampler;
 }

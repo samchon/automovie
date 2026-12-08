@@ -1,29 +1,36 @@
 import type * as THREE from "three";
 
 /**
- * Reusable WebGL2 GPU resources for bit-exact 2x2 area-filter downsampling and
- * Y-flipping of a supersampled drawing buffer before readback.
+ * Reusable WebGL2 GPU resources for bit-exact 1x / 2x2 area-filter
+ * downsampling, straight-alpha unpremultiplication, Y-flipping and async PBO
+ * readback via `WebGLRenderer.readRenderTargetPixelsAsync`.
  */
 export interface IDrawDownsampler {
-  /** Whether GPU downsampling is supported on this renderer. */
+  /** Whether GPU downsampling and async PBO readback are supported. */
   readonly enabled: boolean;
 
-  /** Source drawing-buffer width currently allocated (`outputWidth * 2`). */
+  /** Source drawing-buffer width currently allocated. */
   sourceWidth: number;
 
-  /** Source drawing-buffer height currently allocated (`outputHeight * 2`). */
+  /** Source drawing-buffer height currently allocated. */
   sourceHeight: number;
 
-  /** Copy of the supersampled default framebuffer, allocated lazily. */
+  /** Output target width currently allocated (`sourceWidth / factor`). */
+  targetWidth: number;
+
+  /** Output target height currently allocated (`sourceHeight / factor`). */
+  targetHeight: number;
+
+  /** Copy of the default framebuffer, allocated lazily. */
   source: THREE.FramebufferTexture | undefined;
 
-  /** Top-down straight-alpha output target (`outputWidth x outputHeight`). */
+  /** Top-down straight-alpha output target (`targetWidth x targetHeight`). */
   target: THREE.WebGLRenderTarget | undefined;
 
   /** Full-screen quad geometry, allocated lazily. */
   geometry: THREE.PlaneGeometry | undefined;
 
-  /** GLSL3 exact integer 2x2 box-filter and unpremultiply shader. */
+  /** GLSL3 exact integer 1x / 2x2 filter and unpremultiply shader. */
   material: THREE.RawShaderMaterial | undefined;
 
   /** Scene holding the single full-screen quad. */

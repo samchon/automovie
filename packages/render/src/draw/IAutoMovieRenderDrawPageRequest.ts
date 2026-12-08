@@ -49,5 +49,11 @@ export namespace IAutoMovieRenderDrawPageRequest {
 
     /** The call to draw. */
     call: IAutoMovieDrawCall;
+
+    /**
+     * Optional loopback binary upload URL for raw top-down RGBA pixels. When
+     * supplied and supported by the page, avoids Base64-over-CDP transfer.
+     */
+    endpoint?: string;
   }
 }

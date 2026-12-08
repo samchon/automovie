@@ -72,7 +72,6 @@ Options:
                   the same plan and source proved; draw the rest.
   --checkpoint-dir       render: retain and verify native draw frames here.
   --checkpoint-identity  render: paired lowercase SHA-256 of the exact inputs.
-  --jobs          render: concurrent draw pages for chunked frame rendering (default 1).
   --out           capture: the folder; default media/capture/<subject>.
                   render: default media/automovie/<subject>/videos.
                   review: default media/automovie/review.

@@ -118,7 +118,6 @@ export async function runRenderCommand(
         passes,
         background: options.background,
         ...(checkpoint === undefined ? {} : { checkpoint }),
-        ...(options.jobs === 1 ? {} : { jobs: options.jobs }),
         observe,
       });
     process.stdout.write(

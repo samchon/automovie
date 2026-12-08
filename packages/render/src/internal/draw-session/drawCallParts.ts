@@ -184,7 +184,7 @@ export async function drawCallParts(
     });
 
   // 6. Read back before the task ends, reusing page-owned scratch buffers.
-  const parts: IReadDrawResultParts = readDrawResultParts({
+  const parts: IReadDrawResultParts = await readDrawResultParts({
     ...{ renderer, call, width, height, factor, handle, diagnosticLegend },
     scene: scene.scene,
     resolved,

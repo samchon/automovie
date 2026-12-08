@@ -57,11 +57,6 @@ export namespace AutoMovieCliRender {
     observe?: (activity: IAutoMovieRenderDrawActivity) => void;
     /** Retain verified native draw data and reuse it on matching attempts. */
     checkpoint?: ICheckpoint;
-    /**
-     * Concurrent draw pages used to render contiguous frame ranges in parallel
-     * (default 1). Ignored when `checkpoint` is set.
-     */
-    jobs?: number;
   }
 
   /** Identity and location of an opt-in render checkpoint. */

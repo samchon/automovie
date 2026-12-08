@@ -50,41 +50,6 @@ describe("encodeRasterPng", (): void => {
   test("decodes back to the same pixels, alpha opaque without it", async (): Promise<void> => {
     assert.deepEqual([...(await decodeRasterPng(await encodeRasterPng(PAIR, { alpha: true }))).pixels], [...PAIR.pixels]);
     assert.deepEqual([...(await decodeRasterPng(await encodeRasterPng(PAIR))).pixels], [1, 2, 3, 255, 4, 5, 6, 255]);
-    assert.deepEqual(
-      [...(await decodeRasterPng(await encodeRasterPng(PAIR, { compressionLevel: 0 }))).pixels],
-      [1, 2, 3, 255, 4, 5, 6, 255],
-    );
-  });
-
-  test("single-pass stored PNG spans multiple 65535-byte deflate blocks for RGB and RGBA", async (): Promise<void> => {
-    const width: number = 300;
-    const height: number = 100;
-    const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
-    for (let i: number = 0; i < width * height; ++i) {
-      pixels[i * 4] = (i * 37) & 0xff;
-      pixels[i * 4 + 1] = (i * 73 + 11) & 0xff;
-      pixels[i * 4 + 2] = (i * 131 + 29) & 0xff;
-      pixels[i * 4 + 3] = (i * 17 + 1) & 0xff;
-    }
-    const image: IAutoMovieRasterImage = { width, height, pixels };
-    const rgbPng: Uint8Array = await encodeRasterPng(image, {
-      compressionLevel: 0,
-    });
-    const decodedRgb: IAutoMovieRasterImage = await decodeRasterPng(rgbPng);
-    assert.equal(decodedRgb.width, width);
-    assert.equal(decodedRgb.height, height);
-    for (let i: number = 0; i < width * height; ++i) {
-      assert.equal(decodedRgb.pixels[i * 4], pixels[i * 4]);
-      assert.equal(decodedRgb.pixels[i * 4 + 1], pixels[i * 4 + 1]);
-      assert.equal(decodedRgb.pixels[i * 4 + 2], pixels[i * 4 + 2]);
-      assert.equal(decodedRgb.pixels[i * 4 + 3], 255);
-    }
-    const rgbaPng: Uint8Array = await encodeRasterPng(image, {
-      alpha: true,
-      compressionLevel: 0,
-    });
-    const decodedRgba: IAutoMovieRasterImage = await decodeRasterPng(rgbaPng);
-    assert.deepEqual(decodedRgba.pixels, pixels);
   });
 
   test("refuses an empty size and pixels that do not match it", async (): Promise<void> => {

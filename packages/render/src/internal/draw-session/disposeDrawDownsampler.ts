@@ -14,6 +14,8 @@ export function disposeDrawDownsampler(downsampler: IDrawDownsampler): void {
   downsampler.camera = undefined;
   downsampler.sourceWidth = 0;
   downsampler.sourceHeight = 0;
+  downsampler.targetWidth = 0;
+  downsampler.targetHeight = 0;
   restoreRenderModeState([
     (): void => source?.dispose(),
     (): void => target?.dispose(),

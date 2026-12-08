@@ -7,6 +7,7 @@ export * from "./AutoMovieRenderDrawSession";
 export * from "./AutoMovieRenderDrawSubjects";
 export * from "./IAutoMovieRenderAccumulateFilmSamplesProps";
 export * from "./IAutoMovieRenderDrawActivity";
+export * from "./IAutoMovieRenderDrawFrameTransport";
 export * from "./IAutoMovieRenderDrawFunction";
 export * from "./IAutoMovieRenderDrawGlobal";
 export * from "./IAutoMovieRenderDrawPage";

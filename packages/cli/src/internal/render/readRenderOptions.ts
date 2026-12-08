@@ -39,15 +39,6 @@ export function readRenderOptions(
     throw new Error(
       "Render needs --checkpoint-dir and --checkpoint-identity together",
     );
-  const rawJobs: string | undefined = taken.get("jobs");
-  let jobs: number = 1;
-  if (rawJobs !== undefined) {
-    if (!/^[1-9]\d*$/u.test(rawJobs))
-      throw new Error(`Render --jobs "${rawJobs}" must be a positive integer`);
-    jobs = Number(rawJobs);
-    if (!Number.isSafeInteger(jobs) || jobs < 1)
-      throw new Error(`Render --jobs "${rawJobs}" must be a positive integer`);
-  }
   return {
     module,
     props: taken.get("props") ?? null,
@@ -57,6 +48,5 @@ export function readRenderOptions(
     request,
     background,
     checkpoint,
-    jobs,
   };
 }

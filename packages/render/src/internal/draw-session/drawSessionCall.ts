@@ -4,10 +4,11 @@ import type {
   IAutoMovieDrawnPicture,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderDrawFrameTransport } from "../../draw/IAutoMovieRenderDrawFrameTransport";
+import type { IAutoMovieRenderDrawFunction } from "../../draw/IAutoMovieRenderDrawFunction";
 import type { IAutoMovieRenderDrawPageRequest } from "../../draw/IAutoMovieRenderDrawPageRequest";
 import { decodeDrawPixels } from "../raster-processing/decodeDrawPixels";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
-import { DRAW_PACKED_JSON_KEY } from "./DRAW_PACKED_JSON_KEY";
 import type { IDrawSession } from "./IDrawSession";
 import { boundDrawTask } from "./boundDrawTask";
 import { observeDrawActivity } from "./observeDrawActivity";
@@ -15,10 +16,9 @@ import { observeDrawActivity } from "./observeDrawActivity";
 /**
  * Draw one call on the session's page and decode its picture.
  *
- * When the page exposes the packed draw entry point installed by
- * `installDraw`, receives QOI-compressed Base64 pixels and a flat JSON
- * metadata string to avoid multi-megabyte CDP Base64 and object-graph
- * serialization overhead; test doubles and legacy hosts fall back to `draw`.
+ * When the host supplies a loopback binary `frameTransport` and the page
+ * exposes `drawToEndpoint`, raw top-down RGBA bytes stream over binary HTTP
+ * `POST` instead of Base64-over-CDP; otherwise falls back to standard `draw`.
  *
  * It rejects when the page's draw throws, when it does not answer within the
  * timeout, naming `what`, and when the picture is not the call's raster.
@@ -37,35 +37,71 @@ export async function drawSessionCall(
       budgetMilliseconds: session.timeout,
     },
     async (): Promise<IAutoMovieDrawnPicture> => {
-      const wire: IAutoMovieDrawResult = await boundDrawTask(
-        session.timeout,
-        what,
-        session.page.evaluate(
-          (
-            arg: IAutoMovieRenderDrawPageRequest.IDraw,
-          ): Promise<IAutoMovieDrawResult> => {
-            const host = globalThis[arg.name]!;
-            const packed: unknown = Reflect.get(host, "__automovieDrawPacked");
-            if (typeof packed === "function")
-              return (
-                packed as (
-                  call: IAutoMovieDrawCall,
-                ) => Promise<IAutoMovieDrawResult>
-              )(arg.call);
-            return host.draw(arg.call);
-          },
-          { kind: "draw", name: DRAW_GLOBALS.draw, call },
-        ),
-      );
-      const packedJson: unknown = Reflect.get(wire, DRAW_PACKED_JSON_KEY);
-      const result: IAutoMovieDrawResult =
-        typeof packedJson === "string"
-          ? {
-              ...(JSON.parse(packedJson) as IAutoMovieDrawResult),
-              pixels: wire.pixels,
-            }
-          : wire;
-      return { picture: decodeDrawPixels(result, call), result };
+      const transport: IAutoMovieRenderDrawFrameTransport | undefined =
+        session.frameTransport;
+      const transferId: string | undefined =
+        transport === undefined
+          ? undefined
+          : `${session.sessionId ?? 0}-${(session.transferSequence = (session.transferSequence ?? 0) + 1)}`;
+      const endpoint: string | undefined =
+        transport === undefined || transferId === undefined
+          ? undefined
+          : transport.url(transferId);
+      try {
+        const result: IAutoMovieDrawResult = await boundDrawTask(
+          session.timeout,
+          what,
+          session.page.evaluate(
+            (
+              arg: IAutoMovieRenderDrawPageRequest.IDraw,
+            ): Promise<IAutoMovieDrawResult> => {
+              const host: IAutoMovieRenderDrawFunction = globalThis[arg.name]!;
+              if (
+                arg.endpoint !== undefined &&
+                host.drawToEndpoint !== undefined
+              )
+                return host.drawToEndpoint(arg.call, arg.endpoint);
+              return host.draw(arg.call);
+            },
+            {
+              kind: "draw",
+              name: DRAW_GLOBALS.draw,
+              call,
+              ...(endpoint === undefined ? {} : { endpoint }),
+            },
+          ),
+        );
+        if (transport !== undefined && transferId !== undefined) {
+          const raw: Uint8Array | undefined = transport.take(transferId);
+          if (raw !== undefined) {
+            if (result.width !== call.width || result.height !== call.height)
+              throw new Error(
+                `The page drew ${result.width}x${result.height} pixels where ${call.width}x${call.height} were asked`,
+              );
+            const expectedLength: number = result.width * result.height * 4;
+            if (raw.byteLength !== expectedLength)
+              throw new Error(
+                `The page returned ${raw.byteLength} bytes for a ${result.width}x${result.height} RGBA picture of ${expectedLength}`,
+              );
+            return {
+              picture: {
+                width: result.width,
+                height: result.height,
+                pixels: new Uint8ClampedArray(
+                  raw.buffer,
+                  raw.byteOffset,
+                  raw.byteLength,
+                ),
+              },
+              result,
+            };
+          }
+        }
+        return { picture: decodeDrawPixels(result, call), result };
+      } finally {
+        if (transport !== undefined && transferId !== undefined)
+          transport.discard(transferId);
+      }
     },
   );
 }

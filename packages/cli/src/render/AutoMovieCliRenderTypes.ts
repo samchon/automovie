@@ -25,9 +25,6 @@ export namespace AutoMovieCliRenderTypes {
     /** Directory and source identity for retaining native render frames. */
     checkpoint: ICheckpointRequest | null;
 
-    /** Number of concurrent draw pages used to render contiguous frame chunks. */
-    jobs: number;
-
     /** The remaining options, keyed by the capture request grammar. */
     request: Map<string, string>;
   }

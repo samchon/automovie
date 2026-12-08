@@ -21,17 +21,18 @@ import { downsampleDrawCanvas } from "./downsampleDrawCanvas";
  * Read the drawn canvas back into top-down output RGBA bytes and assemble all
  * result metadata without Base64 encoding, reusing supplied scratch buffers.
  */
-export function readDrawResultParts(
+export async function readDrawResultParts(
   props: IReadDrawResultProps,
-): IReadDrawResultParts {
+): Promise<IReadDrawResultParts> {
   const { call, width, height, handle }: typeof props = props;
   let rawPixels: Uint8Array | undefined =
-    props.factor === 2 && props.downsampler !== undefined
-      ? downsampleDrawCanvas(
+    props.downsampler !== undefined
+      ? await downsampleDrawCanvas(
           props.downsampler,
           props.renderer,
           width,
           height,
+          props.factor,
           props.packedBuffer,
         )
       : undefined;

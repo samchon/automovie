@@ -186,6 +186,107 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(files.get("frames/frame_00001.png")?.[COLOUR_TYPE_OFFSET], 6);
   });
 
+  test("streams opaque raw RGBA frames straight to streamEncode with zero disk PNG writes", async (): Promise<void> => {
+    const streamed: IAutoMovieRenderDrawnVideoProps.IStreamFrame[] = [];
+    let begunFormat: IAutoMovieRenderDrawnVideoProps.IStreamFormat | undefined;
+    let endedCount: number = 0;
+    const { events, files, props }: IHost = host(SUBJECT, {
+      streamEncode: {
+        begin: async (
+          args: readonly string[],
+          format: IAutoMovieRenderDrawnVideoProps.IStreamFormat,
+        ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
+          begunFormat = format;
+          events.push(`stream-begin ${args[args.indexOf("-i") + 1]}`);
+          return {
+            writeFrame: async (
+              frame: IAutoMovieRenderDrawnVideoProps.IStreamFrame,
+            ): Promise<void> => {
+              streamed.push(frame);
+              events.push(`stream-frame ${frame.rgba.byteLength}`);
+            },
+            end: async (drawn): Promise<void> => {
+              endedCount = drawn.frames.length;
+              events.push(`stream-end ${drawn.frames.length}`);
+            },
+            abort: async (): Promise<void> => {
+              events.push("stream-abort");
+            },
+          };
+        },
+      },
+    });
+    const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    assert.equal(files.size, 0);
+    assert.deepEqual(begunFormat, {
+      width: 2,
+      height: 2,
+      frameCount: 2,
+      frameRate: [4, 1],
+      transparent: false,
+    });
+    assert.equal(streamed.length, 2);
+    assert.equal(streamed[0]?.png, undefined);
+    assert.equal(endedCount, 2);
+    assert.equal(result.args[result.args.indexOf("-f") + 1], "rawvideo");
+    assert.equal(result.args[result.args.indexOf("-i") + 1], "pipe:0");
+    assert.deepEqual(events, [
+      "stream-begin pipe:0",
+      "frame 0 beauty delivery undefined beauty",
+      "stream-frame 16",
+      "written 0",
+      "frame 0.25 beauty delivery undefined beauty",
+      "stream-frame 16",
+      "written 1",
+      "stream-end 2",
+    ]);
+  });
+
+  test("streams transparent straight-alpha PNGs over image2pipe and aborts streamEncode on draw failure", async (): Promise<void> => {
+    const streamed: IAutoMovieRenderDrawnVideoProps.IStreamFrame[] = [];
+    const { files, props }: IHost = host(SUBJECT, {
+      background: "transparent",
+      outputPath: "out.mov",
+      streamEncode: {
+        begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => ({
+          writeFrame: async (
+            frame: IAutoMovieRenderDrawnVideoProps.IStreamFrame,
+          ): Promise<void> => {
+            streamed.push(frame);
+          },
+          end: async (): Promise<void> => undefined,
+          abort: async (): Promise<void> => undefined,
+        }),
+      },
+    });
+    const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    assert.equal(files.size, 0);
+    assert.equal(result.args[result.args.indexOf("-f") + 1], "image2pipe");
+    assert.equal(result.args[result.args.indexOf("-i") + 1], "pipe:0");
+    assert.equal(streamed[0]?.png?.[COLOUR_TYPE_OFFSET], 6);
+
+    let aborted: boolean = false;
+    const failing: IHost = host(
+      SUBJECT,
+      {
+        streamEncode: {
+          begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => ({
+            writeFrame: async (): Promise<void> => undefined,
+            end: async (): Promise<void> => undefined,
+            abort: async (): Promise<void> => {
+              aborted = true;
+            },
+          }),
+        },
+      },
+      0.25,
+    );
+    await assert.rejects(renderDrawnVideo(failing.props), {
+      message: "frame refused",
+    });
+    assert.equal(aborted, true);
+  });
+
   test("refuses a sound list beside a soundtrack before any effect", async (): Promise<void> => {
     const { events, props }: IHost = host(
       { ...SUBJECT, sound: { lines: [], cues: [], speakers: [] } },
@@ -219,113 +320,5 @@ describe("renderDrawnVideo", (): void => {
       "written 0",
       "frame 0.25 beauty delivery undefined beauty",
     ]);
-  });
-
-  test("renders contiguous chunks across workers with bit-exact sequential parity", async (): Promise<void> => {
-    const sevenFrames: IAutoMovieCaptureSubject = {
-      ...SUBJECT,
-      durationSeconds: 1.75,
-    };
-    const drawFrame = async (
-      seconds: number,
-      passes: readonly IAutoMovieDrawnPass["pass"][],
-      delayMs: number,
-    ): Promise<IAutoMovieDrawnPass[]> => {
-      if (delayMs > 0)
-        await new Promise((resolve: () => void): void => {
-          setTimeout(resolve, delayMs);
-        });
-      const v: number = Math.round(seconds * 100) & 0xff;
-      return passes.map((pass: IAutoMovieDrawnPass["pass"]): IAutoMovieDrawnPass => ({
-        pass,
-        picture: {
-          width: 2,
-          height: 2,
-          pixels: new Uint8ClampedArray([
-            v, 10, 20, 255, 30, v, 40, 255,
-            50, 60, v, 255, v, v, v, 255,
-          ]),
-        },
-        ...(pass === "beauty"
-          ? {
-              diagnostics: {
-                time: { filmTime: seconds },
-                findings: [],
-                coverage: [],
-              },
-            }
-          : {}),
-      }));
-    };
-
-    const sequentialFiles: Map<string, Uint8Array> = new Map();
-    const sequentialWritten: number[] = [];
-    const sequential: IAutoMovieDrawnVideoResult = await renderDrawnVideo({
-      ...host(sevenFrames, {
-        controls: { passes: ["depth"], frameDir: "controls" },
-        write: async (file: string, data: Uint8Array): Promise<void> => {
-          sequentialFiles.set(file, data);
-        },
-        frameWritten: (
-          frame: IAutoMovieDrawnVideoResult["frames"][number],
-        ): void => {
-          sequentialWritten.push(frame.index);
-        },
-      }).props,
-      session: {
-        subject: sevenFrames,
-        frame: (seconds, passes) => drawFrame(seconds, passes, 0),
-        speak: async (): Promise<void> => undefined,
-      },
-    });
-
-    const parallelFiles: Map<string, Uint8Array> = new Map();
-    const parallelWritten: number[] = [];
-    const chunks: number[][] = [[], [], []];
-    const makeWorker = (
-      workerId: number,
-      delayMs: number,
-    ): Pick<IAutoMovieRenderDrawnVideoProps["session"], "frame" | "speak"> => ({
-      frame: async (seconds, passes): Promise<IAutoMovieDrawnPass[]> => {
-        chunks[workerId]!.push(Math.round(seconds * 4));
-        return drawFrame(seconds, passes, delayMs);
-      },
-      speak: async (): Promise<void> => undefined,
-    });
-    const primary: Pick<
-      IAutoMovieRenderDrawnVideoProps["session"],
-      "frame" | "speak"
-    > = makeWorker(0, 15);
-    const parallel: IAutoMovieDrawnVideoResult = await renderDrawnVideo({
-      ...host(sevenFrames, {
-        controls: { passes: ["depth"], frameDir: "controls" },
-        write: async (file: string, data: Uint8Array): Promise<void> => {
-          parallelFiles.set(file, data);
-        },
-        frameWritten: (
-          frame: IAutoMovieDrawnVideoResult["frames"][number],
-        ): void => {
-          parallelWritten.push(frame.index);
-        },
-      }).props,
-      session: {
-        subject: sevenFrames,
-        ...primary,
-      },
-      workers: [makeWorker(1, 5), makeWorker(2, 0)],
-    });
-
-    assert.deepEqual(chunks, [
-      [0, 1, 2],
-      [3, 4],
-      [5, 6],
-    ]);
-    assert.deepEqual(parallelWritten, sequentialWritten);
-    assert.deepEqual(parallel.frames, sequential.frames);
-    assert.deepEqual(parallel.diagnostics, sequential.diagnostics);
-    assert.deepEqual(parallel.controls, sequential.controls);
-    assert.equal(parallelFiles.size, sequentialFiles.size);
-    for (const [file, bytes] of sequentialFiles)
-      assert.deepEqual(parallelFiles.get(file), bytes);
   });
 });

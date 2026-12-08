@@ -54,6 +54,9 @@ export async function openCaptureSession(
         backend: host.backend,
         timeout: host.timeout,
         ...(observe === undefined ? {} : { observe }),
+        ...(host.page.frameTransport === undefined
+          ? {}
+          : { frameTransport: host.page.frameTransport }),
       }),
       failed,
     ]);

@@ -28,4 +28,13 @@ export interface IAutoMovieRenderDrawFunction {
 
   /** Draw one picture. */
   draw(call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult>;
+
+  /**
+   * Draw one picture, upload its raw top-down RGBA bytes to `endpoint` via
+   * binary HTTP `POST`, and return metadata with an empty `pixels` string.
+   */
+  drawToEndpoint?(
+    call: IAutoMovieDrawCall,
+    endpoint: string,
+  ): Promise<IAutoMovieDrawResult>;
 }

@@ -13,5 +13,4 @@ export const RENDER_OPTIONS: readonly string[] = [
   "background",
   "checkpoint-dir",
   "checkpoint-identity",
-  "jobs",
 ];

@@ -7,12 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
+import type { IAutoMovieRenderDrawFrameTransport } from "../../draw/IAutoMovieRenderDrawFrameTransport";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
-import { encodeDrawBase64 } from "../raster-processing/encodeDrawBase64";
-import { encodeQoiRgba } from "../raster-processing/encodeQoiRgba";
-import { DRAW_PACKED_JSON_KEY } from "./DRAW_PACKED_JSON_KEY";
-import { DRAW_PACKED_METHOD } from "./DRAW_PACKED_METHOD";
-import { DRAW_QOI_PREFIX } from "./DRAW_QOI_PREFIX";
 import { drawSessionCall } from "./drawSessionCall";
 import type { IDrawSession } from "./IDrawSession";
 
@@ -68,48 +64,86 @@ describe("drawSessionCall", (): void => {
     );
   });
 
-  test("unpacks QOI-compressed pixels and flat JSON metadata from the packed draw hook", async (): Promise<void> => {
+  test("transfers raw RGBA bytes through the host binary frame transport without Base64", async (): Promise<void> => {
     const raw: Uint8Array = Uint8Array.from([
       10, 20, 30, 255,
-      10, 20, 30, 255,
-      10, 20, 30, 255,
-      10, 20, 30, 255,
+      40, 50, 60, 128,
     ]);
-    const wideCall: IAutoMovieDrawCall = { ...call, width: 4, height: 1 };
-    const encoded: Uint8Array | null = encodeQoiRgba(raw);
-    assert.ok(encoded !== null);
-    const meta: IAutoMovieDrawResult = {
-      ...result(""),
-      width: 4,
-      height: 1,
-      labels: [{ text: "hero", x: 1, y: 0 }],
+    const store: Map<string, Uint8Array> = new Map();
+    const discarded: string[] = [];
+    const transport: IAutoMovieRenderDrawFrameTransport = {
+      url: (id: string): string => `http://127.0.0.1:9999/__automovie/frame?id=${id}`,
+      take: (id: string): Uint8Array | undefined => {
+        const value: Uint8Array | undefined = store.get(id);
+        store.delete(id);
+        return value;
+      },
+      discard: (id: string): void => {
+        discarded.push(id);
+        store.delete(id);
+      },
     };
-    const wire: IAutoMovieDrawResult = {
-      ...result(`${DRAW_QOI_PREFIX}${encodeDrawBase64(encoded)}`),
-      width: 4,
-      height: 1,
-    };
-    Reflect.set(wire, DRAW_PACKED_JSON_KEY, JSON.stringify(meta));
-    let packedCalled: boolean = false;
+    const endpoints: string[] = [];
     const drawn: IAutoMovieDrawnPicture = await withDraw(
       async (): Promise<never> => {
-        throw new Error("unpacked draw should not be called");
+        throw new Error("Base64 draw should not be called when binary transport is available");
       },
-      (): Promise<IAutoMovieDrawnPicture> => {
-        Reflect.set(
-          globalThis.__automovieDraw!,
-          DRAW_PACKED_METHOD,
-          async (): Promise<IAutoMovieDrawResult> => {
-            packedCalled = true;
-            return wire;
-          },
-        );
-        return drawSessionCall(session(undefined), wideCall, "Frame at 0.5 s");
+      (): Promise<IAutoMovieDrawnPicture> =>
+        drawSessionCall(
+          { ...session(undefined), frameTransport: transport, sessionId: 7, transferSequence: 0 },
+          call,
+          "Frame at 0.5 s",
+        ),
+      async (_received: IAutoMovieDrawCall, endpoint: string): Promise<IAutoMovieDrawResult> => {
+        endpoints.push(endpoint);
+        const id: string = new URL(endpoint).searchParams.get("id")!;
+        store.set(id, raw);
+        return {
+          ...result(""),
+          labels: [{ text: "hero", x: 1, y: 0 }],
+        };
       },
     );
-    assert.equal(packedCalled, true);
+    assert.deepEqual(endpoints, ["http://127.0.0.1:9999/__automovie/frame?id=7-1"]);
+    assert.deepEqual(discarded, ["7-1"]);
+    assert.equal(store.size, 0);
     assert.deepEqual([...drawn.picture.pixels], [...raw]);
     assert.deepEqual(drawn.result.labels, [{ text: "hero", x: 1, y: 0 }]);
+  });
+
+  test("discards buffered binary pixels when the transferred byte count disagrees with the raster", async (): Promise<void> => {
+    const store: Map<string, Uint8Array> = new Map();
+    const transport: IAutoMovieRenderDrawFrameTransport = {
+      url: (id: string): string => `http://127.0.0.1:9999/__automovie/frame?id=${id}`,
+      take: (id: string): Uint8Array | undefined => {
+        const value: Uint8Array | undefined = store.get(id);
+        store.delete(id);
+        return value;
+      },
+      discard: (id: string): void => {
+        store.delete(id);
+      },
+    };
+    await assert.rejects(
+      withDraw(
+        async (): Promise<never> => {
+          throw new Error("Base64 draw should not be called");
+        },
+        (): Promise<IAutoMovieDrawnPicture> =>
+          drawSessionCall(
+            { ...session(undefined), frameTransport: transport, sessionId: 2, transferSequence: 0 },
+            call,
+            "Frame at 0.5 s",
+          ),
+        async (_received: IAutoMovieDrawCall, endpoint: string): Promise<IAutoMovieDrawResult> => {
+          const id: string = new URL(endpoint).searchParams.get("id")!;
+          store.set(id, new Uint8Array([1, 2, 3]));
+          return result("");
+        },
+      ),
+      { message: "The page returned 3 bytes for a 2x1 RGBA picture of 8" },
+    );
+    assert.equal(store.size, 0);
   });
 });
 
@@ -167,6 +201,10 @@ function session(
 async function withDraw<T>(
   draw: (call: IAutoMovieDrawCall) => Promise<IAutoMovieDrawResult>,
   task: () => Promise<T>,
+  drawToEndpoint?: (
+    call: IAutoMovieDrawCall,
+    endpoint: string,
+  ) => Promise<IAutoMovieDrawResult>,
 ): Promise<T> {
   globalThis.__automovieDraw = {
     describe: async (): Promise<never> => {
@@ -174,6 +212,7 @@ async function withDraw<T>(
     },
     speak: async (): Promise<void> => {},
     draw,
+    ...(drawToEndpoint === undefined ? {} : { drawToEndpoint }),
   };
   try {
     return await task();
