@@ -44,8 +44,20 @@ describe("AutoMovieMotionHumanExchange.handshake shake", () => {
       new AutoMovieMotionHumanPerformance({
         seed: "shake",
         performers: [
-          { subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-          { subject: "b", body, at: { x: 0, y: 0, z: 0.8 }, yaw: 180 },
+          {
+            subject: "a",
+            body,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          },
+          {
+            subject: "b",
+            body,
+            at: { x: 0, y: 0, z: 0.8 },
+            yaw: 180,
+            proficiency: { type: "level", level: "trained" },
+          },
         ],
         composition: AutoMovieMotionHumanChain.together<
           readonly [

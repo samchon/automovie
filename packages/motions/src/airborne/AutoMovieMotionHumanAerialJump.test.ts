@@ -33,7 +33,15 @@ function perform<P extends AutoMovieMotionHumanAerial.IJump>(
 ): AutoMovieMotionHumanPerformance {
   return new AutoMovieMotionHumanPerformance({
     seed: name,
-    performers: [{ subject: "j", body, at: { x: 0, y: 0, z: 0 }, yaw: 0 }],
+    performers: [
+      {
+        subject: "j",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
     composition: AutoMovieMotionHumanChain.subject("j")
       .play({ name, params, template })
       .play({
