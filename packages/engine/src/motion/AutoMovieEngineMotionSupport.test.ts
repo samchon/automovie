@@ -1,7 +1,4 @@
-import {
-  nclose,
-  vclose,
-} from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -111,10 +108,14 @@ describe("AutoMovieEngineMotionSupport", (): void => {
       },
       "the first positive mass without a centre refuses before placing any link",
     );
-    assert.deepEqual( centre([]), {
-      success: false,
-      reason: "no mass carries the centre",
-    },"zero mass has no centre",);
+    assert.deepEqual(
+      centre([]),
+      {
+        success: false,
+        reason: "no mass carries the centre",
+      },
+      "zero mass has no centre",
+    );
 
     const polygon = AutoMovieEngineMotionSupport.preparePolygon();
     const corners: IAutoMovieVector3[] = [

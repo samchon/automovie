@@ -1,8 +1,4 @@
-import {
-  nclose,
-  throwsError,
-  vclose,
-} from "@automovie/config";
+import { nclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -25,9 +21,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRandom,
 } from "../index";
-import {
-  createValidMotion,
-} from "../internal/test/engine/createValidMotion";
+import { createValidMotion } from "../internal/test/engine/createValidMotion";
 import { dopri5Reference } from "../internal/test/engine/dopri5Reference";
 import { rotationLogarithm } from "../internal/test/engine/rotationLogarithm";
 
@@ -136,21 +130,32 @@ describe("AutoMovieEngineMotionTrajectory.followPathMotion", (): void => {
     }
 
     // 1. Length over speed.
-    assert.ok(nclose(walk([START, END]).motion.duration, 1), "one metre at one metre a second");
+    assert.ok(
+      nclose(walk([START, END]).motion.duration, 1),
+      "one metre at one metre a second",
+    );
     const corner: ReturnType<typeof bake> = bake({
       ...props,
       waypoints: [START, END, { x: 1, y: 0, z: 1 }],
       turnWindow: 0,
     });
-    assert.deepEqual(corner.motion.keyframes.map(({ time }): number => time), [0, 1, 2], "the second cycle shares the first cycle's terminal key");
-    assert.ok(corner.cycles === 2 &&
+    assert.deepEqual(
+      corner.motion.keyframes.map(({ time }): number => time),
+      [0, 1, 2],
+      "the second cycle shares the first cycle's terminal key",
+    );
+    assert.ok(
+      corner.cycles === 2 &&
         vclose(corner.frames[1]!.position, END, 1e-12) &&
         vclose(corner.frames[1]!.tangent, { x: 1, y: 0, z: 0 }, 1e-12) &&
         vclose(corner.frames[2]!.position, { x: 1, y: 0, z: 1 }, 1e-12) &&
-        vclose(corner.frames[2]!.tangent, { x: 0, y: 0, z: 1 }, 1e-12), "arrives at the corner at one second and faces along the final leg");
+        vclose(corner.frames[2]!.tangent, { x: 0, y: 0, z: 1 }, 1e-12),
+      "arrives at the corner at one second and faces along the final leg",
+    );
 
     // 2. Refusals.
-    assert.ok(throwsError(
+    assert.ok(
+      throwsError(
         (): ReturnType<typeof AutoMovieEngineMotionTrajectory.followPathMotion> =>
           walk([START]),
       ) &&
@@ -158,10 +163,13 @@ describe("AutoMovieEngineMotionTrajectory.followPathMotion", (): void => {
           (): ReturnType<
             typeof AutoMovieEngineMotionTrajectory.followPathMotion
           > => walk([START, START]),
-        ), "no path without two distinct waypoints");
+        ),
+      "no path without two distinct waypoints",
+    );
 
     for (const invalid of [-Infinity, -1]) {
-      assert.ok(throwsError(() => bake({ ...props, speed: invalid }), "path speed") &&
+      assert.ok(
+        throwsError(() => bake({ ...props, speed: invalid }), "path speed") &&
           throwsError(
             () => bake({ ...props, gait: { ...props.gait, duration: invalid } }),
             "path gait duration",
@@ -169,11 +177,17 @@ describe("AutoMovieEngineMotionTrajectory.followPathMotion", (): void => {
           throwsError(
             () => bake({ ...props, turnWindow: invalid }),
             "path turn window",
-          ), `independent path parameters refuse ${invalid}`);
+          ),
+        `independent path parameters refuse ${invalid}`,
+      );
     }
     const fast = bake({ ...props, speed: Number.MAX_VALUE, turnWindow: 0 });
-    assert.ok(fast.cycles === 1 && fast.motion.duration === 1, "a finite requested pace and zero corner blend permit a one-cycle walk");
-    assert.ok(throwsError(
+    assert.ok(
+      fast.cycles === 1 && fast.motion.duration === 1,
+      "a finite requested pace and zero corner blend permit a one-cycle walk",
+    );
+    assert.ok(
+      throwsError(
         () =>
           bake({
             ...props,
@@ -182,10 +196,16 @@ describe("AutoMovieEngineMotionTrajectory.followPathMotion", (): void => {
             waypoints: [START, { x: 1.6e308, y: 0, z: 0 }],
           }),
         "path duration overflows",
-      ), "finite authored inputs cannot produce an infinite baked duration");
+      ),
+      "finite authored inputs cannot produce an infinite baked duration",
+    );
 
     // 3. An instant.
-    assert.deepEqual(AutoMovieEngineMotionSampling.prepareWindowSampleTimes(3.125, 3.125, 24), [3.125], "an instant on a placed clock produces exactly its authored second");
+    assert.deepEqual(
+      AutoMovieEngineMotionSampling.prepareWindowSampleTimes(3.125, 3.125, 24),
+      [3.125],
+      "an instant on a placed clock produces exactly its authored second",
+    );
   });
 });
 
@@ -254,7 +274,10 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
         start: 0,
         end: 2,
       });
-    assert.ok(nclose(fixed.at(1).x[0]!, Math.exp(-1), FIXED_STEP_ERROR), "decay");
+    assert.ok(
+      nclose(fixed.at(1).x[0]!, Math.exp(-1), FIXED_STEP_ERROR),
+      "decay",
+    );
     const spring: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: (
@@ -268,8 +291,11 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
         end: 2,
       });
     const state: number[] = spring.at(1).x;
-    assert.ok(nclose(state[0]!, Math.cos(1), FIXED_STEP_ERROR) &&
-        nclose(state[1]!, -Math.sin(1), FIXED_STEP_ERROR), "the oscillator");
+    assert.ok(
+      nclose(state[0]!, Math.cos(1), FIXED_STEP_ERROR) &&
+        nclose(state[1]!, -Math.sin(1), FIXED_STEP_ERROR),
+      "the oscillator",
+    );
     const controlled: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: decay,
@@ -278,14 +304,23 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
         end: 2,
         tolerance: TOLERANCE,
       });
-    assert.ok(nclose(controlled.at(2).x[0]!, Math.exp(-2), CONTROLLED_ERROR) &&
-        controlled.knots < fixed.knots, "an adaptive run");
+    assert.ok(
+      nclose(controlled.at(2).x[0]!, Math.exp(-2), CONTROLLED_ERROR) &&
+        controlled.knots < fixed.knots,
+      "an adaptive run",
+    );
     assert.ok(refusal({ start: 1, end: 0 }), "backward interval");
     assert.ok(refusal({ h: 0 }), "a zero step");
-    assert.ok(refusal({
+    assert.ok(
+      refusal({
         f: (): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [0, 0] }),
-      }), "a rate of the wrong length");
-    assert.ok(refusal({ tolerance: { relative: 0, absolute: 0 } }), "a zero tolerance");
+      }),
+      "a rate of the wrong length",
+    );
+    assert.ok(
+      refusal({ tolerance: { relative: 0, absolute: 0 } }),
+      "a zero tolerance",
+    );
     const top: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: TOP,
@@ -307,8 +342,11 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
           UNIT_NORM,
         );
     }
-    assert.ok(topAgrees &&
-        AutoMovieEngineQuaternion.angle(top.at(0).q!, top.at(2).q!) > 0, "the top precesses and stays unit");
+    assert.ok(
+      topAgrees &&
+        AutoMovieEngineQuaternion.angle(top.at(0).q!, top.at(2).q!) > 0,
+      "the top precesses and stays unit",
+    );
     function at2(h: number): number {
       return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: decay,
@@ -439,7 +477,8 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
         end: 0.875,
         h: 0.25,
       });
-    assert.ok([0.859375, 0, 0.6875, 0.75, 1, 0.796875, 0.859375].every(
+    assert.ok(
+      [0.859375, 0, 0.6875, 0.75, 1, 0.796875, 0.859375].every(
         (t: number): boolean => {
           const s: number = Math.max(0, Math.min(0.375, t - 0.5));
           const half: number = s - s ** 2 + s ** 3;
@@ -458,7 +497,9 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
             )
           );
         },
-      ), "the fixed body turn reads its cubic on both step lengths");
+      ),
+      "the fixed body turn reads its cubic on both step lengths",
+    );
     const spin: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => ({
@@ -521,12 +562,15 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       matrixHolds &&= nclose(matrix.at(1).x[1]! / scale, 1 / 6, TOP_RATE);
     }
     assert.ok(matrixHolds, "a matrix state at any scale");
-    assert.ok([[0], [1.5], [8], []].every((blocks: number[]): boolean =>
+    assert.ok(
+      [[0], [1.5], [8], []].every((blocks: number[]): boolean =>
         refusal({
           x0: [0, 0, 0, 0, 0, 0, 0, 0, 0],
           tolerance: { relative: 1e-10, absolute: 0, blocks },
         }),
-      ), "error blocks that do not partition the state");
+      ),
+      "error blocks that do not partition the state",
+    );
     let readings: number = 0;
     const bits: Float64Array = new Float64Array(1);
     const words: Uint32Array = new Uint32Array(bits.buffer);
@@ -537,22 +581,28 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       hash ^= hash >>> 16;
       return (hash >>> 0) / 4294967296;
     }
-    assert.ok(refusal({
+    assert.ok(
+      refusal({
         f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => {
           ++readings;
           return { dx: [noise(t)] };
         },
         x0: [0],
         tolerance: { relative: 0, absolute: 1e-290 },
-      }) && readings <= 7 * 100001 + 1, "a tolerance below roundoff ends at the step maximum");
+      }) && readings <= 7 * 100001 + 1,
+      "a tolerance below roundoff ends at the step maximum",
+    );
     let fixedReadings: number = 0;
-    assert.ok(refusal({
+    assert.ok(
+      refusal({
         f: (): IAutoMovieIntegrateMotionTrajectory.IRate => {
           ++fixedReadings;
           return { dx: [1] };
         },
         h: Number.MIN_VALUE,
-      }) && fixedReadings === 0, "a subnormal step is refused before reading");
+      }) && fixedReadings === 0,
+      "a subnormal step is refused before reading",
+    );
     for (const scope of [undefined, Symbol("integrator")]) {
       let foreign: unknown;
       try {
@@ -596,7 +646,11 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
         kept &&= result === foreign;
       }
       assert.ok(kept && reads === 2, "a nested failure is kept");
-      assert.deepEqual(Object.getOwnPropertyDescriptors(foreign), before, "its descriptors are unchanged");
+      assert.deepEqual(
+        Object.getOwnPropertyDescriptors(foreign),
+        before,
+        "its descriptors are unchanged",
+      );
     }
   });
 
@@ -641,9 +695,12 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
         direction: "falling",
       },
     ]);
-    assert.ok(stopped.stopped === 0 &&
+    assert.ok(
+      stopped.stopped === 0 &&
         Math.abs(stopped.end - 0.5) <= 1e-9 &&
-        Math.abs(stopped.at(stopped.end).x[0]! - 0.375) <= 1e-9, "the slide stops at its event");
+        Math.abs(stopped.at(stopped.end).x[0]! - 0.375) <= 1e-9,
+      "the slide stops at its event",
+    );
 
     // 2.
     const free: IAutoMovieIntegrateMotionTrajectory.ITrajectory = slide([
@@ -656,7 +713,10 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
         direction: "rising",
       },
     ]);
-    assert.ok(free.stopped === undefined && free.end === 2, "a wrong-direction crossing and an unreachable event leave the requested end");
+    assert.ok(
+      free.stopped === undefined && free.end === 2,
+      "a wrong-direction crossing and an unreachable event leave the requested end",
+    );
   });
 
   /**
@@ -694,50 +754,65 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       knot - Number.EPSILON,
     );
     const seam: IAutoMovieMotionTrajectoryInterval = interval(knot);
-    assert.ok(knot === 1.2 &&
+    assert.ok(
+      knot === 1.2 &&
         before.end === knot &&
         seam.start === knot &&
         trajectory
           .at(knot)
           .x.every((value: number, index: number): boolean =>
             nclose(value, seam.startState[index]!, 0),
-          ), "the following interval owns the exact stored knot");
+          ),
+      "the following interval owns the exact stored knot",
+    );
 
     const first: IAutoMovieMotionTrajectoryInterval = interval(0);
     const last: IAutoMovieMotionTrajectoryInterval = interval(2);
     const terminal: IAutoMovieMotionTrajectoryInterval = interval(trajectory.end);
-    assert.ok(first.start === 1 &&
+    assert.ok(
+      first.start === 1 &&
         first.end === trajectory.times[1] &&
         trajectory.stopped === 0 &&
         nclose(trajectory.end, 1.25, 1e-12) &&
         last.start === knot &&
         terminal.start === last.start &&
         terminal.end === last.end &&
-        last.end === trajectory.end, "exterior reads hold the endpoint intervals through the event stop");
-    assert.ok([first, before, seam, last].every(
-        (data: IAutoMovieMotionTrajectoryInterval): boolean =>
-          nclose(data.startState[0]!, data.start ** 2, 1e-12) &&
-          nclose(data.endState[0]!, data.end ** 2, 1e-12) &&
-          nclose(data.first[0]!, 2 * data.start, 1e-12) &&
-          nclose(data.last[0]!, 2 * data.end, 1e-12),
-      ) &&
-        nclose(trajectory.at(0).x[0]!, 1, 1e-12) &&
-        nclose(trajectory.at(knot).x[0]!, 1.2 ** 2, 1e-12) &&
-        nclose(trajectory.at(2).x[0]!, 1.25 ** 2, 1e-12), "retained states and rates match the quadratic");
+        last.end === trajectory.end,
+      "exterior reads hold the endpoint intervals through the event stop",
+    );
+    assert.ok(
+      [first, before, seam, last].every(
+          (data: IAutoMovieMotionTrajectoryInterval): boolean =>
+            nclose(data.startState[0]!, data.start ** 2, 1e-12) &&
+            nclose(data.endState[0]!, data.end ** 2, 1e-12) &&
+            nclose(data.first[0]!, 2 * data.start, 1e-12) &&
+            nclose(data.last[0]!, 2 * data.end, 1e-12),
+        ) &&
+          nclose(trajectory.at(0).x[0]!, 1, 1e-12) &&
+          nclose(trajectory.at(knot).x[0]!, 1.2 ** 2, 1e-12) &&
+          nclose(trajectory.at(2).x[0]!, 1.25 ** 2, 1e-12),
+      "retained states and rates match the quadratic",
+    );
 
     const again: IAutoMovieMotionTrajectoryInterval = interval(knot);
-    assert.ok(again.startState !== seam.startState &&
+    assert.ok(
+      again.startState !== seam.startState &&
         again.endState !== seam.endState &&
         again.first !== seam.first &&
-        again.last !== seam.last, "interval reads own all endpoint vectors");
-    assert.ok([1.03125, 1.1875, 1.21875, 1.234375].every((t: number): boolean => {
+        again.last !== seam.last,
+      "interval reads own all endpoint vectors",
+    );
+    assert.ok(
+      [1.03125, 1.1875, 1.21875, 1.234375].every((t: number): boolean => {
         const s: number = t - 1;
         const x: number[] = trajectory.at(t).x;
         return (
           nclose(x[0]!, t ** 2, 1e-12) &&
           nclose(x[1]!, 1 + 2 * s - 3 * s ** 2 + 4 * s ** 3, 1e-12)
         );
-      }), "the cubic uses the actual elapsed seconds in each interval");
+      }),
+      "the cubic uses the actual elapsed seconds in each interval",
+    );
 
     const speed: number = 6e307;
     const large: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
@@ -750,9 +825,12 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
         end: 4,
         h: 4,
       });
-    assert.ok([1, 2, 3].every((t: number): boolean =>
+    assert.ok(
+      [1, 2, 3].every((t: number): boolean =>
         nclose(large.at(t).x[0]! / speed, t - (t * t) / 4, 1e-12),
-      ), "finite reads where the unweighted tangent would overflow");
+      ),
+      "finite reads where the unweighted tangent would overflow",
+    );
   });
 });
 
@@ -802,7 +880,8 @@ describe("AutoMovieEngineMotionTrajectory.prepareWarpRoot", (): void => {
       [3.25, 1.25],
       [4.125, 1.75],
     ];
-    assert.ok(quiet &&
+    assert.ok(
+      quiet &&
         preparedDraws === 8 &&
         [0.25, 0.75, 0.25].every((u: number): boolean =>
           nclose(
@@ -818,14 +897,19 @@ describe("AutoMovieEngineMotionTrajectory.prepareWarpRoot", (): void => {
             ROUNDING,
           ),
         ) &&
-        draws.join() === "0,1,2,3,4,5,6,7", "four indexed frequencies under a quartic window, drawn once");
+        draws.join() === "0,1,2,3,4,5,6,7",
+      "four indexed frequencies under a quartic window, drawn once",
+    );
     const single: (ratio: number) => number =
       AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(stream, 1.25, 2, 1);
-    assert.ok(nclose(
+    assert.ok(
+      nclose(
         single(0.25),
         256 * 0.25 ** 4 * 0.75 ** 4 * Math.sin(Math.PI * (1.5 * 0.25 + 0.25)),
         ROUNDING,
-      ) && draws.join() === "0,1,2,3,4,5,6,7,0,1", "one term uses the unscaled quartic window");
+      ) && draws.join() === "0,1,2,3,4,5,6,7,0,1",
+      "one term uses the unscaled quartic window",
+    );
 
     // 2. Refusals.
     const bad: readonly (readonly [number, number, number])[] = [
@@ -833,7 +917,8 @@ describe("AutoMovieEngineMotionTrajectory.prepareWarpRoot", (): void => {
       [1, -2, 4],
       [1, 2, 0],
     ];
-    assert.ok(bad.every(
+    assert.ok(
+      bad.every(
         ([duration, frequency, count]: readonly [
           number,
           number,
@@ -849,7 +934,9 @@ describe("AutoMovieEngineMotionTrajectory.prepareWarpRoot", (): void => {
               ),
             "positive duration, frequency and term count",
           ),
-      ), "an invalid spectrum is refused");
+      ),
+      "an invalid spectrum is refused",
+    );
 
     // 3. Seeds.
     function prepare(seed: string): (ratio: number) => number {
@@ -866,14 +953,17 @@ describe("AutoMovieEngineMotionTrajectory.prepareWarpRoot", (): void => {
       .map((seed: string): number => prepare(seed)(0.5))
       .sort((a: number, b: number): number => a - b);
     const first: number = replay(0.5);
-    assert.ok(samples.every(
-        (v: number, i: number): boolean =>
-          Math.abs(v) <= 2 && (i === 0 || v > samples[i - 1]!),
-      ) &&
-        replay(0) === 0 &&
-        replay(1) === 0 &&
-        Object.is(replay(0.5), first) &&
-        Object.is(prepare("a")(0.5), first), "bounded, distinct, repeatable and zero at the ends");
+    assert.ok(
+      samples.every(
+          (v: number, i: number): boolean =>
+            Math.abs(v) <= 2 && (i === 0 || v > samples[i - 1]!),
+        ) &&
+          replay(0) === 0 &&
+          replay(1) === 0 &&
+          Object.is(replay(0.5), first) &&
+          Object.is(prepare("a")(0.5), first),
+      "bounded, distinct, repeatable and zero at the ends",
+    );
 
     // 4. A root warp.
     const root: IAutoMovieTransform = {
@@ -893,7 +983,8 @@ describe("AutoMovieEngineMotionTrajectory.prepareWarpRoot", (): void => {
     const moved = (t: number): IAutoMovieTransform => apply(root, t);
     const end: IAutoMovieTransform = moved(warp.end);
     const h: number = 1e-5;
-    assert.ok(nclose(end.translation.x, 1.3, ROUNDING) &&
+    assert.ok(
+      nclose(end.translation.x, 1.3, ROUNDING) &&
         nclose(end.translation.z, 1.8, ROUNDING) &&
         nclose(2 * Math.asin(end.rotation.y), Math.PI / 6, ROUNDING) &&
         moved(0).translation.x === 1 &&
@@ -908,7 +999,9 @@ describe("AutoMovieEngineMotionTrajectory.prepareWarpRoot", (): void => {
               end: warp.start,
             })(root, 1),
           "root warp window moves forward",
-        ), "a rigid shift and turn, still at the window's ends");
+        ),
+      "a rigid shift and turn, still at the window's ends",
+    );
   });
 });
 

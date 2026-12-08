@@ -1,7 +1,4 @@
-import {
-  nclose,
-  vclose,
-} from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -190,7 +187,7 @@ describe("AutoMovieEngineMotionSuspension.prepare", (): void => {
         `hold the settled pose at ${t} s`,
       );
     }
-    assert.deepEqual( instantTimes, [2],"one drive read at the held second",);
+    assert.deepEqual(instantTimes, [2], "one drive read at the held second");
 
     for (const [extra, reason] of [
       [{ start: 3 }, "the interval ends at 2 s before it starts at 3 s"],

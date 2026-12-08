@@ -296,7 +296,11 @@ describe("AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit", (): void 
         ++reads;
       },
     );
-    assert.equal(reads, 1, "the obstructed prescription reads its fallback once");
+    assert.equal(
+      reads,
+      1,
+      "the obstructed prescription reads its fallback once",
+    );
     assert.equal(
       twist(continued),
       0,

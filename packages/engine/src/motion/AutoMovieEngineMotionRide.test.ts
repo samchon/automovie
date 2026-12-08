@@ -1,14 +1,8 @@
-import {
-  nclose,
-  vclose,
-} from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  AutoMovieEngineMotionRide,
-  AutoMovieEngineQuaternion,
-} from "../index";
+import { AutoMovieEngineMotionRide, AutoMovieEngineQuaternion } from "../index";
 import {
   type IAutoMovieMotionFrameSample,
   type IAutoMovieMotionRide,

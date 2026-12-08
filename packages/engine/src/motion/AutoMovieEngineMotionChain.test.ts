@@ -1,9 +1,4 @@
-import {
-  nclose,
-  qclose,
-  throwsError,
-  vclose,
-} from "@automovie/config";
+import { nclose, qclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -56,17 +51,23 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     const { at, rate, stretch, speed, advance } = prepared.value;
     const tolerance: number = 1e-12;
     const initial: number[] = stretch(0);
-    assert.ok(nclose(initial[0]!, 0.75, tolerance) &&
+    assert.ok(
+      nclose(initial[0]!, 0.75, tolerance) &&
         nclose(initial[1]!, 0.5, tolerance) &&
         nclose(initial[2]!, 0.625, tolerance) &&
         nclose(at(0)[1]!.position.z, -0.75, tolerance) &&
-        nclose(at(0)[2]!.position.z, -1.25, tolerance), "the spans cover one half lobe, pure anchor, and one quarter mean lobe");
-    assert.ok(speed === 4 &&
+        nclose(at(0)[2]!.position.z, -1.25, tolerance),
+      "the spans cover one half lobe, pure anchor, and one quarter mean lobe",
+    );
+    assert.ok(
+      speed === 4 &&
         nclose(advance, 0.5, tolerance) &&
         [0.75, 0.25, 0.5].every(
           (t: number): boolean =>
             nclose(at(t)[0]!.position.z, 0.25, tolerance) && rate(t)[0]!.z === 0,
-        ), "the head advances one quarter metre before the compressed half period");
+        ),
+      "the head advances one quarter metre before the compressed half period",
+    );
     const second: number = 0.31;
     const step: number = 1e-6;
     const oneCycleBefore = at(second - 1);
@@ -74,7 +75,8 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     const before = at(second - step);
     const after = at(second + step);
     const rates = rate(second);
-    assert.ok(current.every(
+    assert.ok(
+      current.every(
         ({ position }, i: number): boolean =>
           nclose(position.z - oneCycleBefore[i]!.position.z, advance, tolerance) &&
           nclose(
@@ -82,12 +84,15 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
             rates[i]!.z,
             1e-8,
           ),
-      ), "every material point advances by the same period distance and has the exact slope");
+      ),
+      "every material point advances by the same period distance and has the exact slope",
+    );
 
     const backwards: ReturnType<typeof wave> = wave({ ...course, frequency: -1 });
     const stopped: ReturnType<typeof wave> = wave({ ...course, frequency: 0 });
     const anchored: ReturnType<typeof wave> = wave({ ...course, duty: 1 });
-    assert.ok(backwards.success &&
+    assert.ok(
+      backwards.success &&
         nclose(backwards.value.advance, -advance, tolerance) &&
         nclose(
           backwards.value.at(-second)[1]!.position.z,
@@ -103,7 +108,9 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
         anchored.value
           .stretch(10)
           .every((ratio: number): boolean => nclose(ratio, 0.5, tolerance)) &&
-        anchored.value.rate(10).every(({ z }): boolean => z === 0), "reverse time and stationary boundaries remain addressable");
+        anchored.value.rate(10).every(({ z }): boolean => z === 0),
+      "reverse time and stationary boundaries remain addressable",
+    );
   });
 
   /**
@@ -140,14 +147,18 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     const frame = preview.at(1 / 8);
     const rate = preview.rate(1 / 8);
     const initial = preview.stretch(0);
-    assert.ok(preview.speed === 8 &&
+    assert.ok(
+      preview.speed === 8 &&
         preview.advance === 0 &&
         initial.length === 3 &&
         nclose(initial[0]!, 1, tolerance) &&
         nclose(initial[1]!, 3 / 4, tolerance) &&
         nclose(initial[2]!, (3 - Math.SQRT1_2) / 4, tolerance) &&
-        nclose(preview.stretch(1 / 4)[0]!, 1 / 2, tolerance), "phase speed and midpoint ratios include the unequal final link");
-    assert.ok(vclose(frame[0]!.position, origin, tolerance) &&
+        nclose(preview.stretch(1 / 4)[0]!, 1 / 2, tolerance),
+      "phase speed and midpoint ratios include the unequal final link",
+    );
+    assert.ok(
+      vclose(frame[0]!.position, origin, tolerance) &&
         vclose(frame[1]!.position, { ...origin, z: -3 / 4 }, tolerance) &&
         vclose(frame[2]!.position, { ...origin, z: -7 / 4 }, tolerance) &&
         frame.every((link) =>
@@ -155,7 +166,9 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
         ) &&
         vclose(rate[0]!, origin, tolerance) &&
         vclose(rate[1]!, { ...origin, z: Math.PI }, tolerance) &&
-        vclose(rate[2]!, { ...origin, z: Math.PI }, tolerance), "frames stay axial and leading rates sum only earlier links");
+        vclose(rate[2]!, { ...origin, z: Math.PI }, tolerance),
+      "frames stay axial and leading rates sum only earlier links",
+    );
 
     frame[2]!.position.z = 100;
     rate[2]!.z = 100;
@@ -163,7 +176,8 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     preview.at(1 / 4);
     const reversed = wave({ ...props, frequency: -2 });
     const still = wave({ ...props, frequency: 0 });
-    assert.ok(vclose(preview.at(5 / 8)[2]!.position, { ...origin, z: -7 / 4 }, tolerance) &&
+    assert.ok(
+      vclose(preview.at(5 / 8)[2]!.position, { ...origin, z: -7 / 4 }, tolerance) &&
         vclose(preview.rate(1 / 8)[2]!, { ...origin, z: Math.PI }, tolerance) &&
         nclose(preview.stretch(0)[0]!, 1, tolerance) &&
         reversed.success &&
@@ -180,7 +194,9 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
         ) &&
         still.success &&
         nclose(still.value.stretch(3)[1]!, 3 / 4, tolerance) &&
-        vclose(still.value.rate(3)[2]!, origin, tolerance), "absolute seconds, reverse phase and returned copies preserve replay");
+        vclose(still.value.rate(3)[2]!, origin, tolerance),
+      "absolute seconds, reverse phase and returned copies preserve replay",
+    );
 
     const negativeDuty = wave({ ...props, duty: -Number.EPSILON });
     const overflow = wave({ ...props, links: [8e307, 8e307] });
@@ -189,7 +205,8 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
       links: [1, Number.EPSILON],
       strain: 3 / 4,
     });
-    assert.ok(!negativeDuty.success &&
+    assert.ok(
+      !negativeDuty.success &&
         negativeDuty.type === "amplitude" &&
         negativeDuty.axis === "duty" &&
         negativeDuty.value === -Number.EPSILON &&
@@ -199,7 +216,9 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
         overflow.axis === "strain" &&
         !collapsed.success &&
         collapsed.type === "amplitude" &&
-        collapsed.axis === "strain", "an invalid duty or a nonrepresentable position or rate refuses in preparation");
+        collapsed.axis === "strain",
+      "an invalid duty or a nonrepresentable position or rate refuses in preparation",
+    );
   });
 });
 
@@ -229,8 +248,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     const fish = transverseResult.value;
     const quarter: number = 1 / 8;
     assert.ok(
-      (() =>
-        fish.speed === 8 &&
+      fish.speed === 8 &&
         fish.advance === 0 &&
         vclose(fish.at(0)[1]!.position, { x: -0.25, y: 0, z: -1 }, 1e-12) &&
         vclose(fish.at(quarter)[1]!.position, { x: 0, y: 0, z: -1 }, 1e-12) &&
@@ -243,19 +261,18 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
           ),
           { x: 1 / Math.sqrt(17), y: 0, z: 4 / Math.sqrt(17) },
           1e-12,
-        ))(),
+        ),
       "2 Hz and 4 m give 8 m/s phase propagation",
     );
     const reverse = wave({ ...transverse, frequency: -2 });
     assert.ok(
-      (() =>
-        reverse.success &&
+      reverse.success &&
         reverse.value.speed === -8 &&
         vclose(
           reverse.value.rate(quarter)[1]!,
           { x: Math.PI, y: 0, z: 0 },
           1e-12,
-        ))(),
+        ),
       "negative frequency moves the wave toward the head",
     );
 
@@ -274,15 +291,14 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
       z: Math.sqrt(3) / 2,
     };
     assert.ok(
-      (() =>
-        vclose(
-          AutoMovieEngineQuaternion.rotateVector(
-            snake.at(0)[0]!.rotation,
-            forward,
-          ),
-          expectedHeading,
-          1e-12,
-        ) &&
+      vclose(
+        AutoMovieEngineQuaternion.rotateVector(
+          snake.at(0)[0]!.rotation,
+          forward,
+        ),
+        expectedHeading,
+        1e-12,
+      ) &&
         vclose(
           snake.at(0)[1]!.position,
           { x: -0.5, y: 0, z: -Math.sqrt(3) / 2 },
@@ -293,26 +309,26 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
           snake.rate(quarter)[1]!,
           { x: (2 * Math.PI * Math.PI) / 3, y: 0, z: 0 },
           1e-12,
-        ))(),
+        ),
       "rigid serpenoid links and summed velocity",
     );
     snake.at(quarter);
-    assert.ok( (() =>
+    assert.ok(
       vclose(
         snake.at(0)[1]!.position,
         { x: -0.5, y: 0, z: -Math.sqrt(3) / 2 },
         1e-12,
-      ))(),"link frame is unchanged by another read",
+      ),
+      "link frame is unchanged by another read",
     );
 
     const rest = wave({ ...args, type: "peristaltic", strain: 0, duty: 0.2 });
     assert.ok(
-      (() =>
-        rest.success &&
+      rest.success &&
         rest.value.advance === 0 &&
         vclose(rest.value.at(3)[1]!.position, { x: 0, y: 0, z: -1 }, 0) &&
         vclose(rest.value.rate(3)[1]!, { x: 0, y: 0, z: 0 }, 0) &&
-        rest.value.stretch(3)[1] === 1)(),
+        rest.value.stretch(3)[1] === 1,
       "zero strain stays at rest",
     );
 
@@ -323,8 +339,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     const fold = wave({ ...serpenoid, wavelength: 2, winding: 100 });
     const strain = wave({ ...args, type: "peristaltic", strain: 1, duty: 0.2 });
     assert.ok(
-      (() =>
-        !links.success &&
+      !links.success &&
         links.type === "links" &&
         links.axis === "links[1]" &&
         !wavelength.success &&
@@ -344,7 +359,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
         !strain.success &&
         strain.type === "amplitude" &&
         strain.axis === "strain" &&
-        strain.value === 1)(),
+        strain.value === 1,
       "typed refusals name the failing input",
     );
   });
@@ -382,13 +397,12 @@ describe("AutoMovieEngineMotionChain.prepareAim", (): void => {
       "zero weight keeps the exact base",
     );
     assert.ok(
-      (() =>
-        nclose(turned.residual, 45, 1e-12) &&
+      nclose(turned.residual, 45, 1e-12) &&
         vclose(
           AutoMovieEngineQuaternion.rotateVector(turned.rotations[1]!, axis),
           { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2 },
           1e-12,
-        ))(),
+        ),
       "45-degree correction and residual",
     );
 
@@ -403,30 +417,32 @@ describe("AutoMovieEngineMotionChain.prepareAim", (): void => {
     const missed = read(0.5);
     const solved = read(2);
     assert.ok(
-      (() =>
-        nclose(solved.residual, 0, 1e-12) &&
+      nclose(solved.residual, 0, 1e-12) &&
         vclose(
           AutoMovieEngineQuaternion.rotateVector(solved.rotations[0]!, axis),
           { x: -0.5, y: 0, z: Math.sqrt(3) / 2 },
           1e-12,
-        ))(),
+        ),
       "one metre lever on two metre radius gives a thirty-degree turn",
     );
     assert.ok(
-      (() =>
-        nclose(missed.residual, (Math.atan(2) * 180) / Math.PI, 1e-12) &&
+      nclose(missed.residual, (Math.atan(2) * 180) / Math.PI, 1e-12) &&
         vclose(
           AutoMovieEngineQuaternion.rotateVector(missed.rotations[0]!, axis),
           axis,
           0,
-        ))(),
+        ),
       "target inside lever radius leaves the ray unchanged",
     );
-    assert.ok(throwsError( () =>
-      AutoMovieEngineMotionChain.prepareAim({ chain, axis, weights: [0.5] })), "one weight per link",
+    assert.ok(
+      throwsError( () =>
+        AutoMovieEngineMotionChain.prepareAim({ chain, axis, weights: [0.5] })),
+      "one weight per link",
     );
-    assert.ok(throwsError( () =>
-      AutoMovieEngineMotionChain.prepareAim({ chain, axis, weights: [0, 2] })), "weights in [0, 1]",
+    assert.ok(
+      throwsError( () =>
+        AutoMovieEngineMotionChain.prepareAim({ chain, axis, weights: [0, 2] })),
+      "weights in [0, 1]",
     );
     const held = AutoMovieEngineMotionChain.prepareAim({
       chain,
@@ -439,7 +455,7 @@ describe("AutoMovieEngineMotionChain.prepareAim", (): void => {
       target: { x: 0, y: 0, z: -2 },
     });
     assert.ok(
-      (() => behind.residual === 180)(),
+      behind.residual === 180,
       "antiparallel residual needs no turn axis when both links are held",
     );
   }
@@ -834,11 +850,15 @@ describe("AutoMovieEngineMotionChain.prepareAim", (): void => {
       "the terminal hinge leaves its yaw for a repeated key fit to recover",
     );
 
-    assert.ok(throwsError(
-      () => readAim({ ...goal, target: { x: 0.3, y: 0, z: 1 } })), "the origin of a displaced ray has no aim direction",
+    assert.ok(
+      throwsError(
+        () => readAim({ ...goal, target: { x: 0.3, y: 0, z: 1 } })),
+      "the origin of a displaced ray has no aim direction",
     );
-    assert.ok(throwsError( () =>
-      readAim({ ...goal, base: [identity] })), "each link needs one base articulation",
+    assert.ok(
+      throwsError( () =>
+        readAim({ ...goal, base: [identity] })),
+      "each link needs one base articulation",
     );
   });
 });
@@ -883,15 +903,15 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       head: (t: number): number => t,
     });
     if (!chain.success) throw new Error(chain.fix);
-    assert.ok( (() =>
-      nclose(chain.value.length, 2, 1e-12))(),"the trailing gap has no successor",
+    assert.ok(
+      nclose(chain.value.length, 2, 1e-12),
+      "the trailing gap has no successor",
     );
     for (const head of [2, 3.25, line.value.length]) {
       const frames: IAutoMovieRigidTransform[] = chain.value.at(head);
       const stations: readonly number[] = [head, head - 1.25, head - 1.75];
       assert.ok(
-        (() =>
-          frames.length === stations.length &&
+        frames.length === stations.length &&
           frames.every(
             ({ position, rotation }, index): boolean =>
               AutoMovieEngineVector3.distance(position, {
@@ -904,24 +924,25 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
                 cantedUp,
                 1e-12,
               ),
-          ))(),
+          ),
         `each link keeps its station and cant at head ${head}`,
       );
       assert.ok(
-        (() =>
-          nclose(frames[0]!.position.z - frames[1]!.position.z, 1.25, 1e-12) &&
-          nclose(frames[1]!.position.z - frames[2]!.position.z, 0.5, 1e-12))(),
+        nclose(frames[0]!.position.z - frames[1]!.position.z, 1.25, 1e-12) &&
+          nclose(frames[1]!.position.z - frames[2]!.position.z, 0.5, 1e-12),
         `adjacent link origins keep their spans at head ${head}`,
       );
     }
-    assert.ok( (() =>
+    assert.ok(
       throwsError(
         () => chain.value.at(line.value.length + 0.001),
         "head distance",
-      ))(),"head past the open upper endpoint",
+      ),
+      "head past the open upper endpoint",
     );
-    assert.ok( (() =>
-      throwsError(() => chain.value.at(Infinity), "head distance"))(),"an infinite head is past the open endpoint",
+    assert.ok(
+      throwsError(() => chain.value.at(Infinity), "head distance"),
+      "an infinite head is past the open endpoint",
     );
 
     const square = AutoMovieEngineMotionPath.prepare({
@@ -942,8 +963,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       head: (): number => 0,
     });
     assert.ok(
-      (() =>
-        !full.success && full.type === "closed" && full.axis === "links[0].length")(),
+      !full.success && full.type === "closed" && full.axis === "links[0].length",
       "one link cannot make a chord across a full lap",
     );
     const circuit = along({
@@ -957,10 +977,9 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
     if (!circuit.success) throw new Error(circuit.fix);
     const [front, back] = circuit.value.at(-lap);
     assert.ok(
-      (() =>
-        nclose(circuit.value.length, lap, 1e-12) &&
+      nclose(circuit.value.length, lap, 1e-12) &&
         vclose(front!.position, origin, 1e-12) &&
-        vclose(back!.position, { x: 2, y: 0, z: 2 }, 1e-12))(),
+        vclose(back!.position, { x: 2, y: 0, z: 2 }, 1e-12),
       "two links can fill the lap at opposite corners",
     );
 
@@ -983,16 +1002,16 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
     });
     if (!returnPath.success) throw new Error(returnPath.fix);
     assert.ok(
-      (() =>
-        throwsError(() => returnPath.value.at(half), "coincident chord endpoints"))(),
+      throwsError(() => returnPath.value.at(half), "coincident chord endpoints"),
       "a sampled chord can vanish at a repeated point",
     );
-    assert.ok( (() =>
+    assert.ok(
       vclose(
         returnPath.value.at(half + 0.5)[0]!.position,
         { x: 0.5, y: 0, z: 0 },
         1e-12,
-      ))(),"the same link reads after passing the point",
+      ),
+      "the same link reads after passing the point",
     );
   });
 });
@@ -1037,18 +1056,17 @@ describe("AutoMovieEngineMotionChain.prepareReach", (): void => {
       "two one-metre segments keep their span above world precision",
     );
     assert.ok(
-      (() =>
-        reach({
-          ...goal,
-          parent: { position: root, rotation },
-          target: { x: 1, y: 0, z: 0 },
-          pole: { x: 0, y: 1, z: 0 },
-        }).residual < 1e-12)(),
+      reach({
+        ...goal,
+        parent: { position: root, rotation },
+        target: { x: 1, y: 0, z: 0 },
+        pole: { x: 0, y: 1, z: 0 },
+      }).residual < 1e-12,
       "a normal read reaches within the triangle",
     );
     segment.x = 4;
     point.x = 5;
-    assert.ok( check,"authored geometry is bound once",);
+    assert.ok(check, "authored geometry is bound once");
   }
 
   /**
@@ -1231,11 +1249,11 @@ describe("AutoMovieEngineMotionChain.prepareReach", (): void => {
     const far = reach(leg, 0.4, { x: 0, y: -0.9, z: 0 }, TWO, { pole: front });
     assert.ok(
       far.rotations.every(
-        (q: IAutoMovieQuaternion): boolean => degrees(q) < 1e-9,
-      ) &&
-        nclose(far.residual, 0.1, 1e-12) &&
-        far.span !== undefined &&
-        nclose(far.span.far, 0.8, 1e-12),
+          (q: IAutoMovieQuaternion): boolean => degrees(q) < 1e-9,
+        ) &&
+          nclose(far.residual, 0.1, 1e-12) &&
+          far.span !== undefined &&
+          nclose(far.span.far, 0.8, 1e-12),
       "a target past the span leaves the chain as it was with its residual",
     );
 
@@ -1424,12 +1442,12 @@ describe("AutoMovieEngineMotionChain.prepareReach", (): void => {
     );
     assert.ok(
       bent.rotations.every(
-        (q: IAutoMovieQuaternion): boolean => degrees(q) <= 10 + 1e-9,
-      ) &&
-        bent.rotations.some((q: IAutoMovieQuaternion): boolean =>
-          nclose(degrees(q), 10, 1e-9),
+          (q: IAutoMovieQuaternion): boolean => degrees(q) <= 10 + 1e-9,
         ) &&
-        bent.residual > 0.1,
+          bent.rotations.some((q: IAutoMovieQuaternion): boolean =>
+            nclose(degrees(q), 10, 1e-9),
+          ) &&
+          bent.residual > 0.1,
       "links in cones stop within them and leave the residual",
     );
 

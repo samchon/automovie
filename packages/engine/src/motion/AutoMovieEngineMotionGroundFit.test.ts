@@ -1,8 +1,4 @@
-import {
-  nclose,
-  throwsError,
-  vclose,
-} from "@automovie/config";
+import { nclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -135,17 +131,17 @@ describe("AutoMovieEngineMotionGroundFit", (): void => {
       // The scaled centroid (2, -1.5, 0) rotates to (2.5, 0, 0).
       assert.ok(
         vclose(
-          result.plane.point,
-          { x: x + 2, y: 0.75 * (x + 2), z: 2 },
-          1e-12,
-        ) &&
-          vclose(
-            result.placement.translation,
-            { x: x - 0.5, y: 0.75 * (x + 2), z: 2 },
+            result.plane.point,
+            { x: x + 2, y: 0.75 * (x + 2), z: 2 },
             1e-12,
           ) &&
-          vclose(result.placement.scale, scaled.scale, 1e-12) &&
-          result.residuals.every((r: number): boolean => nclose(r, 0, 1e-12)),
+            vclose(
+              result.placement.translation,
+              { x: x - 0.5, y: 0.75 * (x + 2), z: 2 },
+              1e-12,
+            ) &&
+            vclose(result.placement.scale, scaled.scale, 1e-12) &&
+            result.residuals.every((r: number): boolean => nclose(r, 0, 1e-12)),
         `the wheel midpoint sits on the slope at world x = ${x + 2}`,
       );
     }
@@ -177,11 +173,7 @@ describe("AutoMovieEngineMotionGroundFit", (): void => {
       }),
     );
     const replay = value(readPlacement(scaled));
-    assert.deepEqual(
-      heightReads,
-      4,
-      "the placement reads each level contact once",
-    );
+    assert.equal(heightReads, 4, "the placement reads each level contact once");
     assert.ok(
       vclose(outer.placement.translation, { x: 1, y: 4.5, z: 2 }, 1e-12) &&
         vclose(replay.placement.translation, { x: 1, y: 1.5, z: 2 }, 1e-12),
@@ -230,8 +222,10 @@ describe("AutoMovieEngineMotionGroundFit", (): void => {
         nclose(Math.atan2(forward.x, forward.z), Math.PI / 6, 1e-12),
       "the normal and forward projection give the world up and heading",
     );
-    assert.ok(throwsError( () =>
-      AutoMovieEngineMotionGroundFit.orientation(30, { x: 1, y: 0, z: 0 })), "a horizontal normal has no upward component",
+    assert.ok(
+      throwsError( () =>
+        AutoMovieEngineMotionGroundFit.orientation(30, { x: 1, y: 0, z: 0 })),
+      "a horizontal normal has no upward component",
     );
   });
 });

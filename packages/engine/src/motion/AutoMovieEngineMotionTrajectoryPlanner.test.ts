@@ -1,7 +1,4 @@
-import {
-  nclose,
-  vclose,
-} from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -224,10 +221,14 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
           findings.push("knots do not increase");
     }
     const times: number[] = [7.7, 0.4, 12.9, 3.3, 9.1];
-    assert.deepEqual(times.map((t: number): IAutoMovieMotionTrajectory.IState => eased.at(t)), [...times]
+    assert.deepEqual(
+      times.map((t: number): IAutoMovieMotionTrajectory.IState => eased.at(t)),
+      [...times]
         .reverse()
         .map((t: number): IAutoMovieMotionTrajectory.IState => eased.at(t))
-        .reverse(), "trajectory states read bit for bit in any order");
+        .reverse(),
+      "trajectory states read bit for bit in any order",
+    );
 
     // 6. Refusal and timed steps.
     const refused: IAutoMovieMotionTrajectory.IResult =
@@ -259,7 +260,11 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
           findings.push(`a step at ${step.time} s does not step`);
     }
 
-    assert.deepEqual(findings, [], "trajectories lay and ease as their contract states");
+    assert.deepEqual(
+      findings,
+      [],
+      "trajectories lay and ease as their contract states",
+    );
   });
 
   /**
@@ -309,12 +314,24 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
 
     // 1. The first ramp.
     for (const share of [0.25, 0.5, 0.75]) {
-      assert.ok(nclose(capped.at(t0 + share * tau).acceleration, 2 * share, 1e-9), `ramp at ${share}`);
-      assert.ok(nclose(capped.at(t0 + share * tau).jerk, 2 / tau, 1e-9), `jerk on the ramp at ${share}`);
+      assert.ok(
+        nclose(capped.at(t0 + share * tau).acceleration, 2 * share, 1e-9),
+        `ramp at ${share}`,
+      );
+      assert.ok(
+        nclose(capped.at(t0 + share * tau).jerk, 2 / tau, 1e-9),
+        `jerk on the ramp at ${share}`,
+      );
     }
-    assert.ok(nclose(capped.at(t0 + 1.5 * tau).acceleration, 2, 1e-9) &&
-        capped.at(t0 + 1.5 * tau).jerk === 0, "holds after the ramp");
-    assert.ok(trapezoid.at(t0 + 0.25 * tau).jerk === 0, "no jerk without a cap");
+    assert.ok(
+      nclose(capped.at(t0 + 1.5 * tau).acceleration, 2, 1e-9) &&
+        capped.at(t0 + 1.5 * tau).jerk === 0,
+      "holds after the ramp",
+    );
+    assert.ok(
+      trapezoid.at(t0 + 0.25 * tau).jerk === 0,
+      "no jerk without a cap",
+    );
 
     // 2. Continuity and the cap.
     const dt: number = 1e-3;
@@ -341,9 +358,15 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
 
     // 3. Start, distance, end.
     assert.equal(capped.at(t0).distance, 0, "sets off at the start");
-    assert.ok(nclose(capped.at(capped.end).distance, trapezoid.length, 1e-9), "keeps the distance");
-    assert.ok(nclose(capped.end, trapezoid.end + tau, 1e-12) &&
-        capped.at(capped.end).speed === 0, "comes to rest a window later");
+    assert.ok(
+      nclose(capped.at(capped.end).distance, trapezoid.length, 1e-9),
+      "keeps the distance",
+    );
+    assert.ok(
+      nclose(capped.end, trapezoid.end + tau, 1e-12) &&
+        capped.at(capped.end).speed === 0,
+      "comes to rest a window later",
+    );
     const stop: IAutoMovieMotionTrajectory.IPlanInstant = capped.instants.find(
       (instant: IAutoMovieMotionTrajectory.IPlanInstant): boolean =>
         instant.label === "stop",
@@ -362,7 +385,10 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
           instant.label === "turn2Start",
       )!.time,
     ).distance;
-    assert.ok(nclose(capped.at(turn.time).distance, turnFrom, 1e-6), "the turn starts where the averaged motion reaches it");
+    assert.ok(
+      nclose(capped.at(turn.time).distance, turnFrom, 1e-6),
+      "the turn starts where the averaged motion reaches it",
+    );
 
     // 5. Refusals.
     for (const [name, trajectory, axis] of [
@@ -395,7 +421,10 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
     }
 
     // 6. Without a cap.
-    assert.ok(trapezoid.profile !== null && trapezoid.at(t0 + 0.1).acceleration === 2, "the trapezoid has its own profile");
+    assert.ok(
+      trapezoid.profile !== null && trapezoid.at(t0 + 0.1).acceleration === 2,
+      "the trapezoid has its own profile",
+    );
   });
 });
 
@@ -441,9 +470,15 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.timed", (): void => {
       const second: number =
         (after.curvatureRate - before.curvatureRate) /
         (after.distance - before.distance);
-      assert.ok(nclose(now.curvatureSecond, second, 1e-7 * Math.max(1, Math.abs(second))), `curvature second rate at ${seconds}`);
+      assert.ok(
+        nclose(now.curvatureSecond, second, 1e-7 * Math.max(1, Math.abs(second))),
+        `curvature second rate at ${seconds}`,
+      );
       const jerk: number = (after.acceleration - before.acceleration) / (2 * h);
-      assert.ok(nclose(now.jerk, jerk, 1e-7 * Math.max(1, Math.abs(jerk))), `jerk at ${seconds}`);
+      assert.ok(
+        nclose(now.jerk, jerk, 1e-7 * Math.max(1, Math.abs(jerk))),
+        `jerk at ${seconds}`,
+      );
     }
     assert.equal(plan.at(-1).jerk, 0, "no jerk before the trajectory");
     assert.equal(plan.at(7).jerk, 0, "no jerk after the trajectory");
@@ -722,12 +757,12 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
     const halfway: IAutoMovieMotionTrajectory.IState = laid.at(2.5);
     assert.ok(
       vclose(
-        halfway.placement.translation,
-        { x: 3, y: 1.5, z: 2 },
-        PATH_ROUNDING,
-      ) &&
-        vclose(facing(halfway), { x: 1, y: 0, z: 0 }, PATH_ROUNDING) &&
-        nclose(laid.when(2.5), 2.5, PATH_ROUNDING),
+          halfway.placement.translation,
+          { x: 3, y: 1.5, z: 2 },
+          PATH_ROUNDING,
+        ) &&
+          vclose(facing(halfway), { x: 1, y: 0, z: 0 }, PATH_ROUNDING) &&
+          nclose(laid.when(2.5), 2.5, PATH_ROUNDING),
       "half way uphill covers two metres east and rises one and a half metres",
     );
     const exit: IAutoMovieMotionTrajectory.IState = laid.at(5 + Math.PI);
@@ -798,7 +833,7 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
             { kind: "straight", length: secondLength },
           ],
         });
-      assert.deepEqual(
+      assert.equal(
         result.success ? undefined : result.axis,
         "trajectory.legs[1]",
         "each leg needs a distinct finite station",
@@ -902,16 +937,12 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.timed", (): void => {
           },
           { time: seconds, x: 1, z: 0 },
         ]);
-      assert.deepEqual(
+      assert.equal(
         invalid.success ? undefined : invalid.axis,
         "samples[1].time",
         `a sample at ${seconds} cannot follow a sample at 1`,
       );
     }
-    assert.deepEqual(
-      geometryReads,
-      0,
-      "invalid times preclude reading geometry",
-    );
+    assert.equal(geometryReads, 0, "invalid times preclude reading geometry");
   });
 });

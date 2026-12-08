@@ -1,7 +1,4 @@
-import {
-  nclose,
-  vclose,
-} from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -105,14 +102,14 @@ describe("AutoMovieEngineMotionOrbit.ascend", (): void => {
     const coast: IAutoMovieMotionFrameSample = plan.at(burnout + 0.25);
     assert.ok(
       vclose(coast.transform.position, {
-        x: from.transform.position.x + 0.25 * from.velocity.x,
-        y: from.transform.position.y + 0.25 * from.velocity.y - g / 32,
-        z: from.transform.position.z + 0.25 * from.velocity.z,
-      }, 1e-10) &&
-        vclose(coast.velocity, { ...from.velocity, y: from.velocity.y - 0.25 * g }, 1e-10) &&
-        vclose(coast.acceleration, { ...zero, y: -g }, 1e-12) &&
-        vclose(from.velocity, plan.at(burnout - 1e-6).velocity, 2e-5) &&
-        vclose(plan.at(separation).velocity, plan.at(separation - 1e-6).velocity, 2e-5),
+          x: from.transform.position.x + 0.25 * from.velocity.x,
+          y: from.transform.position.y + 0.25 * from.velocity.y - g / 32,
+          z: from.transform.position.z + 0.25 * from.velocity.z,
+        }, 1e-10) &&
+          vclose(coast.velocity, { ...from.velocity, y: from.velocity.y - 0.25 * g }, 1e-10) &&
+          vclose(coast.acceleration, { ...zero, y: -g }, 1e-12) &&
+          vclose(from.velocity, plan.at(burnout - 1e-6).velocity, 2e-5) &&
+          vclose(plan.at(separation).velocity, plan.at(separation - 1e-6).velocity, 2e-5),
       "ballistic coast retains outgoing burn state",
     );
     const before: IAutoMovieMotionFrameSample = plan.at(input.start - 1);

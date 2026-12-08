@@ -1,8 +1,4 @@
-import {
-  nclose,
-  qclose,
-  vclose,
-} from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -131,10 +127,13 @@ describe("AutoMovieEngineMotionFrame.attach", (): void => {
             t + 1,
             45 * t + shorter / 2,
           );
-          assert.ok(vclose(sample.transform.position, expected.position, 1e-12) &&
+          assert.ok(
+            vclose(sample.transform.position, expected.position, 1e-12) &&
               qclose(sample.transform.rotation, expected.rotation, 1e-12) &&
               vclose(sample.velocity, { x: 1, y: 0, z: 0 }, 1e-10) &&
-              vclose(sample.angularVelocity, { x: 0, y: speed, z: 0 }, 1e-8), `common travel and shorter arc at ${t} for ${sign}, ${angle}`);
+              vclose(sample.angularVelocity, { x: 0, y: speed, z: 0 }, 1e-8),
+            `common travel and shorter arc at ${t} for ${sign}, ${angle}`,
+          );
         }
       }
 
@@ -158,11 +157,14 @@ describe("AutoMovieEngineMotionFrame.attach", (): void => {
     if (!orthogonal.success) throw new Error(orthogonal.fix);
     const at = orthogonal.value.transform;
     const tie = at(0.5).rotation;
-    assert.ok(qclose(at(0.25).rotation, fixed.rotation, 1e-12) &&
+    assert.ok(
+      qclose(at(0.25).rotation, fixed.rotation, 1e-12) &&
         qclose(at(0.75).rotation, half.rotation, 1e-12) &&
         nclose(tie.x, 0, 1e-12) &&
         nclose(tie.z, 0, 1e-12) &&
-        nclose(tie.y * tie.y + tie.w * tie.w, 1, 1e-12), "the heavier orthogonal parent wins and the tie stays in their span");
+        nclose(tie.y * tie.y + tie.w * tie.w, 1, 1e-12),
+      "the heavier orthogonal parent wins and the tie stays in their span",
+    );
   });
 });
 
@@ -238,23 +240,32 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
 
     const previous = still(1);
     previous.velocity.x = 99;
-    assert.ok(vclose(previous.angularVelocity, zero) &&
-        vclose(previous.acceleration, zero), "stationary rates have separate storage");
+    assert.ok(
+      vclose(previous.angularVelocity, zero) &&
+        vclose(previous.acceleration, zero),
+      "stationary rates have separate storage",
+    );
     changeSample(previous);
     const again = still(3);
-    assert.ok(vclose(again.transform.position, { x: 1, y: 2, z: 3 }) &&
+    assert.ok(
+      vclose(again.transform.position, { x: 1, y: 2, z: 3 }) &&
         qclose(again.transform.rotation, identity) &&
         vclose(again.velocity, zero) &&
         vclose(again.angularVelocity, zero) &&
-        vclose(again.acceleration, zero), "a fixed sample owns its position, rotation and zero vectors");
+        vclose(again.acceleration, zero),
+      "a fixed sample owns its position, rotation and zero vectors",
+    );
 
     changeSample(analytic(2));
     const exact = analytic(0);
-    assert.ok(vclose(exact.transform.position, { x: 1, y: 2, z: 3 }) &&
+    assert.ok(
+      vclose(exact.transform.position, { x: 1, y: 2, z: 3 }) &&
         qclose(exact.transform.rotation, identity) &&
         vclose(exact.velocity, { x: 2, y: 3, z: 5 }) &&
         vclose(exact.angularVelocity, { x: 7, y: 11, z: 13 }) &&
-        vclose(exact.acceleration, { x: 17, y: 19, z: 23 }), "the analytic sample owns its pose and rates");
+        vclose(exact.acceleration, { x: 17, y: 19, z: 23 }),
+      "the analytic sample owns its pose and rates",
+    );
 
     const timed = bindWorld(
       (t, input): IAutoMovieMotionFrameTarget.IEntity => ({
@@ -270,7 +281,8 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
     changeSample(timed(1, scale));
     for (const t of [1, -1, 0.5, 1]) {
       const sample = timed(t, scale);
-      assert.ok(vclose(sample.transform.position, { x: scale * t ** 3, y: 0, z: 0 }) &&
+      assert.ok(
+        vclose(sample.transform.position, { x: scale * t ** 3, y: 0, z: 0 }) &&
           qclose(sample.transform.rotation, identity) &&
           vclose(
             sample.velocity,
@@ -278,7 +290,9 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
             1e-9,
           ) &&
           vclose(sample.acceleration, { x: scale * 6 * t, y: 0, z: 0 }, 1e-9) &&
-          vclose(sample.angularVelocity, zero), `timed world sample at ${t}`);
+          vclose(sample.angularVelocity, zero),
+        `timed world sample at ${t}`,
+      );
     }
 
     const time = 2;
@@ -289,7 +303,10 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
       refuse(time);
       assert.ok(false, "center read is refused");
     } catch (error) {
-      assert.ok(error instanceof Error && error.message === "center", "center refusal takes precedence");
+      assert.ok(
+        error instanceof Error && error.message === "center",
+        "center refusal takes precedence",
+      );
     }
     const absent = { type: "root", entity: "absent" } as const;
     const readAbsent = AutoMovieEngineMotionFrame.prepareSample(
@@ -323,13 +340,17 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
     const bindTurn = AutoMovieEngineMotionFrame.prepareSample(scope, fixedTurn);
     const fixed = bindTurn(fixedTurn);
     const coincident = bindTurn({ ...fixedTurn, to: origin });
-    assert.throws(() =>
-      coincident(13), "fixed coincident turn axis refuses on read");
+    assert.throws(
+      () =>
+        coincident(13),
+      "fixed coincident turn axis refuses on read",
+    );
     Object.assign(origin.transform.position, { x: 10 });
     Object.assign(origin.transform.rotation, { z: 1, w: 0 });
     const quarter = Math.SQRT1_2;
     const fixedPose = fixed(13);
-    assert.ok(vclose(fixedPose.transform.position, { x: 0, y: 2, z: 0 }, 1e-12) &&
+    assert.ok(
+      vclose(fixedPose.transform.position, { x: 0, y: 2, z: 0 }, 1e-12) &&
         qclose(fixedPose.transform.rotation, {
           x: 0,
           y: 0,
@@ -338,7 +359,9 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
         }) &&
         vclose(fixedPose.velocity, zero, 0) &&
         vclose(fixedPose.acceleration, zero, 0) &&
-        vclose(fixedPose.angularVelocity, zero, 0), "a fixed world turn owns its local offset and has exact zero rates");
+        vclose(fixedPose.angularVelocity, zero, 0),
+      "a fixed world turn owns its local offset and has exact zero rates",
+    );
 
     type TraceEntry =
       | ["bind", string]
@@ -384,12 +407,17 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
       trace.push(["values", t, input]);
       return liveTurn;
     });
-    assert.deepEqual([["bind", "carrier"]], trace.splice(0), "authored leaves share one entity bind");
+    assert.deepEqual(
+      [["bind", "carrier"]],
+      trace.splice(0),
+      "authored leaves share one entity bind",
+    );
     for (const t of [1, -1, 1]) {
       const sample = readTurn(t, scale);
       const before = t - step;
       const after = t + step;
-      assert.deepEqual([
+      assert.deepEqual(
+        [
           ["values", t, scale],
           ["values", before, scale],
           ["root", before, scale],
@@ -399,21 +427,27 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
           ["values", after, scale],
           ["root", after, scale],
           ["site", after, scale],
-        ], trace.splice(0), "the provider and its leaves read exact seconds");
-      assert.ok(vclose(
-          sample.transform.position,
-          { x: 0, y: scale * t ** 2, z: 0 },
-          1e-12,
-        ) &&
-          qclose(sample.transform.rotation, {
-            x: 0,
-            y: 0,
-            z: -quarter,
-            w: quarter,
-          }) &&
-          vclose(sample.velocity, { x: 0, y: 2 * scale * t, z: 0 }, 1e-9) &&
-          vclose(sample.acceleration, { x: 0, y: 2 * scale, z: 0 }, 1e-9) &&
-          vclose(sample.angularVelocity, zero, 1e-12), "a reflected quarter turn carries the parabola from +X to +Y");
+        ],
+        trace.splice(0),
+        "the provider and its leaves read exact seconds",
+      );
+      assert.ok(
+        vclose(
+            sample.transform.position,
+            { x: 0, y: scale * t ** 2, z: 0 },
+            1e-12,
+          ) &&
+            qclose(sample.transform.rotation, {
+              x: 0,
+              y: 0,
+              z: -quarter,
+              w: quarter,
+            }) &&
+            vclose(sample.velocity, { x: 0, y: 2 * scale * t, z: 0 }, 1e-9) &&
+            vclose(sample.acceleration, { x: 0, y: 2 * scale, z: 0 }, 1e-9) &&
+            vclose(sample.angularVelocity, zero, 1e-12),
+        "a reflected quarter turn carries the parabola from +X to +Y",
+      );
       changeSample(sample);
     }
 
@@ -437,7 +471,8 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
             },
           },
     )(0, scale);
-    assert.ok(vclose(
+    assert.ok(
+      vclose(
         varying.velocity,
         { x: (scale * step) / 2, y: (scale * step) / 2, z: 0 },
         1e-12,
@@ -447,7 +482,9 @@ describe("AutoMovieEngineMotionFrame.prepareSample", (): void => {
           varying.angularVelocity,
           { x: 0, y: 0, z: -Math.PI / (4 * step) },
           1e-9,
-        ), "opaque neighbor values can change the angle and mirror plane");
+        ),
+      "opaque neighbor values can change the angle and mirror plane",
+    );
   });
 });
 

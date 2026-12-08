@@ -151,10 +151,13 @@ describe("AutoMovieEngineMotionPlanting.preparePlantStanceFeet", (): void => {
         speed: 0.15,
         ground,
       });
-      assert.ok(nclose(
+      assert.ok(
+        nclose(
           path.frames.find((f) => nclose(f.time, 0.5))!.position.y,
           (0.2 * 0.15) / 2,
-        ), "slope height at half distance");
+        ),
+        "slope height at half distance",
+      );
       const planted = AutoMovieEngineMotionPlanting.preparePlantStanceFeet({
         skeleton: legSkeleton,
         groundY: ground,
@@ -167,11 +170,14 @@ describe("AutoMovieEngineMotionPlanting.preparePlantStanceFeet", (): void => {
       const [pin] = planted.plants;
       // Facing +X turns the foot's local +X offset toward -Z. At the resulting
       // opening X of zero, both ramp representations have height zero.
-      assert.ok(planted.plants.length === 1 &&
+      assert.ok(
+        planted.plants.length === 1 &&
           pin?.foot === "leftFoot" &&
           pin.start === 0 &&
           pin.end === 1 &&
-          vclose(pin.position, { x: 0, y: 0, z: -0.1 }, 1e-12), "the left foot keeps its opening ground target through the climb");
+          vclose(pin.position, { x: 0, y: 0, z: -0.1 }, 1e-12),
+        "the left foot keeps its opening ground target through the climb",
+      );
       function skate(motion: IAutoMovieMotion) {
         return AutoMovieEngineSupportValidation.validateFootSkate({
           motion,
@@ -180,9 +186,16 @@ describe("AutoMovieEngineMotionPlanting.preparePlantStanceFeet", (): void => {
           restFrames: REST_FRAMES,
         });
       }
-      assert.ok(validationHasWarnings("raw ground skate", skate(path.motion)), "raw root travel skates");
-      assert.ok(validationHasNoWarnings("planted ground skate", skate(planted.motion)), "planted foot holds");
-      assert.ok(validationHasNoWarnings(
+      assert.ok(
+        validationHasWarnings("raw ground skate", skate(path.motion)),
+        "raw root travel skates",
+      );
+      assert.ok(
+        validationHasNoWarnings("planted ground skate", skate(planted.motion)),
+        "planted foot holds",
+      );
+      assert.ok(
+        validationHasNoWarnings(
           "planted ground contact",
           AutoMovieEngineSupportValidation.validateGroundContact({
             motion: planted.motion,
@@ -192,7 +205,9 @@ describe("AutoMovieEngineMotionPlanting.preparePlantStanceFeet", (): void => {
             tolerance: 1e-3,
             restFrames: REST_FRAMES,
           }),
-        ), "planted foot clears measured ground");
+        ),
+        "planted foot clears measured ground",
+      );
     }
   });
 });

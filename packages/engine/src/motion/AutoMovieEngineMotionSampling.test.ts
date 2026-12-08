@@ -215,13 +215,19 @@ describe("AutoMovieEngineMotionSampling", () => {
     assert.deepEqual(sample(anchor, anchor + 2, 4), [anchor, anchor + 2]);
     const limit = 2 ** 1023;
     const edge = 1.5 * limit;
-    assert.deepEqual(sample(-edge, edge, 2 ** -1022), [
-      -edge, -limit, -limit / 2, 0, limit / 2, limit, edge,
-    ]);
+    assert.deepEqual(
+      sample(-edge, edge, 2 ** -1022),
+      [
+        -edge, -limit, -limit / 2, 0, limit / 2, limit, edge,
+      ],
+    );
   });
 
   test("refuses backward windows and zero rates for nonempty windows", () => {
-    assert.throws(() => Sampling.prepareWindowSampleTimes(3, 2, 24), RangeError);
+    assert.throws(
+      () => Sampling.prepareWindowSampleTimes(3, 2, 24),
+      RangeError,
+    );
     assert.throws(() => Sampling.prepareWindowSampleTimes(2, 3, 0), RangeError);
   });
 
@@ -247,7 +253,9 @@ describe("AutoMovieEngineMotionSampling", () => {
     assert.equal(read(2), 1);
     assert.ok(Math.abs(read(0.5) - 1 / 8) <= 1e-6);
     // The mirrored ordinates read the complement at the same abscissa.
-    assert.ok(Math.abs(Sampling.prepareCubicBezierEasing([0, 1, 1, 1])(0.5) - 7 / 8) <= 1e-6);
+    assert.ok(
+      Math.abs(Sampling.prepareCubicBezierEasing([0, 1, 1, 1])(0.5) - 7 / 8) <= 1e-6,
+    );
     const flatTime = Sampling.prepareCubicBezierEasing([1, 0, 0, 1]);
     // Parameter 3/4 gives time 9/16 and output 27/32.
     assert.ok(Math.abs(flatTime(9 / 16) - 27 / 32) <= 1e-3);
@@ -269,8 +277,15 @@ function checkPlayback(
   const readers = { before: bind("before"), after: bind("after"), both: bind("both") };
   for (const [side, second, time, sourceSide, rate] of cases) {
     const result = readers[side](second);
-    assert.equal(result.side, sourceSide, `source side at ${second} from ${side}`);
-    assert.ok(Math.abs(result.time - time) <= 1e-12, `source time at ${second} from ${side}`);
+    assert.equal(
+      result.side,
+      sourceSide,
+      `source side at ${second} from ${side}`,
+    );
+    assert.ok(
+      Math.abs(result.time - time) <= 1e-12,
+      `source time at ${second} from ${side}`,
+    );
     assert.equal(result.rate, rate, `source rate at ${second} from ${side}`);
   }
 }
@@ -363,10 +378,13 @@ describe("AutoMovieEngineMotionSampling.prepareInertialRotation", (): void => {
       const sine: number = angle === 0 ? 0 : Math.sin(angle / 2) / angle;
       const w: number = Math.cos(angle / 2);
       const actual: IAutoMovieQuaternion = read(time, live);
-      assert.ok(nclose(actual.x, sine * (x * live.w + y * live.z), 1e-12) &&
+      assert.ok(
+        nclose(actual.x, sine * (x * live.w + y * live.z), 1e-12) &&
           nclose(actual.y, sine * (y * live.w - x * live.z), 1e-12) &&
           nclose(actual.z, w * live.z, 1e-12) &&
-          nclose(actual.w, w * live.w, 1e-12), `the carried rotation at ${time} s acts before the live target`);
+          nclose(actual.w, w * live.w, 1e-12),
+        `the carried rotation at ${time} s acts before the live target`,
+      );
     }
   });
 });
@@ -406,30 +424,56 @@ describe("AutoMovieEngineMotionSampling.prepareBlendPoses", (): void => {
         weight: 1,
       },
     ]);
-    assert.ok(nclose(axis(identity, "leftUpperArm", "flexion")!, 30), "flexion reproduced");
-    assert.ok(nclose(axis(identity, "leftUpperArm", "abduction")!, 45), "abduction reproduced");
-    assert.equal(axis(identity, "leftUpperArm", "twist"), null, "unset twist stays null");
+    assert.ok(
+      nclose(axis(identity, "leftUpperArm", "flexion")!, 30),
+      "flexion reproduced",
+    );
+    assert.ok(
+      nclose(axis(identity, "leftUpperArm", "abduction")!, 45),
+      "abduction reproduced",
+    );
+    assert.equal(
+      axis(identity, "leftUpperArm", "twist"),
+      null,
+      "unset twist stays null",
+    );
 
     // 2. equal average, then a weighted (3:1) mean
     const mean: IAutoMoviePose = blend([
       { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 1 },
       { pose: makePose([joint("leftUpperArm", { flexion: 60 })]), weight: 1 },
     ]);
-    assert.ok(nclose(axis(mean, "leftUpperArm", "flexion")!, 40), "50/50 averages to 40");
+    assert.ok(
+      nclose(axis(mean, "leftUpperArm", "flexion")!, 40),
+      "50/50 averages to 40",
+    );
     const biased: IAutoMoviePose = blend([
       { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 3 },
       { pose: makePose([joint("leftUpperArm", { flexion: 60 })]), weight: 1 },
     ]);
-    assert.ok(nclose(axis(biased, "leftUpperArm", "flexion")!, 30), "3:1 weighting biases to 30");
+    assert.ok(
+      nclose(axis(biased, "leftUpperArm", "flexion")!, 30),
+      "3:1 weighting biases to 30",
+    );
 
     // 3. a null axis does not dilute the other
     const noDilute: IAutoMoviePose = blend([
       { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 1 },
       { pose: makePose([joint("leftUpperArm", { abduction: 40 })]), weight: 1 },
     ]);
-    assert.ok(nclose(axis(noDilute, "leftUpperArm", "flexion")!, 20), "flexion from the only layer that set it");
-    assert.ok(nclose(axis(noDilute, "leftUpperArm", "abduction")!, 40), "abduction from the only layer that set it");
-    assert.equal(axis(noDilute, "leftUpperArm", "twist"), null, "twist set by nobody is null");
+    assert.ok(
+      nclose(axis(noDilute, "leftUpperArm", "flexion")!, 20),
+      "flexion from the only layer that set it",
+    );
+    assert.ok(
+      nclose(axis(noDilute, "leftUpperArm", "abduction")!, 40),
+      "abduction from the only layer that set it",
+    );
+    assert.equal(
+      axis(noDilute, "leftUpperArm", "twist"),
+      null,
+      "twist set by nobody is null",
+    );
 
     // 4. disjoint union + root from the rooted layer
     const disjoint: IAutoMoviePose = blend([
@@ -440,52 +484,81 @@ describe("AutoMovieEngineMotionSampling.prepareBlendPoses", (): void => {
       { pose: makePose([joint("leftUpperArm", { flexion: 30 })]), weight: 1 },
     ]);
     assert.equal(disjoint.joints.length, 2, "disjoint joints combine");
-    assert.equal(disjoint.joints[0]!.bone, "leftUpperLeg", "joint order is first appearance");
-    assert.ok(nclose(axis(disjoint, "leftUpperLeg", "flexion")!, 20), "leg survives");
-    assert.ok(nclose(axis(disjoint, "leftUpperArm", "flexion")!, 30), "arm survives");
-    assert.deepEqual(namedFacts([
+    assert.equal(
+      disjoint.joints[0]!.bone,
+      "leftUpperLeg",
+      "joint order is first appearance",
+    );
+    assert.ok(
+      nclose(axis(disjoint, "leftUpperLeg", "flexion")!, 20),
+      "leg survives",
+    );
+    assert.ok(
+      nclose(axis(disjoint, "leftUpperArm", "flexion")!, 30),
+      "arm survives",
+    );
+    assert.deepEqual(
+      namedFacts([
         ["disjointRoot", (): boolean => disjoint.root !== null],
         [
           "ncloseDisjointRoot",
           (): boolean =>
             disjoint.root !== null && nclose(disjoint.root.translation.x, 5),
         ],
-      ]), { disjointRoot: true, ncloseDisjointRoot: true }, "root from the rooted layer");
-    assert.equal(disjoint.skeleton, "skeleton-1", "skeleton from the first layer");
+      ]),
+      { disjointRoot: true, ncloseDisjointRoot: true },
+      "root from the rooted layer",
+    );
+    assert.equal(
+      disjoint.skeleton,
+      "skeleton-1",
+      "skeleton from the first layer",
+    );
 
     // 5. ownsRoot wins over a later rooted layer
     const owned: IAutoMoviePose = blend([
       { pose: makePose([joint("hips")], rootAt(2)), weight: 1, ownsRoot: true },
       { pose: makePose([joint("chest")], rootAt(9)), weight: 1 },
     ]);
-    assert.deepEqual(namedFacts([
+    assert.deepEqual(
+      namedFacts([
         ["ownedRoot", (): boolean => owned.root !== null],
         [
           "ncloseOwnedRoot",
           (): boolean =>
             owned.root !== null && nclose(owned.root.translation.x, 2),
         ],
-      ]), { ownedRoot: true, ncloseOwnedRoot: true }, "owning layer's root wins");
+      ]),
+      { ownedRoot: true, ncloseOwnedRoot: true },
+      "owning layer's root wins",
+    );
 
     // 6. no owning layer → last non-null root (null-first does not clear it)
     const lastRoot: IAutoMoviePose = blend([
       { pose: makePose([joint("hips")]), weight: 1 },
       { pose: makePose([joint("chest")], rootAt(7)), weight: 1 },
     ]);
-    assert.deepEqual(namedFacts([
+    assert.deepEqual(
+      namedFacts([
         ["lastRootRoot", (): boolean => lastRoot.root !== null],
         [
           "ncloseLastRootRoot",
           (): boolean =>
             lastRoot.root !== null && nclose(lastRoot.root.translation.x, 7),
         ],
-      ]), { lastRootRoot: true, ncloseLastRootRoot: true }, "last non-null root wins");
+      ]),
+      { lastRootRoot: true, ncloseLastRootRoot: true },
+      "last non-null root wins",
+    );
 
     // 7. empty rejected
-    assert.ok(throwsError(
+    assert.ok(
+      throwsError(
         (): IAutoMoviePose => blend([]),
         "blend poses must not be empty",
-      ), "empty layer list rejected");
+      ),
+      "empty layer list rejected",
+    );
   });
 });
 
@@ -515,16 +588,26 @@ describe("AutoMovieEngineMotionSampling.prepareMergePoses", (): void => {
       makePose([joint("leftUpperArm", { flexion: 30 })]),
     ]);
     assert.equal(merged.joints.length, 2, "disjoint joints combine");
-    assert.ok(nclose(flexionOf(merged, "leftUpperLeg"), 20), "the leg's flexion survives");
-    assert.ok(nclose(flexionOf(merged, "leftUpperArm"), 30), "the arm's flexion survives");
-    assert.deepEqual(namedFacts([
+    assert.ok(
+      nclose(flexionOf(merged, "leftUpperLeg"), 20),
+      "the leg's flexion survives",
+    );
+    assert.ok(
+      nclose(flexionOf(merged, "leftUpperArm"), 30),
+      "the arm's flexion survives",
+    );
+    assert.deepEqual(
+      namedFacts([
         ["mergedRoot", (): boolean => merged.root !== null],
         [
           "ncloseMergedRoot",
           (): boolean =>
             merged.root !== null && nclose(merged.root.translation.x, 5),
         ],
-      ]), { mergedRoot: true, ncloseMergedRoot: true }, "root taken from the rooted pose, not cleared by the null one");
+      ]),
+      { mergedRoot: true, ncloseMergedRoot: true },
+      "root taken from the rooted pose, not cleared by the null one",
+    );
     assert.equal(merged.skeleton, "skeleton-1", "skeleton from the first pose");
 
     // 2. same bone → later wins
@@ -532,27 +615,41 @@ describe("AutoMovieEngineMotionSampling.prepareMergePoses", (): void => {
       makePose([joint("spine", { flexion: 10 })]),
       makePose([joint("spine", { flexion: 50 })]),
     ]);
-    assert.equal(overridden.joints.length, 1, "same-bone merge keeps one joint");
-    assert.ok(nclose(flexionOf(overridden, "spine"), 50), "the later joint wins");
+    assert.equal(
+      overridden.joints.length,
+      1,
+      "same-bone merge keeps one joint",
+    );
+    assert.ok(
+      nclose(flexionOf(overridden, "spine"), 50),
+      "the later joint wins",
+    );
 
     // 3. two roots → last wins
     const twoRoots: IAutoMoviePose = merge([
       makePose([joint("hips")], rootAt(2)),
       makePose([joint("chest")], rootAt(9)),
     ]);
-    assert.deepEqual(namedFacts([
+    assert.deepEqual(
+      namedFacts([
         ["twoRootsRoot", (): boolean => twoRoots.root !== null],
         [
           "ncloseTwoRootsRoot",
           (): boolean =>
             twoRoots.root !== null && nclose(twoRoots.root.translation.x, 9),
         ],
-      ]), { twoRootsRoot: true, ncloseTwoRootsRoot: true }, "the last non-null root wins");
+      ]),
+      { twoRootsRoot: true, ncloseTwoRootsRoot: true },
+      "the last non-null root wins",
+    );
 
-    assert.ok(throwsError(
+    assert.ok(
+      throwsError(
         (): IAutoMoviePose => merge([]),
         "merge poses must not be empty",
-      ), "empty pose merge rejects missing base pose");
+      ),
+      "empty pose merge rejects missing base pose",
+    );
   });
 });
 
@@ -600,7 +697,10 @@ describe("AutoMovieEngineMotionSampling.prepareCarriedAcceleration", (): void =>
       [1 / 2, 1 / 64],
       [4 / 5, 8 / 3125],
     ] as const)
-      assert.ok(nclose(read(u * D), D * D * displacement, ROUNDING), `interior at ${u}`);
+      assert.ok(
+        nclose(read(u * D), D * D * displacement, ROUNDING),
+        `interior at ${u}`,
+      );
 
     // 2. Zero at the ends and outside.
     for (const elapsed of [-D, 0, D, 2 * D])
@@ -608,41 +708,62 @@ describe("AutoMovieEngineMotionSampling.prepareCarriedAcceleration", (): void =>
 
     // 3. The peak.
     const peak: number = read((2 * D) / 5);
-    assert.ok(nclose(
-        AutoMovieEngineMotionSampling.carriedAccelerationPeak(),
-        54 / 3125,
-        1e-15,
-      ) &&
-        nclose(peak, (D * D * 54) / 3125, ROUNDING) &&
-        read((2 * D) / 5 - D / 100) < peak &&
-        read((2 * D) / 5 + D / 100) < peak, "the peak at two fifths");
+    assert.ok(
+      nclose(
+          AutoMovieEngineMotionSampling.carriedAccelerationPeak(),
+          54 / 3125,
+          1e-15,
+        ) &&
+          nclose(peak, (D * D * 54) / 3125, ROUNDING) &&
+          read((2 * D) / 5 - D / 100) < peak &&
+          read((2 * D) / 5 + D / 100) < peak,
+      "the peak at two fifths",
+    );
 
     // 4. The start's acceleration and slope.
     const near: number = read(H);
-    assert.ok(nclose((2 * near) / (H * H), 1, (4 * H) / D) && nclose(near / H, 0, H), "unit acceleration and zero slope at the cut");
+    assert.ok(
+      nclose((2 * near) / (H * H), 1, (4 * H) / D) && nclose(near / H, 0, H),
+      "unit acceleration and zero slope at the cut",
+    );
 
     // 5. Refusals.
     for (const duration of [0, -1]) {
       const readInvalidDuration: (t: number) => number =
         AutoMovieEngineMotionSampling.prepareCarriedAcceleration(duration);
-      assert.ok(throwsError(() => readInvalidDuration(0.1), "needs a positive duration"), `sampling a duration of ${duration} is refused`);
+      assert.ok(
+        throwsError(() => readInvalidDuration(0.1), "needs a positive duration"),
+        `sampling a duration of ${duration} is refused`,
+      );
     }
 
     // 6. Both squared duration and squared midpoint exceed the number range.
     const duration: number = 2 ** 513;
     const readLong: (t: number) => number =
       AutoMovieEngineMotionSampling.prepareCarriedAcceleration(duration);
-    assert.ok(nclose(readLong(2), 2, ROUNDING), "the long carry keeps finite displacement near the cut");
-    assert.ok(nclose(readLong(duration / 2) / 2 ** 1020, 1, 1e-14), "the long carry keeps finite displacement at the midpoint");
-    assert.ok(nclose(readLong(duration), 0, 0) && nclose(readLong(Infinity), 0, 0), "the long carry reaches exact zero at and after the end");
+    assert.ok(
+      nclose(readLong(2), 2, ROUNDING),
+      "the long carry keeps finite displacement near the cut",
+    );
+    assert.ok(
+      nclose(readLong(duration / 2) / 2 ** 1020, 1, 1e-14),
+      "the long carry keeps finite displacement at the midpoint",
+    );
+    assert.ok(
+      nclose(readLong(duration), 0, 0) && nclose(readLong(Infinity), 0, 0),
+      "the long carry reaches exact zero at and after the end",
+    );
 
     // 7. With no end, displacement grows at unit acceleration after the cut.
     const readUnbounded: (t: number) => number =
       AutoMovieEngineMotionSampling.prepareCarriedAcceleration(Infinity);
-    assert.ok(nclose(readUnbounded(-2), 0, 0) &&
+    assert.ok(
+      nclose(readUnbounded(-2), 0, 0) &&
         nclose(readUnbounded(0), 0, 0) &&
         nclose(readUnbounded(2), 2, ROUNDING) &&
-        nclose(readUnbounded(8), 32, ROUNDING), "an infinite carry keeps its initial acceleration");
+        nclose(readUnbounded(8), 32, ROUNDING),
+      "an infinite carry keeps its initial acceleration",
+    );
   });
 });
 
@@ -690,7 +811,10 @@ describe("AutoMovieEngineMotionSampling.prepareCarriedRate", (): void => {
       [1 / 2, 5 / 32],
       [4 / 5, 68 / 3125],
     ] as const)
-      assert.ok(nclose(read(u * D), D * displacement, ROUNDING), `interior at ${u}`);
+      assert.ok(
+        nclose(read(u * D), D * displacement, ROUNDING),
+        `interior at ${u}`,
+      );
 
     // 2. Zero at the ends and outside.
     for (const elapsed of [-D, 0, D, 2 * D])
@@ -698,20 +822,32 @@ describe("AutoMovieEngineMotionSampling.prepareCarriedRate", (): void => {
 
     // 3. The peak.
     const peak: number = read(D / 3);
-    assert.ok(nclose(AutoMovieEngineMotionSampling.carriedRatePeak(), 16 / 81, 1e-15) &&
+    assert.ok(
+      nclose(AutoMovieEngineMotionSampling.carriedRatePeak(), 16 / 81, 1e-15) &&
         nclose(peak, (D * 16) / 81, ROUNDING) &&
         read(D / 3 - D / 100) < peak &&
-        read(D / 3 + D / 100) < peak, "the peak at a third");
+        read(D / 3 + D / 100) < peak,
+      "the peak at a third",
+    );
 
     // 4. The end slopes.
-    assert.ok(nclose((read(H) - read(0)) / H, 1, 1e-9), "unit slope at the cut");
-    assert.ok(nclose((read(D) - read(D - H)) / H, 0, 1e-9), "zero slope at the end");
+    assert.ok(
+      nclose((read(H) - read(0)) / H, 1, 1e-9),
+      "unit slope at the cut",
+    );
+    assert.ok(
+      nclose((read(D) - read(D - H)) / H, 0, 1e-9),
+      "zero slope at the end",
+    );
 
     // 5. Refusals.
     for (const duration of [0, -1]) {
       const readInvalidDuration: (t: number) => number =
         AutoMovieEngineMotionSampling.prepareCarriedRate(duration);
-      assert.ok(throwsError(() => readInvalidDuration(0.1), "needs a positive duration"), `sampling a duration of ${duration} is refused`);
+      assert.ok(
+        throwsError(() => readInvalidDuration(0.1), "needs a positive duration"),
+        `sampling a duration of ${duration} is refused`,
+      );
     }
 
     // 6. At the start t / D rounds to zero. The end's leading term is 4 D (1 - u)^3.
@@ -719,16 +855,25 @@ describe("AutoMovieEngineMotionSampling.prepareCarriedRate", (): void => {
     const readLong: (t: number) => number =
       AutoMovieEngineMotionSampling.prepareCarriedRate(duration);
     const early: number = 2 ** -53;
-    assert.ok(nclose(readLong(early) / early, 1, 1e-14), "the long carry keeps a tiny elapsed time");
-    assert.ok(nclose(readLong(duration - 2 ** 970) / 2 ** 866, 1, 1e-14), "the long carry retains its taper one time step before the end");
+    assert.ok(
+      nclose(readLong(early) / early, 1, 1e-14),
+      "the long carry keeps a tiny elapsed time",
+    );
+    assert.ok(
+      nclose(readLong(duration - 2 ** 970) / 2 ** 866, 1, 1e-14),
+      "the long carry retains its taper one time step before the end",
+    );
 
     // 7. With no end, displacement grows at unit rate after the cut.
     const readUnbounded: (t: number) => number =
       AutoMovieEngineMotionSampling.prepareCarriedRate(Infinity);
-    assert.ok(nclose(readUnbounded(-2), 0, 0) &&
+    assert.ok(
+      nclose(readUnbounded(-2), 0, 0) &&
         nclose(readUnbounded(0), 0, 0) &&
         nclose(readUnbounded(2), 2, ROUNDING) &&
-        nclose(readUnbounded(8), 8, ROUNDING), "an infinite carry keeps its initial velocity");
+        nclose(readUnbounded(8), 8, ROUNDING),
+      "an infinite carry keeps its initial velocity",
+    );
   });
 });
 
@@ -772,10 +917,16 @@ describe("AutoMovieEngineMotionSampling.prepareInertializeOffset", (): void => {
     const movingAway: (t: number) => IAutoMovieInertializeOffset.IState =
       AutoMovieEngineMotionSampling.prepareInertializeOffset(0.3, 1.2, 0.5);
     const cut: IAutoMovieInertializeOffset.IState = movingAway(0);
-    assert.ok(nclose(cut.value, 0.3, ROUNDING) &&
+    assert.ok(
+      nclose(cut.value, 0.3, ROUNDING) &&
         nclose(cut.velocity, 1.2, ROUNDING) &&
-        cut.duration === 0.5, "value and velocity continue the cut");
-    assert.ok(nclose(movingAway(0.25).value, 0.075, ROUNDING), "the quintic at half the decay");
+        cut.duration === 0.5,
+      "value and velocity continue the cut",
+    );
+    assert.ok(
+      nclose(movingAway(0.25).value, 0.075, ROUNDING),
+      "the quintic at half the decay",
+    );
     for (const elapsed of [0.5, 0.8]) {
       const settled: IAutoMovieInertializeOffset.IState = movingAway(elapsed);
       assert.ok(
@@ -790,9 +941,15 @@ describe("AutoMovieEngineMotionSampling.prepareInertializeOffset", (): void => {
     const clamp: number = 0.05 / 24;
     const clamped: (t: number) => IAutoMovieInertializeOffset.IState =
       AutoMovieEngineMotionSampling.prepareInertializeOffset(0.01, -24, 0.3);
-    assert.ok(nclose(clamped(0).duration, clamp, 1e-15), "the clamp shortens the decay");
+    assert.ok(
+      nclose(clamped(0).duration, clamp, 1e-15),
+      "the clamp shortens the decay",
+    );
     for (const share of [0.1, 0.5, 0.9])
-      assert.ok(clamped(share * clamp).value >= 0, `the clamped offset stays positive at ${share} of its decay`);
+      assert.ok(
+        clamped(share * clamp).value >= 0,
+        `the clamped offset stays positive at ${share} of its decay`,
+      );
 
     // 3. Passing through: bounded overshoot.
     const through: IAutoMovieInertializeOffset.IState =
@@ -803,21 +960,30 @@ describe("AutoMovieEngineMotionSampling.prepareInertializeOffset", (): void => {
         true,
       )(0.06);
     const bound: number = ((24 - (5 * 0.01) / 0.3) * 256 * 0.3) / 3125;
-    assert.ok(through.duration === 0.3 && through.value < 0 && -through.value <= bound, "passing through overshoots within the bound");
+    assert.ok(
+      through.duration === 0.3 && through.value < 0 && -through.value <= bound,
+      "passing through overshoots within the bound",
+    );
 
     // 4. A zero offset carried by a rate.
     const rateOnly: (t: number) => IAutoMovieInertializeOffset.IState =
       AutoMovieEngineMotionSampling.prepareInertializeOffset(0, 1, 0.3);
-    assert.ok(nclose(rateOnly(0.06).value, (256 * 0.3) / 3125, ROUNDING) &&
-        rateOnly(0.3).value === 0, "the lobe of a carried rate");
+    assert.ok(
+      nclose(rateOnly(0.06).value, (256 * 0.3) / 3125, ROUNDING) &&
+        rateOnly(0.3).value === 0,
+      "the lobe of a carried rate",
+    );
 
     // 5. Before the cut.
     assert.ok(nclose(movingAway(-1).value, 0.3, ROUNDING), "before the cut");
 
     // 6. No decay time.
-    assert.ok(throwsError(() =>
+    assert.ok(
+      throwsError(() =>
         AutoMovieEngineMotionSampling.prepareInertializeOffset(1, 0, 0),
-      ), "a decay time of 0 is refused");
+      ),
+      "a decay time of 0 is refused",
+    );
   });
 });
 
@@ -856,13 +1022,16 @@ describe("AutoMovieEngineMotionSampling.prepareMinimumJerk", (): void => {
     // 1. The normalised unit.
     const { share, rate } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const remainder = AutoMovieEngineMotionSampling.prepareMinimumJerkRemainder();
-    assert.ok([-1, 0, 0.25, 0.5, 0.75, 1, 2].every((t: number): boolean => {
+    assert.ok(
+      [-1, 0, 0.25, 0.5, 0.75, 1, 2].every((t: number): boolean => {
         const u: number = Math.max(0, Math.min(1, t));
         return (
           nclose(share(t), u ** 3 * (10 - 15 * u + 6 * u * u), ROUNDING) &&
           nclose(rate(t), 30 * u * u * (1 - u) ** 2, ROUNDING)
         );
-      }), "the closed form, clamped");
+      }),
+      "the closed form, clamped",
+    );
 
     // The factor is exact in binary64 at these phases: 10 - 15 / 4 + 6 / 16 is
     // 53 / 8, and 15 * 2^-400 vanishes beside 10.
@@ -872,9 +1041,12 @@ describe("AutoMovieEngineMotionSampling.prepareMinimumJerk", (): void => {
       [0.25, 53 / 8],
       [1, 1],
     ];
-    assert.ok(remainders.every(([phase, expected]: [number, number]): boolean =>
+    assert.ok(
+      remainders.every(([phase, expected]: [number, number]): boolean =>
         nclose(remainder(phase), expected, 0),
-      ), "the remaining factor stays representable before a tiny phase is cubed");
+      ),
+      "the remaining factor stays representable before a tiny phase is cubed",
+    );
 
     // 2. No unit.
     const origin: IAutoMovieVector3 = { x: 3, y: 2, z: 1 };
@@ -883,7 +1055,10 @@ describe("AutoMovieEngineMotionSampling.prepareMinimumJerk", (): void => {
         origin,
         0,
       );
-    assert.ok(empty !== origin && empty.x === 3 && empty.y === 2 && empty.z === 1, "no unit leaves the origin");
+    assert.ok(
+      empty !== origin && empty.x === 3 && empty.y === 2 && empty.z === 1,
+      "no unit leaves the origin",
+    );
 
     // 3. Two units in turn.
     const units: IAutoMovieSuperposeMinimumJerk.IUnit[] = [
@@ -895,12 +1070,15 @@ describe("AutoMovieEngineMotionSampling.prepareMinimumJerk", (): void => {
     ).bind(undefined, origin);
     const midpoint: IAutoMovieSuperposeMinimumJerk.IState = at(0.5);
     const seam: IAutoMovieSuperposeMinimumJerk.IState = at(1);
-    assert.ok(nclose(midpoint.position.x, 4, ROUNDING) &&
+    assert.ok(
+      nclose(midpoint.position.x, 4, ROUNDING) &&
         nclose(midpoint.velocity.x, 3.75, ROUNDING) &&
         nclose(seam.position.x, 5, ROUNDING) &&
         nclose(seam.velocity.x, 0, ROUNDING) &&
         nclose(at(2).position.y, 1, ROUNDING) &&
-        nclose(at(1e9).position.y, 1, ROUNDING), "two units in turn");
+        nclose(at(1e9).position.y, 1, ROUNDING),
+      "two units in turn",
+    );
 
     // 4. Overlapping units.
     const overlapping: IAutoMovieSuperposeMinimumJerk.IUnit[] = [
@@ -915,7 +1093,8 @@ describe("AutoMovieEngineMotionSampling.prepareMinimumJerk", (): void => {
       AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
         overlapping,
       )(origin, 0.5);
-    assert.ok(nclose(point.x, 4, ROUNDING) &&
+    assert.ok(
+      nclose(point.x, 4, ROUNDING) &&
         nclose(point.y, 2 - 53 / 512, ROUNDING) &&
         [0.25, 1, 1.25].every((seam: number): boolean => {
           const left: IAutoMovieSuperposeMinimumJerk.IState =
@@ -930,15 +1109,20 @@ describe("AutoMovieEngineMotionSampling.prepareMinimumJerk", (): void => {
               Math.abs(left.acceleration[axis] - right.acceleration[axis]) <=
                 2 * H * 2000,
           );
-        }), "overlapping units add and carry across their seams");
+        }),
+      "overlapping units add and carry across their seams",
+    );
 
     // 5. No duration.
-    assert.ok(throwsError(
+    assert.ok(
+      throwsError(
         (): IAutoMovieSuperposeMinimumJerk.IState =>
           AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerk([
             { ...units[1]!, end: units[1]!.start },
           ])(origin, 1),
-      ), "a unit of no duration is refused");
+      ),
+      "a unit of no duration is refused",
+    );
   });
 });
 
@@ -1089,10 +1273,7 @@ describe("AutoMovieEngineMotionSampling.prepareSamplePoseVelocity", (): void => 
       assert.ok(nclose(v.angular.y, turn, SLOPE), `turn rate ${side} ${t} s`);
     }
     assert.ok(nclose(read(0, "both").linear.x, 0.5, SLOPE), "centred x rate");
-    assert.ok(
-      nclose(read(0, "both").angular.y, 1, SLOPE),
-      "centred turn rate",
-    );
+    assert.ok(nclose(read(0, "both").angular.y, 1, SLOPE), "centred turn rate");
   });
 });
 

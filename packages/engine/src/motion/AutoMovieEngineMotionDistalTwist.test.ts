@@ -1,6 +1,4 @@
-import {
-  nclose,
-} from "@automovie/config";
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -142,10 +140,14 @@ describe("AutoMovieEngineMotionDistalTwist.prepareWithProjection", (): void => {
     const selected: number = result.joint.twist ?? 0;
     const band: number = 1e-6 * degrees;
 
-    assert.ok(selected < 60 && selected >= 60 - 2 * band, "the twist stops at the band's edge short of 60 degrees");
+    assert.ok(
+      selected < 60 && selected >= 60 - 2 * band,
+      "the twist stops at the band's edge short of 60 degrees",
+    );
     const fresh: IAutoMoviePrepareJointRotationProjection.IProjection =
       project.withQuaternion(result.projection.local);
-    assert.ok(nclose(
+    assert.ok(
+      nclose(
         AutoMovieEngineQuaternion.angleAfterNormalize(
           result.projection.local,
           wrist(60 - selected),
@@ -156,8 +158,11 @@ describe("AutoMovieEngineMotionDistalTwist.prepareWithProjection", (): void => {
         (["x", "y", "z", "w"] as const).every(
           (k: "x" | "y" | "z" | "w"): boolean =>
             Object.is(result.projection.quaternion[k], fresh.quaternion[k]),
-        ), "the paired projection is the projector's own for the selected demand");
-    assert.ok(reads.every((q: IAutoMovieQuaternion, i: number): boolean =>
+        ),
+      "the paired projection is the projector's own for the selected demand",
+    );
+    assert.ok(
+      reads.every((q: IAutoMovieQuaternion, i: number): boolean =>
         reads
           .slice(i + 1)
           .every(
@@ -169,11 +174,16 @@ describe("AutoMovieEngineMotionDistalTwist.prepareWithProjection", (): void => {
                 Object.is(q.w, r.w)
               ),
           ),
-      ), "no demand is projected twice");
-    assert.ok(reads.every(
+      ),
+      "no demand is projected twice",
+    );
+    assert.ok(
+      reads.every(
         (q: IAutoMovieQuaternion): boolean =>
           AutoMovieEngineQuaternion.angleAfterNormalize(q, wrist(150)) > 1e-9,
-      ), "the far end the chord bound rules out is not projected");
+      ),
+      "the far end the chord bound rules out is not projected",
+    );
   });
 });
 
@@ -282,10 +292,7 @@ describe("AutoMovieEngineMotionDistalTwist continuation", (): void => {
       tilt,
     );
 
-    assert.ok(
-      inside.joint.twist === 0,
-      "keep the prior twist within the band",
-    );
+    assert.ok(inside.joint.twist === 0, "keep the prior twist within the band");
     assert.ok(
       selected >= excess - twistRoundoff &&
         selected <= excess + bracketDegrees + twistRoundoff &&

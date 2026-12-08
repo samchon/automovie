@@ -1,21 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  AutoMovieEngineMotionWarp,
-  AutoMovieEngineQuaternion,
-} from "../index";
+import { AutoMovieEngineMotionWarp, AutoMovieEngineQuaternion } from "../index";
 import {
   type IAutoMovieMotionWarp,
   type IAutoMovieQuaternion,
   type IAutoMovieRigidTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  nclose,
-  throwsError,
-  vclose,
-} from "@automovie/config";
+import { nclose, throwsError, vclose } from "@automovie/config";
 
 describe("AutoMovieEngineMotionWarp.admit", (): void => {
   /**
@@ -44,11 +37,15 @@ describe("AutoMovieEngineMotionWarp.admit", (): void => {
     };
 
     // 1.
-    assert.deepEqual(AutoMovieEngineMotionWarp.admit(
+    assert.deepEqual(
+      AutoMovieEngineMotionWarp.admit(
         { translation: { x: 0, y: 0, z: 0.3 }, yaw: 10 },
         2,
         limits,
-      ), { success: true }, "a warp within both limits is admitted");
+      ),
+      { success: true },
+      "a warp within both limits is admitted",
+    );
 
     // 2.
     const far:
@@ -58,23 +55,34 @@ describe("AutoMovieEngineMotionWarp.admit", (): void => {
         2,
         limits,
       );
-    assert.ok(far.success === false &&
+    assert.ok(
+      far.success === false &&
         far.type === "stretch" &&
         Math.abs(far.asked - 0.5) <= 1e-12 &&
-        Math.abs(far.limit - 0.4) <= 1e-12, "a stretch beyond the limit is refused with both amounts");
+        Math.abs(far.limit - 0.4) <= 1e-12,
+      "a stretch beyond the limit is refused with both amounts",
+    );
 
     // 3.
-    assert.deepEqual(AutoMovieEngineMotionWarp.admit(
+    assert.deepEqual(
+      AutoMovieEngineMotionWarp.admit(
         { translation: { x: 0, y: 0, z: 0.1 }, yaw: -20 },
         2,
         limits,
-      ), { success: false, type: "turn", asked: 20, limit: 15 }, "a turn beyond the limit is refused");
+      ),
+      { success: false, type: "turn", asked: 20, limit: 15 },
+      "a turn beyond the limit is refused",
+    );
 
-    assert.deepEqual(AutoMovieEngineMotionWarp.admit(
+    assert.deepEqual(
+      AutoMovieEngineMotionWarp.admit(
         { translation: { x: 0, y: 0.4, z: 0 }, yaw: -15 },
         2,
         limits,
-      ), { success: true }, "both exact limits are admitted");
+      ),
+      { success: true },
+      "both exact limits are admitted",
+    );
   });
 });
 
@@ -258,14 +266,14 @@ describe("AutoMovieEngineMotionWarp", (): void => {
     );
     assert.ok(
       throwsError(
-        () => AutoMovieEngineMotionWarp.prepareSkew(path, 1, 1, 0.1),
-        "advancing window",
-      ) &&
-        throwsError(
-          () => AutoMovieEngineMotionWarp.prepareSkew(path, 1, 2, 0),
-          "positive step",
+          () => AutoMovieEngineMotionWarp.prepareSkew(path, 1, 1, 0.1),
+          "advancing window",
         ) &&
-        sampled.length === baked,
+          throwsError(
+            () => AutoMovieEngineMotionWarp.prepareSkew(path, 1, 2, 0),
+            "positive step",
+          ) &&
+          sampled.length === baked,
       "skew requires positive window and step before reading the path",
     );
 
@@ -303,12 +311,12 @@ describe("AutoMovieEngineMotionWarp", (): void => {
       AutoMovieEngineQuaternion.rotateVector(q, { x: 0, y: 0, z: 1 }).y;
     assert.ok(
       vclose(
-        apply({ x: 1, y: 1, z: 1 }, 0.25),
-        { x: 1.1, y: 0.95, z: 1.25 },
-        1e-12,
-      ) &&
-        nclose(heading(turned), 40, 1e-9) &&
-        nclose(up(turned), -Math.sin(Math.PI / 9), 1e-12),
+          apply({ x: 1, y: 1, z: 1 }, 0.25),
+          { x: 1.1, y: 0.95, z: 1.25 },
+          1e-12,
+        ) &&
+          nclose(heading(turned), 40, 1e-9) &&
+          nclose(up(turned), -Math.sin(Math.PI / 9), 1e-12),
       "apply adds the share and rotate turns the heading only",
     );
   });

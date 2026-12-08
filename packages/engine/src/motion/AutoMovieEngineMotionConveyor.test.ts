@@ -1,8 +1,4 @@
-import {
-  nclose,
-  qclose,
-  vclose,
-} from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -70,7 +66,7 @@ describe("AutoMovieEngineMotionConveyor.prepare", (): void => {
     });
 
     // 1. Stations and wrap-around.
-    assert.ok( nclose(level.length, 22, 1e-12),"the loop's length",);
+    assert.ok(nclose(level.length, 22, 1e-12), "the loop's length");
     for (const [name, station, t, expected] of [
       ["station 0 after 4 s", 0, 4, { x: 0, y: 0, z: 2 }],
       ["station 21 wraps to 1", 21, 4, { x: 0, y: 0, z: 1 }],
@@ -81,7 +77,7 @@ describe("AutoMovieEngineMotionConveyor.prepare", (): void => {
         vclose(level.frame(station)(t).translation, expected, 1e-12),
         name,
       );
-    assert.deepEqual( readsOfTravel, 4,"one travel lookup per read",);
+    assert.equal(readsOfTravel, 4, "one travel lookup per read");
 
     // 2. Orientation.
     assert.ok(
@@ -173,18 +169,18 @@ describe("AutoMovieEngineMotionConveyor.prepare", (): void => {
     const sequential: IAutoMovieTransform[] = reads.map(frame);
     assert.ok(
       reads
-        .map((_: number, i: number): number => (i * 31) % reads.length)
-        .concat([3, 3])
-        .every(
-          (i: number): boolean => {
-            const repeated: IAutoMovieTransform = frame(reads[i]!);
-            const original: IAutoMovieTransform = sequential[i]!;
-            return (
-              vclose(repeated.translation, original.translation, 0) &&
-              qclose(repeated.rotation, original.rotation, 1e-15)
-            );
-          },
-        ),
+      .map((_: number, i: number): number => (i * 31) % reads.length)
+      .concat([3, 3])
+      .every(
+        (i: number): boolean => {
+          const repeated: IAutoMovieTransform = frame(reads[i]!);
+          const original: IAutoMovieTransform = sequential[i]!;
+          return (
+            vclose(repeated.translation, original.translation, 0) &&
+            qclose(repeated.rotation, original.rotation, 1e-15)
+          );
+        },
+      ),
       "shuffled and repeated reads agree bitwise",
     );
 

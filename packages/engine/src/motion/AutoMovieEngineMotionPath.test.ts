@@ -1,8 +1,4 @@
-import {
-  nclose,
-  qclose,
-  vclose,
-} from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -91,8 +87,11 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     assert.ok(read, "arc positions, chord heading and spatial roll");
     route.value.at(0.75);
     assert.ok(read, "same route after reading another second");
-    assert.throws(() =>
-      route.value.at(-0.75), "head outside the open path's occupied range");
+    assert.throws(
+      () =>
+        route.value.at(-0.75),
+      "head outside the open path's occupied range",
+    );
 
     const circuit = along({
       ...args,
@@ -115,7 +114,8 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     const tooLong = [{ link: "a", length: 9 }];
     const openShort = along({ ...args, links: tooLong });
     const closedShort = along({ ...args, path: closed.value, links: tooLong });
-    assert.ok(!empty.success &&
+    assert.ok(
+      !empty.success &&
         empty.type === "links" &&
         empty.feasible?.minimum === 1 &&
         !zero.success &&
@@ -133,7 +133,9 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
         closedShort.type === "closed" &&
         closedShort.axis === "path" &&
         nclose(closedShort.value, 8, 1e-12) &&
-        closedShort.feasible?.minimum === 9, "typed preparation failures identify the required input");
+        closedShort.feasible?.minimum === 9,
+      "typed preparation failures identify the required input",
+    );
   });
 });
 
@@ -278,10 +280,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     const curve: AutoMovieEngineMotionPath.IPrepared = path({ points });
     for (const through of points) {
       const at: AutoMovieEngineMotionPath.INearest = curve.nearest(through);
-      assert.ok(
-        nclose(at.gap, 0, 1e-9),
-        "it passes through its points",
-      );
+      assert.ok(nclose(at.gap, 0, 1e-9), "it passes through its points");
       assert.ok(
         vclose(
           curve.at(at.distance - 1e-6).tangent,
@@ -441,16 +440,16 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     });
     assert.ok(
       nclose(
-        nearestBend.distance,
-        5 + 4 * angle,
-        AutoMovieEngineFilmTolerance.REFINEMENT,
-      ) &&
-        vclose(
-          nearestBend.point,
-          circlePoint,
+          nearestBend.distance,
+          5 + 4 * angle,
           AutoMovieEngineFilmTolerance.REFINEMENT,
         ) &&
-        nclose(nearestBend.gap, 1, AutoMovieEngineFilmTolerance.REFINEMENT),
+          vclose(
+            nearestBend.point,
+            circlePoint,
+            AutoMovieEngineFilmTolerance.REFINEMENT,
+          ) &&
+          nclose(nearestBend.gap, 1, AutoMovieEngineFilmTolerance.REFINEMENT),
       "the refined turn projects to the expected point and arc distance",
     );
     assert.ok(
