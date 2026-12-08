@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanGraspUse } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
+import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
 
 const {
@@ -438,8 +439,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "wrestling-reset",
-      // The bounce has no public template until #4923.
-      refusedUntil: 4923,
+      // The grappling shot has no public template until #4942.
+      refusedUntil: 4942,
       title: "Wrestling reset",
       summary:
         "Two wrestlers shake hands and crouch; one shoots a single leg and is stopped.",
@@ -453,7 +454,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "exercise-grapple-singleLeg",
     [
       person("red", "m1", 0, -2, 0, [
-        act("bounce", { count: 7 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 7 }),
         act("walk", { to: to(0, -0.21), face: 0 }),
         act("handshake", { partner: "blue" }, { anchor: "wr-shake" }),
         act("crouch", { hold: 0.6 }),
