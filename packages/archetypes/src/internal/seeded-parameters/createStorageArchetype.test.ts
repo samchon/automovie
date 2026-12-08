@@ -64,7 +64,11 @@ describe("createStorageArchetype", (): void => {
     near(locker.affordance("shelf1").frame.translation.y, legs + 48 * INCH, "hat shelf");
     assert.equal(locker.affordance("door").travel, undefined);
     assert.throws(() => locker.articulate({ door: 30 }));
-    assert.ok(!locker.affordances.some(({ id }) => id === "handle"));
+    assert.deepEqual(
+      locker.affordances.map(({ id }) => id).filter((id) => id.endsWith("Pull") || id.startsWith("pull")),
+      [],
+      "the locker declares no pull no source places",
+    );
     assert.throws(
       () => AutoMovieArchetypeStorage.create({ kind: "locker", width: 0.35 }, 3),
       (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.kind === "parameter" && error.axis === "width",
