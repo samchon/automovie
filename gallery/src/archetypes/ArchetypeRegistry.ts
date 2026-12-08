@@ -635,6 +635,7 @@ export namespace ArchetypeRegistry {
     createHorse: "AutoMovieMotionLegged.move",
     createPony: "AutoMovieMotionLegged.move",
     createCart: "AutoMovieArchetypeRide.along",
+    createCarriage: "AutoMovieArchetypeRide.along",
   };
 
   /** Find the namespace metadata by the function used in dispatcher tables. */

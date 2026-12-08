@@ -73,6 +73,13 @@ const LADDER: {
 } = { rungs: 4, placed: 8, spacing: 0.3, start: 0.15 };
 
 /**
+ * The climb's window, seconds: the ladder template's slowest measured cadence,
+ * 17 rungs a minute (Barron et al. 2017), takes the novice 14.1 s over the
+ * four rungs, and the rest leaves time for the hands' first reach.
+ */
+const LADDER_SECONDS: number = 16;
+
+/**
  * The everyday scenes at a door, a dressing table, a counter and a flight of
  * stairs, each placed object sized by the same record its action reads.
  */
@@ -98,15 +105,36 @@ export const SCENES_PLACES: readonly IScene[] = [
           duration: 1.5,
         }),
         act("gesture", { kind: "nod" }),
+        // The tote crosses the counter as left luggage is returned: the
+        // attendant sets it down on the traveller's side of the top, and the
+        // traveller takes it up by its strap once it is let go.
         act("pickUp", { prop: "bag", handle: "handle" }),
-        act("handOver", { prop: "bag", to: "trv", handle: "strap" }),
+        act(
+          "putDown",
+          { prop: "bag", to: { x: -0.36, y: SceneBuild.COUNTER_TOP, z: 0.42 } },
+          { anchor: "ll-set" },
+        ),
         act("gesture", { kind: "wave", count: 2 }),
         act("wipe", { on: work(-0.15), count: 3 }),
       ]),
-      person("trv", "m2", -0.75, 0.05, 90, [
+      // Near enough to take up the tote from the counter's corner by him.
+      person("trv", "m2", -0.55, 0.05, 90, [
         act("checkWatch"),
         act("gesture", { kind: "raiseHand", hand: "left" }),
-        act("receive", { prop: "bag", partner: "att", handle: "strap" }),
+        // His grip closes a beat (the scene's 0.6 s) after the attendant's
+        // fingers have opened.
+        act(
+          "pickUp",
+          { prop: "bag", handle: "strap", lift: 0.1 },
+          {
+            sync: {
+              of: "ll-set",
+              event: "release",
+              align: "gripClosed",
+              offset: 0.6,
+            },
+          },
+        ),
         act("gesture", { kind: "nod" }),
         act("gesture", { kind: "wave", hand: "left", count: 2 }),
         act("hurry", { to: to(-2.2, -0.5) }),
@@ -134,6 +162,8 @@ export const SCENES_PLACES: readonly IScene[] = [
       setting: "everyday",
       roles: { ada: "host", bea: "friend" },
       needs: [],
+      // checkPhone has no public template until #4912.
+      refusedUntil: 4912,
     },
     "doorway",
     [
@@ -161,7 +191,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("comeHere", {}, { anchor: "door-beckon" }),
         act("openDoor", { door: "door", handle: "push", duration: 1.5 }),
-        act("handsOnHips", { hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("bea", "m1", 1.2, -1.5, 0, [
         act("checkPhone"),
@@ -201,10 +231,7 @@ export const SCENES_PLACES: readonly IScene[] = [
     "dressing",
     [
       person("cyd", "f2", 0, 0, 0, [
-        act("bend", {
-          target: { kind: "prop", subject: "bag", point: "handle" },
-          strategy: "squat",
-        }),
+        act("crouch", { depth: "full", hold: 0.4 }),
         act("pickUp", {
           prop: "hat",
           handle: "hold",
@@ -228,7 +255,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("kneel", { kind: "one", hold: 0.6 }),
         act("selfAction", { kind: "shoulderRoll" }),
-        act("handsOnHips", { hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1 }),
         act("gesture", { kind: "squareShoulders" }),
       ]),
     ],
@@ -277,11 +304,15 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("gesture", { kind: "cheer" }),
         act("gesture", { kind: "clap", count: 4 }),
-        act("handsOnHips", { hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
         act("gesture", { kind: "wave", count: 2 }),
       ]),
       person("eve", "m1", 0.5, 0, 0, [
-        act("climbLadder", { ladder: "ladder", rungs: LADDER.rungs }),
+        act("climbLadder", {
+          ladder: "ladder",
+          rungs: LADDER.rungs,
+          seconds: LADDER_SECONDS,
+        }),
       ]),
       person("fin", "m2", 2, -1, 0, [
         // Stop 0.285 m before the kerb's near side (`KERB`), so every cast's

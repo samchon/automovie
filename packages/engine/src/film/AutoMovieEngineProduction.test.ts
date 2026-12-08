@@ -1,7 +1,30 @@
-import { throwsError } from "@automovie/config";
+import { nclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineProduction } from "../index";
+import {
+  AutoMovieChannelValueType,
+  type AutoMovieGuidePass,
+  IAutoMovieChannel,
+  IAutoMovieClip,
+  IAutoMovieFilmTimeline,
+  IAutoMovieFilmTimelineSegment,
+  IAutoMovieLight,
+  IAutoMovieProductionLighting,
+  type IAutoMovieProductionRenderFrame,
+  type IAutoMovieProductionRenderLayer,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieEngineProduction, AutoMovieEngineQuaternion } from "../index";
+import { namedFacts } from "../internal/test/archetypes/namedFacts";
+import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
+import {
+  sameFilmProductionRenderFrames,
+} from "../internal/test/engine/sameFilmProductionRenderFrames";
+import {
+  sameFilmProductionRenderLayers,
+} from "../internal/test/engine/sameFilmProductionRenderLayers";
 
 describe("AutoMovieEngineProduction", (): void => {
   test("canonicalProductionFrameRate is the exact rational identity of a frame rate", (): void => {
@@ -142,5 +165,634 @@ describe("AutoMovieEngineProduction", (): void => {
       true,
       "a rational rate disagreeing with fps is refused",
     );
+  });
+});
+
+function segment(
+  partial: Partial<IAutoMovieFilmTimelineSegment> &
+    Pick<
+      IAutoMovieFilmTimelineSegment,
+      "shot" | "sourceInFrame" | "sourceOutFrame" | "startFrame" | "endFrame"
+    >,
+): IAutoMovieFilmTimelineSegment {
+  return {
+    headHandleFrames: 0,
+    tailHandleFrames: 0,
+    transitionIn: { kind: "cut" },
+    transitionOut: { kind: "cut" },
+    ...partial,
+  };
+}
+
+function timeline(
+  segments: IAutoMovieFilmTimelineSegment[],
+  totalFrames: number,
+  clock: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate"> = { fps: 24 },
+): IAutoMovieFilmTimeline {
+  return {
+    version: 1,
+    builder: "test",
+    inputFingerprint: `sha256:${"a".repeat(64)}`,
+    sourceDigest: `sha256:${"b".repeat(64)}`,
+    id: "film",
+    ...clock,
+    totalFrames,
+    segments,
+    omissions: [],
+    tracks: { audio: [], captions: [], effects: [] },
+  };
+}
+
+/** Half an hour of story time, in seconds: the span the film runs across. */
+const SPAN: number = 1800;
+
+function pointer(
+  target: string,
+  valueType: AutoMovieChannelValueType,
+): IAutoMovieChannel {
+  return { kind: "pointer", pointer: target, valueType };
+}
+
+/** A one-track clip on the STORY clock, which is as long as the span it covers. */
+function storyClip(
+  id: string,
+  channel: IAutoMovieChannel,
+  times: number[],
+  values: number[],
+): IAutoMovieClip {
+  return {
+    id,
+    name: null,
+    duration: SPAN,
+    loop: "none",
+    tracks: [{ channel, times, values, interpolation: "linear" }],
+  };
+}
+
+function keyed(q: IAutoMovieQuaternion): number[] {
+  return [q.x, q.y, q.z, q.w];
+}
+
+function directionOf(light: IAutoMovieLight): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(light.transform.rotation, {
+    x: 0,
+    y: 0,
+    z: -1,
+  });
+}
+
+/** The authored directional source turns a quarter turn and fades over the span. */
+const daylight: IAutoMovieLight = {
+  id: "daylight",
+  type: "directional",
+  transform: IDENTITY_TRANSFORM,
+  color: { r: 1, g: 1, b: 1, a: null, hex: null },
+  intensity: 3,
+};
+
+const moon: IAutoMovieLight = {
+  id: "moon",
+  type: "directional",
+  transform: IDENTITY_TRANSFORM,
+  color: { r: 0.6, g: 0.7, b: 1, a: null, hex: null },
+  intensity: 0.2,
+};
+
+function lighting(): IAutoMovieProductionLighting {
+  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  return {
+    id: "production-light",
+    name: null,
+    lights: [daylight],
+    motions: [
+      storyClip(
+        "daylightTurns",
+        pointer("/lights/daylight/rotation", "quaternion"),
+        [0, SPAN],
+        [...keyed(aboutY(0)), ...keyed(aboutY(90))],
+      ),
+      storyClip(
+        "daylightFades",
+        pointer("/lights/daylight/intensity", "scalar"),
+        [0, SPAN],
+        [3, 0.5],
+      ),
+    ],
+  };
+}
+
+/** A scene light of the shot's own, which the production never addresses. */
+const practical: IAutoMovieLight = {
+  id: "practical",
+  type: "point",
+  transform: IDENTITY_TRANSFORM,
+  color: { r: 1, g: 0.8, b: 0.5, a: null, hex: null },
+  intensity: 1.4,
+  range: 4,
+};
+
+/**
+ * A scene's own copy of the production source: a reference, not a restaging.
+ *
+ * It faces +Z at intensity .1 while the source opens facing -Z at intensity 3,
+ * distinguishing inherited state from an unchanged staged copy.
+ */
+const stagedDaylight: IAutoMovieLight = {
+  id: "daylight",
+  type: "directional",
+  transform: {
+    ...IDENTITY_TRANSFORM,
+    rotation: { x: 0, y: 1, z: 0, w: 0 },
+  },
+  color: { r: 1, g: 1, b: 1, a: null, hex: null },
+  intensity: 0.1,
+};
+
+function lightOf(lights: IAutoMovieLight[], id: string): IAutoMovieLight {
+  return lights.find((light: IAutoMovieLight): boolean => light.id === id)!;
+}
+
+function frame(
+  layers: IAutoMovieProductionRenderFrame["layers"],
+): IAutoMovieProductionRenderFrame {
+  return {
+    globalFrame: 4,
+    timelineFrame: 4,
+    timeSeconds: 4 / 24,
+    layers,
+  };
+}
+
+describe("AutoMovieEngineProduction.sampleProductionRenderFrame", (): void => {
+  /**
+   * Samples a film timeline and checks fade/dissolve layers, hard-cut source
+   * frames, rational-rate timestamp, reverse-order consistency and located
+   * schedule failures.
+   *
+   * Scenarios:
+   *
+   * 1. Sample fade-in and dissolve start/interior/end layers.
+   * 2. Sample fade-out, whose final retained frame has quarter weight, and
+   *    simultaneous fades.
+   * 3. Hand a hard-cut boundary frame to the next segment.
+   * 4. Stamp frame three at 30000/1001 fps and preserve reverse-order sampling.
+   * 5. Refuse invalid frame indexes, an uncovered frame and an orphan dissolve while
+   *    admitting its post-window neighbour.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios cover layer endpoints and overlap, the hard-cut frame owner, rational timestamp, reverse sampling and addressed refusals.
+   * @evidence contracts/development/testing.md#behavioral-verification The test samples explicit frame indices through the native render schedule and observes layers and source frames across transitions in both query orders. It separately checks available and invalid schedule entries.
+   * @evidence contracts/development/testing.md#independent-expectations Hand-authored fade and dissolve boundaries determine ordinary and overlapping weights. The final fade-out frame keeps one-quarter weight. The hard cut assigns its boundary to the next segment, and frame three at 30000/1001 fps is 0.1001 seconds independent of query order.
+   */
+  test("samples a film timeline and checks fade/dissolve layers, hard-cut source frames, rational-rate timestamp, reverse-order consistency and located schedule failures", (): void => {
+    const edit: IAutoMovieFilmTimeline = timeline(
+      [
+        segment({
+          shot: "a",
+          sourceInFrame: 10,
+          sourceOutFrame: 22,
+          startFrame: 0,
+          endFrame: 12,
+          tailHandleFrames: 4,
+          transitionIn: { kind: "fade", durationFrames: 4 },
+        }),
+        segment({
+          shot: "b",
+          sourceInFrame: 5,
+          sourceOutFrame: 17,
+          startFrame: 8,
+          endFrame: 20,
+          headHandleFrames: 4,
+          transitionIn: { kind: "dissolve", durationFrames: 4 },
+          transitionOut: { kind: "fade", durationFrames: 4 },
+        }),
+      ],
+      20,
+    );
+    function layers(frame: number): IAutoMovieProductionRenderLayer[] {
+      return AutoMovieEngineProduction.sampleProductionRenderFrame(
+        edit,
+        frame,
+      ).layers;
+    }
+
+    assert.ok([
+        [{ shot: "a", sourceFrame: 10, weight: 0 }],
+        [{ shot: "a", sourceFrame: 11, weight: 0.25 }],
+        [{ shot: "a", sourceFrame: 13, weight: 0.75 }],
+        [{ shot: "a", sourceFrame: 14, weight: 1 }],
+        [{ shot: "a", sourceFrame: 17, weight: 1 }],
+      ].every(
+        (expected: IAutoMovieProductionRenderLayer[], index: number): boolean =>
+          sameFilmProductionRenderLayers(
+            layers([0, 1, 3, 4, 7][index]!),
+            expected,
+          ),
+      ), "a fade-in opens at zero and reaches full weight at its duration");
+    assert.ok([
+        [
+          { shot: "a", sourceFrame: 18, weight: 1 },
+          { shot: "b", sourceFrame: 5, weight: 0 },
+        ],
+        [
+          { shot: "a", sourceFrame: 20, weight: 0.5 },
+          { shot: "b", sourceFrame: 7, weight: 0.5 },
+        ],
+        [
+          { shot: "a", sourceFrame: 21, weight: 0.25 },
+          { shot: "b", sourceFrame: 8, weight: 0.75 },
+        ],
+        [{ shot: "b", sourceFrame: 9, weight: 1 }],
+      ].every(
+        (expected: IAutoMovieProductionRenderLayer[], index: number): boolean =>
+          sameFilmProductionRenderLayers(
+            layers([8, 10, 11, 12][index]!),
+            expected,
+          ),
+      ), "a dissolve blends the outgoing tail back to front");
+    assert.ok([
+        [{ shot: "b", sourceFrame: 12, weight: 1 }],
+        [{ shot: "b", sourceFrame: 13, weight: 1 }],
+        [{ shot: "b", sourceFrame: 14, weight: 0.75 }],
+        [{ shot: "b", sourceFrame: 16, weight: 0.25 }],
+      ].every(
+        (expected: IAutoMovieProductionRenderLayer[], index: number): boolean =>
+          sameFilmProductionRenderLayers(
+            layers([15, 16, 17, 19][index]!),
+            expected,
+          ),
+      ), "the fade-out's final retained frame has quarter weight");
+    const shortFade: IAutoMovieFilmTimeline = timeline(
+      [
+        segment({
+          shot: "e",
+          sourceInFrame: 0,
+          sourceOutFrame: 4,
+          startFrame: 0,
+          endFrame: 4,
+          transitionIn: { kind: "fade", durationFrames: 4 },
+          transitionOut: { kind: "fade", durationFrames: 4 },
+        }),
+      ],
+      4,
+    );
+    assert.ok([0, 1, 2, 3]
+        .map(
+          (frame: number): number =>
+            AutoMovieEngineProduction.sampleProductionRenderFrame(shortFade, frame)
+              .layers[0]!.weight,
+        )
+        .every((weight: number, index: number): boolean =>
+          nclose(weight, [0, 0.25, 0.5, 0.25][index]!),
+        ), "a segment fading in and out takes the smaller weight");
+
+    const cut: IAutoMovieFilmTimeline = timeline(
+      [
+        segment({
+          shot: "c",
+          sourceInFrame: 3,
+          sourceOutFrame: 9,
+          startFrame: 0,
+          endFrame: 6,
+        }),
+        segment({
+          shot: "d",
+          sourceInFrame: 0,
+          sourceOutFrame: 4,
+          startFrame: 6,
+          endFrame: 10,
+        }),
+      ],
+      10,
+    );
+    assert.ok([
+        [{ shot: "c", sourceFrame: 8, weight: 1 }],
+        [{ shot: "d", sourceFrame: 0, weight: 1 }],
+      ].every(
+        (expected: IAutoMovieProductionRenderLayer[], index: number): boolean =>
+          sameFilmProductionRenderLayers(
+            AutoMovieEngineProduction.sampleProductionRenderFrame(cut, [5, 6][index]!)
+              .layers,
+            expected,
+          ),
+      ), "a hard cut hands the start frame to the next segment");
+
+    const rational: IAutoMovieFilmTimeline = timeline(
+      [
+        segment({
+          shot: "r",
+          sourceInFrame: 0,
+          sourceOutFrame: 10,
+          startFrame: 0,
+          endFrame: 10,
+        }),
+      ],
+      10,
+      { fps: 30000 / 1001, frameRate: { numerator: 30000, denominator: 1001 } },
+    );
+    assert.ok(sameFilmProductionRenderFrames(
+        [AutoMovieEngineProduction.sampleProductionRenderFrame(rational, 3)],
+        [
+          {
+            globalFrame: 3,
+            timelineFrame: 3,
+            timeSeconds: 3003 / 30000,
+            layers: [{ shot: "r", sourceFrame: 3, weight: 1 }],
+          },
+        ],
+      ), "a rational clock stamps the independently calculated frame time within 1e-6");
+    const forward: IAutoMovieProductionRenderFrame[] = Array.from(
+      { length: 20 },
+      (_: unknown, frame: number): IAutoMovieProductionRenderFrame =>
+        AutoMovieEngineProduction.sampleProductionRenderFrame(edit, frame),
+    );
+    const reverse: IAutoMovieProductionRenderFrame[] = Array.from(
+      { length: 20 },
+      (_: unknown, index: number): IAutoMovieProductionRenderFrame =>
+        AutoMovieEngineProduction.sampleProductionRenderFrame(edit, 19 - index),
+    ).reverse();
+    assert.ok(sameFilmProductionRenderFrames(reverse, forward), "reverse sampling equals the forward schedule");
+
+    const firstDissolve: IAutoMovieFilmTimeline = timeline(
+      [
+        segment({
+          shot: "x",
+          sourceInFrame: 0,
+          sourceOutFrame: 4,
+          startFrame: 0,
+          endFrame: 4,
+          transitionIn: { kind: "dissolve", durationFrames: 2 },
+        }),
+      ],
+      4,
+    );
+    const gap: IAutoMovieFilmTimeline = timeline(
+      [
+        segment({
+          shot: "g",
+          sourceInFrame: 0,
+          sourceOutFrame: 4,
+          startFrame: 0,
+          endFrame: 4,
+        }),
+      ],
+      8,
+    );
+    assert.deepEqual({
+        negative: throwsError(
+          (): IAutoMovieProductionRenderFrame =>
+            AutoMovieEngineProduction.sampleProductionRenderFrame(edit, -1),
+          "Film-global frame -1 is outside 0..19.",
+        ),
+        end: throwsError(
+          (): IAutoMovieProductionRenderFrame =>
+            AutoMovieEngineProduction.sampleProductionRenderFrame(edit, 20),
+          "outside 0..19",
+        ),
+        uncovered: throwsError(
+          (): IAutoMovieProductionRenderFrame =>
+            AutoMovieEngineProduction.sampleProductionRenderFrame(gap, 5),
+          "Film-global frame 5 has no builder-owned video segment.",
+        ),
+        orphanDissolve: throwsError(
+          (): IAutoMovieProductionRenderFrame =>
+            AutoMovieEngineProduction.sampleProductionRenderFrame(
+              firstDissolve,
+              0,
+            ),
+          'Segment "x" dissolves without an outgoing segment.',
+        ),
+      }, {
+        negative: true,
+        end: true,
+        uncovered: true,
+        orphanDissolve: true,
+      }, "frames outside the schedule or its sources are refused by name");
+    assert.ok(sameFilmProductionRenderLayers(
+        AutoMovieEngineProduction.sampleProductionRenderFrame(firstDissolve, 2).layers,
+        [{ shot: "x", sourceFrame: 2, weight: 1 }],
+      ), "the orphan segment samples normally after its dissolve window");
+  });
+});
+
+describe("AutoMovieEngineProduction.inheritProductionLighting", (): void => {
+  /**
+   * Resolves inherited story-clock lights and checks endpoint/midpoint direction
+   * and intensity, rate mapping, missing lighting/pin pass-through identity and
+   * ordered replacement/append.
+   *
+   * Scenarios:
+   *
+   * 1. Resolve start, midpoint and end against deliberately different staged state.
+   * 2. Compress the authored story span into two shot seconds.
+   * 3. Preserve staged element identity/order/count when production or pin is
+   *    absent.
+   * 4. Replace production ids in place, retain practical identity and append the
+   *    untouched moon.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the story-clock transition, rate change, optional pass-through and ordered replacement or addition of light identities.
+   * @evidence contracts/development/testing.md#behavioral-verification The test resolves inherited lighting for prepared production pins, checks direction and intensity along the actual blend, and compares output object order and identity for omitted and merged inputs.
+   * @evidence contracts/development/testing.md#independent-expectations The original and replacement staged data deliberately differ, so the authored production keys determine endpoint and midpoint light values. The selected pin maps the story interval into two shot seconds. The declared repeated IDs identify replacements while the moon has no prior slot.
+   */
+  test("resolves inherited story-clock lights and checks endpoint/midpoint direction and intensity, rate mapping, missing lighting/pin pass-through identity and ordered replacement/append", (): void => {
+    const staged: IAutoMovieLight[] = [practical, stagedDaylight];
+    const authored: IAutoMovieProductionLighting = lighting();
+    function at(originSeconds: number, seconds: number = 0): IAutoMovieLight {
+      return lightOf(
+        AutoMovieEngineProduction.inheritProductionLighting({
+          lighting: authored,
+          lights: staged,
+          pin: { originSeconds },
+          seconds,
+        }),
+        "daylight",
+      );
+    }
+
+    // 1. one source, three story moments, three lightings.
+    const opening: IAutoMovieLight = at(0);
+    const midday: IAutoMovieLight = at(SPAN / 2);
+    const closing: IAutoMovieLight = at(SPAN);
+    assert.ok(vclose(directionOf(opening), { x: 0, y: 0, z: -1 }) &&
+        nclose(opening.intensity, 3) &&
+        vclose(directionOf(midday), {
+          x: -Math.SQRT1_2,
+          y: 0,
+          z: -Math.SQRT1_2,
+        }) &&
+        nclose(midday.intensity, 1.75) &&
+        vclose(directionOf(closing), { x: -1, y: 0, z: 0 }) &&
+        nclose(closing.intensity, 0.5), "shots pinned at different story times inherit different states from one source");
+
+    // 2. a compressed shot crosses the whole span from inside two seconds.
+    function compressed(seconds: number): IAutoMovieLight {
+      return lightOf(
+        AutoMovieEngineProduction.inheritProductionLighting({
+          lighting: authored,
+          lights: staged,
+          pin: { originSeconds: 0, rate: SPAN / 2 },
+          seconds,
+        }),
+        "daylight",
+      );
+    }
+    assert.ok(nclose(compressed(1).intensity, 1.75) &&
+        vclose(directionOf(compressed(2)), { x: -1, y: 0, z: 0 }), "a shot that compresses story time carries the source at its own rate");
+
+    // 3. nothing declared, or nothing pinned: unchanged, element by element.
+    const undeclared: IAutoMovieLight[] =
+      AutoMovieEngineProduction.inheritProductionLighting({
+        lighting: null,
+        lights: staged,
+        pin: { originSeconds: SPAN },
+        seconds: 0,
+      });
+    const unpinned: IAutoMovieLight[] =
+      AutoMovieEngineProduction.inheritProductionLighting({
+        lighting: authored,
+        lights: staged,
+        pin: null,
+        seconds: 0,
+      });
+    assert.deepEqual(namedFacts([
+        [
+          "undeclaredIsTheStagedList",
+          (): boolean =>
+            undeclared.every(
+              (light: IAutoMovieLight, i: number): boolean => light === staged[i],
+            ),
+        ],
+        [
+          "undeclaredAddsNothing",
+          (): boolean => undeclared.length === staged.length,
+        ],
+        [
+          "unpinnedIsTheStagedList",
+          (): boolean =>
+            unpinned.every(
+              (light: IAutoMovieLight, i: number): boolean => light === staged[i],
+            ),
+        ],
+        ["unpinnedAddsNothing", (): boolean => unpinned.length === staged.length],
+      ]), {
+        undeclaredIsTheStagedList: true,
+        undeclaredAddsNothing: true,
+        unpinnedIsTheStagedList: true,
+        unpinnedAddsNothing: true,
+      }, "a production declaring no lighting, and an unpinned shot, are unchanged from today");
+
+    // 4. replace by id in place, keep the rest by identity, append the unstaged.
+    const merged: IAutoMovieLight[] =
+      AutoMovieEngineProduction.inheritProductionLighting({
+        lighting: { ...authored, lights: [daylight, moon] },
+        lights: staged,
+        pin: { originSeconds: SPAN },
+        seconds: 0,
+      });
+    assert.deepEqual(merged.map((light: IAutoMovieLight): string => light.id), ["practical", "daylight", "moon"], "the merge replaces by id in staging order and appends an unstaged source last");
+    assert.deepEqual(namedFacts([
+        ["practicalByIdentity", (): boolean => merged[0] === practical],
+        ["daylightIsInherited", (): boolean => merged[1] !== stagedDaylight],
+        ["moonByIdentity", (): boolean => merged[2] === moon],
+      ]), {
+        practicalByIdentity: true,
+        daylightIsInherited: true,
+        moonByIdentity: true,
+      }, "an unaddressed staged light and an untouched source retain identity");
+    assert.ok(nclose(merged[1]!.intensity, 0.5), "the merged daylight carries its closing intensity");
+  });
+});
+
+describe("AutoMovieEngineProduction.productionRenderLayersForPass", (): void => {
+  /**
+   * Selects render layers for beauty and all five structural passes, checking
+   * copy isolation, heavier-layer selection, incoming tie precedence and fade
+   * preservation/full structural weight.
+   *
+   * Scenarios:
+   *
+   * 1. Preserve beauty blend weights after mutating the earlier returned copy.
+   * 2. Select outgoing/incoming heavier neighbours for all five structural passes.
+   * 3. Select the incoming layer at an exact mask-pass tie.
+   * 4. Keep singleton fade weight for beauty and full weight for depth.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe copy isolation, complementary beauty layers, structural winner and tie selection, and singleton fade weights.
+   * @evidence contracts/development/testing.md#behavioral-verification The test calls productionRenderLayersForPass for beauty and each structural pass. It mutates one returned beauty layer and reads later output, then checks both weight orders, equal weights and a singleton fade.
+   * @evidence contracts/development/testing.md#independent-expectations Authored weights directly identify the larger layer. At a tie the incoming layer wins the structural mask. Beauty keeps the supplied fade and blend weights, while the selected structural layer is represented at full weight.
+   */
+  test("selects render layers for beauty and all five structural passes, checking copy isolation, heavier-layer selection, incoming tie precedence and fade preservation/full structural weight", (): void => {
+    const outgoingHeavy: IAutoMovieProductionRenderFrame = frame([
+      { shot: "a", sourceFrame: 20, weight: 0.75 },
+      { shot: "b", sourceFrame: 3, weight: 0.25 },
+    ]);
+    const beauty: IAutoMovieProductionRenderLayer[] =
+      AutoMovieEngineProduction.productionRenderLayersForPass(
+        outgoingHeavy,
+        "beauty",
+      );
+    beauty[0]!.weight = 0;
+    assert.ok(sameFilmProductionRenderLayers(
+        AutoMovieEngineProduction.productionRenderLayersForPass(
+          outgoingHeavy,
+          "beauty",
+        ),
+        [
+          { shot: "a", sourceFrame: 20, weight: 0.75 },
+          { shot: "b", sourceFrame: 3, weight: 0.25 },
+        ],
+      ) && nclose(beauty[0]!.weight, 0), "beauty keeps the sampled blend and returns a copy");
+
+    const structural: AutoMovieGuidePass[] = [
+      "depth",
+      "mask",
+      "normal",
+      "outline",
+      "pose",
+    ];
+    const incomingHeavy: IAutoMovieProductionRenderFrame = frame([
+      { shot: "a", sourceFrame: 21, weight: 0.25 },
+      { shot: "b", sourceFrame: 4, weight: 0.75 },
+    ]);
+    assert.ok(structural.every(
+        (pass: AutoMovieGuidePass): boolean =>
+          sameFilmProductionRenderLayers(
+            AutoMovieEngineProduction.productionRenderLayersForPass(
+              outgoingHeavy,
+              pass,
+            ),
+            [{ shot: "a", sourceFrame: 20, weight: 1 }],
+          ) &&
+          sameFilmProductionRenderLayers(
+            AutoMovieEngineProduction.productionRenderLayersForPass(
+              incomingHeavy,
+              pass,
+            ),
+            [{ shot: "b", sourceFrame: 4, weight: 1 }],
+          ),
+      ), "structural passes select the heavier layer at full weight");
+    assert.ok(sameFilmProductionRenderLayers(
+        AutoMovieEngineProduction.productionRenderLayersForPass(
+          frame([
+            { shot: "a", sourceFrame: 20, weight: 0.5 },
+            { shot: "b", sourceFrame: 3, weight: 0.5 },
+          ]),
+          "mask",
+        ),
+        [{ shot: "b", sourceFrame: 3, weight: 1 }],
+      ), "an exact tie selects the incoming layer");
+    const fading: IAutoMovieProductionRenderFrame = frame([
+      { shot: "f", sourceFrame: 9, weight: 0.25 },
+    ]);
+    assert.ok(sameFilmProductionRenderLayers(
+        AutoMovieEngineProduction.productionRenderLayersForPass(fading, "depth"),
+        [{ shot: "f", sourceFrame: 9, weight: 1 }],
+      ) &&
+        sameFilmProductionRenderLayers(
+          AutoMovieEngineProduction.productionRenderLayersForPass(fading, "beauty"),
+          [{ shot: "f", sourceFrame: 9, weight: 0.25 }],
+        ), "a fading layer is full weight for structure and faded for beauty");
   });
 });

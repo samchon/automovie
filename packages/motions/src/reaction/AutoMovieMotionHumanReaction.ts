@@ -1,10 +1,12 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlinch,
   IAutoMovieMotionHumanKnockdown,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { flinch as flinchImplementation } from "../internal/human-reaction/contact-response/flinch";
 import {
   balanceRecovery as balanceRecoveryImplementation,
   knockdown as knockdownImplementation,
@@ -46,6 +48,34 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<IBalanceRecovery>,
   ): IAutoMovieMotionHumanPrepared {
     return balanceRecoveryImplementation(context);
+  }
+
+  /**
+   * Flinch from a threat: a reflex rise to the startle's peak and the return.
+   *
+   * The trunk tilts and the hips carry away from the `target` (straight back
+   * when absent), the neck ducks, and both fists close with the palms before
+   * the face; every part is back by the end. The rise is the startle's 0.2 s
+   * to its peak (Brown et al. 1991), which the manner never stretches; the
+   * return takes 0.4 s, and the tilt (11.25° at full intensity), the hips'
+   * travel (0.018 of the stature) and the neck's duck (a quarter of its
+   * flexion) scale with `intensity` (provisional, missing: a measured startle
+   * posture and its recovery).
+   *
+   * Events: `strokeStart` at the start, and `stroke`, the decisive peak, where
+   * `relax` opens the return.
+   *
+   * @param context The occurrence, with the threat `target`, the `intensity`
+   *   (the manner's, or 1, when absent) and the `manner`.
+   * @returns The prepared motion.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `intensity`) for
+   *   an intensity outside (0, 1]; give a share above 0 and at most 1.
+   * @mechanics delegated
+   */
+  export function flinch(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return flinchImplementation(context);
   }
 
   /**

@@ -74,6 +74,21 @@ describe("decodeRasterPng", (): void => {
     assert.deepEqual(rgba(indexed), [40, 50, 60, 255, 10, 20, 30, 255]);
   });
 
+  test("inflates the concatenation of every IDAT chunk", async (): Promise<void> => {
+    const whole: Uint8Array = await png({ width: 2, height: 1, depth: 8, colour: 2 }, [0, 1, 2, 3, 4, 5, 6]);
+    // Re-cut the one IDAT payload into two chunks at an arbitrary byte.
+    const at: number = 8 + 25;
+    const length: number = new DataView(whole.buffer).getUint32(at);
+    const data: Uint8Array = whole.subarray(at + 8, at + 8 + length);
+    const split: Uint8Array = Uint8Array.from([
+      ...whole.subarray(0, at),
+      ...chunk("IDAT", data.subarray(0, 3)),
+      ...chunk("IDAT", data.subarray(3)),
+      ...whole.subarray(at + 12 + length),
+    ]);
+    assert.deepEqual(rgba(await decodeRasterPng(split)), [1, 2, 3, 255, 4, 5, 6, 255]);
+  });
+
   test("undoes the sub, up, average and Paeth row filters", async (): Promise<void> => {
     // Grey 2 × 2: row 0 sub-filtered [10, +5] is [10, 15]; row 1 up-filtered
     // [+1, +2] is [11, 17]. Then average and Paeth over the same first row.

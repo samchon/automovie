@@ -125,6 +125,21 @@ describe("auditRenderObservation", (): void => {
     });
   });
 
+  test("leaves a metric unchecked when its bound or count is negative, neither passing nor breaching", (): void => {
+    const negativeBound: IAutoMovieRenderFinding[] = bounds(10).map(
+      (row: IAutoMovieRenderFinding): IAutoMovieRenderFinding =>
+        row.metric === "triangles" ? finding("triangles", -1) : row,
+    );
+    assert.deepEqual(
+      auditRenderObservation({ report: report(negativeBound), observed: observed(50) }).unchecked.includes("triangles"),
+      true,
+    );
+    assert.deepEqual(
+      auditRenderObservation({ report: report(bounds(10)), observed: observed(5, { triangles: -1 }) }),
+      { agrees: false, breaches: [], unchecked: ["triangles"] },
+    );
+  });
+
   test("leaves a metric unchecked when the capture did not count it, never agreeing by absence", (): void => {
     const audit: IAutoMovieRenderObservationAudit = auditRenderObservation({
       report: report(bounds(10)),

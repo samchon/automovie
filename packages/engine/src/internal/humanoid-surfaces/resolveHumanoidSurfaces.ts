@@ -69,6 +69,7 @@ export function resolveHumanoidSurfaces(
     IAutoMovieHumanoidSurfaces.IFrame
   >;
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   for (const Side of ["Left", "Right"] as const) {
     const side: string = Side.toLowerCase();
@@ -149,6 +150,14 @@ export function resolveHumanoidSurfaces(
       down,
       forward,
     );
+    // The instep: the dorsum where a ray up from midway between the ankle
+    // and the toe joint leaves the foot's shapes.
+    sockets[`instep${Side}` as AutoMovieHumanoidSocket] = local(
+      bone("Foot"),
+      exit(bone("Foot"), prepareLerp(ankle, toes)(0.5), up),
+      up,
+      forward,
+    );
   }
   const pelvis = bounds("hips");
   sockets.seat = local(
@@ -197,6 +206,7 @@ export function resolveHumanoidSurfaces(
     "ballLeft",
     "toeLeft",
     "soleLeft",
+    "instepLeft",
   ];
   const stockFoot: boolean = profile.segments.some(
     (segment: IAutoMoviePhysicalSegment): boolean =>

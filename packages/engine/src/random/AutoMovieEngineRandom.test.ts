@@ -304,4 +304,39 @@ describe("AutoMovieEngineRandom", (): void => {
       "child value repeats",
     );
   });
+
+  test("derives a seed by hashing each UTF-8 field with a 0xff separator", (): void => {
+    // The seed-only bytes are 0x73 ("s") and the 0xff separator. The literal
+    // digests below were computed independently by 64-bit FNV-1a over the
+    // complete UTF-8 fields with one separator per field.
+    assert.equal(
+      AutoMovieEngineRandom.deriveSeed("s"),
+      AutoMovieEngineRandom.hashFnv1a64([0x73, 0xff]),
+      "a seed with no id",
+    );
+    assert.equal(
+      AutoMovieEngineRandom.deriveSeed("film", "hero"),
+      AutoMovieEngineRandom.deriveSeed("film", "hero"),
+      "the same inputs repeat",
+    );
+    assert.equal(
+      AutoMovieEngineRandom.deriveSeed("a".repeat(262144), "shot"),
+      "73181c4b6b51e1fb",
+      "a large UTF-8 field preserves its digest",
+    );
+    assert.equal(
+      AutoMovieEngineRandom.deriveSeed(
+        "x".repeat(4095) + "\u{1f3ac}\ud800",
+        "집",
+        "",
+      ),
+      "2a5ff8a49e4c8534",
+      "a supplementary character stays paired across chunks and a lone surrogate encodes as replacement",
+    );
+    assert.equal(
+      AutoMovieEngineRandom.deriveSeed("", ""),
+      "0a99c907b6f64763",
+      "both empty fields retain their separators",
+    );
+  });
 });

@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { qclose, vclose } from "@automovie/config";
 import { test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { alongRideArchetype } from "./alongRideArchetype";
 
@@ -18,6 +22,14 @@ const TRAJECTORY: AutoMovieArchetypeTrajectory.ITrajectory = {
   endSpeed: 4,
 };
 const PLAN: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.plan(CAR.archetype, TRAJECTORY);
+// A 32 degree turn of 14 m radius at 2 m/s throughout.
+const TURN: AutoMovieArchetypeTrajectory.ITrajectory = {
+  start: { x: 0, z: 0, heading: 12 },
+  cruise: 2,
+  startSpeed: 2,
+  endSpeed: 2,
+  legs: [{ kind: "turn", angle: 32, radius: 14 }],
+};
 const TIMES: readonly number[] = [0, 1, 2.5, PLAN.end];
 const close = (a: number, b: number, what: string): void => assert.ok(Math.abs(a - b) <= 1e-12, `${what}: ${a} is not ${b}`);
 
@@ -78,4 +90,35 @@ test("merges the given instants with the plan's in time order", (): void => {
   assert.equal(ride.instants.length, PLAN.instants.length + 2);
   for (const [k, instant] of ride.instants.entries()) if (k > 0) assert.ok(instant.time >= (ride.instants[k - 1]?.time ?? Infinity), `${k}`);
   for (const label of ["early", "late"]) assert.ok(ride.instants.some((instant) => "label" in instant && instant.label === label), label);
+});
+
+test("reads a narrow contact frame equal to the full posed model's at shuffled, repeated and clamped seconds", (): void => {
+  const chair = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" });
+  const ride = alongRideArchetype(chair, TURN);
+  for (const seconds of [1.7, 0.12, 2.61, -1, 0.12, ride.duration + 1]) {
+    const full = ride.at(seconds);
+    for (const id of ["seat", "leftRim", "rightRim"] satisfies AutoMovieArchetypeWheelchair.Affordance[]) {
+      const selected: IAutoMovieTransform = ride.frame(id, seconds);
+      const expected: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(full.placement, full.archetype.affordance(id).frame);
+      assert.ok(vclose(selected.translation, expected.translation, 1e-12) && qclose(selected.rotation, expected.rotation, 1e-12), `${id} at ${seconds}`);
+    }
+  }
+  assert.throws((): unknown => ride.frame("unknown" as AutoMovieArchetypeWheelchair.Affordance, 1), AutoMovieArchetypeRefusal);
+});
+
+test("poses the supplied full model only for a frame its narrow callback does not give", (): void => {
+  const car = AutoMovieArchetypeCar.create({ kind: "hatchback" });
+  let full: number = 0;
+  const ride = alongRideArchetype(car, TURN, (state) => ({
+    get archetype(): typeof car {
+      ++full;
+      return car.articulate({ wheel: 45 });
+    },
+    placement: state.placement,
+    frame: (id: AutoMovieArchetypeCar.Affordance): IAutoMovieTransform | undefined => (id === "wheel" ? car.affordance("wheel").frame : undefined),
+  }));
+  ride.frame("wheel", 1);
+  assert.equal(full, 0);
+  ride.frame("frontLeftSpin", 1);
+  assert.equal(full, 1);
 });

@@ -1,14 +1,24 @@
-import { nclose } from "@automovie/config";
+import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
-import { test } from "vitest";
-import type {
-  IAutoMovieShotStoryTime,
-  IAutoMovieStoryInterval,
-  IAutoMovieStorySyncPoint,
+import { describe, test } from "vitest";
+import {
+  IAutoMovieConstraintViolation,
+  IAutoMovieScriptNode,
+  type IAutoMovieShotStoryTime,
+  type IAutoMovieStoryInterval,
+  type IAutoMovieStorySyncPoint,
+  type IAutoMovieSupportResult,
 } from "@automovie/interface";
 
+import {
+  AutoMovieEngineStory,
+  AutoMovieEngineSupportValidation,
+} from "../index";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
-import { AutoMovieEngineStory } from "../index";
+import {
+  validationHasWarningCount,
+} from "../internal/test/archetypes/validationHasWarningCount";
+import { createScriptTree } from "../internal/test/engine/createScriptTree";
 
 test("checks screenplay event order against the production story clock", (): void => {
   /**
@@ -276,4 +286,199 @@ test("checks screenplay event order against the production story clock", (): voi
     },
     "an unmeasurable operand refuses the claim and names itself",
   );
+});
+
+function sample(): IAutoMovieConstraintViolation[] {
+  return [
+    {
+      kind: "physics",
+      severity: "warning",
+      path: "$input.support.overshoot",
+      expected: "would topple",
+      value: 0.2,
+    },
+    {
+      kind: "type",
+      severity: "error",
+      path: "$input.id",
+      expected: "must be a shot id",
+      value: null,
+    },
+  ];
+}
+
+describe("AutoMovieEngineStory.locateOnBeat", (): void => {
+  /**
+   * A support warning can be addressed through the authored screenplay ancestry.
+   *
+   * Scenarios:
+   *
+   * 1. A center outside a square support produces one physics warning.
+   * 2. Locating it on beat-1 stamps b1, whose nearest-first ancestors are grp,
+   *    scene1, act1 and root.
+   * 3. The same warning remains unstamped when the tree is absent.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the outside-support warning, its nearest-first screenplay ancestry and the unlocated control.
+   * @evidence contracts/development/testing.md#behavioral-verification The test measures support of a prepared point, locates the resulting warning through the beat owner and walks its graph ancestors. It repeats location without a tree and checks the untouched outcome.
+   * @evidence contracts/development/testing.md#independent-expectations The authored point lies outside the known square and produces one support warning. The supplied parent links place b1 under grp, scene1, act1 and root in that order. Without the input tree no beat node identity can be introduced.
+   */
+  test("a support warning can be addressed through the authored screenplay ancestry", (): void => {
+    const tree: IAutoMovieScriptNode[] = createScriptTree();
+
+    // A crate whose center of mass overhangs its small support square: a real
+    // physics warning produced "while working beat-1".
+    const support: { x: number; y: number; z: number }[] = [
+      { x: -0.1, y: 0, z: -0.1 },
+      { x: 0.1, y: 0, z: -0.1 },
+      { x: 0.1, y: 0, z: 0.1 },
+      { x: -0.1, y: 0, z: 0.1 },
+    ];
+    const result: IAutoMovieSupportResult = AutoMovieEngineSupportValidation.detectSupportToppling(
+      {
+        node: "crate",
+        centerOfMass: { x: 0.5, y: 0.4, z: 0 },
+        support,
+      },
+    );
+    assert.ok(validationHasWarningCount("feedback cascade", result.validation, 1), "a real physics warning was raised");
+    const warnings: IAutoMovieConstraintViolation[] =
+      result.validation.success === true
+        ? (result.validation.warnings ?? [])
+        : [];
+    assert.equal(warnings[0]!.severity, "warning", "and it is warning severity");
+
+    const located: IAutoMovieConstraintViolation[] = AutoMovieEngineStory.locateOnBeat(
+      warnings,
+      tree,
+      "beat-1",
+    );
+    assert.equal(located[0]!.node, "b1", "the warning locates on the beat node");
+
+    const chain: string[] = AutoMovieEngineStory.scriptAncestors(
+      tree,
+      located[0]!.node!,
+    );
+    assert.deepEqual(chain, [
+      "grp",
+      "scene1",
+      "act1",
+      "root",
+    ], "the warning cascades up the screenplay");
+
+    const unlocated: IAutoMovieConstraintViolation[] = AutoMovieEngineStory.locateOnBeat(
+      warnings,
+      null,
+      "beat-1",
+    );
+    assert.equal(unlocated[0]!.node, undefined, "without a tree the feedback stays motion-local");
+  });
+
+  /**
+   * Beat location preserves feedback fields and leaves original violations
+   * unstamped.
+   *
+   * Scenarios:
+   *
+   * 1. A claiming tree stamps b1 on both input violations while preserving severity
+   *    and path.
+   * 2. Original records still have no node.
+   * 3. A missing tree and an unclaimed beat leave both outputs unstamped.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the stamped beat-node and preserved feedback records, along with absent and unclaimed tree controls.
+   * @evidence contracts/development/testing.md#behavioral-verification The test passes two prepared feedback objects to the beat location owner and reads its output fields and input identities. It repeats the operation without a tree or relevant claim.
+   * @evidence contracts/development/testing.md#independent-expectations The authored graph alone maps the beat to b1. Both resulting records should keep their severity and path from the supplied violations, and the original records have no added node. An absent mapping supplies no replacement identity.
+   */
+  test("beat location preserves feedback fields and leaves original violations unstamped", (): void => {
+    const tree: IAutoMovieScriptNode[] = createScriptTree();
+    const violations: IAutoMovieConstraintViolation[] = sample();
+    const located: IAutoMovieConstraintViolation[] =
+      AutoMovieEngineStory.locateOnBeat(violations, tree, "beat-1");
+    assert.deepEqual(located.map(
+        (violation: IAutoMovieConstraintViolation): string | undefined =>
+          violation.node,
+      ), ["b1", "b1"], "every violation gains the beat node");
+    assert.deepEqual(located.map(
+        (violation: IAutoMovieConstraintViolation): string =>
+          `${violation.severity}:${violation.path}`,
+      ), ["warning:$input.support.overshoot", "error:$input.id"], "severity and path ride along untouched");
+    assert.equal(violations.every(
+        (violation: IAutoMovieConstraintViolation): boolean =>
+          violation.node === undefined,
+      ), true, "originals are not mutated");
+
+    const treeless: IAutoMovieConstraintViolation[] =
+      AutoMovieEngineStory.locateOnBeat(sample(), null, "beat-1");
+    assert.equal(treeless.length === violations.length &&
+        treeless.every(
+          (violation: IAutoMovieConstraintViolation): boolean =>
+            violation.node === undefined,
+        ), true, "treeless call passes through unstamped");
+    const unclaimed: IAutoMovieConstraintViolation[] =
+      AutoMovieEngineStory.locateOnBeat(sample(), tree, "beat-99");
+    assert.equal(unclaimed.length === violations.length &&
+        unclaimed.every(
+          (violation: IAutoMovieConstraintViolation): boolean =>
+            violation.node === undefined,
+        ), true, "unclaimed beat passes through unstamped");
+  });
+});
+
+describe("AutoMovieEngineStory.scriptAncestors", (): void => {
+  /**
+   * The refinement-graph walkers of the feedback cascade: scriptAncestors returns
+   * the chain a located violation climbs, and beatNodeOf is the flat-beat →
+   * graph-node join a beat-scoped consumer locates itself with. Walkers serve
+   * validated trees but refuse silent drops on malformed input (the bindProfile
+   * precedent): a cascade that stopped short would misdirect the correction.
+   *
+   * Scenarios:
+   *
+   * 1. A deep chain walks nearest-first to the root, excluding the node itself: beat
+   *    `b1` under group/scene/act/intent yields exactly `["grp", "scene1",
+   *    "act1", "root"]`.
+   * 2. The root itself has no ancestors: an empty chain, not a throw.
+   * 3. An unknown node id throws (refusal, not an empty answer).
+   * 4. A dangling parent mid-walk throws.
+   * 5. A cyclic parent chain throws instead of looping forever.
+   * 6. BeatNodeOf finds the claiming beat node, and returns null for an unclaimed
+   *    beat, a null tree, and an undefined tree alike.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the exact nearest-first ancestry, root, malformed parent chains and explicitly unclaimed and absent beat trees.
+   * @evidence contracts/development/testing.md#behavioral-verification The test traverses the authored graph through scriptAncestors and beatNodeOf and compares ordered identities and refusals against supplied structural variants.
+   * @evidence contracts/development/testing.md#independent-expectations Known parent links place grp, scene1, act1 and root above b1. The root has no parent, and a missing or cyclic link cannot complete a valid chain. Only a graph node that explicitly claims the beat provides its address.
+   */
+  test("the refinement-graph walkers of the feedback cascade", (): void => {
+    const tree: IAutoMovieScriptNode[] = createScriptTree();
+    assert.deepEqual(AutoMovieEngineStory.scriptAncestors(tree, "b1"), ["grp", "scene1", "act1", "root"], "deep chain walks nearest-first to the root");
+    assert.deepEqual(AutoMovieEngineStory.scriptAncestors(tree, "root"), [], "the root has no ancestors");
+    assert.ok(throwsError(
+        (): string[] => AutoMovieEngineStory.scriptAncestors(tree, "ghost"),
+        "is not in the",
+      ), "unknown node id throws");
+    assert.ok(throwsError(
+        (): string[] =>
+          AutoMovieEngineStory.scriptAncestors(
+            tree.map((node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
+              node.id === "scene1" ? { ...node, parent: "ghost" } : node,
+            ),
+            "b1",
+          ),
+        'parent "ghost" is not in the',
+      ), "dangling parent mid-walk throws");
+    assert.ok(throwsError(
+        (): string[] =>
+          AutoMovieEngineStory.scriptAncestors(
+            tree.map((node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
+              node.id === "root" ? { ...node, parent: "grp" } : node,
+            ),
+            "b1",
+          ),
+        "cyclic",
+      ), "cyclic parent chain throws");
+
+    assert.equal(AutoMovieEngineStory.beatNodeOf(tree, "beat-2"), "b2", "beatNodeOf finds the claiming node");
+    assert.equal(AutoMovieEngineStory.beatNodeOf(tree, "beat-99"), null, "unclaimed beat yields null");
+    assert.equal(AutoMovieEngineStory.beatNodeOf(null, "beat-1"), null, "null tree yields null");
+    assert.equal(AutoMovieEngineStory.beatNodeOf(undefined, "beat-1"), null, "undefined tree yields null");
+  });
 });

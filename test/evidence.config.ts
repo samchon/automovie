@@ -13,7 +13,7 @@ export default {
     {
       name: "test scenarios",
       type: "typescript",
-      files: ["src/features/**/test_*.ts"],
+      files: ["src/integration/**/test_*.ts"],
       symbol: "function",
       reference: {
         type: "markdown",

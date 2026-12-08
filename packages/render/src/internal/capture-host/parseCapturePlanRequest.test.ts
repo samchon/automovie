@@ -104,6 +104,22 @@ describe("parseCapturePlanRequest", (): void => {
     assert.deepEqual([shaded.passes, shaded.inspection.shade], [["normal"], "normal"]);
   });
 
+  test("reads every value at its accepted limit", (): void => {
+    const limits: IAutoMovieCapturePlanRequest = parse(
+      "from=0&window=0&compare=b&tolerance=255&longest=300&smallest=300&sweep=a&margin=0",
+    );
+    assert.deepEqual(
+      [limits.sampling, limits.window, limits.tolerance, limits.budget, limits.margin],
+      [
+        { kind: "even", from: 0, to: null, rate: 5 },
+        0,
+        255,
+        { longest: 300, smallest: 300, reduction: "area" },
+        0,
+      ],
+    );
+  });
+
   test("refuses an unknown or repeated key before reading any value", (): void => {
     assert.throws((): unknown => parse("frame=1"), /^Error: Capture key "frame" is not one of subject, from, /);
     assert.throws((): unknown => parse("rate=x&rate=2"), /^Error: Capture key "rate" is given twice$/);

@@ -9,6 +9,7 @@ export const GESTURE_STROKE_HANDS: Readonly<
   wave: "one",
   raiseHand: "one",
   cheer: "both",
+  fistPump: "one",
   stopPalm: "one",
   point: "one",
   palmsUp: "both",

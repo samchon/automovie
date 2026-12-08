@@ -78,6 +78,45 @@ describe("planRenderSequence", (): void => {
     );
   });
 
+  test("plays each excerpt at its own rate and samples a dissolve between two rates", (): void => {
+    // One 2 s excerpt from 0.5 s plays in 1 s at rate 2, then in 4 s at rate 0.5,
+    // entering 0.5 s early under a dissolve: runtime 4.5 s, 18 frames at 4 fps.
+    const excerpt = { start: 0.5, duration: 2 };
+    const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
+      sequence: {
+        id: "Seq/One",
+        name: "one",
+        fps: 24,
+        shots: [
+          { shot: "x", trim: excerpt, playbackRate: 2, transition: null },
+          { shot: "x", trim: excerpt, playbackRate: 0.5, transition: { kind: "crossDissolve", duration: 0.5 } },
+        ],
+      },
+      shots: [shot("x", 3)],
+      spec: spec(4),
+    });
+    assert.equal(plan.frameCount, 18);
+    assert.deepEqual(
+      plan.shots.map((span) => [span.played, span.trim?.duration, span.playbackRate]),
+      [
+        [1, 2, 2],
+        [4, 2, 0.5],
+      ],
+    );
+    assert.deepEqual(
+      plan.transitionSpans.map((span) => [span.start, span.end]),
+      [[0.5, 1]],
+    );
+    // At 0.75 s the incoming entry is 0.25 s in (0.5 + 0.25 x 0.5 = 0.625 s of
+    // the shot) and the outgoing one 0.75 s in (0.5 + 0.75 x 2 = 2 s), halfway.
+    const blended = plan.frames[3];
+    assert.ok(blended !== undefined && blended.blend !== null);
+    assert.deepEqual(
+      [blended.shotTimeSeconds, blended.blend.shotTimeSeconds, blended.blend.alpha],
+      [0.625, 2, 0.5],
+    );
+  });
+
   test("spans a transition from the previous entry over its own duration", (): void => {
     const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
       sequence: sequence({ kind: "crossDissolve", duration: 0.5 }),

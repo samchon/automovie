@@ -1,10 +1,9 @@
 import type {
   IAutoMovieIntent,
-  IAutoMovieMotionHumanActionParams,
-  IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
+import type { MISSING_COMMANDS } from "../../motions/package/MISSING_COMMANDS";
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
@@ -14,88 +13,29 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
  * scene input the moment a law changes.
  */
 export namespace SceneBuildTypes {
-  /** Registration names that differ from their canonical family export keys. */
-  type LexiconAliases = {
-    stageFight: { HumanStageProp: "stageProp" };
-    ride: {
-      HumanHandrimStroke: "handrimStroke";
-      HumanBicycleEffort: "bicycleEffort";
-      HumanBikeTransfer: "bikeTransfer";
-      HumanBikeGuide: "bikeGuide";
-      HumanLeadHorse: "leadHorse";
-      HumanLunge: "lungeHorse";
-      HumanHoldHandles: "holdHandles";
-      HumanFloatBeside: "floatBeside";
-      HumanMounted: "mounted";
-      HumanUnseat: "unseat";
-      HumanPolo: "polo";
-      HumanBoard: "board";
-      HumanClasp: "clasp";
-      HumanDrape: "drape";
-      HumanTrick: "trick";
-      HumanRoman: "roman";
-      HumanLasso: "lasso";
-      HumanSabre: "sabre";
-      HumanLanceCouch: "lanceCouch";
-    };
-    sport: { HumanSittingVolley: "sittingVolley" };
-    support: {
-      HumanAidWalk: "aidWalk";
-      HumanAssistedTransfer: "assistedTransferBody";
-    };
-    sword: {
-      cut: "swordCut";
-      guard: "swordGuard";
-      parry: "swordParry";
-      thrust: "swordThrust";
-    };
-    weaponFirearm: {
-      present: "presentFirearm";
-      fire: "fireFirearm";
-      draw: "drawFirearm";
-      holster: "holsterFirearm";
-    };
-    weaponMelee: { reload: "reloadFirearm" };
-    manipulate: { sequence: "manipulate" };
-    upperPhrase: { phrase: "armPhrase" };
-    revolver: { cock: "cockRevolver" };
-  };
+  /** Every name the inventory binds, with its template's own inputs. */
+  type Entry = MotionInventory.IActionEntry;
 
-  /** A lexicon family the motions package installs. */
-  type Family = keyof IAutoMovieMotionHumanLexiconParams;
+  /** A name the inventory binds. */
+  type BoundName = Entry["name"];
 
   /**
-   * One family's rows keyed by their registered names, each with its law
-   * inputs.
+   * A filed missing command's name, which only a scene set aside for its issue
+   * may call (`SceneStatus.flaws`).
    */
-  type FamilyRows<F extends Family> = {
-    [K in keyof IAutoMovieMotionHumanLexiconParams[F] as F extends keyof LexiconAliases
-      ? K extends keyof LexiconAliases[F]
-        ? LexiconAliases[F][K] & string
-        : K
-      : K]: IAutoMovieMotionHumanLexiconParams[F][K];
-  };
+  type MissingName = keyof typeof MISSING_COMMANDS;
 
-  /** Every registered lexicon row name across the families. */
-  type LexiconName = { [F in Family]: keyof FamilyRows<F> }[Family];
-
-  /** The installed vocabulary and lexicon names a scene can call. */
-  export type ActionName =
-    | keyof IAutoMovieMotionHumanActionParams
-    | LexiconName;
+  /** The names a scene can call. */
+  export type ActionName = BoundName | MissingName;
 
   /**
-   * The law inputs of a built-in action, or of the lexicon row registered under
-   * the name.
+   * The inputs of the template bound under the name alone. A missing
+   * command's inputs are free until its template lands, since no law states
+   * them yet.
    */
-  type LawParams<N extends ActionName> =
-    N extends keyof IAutoMovieMotionHumanActionParams
-      ? IAutoMovieMotionHumanActionParams[N]
-      : {
-          [F in Family]: N extends keyof FamilyRows<F>
-            ? FamilyRows<F>[N]
-            : never;
-        }[Family];
+  type LawParams<N extends ActionName> = N extends BoundName
+    ? Extract<Entry, { name: N }>["params"]
+    : Readonly<Record<string, unknown>>;
 
   /** An object's seat, resolved by the playground adapter before planning. */
   export interface ISeatReference {

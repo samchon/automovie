@@ -122,10 +122,11 @@ function read(played: checkSceneTakes.IPlayed): void {
     const motion: readonly IAutoMovieMotionHumanSegment[] =
       performance.segments(actor.subject);
     const ride: IAutoMovieMotionHumanSegment | undefined = motion.find(
-      ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "ride",
+      ({ name }: IAutoMovieMotionHumanSegment): boolean =>
+        name === "rideSeated",
     );
     const push: IAutoMovieMotionHumanSegment | undefined = motion.find(
-      ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "pushPull",
+      ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "pushCart",
     );
     assert(ride !== undefined || push !== undefined, id);
     if (ride !== undefined) {

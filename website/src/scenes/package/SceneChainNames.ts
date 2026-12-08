@@ -23,12 +23,7 @@ export namespace SceneChainNames {
       performer.actions.forEach(visit);
 
     const mutuals = composition.mutuals.map((mutual) => {
-      const binding = MotionInventory.mutual(mutual.name);
-      if (
-        binding === undefined ||
-        binding.actions.some((name) => !MotionInventory.templates.has(name))
-      )
-        return null;
+      if (MotionInventory.mutual(mutual.name) === undefined) return null;
       const parts = PlaygroundChain.parts(mutual, composition.objects ?? []);
       for (const { act } of parts) add(act.name);
       return parts;

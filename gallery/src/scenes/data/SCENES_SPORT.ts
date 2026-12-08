@@ -4,6 +4,55 @@ import { SceneTakes } from "./SceneTakes";
 
 const { person, to }: typeof SceneBuild = SceneBuild;
 
+/** High knees in place, `count` drives on a running cadence. */
+function highKnees(count: number): SceneBuild.Action {
+  return {
+    name: "exercise",
+    params: {
+      kind: "highKnees",
+      count,
+      tempo: {
+        eccentricDuration: 0.6,
+        bottomPauseDuration: 0,
+        concentricDuration: 0.6,
+      },
+    },
+  };
+}
+
+/** Jumping jacks, `count` of them. */
+function jumpingJack(count: number): SceneBuild.Action {
+  return {
+    name: "exercise",
+    params: {
+      kind: "jumpingJack",
+      count,
+      tempo: {
+        eccentricDuration: 0.5,
+        bottomPauseDuration: 0,
+        concentricDuration: 0.5,
+      },
+    },
+  };
+}
+
+/** Two lunges on one side. */
+function lunge(side: "left" | "right"): SceneBuild.Action {
+  return {
+    name: "exercise",
+    params: {
+      kind: "lunge",
+      side,
+      count: 2,
+      tempo: {
+        eccentricDuration: 1,
+        bottomPauseDuration: 0,
+        concentricDuration: 0.8,
+      },
+    },
+  };
+}
+
 /** A composition of people only. */
 function scene(
   seed: string,
@@ -17,141 +66,74 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
     { name: "run", params: { to: to(-2.4, 4), pace: "jog" } },
     { name: "run", params: { to: to(-2.4, 0.5), pace: "jog" } },
     { name: "buttKicks", params: { count: 4 } },
-    {
-      name: "exercise",
-      params: {
-        kind: "highKnees",
-        count: 4,
-        tempo: {
-          eccentricDuration: 0.6,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.6,
-        },
-      },
-    },
+    highKnees(4),
   ]),
   person("kim", "f1", -0.8, 1.5, 180, [
-    {
-      name: "exercise",
-      params: {
-        kind: "squat",
-        count: 3,
-        depth: "parallel",
-        tempo: {
-          eccentricDuration: 1,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.8,
-        },
-      },
-    },
-    {
-      name: "exercise",
-      params: {
-        kind: "lunge",
-        side: "left",
-        count: 2,
-        tempo: {
-          eccentricDuration: 1,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.8,
-        },
-      },
-    },
-    {
-      name: "exercise",
-      params: {
-        kind: "lunge",
-        side: "right",
-        count: 2,
-        tempo: {
-          eccentricDuration: 1,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.8,
-        },
-      },
-    },
+    { name: "drillDrill", params: { kind: "squat", count: 3 } },
+    lunge("left"),
+    lunge("right"),
   ]),
   person("lou", "m2", 0.8, 1.5, 180, [
-    {
-      name: "exercise",
-      params: {
-        kind: "jumpingJack",
-        count: 4,
-        tempo: {
-          eccentricDuration: 0.5,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.5,
-        },
-      },
-    },
+    jumpingJack(4),
     { name: "stand", params: { hold: 0.4 } },
-    { name: "jump", params: { to: to(0.8, 1.1) } },
     {
-      name: "exercise",
+      name: "jump",
       params: {
-        kind: "highKnees",
-        count: 3,
-        tempo: {
-          eccentricDuration: 0.6,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.6,
+        apex: 0.25,
+        push: 0.4,
+        to: {
+          type: "world",
+          transform: {
+            position: to(0.8, 1.1),
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
         },
       },
     },
-    {
-      name: "exercise",
-      params: {
-        kind: "jumpingJack",
-        count: 3,
-        tempo: {
-          eccentricDuration: 0.5,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.5,
-        },
-      },
-    },
+    { name: "land", params: { recover: 0.5 } },
+    highKnees(3),
+    jumpingJack(3),
   ]),
   person("mo", "f2", 2.4, 1.5, 180, [
     {
-      name: "stretch",
-      params: { kind: "quadriceps", side: "left", hold: 1.5 },
+      name: "drillDrill",
+      params: { kind: "quadStretch", side: "left", hold: 1.5 },
     },
     {
-      name: "stretch",
-      params: { kind: "overheadSide", side: "right", hold: 1.5 },
+      name: "drillDrill",
+      params: { kind: "sideStretch", side: "right", hold: 1.5 },
     },
-    {
-      name: "exercise",
-      params: {
-        kind: "highKnees",
-        count: 4,
-        tempo: {
-          eccentricDuration: 0.6,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.6,
-        },
-      },
-    },
+    highKnees(4),
   ]),
 ]);
 
+/**
+ * The dance circle's planted figures, metres the hips travel on each beat: a
+ * small knee bounce and a slightly wider side-to-side sway, a social dancer's
+ * easy groove. A staging choice for this scene, not a measurement.
+ */
+const BOUNCE: number = 0.04;
+
+/** See `BOUNCE`. */
+const SWAY: number = 0.05;
+
 const DANCE_CIRCLE: SceneBuild.Composition = scene("dance-circle", [
   person("ny", "f1", 0, 0, 0, [
-    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6, excursion: BOUNCE } },
     { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
-    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
+    { name: "sway", params: { bpm: 112, count: 6, excursion: SWAY } },
     { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
   ]),
   person("ol", "m1", 1.04, 1.8, 240, [
-    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
-    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "sway", params: { bpm: 112, count: 6, excursion: SWAY } },
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6, excursion: BOUNCE } },
     { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
     { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
   ]),
   person("pia", "f2", -1.04, 1.8, 120, [
     { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
-    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
-    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "sway", params: { bpm: 112, count: 6, excursion: SWAY } },
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6, excursion: BOUNCE } },
     { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
   ]),
 ]);
@@ -233,6 +215,7 @@ export const SCENES_SPORT: readonly IScene[] = [
     camera: { view: "three-quarter" },
     needs: [],
     featured: 3,
+    refusedUntil: 4924,
   },
   {
     id: "dance-circle",
@@ -250,6 +233,7 @@ export const SCENES_SPORT: readonly IScene[] = [
     camera: { view: "three-quarter" },
     needs: [],
     featured: 4,
+    refusedUntil: 4923,
   },
   {
     id: "court-drills",
@@ -267,6 +251,7 @@ export const SCENES_SPORT: readonly IScene[] = [
     takes: SceneTakes.of(COURT),
     camera: { view: "front" },
     needs: [],
+    refusedUntil: 4934,
   },
   {
     id: "gymnastics-floor",
@@ -282,6 +267,7 @@ export const SCENES_SPORT: readonly IScene[] = [
     takes: SceneTakes.of(GYMNASTICS),
     camera: { view: "side" },
     needs: [],
+    refusedUntil: 4930,
   },
   {
     id: "pool",

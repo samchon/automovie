@@ -164,6 +164,7 @@ export function preparePattern(
     case "wave":
     case "raiseHand":
     case "cheer":
+    case "fistPump":
     case "stopPalm":
     case "point":
     case "palmsUp":

@@ -112,7 +112,11 @@ export function prepareHumanStrikeKnee(
         angle: 10,
         start: "start",
         end: "end",
-        rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
+        // The rise is the window's rest before the fall, so the ramps meet
+        // at the impact and fill the window exactly.
+        rise:
+          AutoMovieMotionHumanPhases.span(phases, "start", "end") -
+          AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
         fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
       }),
       ...(p.at.kind === "person"

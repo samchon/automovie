@@ -834,6 +834,33 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** The palm target in world metres and rotation. */
     frame: IAutoMovieRigidTransform;
+
+    /**
+     * Close the digits on a partner's hand through the hold and pump it, as a
+     * handshake does. The palm arrives open and returns open when absent.
+     */
+    clasp?: IOpenPalmClasp;
+  }
+
+  /** The closed hand and its pump over an open palm's hold. */
+  export interface IOpenPalmClasp {
+    /**
+     * The digits' angles closed on the partner's hand, clinical degrees, as
+     * `AutoMovieMotionHumanMeeting.clasp` fits them.
+     */
+    fingers: IAutoMovieMotionHumanPosture["joints"];
+
+    /** Vertical pump cycles over the hold; none when absent. */
+    pump?: IOpenPalmPump;
+  }
+
+  /** A vertical pump of a clasped hand about its target. */
+  export interface IOpenPalmPump {
+    /** Whole cycles over the hold, at least 1. */
+    count: number;
+
+    /** The pump's peak rise and fall about the target, metres; positive. */
+    amplitude: number;
   }
 
   /** `overHead`'s inputs. */

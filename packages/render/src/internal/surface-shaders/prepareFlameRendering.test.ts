@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFlame } from "@automovie/engine";
+import { nclose } from "@automovie/config";
+import { AutoMovieEngineFlame, AutoMovieEngineTransform } from "@automovie/engine";
 import type { IAutoMovieFlameCue, IAutoMovieModel, IAutoMovieSceneNode, IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFlamesObject } from "../../scene/IAutoMovieRenderFlamesObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/IAutoMovieRenderPrepareFlamesProps";
+import { AutoMovieRenderFlame } from "../../index";
+import { vertexColourMesh } from "../test/render/vertexColourMesh";
+import { vertexColourModel } from "../test/render/vertexColourModel";
 import { prepareFlameRendering } from "./prepareFlameRendering";
 
 const identity: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
@@ -143,5 +147,144 @@ describe("prepareFlameRendering", (): void => {
     flames.dispose();
     flames.dispose();
     assert.deepEqual([prop.object.children.length, retired], [0, 1]);
+  });
+});
+
+describe("shape preparation", (): void => {
+  /**
+   * The mounted flame shares its fixed shape preparation across visible samples.
+   *
+   * Scenarios:
+   *
+   * 1. Three nonsequential reads use one authored radius read each, including
+   *    when the radius is inherited. The excluded end time leaves its buffers
+   *    untouched.
+   * 2. A changed radius and seed reach the same mounted buffers. Returning to the
+   *    mounted shape keeps exact seek results and disposal remains idempotent.
+   *
+   */
+  test("shares a mounted flame's fixed shape preparation across visible samples", (): void => {
+    let radius: number = 0.03125;
+    let radiusReads: number = 0;
+    const height: number = 0.125;
+    class AuthoredSize implements IAutoMovieFlameCue.ISizeSmall {
+      public readonly kind = "small" as const;
+      public readonly height: number = height;
+
+      public get radius(): number {
+        ++radiusReads;
+        return radius;
+      }
+    }
+    const cue: IAutoMovieFlameCue = {
+      id: "lamp",
+      seed: 7,
+      node: "prop",
+      emitter: "wick",
+      size: new AuthoredSize(),
+      on: { start: 0.5, end: 1.5 },
+      emission: {
+        luminance: 2,
+        color: { r: 1, g: 0.5, b: 0.25, a: null, hex: null },
+      },
+    };
+    const model: IAutoMovieModel = vertexColourModel([vertexColourMesh()]);
+    model.affordances = [
+      {
+        id: "wick",
+        kind: "socket",
+        frame: AutoMovieEngineTransform.identity(),
+        extent: null,
+      },
+    ];
+    const target: IAutoMovieRenderModelObject = {
+      object: new THREE.Group(),
+      bones: new Map(),
+      parts: new Map(),
+    };
+    const mounted: ReturnType<typeof AutoMovieRenderFlame.prepare> =
+      AutoMovieRenderFlame.prepare({
+        shot: { duration: 2, flames: [cue] },
+        scene: {
+          lights: [],
+          nodes: [
+            {
+              id: "prop",
+              model: model.id,
+              transform: AutoMovieEngineTransform.identity(),
+              motion: null,
+              pose: null,
+            },
+          ],
+        },
+        models: [model],
+        resolveNode: () => target,
+      });
+
+    try {
+      const child: THREE.Object3D | undefined = target.object.children[0];
+      if (!(child instanceof THREE.Mesh)) throw new Error("Flame mesh is missing");
+      const mesh: THREE.Mesh = child;
+      const position = mesh.geometry.getAttribute("position");
+      const normal = mesh.geometry.getAttribute("normal");
+      if (
+        !(position instanceof THREE.BufferAttribute) ||
+        !(normal instanceof THREE.BufferAttribute)
+      )
+        throw new Error("Flame attributes are missing");
+      const index: THREE.BufferAttribute | null = mesh.geometry.index;
+      function matches(values: ArrayLike<number>, expected: number[]): boolean {
+        return (
+          values.length === expected.length &&
+          expected.every((value: number, index: number): boolean =>
+            nclose(values[index]!, Math.fround(value), 0),
+          )
+        );
+      }
+      function checkPose(time: number): void {
+        mounted.apply(time);
+        const exact: AutoMovieEngineFlame.ISampleAutoMovieFlameResult =
+          AutoMovieEngineFlame.sampleAutoMovieFlame(
+            {
+              id: cue.id,
+              seed: cue.seed,
+              size: { kind: "small", height, radius },
+            },
+            time,
+          );
+        assert.ok(mesh.visible &&
+            matches(position.array, exact.mesh.positions) &&
+            matches(normal.array, exact.mesh.normals ?? []),
+        );
+      }
+      radiusReads = 0;
+      for (const time of [0.75, 1.25, 0.75]) checkPose(time);
+      const positionVersion: number = position.version;
+      mounted.apply(1.5);
+      assert.ok(radiusReads === 3 &&
+          !mesh.visible &&
+          position.version === positionVersion,
+      );
+
+      radius *= 2;
+      checkPose(0.75);
+      cue.seed = 19;
+      checkPose(1.25);
+      radius = 0.03125;
+      cue.seed = 7;
+      checkPose(0.75);
+      assert.ok(mesh.geometry.getAttribute("position") === position &&
+          mesh.geometry.getAttribute("normal") === normal &&
+          mesh.geometry.index === index,
+      );
+      let disposals: number = 0;
+      mesh.geometry.addEventListener("dispose", () => ++disposals);
+      mounted.dispose();
+      mounted.dispose();
+      assert.ok(mesh.parent === null && disposals === 1,
+      );
+    } finally {
+      mounted.dispose();
+    }
   });
 });

@@ -29,7 +29,6 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
     params: {} satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
   },
   act("fingerSnap"),
-  act("floating"),
   act("frontCrawl"),
   act("gestureBeckon"),
   act("gestureBow"),
@@ -52,7 +51,6 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
   act("sprintStart"),
   act("thumbsDown"),
   act("thumbsUp"),
-  act("treadWater"),
   act("victorySign"),
 ];
 

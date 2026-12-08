@@ -24,6 +24,18 @@ describe("prepareNodQuadrupedMotionArchetype", (): void => {
     }
   });
 
+  test("peaks a support-timed nod nose-up by half its range at the lead fore's lift-off", (): void => {
+    // A 20 degree support nod with the walk's 0.62 s fore stance in a 1.11 s stride.
+    const walk: AutoMovieArchetypeQuadrupedGait.IGait = ofQuadrupedGaitArchetype(species, "walk");
+    const supported = {
+      ...species,
+      table: { ...species.table, gaits: { ...species.table.gaits, walk: { ...walk, nod: { range: 20, timing: "support" as const } } } },
+    };
+    const duty: number = 0.62 / 1.11;
+    const nod = prepareNodQuadrupedMotionArchetype(supported, { gait: "walk", lead: "left" }, duty);
+    assert.ok(Math.abs(nod(duty) - -10) <= 32 * Number.EPSILON, `${nod(duty)}`);
+  });
+
   test("repeats every stride", (): void => {
     const nod = prepareNodQuadrupedMotionArchetype(species, { gait: "walk", lead: "left" }, 0.6);
     for (const phase of [0, 0.2, 0.55, 0.9]) assert.ok(Math.abs(nod(phase) - nod(phase + 1)) <= 1e-9, `${phase}`);

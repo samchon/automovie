@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape } from "@automovie/interface";
 
+import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createMotorcycleArchetype } from "./createMotorcycleArchetype";
 
 function box(
@@ -54,5 +55,32 @@ describe("createMotorcycleArchetype", (): void => {
           peg.transform.position.y - peg.radius + 1e-12,
         side,
       );    }
+  });
+});
+
+describe("createMotorcycleArchetype models", (): void => {
+  test("draws a motorcycle as the CB500 Hornet or the MT-07 whole and a scooter as the PCX125 over 200 seeds", (): void => {
+    const IN: number = 0.0254;
+    // A tyre's outer diameter: the rim plus twice the width times the aspect ratio.
+    const tyre = (width: number, aspect: number, rim: number): number => rim * IN + (2 * width * aspect) / 100000;
+    const figures = (kind: "motorcycle" | "scooter") => (seed: number): number[] => {
+      const dimensions = createMotorcycleArchetype({ kind }, seed).dimensions;
+      return (["seatHeight", "wheelbase", "width", "frontWheelDiameter", "wheelDiameter", "mass"] as const).map((name): number => dimensions[name]!);
+    };
+    assert.deepEqual(
+      archetypeModelSweep([
+        {
+          name: "motorcycle",
+          measure: figures("motorcycle"),
+          models: [
+            [0.785, 1.41, 0.8, tyre(120, 70, 17), tyre(160, 60, 17), 191],
+            [0.805, 1.4, 0.745, tyre(120, 70, 17), tyre(180, 55, 17), 182],
+          ],
+          source: "Honda UK's CB500 Hornet page and Yamaha's 2019 MT-07 factsheet",
+        },
+        { name: "scooter", measure: figures("scooter"), models: [[0.763, 1.315, 0.74, tyre(110, 70, 14), tyre(130, 70, 13), 134]], source: "Honda UK's PCX125 page" },
+      ]),
+      [],
+    );
   });
 });

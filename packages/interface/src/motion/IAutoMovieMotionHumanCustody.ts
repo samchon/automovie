@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanCustodyAimAt,
 } from "./IAutoMovieMotionHumanCustodyAimAt";
 import type { IAutoMovieMotionHumanCustodyAimSpeed } from "./IAutoMovieMotionHumanCustodyAimSpeed";
+import type { IAutoMovieMotionHumanPutDownAperture } from "./IAutoMovieMotionHumanPutDownAperture";
 import type {
   IAutoMovieMotionHumanCustodyAimVelocity,
 } from "./IAutoMovieMotionHumanCustodyAimVelocity";
@@ -121,6 +122,17 @@ export namespace IAutoMovieMotionHumanCustody {
     IAutoMovieMotionHumanSelectiveSetDown.IStage,
     "hand" | "selected" | "retained" | "table"
   >;
+
+  /**
+   * A held prop put through a receptacle's opening into its seat, the hand
+   * carrying it the whole way: `IAutoMovieMotionHumanPutDownAperture` without
+   * the receptacle's guide.
+   */
+  export interface IPutDownAperture
+    extends Omit<IAutoMovieMotionHumanPutDownAperture, "onto"> {
+    /** The receptacle and its ordered placement sites. */
+    onto: Omit<IAutoMovieMotionHumanPutDownAperture.IOnto, "guide">;
+  }
 
   /**
    * How a carried prop is turned: with the hand, or kept upright with its yaw

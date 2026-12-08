@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionTarget } from "@automovie/interface";
+
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -5,7 +7,7 @@ import { SceneBuild } from "./SceneBuild";
 const { act, at, counter, object, person, scene, sheathed }: typeof SceneBuild =
   SceneBuild;
 
-/** A fencing step's length, metres: within what an advance and a retreat accept for every site body (the smallest takes up to 0.366). */
+/** A fencing advance and retreat, metres: under the stage footwork's cap of 0.23 of the stature, as the sabre bout plays it. */
 const STEP: number = 0.35;
 
 /** The combat scenes of the lexicon's blade, stage-fight and firearm families. */
@@ -19,10 +21,10 @@ export const SCENES_FIGHT: readonly IScene[] = [
       setting: "combat",
       roles: { red: "fencer", blu: "fencer" },
       needs: [],
+      refusedUntil: 4943,
       view: "side",
       skill: "novice",
       featured: 7,
-      refusedUntil: 3528,
     },
     "duel",
     [
@@ -33,8 +35,8 @@ export const SCENES_FIGHT: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordR" }),
-        act("vomTag", { blade: "swordR" }),
-        act("advance", { length: STEP }),
+        act("fencingGuard", { blade: "swordR", guard: "shoulder" }),
+        act("stageBladeFootwork", { style: "fencing", direction: "forward", distance: STEP }),
         act(
           "lunge",
           {
@@ -53,8 +55,8 @@ export const SCENES_FIGHT: readonly IScene[] = [
           },
           { anchor: "wind" },
         ),
-        act("ochs", { blade: "swordR", duration: 1 }),
-        act("retreat", { length: STEP }),
+        act("fencingGuard", { blade: "swordR", guard: "ox", duration: 1 }),
+        act("stageBladeFootwork", { style: "fencing", direction: "back", distance: STEP }),
       ]),
       person("blu", "m2", 0, 2.2, 180, [
         act("pickUp", {
@@ -63,7 +65,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordB" }),
-        act("pflug", { blade: "swordB" }),
+        act("fencingGuard", { blade: "swordB", guard: "middle" }),
         act(
           "parry",
           { blade: "swordB", against: "lunge" },
@@ -74,18 +76,19 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { blade: "swordB", against: "wind" },
           { sync: { of: "wind", align: "stroke" } },
         ),
-        act("feint", {
+        act("fencingCut", {
           blade: "swordB",
           target: at("red", "shoulderLeft"),
           advance: "lunge",
+          feint: 0.5,
         }),
         act("riposte", {
           blade: "swordB",
           target: at("red", "chestRight"),
           advance: "lunge",
         }),
-        act("voidStep", { length: 0.3 }),
-        act("alber", { blade: "swordB" }),
+        act("stageBladeFootwork", { style: "fencing", direction: "back", distance: 0.3 }),
+        act("fencingGuard", { blade: "swordB", guard: "low" }),
       ]),
     ],
     [
@@ -102,7 +105,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       setting: "combat",
       roles: { joe: "brawler", mac: "brawler", ned: "bystander" },
       needs: [],
-      refusedUntil: 3551,
+      refusedUntil: 4937,
     },
     "bar-fight",
     [
@@ -149,23 +152,27 @@ export const SCENES_FIGHT: readonly IScene[] = [
       roles: { gun: "gunman", ace: "gunman" },
       needs: [],
       view: "side",
-      refusedUntil: 3528,
     },
     "standoff",
     [
       person("gun", "m1", 0, 0, 0, [
         act("drawFirearm", { prop: "pistol" }),
-        act("presentFirearm", {
+        act("present", {
           gun: "pistol",
           carriage: "highReady",
           target: at("ace", "sternum"),
         }),
-        act("takeAim", { gun: "pistol", target: at("ace", "sternum") }),
-        act("recoil", { gun: "pistol" }),
+        act("present", { gun: "pistol", target: at("ace", "sternum") }),
+        act("fire", { gun: "pistol", target: at("ace", "sternum") }),
       ]),
       person("ace", "m2", 0, 6, 180, [
         act("drawFirearm", { prop: "pistolB" }),
-        act("highReady", { gun: "pistolB", hold: 1.5 }),
+        act("present", {
+          gun: "pistolB",
+          carriage: "highReady",
+          target: at("gun", "sternum"),
+          hold: 1.5,
+        }),
         act("holsterFirearm", {
           prop: "pistolB",
           to: { x: 0.18, y: SceneBuild.COUNTER_TOP, z: 5.7 },
@@ -197,24 +204,29 @@ export const SCENES_FIGHT: readonly IScene[] = [
       roles: { f1: "shooter", f2: "shooter", f3: "shooter" },
       needs: [],
       skill: "novice",
-      refusedUntil: 3528,
     },
     "range",
     [-2.2, 0, 2.2].map(
-      (x: number, i: number): SceneBuild.Performer =>
-        person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
-          act("drawFirearm", { prop: `gun${i + 1}` }),
-          act("lowReady", { gun: `gun${i + 1}` }),
-          act("takeAim", {
-            gun: `gun${i + 1}`,
-            target: { kind: "point", at: { x, y: 1.4, z: 10 }, frame: "world" },
+      (x: number, i: number): SceneBuild.Performer => {
+        const gun: string = `gun${i + 1}`;
+        const mark: IAutoMovieMotionTarget = {
+          kind: "point",
+          at: { x, y: 1.4, z: 10 },
+          frame: "world",
+        };
+        return person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
+          act("drawFirearm", { prop: gun }),
+          act("present", { gun, carriage: "lowReady", target: mark }),
+          act("present", { gun, target: mark }),
+          act("fire", { gun, target: mark }),
+          act("touch", {
+            target: { kind: "prop", subject: gun, point: "magazine" },
+            kind: "press",
+            hand: "left",
           }),
-          act("recoil", { gun: `gun${i + 1}` }),
-          act("reloadFirearm", {
-            target: { kind: "prop", subject: `gun${i + 1}`, point: "magazine" },
-          }),
-          act("highReady", { gun: `gun${i + 1}`, hold: 1 }),
-        ]),
+          act("present", { gun, carriage: "highReady", target: mark, hold: 1 }),
+        ]);
+      },
     ),
     [-2.2, 0, 2.2].flatMap(
       (x: number, i: number): IPlaygroundComposition.IObject[] =>

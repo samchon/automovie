@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPolearmArchetype } from "./createPolearmArchetype";
 
 test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head it draws", (): void => {
@@ -31,4 +33,21 @@ test("stands a spear's head on the shaft's top, the tip at the head's end", (): 
   const { length, headLength } = spear.dimensions;
   assert.ok(length !== undefined && headLength !== undefined);
   assert.ok(Math.abs(spear.affordance("tip").frame.translation.y - (length + headLength)) <= 1e-15);
+});
+
+test("grips a lance behind its centre of mass, so its steel head carries the point ahead of the couching hand", (): void => {
+  const lance = createPolearmArchetype({ kind: "lance" });
+  assert.ok(lance.affordance("grip").frame.translation.y < lance.properties.centerOfMass.y);
+});
+
+test("draws a staff and a spear inside their cited lengths over 200 seeds", (): void => {
+  const length = (kind: "staff" | "spear", parts?: string[]) => (seed: number): number => archetypeExtent(createPolearmArchetype({ kind }, seed), "y", parts).size;
+  assert.deepEqual(
+    archetypeBandSweep([
+      { name: "staff length", minimum: 1.8, maximum: 2.7, source: "quarterstaff, 6 to 9 ft", measure: length("staff"), tolerance: 1e-6 },
+      { name: "spear shaft", minimum: 2, maximum: 3, source: "Viking Age spears", measure: length("spear", ["shaft"]), tolerance: 1e-6 },
+      { name: "spear head", minimum: 0.362, maximum: 0.54, source: "catalogued spearheads", measure: length("spear", ["head"]), tolerance: 1e-6 },
+    ]),
+    [],
+  );
 });

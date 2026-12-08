@@ -127,6 +127,14 @@ test("keeps an override where given and lays the other groups around it", (): vo
   assert.deepEqual(at(layout, 2, "seat-1"), [-1.5, -1.5]);
 });
 
+test("refuses an override into a keep-clear area, naming both", (): void => {
+  const layout = { ...LAYOUT, keepClear: { swing: { x: -4, z: -2, width: 1, depth: 1 } }, overrides: { "seat-2": { at: { x: -3.5, z: -1.5 } } } };
+  assert.throws(() => furnishRoom(CONTEXT, { layout, grid: grid(2) }), (error: unknown): boolean => {
+    const message: string = String(error instanceof Error ? error.message : error) + JSON.stringify(error);
+    return message.includes("overrides.seat-2") && message.includes("keepClear.swing");
+  });
+});
+
 test("refuses an override naming no furnished role, listing the roles", (): void => {
   assert.throws(
     () => furnishRoom(CONTEXT, { layout: { ...LAYOUT, overrides: { "seat-3": { at: { x: 0, z: 0 } } } }, grid: grid(2) }),

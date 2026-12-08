@@ -45,8 +45,8 @@ export function readHumanArmRestInside(
       axis: "region",
       value: short,
       feasible: null,
-      reason: `the ${problem.arms[a]!.side} arm leaves the action from inside a body: ${what} at ${at} s, the instant the action is entered`,
-      fix: "enter the action with the arm clear of the body, or plan it from where the arm is shown",
+      reason: `the ${problem.arms[a]!.side} arm starts its trajectory from inside a body: ${what} at ${at} s, the trajectory's first instant, which no solve moves`,
+      fix: "begin the trajectory with the arm clear of the body: end the stage or action before it clear, or plan it from where the arm is shown",
     });
   }
   for (let a: number = 0; a < placed.length; ++a) {

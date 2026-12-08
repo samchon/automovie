@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSword,
+  IAutoMovieMotionHumanSwordGuard,
   IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
 
@@ -43,13 +45,20 @@ export namespace AutoMovieMotionHumanWeapon {
     return weaponStageBlade(context, staging);
   }
 
-  /** The blade beats used by the staged compositions and their parameters. */
-  export type StagedBlade = {
-    [Kind in StageKind]: {
-      type: Kind;
-      params: IAutoMovieMotionHumanLexiconBladeParams[Kind];
-    };
-  }[StageKind];
+  /**
+   * The blade beats used by the staged compositions and their parameters: a
+   * named `guard` (`middle` when absent), the beats of the staged lexicon, and
+   * a `cut` from the authored line (`above` when absent).
+   */
+  export type StagedBlade =
+    | {
+        [Kind in Exclude<StageKind, "cut">]: {
+          type: Kind;
+          params: IAutoMovieMotionHumanLexiconBladeParams[Kind];
+        };
+      }[Exclude<StageKind, "cut">]
+    | { type: "cut"; params: IAutoMovieMotionHumanSword.ICut }
+    | { type: "guard"; params: IAutoMovieMotionHumanSwordGuard.IParams };
 
   /**
    * Offer a striking limb to the joint contact resolution over a window, and

@@ -6,6 +6,7 @@ import type { IAutoMovieMotionHumanGestureStroke } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanHandShape } from "./IAutoMovieMotionHumanHandShape";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
@@ -242,9 +243,17 @@ export namespace IAutoMovieMotionHumanGesture {
     /**
      * Stroke repetitions (waves, nods, claps), rounded to a whole number. Give
      * a value that rounds to at least 1. The gesture's own count when absent
-     * (three for a wave, two for a nod, four for a clap).
+     * (three for a wave, two for a nod, four for a clap). Required by
+     * `fistPump`, which has no measured count of its own.
      */
     count?: number;
+
+    /**
+     * Where a `fistPump` holds its fist and how far each pump drops it.
+     * Required by `fistPump` and read by no other kind: no measured fist pump
+     * fixes its place or size, so the scene states them.
+     */
+    pump?: IParamsPump;
 
     /**
      * Post-stroke hold in seconds, at least 0. It begins at `strokeEnd` and
@@ -302,6 +311,21 @@ export namespace IAutoMovieMotionHumanGesture {
      * `effort` and the performer's sequencing skill.
      */
     manner?: Pick<IAutoMovieMotionManner, "variation" | "consistency">;
+  }
+
+  /** The fist pump of {@link IParams}. */
+  export interface IParamsPump {
+    /**
+     * The fist's held place in the performer's own frame, which each pump
+     * rises back to.
+     */
+    place: IAutoMovieMotionHumanTargetGrid.Place;
+
+    /**
+     * How far the fist drops below `place` on each pump, in arm lengths
+     * (upper arm plus forearm), above 0. The Effort extent scales it.
+     */
+    drop: number;
   }
 
   /** The aim object of {@link IParams}. */

@@ -5,12 +5,15 @@
  *
  * Over `archetypeModelSweep.SEEDS` seeds every measured tuple must equal one model's figures within the row's tolerance, and every model must be drawn at least once.
  *
+ * A sweep of no row is itself a finding, so a caller whose model table lost every axis cannot pass.
+ *
  * @param rows The axes to sweep.
- * @returns One line per finding, with the measured numbers; empty when every row holds.
+ * @returns One line per finding, with the measured numbers; empty when at least one row is swept and every row holds.
  */
 export function archetypeModelSweep(
   rows: readonly archetypeModelSweep.IRow[],
 ): string[] {
+  if (rows.length === 0) return ["no picked axis to sweep"];
   const findings: string[] = [];
   for (const row of rows) {
     const drawn: Set<number> = new Set();

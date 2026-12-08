@@ -56,23 +56,21 @@ const VIEWS: readonly IScene.ICamera["view"][] = [
  * the timeline of the take, and the takes that vary one choice.
  *
  * The first take plays from its baked bytes at once; the takes panel computes
- * the other takes in the page only when it is opened. A scene the installed
- * packages cannot compute shows what it will compose and the issues it waits
- * on.
+ * the other takes in the page only when it is opened. A planned scene shows
+ * what it will compose and the issues it waits on.
  *
- * @param props The scene's record, whether the installed packages compute its
- *   takes, whether its first take was baked, the exported names its code refers
- *   to, and which of its actions have a motion page.
+ * @param props The scene's record, whether its first take was baked, the
+ *   exported names its code refers to, and which of its actions have a motion
+ *   page.
  * @returns The page.
  */
 export default function SceneMovie(props: {
   scene: IScene;
-  computes: boolean;
   baked: boolean;
   names: ISceneChainNames | null;
   motions: string[];
 }): ReactElement {
-  const { scene, computes }: typeof props = props;
+  const { scene }: typeof props = props;
   const clock: SceneClock = useSceneClock();
   const [panel, setPanel]: [Panel, Dispatch<SetStateAction<Panel>>] =
     useState<Panel>("code");
@@ -124,15 +122,13 @@ export default function SceneMovie(props: {
     </header>
   );
 
-  if (!computes || scene.composition === null)
+  if (scene.composition === null)
     return (
       <main className="am-app am-scene-page" data-pagefind-body>
         {head}
         <section className="am-scene-waiting" aria-label="Status">
           <p>
-            {scene.composition === null
-              ? "The packages cannot compose this scene yet."
-              : "This scene is written, but the installed packages lack a piece it composes."}{" "}
+            The packages cannot compose this scene yet.{" "}
             {scene.needs.length === 0 ? (
               "It plays here on the release that brings those pieces."
             ) : (
@@ -163,11 +159,6 @@ export default function SceneMovie(props: {
               <dt>What it composes</dt>
               <dd>{scene.planned.pieces}</dd>
             </dl>
-          )}
-          {scene.composition === null ? null : (
-            <pre className="am-code">
-              <code>{formatSceneChain(scene.composition, props.names!)}</code>
-            </pre>
           )}
         </section>
       </main>

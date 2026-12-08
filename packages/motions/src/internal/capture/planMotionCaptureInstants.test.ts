@@ -3,6 +3,7 @@ import { test } from "vitest";
 import type { IAutoMovieMotionHumanPlanMotionCaptureInstants } from "@automovie/interface";
 
 import { planMotionCaptureInstants } from "./planMotionCaptureInstants";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 test("coalesces a millisecond and keeps its first second and distinct labels in declaration order", () => {
   const times: IAutoMovieMotionHumanPlanMotionCaptureInstants.ITimes = [
@@ -22,4 +23,21 @@ test("coalesces a millisecond and keeps its first second and distinct labels in 
 
 test("draws no stills for an empty list", () => {
   assert.deepEqual(planMotionCaptureInstants([]), []);
+});
+
+test("names instants under a femtosecond apart by both and keeps a millisecond apart as two", () => {
+  assertDeepClose(
+    planMotionCaptureInstants([
+      { time: 1.886634915062088, label: "grip closed" },
+      { time: 1.8866349150620885, label: "release starts" },
+    ]),
+    [{ time: 1.886634915062088, label: "grip closed / release starts" }],
+  );
+  assert.equal(
+    planMotionCaptureInstants([
+      { time: 1, label: "a" },
+      { time: 1.001, label: "b" },
+    ]).length,
+    2,
+  );
 });

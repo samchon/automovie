@@ -30,8 +30,13 @@ function kiosk(kind: "surface" | "handle"): IAutoMovieModel {
 const plain: IAutoMovieSurfaceGraphic = { emission: { kind: "emissive", luminance: 100 }, background: { r: 0, g: 0, b: 0, a: null, hex: null }, layers: [] };
 const fed: IAutoMovieSurfaceGraphic = { ...plain, layers: [{ kind: "feed", camera: "lobby", pixels: 32, x: 0, y: 0, width: 1, height: 1 }] };
 
-function setup(keys: IAutoMovieSurfaceGraphicTrack.IKey[], model: IAutoMovieModel = kiosk("surface")): [IAutoMovieRenderPrepareSurfaceGraphicsProps, IAutoMovieRenderModelObject] {
-  const prop: IAutoMovieRenderModelObject = { object: new THREE.Group(), bones: new Map(), parts: new Map() };
+function setup(
+  keys: IAutoMovieSurfaceGraphicTrack.IKey[],
+  model: IAutoMovieModel = kiosk("surface"),
+  parts: ReadonlyMap<string, THREE.Object3D> = new Map(),
+): [IAutoMovieRenderPrepareSurfaceGraphicsProps, IAutoMovieRenderModelObject] {
+  const prop: IAutoMovieRenderModelObject = { object: new THREE.Group(), bones: new Map(), parts };
+  for (const part of parts.values()) prop.object.add(part);
   return [
     {
       shot: { surfaceGraphics: [{ node: "booth", surface: "screen", keys }], duration: 2 },
@@ -76,6 +81,40 @@ describe("prepare", (): void => {
     );
     assert.equal(root.children[0]?.position.y, 0.0005);
     assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, false]);
+  });
+
+  test("mounts a surface riding an articulation on its carrier part, so it turns with the part", async (): Promise<void> => {
+    // A leaf hinged at x = 1 carries a face 0.5 m further out, just above it.
+    const folding: IAutoMovieModel = {
+      ...kiosk("surface"),
+      parts: [
+        {
+          id: "leaf",
+          name: null,
+          geometry: { type: "primitive", shape: { type: "box", width: 1, height: 0.02, depth: 1 } },
+          material: null,
+          attachedBone: null,
+          transform: { ...identity, translation: { x: 1, y: 0, z: 0 } },
+        },
+      ],
+      affordances: [
+        { id: "fold", kind: "hinge", frame: { ...identity, translation: { x: 1, y: 0, z: 0 } }, extent: null, parts: ["leaf"] },
+        { id: "screen", kind: "surface", rides: "fold", frame: { ...identity, translation: { x: 1.5, y: 0.01, z: 0 } }, extent: null, width: 1, depth: 1 },
+      ],
+    };
+    const leaf: THREE.Group = new THREE.Group();
+    leaf.position.set(1, 0, 0);
+    const [props, prop] = setup([{ time: 0, graphic: plain }], folding, new Map([["leaf", leaf]]));
+    await prepare(props);
+    const root: THREE.Object3D | undefined = leaf.children[0];
+    assert.ok(root !== undefined && root.userData[SURFACE_GRAPHIC_KEY] === true);
+    prop.object.updateMatrixWorld(true);
+    assert.deepEqual(root.getWorldPosition(new THREE.Vector3()).toArray(), [1.5, 0.01, 0]);
+    // A quarter turn about +Y takes the leaf's +X to -Z.
+    leaf.rotateY(Math.PI / 2);
+    prop.object.updateMatrixWorld(true);
+    const turned: number[] = root.getWorldPosition(new THREE.Vector3()).toArray();
+    assert.ok([1, 0.01, -0.5].every((value: number, axis: number): boolean => Math.abs(turned[axis]! - value) < 1e-12), String(turned));
   });
 
   test("shows the key in force at each time inside the shot and refuses times outside it", async (): Promise<void> => {

@@ -8,7 +8,7 @@
 
 `createEvidenceConfig` selects `src/*.ts` and `src/*/*.ts` (excluding `*.test.ts` and `src/internal/test/**`) against `../../.agents/skills/contracts/development/`. Keep callers two levels below the repository root with public declarations at those depths and private code deeper under `src/internal/`.
 
-`rolldown.config.ts` runs from a calling package's directory to emit ESM `.mjs` files beside `ttsc`'s CommonJS output while excluding `src/**/*.test.{ts,tsx}` and `src/internal/test/**`. `vitest.config.ts` configures single-package unit test runs (`src/**/*.test.{ts,tsx}`, excluding `test_*.test.*`). Each unit-tested workspace package re-exports it from its own `vitest.config.ts` and runs `vitest run` via `pnpm test`. `tsconfig.json` excludes package test files and `src/internal/test/` from production builds; `test/tsconfig.json` includes unit test files and `src/internal/test/` for type-checking.
+`rolldown.config.ts` runs from a calling package's directory to emit ESM `.mjs` files beside `ttsc`'s CommonJS output while excluding `src/**/*.test.{ts,tsx}` and `src/internal/test/**`. `vitest.config.ts` configures single-package unit test runs (`src/**/*.test.{ts,tsx}`). Each unit-tested workspace package re-exports it from its own `vitest.config.ts` and runs `vitest run` via `pnpm test`. `tsconfig.json` excludes package test files and `src/internal/test/` from production builds; `test/tsconfig.json` includes unit test files and `src/internal/test/` for type-checking.
 
 ## Verify
 

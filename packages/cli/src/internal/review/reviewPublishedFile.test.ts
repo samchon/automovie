@@ -350,6 +350,17 @@ describe("reviewPublishedFile", () => {
       );
       assert.deepEqual([plain.picks, drawn.length], [undefined, 2]);
 
+      // The pick record's own request, replayed as capture tokens, reproduces the receipt's picks.
+      const recorded: { request: [string, string][] } = JSON.parse(
+        await fs.readFile(path.join(root, "picked", "pick", "record.json"), "utf8"),
+      );
+      const again = await capture([
+        "--out",
+        path.join(root, "reproduced"),
+        ...recorded.request.flatMap(([key, value]: [string, string]): string[] => [`--${key}`, value]),
+      ]);
+      assert.deepEqual(JSON.parse(again.text).rows[0].picks, marked.picks?.results);
+
       // A rebind to a re-rendered file picks the earlier points again.
       await publish("picked again");
       stage.moved = true;

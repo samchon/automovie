@@ -26,13 +26,15 @@ import type {
  * the way the blade points and the way its true edge faces. All provisional,
  * after the figures of Ringeck's gloss of Liechtenauer (vom Tag at the
  * shoulder and overhead, Ochs, Pflug, Alber, Nebenhut) and of the hanging
- * guard.
+ * guard. The high guards hold the hilt on the sword side of the head and
+ * before it, and the hanging guard well before the face, so the hand and its
+ * fingers stay clear of the head and the chest.
  */
 export const HUMAN_SWORD_GUARD_GUARDS: Readonly<
   Record<IAutoMovieMotionHumanSwordGuard.Guard, IGUARDSEntryItem>
 > = {
   high: {
-    hilt: { out: -0.2, up: 0.5, forward: 0.15 },
+    hilt: { out: 0.05, up: 0.55, forward: 0.3 },
     point: { out: 0, up: 0.9, forward: -0.4 },
     edge: { out: 0, up: 0, forward: 1 },
   },
@@ -52,13 +54,13 @@ export const HUMAN_SWORD_GUARD_GUARDS: Readonly<
     edge: { out: 0, up: -1, forward: 0 },
   },
   ox: {
-    hilt: { out: 0.1, up: 0.3, forward: 0.2 },
-    point: { out: -0.25, up: -0.15, forward: 0.95 },
+    hilt: { out: 0.1, up: 0.3, forward: 0.3 },
+    point: { out: -0.1, up: -0.1, forward: 1 },
     edge: { out: 0, up: 1, forward: 0 },
   },
   hanging: {
-    hilt: { out: -0.1, up: 0.35, forward: 0.4 },
-    point: { out: -0.5, up: -0.75, forward: 0.3 },
+    hilt: { out: 0.15, up: 0.4, forward: 0.55 },
+    point: { out: -0.35, up: -0.85, forward: 0.4 },
     edge: { out: 0, up: 1, forward: 0 },
   },
   tail: {

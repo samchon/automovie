@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanGestureStroke,
+} from "@automovie/interface";
 
 import type { IGestureStrokeBend } from "./IGestureStrokeBend";
 
@@ -25,6 +28,10 @@ import type { IGestureStrokeBend } from "./IGestureStrokeBend";
  *   (provisional).
  * - `raiseHand`: the open palm forward, raised from the shoulder to overhead by
  *   the extent; `cheer` raises both fists and pumps them `0.08` arm lengths.
+ * - `fistPump`: one fist, the knuckles up and the palm in, held at the
+ *   authored `pump.place`; it drops `pump.drop` arm lengths and rises back on
+ *   each of the authored `count` pumps. No measured fist pump fixes the place,
+ *   size or count, so the gesture takes all three from the scene.
  * - `stopPalm`: the open palm faces forward at shoulder height, inside the
  *   shoulder and far, pushed `0.05` arm lengths further in the stroke.
  * - `point`: the index fingertip on the line from the eye on the pointing side to
@@ -79,4 +86,7 @@ export interface IGestureStrokeInput extends IAutoMovieMotionHumanGestureStroke.
    * (`bend`); a straight trunk when absent.
    */
   bend?: IGestureStrokeBend;
+
+  /** A `fistPump`'s authored place and drop; absent for every other kind. */
+  pump?: IAutoMovieMotionHumanGesture.IParamsPump;
 }

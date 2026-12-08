@@ -81,6 +81,8 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
         setting: "everyday",
         roles: { walker: "walker" },
         needs: [],
+        // The aid walk's braced aid step has no public command until #4966.
+        refusedUntil: 4966,
         view: "three-quarter",
         bodySwap: false,
       },
@@ -113,7 +115,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
     [
       person("helper", "m1", -0.14, -0.36, 160, [act("stand", { hold: 0.25 })]),
       person("recipient", "f1", -0.2, -0.72, -90, [
-        act("sit", { seat: seat("chair"), hold: 0.25 }),
+        act("everydaySit", { seat: seat("chair"), hold: 0.25 }),
       ]),
     ],
     [

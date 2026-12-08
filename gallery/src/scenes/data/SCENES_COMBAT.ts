@@ -17,7 +17,7 @@ const SPARRING: SceneBuild.Composition = {
       proficiency: "trained",
       actions: [
         {
-          name: "guard",
+          name: "strikeGuard",
           params: { duration: 0.8, facing: at("blue", "face") },
         },
         { name: "step", params: { direction: "forward", steps: 1 } },
@@ -49,7 +49,7 @@ const SPARRING: SceneBuild.Composition = {
           anchor: "body",
         },
         {
-          name: "guard",
+          name: "strikeGuard",
           params: { duration: 1.4, facing: at("blue", "face") },
           anchor: "shell",
         },
@@ -96,7 +96,7 @@ const SPARRING: SceneBuild.Composition = {
           params: { at: at("blue", "abdomen") },
           anchor: "knee",
         },
-        { name: "guard", params: { duration: 1, facing: at("blue", "face") } },
+        { name: "strikeGuard", params: { duration: 1, facing: at("blue", "face") } },
         {
           name: "pushed",
           params: { target: at("blue", "soleRight") },
@@ -104,7 +104,7 @@ const SPARRING: SceneBuild.Composition = {
         },
         { name: "step", params: { direction: "back", steps: 1 } },
         { name: "step", params: { direction: "right", steps: 2 } },
-        { name: "guard", params: { duration: 1, facing: at("blue", "face") } },
+        { name: "strikeGuard", params: { duration: 1, facing: at("blue", "face") } },
       ],
     },
     {
@@ -115,7 +115,9 @@ const SPARRING: SceneBuild.Composition = {
       yaw: 180,
       proficiency: "trained",
       actions: [
-        { name: "guard", params: { duration: 1.2, facing: at("red", "face") } },
+        { name: "strikeGuard", params: { duration: 1.2, facing: at("red", "face") } },
+        // An unarmed defence against a named strike has no public template
+        // yet, so these acts wait on it as a missing template.
         { name: "defend", params: { kind: "parry", against: "jab" } },
         { name: "defend", params: { kind: "slip", against: "cross" } },
         { name: "defend", params: { kind: "elbowBlock", against: "body" } },
@@ -153,7 +155,7 @@ const SPARRING: SceneBuild.Composition = {
           sync: { of: "teeped", event: "start", align: "impact" },
         },
         { name: "step", params: { direction: "left", steps: 2 } },
-        { name: "guard", params: { duration: 1, facing: at("red", "face") } },
+        { name: "strikeGuard", params: { duration: 1, facing: at("red", "face") } },
       ],
     },
   ],
@@ -231,6 +233,7 @@ export const SCENES_COMBAT: readonly IScene[] = [
     camera: { view: "side" },
     needs: [],
     featured: 2,
+    refusedUntil: 4908,
   },
   {
     id: "dojo",

@@ -28,6 +28,7 @@ import type {
 import { mirrored } from "./prepare-read-human-carried-coupling-rigid/mirrored";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
+import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
 
 /**
  * Place the borne key posture's resting region on the bearer's and fit its
@@ -70,6 +71,14 @@ export function prepareReadHumanCarriedCouplingRigid(
     row.theirs,
   );
   const rested: Region = prepareHumanCarriedCouplingPoseRegion(borne, row.mine);
+  // A person who stands keeps the resting region at the height it has in
+  // their own upright stance on the common floor.
+  const standing: number | undefined =
+    row.stands === true
+      ? rested(
+          prepareHumanCarriedCouplingPoseStood(borne)({ incline: 0, depth: 0 }),
+        ).y
+      : undefined;
   function prepareHold(
     hold: IAutoMovieMotionHumanCarried.IHold | null,
     region: AutoMovieHumanoidRegion | null,
@@ -109,6 +118,10 @@ export function prepareReadHumanCarriedCouplingRigid(
       rise,
     );
     const restB: IAutoMovieVector3 = rested(mine);
+    // The turn is fitted at the carrier's region; a standing person is then
+    // placed at their own height beside it.
+    const placed: IAutoMovieVector3 =
+      standing === undefined ? restT : { ...restT, y: standing };
     const directions: IDirection[] = holds.map((hold: IHold): IDirection => {
       const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         hold.theirs(theirs),
@@ -166,7 +179,7 @@ export function prepareReadHumanCarriedCouplingRigid(
       turn,
       place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
-          restT,
+          placed,
           AutoMovieEngineQuaternion.rotateVector(
             turn,
             AutoMovieEngineVector3.subtract(point, restB),

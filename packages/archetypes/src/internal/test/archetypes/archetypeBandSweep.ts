@@ -5,12 +5,15 @@
  *
  * Over `archetypeBandSweep.SEEDS` seeds every measured value must lie inside the band, and where the band has width the values must span at least `COVERAGE` of it: a producer that ignores its seed, or draws from a narrower band, fails the second.
  *
+ * A sweep of no row is itself a finding, so a caller whose band table lost every dimension cannot pass.
+ *
  * @param rows The dimensions to sweep.
- * @returns One line per finding, with the measured numbers; empty when every row holds.
+ * @returns One line per finding, with the measured numbers; empty when at least one row is swept and every row holds.
  */
 export function archetypeBandSweep(
   rows: readonly archetypeBandSweep.IRow[],
 ): string[] {
+  if (rows.length === 0) return ["no banded dimension to sweep"];
   const findings: string[] = [];
   for (const row of rows) {
     let low: number = Infinity;

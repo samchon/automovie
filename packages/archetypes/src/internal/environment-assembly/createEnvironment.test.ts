@@ -3,13 +3,23 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentContribution,
+  IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModule,
   IAutoMovieEnvironmentRecipe,
+  IAutoMovieModel,
+  IAutoMovieSetPieceSupport,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeMirror } from "../../architecture/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
 import { createEnvironment } from "./createEnvironment";
+import { environmentModel } from "./environmentModel";
 
 /** A quarter turn about +Y, which carries local +X to world -Z. */
 const QUARTER: IAutoMovieTransform["rotation"] = {
@@ -22,6 +32,11 @@ const QUARTER: IAutoMovieTransform["rotation"] = {
 /** A module that contributes nothing but its occurrence. */
 const EMPTY: IAutoMovieEnvironmentModule =
   (): IAutoMovieEnvironmentContribution => ({});
+
+const MODEL: IAutoMovieModel = { id: "box", name: null, origin: "generated", parts: [], skeleton: null, body: null, materials: [], asset: null };
+
+/** A module that stages one empty model at its occurrence. */
+const STAGED: IAutoMovieEnvironmentModule = environmentModel({ model: MODEL });
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
@@ -121,6 +136,58 @@ describe("createEnvironment", (): void => {
     assert.equal(calls, 1);
   });
 
+  test("stages items in recipe order even when one attaches to a later item", (): void => {
+    const environment: IAutoMovieEnvironment = createEnvironment({
+      id: "estate",
+      items: {
+        marker: { use: STAGED, at: { anchor: "right" } },
+        right: { use: STAGED, at: { x: 10, y: 3, z: 5 } },
+        left: { use: STAGED, at: { x: -20, y: 2, z: 0 } },
+      },
+    });
+    assert.deepEqual(environment.stage.set.map(({ node }) => node), ["estate/marker", "estate/right", "estate/left"]);
+  });
+
+  test("keys each placement's seed by its item, so an unrelated sibling changes none", (): void => {
+    const read = (items: IAutoMovieEnvironmentRecipe["items"]): Record<string, number | undefined> => {
+      const seen: Record<string, number | undefined> = {};
+      createEnvironment({
+        id: "estate",
+        seed: 4,
+        items: Object.fromEntries(
+          Object.entries(items).map(([key, item]) => [
+            key,
+            {
+              ...item,
+              use: (context: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentContribution => {
+                seen[key] = context.seed;
+                return {};
+              },
+            },
+          ]),
+        ),
+      });
+      return seen;
+    };
+    const alone = read({ right: { use: EMPTY }, left: { use: EMPTY } });
+    const sided = read({ sign: { use: EMPTY }, right: { use: EMPTY }, left: { use: EMPTY } });
+    assert.notEqual(alone.right, alone.left);
+    assert.equal(sided.right, alone.right);
+    assert.equal(sided.left, alone.left);
+  });
+
+  test("lets two items read each other's placed origin without a cycle", (): void => {
+    const environment: IAutoMovieEnvironment = createEnvironment({
+      id: "survey",
+      items: {
+        a: { use: ({ anchor }) => ({ anchors: { other: anchor("b") } }), at: { x: 1, y: 0, z: 0 } },
+        b: { use: ({ anchor }) => ({ anchors: { other: anchor("a") } }), at: { x: 2, y: 0, z: 0 } },
+      },
+    });
+    near(environment.anchors["a/other"]!.translation, { x: 2, y: 0, z: 0 });
+    near(environment.anchors["b/other"]!.translation, { x: 1, y: 0, z: 0 });
+  });
+
   test("refuses unknown items, unknown anchors and reference cycles", (): void => {
     for (const [items, message] of [
       [{ a: { use: EMPTY, at: { anchor: "missing" } } }, /unknown environment item "missing"/],
@@ -133,10 +200,113 @@ describe("createEnvironment", (): void => {
         /environment reference cycle/,
       ],
       [{ "a/b": { use: EMPTY } }, /item keys must be single path segments/],
+      [{ a: { use: ({ id }) => ({ models: [0, 1].map(() => ({ ...MODEL, id: `${id}/box` })) }) } }, /conflicting model/],
     ] satisfies [IAutoMovieEnvironmentRecipe["items"], RegExp][])
       assert.throws(
         (): unknown => createEnvironment({ id: "refused", items }),
         message,
       );
+  });
+});
+
+describe("createEnvironment support report", (): void => {
+  const level = (): IAutoMovieEnvironmentItem => ({ at: { x: -10, y: 0, z: -10 }, use: AutoMovieArchetypeEnvironment.terrain({ size: { width: 20, depth: 20 } }) });
+  const status = (environment: IAutoMovieEnvironment, node: string): IAutoMovieSetPieceSupport | undefined =>
+    environment.support.find((entry: IAutoMovieSetPieceSupport): boolean => entry.node === node);
+  const mirror: IAutoMovieModel = AutoMovieArchetypeMirror.create({ kind: "wall" }, 1019);
+
+  test("rests every stock cafe piece on a terrain pad's ground", (): void => {
+    const set: IAutoMovieEnvironment = createEnvironment({
+      id: "set",
+      seed: 5,
+      items: {
+        land: {
+          at: { x: -10, y: 0, z: -10 },
+          use: AutoMovieArchetypeEnvironment.terrain({
+            size: { width: 40, depth: 20 },
+            pads: { plaza: { outline: [{ x: 2, z: 2 }, { x: 18, z: 2 }, { x: 18, z: 18 }, { x: 2, z: 18 }], height: 0.5 } },
+            amenities: { cafe: { x: 10, z: 10 } },
+          }),
+        },
+        cafe: { at: { anchor: "land/amenities/cafe" }, use: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ room: { width: 10, depth: 8 }, tables: 2 }) },
+      },
+    });
+    const cafe: IAutoMovieSetPieceSupport[] = set.support.filter(({ node }) => node.startsWith("set/cafe/"));
+    // One counter and two tables with two chairs each.
+    assert.equal(cafe.length, 7);
+    for (const entry of cafe) assert.deepEqual([entry.status, entry.support], ["resting", "set/land/ground"], entry.node);
+    assert.deepEqual(set.support.map(({ node }) => node), set.stage.set.map(({ node }) => node));
+  });
+
+  test("hangs a mirror placed by a wall relation on that wall, and floats it 0.1 m off by coordinates", (): void => {
+    const hung: IAutoMovieEnvironment = createEnvironment({
+      id: "home",
+      seed: 5,
+      items: {
+        land: level(),
+        room: {
+          use: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+            room: { width: 4, depth: 3.2 },
+            pieces: { mirror: { model: mirror, place: { kind: "wall", wall: "+x", offset: 1 } } },
+          }),
+        },
+      },
+    });
+    const entry = status(hung, "home/room/mirror");
+    assert.ok(entry?.status === "wall-borne" && entry.support === "home/room/walls/+x" && Math.abs(entry.gap!) <= 1e-9, JSON.stringify(entry));
+    const frame = hung.anchors["room/mirror"]!;
+    const loose: IAutoMovieEnvironment = createEnvironment({
+      id: "home",
+      seed: 5,
+      items: {
+        land: level(),
+        mirror: {
+          at: { x: frame.translation.x - 0.1, y: frame.translation.y, z: frame.translation.z },
+          rotation: frame.rotation,
+          use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: mirror }),
+        },
+      },
+    });
+    assert.equal(status(loose, "home/mirror")?.status, "floating");
+  });
+
+  test("leaves no stock interior or outdoor piece floating or sunk", (): void => {
+    const interior: IAutoMovieEnvironment = createEnvironment({
+      id: "interior",
+      seed: 5,
+      items: {
+        floor: level(),
+        room: {
+          use: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+            room: { width: 4, depth: 3.2 },
+            pieces: {
+              sofa: { model: AutoMovieArchetypeSeat.create({ kind: "sofa" }, 1022), place: { kind: "wall", wall: "-z", offset: 0.4 } },
+              coffee: { model: AutoMovieArchetypeTable.create({ kind: "coffee" }, 1016), place: { kind: "facing", target: "sofa", distance: 0.45 } },
+              mirror: { model: mirror, place: { kind: "wall", wall: "+x", offset: 1 } },
+            },
+          }),
+        },
+      },
+    });
+    const outdoor: IAutoMovieEnvironment = createEnvironment({
+      id: "outdoor",
+      seed: 5,
+      items: {
+        land: {
+          at: { x: -15, y: 0, z: -10 },
+          use: AutoMovieArchetypeEnvironment.terrain({
+            size: { width: 30, depth: 20 },
+            paths: { trail: { points: [{ x: 2, z: 10 }, { x: 28, z: 10 }], width: 2 } },
+            woods: { stand: { outline: [{ x: 4, z: 3 }, { x: 26, z: 3 }, { x: 26, z: 17 }, { x: 4, z: 17 }], spacing: 5 } },
+            amenities: { rock: { x: 3, z: 12 }, bench: { x: 27, z: 8 } },
+          }),
+        },
+        rock: { at: { anchor: "land/amenities/rock" }, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: AutoMovieArchetypeRock.create({ kind: "boulder" }, 1023) }) },
+        bench: { at: { anchor: "land/amenities/bench" }, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: AutoMovieArchetypeSeat.create({ kind: "bench" }, 1024) }) },
+      },
+    });
+    for (const environment of [interior, outdoor])
+      for (const entry of environment.support) assert.ok(entry.status !== "floating" && entry.status !== "sunk", `${entry.node}: ${entry.status}`);
+    assert.equal(status(interior, "interior/room/mirror")?.status, "wall-borne");
   });
 });
