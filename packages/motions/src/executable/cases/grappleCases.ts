@@ -13,6 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGrappling } from "../../grappling/AutoMovieMotionHumanGrappling";
 import { preparePlace as clinchPreparePlace } from "../../internal/phase-clock/clinch/preparePlace";
 import { regions as clinchRegions } from "../../internal/phase-clock/clinch/regions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -46,7 +47,7 @@ export function* grappleCases(
           AutoMovieMotionHumanChain.subject("a").play({
             name: "clinch",
             params: { partner: "b", grip },
-            template: () => { throw new Error("Grapple capture requires a prepared clinch template."); },
+            template: AutoMovieMotionHumanGrappling.clinch,
           }).node,
           AutoMovieMotionHumanChain.subject("b").play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 4 } }).node,
         ],
