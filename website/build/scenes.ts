@@ -1,12 +1,14 @@
-// Check the planned scenes the everyday, work and passenger takes publish.
+// Check every take of every composed scene.
 //
-// Plays every take of those scenes in Node the way the take worker does, then
-// reads their displayed contacts, props and refusals: the office switch and
-// lamp, Fall and Rise's recovery and hip hold, Farewell's kisses and hand
-// meetings, the Tourists camera, the screwdriver's tip, the low five, the
-// vehicles' seats, controls and treads, and the playground's cue tracks. No
-// browser is involved, so this runs anywhere the packages build; CI runs it
-// after the smoke test.
+//   pnpm run scenes [--jobs <n>] [--shard <k>/<n>]
+//
+// Plays every take of each scene with a composition in Node the way the take
+// worker does, then reads the displayed contacts, props and refusals the named
+// checks watch: the office switch and lamp, Fall and Rise's recovery and hip
+// hold, Farewell's kisses and hand meetings, the Tourists camera, the
+// screwdriver's tip, the low five, the vehicles' seats, controls and treads,
+// and the playground's cue tracks. No browser is involved, so this runs
+// anywhere the packages build; CI runs its parts on separate runners.
 //
 // Every take, with the named checks' readings of it, and every check's probe
 // is one job of the gallery bake's bounded worker queue (`runBakeWorkers`), so
@@ -131,6 +133,29 @@ async function main(): Promise<void> {
   const asked: string = at === -1 ? "" : (process.argv[at + 1] ?? "");
   if (at !== -1 && /^[1-9][0-9]*$/.test(asked) === false)
     throw new Error("--jobs requires a whole number of workers");
+  // `--shard <k>/<n>` plays the k-th of n parts, so CI runs the parts on
+  // separate runners. A scene's takes stay in one part, so a marked scene's
+  // verdict reads all its takes; scenes and probes go round-robin.
+  const cut: number = process.argv.indexOf("--shard");
+  const part: RegExpExecArray | null = /^([1-9][0-9]*)\/([1-9][0-9]*)$/.exec(
+    cut === -1 ? "1/1" : (process.argv[cut + 1] ?? ""),
+  );
+  if (part === null || Number(part[1]) > Number(part[2]))
+    throw new Error("--shard requires <k>/<n> with 1 <= k <= n");
+  const shard: number = Number(part[1]);
+  const shards: number = Number(part[2]);
+  const units: Map<string, number> = new Map(
+    [
+      ...sceneChecks.PLAYED,
+      ...sceneChecks.MARKED.map((scene: string): string => `marked ${scene}`),
+      ...sceneChecks.CHECKS.map(
+        (_check: sceneChecks.ICheck, index: number): string => `check ${index}`,
+      ),
+    ].map((unit: string, index: number): [string, number] => [unit, index]),
+  );
+  function mine(unit: string): boolean {
+    return units.get(unit)! % shards === shard - 1;
+  }
   const started: number = performance.now();
   const takes: ISceneJob.ITake[] = checkSceneTakes
     .list(sceneChecks.PLAYED)
@@ -162,6 +187,7 @@ async function main(): Promise<void> {
   const remaining: ISceneJob.ITake[] = [];
   let judged: number = 0;
   for (const job of takes) {
+    if (!mine(job.take.id)) continue;
     const key: string = bakeCache.check(
       bakeCache.take(sources, checkSceneTakes.compose(job.take)),
       checks,
@@ -180,7 +206,10 @@ async function main(): Promise<void> {
     if (verdict.failure !== null)
       failed.push(`FAIL ${job.id}: ${verdict.failure}`);
   }
-  const marked: ISceneJob.IMarked[] = sceneChecks.MARKED.flatMap(
+  const scenes: string[] = sceneChecks.MARKED.filter(
+    (scene: string): boolean => mine(`marked ${scene}`),
+  );
+  const marked: ISceneJob.IMarked[] = scenes.flatMap(
     (scene: string): ISceneJob.IMarked[] =>
       record(scene).takes.map(
         ({ label }: IScene.ITake, index: number): ISceneJob.IMarked => ({
@@ -198,7 +227,7 @@ async function main(): Promise<void> {
         { name, probe }: sceneChecks.ICheck,
         index: number,
       ): ISceneJob.ICheck[] =>
-        probe === null
+        probe === null || !mine(`check ${index}`)
           ? []
           : [{ kind: "check", key: `check ${index}`, id: name, index }],
     ),
@@ -206,7 +235,7 @@ async function main(): Promise<void> {
     ...marked,
   ];
   console.log(
-    `${takes.length} takes: ${judged} judged by the bake, ${remaining.length} to play; ${marked.length} takes of marked scenes`,
+    `Part ${shard} of ${shards}: ${judged} takes judged by the bake, ${remaining.length} to play, ${marked.length} takes of marked scenes`,
   );
   // The marked takes that played, so a marked scene all of whose takes played
   // is a stale mark.
@@ -237,7 +266,7 @@ async function main(): Promise<void> {
     },
     report: (line: string): void => console.log(line),
   }).finally((): void => fs.rmSync(notes, { recursive: true, force: true }));
-  for (const scene of sceneChecks.MARKED)
+  for (const scene of scenes)
     if (
       marked.every(
         (job: ISceneJob.IMarked): boolean =>
@@ -250,7 +279,7 @@ async function main(): Promise<void> {
   for (const line of failed) console.error(line);
   for (const { job, type, stage, message } of failures)
     console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
-  const total: number = jobs.length + judged + sceneChecks.MARKED.length;
+  const total: number = jobs.length + judged + scenes.length;
   const passed: number = total - failed.length - failures.length;
   console.log(
     `${passed} of ${total} jobs passed in ${Math.round((performance.now() - started) / 1000)} s`,
@@ -258,7 +287,7 @@ async function main(): Promise<void> {
   if (passed !== total) process.exitCode = 1;
   else
     console.log(
-      `${sceneChecks.PLAYED.length} scenes played every take. ${sceneChecks.MARKED.length} marked scenes still refuse.`,
+      `Part ${shard} of ${shards}: every take of its played scenes played, and its ${scenes.length} marked scenes still refuse.`,
     );
 }
 
