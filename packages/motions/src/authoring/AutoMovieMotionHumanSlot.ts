@@ -45,7 +45,9 @@ export namespace AutoMovieMotionHumanSlot {
    * Refusals, made when the act and the performance admit the claim:
    *
    * - `affordance`: two parts of the act claim the same site over overlapping
-   *   windows; claim it in one part, or at times that do not overlap;
+   *   windows; claim it in one part, or at times that do not overlap. Two
+   *   hands of one holder may both grip one body region (a clinch's palms
+   *   either side of the nape); a prop's affordance stays one hand's;
    * - `affordance`: the site's declared slot does not admit the role, is already
    *   full over the window, or would bear more than its load; choose another
    *   site or another window.

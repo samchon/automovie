@@ -46,7 +46,10 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
     humanReachTrajectoryOwn(context, props.target);
   const base: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "hand", side, surface: "palm" },
-    target: props.target,
+    target:
+      props.offset === undefined
+        ? props.target
+        : { type: "surfacePatch", of: props.target, placement: props.offset },
     align: "contact",
     freedom: props.freedom ?? { type: "fixed" },
   };

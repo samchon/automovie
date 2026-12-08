@@ -14,7 +14,8 @@ import { orderHumanTracks } from "./orderHumanTracks";
 
 /** Assemble an act's parts, phase events and contact releases. */
 export function prepareHumanAuthoring(
-  context: Pick<IAutoMovieMotionHumanActionContext, "subject">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "subject"> &
+    Partial<Pick<IAutoMovieMotionHumanActionContext, "body">>,
   props: IPrepare,
 ): IAutoMovieMotionHumanPrepared {
   admitHumanParts(context, props);

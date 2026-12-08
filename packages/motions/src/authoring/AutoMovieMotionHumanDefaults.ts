@@ -209,6 +209,10 @@ export namespace AutoMovieMotionHumanDefaults {
         "the width a grip on a hinged part's edge (a door, a lid) spans",
       ),
     ),
+    entry("grip.width.body", 0.05, "m", {
+      type: "cited",
+      citation: "McIntosh et al. 2018: a 5 cm grip taken on a garment or a limb",
+    }),
     entry(
       "place.setback",
       0.05,
@@ -828,6 +832,14 @@ export namespace AutoMovieMotionHumanDefaults {
       citation:
         "Pędzich, Mastalerz and Urbanik 2006, Acta Bioeng Biomech 8(1):83; Gavagan and Sayers 2017, PLoS ONE 12(8):e0182645: measured kicks and punches stay in contact for 10 to 20 ms, taken at its middle",
     }),
+    entry(
+      "clinch.hold",
+      2,
+      "s",
+      provisional(
+        "the seconds a clinch grip is held once both hands have closed; no study of a grip's duration was read",
+      ),
+    ),
     entry("strike.impactSpeed.arm", 0.78, "", {
       type: "cited",
       citation:
