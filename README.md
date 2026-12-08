@@ -31,11 +31,24 @@ flowchart TB
   story --> video
 ```
 
-Settings hold the world, its rules and its cast. Treatments order the events, scripts draft each scene, and the screenplay is what the audience sees and hears. Every episode of a series is written from the same settings and cites the facts it uses. A short film replaces the first three layers with a single brief.
+### Story
 
-Before you read a layer, an agent that did not write it checks it against written questions about the faults of AI writing, such as a line that explains what the scene already shows.
+Each layer cites the layer above it, and the Evidence check fails while any of it goes uncited.
 
-The 3D film is composed from AutoMovie's actions, such as [walk](https://samchon.github.io/automovie/motions/walk/), [sit](https://samchon.github.io/automovie/motions/sit/) or [punch](https://samchon.github.io/automovie/motions/punch/), and its [objects](https://samchon.github.io/automovie/archetypes/), from chairs to cars and horses. AutoMovie computes each action on the body that performs it, so the same film renders the same frames every time.
+- Settings: the world and its rules, the cast, the sets, the camera style and the sound.
+- Treatments: the events, their causes and effects, and when each secret is revealed.
+- Scripts: the first draft of each scene, grouped into episodes or parts.
+- Screenplay: what the audience sees and hears, scene by scene.
+
+A short film replaces the settings, treatments and scripts with a single brief.
+
+### Video
+
+The screenplay is staged in 3D, then rendered.
+
+- 3D film: every person, object, motion and camera, composed from actions such as [walk](https://samchon.github.io/automovie/motions/walk/), [sit](https://samchon.github.io/automovie/motions/sit/) or [punch](https://samchon.github.io/automovie/motions/punch/) and [objects](https://samchon.github.io/automovie/archetypes/) from chairs to cars and horses.
+- Video diffusion: draws the finished picture over the 3D film's motion.
+- Film: the 3D film rendered directly, or the video diffusion model's output.
 
 ## Setup
 
