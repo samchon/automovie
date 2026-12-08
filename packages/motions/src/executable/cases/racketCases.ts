@@ -124,7 +124,15 @@ export function* racketCases(
         ...everydayVerdicts.standard(performance, "a", body),
       ];
       switch (kind) {
-        default: {
+        case "tennisServe":
+        case "tennisForehand":
+        case "tennisBackhand":
+        case "tennisVolley":
+        case "badmintonLunge":
+        case "badmintonClear":
+        case "tableTennisTopspin":
+        case "squashDrive":
+        case "padelGlassReturn": {
           let deepest: number = Infinity;
           const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
             prepareHumanCollidersLowest(body);

@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDominance,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
@@ -55,11 +60,31 @@ function bottle(): IAutoMovieMotionHumanProp {
         halfLength: 0.06,
       },
     ],
+    // Power-grip handles laid across the bottle, the low one facing the
+    // giver's front and the high one the other way, as the capture case's.
     affordances: [
-      testAffordance("low", "handle", { x: 0, y: 0.06, z: 0 }),
-      testAffordance("high", "handle", { x: 0, y: 0.15, z: 0 }),
+      testAffordance("low", "handle", { x: 0, y: 0.06, z: 0 }, lay(0), {
+        grip: "power",
+        aperture: 0.07,
+      }),
+      testAffordance("high", "handle", { x: 0, y: 0.15, z: 0 }, lay(180), {
+        grip: "power",
+        aperture: 0.07,
+      }),
     ],
   };
+}
+
+function lay(facing: number): ReturnType<typeof AutoMovieEngineQuaternion.identity> {
+  return AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(facing),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+      ),
+    ),
+  );
 }
 
 function segment(
@@ -237,13 +262,20 @@ describe("AutoMovieMotionHumanExchange", () => {
         {},
         { hand },
       );
+      // At the clasp the two named hands meet, palm to palm.
+      const part: IAutoMovieMotionHumanSegment = segment(performance, "a", "handshake");
+      const ready: number = part.offset + event(part, "ready");
+      const wrist = (subject: string, side: string): IAutoMovieVector3 =>
+        performance.bones(subject)(ready)[
+          AutoMovieEngineBoneIndex[`${side}Hand` as "leftHand"]
+        ]!.worldPosition;
       const other: string = hand === "left" ? "right" : "left";
-      const digits = (side: string): boolean =>
-        segment(performance, "a", "handshake").motion.tracks.some(
-          (track) => track.type === "joint" && track.bone.startsWith(`${side}Index`),
-        );
-      assert.ok(digits(hand), `a ${hand}-handed shake closes the ${hand} hand`);
-      assert.ok(!digits(other), `a ${hand}-handed shake leaves the ${other} hand`);
+      const named: number = AutoMovieEngineVector3.distance(wrist("a", hand), wrist("b", hand));
+      const unnamed: number = AutoMovieEngineVector3.distance(wrist("a", other), wrist("b", other));
+      assert.ok(
+        named < unnamed,
+        `a ${hand}-handed shake joins the ${hand} hands: ${named} m against ${unnamed} m`,
+      );
     }
   });
 });

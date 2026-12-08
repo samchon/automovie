@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -128,7 +129,18 @@ export function* ballSportCases(
         ...everydayVerdicts.standard(performance, "a", body),
       ];
       switch (kind) {
-        default: {
+        case "ready":
+        case "highHandContest":
+        case "volleyballServe":
+        case "volleyballSpike":
+        case "volleyballBlock":
+        case "volleyballReceive":
+        case "volleyballSet":
+        case "dribbleRelease":
+        case "chestPass":
+        case "bouncePass":
+        case "setShot":
+        case "handballThrow": {
           let deepest: number = Infinity;
           const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
             prepareHumanCollidersLowest(body);
@@ -358,10 +370,7 @@ const BALL: IAutoMovieMotionHumanProp = {
     {
       id: "grip",
       kind: "handle",
-      frame: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
+      frame: AutoMovieEngineTransform.identity(),
       extent: null,
       grip: "power",
       aperture: 2 * RADIUS,
@@ -403,7 +412,16 @@ function paramsOf(
       return { kind, prop: BALL.subject, at: { x: 0, y: body.measure.chestHeight, z: 7 } };
     case "highHandContest":
       return { kind, at: { x: 0, y: body.measure.stature + 0.5, z: 1.5 } };
-    default:
+    case "dribble":
+    case "dig":
+    case "set":
+    case "ready":
+    case "throwIn":
+    case "volleyballServe":
+    case "volleyballSpike":
+    case "volleyballBlock":
+    case "volleyballReceive":
+    case "volleyballSet":
       return { kind };
   }
 }

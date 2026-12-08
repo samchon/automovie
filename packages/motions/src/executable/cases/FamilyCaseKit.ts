@@ -134,7 +134,7 @@ export namespace FamilyCaseKit {
     return {
       id: prop.subject,
       color,
-      shapes: prop.shapes,
+      shapes: prop.shapes ?? [],
       frame: performance.prop(prop.subject),
     };
   }

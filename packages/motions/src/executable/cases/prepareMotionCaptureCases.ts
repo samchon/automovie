@@ -33,7 +33,8 @@ import { standCases } from "./standCases";
 import { stretchCases } from "./stretchCases";
 import { strikingCases } from "./strikingCases";
 import { swimCases } from "./swimCases";
-import { throwCases, throwVariationCases } from "./throwCases";
+import { throwCases } from "./throwCases";
+import { throwVariationCases } from "./throwVariationCases";
 import { toolCases } from "./toolCases";
 import { variationCases } from "./variationCases";
 
