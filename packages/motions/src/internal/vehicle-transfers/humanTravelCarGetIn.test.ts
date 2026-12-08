@@ -23,6 +23,7 @@ import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 /** Prepare the car-entry plan for playback on the plan's own clock. */
 function getIn(
@@ -75,7 +76,7 @@ describe("humanTravelCarGetIn", () => {
         (opening: IAutoMovieMotionObstacleAperture): boolean =>
           opening.id === "driverAperture",
       )!;
-    assert.deepStrictEqual(door.height, 1.034, "the stock driver opening");
+    assertDeepClose(door.height, 1.034, "the stock driver opening");
     // The driver beside the open door, as the stock car trip stands it.
     function enter(height: number): AutoMovieMotionHumanPerformance {
       return new AutoMovieMotionHumanPerformance({

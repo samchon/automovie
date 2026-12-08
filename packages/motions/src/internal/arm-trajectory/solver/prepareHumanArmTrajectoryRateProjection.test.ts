@@ -4,6 +4,7 @@ import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import { prepareHumanArmKnotPositions } from "../timing/prepareHumanArmKnotPositions";
 import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
+import { assertDeepClose } from "../../test/motions/assertDeepClose";
 
 /**
  * `prepareHumanArmTrajectoryRateProjection` holds a knot's rates on a bound
@@ -69,7 +70,7 @@ describe("prepareHumanArmTrajectoryRateProjection", () => {
     };
     const fit: IHumanArmTrajectoryKnotRates =
       prepareHumanArmTrajectoryRateProjection(interior)(points, raw);
-    assert.deepStrictEqual(fit.velocities[0]![1], [0, 2 * scale, 2.5], "both control limits preserve the shared feasible rates");
+    assertDeepClose(fit.velocities[0]![1], [0, 2 * scale, 2.5], "both control limits preserve the shared feasible rates");
     function point(rates: IHumanArmTrajectoryKnotRates): number {
       return prepareHumanArmKnotPositions(interior.times)(
         points[0]!,

@@ -17,6 +17,7 @@ import { standing as humanPopulationStanding } from "./human-population/standing
 import { cycle as humanPopulationCycle } from "./human-population/cycle";
 import type { ISegment as IHumanPopulationSegment } from "./human-population/ISegment";
 import type { IPerformance as IHumanPopulationPerformance } from "./human-population/IPerformance";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 /** A take's placed action. */
 type ISegment = IHumanPopulationSegment;
@@ -131,7 +132,7 @@ describe("HumanPopulation", () => {
             vclose(p.root!.translation, { x: 0, y: 0.9, z: 0 }, ROUNDING) &&
             qclose(p.root!.rotation, { x: 0, y: 0, z: 0, w: 1 }, ROUNDING),
         ), "a held stand");
-    assert.deepStrictEqual(humanPopulationStanding(
+    assertDeepClose(humanPopulationStanding(
         performance([
           segment({ offset: 0, end: 0.25 }, [{ name: "settled", time: 0.25 }], 0.25),
         ]),

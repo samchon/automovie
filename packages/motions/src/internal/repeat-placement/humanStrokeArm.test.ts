@@ -24,7 +24,6 @@ import { humanStrokeSide } from "./humanStrokeSide";
 import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 describe("humanStrokeArm", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };

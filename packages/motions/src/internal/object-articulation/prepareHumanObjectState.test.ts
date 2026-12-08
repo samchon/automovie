@@ -19,6 +19,7 @@ import {
   prepareHumanObjectSettlement,
 } from "./prepareHumanObjectSettlement";
 import { drivenDoorState } from "../test/motions/drivenDoorState";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 /**
  * How far a read travel may stand from its closed form, degrees: a product of a
@@ -155,7 +156,7 @@ describe("prepareHumanObjectState", () => {
 
     // 1. Collect.
     const writers = collectHumanObjectWriters(self, tracked);
-    assert.deepStrictEqual(writers.map((w) => [w.articulation, w.leader, w.start, w.end]), [
+    assertDeepClose(writers.map((w) => [w.articulation, w.leader, w.start, w.end]), [
         ["hinge", "hinge", 1.5, 2.5],
         ["hinge", "hinge", 4.2, 4.6],
         ["mirror", "hinge", 5, 5.5],

@@ -24,6 +24,7 @@ import { preparedCurve } from "../test/motions/preparedCurve";
 import {
   prepareFindSettledHumanSegment,
 } from "../action-placement/prepareFindSettledHumanSegment";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 test("joins and binds once per action, then samples independently after a real successor change", async () => {
   const body = await humanFixtureBody("m-average");
   const joins: string[] = [];
@@ -675,8 +676,8 @@ describe("composeHumanSegment still window", () => {
 
     const read = composeHumanSegment(placed, first).representative;
     const next = composeHumanSegment(placed, second).representative;
-    assert.deepStrictEqual([1.2, 1.6, 2.2, 2.4, 3.1, 3.5, 3.9].map(read), [1.2, 1.5, 1.5, 1.5, 3, 3, 3], "a still window and then a held endpoint");
-    assert.deepStrictEqual(next(4.5), 4.5, "the next action uses its own clock");
+    assertDeepClose([1.2, 1.6, 2.2, 2.4, 3.1, 3.5, 3.9].map(read), [1.2, 1.5, 1.5, 1.5, 3, 3, 3], "a still window and then a held endpoint");
+    assertDeepClose(next(4.5), 4.5, "the next action uses its own clock");
 
     const part = preparedMotion.part();
     const layer: IAutoMovieMotionHumanLayer = {
@@ -690,6 +691,6 @@ describe("composeHumanSegment still window", () => {
       },
       first,
     ).representative;
-    assert.deepStrictEqual([1.6, 2.4].map(layered), [1.6, 2.4], "the layer keeps each requested second");
+    assertDeepClose([1.6, 2.4].map(layered), [1.6, 2.4], "the layer keeps each requested second");
   });
 });

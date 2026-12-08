@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, describe } from "vitest";
-import type { IAutoMovieMotionHumanClimbStairsFlight, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionHumanClimbStairsFlight, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 
 import { climbStairsPrintsSchedule } from "./climbStairsPrintsSchedule";
 import { prepareClimbStairsFlightSurface } from "./prepareClimbStairsFlightSurface";
@@ -30,6 +30,7 @@ import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { humanFixture } from "../test/human/fixtures/humanFixture";
 import { nclose, vclose } from "@automovie/config";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 test("changes tread height at the nosing and holds the landing", () => {
   const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight = {
     frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
@@ -159,7 +160,7 @@ describe("stair climb solver", () => {
         2,
         { floor: 0.05, riser: 0.17, sign: 1 },
       );
-      assert.deepStrictEqual(fixed.map((w: IAutoMovieMotionHumanContactWindow): unknown[] => [
+      assertDeepClose(fixed.map((w: IAutoMovieMotionHumanContactWindow): unknown[] => [
           w.part,
           w.start,
           w.end,

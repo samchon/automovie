@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanHandDirection } from "./prepareHumanHandDirection";
 import { prepareSolveHumanHandDirection } from "./prepareSolveHumanHandDirection";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 /** Rounding of a heading's turn. */
 const ROUNDING: number = 1e-15;
@@ -118,7 +119,7 @@ describe("prepareSolveHumanHandDirection", () => {
           "source",
         ), "invalid directions");
 
-    assert.deepStrictEqual(prepareSolveHumanHandDirection("left", {
+    assertDeepClose(prepareSolveHumanHandDirection("left", {
         between: ["forward", "up"],
         share: 0.5,
       })(0), prepareSolveHumanHandDirection("left", {

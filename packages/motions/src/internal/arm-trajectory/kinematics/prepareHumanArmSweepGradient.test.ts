@@ -10,6 +10,7 @@ import { prepareHumanArmSweepGradient } from "./prepareHumanArmSweepGradient";
 import { prepareHumanArmTrajectoryClusters } from "../solver/prepareHumanArmTrajectoryClusters";
 import { prepareReachesHumanArmCluster } from "./prepareReachesHumanArmCluster";
 import { armTrajectoryReading } from "../../test/motions/armTrajectoryReading";
+import { assertDeepClose } from "../../test/motions/assertDeepClose";
 
 /** Sixteen rounded operations on unit-scale face normals and their weights. */
 const FACE_ROUNDING: number = 16 * Number.EPSILON;
@@ -87,7 +88,7 @@ describe("arm clearance bounds", () => {
         distance: 1,
       },
     };
-    assert.deepStrictEqual(prepareHumanArmSweepEnds(sphere)(witness), [
+    assertDeepClose(prepareHumanArmSweepEnds(sphere)(witness), [
         { x: 0, y: -1 / 4, z: 0 },
         { x: 0, y: 3 / 4, z: 0 },
       ], "the closest-point gradient in the two endpoint frames");

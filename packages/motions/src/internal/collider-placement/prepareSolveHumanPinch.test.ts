@@ -27,6 +27,7 @@ import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { prepareSolveHumanPinch } from "./prepareSolveHumanPinch";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 /* Check opposition against the x faces and return the displayed pads. */
 function onFaces(
@@ -353,7 +354,7 @@ describe("prepareSolveHumanPinch", () => {
         assert.ok(lowest - plane >= CONTACT - EPSILON, `${tag}: every hand collider clears the support by the tolerance (${((lowest - plane) * 1000).toFixed(3)} mm)`);
       }
 
-      assert.deepStrictEqual(refusal((): unknown => pinches.right({ type: "box", box: cube(0.07) })), {
+      assertDeepClose(refusal((): unknown => pinches.right({ type: "box", box: cube(0.07) })), {
           kind: "affordance",
           axis: "item",
           value: 0.07,

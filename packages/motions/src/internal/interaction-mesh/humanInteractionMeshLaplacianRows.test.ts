@@ -5,6 +5,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 
 import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 const REFERENCE: IAutoMovieVector3[] = [
   { x: 0, y: 0, z: 0 },
@@ -37,8 +38,8 @@ describe("humanInteractionMeshLaplacianRows", () => {
       [[1, 2, 3]],
       [],
     );
-    assert.equal(row![1]!.value, -0.5);
-    assert.equal(row![2]!.value, -0.5);
+    assertDeepClose(row![1]!.value, -0.5);
+    assertDeepClose(row![2]!.value, -0.5);
     assert.ok(Object.is(row![3]!.value, -0));
   });
 

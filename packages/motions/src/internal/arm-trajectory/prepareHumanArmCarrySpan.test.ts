@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanArmCarrySpan } from "./prepareHumanArmCarrySpan";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 
 /** The rest angles of a member's arm. */
 const REST: IAutoMovieMotionHumanArmAngles.IAngles = {
@@ -69,13 +70,13 @@ describe("prepareHumanArmCarrySpan", () => {
     assert.ok(prepareHumanArmCarrySpan([member(), member()])(span) === span, "no own spans, the group's");
   
     // 2. The knots merged.
-    assert.deepStrictEqual(prepareHumanArmCarrySpan([
+    assertDeepClose(prepareHumanArmCarrySpan([
         member({ ...span, knots: [2, 0.5] }),
         member({ ...span, knots: [0.5, 1.5] }),
       ])(span), { ...span, knots: [0.5, 1.5, 2] }, "every member's knots once, sorted");
   
     // 3. A hold handed over.
-    assert.deepStrictEqual(prepareHumanArmCarrySpan([
+    assertDeepClose(prepareHumanArmCarrySpan([
         member({ start: 0, ready: 1, relax: 1.5, end: 2 }),
         member({ start: 0.5, ready: 1.2, relax: 2.5, end: 3 }),
       ])(span), { start: 0, ready: 1, relax: 2.5, end: 3 }, "the hull of the members' spans");

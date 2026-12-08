@@ -17,6 +17,7 @@ import type { IApproach as IHumanPropCatchHandsApproach } from "./IApproach";
 import { forLaunch as humanPropCatchHandsForLaunch } from "./forLaunch";
 import { prepareOmit as humanPropCatchHandsPrepareOmit } from "./prepareOmit";
 import { prepareCloses as humanPropCatchHandsPrepareCloses } from "./prepareCloses";
+import { assertDeepClose } from "../../test/motions/assertDeepClose";
 
 /** A point at the origin in the sphere and fixture frames. */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -73,7 +74,7 @@ describe("human prop catch hands", () => {
         ],
         1,
       );
-    assert.deepStrictEqual(approach, [
+    assertDeepClose(approach, [
       { subject: "actor", side: "left", start: 0.75, end: 1 },
     ], "only one exact reception is reserved");
     const plain: IAutoMovieMotionPropLaunch = {

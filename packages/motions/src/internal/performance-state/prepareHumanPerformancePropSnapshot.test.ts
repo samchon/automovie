@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { nclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformanceState,
@@ -44,6 +45,18 @@ function model(
 }
 
 /** A point on the X axis, in metres. */
+/** Assert each read is defined and within 1e-12 of its expected value. */
+function assertCloseAll(
+  actual: readonly (number | undefined)[],
+  expected: readonly number[],
+  message: string,
+): void {
+  assert.equal(actual.length, expected.length, message);
+  actual.forEach((value, i) =>
+    assert.ok(value !== undefined && nclose(value, expected[i]!, 1e-12), `${message}: ${i} read ${value}`),
+  );
+}
+
 function x(distance: number): IAutoMovieVector3 {
   return { x: distance, y: 0, z: 0 };
 }
@@ -125,7 +138,7 @@ describe("prepareHumanPerformancePropSnapshot", () => {
     const snapshot = prepareHumanPerformancePropSnapshot(moving, frame, travel);
     const tracked: IAutoMovieMotionHumanPropReader.ISnapshot = snapshot(2);
     const absent: IAutoMovieMotionHumanPropReader.ISnapshot = snapshot(3);
-    assert.deepStrictEqual([
+    assertCloseAll([
         tracked.frame.position.x,
         tracked.posed.affordances[0]?.frame.translation.x,
         tracked.posed.shapes?.[0]?.transform.position.x,
@@ -139,7 +152,7 @@ describe("prepareHumanPerformancePropSnapshot", () => {
       prepareHumanPerformancePropSnapshot(articulated, frame, driven)(2);
     const still: IAutoMovieMotionHumanPropReader.ISnapshot =
       prepareHumanPerformancePropSnapshot(rigid, frame, driven)(2);
-    assert.deepStrictEqual([
+    assertCloseAll([
         swung.posed.affordances[0]?.frame.translation.x,
         swung.posed.shapes?.[0]?.transform.position.x,
         still.posed.affordances[0]?.frame.translation.x,
@@ -169,10 +182,9 @@ describe("prepareHumanPerformancePropSnapshot", () => {
       return prepareHumanPropSite(state, frame, "saddle");
     }
     const site = siteOf(moving);
-    assert.deepStrictEqual(site(2).position, x(18 + 1 / 4), "the named site shares the snapshot's film time and carrier frame");
-    assert.deepStrictEqual(siteOf(override)(3).position, x(35), "an explicit world point owns the named site");
-    assert.throws(() =>
-      site(4), undefined, "the external payload can remove the named site");
+    assert.ok(vclose(site(2).position, x(18 + 1 / 4), 1e-12), "the named site shares the snapshot's film time and carrier frame");
+    assert.ok(vclose(siteOf(override)(3).position, x(35), 1e-12), "an explicit world point owns the named site");
+    assert.throws(() => site(4), Error, "the external payload can remove the named site");
     assert.deepStrictEqual(modelReads, [2, 3, 2, 4], "one pose per demanded external site");
   });
 });

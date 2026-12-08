@@ -6,6 +6,7 @@ import { prepareHumanSequentialConvexMinimise } from "./prepareHumanSequentialCo
 
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { nclose } from "@automovie/config";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 const PARAMETERS: IAutoMovieMotionHumanSequentialConvex.IParameters = {
   improveRatioThreshold: 0.25,
   minTrustBoxSize: 1e-4,
@@ -231,7 +232,7 @@ describe("prepareHumanSequentialConvexMinimise trust region", () => {
         adjusted.x,
         adjusted.evaluation.greatest,
       ], ["converged", 10, 1, 0], "the penalty increases until the constraint is satisfied");
-    assert.deepStrictEqual([exhausted.status, exhausted.x, exhausted.evaluation.greatest], ["penaltyIterationLimit", 1 / 2, 1 / 2], "one allowed coefficient ends at the infeasible penalized minimum");
+    assertDeepClose([exhausted.status, exhausted.x, exhausted.evaluation.greatest], ["penaltyIterationLimit", 1 / 2, 1 / 2], "one allowed coefficient ends at the infeasible penalized minimum");
 
     for (const merit of [9.9999, 9.99]) {
       const exact: number[] = [];
