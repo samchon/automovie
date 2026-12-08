@@ -406,7 +406,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
           handle: "grip",
           use: SceneBuild.BLADE_USE,
         }),
-        act("enGarde", { blade: "sabreR", duration: 1.2 }),
+        act("enGarde", { blade: "sabreR", duration: 0.8 }),
         act("stageBladeFootwork", {
           style: "sabre",
           direction: "forward",
