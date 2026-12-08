@@ -4202,6 +4202,9 @@ describe("reach thread", () => {
  * 3. The pelvis and opposite foot keep their supports through insertion.
  * 4. Seeking through the prepared passage does not read the entry shoe again.
  *    The retreat starts on the hand pose at the custody transfer.
+ * 5. An entry hold on another site, or a hand holding another prop, refuses.
+ *
+ * The cases share one staged entry and one prepared passage.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describe the held entry, independently placed passage and supports that stay planted.
  * @evidence contracts/development/testing.md#behavioral-verification Prepare the timed passage on a seated entry and resolve the displayed bones and shoe displacement.
@@ -4218,17 +4221,33 @@ describe("reach thread footwear", () => {
     );
   }
 
-  // Staging the seated, held shoe and preparing the thread took 157 s alone on
-  // a shared machine, past the default 120 s case budget.
-  test("Pin the seated exchange to the caller's clock and retain its two supports", { timeout: 300_000 }, async () => {
+  /** Run an async preparation once and share its result across the cases. */
+  function once<T>(prepare: () => Promise<T>): () => Promise<T> {
+    let pending: Promise<T> | undefined;
+    return (): Promise<T> => (pending ??= prepare());
+  }
+
+  /** The seated entry, its held shoe and the thread request, staged once. */
+  const stage = once(async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const { entry, shoe, held } = footwearEntryFixture(body);
+    const fixture = footwearEntryFixture(body);
     const input = {
       limb: "rightLeg",
-      garment: shoe.subject,
+      garment: fixture.shoe.subject,
       opening: "opening",
       held: { hand: "left", site: "hold" },
     } as const;
+    return { body, ...fixture, input };
+  });
+
+  /** The passage's natural clock, measured once. */
+  const measure = once(async () => {
+    const { entry, input } = await stage();
+    return AutoMovieMotionHumanReach.measureThread(entry, input);
+  });
+
+  test("An entry hold on another site or of another prop is refused", async () => {
+    const { entry, input } = await stage();
     for (const selected of [{ site: "heelLeft" }, {}])
       assert.throws(
         () =>
@@ -4253,11 +4272,19 @@ describe("reach thread footwear", () => {
         ),
       { kind: "affordance", axis: "prop" },
     );
-    const expected = { opening: 1.796, clear: 2.3, end: 3.64 };
-    const measured = AutoMovieMotionHumanReach.measureThread(entry, input);
-    assert.ok(nclose(measured.opening, expected.opening));
-    assert.ok(nclose(measured.clear, expected.clear));
-    assert.ok(nclose(measured.end, expected.end));
+  });
+
+  test("The passage's natural clock opens, clears and ends at its measured seconds", async () => {
+    const measured = await measure();
+    assert.ok(nclose(measured.opening, 1.796));
+    assert.ok(nclose(measured.clear, 2.3));
+    assert.ok(nclose(measured.end, 3.64));
+  });
+
+  /** The passage on an extended clock, prepared once, counting entry shoe reads. */
+  const passage = once(async () => {
+    const { body, entry, shoe, held, input } = await stage();
+    const measured = await measure();
     const phases = AutoMovieMotionHumanPhases.sequence(entry, {
       phases: [
         {
@@ -4280,7 +4307,7 @@ describe("reach thread footwear", () => {
         },
       ],
     });
-    let entryFrames: number = 0;
+    const counter = { frames: 0 };
     const settled: IAutoMovieMotionHumanActionContext = {
       ...entry,
       settled: true as const,
@@ -4289,7 +4316,7 @@ describe("reach thread footwear", () => {
         return {
           ...reader,
           frame: (second): IAutoMovieRigidTransform => {
-            ++entryFrames;
+            ++counter.frames;
             return reader.frame(second);
           },
         };
@@ -4300,8 +4327,40 @@ describe("reach thread footwear", () => {
       phases,
       times: { opening: "insert", clear: "seated" },
     });
-    const opening: number = phases.time("insert");
-    const clear: number = phases.time("seated");
+    const motion = AutoMovieMotionHumanAuthoring.prepare(settled, {
+      phases,
+      base: part,
+      parts: [],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const prepared: number = counter.frames;
+    const display = motionActionContext.prepareDisplay(body);
+    const sockets = body.surfaces.sockets;
+    return {
+      shoe,
+      sockets,
+      phases,
+      part,
+      motion,
+      display,
+      counter,
+      prepared,
+      opening: phases.time("insert"),
+      clear: phases.time("seated"),
+      before: body.poseResolution.resolveMap(entry.entry.pose),
+      grip: part.contacts.find(({ kind, support }) =>
+        kind === "grip" && support.kind === "prop" && support.subject === shoe.subject),
+      gripFrame: (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => ({
+        position: socketPoint(sockets.gripLeft, bones),
+        rotation: bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
+      }),
+      readBones: (time: number): IAutoMovieResolvedBones =>
+        display(read(time, [], undefined, held)).bones,
+    };
+  });
+
+  test("Approach and insertion extend independently, and the plan keeps custody, seat and plant windows", async () => {
+    const { shoe, phases, part, grip, opening, clear } = await passage();
     assert.equal(
       part.events.find(({ name }) => name === "opening")?.time,
       opening,
@@ -4318,36 +4377,17 @@ describe("reach thread footwear", () => {
     assert.ok(part.contacts.some(({ part, kind, start, end }) =>
       part === "leftFoot" && kind === "plant" && start === 0 && end === 1));
 
-    const grip = part.contacts.find(({ kind, support }) =>
-      kind === "grip" && support.kind === "prop" && support.subject === shoe.subject);
     assert.ok(grip?.inHand);
     assert.equal(grip.part, "leftHand");
     assert.equal(grip.start, 0);
     assert.ok(nclose(grip.end * phases.end, clear));
-    const displacement = grip.inHand;
-    const motion = AutoMovieMotionHumanAuthoring.prepare(settled, {
-      phases,
-      base: part,
-      parts: [],
-    });
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const preparedFrames: number = entryFrames;
-    assert.ok(preparedFrames > 0);
-    const display = motionActionContext.prepareDisplay(body);
-    const before = body.poseResolution.resolveMap(entry.entry.pose);
-    const sockets = body.surfaces.sockets;
-    const gripFrame = (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => ({
-      position: socketPoint(sockets.gripLeft, bones),
-      rotation: bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
-    });
-    const heldOffset = AutoMovieEngineRigidTransform.prepareRelative(gripFrame(before))(
-      shoe.frame,
-    );
-    const sites = shoe.affordances!;
+  });
+
+  test("The seat, heel and ball keep their supports through insertion and recovery", async () => {
+    const { sockets, phases, motion, display, before, readBones, opening, clear } =
+      await passage();
     const supports = [sockets.seat, sockets.heelLeft, sockets.ballLeft];
     const supported = supports.map((socket) => socketPoint(socket, before));
-    const readBones = (time: number): IAutoMovieResolvedBones =>
-      display(read(time, [], undefined, held)).bones;
     // Check both the heel and ball through the change of pelvic pitch and
     // while the other foot leaves the floor. The same seat socket must bear
     // throughout, including during the recovery after custody changes.
@@ -4393,6 +4433,16 @@ describe("reach thread footwear", () => {
         );
       }
     }
+  });
+
+  test("The heel moves from above the opening to its seat as custody changes", async () => {
+    const { shoe, sockets, grip, before, gripFrame, readBones, opening, clear } =
+      await passage();
+    const displacement = grip!.inHand!;
+    const heldOffset = AutoMovieEngineRigidTransform.prepareRelative(gripFrame(before))(
+      shoe.frame,
+    );
+    const sites = shoe.affordances!;
     const apertureHeight: number = sites.find(
       ({ id }) => id === "opening",
     )!.frame.translation.y;
@@ -4415,6 +4465,11 @@ describe("reach thread footwear", () => {
       if (time === opening) assert.ok(heel.y > apertureHeight);
       else assert.ok(nclose(heel.y, heelSeatHeight, AutoMovieEngineFilmTolerance.SITE));
     }
+  });
+
+  test("The retreat starts on the hand pose at the custody transfer, and seeking reads no entry shoe", async () => {
+    const { gripFrame, readBones, clear, counter, prepared } = await passage();
+    assert.ok(prepared > 0);
     const release = gripFrame(readBones(clear));
     for (const time of [clear + 1e-6, clear - 1e-6]) {
       const hand = gripFrame(readBones(time));
@@ -4427,7 +4482,7 @@ describe("reach thread footwear", () => {
           (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
       );
     }
-    assert.equal(entryFrames, preparedFrames);
+    assert.equal(counter.frames, prepared);
   });
 });
 

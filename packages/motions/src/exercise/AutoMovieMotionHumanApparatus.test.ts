@@ -21,7 +21,6 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -500,16 +499,39 @@ describe("exercise trampoline template plan", () => {
  * 5. The continuation crosses the remaining distance and passes its hanging pose to the next action.
  * 6. Invalid entries, cuts, a different line, reverse travel and an unsupported bar are refused.
  *
+ * The cases share one staged rope and one played take.
+ *
  * @evidence contracts/development/common.md#meaningful-documentation Names the physical hold transfers and terminal pose.
  * @evidence contracts/development/testing.md#behavioral-verification Places a mount, a continuing crawl and a holding successor through Chain and Performance. Checks typed refusals against the standing fixture and the continuation's placed entry.
  * @evidence contracts/development/testing.md#independent-expectations Checks the published stations, displayed grips, toes and ankle frames against the authored axis and film tolerances. Checks the seam's bone centers within a subframe and runs the public continuity verdict over four enclosing film frames.
  */
 describe("rope monkey traverse", () => {
-  // Placing and playing the crawl took 128 s beside other suites on a shared
-  // machine, past the default 120 s case budget.
-  test("A placed crawl on a fixed, level rope retains its material holds as the hands advance", { timeout: 300_000 }, async () => {
+  /** Run an async preparation once and share its result across the cases. */
+  function once<T>(prepare: () => Promise<T>): () => Promise<T> {
+    let pending: Promise<T> | undefined;
+    return (): Promise<T> => (pending ??= prepare());
+  }
+
+  const hands = ["leftHand", "rightHand"] as const;
+  const hooks = ["leftFoot", "rightFoot"] as const;
+  type Effector = typeof hands[number] | typeof hooks[number];
+  const tolerance = AutoMovieEngineFilmTolerance.SITE;
+
+  /** Hold the entered posture briefly, before and after the crawl. */
+  function entered(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "hold", length: 0.35, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [],
+    });
+  }
+
+  /** The climber, the fixed rope and the crawl requests, staged once. */
+  const stage = once(async () => {
     const body = await humanFixtureBody("m-average");
-    const subject = "climber";
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const line: IAutoMovieVector3 = {
       x: 0,
@@ -549,6 +571,11 @@ describe("rope monkey traverse", () => {
       ],
     };
     const context = motionActionContext(body, params, { props: [rope] });
+    return { body, origin, line, rope, tilted, params, remaining, context };
+  });
+
+  test("The base command prepares a hands-only course on its own clock, and invalid entries are refused", async () => {
+    const { body, rope, tilted, params, remaining, context } = await stage();
     const handsOnly = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
       ...params,
       kind: "traverse",
@@ -603,6 +630,12 @@ describe("rope monkey traverse", () => {
       assert.equal(refusal?.kind, expected.kind);
       assert.equal(refusal?.axis, expected.axis);
     }
+  });
+
+  /** The mount, its hanging continuation and a holding successor, played once. */
+  const play = once(async () => {
+    const { body, origin, line, rope, params, remaining } = await stage();
+    const subject = "climber";
     const take = new AutoMovieMotionHumanPerformance({
       seed: "monkey-traverse",
       performers: [{
@@ -645,15 +678,67 @@ describe("rope monkey traverse", () => {
       leftFoot: AutoMovieEngineBoneIndex.leftToes,
       rightFoot: AutoMovieEngineBoneIndex.rightToes,
     };
-    const hands = ["leftHand", "rightHand"] as const;
-    const hooks = ["leftFoot", "rightFoot"] as const;
-    const tolerance = AutoMovieEngineFilmTolerance.SITE;
-    const failures: string[] = [];
-    const ends: number[] = [];
     const displayed = new Map<number, IAutoMovieResolvedBones>();
     const ropeWindows = motion.contacts.filter(({ support }) =>
       support.kind === "prop" && support.subject === rope.subject,
     );
+
+    /** The displayed bones at a traverse second, shared by every check. */
+    function cached(t: number): IAutoMovieResolvedBones {
+      const known = displayed.get(t);
+      if (known !== undefined) return known;
+      const pose = shown(offset + t);
+      displayed.set(t, pose);
+      return pose;
+    }
+
+    /** A hand's grip point or a foot's toes at a traverse second. */
+    function read(part: Effector, t: number): IAutoMovieVector3 {
+      const pose: IAutoMovieResolvedBones = cached(t);
+      return part === "leftHand" || part === "rightHand"
+        ? grip[part](pose).position
+        : pose[feet[part]]!.worldPosition;
+    }
+
+    /** A point's distance from the rope's line. */
+    function distanceToLine(point: IAutoMovieVector3): number {
+      return Math.hypot(point.y - line.y, point.z - line.z);
+    }
+
+    return {
+      body,
+      line,
+      rope,
+      params,
+      remaining,
+      take,
+      motion,
+      offset,
+      resumed,
+      after,
+      shown,
+      feet,
+      ropeWindows,
+      read,
+      distanceToLine,
+    };
+  });
+
+  test("Both feet hook distinct stations and both hands advance, the leading hand to the authored distance", async () => {
+    const {
+      line,
+      params,
+      motion,
+      offset,
+      resumed,
+      shown,
+      feet,
+      ropeWindows,
+      read,
+      distanceToLine,
+    } = await play();
+    const failures: string[] = [];
+    const ends: number[] = [];
     for (const part of [...hands, ...hooks]) {
       const windows = ropeWindows.filter((contact) => contact.part === part);
       check(windows.length > 1, `${part} does not change stations`);
@@ -741,13 +826,34 @@ describe("rope monkey traverse", () => {
       resumed.context.entry.base.kind === "hanging",
       `next base is ${resumed.context.entry.base.kind} instead of hanging`,
     );
-    inspectResumed(resumed, after);
     assert.deepEqual(failures, []);
 
-    function inspectResumed(
-      resumed: IAutoMovieMotionHumanSegment,
-      after: IAutoMovieMotionHumanSegment,
-    ): void {
+    function check(result: boolean, description: string): void {
+      if (!result) failures.push(description);
+    }
+  });
+
+  test("The hanging continuation starts on the four stations, refuses invalid entries and passes its hanging pose on", async () => {
+    const {
+      body,
+      rope,
+      params,
+      remaining,
+      take,
+      motion,
+      offset,
+      resumed,
+      after,
+      shown,
+      ropeWindows,
+      read,
+      distanceToLine,
+    } = await play();
+    const failures: string[] = [];
+    inspectResumed();
+    assert.deepEqual(failures, []);
+
+    function inspectResumed(): void {
       const opened: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IMonkeyTraverse> = {
         ...resumed.context,
         params: remaining,
@@ -939,36 +1045,6 @@ describe("rope monkey traverse", () => {
         Math.abs(Math.max(...ahead) - (params.along + remaining.along)) <= tolerance,
         `the leading hand lands at ${Math.max(...ahead)} m`,
       );
-    }
-
-    function entered(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
-      const phases = AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "hold", length: 0.35, fixed: true, event: false }],
-      });
-      return AutoMovieMotionHumanAuthoring.prepare(context, {
-        phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [],
-      });
-    }
-
-    function read(part: typeof hands[number] | typeof hooks[number], t: number): IAutoMovieVector3 {
-      const pose: IAutoMovieResolvedBones = cached(t);
-      return part === "leftHand" || part === "rightHand"
-        ? grip[part](pose).position
-        : pose[feet[part]]!.worldPosition;
-    }
-
-    function distanceToLine(point: IAutoMovieVector3): number {
-      return Math.hypot(point.y - line.y, point.z - line.z);
-    }
-
-    function cached(t: number): IAutoMovieResolvedBones {
-      const known = displayed.get(t);
-      if (known !== undefined) return known;
-      const pose = shown(offset + t);
-      displayed.set(t, pose);
-      return pose;
     }
 
     function check(result: boolean, description: string): void {

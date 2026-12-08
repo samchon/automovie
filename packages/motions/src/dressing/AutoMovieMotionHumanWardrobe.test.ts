@@ -60,6 +60,9 @@ import {
   assertTakeClean,
 } from "../internal/test/motions/authoring/assertTakeClean";
 import {
+  footwearEntryFixture,
+} from "../internal/test/motions/authoring/footwearEntryFixture";
+import {
   wardrobeTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/wardrobeTemplatePlanFixtures";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
@@ -759,16 +762,30 @@ describe("dressing wardrobe template plan neck loop", () => {
  * 2. Seated donning transfers custody at the clearance cue. The seat and
  *    opposite foot remain supported. Standing refuses both footwear rows.
  *
+ * The footwear cases share the seated entry of `footwearEntryFixture`, which
+ * the Reach footwear case also stages.
+ *
  * @evidence contracts/development/common.md#meaningful-documentation Cover both sleeve directions, a timed seated shoe exchange and its standing refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Call the wardrobe thread template against staged, in-memory props and seated or standing entries.
  * @evidence contracts/development/testing.md#independent-expectations The phase lengths place the crossing and custody cues, and the seat and opposite plant span the shoe exchange.
  */
 describe("dressing wardrobe template plan thread", () => {
-  const { CLOCK_ERROR, eventTime, stagedWardrobeShoe } = wardrobeTemplatePlanFixtures;
+  const { CLOCK_ERROR, eventTime } = wardrobeTemplatePlanFixtures;
 
-  // Staging the seated, held shoe and preparing both rows took over 150 s on a
-  // shared machine, past the default 120 s case budget.
-  test("Pin staged sleeve and seated footwear rows to their authored phase cues", { timeout: 300_000 }, async () => {
+  /** The seated entry holding the shoe, staged once for both footwear cases. */
+  let seatedEntry: Promise<{
+    body: IAutoMovieMotionHumanBody;
+    entry: IAutoMovieMotionHumanActionContext;
+    shoe: IAutoMovieMotionHumanProp;
+  }> | undefined;
+  function stageSeated() {
+    return (seatedEntry ??= humanFixtureBody("m-average").then((body) => ({
+      body,
+      ...footwearEntryFixture(body),
+    })));
+  }
+
+  test("Sleeve insertion and withdrawal share the aperture's cues and keep dress custody", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
@@ -829,42 +846,10 @@ describe("dressing wardrobe template plan thread", () => {
         "times",
       );
     }
+  });
 
-    const down = AutoMovieMotionHumanPhases.sequence(standing, {
-      phases: [
-        { name: "lower", length: 3.2, fixed: true, event: false },
-        // Allow the hands to reach the thighs after the seat makes contact.
-        { name: "touch", length: 2.5, fixed: true, event: false },
-        { name: "settle", length: 1, fixed: true, event: false },
-      ],
-    });
-    const sit: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanAuthoring.prepare(standing, {
-        phases: down,
-        base: AutoMovieMotionHumanBase.sitDown(standing, {
-          phases: down,
-          times: { contact: "touch", seated: "settle" },
-          seat: {
-            at: {
-              x: 0,
-              y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-              z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
-            },
-            yaw: 0,
-            depth: 0.45,
-          },
-        }),
-        parts: [],
-      });
-    assert.ok(sit.ends);
-    const posture: IAutoMovieMotionHumanPosture =
-      AutoMovieMotionHumanEvaluator.prepareRead(body, sit)(
-        eventTime(sit, "seated"),
-        [],
-        undefined,
-        standing.entry.posture,
-      );
-    const { shoe, held } = stagedWardrobeShoe(body, posture);
+  test("A standing entry refuses both footwear rows", async () => {
+    const { body, shoe } = await stageSeated();
     for (const kind of ["footwearOn", "footwearOff"] as const) {
       const params: AutoMovieMotionHumanWardrobe.IThread = {
         kind,
@@ -882,13 +867,10 @@ describe("dressing wardrobe template plan thread", () => {
         "base",
       );
     }
-    const options: motionActionContext.IOptions = {
-      posture: held,
-      base: sit.ends,
-      props: [shoe],
-      holds: { left: shoe.subject },
-      supports: sit.contacts.filter(({ end }) => end === 1),
-    };
+  });
+
+  test("Seated donning transfers custody at the clearance cue and keeps the seat and opposite plant", async () => {
+    const { entry, shoe } = await stageSeated();
     // Keep the admitted authored clock separate from the natural-clock fit.
     // The Reach footwear case measures the same geometry and verifies its path.
     const params: AutoMovieMotionHumanWardrobe.IThread = {
@@ -900,7 +882,8 @@ describe("dressing wardrobe template plan thread", () => {
       recover: 1.34,
     };
     const clear: number = params.approach + params.passage;
-    const seated = motionActionContext(body, params, options);
+    const seated: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IThread> =
+      { ...entry, params };
     const fitted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWardrobe.thread(
       seated,
     );
