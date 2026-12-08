@@ -35,6 +35,8 @@ import { humanConicLoftMirror } from "../../conic/conic-loft/humanConicLoftMirro
 import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
 import { humanNativeFamilyCreate } from "../../conic/native-family/humanNativeFamilyCreate";
 import { humanNativeSourceLawCreate } from "../../conic/native-source-law/humanNativeSourceLawCreate";
+import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
+import { readHumanEyeChamberLandmarks } from "../../head/eye-construction/readHumanEyeChamberLandmarks";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
@@ -46,6 +48,9 @@ import { humanF1TrunkLengthReliefs } from "../../trunk/f1-trunk-length/humanF1Tr
 import { humanF1NativePathCreate } from "../f1-native-path/humanF1NativePathCreate";
 import { humanF1NativePathTrunk } from "../f1-native-path/humanF1NativePathTrunk";
 import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
+import { HUMAN_F1_PLACING_POINTS } from "../f1-placing/HUMAN_F1_PLACING_POINTS";
+import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
+import { humanNostrilAdvanceMm } from "../nostril-advance/humanNostrilAdvanceMm";
 import type { HumanF1NativeBuildRequest } from "./HumanF1NativeBuildRequest";
 import type { HumanF1NativeBuildResult } from "./HumanF1NativeBuildResult";
 
@@ -62,6 +67,8 @@ export function buildHumanF1Native(
   rootCalibrations: Map<string, IAutoMovieHumanF1NativeRoot.ICalibration>,
   projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner,
   breastProjection: AutoMovieHumanF1BreastProjection.IPrepared,
+  eyeParams: IHumanEyeConstructionParams,
+  nostrilAdvance: IHumanNostrilAdvanceParams,
 ): HumanF1NativeBuildResult {
   const fields: HumanF1NativeBuildRequest["fields"] = request.fields;
   const groups: Record<string, Record<string, ISize>> = request.scope ===
@@ -353,9 +360,9 @@ export function buildHumanF1Native(
       : crown.tip;
   const headNets: readonly string[] = [
     "trunk.head",
-    "trunk.head.back",
     "trunk.crown",
     "trunk.face",
+    "trunk.nasal-sidewalls",
     "trunk.mouth",
     "trunk.eyes",
     "trunk.chin",
@@ -629,10 +636,14 @@ export function buildHumanF1Native(
   const cutterAxis: IAutoMovieViewAxis.IAxis = rootPrepared
     .get(original.body.nose.name)!
     .cutterAxis(humanConicLoftAxis(original.nostril));
-  const advance: number =
-    NOSTRIL_ADVANCE_MM *
-    (Math.max(0, Math.max(noseDepth, noseBreadth) - 1) +
-      Math.min(noseDepthExcess, Math.max(0, noseDepth - 1)));
+  // Provisional two-mode anterior translation (`humanNostrilAdvanceMm`): keeps
+  // the nostril bore inside the projecting alar floor and clear of the
+  // posterior nose-port band across nasal caliper sweeps.
+  const advance: number = humanNostrilAdvanceMm(
+    noseDepth,
+    noseBreadth,
+    nostrilAdvance,
+  );
   const nostril: IAutoMovieHumanConicLoft.IFamily = make(
     original.nostril,
     bone.nostril,
@@ -736,10 +747,48 @@ export function buildHumanF1Native(
             }),
           ),
         };
+  // Conservative posterior-bound rigid orbit transport: evaluate cranial-wall
+  // tissue displacement at both anterior chamber landmarks (`apex` and `lens`)
+  // and take the lesser forward component along head +X. Under head depth
+  // expansion this anchors to the deeper `lens` shift; under head depth
+  // contraction it pulls back with `apex`, preventing corneal protrusion
+  // through the eyelid in either direction.
+  // Provisional limitation: pure rigid translation driven by trunk-axis
+  // head-skin radial scaling does not yet couple to IPD, orbital bone
+  // landmarks, or exophthalmometry.
+  const [apex, lens]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
+    readHumanEyeChamberLandmarks(bone, eyeParams);
+  const apexShift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    personSkinPoint(apex),
+    apex,
+  );
+  const lensShift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    personSkinPoint(lens),
+    lens,
+  );
+  const forward: AutoMovieVector3Tuple = humanF1PlacementFrame(
+    "head",
+    bone.frames,
+  ).axes[0];
+  const eyeShift: AutoMovieVector3Tuple =
+    AutoMovieEngineSolidVector.dot(apexShift, forward) <=
+    AutoMovieEngineSolidVector.dot(lensShift, forward)
+      ? apexShift
+      : lensShift;
+  const eye: IAutoMovieHumanSegmentFrame = humanF1PlacementFrame(
+    "eye",
+    bone.frames,
+  );
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> = new Map(
+    bone.frames,
+  ).set("eye", {
+    ...eye,
+    origin: AutoMovieEngineSolidVector.add(eye.origin, eyeShift),
+  });
   return {
     scope: "all",
     assembly: {
-      frames: bone.frames,
+      frames,
       reference: bone.reference,
       direction: bone.direction,
       body,
@@ -770,6 +819,8 @@ export function buildHumanF1Native(
       },
       point: (name: string): AutoMovieVector3Tuple => {
         const point: AutoMovieVector3Tuple = bone.point(name);
+        if (HUMAN_F1_PLACING_POINTS[name]?.frame === "eye")
+          return AutoMovieEngineSolidVector.add(point, eyeShift);
         return name === "armpit" || name === "breastFan"
           ? personSkinPoint(point)
           : point;
@@ -777,10 +828,6 @@ export function buildHumanF1Native(
     },
   };
 }
-
-// F1 estimate for forward placement. Both cuts clear with 0.6 mm of
-// advance at coupled 20% growth and 1.2 mm at depth-only 20% growth.
-const NOSTRIL_ADVANCE_MM: number = 3;
 
 type IFields = IAutoMovieHumanF1NativeLaw.IFields;
 

@@ -26,6 +26,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { HUMAN_F1_EAR_PORT } from "../internal/native-body/f1/HUMAN_F1_EAR_PORT";
+import { HUMAN_F1_NOSTRIL_BLEND } from "../internal/native-body/f1/HUMAN_F1_NOSTRIL_BLEND";
+import { HUMAN_F1_NOSTRIL_DRAW_IN_MM } from "../internal/native-body/f1/HUMAN_F1_NOSTRIL_DRAW_IN_MM";
+import { HUMAN_F1_NOSTRIL_RIM_MM } from "../internal/native-body/f1/HUMAN_F1_NOSTRIL_RIM_MM";
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
@@ -777,11 +781,7 @@ export namespace AutoMovieHumanF1 {
    * The band between the head and the ear: its rail on the ear, mm of the ear's
    * path (about a millimetre of its wall), and its columns and rows.
    */
-  const EAR_PORT: IEarPort = {
-    rail: 0.96,
-    columns: 192,
-    rows: 8,
-  };
+  const EAR_PORT: IEarPort = HUMAN_F1_EAR_PORT;
 
   /**
    * Station spacing of the layers and derived outlines of a sewn family, mm.
@@ -1029,15 +1029,15 @@ export namespace AutoMovieHumanF1 {
    * 1.25 mm G2 blend roll, matches the reference's real teardrop bore without
    * over-shrinking it.
    */
-  const NOSTRIL_RIM_MM: number = 1.25;
-  const NOSTRIL_DRAW_IN_MM: number = 0.45;
+  const NOSTRIL_RIM_MM: number = HUMAN_F1_NOSTRIL_RIM_MM;
+  const NOSTRIL_DRAW_IN_MM: number = HUMAN_F1_NOSTRIL_DRAW_IN_MM;
 
   /**
-   * Columns round a nostril's blend and rows across it. At 96 columns by 8 rows
-   * the sampling resolves the 1.25 mm rim roll smoothly without saw-toothing
-   * while remaining strictly clear of `band.nose` and the triangulation bound.
+   * Columns round a nostril's blend and rows across it, shared with the F1
+   * parameter preset (`HUMAN_F1_NOSTRIL_BLEND`).
    */
-  const NOSTRIL_BLEND: { count: number; rows: number } = { count: 96, rows: 8 };
+  const NOSTRIL_BLEND: { readonly count: number; readonly rows: number } =
+    HUMAN_F1_NOSTRIL_BLEND;
 
   /**
    * Spacing of a nostril cutter's layers over its whole length, mm. The
