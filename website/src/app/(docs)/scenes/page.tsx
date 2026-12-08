@@ -25,9 +25,7 @@ export default function ScenesPage(): ReactElement {
   return (
     <ScenesMovie
       playing={SCENES.filter(
-        (scene: IScene): boolean =>
-          scene.refusedUntil === undefined &&
-          SceneStatus.of(scene).kind === "plays",
+        (scene: IScene): boolean => SceneStatus.of(scene).kind === "plays",
       ).map((scene: IScene): string => scene.id)}
       baked={Object.fromEntries(
         Object.entries(BakedManifest.read().scenes).map(([id, entry]) => [

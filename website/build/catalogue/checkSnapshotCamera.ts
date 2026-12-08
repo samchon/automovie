@@ -13,10 +13,7 @@ import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { SceneTake, SCENES_GESTURES } from "@automovie/gallery";
-import {
-  PlaygroundPerformance,
-  SceneStatus,
-} from "@automovie/gallery/compute";
+import { PlaygroundPerformance } from "@automovie/gallery/compute";
 
 /**
  * Read both hands during both photographs of the maintained Snapshot take. The
@@ -24,11 +21,6 @@ import {
  */
 export function checkSnapshotCamera(): void {
   const scene = SCENES_GESTURES.find((entry) => entry.id === "snapshot")!;
-  const status: SceneStatus.Status = SceneStatus.of(scene);
-  if (status.kind === "waits") {
-    console.log(`WAIT ${scene.id}: ${status.missing.join(", ")}`);
-    return;
-  }
   const composition = SceneTake.apply(scene.composition!, scene.takes[0]!);
   assert.equal(
     composition.objects!.find((object) => object.subject === "camera")!

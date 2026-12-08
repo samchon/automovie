@@ -3,25 +3,25 @@ import { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 
-/** Whether a scene has each template and archetype its saved record names. */
+/**
+ * Whether a scene plays, is refused until a tracked issue lands, or is only
+ * planned, and which templates, mutuals and archetypes a composition names
+ * that the packages do not export.
+ *
+ * A composition naming a missing piece is a broken record, not a state: the
+ * gallery's unit suite fails on it and the bake fails when it plays it.
+ */
 export namespace SceneStatus {
   export type Status =
     | { kind: "plays" }
     | { kind: "refused"; until: number }
-    | { kind: "waits"; missing: string[] }
     | { kind: "planned" };
 
   export function of(scene: IScene): Status {
     if (scene.composition === null) return { kind: "planned" };
-    const missing: string[] = lacks(scene.composition);
-    if (missing.length !== 0) return { kind: "waits", missing };
     return scene.refusedUntil === undefined
       ? { kind: "plays" }
       : { kind: "refused", until: scene.refusedUntil };
-  }
-
-  export function computes(status: Status): boolean {
-    return status.kind === "plays" || status.kind === "refused";
   }
 
   export function lacks(composition: IPlaygroundComposition): string[] {
@@ -36,12 +36,9 @@ export namespace SceneStatus {
     }
     for (const performer of composition.performers)
       performer.actions.forEach(visit);
-    for (const mutual of composition.mutuals) {
-      const binding = MotionInventory.mutual(mutual.name);
-      if (binding === undefined)
+    for (const mutual of composition.mutuals)
+      if (MotionInventory.mutual(mutual.name) === undefined)
         missing.add(`the mutual action "${mutual.name}" in @automovie/motions`);
-      else binding.actions.forEach(check);
-    }
     const exported: Set<string> = new Set(ArchetypeRegistry.rootIds());
     for (const object of composition.objects ?? [])
       if (!exported.has(object.producer))

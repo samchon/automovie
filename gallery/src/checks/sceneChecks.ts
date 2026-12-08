@@ -1,10 +1,12 @@
 import { SCENES } from "../scenes/SCENES";
-import { SceneStatus } from "../scenes/package/SceneStatus";
+import { SCENE_FPS } from "../scenes/SCENE_FPS";
+import { SceneTake } from "../scenes/SceneTake";
 import { SCENES_ASSISTANCE } from "../scenes/data/SCENES_ASSISTANCE";
 import { SCENES_HOUSEHOLD } from "../scenes/data/SCENES_HOUSEHOLD";
 import { SCENES_VEHICLES } from "../scenes/data/SCENES_VEHICLES";
 import { SCENES_WARDROBE } from "../scenes/data/SCENES_WARDROBE";
 import type { IScene } from "../scenes/structures/IScene";
+import { TakeCompute } from "../takes/package/TakeCompute";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
@@ -64,9 +66,6 @@ export namespace sceneChecks {
 
     /** Plays and checks what no published take plays, if anything. */
     probe: (() => void) | null;
-
-    /** The scene that must have its templates before its refusal probe runs. */
-    probeScene?: string;
   }
 
   /** Each named check; all run, so one failure does not hide another. */
@@ -75,13 +74,11 @@ export namespace sceneChecks {
       name: "office and Fall and Rise",
       readers: checkEverydayScenes.READERS,
       probe: checkEverydayScenes.probe,
-      probeScene: "fall-and-rise",
     },
     {
       name: "Farewell",
       readers: checkFarewellScene.READERS,
       probe: checkFarewellScene.probe,
-      probeScene: "farewell",
     },
     { name: "Tourists", readers: checkTourists.READERS, probe: null },
     {
@@ -93,13 +90,11 @@ export namespace sceneChecks {
       name: "Victory lap with a low five",
       readers: checkVictoryLap.READERS,
       probe: checkVictoryLap.probe,
-      probeScene: "victory-lap-low-five",
     },
     {
       name: "vehicles",
       readers: checkVehicleScenes.READERS,
       probe: checkVehicleScenes.probe,
-      probeScene: "a-bicycle-ride",
     },
     { name: "playground cue tracks", readers: [], probe: checkPlaygroundCues },
     {
@@ -109,14 +104,36 @@ export namespace sceneChecks {
     },
   ];
 
-  /** Scenes awaiting a package template, with their requested IDs and causes. */
-  export function dependencies(): ReadonlyMap<string, readonly string[]> {
-    const byId: Map<string, readonly string[]> = new Map();
-    for (const scene of SCENES) {
-      const status: SceneStatus.Status = SceneStatus.of(scene);
-      if (status.kind === "waits") byId.set(scene.id, status.missing);
-    }
-    return byId;
+  /**
+   * The scenes marked `refusedUntil`. `scenes` plays each of their takes, and
+   * a marked scene none of whose takes the packages refuse fails as a stale
+   * mark, so a mark lasts only while its issue's limit does.
+   */
+  export const MARKED: readonly string[] = SCENES.filter(
+    (scene: IScene): boolean => scene.refusedUntil !== undefined,
+  ).map((scene: IScene): string => scene.id);
+
+  /**
+   * Play one take of a marked scene.
+   *
+   * @param id The marked scene's id.
+   * @param index The take's place among its takes.
+   * @returns The packages' refusal of the take, or null when it plays.
+   * @throws {Error} When the take fails for any cause but a package refusal,
+   *   such as a template the packages do not export.
+   */
+  export function refusal(id: string, index: number): string | null {
+    const scene: IScene = SCENES.find(
+      (candidate: IScene): boolean => candidate.id === id,
+    )!;
+    const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
+      SceneTake.apply(scene.composition!, scene.takes[index]!),
+      SCENE_FPS,
+    );
+    if ("track" in result) return null;
+    if (result.kind === "dependency" || result.kind === "error")
+      throw new Error(`${id} take ${index}: ${result.message}`);
+    return result.message;
   }
 
   /**
