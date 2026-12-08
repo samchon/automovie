@@ -390,6 +390,12 @@ export namespace MotionInventory {
     AutoMovieMotionHumanBalanceWalk: {
       lineWalk: "lineWalk",
     },
+    AutoMovieMotionHumanBar: {
+      pullUp: "pullUp",
+      hangingKneeRaise: "hangingKneeRaise",
+      dip: "dip",
+      supportedKneeRaise: "supportedKneeRaise",
+    },
     AutoMovieMotionHumanCar: {
       getIn: "getIn",
     },
