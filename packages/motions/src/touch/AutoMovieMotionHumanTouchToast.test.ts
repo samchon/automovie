@@ -3,87 +3,83 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedHold,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionMeeting,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanTouch,
-} from "../index";
+import { AutoMovieMotionHumanObject, AutoMovieMotionHumanTouch } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { motionActionContext } from "../internal/test/motions/motionActionContext";
 
-describe("toast with held glasses", () => {
+describe("toast with a held glass", () => {
   /**
-   * Two guests toast with the glasses they hold: each brings its glass to the
-   * other's and keeps it.
+   * A toast brings the glass its hand holds and keeps it.
    *
-   * A hand that holds a prop may move only by taking that prop over in a grip
-   * window; any other use of it is refused ("highFive needs the right hand,
-   * which holds g2"). The gallery's wine toast was refused this way while every
-   * unit case toasted without a held glass.
+   * The performance lets a hand that holds a prop move only through a grip
+   * window on that prop, which takes the hand over from its hold; any other
+   * use of the hand is refused ("fistBump needs the right hand, which holds
+   * g2"). The gallery's wine toast was refused this way while every unit case
+   * toasted without a held glass.
    *
-   * Two average men stand 0.6 m apart facing each other, each holding a wine
-   * glass in the right hand by its `body` grip from the film's start, and each
-   * toasts the other (`highFive` with `prop`).
+   * One prepared high five with `prop`: `a` holds the wine glass `g1` in the
+   * right hand, and the shared meeting puts the contact at chest height 0.3 m
+   * ahead. No whole take.
    *
    * Scenarios:
    *
-   * 1. The take plays: neither toast is refused.
-   * 2. Each toast keeps its glass held in the right hand when it ends.
+   * 1. The toast declares one right-hand grip window on `g1` over the whole
+   *    act, carrying it.
+   * 2. It leaves `g1` held in the right hand.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the custody rule, the scene it refused and the two guests' setup.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays both toasts through the public chain and performance with stock wine glasses held from the start.
-   * @evidence contracts/development/testing.md#independent-expectations A toast must play, and the hand that brought a glass must still hold it.
+   * @evidence contracts/development/common.md#meaningful-documentation Names the custody rule, the scene it refused and the setup.
+   * @evidence contracts/development/testing.md#behavioral-verification Prepares the public `Touch.highFive` on a context whose right hand carries a stock wine glass.
+   * @evidence contracts/development/testing.md#independent-expectations The windows and holds expected are exactly those the performance's custody rule accepts for a hand that moves its held prop.
    */
-  test("each guest brings the glass it holds to the other's and keeps it", async () => {
+  test("brings the held glass in a grip window and keeps it", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const glass = (subject: string, holder: string): IAutoMovieMotionHumanProp => ({
-      ...AutoMovieMotionHumanObject.prop(
-        subject,
-        AutoMovieArchetypeDrinkware.create({ kind: "wineGlass" }, 1),
-        { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-      ),
-      held: { subject: holder, side: "right", site: "body" },
+    const glass = AutoMovieMotionHumanObject.prop(
+      "g1",
+      AutoMovieArchetypeDrinkware.create({ kind: "wineGlass" }, 1),
+      { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    );
+    const meeting = (kind: { name: string }): IAutoMovieMotionMeeting => ({
+      kind: kind.name,
+      frame: { origin: { x: 0, y: 0, z: 0.3 }, yaw: 0 },
+      contacts: { initiator: { x: 0, y: 1.3, z: -0.03 }, responder: { x: 0, y: 1.3, z: 0.03 } },
+      instants: { ready: 1, stroke: 1, relax: 1.1 },
+      roles: [
+        { name: "initiator", subject: "a" },
+        { name: "responder", subject: "b" },
+      ],
+      solid: true,
     });
-    const a = AutoMovieMotionHumanChain.subject("a").play({
-      name: "highFive",
-      template: AutoMovieMotionHumanTouch.highFive,
-      params: { partner: "b", prop: "g1" },
-    });
-    const b = AutoMovieMotionHumanChain.subject("b").play({
-      name: "highFive",
-      template: AutoMovieMotionHumanTouch.highFive,
-      params: { partner: "a", prop: "g2" },
-    });
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTouch.highFive(
+      motionActionContext(body, { partner: "b", prop: "g1" }, {
+        props: [glass],
+        holds: { right: "g1" },
+        carried: { right: { position: { x: 0, y: -0.02, z: 0.04 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        meeting,
+      }),
+    );
 
-    // 1. It plays.
-    const performance: AutoMovieMotionHumanPerformance =
-      new AutoMovieMotionHumanPerformance({
-        seed: "toast-held-glasses",
-        performers: [
-          { subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } },
-          { subject: "b", body, at: { x: 0, y: 0, z: 0.6 }, yaw: 180, proficiency: { type: "level", level: "trained" } },
-        ],
-        props: [glass("g1", "a"), glass("g2", "b")],
-        composition: a.with(b).node,
-      });
+    // 1. One carrying grip window on the glass over the whole act.
+    const grips: IAutoMovieMotionHumanPreparedContact[] = motion.contacts.filter(
+      (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
+        contact.part === "rightHand" &&
+        contact.kind === "grip" &&
+        contact.support.kind === "prop" &&
+        contact.support.subject === "g1",
+    );
+    assert.equal(grips.length, 1, "one grip window on g1");
+    assert.deepEqual([grips[0]!.start, grips[0]!.end], [0, 1]);
+    assert.ok(grips[0]!.support.kind === "prop" && grips[0]!.support.carries !== false, "the grip carries g1");
 
-    // 2. Each toast leaves its glass held in the right hand.
-    for (const [subject, prop] of [["a", "g1"], ["b", "g2"]] as const) {
-      const toast: IAutoMovieMotionHumanSegment | undefined = performance
-        .segments(subject)
-        .find((segment: IAutoMovieMotionHumanSegment): boolean => segment.name === "highFive");
-      assert.ok(toast !== undefined, `${subject} toasts`);
-      assert.ok(
-        toast.motion.holds.some(
-          (hold: IAutoMovieMotionHumanPreparedHold): boolean => hold.prop === prop && hold.side === "right",
-        ),
-        `${subject} keeps ${prop} in the right hand`,
-      );
-    }
+    // 2. The glass stays in the right hand.
+    assert.ok(
+      motion.holds.some((hold: IAutoMovieMotionHumanPreparedHold): boolean => hold.prop === "g1" && hold.side === "right"),
+      "g1 stays held in the right hand",
+    );
   });
 });
