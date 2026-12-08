@@ -1,6 +1,6 @@
 /**
  * Owned scalar copy of an acquired film beauty compositor's display-storage
- * extent. readAutoMovieFilmDisplayTextureResidency reports three RGBA8
+ * extent. The residency reading reports three RGBA8
  * nonmipmapped copies per fade/dissolve owner. Failed terminal owners remain
  * reported; successful disposal removes their rows, and these bounds are not
  * proof of physical GPU allocation or retirement.

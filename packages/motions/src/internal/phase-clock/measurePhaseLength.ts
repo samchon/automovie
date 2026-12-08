@@ -1,0 +1,55 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionPhasesAt,
+  IAutoMovieMotionPhasesCycleSpan,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
+import { admitPhaseDuration } from "./admitPhaseDuration";
+import { readScaledPhaseLength } from "./readScaledPhaseLength";
+
+/**
+ * A length's seconds other than an anchored phase's: as given; the
+ * performer's time for an aimed or a free-space movement; or a declared range
+ * read at the performer's skill, with every range read. A negative second is
+ * refused on its axis.
+ *
+ * @param context The action's context.
+ * @param axis The length's axis.
+ * @param length The length.
+ * @returns The seconds and the variation reads they made.
+ */
+export function measurePhaseLength(
+  context: IAutoMovieMotionHumanActionContext,
+  axis: string,
+  length: Exclude<
+    IAutoMovieMotionHumanPhases.Length,
+    IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt
+  >,
+): IPhaseTimingMeasured {
+  if (typeof length === "number")
+    return { duration: admitPhaseDuration(axis, length), uses: [] };
+  if (length.type === "range") {
+    const read: IAutoMovieMotionHumanVariation.IQuantified =
+      AutoMovieMotionHumanVariation.quantity(context, { range: length.range });
+    return { duration: admitPhaseDuration(axis, read.value), uses: [read.use] };
+  }
+  if (length.type === "scaled")
+    return { duration: readScaledPhaseLength(context, axis, length), uses: [] };
+  if (length.type === "action-tempo")
+    return { duration: admitPhaseDuration(axis, length.seconds * (context.tempo ?? 1)), uses: [] };
+  const timed: IAutoMovieMotionHumanVariation.IAccurate =
+    length.type === "aimed"
+      ? AutoMovieMotionHumanVariation.accuracy(context, {
+          distance: length.reach,
+          target: length.target,
+        })
+      : AutoMovieMotionHumanVariation.transport(context, {
+          distance: length.reach,
+          target: 0,
+        });
+  return { duration: timed.duration, uses: timed.uses };
+}

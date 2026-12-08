@@ -42,8 +42,8 @@ export interface IAutoMovieMotionManner {
   /**
    * Skill in [0, 1], which narrows the offsets `variation` draws: at
    * `variation` 1 the duration and the size differ by up to 14 % and 20 % for 0
-   * and 5 % and 8 % for 1, in proportion between (`motionManner.BOUNDS`; the
-   * duration's are measured, the size's provisional). It changes nothing at
+   * and 5 % and 8 % for 1, in proportion between (the
+   * duration's bounds are measured, the size's provisional). It changes nothing at
    * `variation` 0. Omit it to keep the performer's timing skill for duration
    * and path skill for spatial extent.
    */

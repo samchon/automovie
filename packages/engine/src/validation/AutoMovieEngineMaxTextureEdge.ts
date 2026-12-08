@@ -1,3 +1,5 @@
+import { MAX_TEXTURE_EDGE } from "../internal/model-validation/MAX_TEXTURE_EDGE";
+
 /**
  * The largest edge a portable target is required to sample.
  *
@@ -8,4 +10,4 @@
  * the bound a production is held to rather than the bound a driver happens to
  * allow.
  */
-export const AutoMovieEngineMaxTextureEdge: number = 8192;
+export const AutoMovieEngineMaxTextureEdge: number = MAX_TEXTURE_EDGE;

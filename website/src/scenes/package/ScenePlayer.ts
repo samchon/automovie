@@ -9,31 +9,26 @@ import {
 import * as THREE from "three";
 
 import { BakedClient } from "../../baked/BakedClient";
-import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import {
+  SceneTrack,
+  SceneArchetype,
+  scenePracticalLight,
+} from "@automovie/gallery";
+import type {
+  IPlaygroundComposition,
+  ITake,
+  IScene,
+} from "@automovie/gallery";
 import type { TakeClient } from "../../takes/TakeClient";
-import type { ITake } from "../../takes/structures/ITake";
 import { SCENE_REFUSAL } from "../SCENE_REFUSAL";
-import { SceneTrack } from "../SceneTrack";
 import { computeSceneTake } from "../computeSceneTake";
-import type { IScene } from "../structures/IScene";
+import { expandSceneTrackBounds } from "../internal/scene-bounds/expandSceneTrackBounds";
+import type { IScenePlaybackFigure } from "../internal/scene-playback/IScenePlaybackFigure";
+import type { IScenePlaybackProp } from "../internal/scene-playback/IScenePlaybackProp";
+import { bindScenePropTargets } from "../internal/scene-playback/bindScenePropTargets";
+import { poseSceneFigures } from "../internal/scene-playback/poseSceneFigures";
+import { poseSceneProps } from "../internal/scene-playback/poseSceneProps";
 import type { IScenePlayer } from "../structures/IScenePlayer";
-import { SceneArchetype } from "./SceneArchetype";
-import { scenePracticalLight } from "./scenePracticalLight";
-
-/**
- * A drawn prop: its moving group, its articulated parts by id and the practical
- * lights it carries.
- */
-interface IPropDrawing {
-  /** The prop's world group, moved by its frame. */
-  group: THREE.Group;
-
-  /** The model's articulated parts by part id. */
-  parts: IAutoMovieRenderModelObject["parts"];
-
-  /** Each light's setter for a film second. */
-  lights: ((seconds: number) => void)[];
-}
 
 /**
  * Plays a take the take worker computed: the polygon man of every performer,
@@ -110,10 +105,8 @@ export namespace ScenePlayer {
   /** Build the scene of a computed take. */
   function build(record: IScene, take: ITake): IScenePlayer {
     const track: SceneTrack.ITrack = take.track;
-    const entriesPerFrame: number = track.orders.reduce(
-      (count: number, order: string[]): number => count + order.length,
-      0,
-    );
+    const reader: SceneTrack.IReader = SceneTrack.prepare(track);
+    const { width, offsets }: SceneTrack.IReader = reader;
     if (
       take.duration < 0 ||
       track.fps <= 0 ||
@@ -122,10 +115,10 @@ export namespace ScenePlayer {
         (track.duration !== take.duration ||
           track.frames !==
             AutoMovieRenderFrameGrid.last(take.duration, track.fps) + 1)) ||
-      entriesPerFrame === 0 ||
+      width === 0 ||
       track.orders.length !== take.figures.length + take.props.length ||
       track.orders.some((order: string[]): boolean => order.length === 0) ||
-      track.values.length !== track.frames * entriesPerFrame * SceneTrack.STRIDE
+      track.values.length !== track.frames * width
     )
       throw new Error(`The scene ${record.id} has no trackable take.`);
     const scene: THREE.Scene = new THREE.Scene();
@@ -145,47 +138,57 @@ export namespace ScenePlayer {
     const disposers: (() => void)[] = [];
 
     // Each figure under the matrix that puts Human's own frame in the world.
-    const first: SceneTrack.IPlacement[][] = SceneTrack.sample(track, 0);
+    reader.seek(0);
     const reflect: THREE.Matrix4 = new THREE.Matrix4().fromArray(
       take.reflection,
     );
-    const figures: AutoMovieRenderHumanPolygon.IDrawing[] = take.figures.map(
-      (
-        figure: ITake.IFigure,
-        i: number,
-      ): AutoMovieRenderHumanPolygon.IDrawing => {
+    const figures: IScenePlaybackFigure[] = take.figures.map(
+      (figure: ITake.IFigure, i: number): IScenePlaybackFigure => {
+        const offset: number = offsets[i]!;
+        const posed: SceneTrack.IPlacement[] = track.orders[i]!.map(
+          (bone: string, entry: number): SceneTrack.IPlacement => {
+            const placement: SceneTrack.IPlacement = {
+              bone,
+              position: [0, 0, 0],
+              rotation: [0, 0, 0, 1],
+            };
+            reader.read(offset + entry * SceneTrack.STRIDE, placement);
+            return placement;
+          },
+        );
         const drawing: AutoMovieRenderHumanPolygon.IDrawing =
-          AutoMovieRenderHumanPolygon.build({
-            bones: figure.bones,
-            posed: first[i]!,
-          });
+          AutoMovieRenderHumanPolygon.build({ bones: figure.bones, posed });
         const group: THREE.Group = new THREE.Group();
         group.matrixAutoUpdate = false;
         group.matrix.copy(reflect);
         group.add(drawing.object);
         scene.add(group);
         disposers.push((): void => drawing.dispose());
-        return drawing;
+        return { offset, pose: { posed }, drawing };
       },
     );
 
     // Each prop as its archetype, moved by its frame.
     const objects: readonly IPlaygroundComposition.IObject[] =
       record.composition?.objects ?? [];
-    const props: IPropDrawing[] = take.props.map(
-      (subject: string): IPropDrawing => {
+    const props: IScenePlaybackProp[] = take.props.map(
+      (subject: string, i: number): IScenePlaybackProp => {
         const placed: IPlaygroundComposition.IObject | undefined = objects.find(
           (o: IPlaygroundComposition.IObject): boolean => o.subject === subject,
         );
         const group: THREE.Group = new THREE.Group();
-        let parts: IAutoMovieRenderModelObject["parts"] = new Map();
+        const order: string[] = track.orders[figures.length + i]!;
+        const offset: number = offsets[figures.length + i]!;
+        let bindings: IScenePlaybackProp["bindings"] = [
+          { target: group, offset },
+        ];
         const lights: ((seconds: number) => void)[] = [];
         if (placed !== undefined) {
           const archetype: SceneArchetype.Model = SceneArchetype.model(placed);
           const model: IAutoMovieRenderModelObject =
             AutoMovieRenderSceneLayout.buildModel(archetype);
           group.add(model.object);
-          parts = model.parts;
+          bindings = bindScenePropTargets(order, offset, group, model.parts);
           for (const light of record.practicalLights ?? [])
             if (light.prop === subject)
               lights.push(
@@ -196,61 +199,32 @@ export namespace ScenePlayer {
           );
         }
         scene.add(group);
-        return { group, parts, lights };
+        return { bindings, lights };
       },
     );
 
+    // One workspace row for every prop entry a seek decodes.
+    const propTransform: SceneTrack.ITransform = {
+      position: [0, 0, 0],
+      rotation: [0, 0, 0, 1],
+    };
     function seek(seconds: number): void {
-      const sampled: SceneTrack.IPlacement[][] = SceneTrack.sample(
-        track,
-        seconds,
-      );
-      figures.forEach(
-        (drawing: AutoMovieRenderHumanPolygon.IDrawing, i: number): void =>
-          drawing.setPose({ posed: sampled[i]! }),
-      );
-      props.forEach(
-        ({ group, parts, lights }: IPropDrawing, i: number): void => {
-          const [entry, ...articulation]: SceneTrack.IPlacement[] =
-            sampled[figures.length + i]!;
-          group.position.fromArray(entry!.position);
-          group.quaternion.fromArray(entry!.rotation);
-          for (const setLight of lights) setLight(seconds);
-          for (const moved of articulation) {
-            const part: THREE.Object3D | undefined = parts.get(
-              moved.bone.slice(SceneTrack.PROP_PART.length),
-            );
-            if (part === undefined) continue;
-            part.position.fromArray(moved.position);
-            part.quaternion.fromArray(moved.rotation);
-          }
-        },
-      );
+      reader.seek(seconds);
+      poseSceneFigures(reader, figures);
+      poseSceneProps(reader, props, seconds, propTransform);
     }
-    seek(0);
+    poseSceneProps(reader, props, 0, propTransform);
 
     // Start with the drawn bodies and props, then include every recorded
     // position. Interpolated positions lie between the recorded endpoints.
     const box: THREE.Box3 = new THREE.Box3().setFromObject(scene);
-    const point: THREE.Vector3 = new THREE.Vector3();
-    const propFrame: THREE.Vector3 = new THREE.Vector3();
-    const propRotation: THREE.Quaternion = new THREE.Quaternion();
-    let offset: number = 0;
-    for (let frame: number = 0; frame < track.frames; frame++)
-      for (const [group, order] of track.orders.entries())
-        for (let entry: number = 0; entry < order.length; entry++) {
-          point
-            .fromArray(track.values, offset)
-            .divideScalar(SceneTrack.POSITION_SCALE);
-          if (group < figures.length) point.applyMatrix4(reflect);
-          else if (entry === 0) {
-            propFrame.copy(point);
-            propRotation.fromArray(track.values, offset + 3);
-            propRotation.normalize();
-          } else point.applyQuaternion(propRotation).add(propFrame);
-          box.expandByPoint(point);
-          offset += SceneTrack.STRIDE;
-        }
+    expandSceneTrackBounds(
+      box,
+      track.values,
+      reader,
+      figures.length,
+      reflect,
+    );
     box.min.y = Math.min(0, box.min.y);
     const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
     const floor: THREE.Box3 = box.clone().expandByScalar(1);

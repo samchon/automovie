@@ -1,0 +1,35 @@
+import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieRecoveryEventCurveArc,
+} from "@automovie/interface";
+
+import { createRecoveryEventCurve } from "./createRecoveryEventCurve";
+
+/** Create one named straight millimetre cubic between two explicit points. */
+export function createRecoveryEventLine(
+  a: Readonly<AutoMovieVector3Tuple>,
+  b: Readonly<AutoMovieVector3Tuple>,
+  id: string,
+): IAutoMovieRecoveryEventCurveArc {
+  const width: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  if (width <= 0) throw new Error("A named line needs positive length");
+  const ma: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(a),
+    mb: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(b);
+  return createRecoveryEventCurve({
+    type: "cubicBezier",
+    name: id,
+    closed: false,
+    unit: "mm",
+    phaseUnit: "mm",
+    phaseIntervals: [width],
+    spans: [
+      [
+        a,
+        AutoMovieEngineCurveMath64.mix(ma, mb, 1 / 3),
+        AutoMovieEngineCurveMath64.mix(ma, mb, 2 / 3),
+        b,
+      ],
+    ],
+  });
+}

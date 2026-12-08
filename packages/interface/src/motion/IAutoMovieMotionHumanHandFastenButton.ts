@@ -26,6 +26,7 @@ export interface IAutoMovieMotionHumanHandFastenButton {
   turn?: IAutoMovieMotionHumanHandFastenButton.ITurn;
 }
 
+/** The hinge turn of a fastening. */
 export namespace IAutoMovieMotionHumanHandFastenButton {
   /** Independent hinge endpoints, in degrees, synchronized with slider travel. */
   export interface ITurn {

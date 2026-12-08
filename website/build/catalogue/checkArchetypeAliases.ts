@@ -39,21 +39,25 @@ import assert from "node:assert/strict";
 import { compileFunction } from "node:vm";
 import ts from "typescript";
 
-import { ArchetypeRegistry } from "../../src/archetypes/ArchetypeRegistry";
+import {
+  ArchetypeRegistry,
+  PlaygroundAddress,
+  SCENES_BLADES,
+  SCENES_PARTNER,
+  formatSceneChain,
+  SceneArchetype,
+  sceneTrajectoryBuilder,
+} from "@automovie/gallery";
+import type { IPlaygroundComposition } from "@automovie/gallery";
+import {
+  PlaygroundObjects,
+  playgroundVehicleTrajectory,
+  SceneStatus,
+} from "@automovie/gallery/compute";
 import { GalleryAddress } from "../../src/gallery/GalleryAddress";
 import { GalleryArchetype } from "../../src/gallery/package/GalleryArchetype";
 import { GalleryCatalogue } from "../../src/gallery/package/GalleryCatalogue";
-import { PlaygroundAddress } from "../../src/playground/PlaygroundAddress";
-import { PlaygroundObjects } from "../../src/playground/package/PlaygroundObjects";
-import { playgroundVehicleTrajectory } from "../../src/playground/package/playgroundVehicleTrajectory";
-import type { IPlaygroundComposition } from "../../src/playground/structures/IPlaygroundComposition";
-import { SCENES_BLADES } from "../../src/scenes/data/SCENES_BLADES";
-import { SCENES_PARTNER } from "../../src/scenes/data/SCENES_PARTNER";
-import { formatSceneChain } from "../../src/scenes/formatSceneChain";
-import { SceneArchetype } from "../../src/scenes/package/SceneArchetype";
 import { SceneChainNames } from "../../src/scenes/package/SceneChainNames";
-import { SceneStatus } from "../../src/scenes/package/SceneStatus";
-import { sceneTrajectoryBuilder } from "../../src/scenes/sceneTrajectoryBuilder";
 
 /** A version-two composition encoded by the original lz-string writer. */
 const SAVED_LINK: string =

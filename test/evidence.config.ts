@@ -1,14 +1,9 @@
+// Not used for a while: the evidence workflow is disabled.
 import { type IEvidenceConfig } from "@wrtnlabs/evidence";
 
 const helpers: string[] = [
-  "src/features/internal/motionHumanFrame.ts",
-  "src/features/internal/motionHumanLaw.ts",
-  "src/features/internal/motionHumanLawCovering.ts",
-  "src/features/internal/motionHumanLawSweep.ts",
-  "src/features/internal/motionHumanLawSweepCell.ts",
-  "src/features/internal/motionHumanRefusal.ts",
-  "src/features/internal/motionHumanRepeat.ts",
-  "src/features/internal/throwsError.ts",
+  "src/internal/motions/motionHumanFrame.ts",
+  "src/internal/motions/motionHumanLaw.ts",
 ];
 
 /** Test scenarios answer the testing checklist; maintained motion helpers answer the documentation, design and implementation checklists. */

@@ -17,15 +17,18 @@ export namespace AutoMovieEngineFilmResponse {
    * The exposure scale is `1 / (1.2 × 2^ev100)`, the saturation-based mapping
    * of ISO 12232:2019 with its 78 / (100 × 0.65) factor written as 1.2. With a
    * `whiteBalance`, the matrix also maps the Planckian white of that
-   * temperature ({@link planckianWhite}) to the D65 working white by complete
-   * von Kries adaptation in the CAT02 cone space (CIE 159:2004): `RGB ← XYZ ·
-   * CAT02⁻¹ · diag(LMS_D65 / LMS_K) · CAT02 · XYZ ← RGB`. Both whites have unit
-   * luminance, so a neutral surface keeps its luminance when it is balanced.
+   * temperature ({@link AutoMovieEngineFilmResponse.autoMoviePlanckianWhite})
+   * to the D65 working white by complete von Kries adaptation in the CAT02 cone
+   * space (CIE 159:2004):
+   * `RGB ← XYZ · CAT02⁻¹ · diag(LMS_D65 / LMS_K) · CAT02 · XYZ ← RGB`. Both
+   * whites have unit luminance, so a neutral surface keeps its luminance when
+   * it is balanced.
    *
    * Exposure and white balance are both linear, and so is the glare that
    * follows them in the final pass, so the final pass applies this one matrix
    * to the scene value and to its glare alike. The caller admits `optics`
-   * first; an out-of-range temperature throws from {@link planckianWhite}.
+   * first; an out-of-range temperature throws from
+   * {@link AutoMovieEngineFilmResponse.autoMoviePlanckianWhite}.
    */
   export function autoMovieFilmResponseMatrix(
     optics: Pick<IAutoMovieFilmOptics, "ev100" | "whiteBalance">,
@@ -203,8 +206,10 @@ export namespace AutoMovieEngineFilmResponse {
    *
    * Steps, in the final pass's order without its spatial glare step:
    *
-   * 1. Exposure and white balance by {@link filmResponseMatrix};
-   * 2. The tone curve, three.js's own shader function at unit exposure, since step
+   * 1. Exposure and white balance by
+   *    {@link AutoMovieEngineFilmResponse.autoMovieFilmResponseMatrix};
+   * 2. The tone curve, three.js's own shader function at unit exposure, since
+   *    step
    *    1 already carries the exposure: `"none"` passes the value on,
    *    `"acesFilmic"` is `ACESFilmicToneMapping`, `saturate(Out ·
    *    RRTAndODTFit(In · c / 0.6))`, `"agx"` is `AgXToneMapping`, the AgX log
@@ -212,9 +217,11 @@ export namespace AutoMovieEngineFilmResponse {
    *    Khronos PBR Neutral, which keeps the hue of its input;
    * 3. Clamping to [0, 1], since the 8-bit output stores nothing outside it and
    *    the encoding is undefined below zero;
-   * 4. The sRGB output encoding of IEC 61966-2-1: `12.92 c` up to 0.0031308, else
+   * 4. The sRGB output encoding of IEC 61966-2-1: `12.92 c` up to 0.0031308,
+   *    else
    *    `1.055 c^(1/2.4) − 0.055`;
-   * 5. With a `grade`, the ASC CDL v1.2 operators: `clamp(c × slope + offset, 0,
+   * 5. With a `grade`, the ASC CDL v1.2 operators: `clamp(c × slope + offset,
+   *    0,
    *    1)^power` per channel, then `luma + saturation × (c − luma)` with Rec.
    *    709 luma weights (0.2126, 0.7152, 0.0722).
    *
@@ -369,8 +376,8 @@ export namespace AutoMovieEngineFilmResponse {
   }
 
   /*
-   * The integer nearest `target` within `[1, count]` that is coprime to `count`,
-   * the lower one on a tie, so `k → a × k mod count` is a permutation.
+   * The integer nearest `target` within `[1, count]` that is coprime to
+   * `count`, the lower one on a tie, so `k → a × k mod count` is a permutation.
    */
   function coprimeNear(count: number, target: number): number {
     const centre: number = Math.min(count, Math.max(1, Math.round(target)));
@@ -389,12 +396,12 @@ export namespace AutoMovieEngineFilmResponse {
 
   /*
    * The formulas below transcribe three.js r187
-   * `src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js` (MIT),
-   * the chunk both the compiled-scene pass and the film's final pass compile, at
-   * `toneMappingExposure` 1. Its GLSL `mat3` constants are column-major; each is
-   * written here transposed, row by row, for `transform`. A change of the pinned
-   * three.js version must re-transcribe them, or the CPU reference and the GPU
-   * picture part.
+   * `src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js`
+   * (MIT), the chunk both the compiled-scene pass and the film's final pass
+   * compile, at `toneMappingExposure` 1. Its GLSL `mat3` constants are
+   * column-major; each is written here transposed, row by row, for `transform`.
+   * A change of the pinned three.js version must re-transcribe them, or the CPU
+   * reference and the GPU picture part.
    */
 
   /*
@@ -440,10 +447,10 @@ export namespace AutoMovieEngineFilmResponse {
   }
 
   /*
-   * `AgXToneMapping`, three.js's port of Filament's AgX, which follows Blender's
-   * in Rec. 2020 primaries: inset, log2 encoding over [AGX_MIN_EV, AGX_MAX_EV],
-   * the sixth-order fit of the default contrast sigmoid, outset, the 2.2 power
-   * back to linear and a clamp as its gamut mapping.
+   * `AgXToneMapping`, three.js's port of Filament's AgX, which follows
+   * Blender's in Rec. 2020 primaries: inset, log2 encoding over [AGX_MIN_EV,
+   * AGX_MAX_EV], the sixth-order fit of the default contrast sigmoid, outset,
+   * the 2.2 power back to linear and a clamp as its gamut mapping.
    */
   function agx(
     color: readonly [number, number, number],
@@ -486,8 +493,8 @@ export namespace AutoMovieEngineFilmResponse {
 
   /*
    * `NeutralToneMapping`, Khronos PBR Neutral: a toe that lifts the darkest
-   * channel by a common offset, then, above a peak of 0.76, a compression of the
-   * peak toward one and a desaturation toward the new peak growing with the
+   * channel by a common offset, then, above a peak of 0.76, a compression of
+   * the peak toward one and a desaturation toward the new peak growing with the
    * compression. Both move all three channels by a common scale and offset, so
    * the result keeps the input's hue. Its result is not clamped; step 3 clamps.
    */

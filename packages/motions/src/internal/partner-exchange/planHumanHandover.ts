@@ -1,0 +1,220 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandover,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
+import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
+import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspHandTurns } from "../grasp/prepareHumanGraspHandTurns";
+import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
+import { prepareHumanGraspReachStanding } from "../grasp/prepareHumanGraspReachStanding";
+import { HUMAN_GRASP_TURNS } from "../held-prop/HUMAN_GRASP_TURNS";
+import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
+import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
+import type { HumanHandoverPlanHand } from "./HumanHandoverPlanHand";
+import type { IHandoverGoal } from "./IHandoverGoal";
+import { prepareHandoverCarried } from "./prepareHandoverCarried";
+import { prepareHandoverGoal } from "./prepareHandoverGoal";
+
+/*
+ * The shared plan of one object passing from a giver's hand to a receiver's:
+ * where it is handed over, when each hand moves, when the receiver's grip
+ * closes and when the giver lets go.
+ *
+ * Both the giver's and the receiver's laws compute this same plan from the same
+ * inputs (both bodies, both people's displayed bones at the start and the
+ * prop's frame there), so the two hands agree without either reading the
+ * other's moving plan, and the giver's release follows the receiver's grip by
+ * construction.
+ *
+ * - Where: the object's receiving grip lands on the mutual goal of the giver's
+ *   and the receiver's acting shoulders (`resolveMutualGoal` with the
+ *   handshake's comfortable reach, the giver's measured to the palm holding
+ *   the prop, which goes with it): handovers take place midway between the
+ *   partners (Hansen et al. 2017, reviewed by Kopnarski et al. 2023), with the
+ *   object's middle at EXCHANGE of the partners' mean sternum height,
+ *   moved only as far as both arms' reach demands
+ *   (`prepareHandoverGoal`). Both laws read the place from the one
+ *   meeting record (`HumanHandoverMeeting`, `meet`), where a seated pair leans
+ *   its trunks when the arms alone fall short. The object keeps the orientation
+ *   the giver holds it in, so the receiver grasps the grip its author named as
+ *   the one offered.
+ * - When: the giver's transport takes the loaded-carry time over its travel
+ *   (`HumanPrehension.carry`); the receiver's reach, timed for its travel and
+ *   the grasped width, starts so it ends no earlier than the giver's (the
+ *   receiver begins reaching during the giver's transport, Kopnarski 2023), and
+ *   its grip closes at `gripClosed`. Both hands then hold the object for the
+ *   transfer time, 0.5 s for 90 g (Mason and MacKenzie 2005, Exp. Brain Res.
+ *   163:173) to 0.64 s for 1.8 kg (Doehring et al. 2020), linear in mass
+ *   between and held at the ends outside, and only then does the giver open:
+ *   the giver releases as the receiver takes the load (Mason and MacKenzie
+ *   2005; Controzzi et al. 2018), never before `gripClosed`.
+ *
+ * Outcomes other than a transfer reuse the same where and when: `withdraw`
+ * pulls the offer back as the receiver's hand comes within its approach
+ * setback, so the receiver's hand stops short and returns; `decline` leaves the
+ * receiver's hand where it is and the giver withdraws after the transfer time.
+ * A drop needs the physics layer to carry the falling object and is not
+ * offered.
+ */
+/**
+ * Plan a handover.
+ *
+ * @param input Both people, the prop and the outcome.
+ * @returns The plan.
+ * @throws {AutoMovieMotionHumanRefusal} When the partners stand beyond reach of each other or the
+ * prop lacks the receiving grip.
+ */
+export function planHumanHandover(
+  input: IAutoMovieMotionHumanHandover.IInput,
+): IAutoMovieMotionHumanHandover.IPlan {
+  const outcome: IAutoMovieMotionHumanHandover.Outcome =
+    input.outcome ?? "transfer";
+  const giver: IAutoMovieMotionHumanHandover.IPerson["bones"] =
+    input.giver.bones;
+  const receiver: IAutoMovieMotionHumanHandover.IPerson["bones"] =
+    input.receiver.bones;
+  function hand(
+    bones: IAutoMovieMotionHumanHandover.IPerson["bones"],
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanHand.IWrist {
+    const b: Pick<IAutoMovieResolvedBone, HumanHandoverPlanHand> =
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    return { point: b.worldPosition, rotation: b.worldRotation };
+  }
+  const giverFrom: IAutoMovieMotionHumanHand.IWrist = hand(
+    giver,
+    input.giver.side,
+  );
+  const receiverFrom: IAutoMovieMotionHumanHand.IWrist = hand(
+    receiver,
+    input.receiver.side,
+  );
+
+  // Where: the receiving grip on the mutual goal, the prop turned as held,
+  // its middle at the exchange share of the mean sternum height.
+  const handle: ReturnType<typeof HumanGraspTarget> = HumanGraspTarget(
+    input.prop,
+    input.handle,
+  );
+  const atStart: IAutoMovieVector3 = handle.point(input.frame);
+  function meeting(): IAutoMovieVector3 {
+    const goal: IHandoverGoal =
+      prepareHandoverGoal(HANDOVER_EXCHANGE_HEIGHT_RATIO)(
+        input.giver,
+        input.receiver,
+      )(input);
+    return AutoMovieEngineCompositionPose.prepareMutualGoal(goal)(
+      goal.a.shoulder,
+      goal.b.shoulder,
+    ).point;
+  }
+  const meet: IAutoMovieVector3 = input.meet ?? meeting();
+  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    meet,
+    atStart,
+  );
+  const offered: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(input.frame.position, shift),
+    rotation: input.frame.rotation,
+  };
+  const giverAt: IAutoMovieMotionHumanHand.IWrist = {
+    point: AutoMovieEngineVector3.add(giverFrom.point, shift),
+    rotation: giverFrom.rotation,
+  };
+  // The receiver takes the grip from the azimuth about its axis its arm can
+  // reach from standing, as a pick up does, and can still hold as it took
+  // it at the place it then carries the prop to, so the prop is not tipped
+  // on the way there.
+  const authored: IAutoMovieMotionHumanGrasp.ITarget = handle.at(offered);
+  const standing: IAutoMovieMotionHumanPosture =
+    prepareHumanGraspReachStanding(input.receiver.body)(receiver);
+  const place: ReturnType<typeof prepareHumanGraspHandTurns> =
+    prepareHumanGraspHandTurns(
+      input.receiver.body,
+      input.receiver.side,
+      authored,
+    );
+  const carriedPoint: IAutoMovieVector3 = prepareHandoverCarried(
+    input.receiver.body,
+    standing,
+    input.receiver.side,
+  )();
+  const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+    input.receiver.body,
+    input.receiver.side,
+  )(standing);
+  const chosen: IAutoMovieMotionHumanGrasp.IReach = prepareHumanGraspSearch(
+    input.receiver.body,
+    input.receiver.side,
+  )(
+    standing,
+    hang,
+  )(
+    (turn: number): IAutoMovieMotionHumanHand.IWrist => place(turn, 0),
+    [0],
+    (
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+    ): IAutoMovieMotionHumanGrasp.IKey[] => [
+      {
+        posture: standing,
+        wrist: {
+          point: carriedPoint,
+          rotation: wrist.rotation,
+        },
+        bend: hang,
+      },
+    ],
+    HUMAN_GRASP_TURNS,
+  );
+  const target: IAutoMovieMotionHumanGrasp.ITarget =
+    prepareHumanGraspReachAround(authored)(chosen.turn);
+  const receiverAt: IAutoMovieMotionHumanHand.IWrist = chosen.wrist;
+  const receiverShown: IAutoMovieMotionHumanHand.IWrist = chosen.shown;
+
+  // When: the giver's offer, the receiver's reach ending no earlier, the
+  // shared hold by mass, then the release.
+  const offer: number = readPrehensionCarryDuration(
+    AutoMovieEngineVector3.length(shift),
+  );
+  const reach: number = prepareHumanTimingAimed(target.width)(
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(receiverAt.point, receiverFrom.point),
+    ),
+  );
+  const reachStart: number = Math.max(0, offer - reach);
+  const gripClosed: number = reachStart + reach;
+  const mass: number = input.mass ?? 0.09;
+  const share: number = Math.min(1, Math.max(0, (mass - 0.09) / (1.8 - 0.09)));
+  const transfer: number = 0.5 + share * (0.64 - 0.5);
+  return {
+    outcome,
+    giverFrom,
+    giverAt,
+    offered,
+    receiverFrom,
+    target,
+    receiverAt,
+    receiverShown,
+    receiverReference: chosen.reference,
+    offer,
+    reachStart,
+    reach,
+    gripClosed,
+    transfer,
+    release: gripClosed + transfer,
+  };
+}

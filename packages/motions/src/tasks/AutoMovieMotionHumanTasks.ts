@@ -6,27 +6,43 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanBearing,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanHand,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanTrace,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
+  prepareHumanHoeStroke,
+} from "../internal/held-surface-actions/prepareHumanHoeStroke";
+import {
+  prepareHumanPaintStroke,
+} from "../internal/held-surface-actions/prepareHumanPaintStroke";
+import {
+  prepareHumanBandageWrap,
+} from "../internal/physical-care/prepareHumanBandageWrap";
+import {
+  prepareHumanCprChestResponse,
+} from "../internal/physical-care/prepareHumanCprChestResponse";
+import { prepareHumanCprReach } from "../internal/physical-care/prepareHumanCprReach";
+import {
+  prepareHumanInfantCradle,
+} from "../internal/physical-care/prepareHumanInfantCradle";
+import {
+  prepareHumanKnitStitch,
+} from "../internal/textile-actions/prepareHumanKnitStitch";
+import {
+  prepareHumanSewStitch,
+} from "../internal/textile-actions/prepareHumanSewStitch";
+import {
+  prepareHumanBrickPlacement,
+} from "../internal/worksite-actions/prepareHumanBrickPlacement";
+import {
+  prepareHumanUnderbodyReach,
+} from "../internal/worksite-actions/prepareHumanUnderbodyReach";
+import {
+  prepareHumanWorkLoadCarry,
+} from "../internal/worksite-actions/prepareHumanWorkLoadCarry";
 
 /**
  * Work, craft and first-aid action templates.
@@ -50,52 +66,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function holdInfant(
     context: IAutoMovieMotionHumanActionContext<IHoldInfant>,
   ): IAutoMovieMotionHumanPrepared {
-    const { prop, hand, approachSeconds, holdSeconds, sway }: IHoldInfant =
-      context.params;
-    const crook: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
-      prop,
-      side: hand,
-      axis: "prop",
-    });
-    AutoMovieMotionHumanEntry.free(context, {
-      side: crook === "left" ? "right" : "left",
-      axis: "hand",
-    });
-    AutoMovieMotionHumanRefusal.Bound.above(
-      "approachSeconds",
-      approachSeconds,
-      0,
-      "s",
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "held" | "relax" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approachSeconds, fixed: true, event: false },
-        { name: "held", length: holdSeconds, fixed: true, event: false },
-        { name: "relax", length: 0, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.cradle(context, {
-          phases,
-          time: "held",
-          prop,
-          crook,
-          sway,
-        }),
-      ],
-      decisive: "held",
-      family: "holdInfant",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "any", window: { start: "relax", end: 1 }, keep: ["grip"] },
-        ],
-      }),
-    });
+    return prepareHumanInfantCradle(context);
   }
 
   /**
@@ -119,37 +90,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function paintStroke(
     context: IAutoMovieMotionHumanActionContext<IPaintStroke>,
   ): IAutoMovieMotionHumanPrepared {
-    const { brush, tip, surface, path, seconds }: IPaintStroke =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "stroke", length: seconds, fixed: true }],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanTrace.along(context, {
-          phases,
-          start: "stroke",
-          end: "end",
-          frame: surface,
-          effector: { type: "held", prop: brush, site: tip },
-          path,
-        }),
-      ],
-      decisive: "stroke",
-      family: "paintStroke",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "paintStroke",
-            window: { start: 1, end: 1 },
-            keep: ["grip"],
-          },
-        ],
-      }),
-    });
+    return prepareHumanPaintStroke(context);
   }
 
   /**
@@ -171,42 +112,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function hoeBed(
     context: IAutoMovieMotionHumanActionContext<IHoeBed>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      hoe, blade, bed, raised, bite, pullEnd, lifted, lowerSeconds,
-      pullSeconds, liftSeconds,
-    }: IHoeBed = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "bite" | "pullEnd" | "lifted" | "end" | "lower"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "lower", length: lowerSeconds, fixed: true, event: false },
-        { name: "bite", length: pullSeconds, fixed: true },
-        { name: "pullEnd", length: liftSeconds, fixed: true },
-        { name: "lifted", length: 0, fixed: true },
-      ],
-    });
-    const ratio: (time: number) => number = phases.linear("start", "end");
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanTrace.along(context, {
-          phases,
-          start: "start",
-          end: "end",
-          frame: bed,
-          effector: { type: "held", prop: hoe, site: blade },
-          path: { type: "polyline", points: [raised, bite, pullEnd, lifted] },
-          ratios: [
-            0,
-            ratio(phases.time("bite")),
-            ratio(phases.time("pullEnd")),
-            1,
-          ],
-        }),
-      ],
-      decisive: "bite",
-    });
+    return prepareHumanHoeStroke(context);
   }
 
   /**
@@ -228,38 +134,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function setBrick(
     context: IAutoMovieMotionHumanActionContext<ISetBrick>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      brick, side, beddingSite, course, approachSeconds, bedSeconds,
-      withdrawSeconds,
-    }: ISetBrick = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "bedded" | "released" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approachSeconds, fixed: true, event: false },
-        { name: "bedded", length: bedSeconds, fixed: true },
-        { name: "released", length: withdrawSeconds, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.place(context, {
-          phases,
-          prop: brick,
-          side,
-          via: beddingSite,
-          target: { type: "rest", on: course },
-          freedom: { type: "fixed" },
-          start: "start",
-          time: "bedded",
-          holdEnd: "released",
-          end: "end",
-        }),
-      ],
-      decisive: "bedded",
-    });
+    return prepareHumanBrickPlacement(context);
   }
 
   /**
@@ -286,57 +161,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function carryWorkLoad(
     context: IAutoMovieMotionHumanActionContext<ICarryWorkLoad>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      load, frame, departure, arrival, holders, route, travelSeconds, settleSeconds,
-    }: ICarryWorkLoad = context.params;
-    const phases: IAutoMovieMotionHumanPhases<WorkCarryInstant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "carry", length: travelSeconds, fixed: true },
-          { name: "carried", length: settleSeconds, fixed: true },
-        ],
-      });
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
-    const base: IAutoMovieMotionHumanPreparedPart = route === undefined
-      ? AutoMovieMotionHumanBase.entered(context, { phases })
-      : AutoMovieMotionHumanBase.travel(context, {
-          ...route,
-          phases,
-          armSwing: 0,
-          start: "carry",
-          end: "carried",
-        });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanCustody.share(
-          AutoMovieMotionHumanAuthoring.over(context, [base]),
-          {
-            phases,
-            prop: load,
-            frame,
-            holders,
-            path: [
-              { time: "carry", pose: departure },
-              { time: "carried", pose: arrival },
-            ],
-          },
-        ),
-      ],
-      decisive: "carried",
-      family: "carryWorkLoad",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "any",
-            window: { start: 1, end: 1 },
-            keep: ["stanceFoot", "grip"],
-          },
-        ],
-      }),
-    });
+    return prepareHumanWorkLoadCarry(context);
   }
 
   /**
@@ -357,47 +182,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function workUnderCar(
     context: IAutoMovieMotionHumanActionContext<IWorkUnderCar>,
   ): IAutoMovieMotionHumanPrepared {
-    const { side, target, approachSeconds, holdSeconds, withdrawSeconds }: IWorkUnderCar =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "contact" | "withdraw" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approachSeconds, fixed: true, event: false },
-        { name: "contact", length: holdSeconds, fixed: true },
-        { name: "withdraw", length: withdrawSeconds, fixed: true },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.lie(context, { phases });
-    AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side,
-          recourse: [],
-          back: "end",
-          stages: [
-            {
-              type: "goal",
-              start: "contact",
-              end: "withdraw",
-              touch: true,
-              goal: {
-                effector: { type: "hand", side, surface: "palm" },
-                target,
-                align: "contact",
-                track: "frozen",
-              },
-            },
-          ],
-        }),
-      ],
-      decisive: "contact",
-    });
+    return prepareHumanUnderbodyReach(context);
   }
 
   /**
@@ -419,39 +204,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function wrapBandage(
     context: IAutoMovieMotionHumanActionContext<IWrapBandage>,
   ): IAutoMovieMotionHumanPrepared {
-    const { roll, site, limb, path, seconds }: IWrapBandage = context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "wrap" | "wrapped" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "wrap", length: seconds, fixed: true },
-          { name: "wrapped", length: 0, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanTrace.along(context, {
-          phases,
-          start: "wrap",
-          end: "wrapped",
-          frame: limb,
-          effector: { type: "held", prop: roll, site },
-          path,
-        }),
-      ],
-      decisive: "wrapped",
-      family: "wrapBandage",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "wrapBandage",
-            window: { start: 1, end: 1 },
-            keep: ["grip"],
-          },
-        ],
-      }),
-    });
+    return prepareHumanBandageWrap(context);
   }
 
   /**
@@ -473,52 +226,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function sewStitch(
     context: IAutoMovieMotionHumanActionContext<ISewStitch>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      needle, tip, fabric, ready, pierced, underFabric, emerged, drawn,
-      insertSeconds, passSeconds, emergeSeconds, drawSeconds, side, digits,
-    }: ISewStitch = context.params;
-    const phases: IAutoMovieMotionHumanPhases<SewInstant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "insert", length: insertSeconds, fixed: true, event: false },
-          { name: "pierced", length: passSeconds, fixed: true },
-          { name: "underFabric", length: emergeSeconds, fixed: true },
-          { name: "emerged", length: drawSeconds, fixed: true },
-          { name: "drawn", length: 0, fixed: true },
-        ],
-      });
-    const ratio: (time: number) => number = phases.linear("start", "end");
-    const trace: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanTrace.along(context, {
-        phases,
-        start: "start",
-        end: "end",
-        frame: fabric,
-        effector: { type: "held", prop: needle, site: tip },
-        path: {
-          type: "polyline",
-          points: [ready, pierced, underFabric, emerged, drawn],
-        },
-        ratios: [
-          0,
-          ratio(phases.time("pierced")),
-          ratio(phases.time("underFabric")),
-          ratio(phases.time("emerged")),
-          1,
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        trace,
-        AutoMovieMotionHumanHand.sequence(
-          AutoMovieMotionHumanAuthoring.over(context, [trace]),
-          { phases, side, prop: needle, keys: digits },
-        ),
-      ],
-      decisive: "pierced",
-    });
+    return prepareHumanSewStitch(context);
   }
 
   /**
@@ -541,52 +249,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function knitStitch(
     context: IAutoMovieMotionHumanActionContext<IKnitStitch>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      needle, tip, restingNeedle, ready, inserted, wrapped, drawn, slipped,
-      insertSeconds, wrapSeconds, drawSeconds, slipSeconds, side, digits,
-    }: IKnitStitch = context.params;
-    const phases: IAutoMovieMotionHumanPhases<KnitInstant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "insert", length: insertSeconds, fixed: true, event: false },
-          { name: "inserted", length: wrapSeconds, fixed: true },
-          { name: "wrapped", length: drawSeconds, fixed: true },
-          { name: "drawn", length: slipSeconds, fixed: true },
-          { name: "slipped", length: 0, fixed: true },
-        ],
-      });
-    const ratio: (time: number) => number = phases.linear("start", "end");
-    const trace: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanTrace.along(context, {
-        phases,
-        start: "start",
-        end: "end",
-        frame: restingNeedle,
-        effector: { type: "held", prop: needle, site: tip },
-        path: {
-          type: "polyline",
-          points: [ready, inserted, wrapped, drawn, slipped],
-        },
-        ratios: [
-          0,
-          ratio(phases.time("inserted")),
-          ratio(phases.time("wrapped")),
-          ratio(phases.time("drawn")),
-          1,
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        trace,
-        AutoMovieMotionHumanHand.sequence(
-          AutoMovieMotionHumanAuthoring.over(context, [trace]),
-          { phases, side, prop: needle, keys: digits },
-        ),
-      ],
-      decisive: "drawn",
-    });
+    return prepareHumanKnitStitch(context);
   }
 
   /**
@@ -607,65 +270,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function cprReach(
     context: IAutoMovieMotionHumanActionContext<ICprReach>,
   ): IAutoMovieMotionHumanPrepared {
-    const { leftPalm, rightPalm, reachSeconds, holdSeconds }: ICprReach =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "handsPlaced" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: reachSeconds, fixed: true, event: false },
-        { name: "handsPlaced", length: holdSeconds, fixed: true },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.kneel(context, { phases });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanReach.both(context, {
-          left: {
-            phases,
-            side: "left",
-            recourse: [],
-            stages: [
-              {
-                type: "goal",
-                start: "handsPlaced",
-                end: "end",
-                touch: true,
-                goal: {
-                  effector: { type: "hand", side: "left", surface: "palm" },
-                  target: leftPalm,
-                  align: "contact",
-                  track: "frozen",
-                },
-              },
-            ],
-          },
-          right: {
-            phases,
-            side: "right",
-            recourse: [],
-            stages: [
-              {
-                type: "goal",
-                start: "handsPlaced",
-                end: "end",
-                touch: true,
-                goal: {
-                  effector: { type: "hand", side: "right", surface: "palm" },
-                  target: rightPalm,
-                  align: "contact",
-                  track: "frozen",
-                },
-              },
-            ],
-          },
-        }),
-      ],
-      decisive: "handsPlaced",
-    });
+    return prepareHumanCprReach(context);
   }
 
   /**
@@ -687,28 +292,7 @@ export namespace AutoMovieMotionHumanTasks {
   export function cprChestResponse(
     context: IAutoMovieMotionHumanActionContext<ICprChestResponse>,
   ): IAutoMovieMotionHumanPrepared {
-    const { by, depth, seconds }: ICprChestResponse = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "compressionWindow" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "compressionWindow", length: seconds, fixed: true }],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.lie(context, { phases });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanBearing.compress(context, {
-          phases,
-          site: { type: "site", site: "sternum" },
-          by,
-          depth,
-          start: "compressionWindow",
-          end: "end",
-        }),
-      ],
-    });
+    return prepareHumanCprChestResponse(context);
   }
 
   /** An infant cradled in its carrying arm. */

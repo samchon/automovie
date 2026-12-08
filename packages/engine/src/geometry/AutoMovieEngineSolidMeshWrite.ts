@@ -4,7 +4,12 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { solidMeshWriteEmit } from "../internal/solid-mesh/solidMeshWriteEmit";
+import { solidMeshWriteFacing } from "../internal/solid-mesh/solidMeshWriteFacing";
+import { solidMeshWriteNormal } from "../internal/solid-mesh/solidMeshWriteNormal";
+import { solidMeshWriteOutward } from "../internal/solid-mesh/solidMeshWriteOutward";
+import { solidMeshWriteOwner } from "../internal/solid-mesh/solidMeshWriteOwner";
+import { solidMeshWriteVertex } from "../internal/solid-mesh/solidMeshWriteVertex";
 
 /** Final mesh buffer writes and analytic orientation readings. */
 export namespace AutoMovieEngineSolidMeshWrite {
@@ -13,20 +18,7 @@ export namespace AutoMovieEngineSolidMeshWrite {
     mesh: IAutoMovieSolidMesh.IMesh,
     surface: IAutoMovieSolidSurface,
   ): number {
-    const known: number = mesh.owners.findIndex(
-      (o: IAutoMovieSolidMesh.IOwner): boolean => o.name === surface.name,
-    );
-    if (known >= 0) return known;
-    mesh.owners.push({
-      name: surface.name,
-      point: (a: number, b: number): AutoMovieVector3Tuple => {
-        const read: IAutoMovieSolidSurface["point"] = surface.point;
-        return read === undefined
-          ? surface.jet(a, b).p
-          : read.call(surface, a, b);
-      },
-    });
-    return mesh.owners.length - 1;
+    return solidMeshWriteOwner(mesh, surface);
   }
 
   /** Append one already evaluated point and its declared owner coordinates. */
@@ -37,9 +29,7 @@ export namespace AutoMovieEngineSolidMeshWrite {
     a: number,
     b: number,
   ): number {
-    mesh.positions.push(p[0], p[1], p[2]);
-    mesh.coordinates.push(owner, a, b);
-    return mesh.positions.length / 3 - 1;
+    return solidMeshWriteVertex(mesh, p, owner, a, b);
   }
 
   /**
@@ -52,28 +42,7 @@ export namespace AutoMovieEngineSolidMeshWrite {
     sign: number | ((t: number) => AutoMovieVector3Tuple),
     known: boolean = false,
   ): void {
-    let flip: boolean;
-    if (known || typeof sign === "number") flip = (sign as number) < 0;
-    else {
-      let best: number = -1;
-      let size: number = 0;
-      triangles.forEach(
-        (triangle: readonly [number, number, number], index: number): void => {
-          const n: number = AutoMovieEngineSolidVector.norm(
-            normal(mesh, triangle),
-          );
-          if (n > size) {
-            size = n;
-            best = index;
-          }
-        },
-      );
-      flip = best >= 0 && AutoMovieEngineSolidVector.dot(normal(mesh, triangles[best]!), sign(best)) < 0;
-    }
-    for (const triangle of triangles) {
-      const [a, b, c]: [number, number, number] = triangle;
-      mesh.indices.push(...(flip ? [a, c, b] : [a, b, c]));
-    }
+    return solidMeshWriteEmit(mesh, triangles, sign, known);
   }
 
   /** Read one unnormalised chord-triangle normal from positions only. */
@@ -81,17 +50,7 @@ export namespace AutoMovieEngineSolidMeshWrite {
     mesh: Pick<IAutoMovieSolidMesh.IMesh, "positions">,
     triangle: readonly [number, number, number],
   ): AutoMovieVector3Tuple {
-    function point(index: number): AutoMovieVector3Tuple {
-      return [
-        mesh.positions[3 * index]!,
-        mesh.positions[3 * index + 1]!,
-        mesh.positions[3 * index + 2]!,
-      ];
-    }
-    return AutoMovieEngineSolidVector.cross(
-      AutoMovieEngineSolidVector.sub(point(triangle[1]), point(triangle[0])),
-      AutoMovieEngineSolidVector.sub(point(triangle[2]), point(triangle[0])),
-    );
+    return solidMeshWriteNormal(mesh, triangle);
   }
 
   /** Sum unit outward normals at corners already expressed on this same face. */
@@ -100,19 +59,7 @@ export namespace AutoMovieEngineSolidMeshWrite {
     surface: IAutoMovieSolidSurface,
     triangle: readonly [number, number, number],
   ): AutoMovieVector3Tuple {
-    const result: AutoMovieVector3Tuple = [0, 0, 0];
-    for (const vertex of triangle) {
-      const out: AutoMovieVector3Tuple = outward(
-        surface,
-        mesh.coordinates[3 * vertex + 1]!,
-        mesh.coordinates[3 * vertex + 2]!,
-      );
-      const length: number = AutoMovieEngineSolidVector.norm(out);
-      if (length > 0)
-        for (let k: number = 0; k < 3; k++)
-          result[k] = result[k]! + out[k]! / length;
-    }
-    return result;
+    return solidMeshWriteFacing(mesh, surface, triangle);
   }
 
   /** Read the surface's declared outward analytic normal at its own chart point. */
@@ -121,19 +68,6 @@ export namespace AutoMovieEngineSolidMeshWrite {
     u: number,
     v: number,
   ): AutoMovieVector3Tuple {
-    const jet: IAutoMovieSolidSurface.IJet = surface.jet(u, v);
-    const value: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
-      jet.u,
-      jet.v,
-    );
-    return [
-      value[0] * surface.orientation,
-      value[1] * surface.orientation,
-      value[2] * surface.orientation,
-    ];
+    return solidMeshWriteOutward(surface, u, v);
   }
 }
-
-/*
- * Existing vector arithmetic, with its original evaluation order.
- */

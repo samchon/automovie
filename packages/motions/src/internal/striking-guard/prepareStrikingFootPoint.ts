@@ -1,0 +1,60 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
+import {
+  prepareHumanFootPoint,
+} from "../dance-choreography/prepareHumanFootPoint";
+import {
+  FOOT_POINT_DEGREES,
+} from "./prepare-striking-foot-point/FOOT_POINT_DEGREES";
+import {
+  liftStrikingFootPoint,
+} from "./prepare-striking-foot-point/liftStrikingFootPoint";
+
+/**
+ * A stepping foot pointed in the air: its toes turned down by `POINT` degrees
+ * at the step's middle, so the ankle eases out of a stance's dorsiflexion while
+ * the foot bears nothing, and the ankle raised by what pointing lowers the
+ * toes, so the toes' clearance is the step's own.
+ * Parameter body: The body.
+ * Parameter side: The foot.
+ * Returns: The pointed placement of the foot's placement on its step and how
+ * far into its pointing the step is, `bump`: 0 at its ends and 1 at its
+ * middle.
+ */
+export function prepareStrikingFootPoint(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (
+  placement: IAutoMovieMotionHumanFoot.IPlacement,
+  bump: number,
+) => IAutoMovieMotionHumanFoot.IPlacement {
+  const toeAt: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
+    prepareHumanFootPoint(body, side, "toe")();
+  function toe(attitude: IAutoMovieQuaternion): number {
+    return toeAt({
+      ankle: { x: 0, y: 0, z: 0 },
+      rotation: attitude,
+    }).y;
+  }
+  // The pitch about the foot's own lateral axis, by degrees.
+  const pitch: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  return (
+    placement: IAutoMovieMotionHumanFoot.IPlacement,
+    bump: number,
+  ): IAutoMovieMotionHumanFoot.IPlacement => {
+    if (bump <= 0) return placement;
+    // Toes down about the foot's own lateral axis, keeping its heading and roll.
+    const pointed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      placement.rotation,
+      pitch(FOOT_POINT_DEGREES * bump),
+    );
+    return liftStrikingFootPoint(placement, pointed, toe);
+  };
+}

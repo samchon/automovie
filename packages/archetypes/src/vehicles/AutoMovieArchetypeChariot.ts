@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createChariotArchetype } from "../internal/wheeled-carriages/createChariotArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartChariot } from "./internal/buildCartChariot";
-import { buildCartConstruction } from "./internal/buildCartConstruction";
 
 /** Canonical producer and authoring contract for Chariot. */
 export namespace AutoMovieArchetypeChariot {
@@ -13,20 +12,19 @@ export namespace AutoMovieArchetypeChariot {
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeChariot.IParams = {},
+    params: AutoMovieArchetypeChariot.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeChariot.Affordance,
     AutoMovieArchetypeChariot.Dimension
   > {
-    return buildCartConstruction("chariot", params, seed, buildCartChariot);
+    return createChariotArchetype(params, seed);
   }
 
   /**

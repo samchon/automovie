@@ -1,6 +1,6 @@
 import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
 
-/*
+/**
  * Resolves a capture subject name to its person and pose.
  */
 export namespace AutoMovieHumanCaptureSubject {

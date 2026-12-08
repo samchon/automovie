@@ -1,5 +1,19 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { add as addTuple } from "../internal/vectors/tuple3/add";
+import { combine as combineTuple } from "../internal/vectors/tuple3/combine";
+import { cross as crossTuple } from "../internal/vectors/tuple3/cross";
+import { distance as distanceTuple } from "../internal/vectors/tuple3/distance";
+import { dot as dotTuple } from "../internal/vectors/tuple3/dot";
+import { norm as normTuple } from "../internal/vectors/tuple3/norm";
+import { rotate as rotateTuple } from "../internal/vectors/tuple3/rotate";
+import { scale as scaleTuple } from "../internal/vectors/tuple3/scale";
+import { solve2 as solve2Tuple } from "../internal/vectors/tuple3/solve2";
+import { solve3 as solve3Tuple } from "../internal/vectors/tuple3/solve3";
+import { sub as subTuple } from "../internal/vectors/tuple3/sub";
+import { sum as sumTuple } from "../internal/vectors/tuple3/sum";
+import { unit as unitTuple } from "../internal/vectors/tuple3/unit";
+
 /**
  * The vector algebra the solid operators share: world vectors in millimetres as
  * fixed triples, and the 3 by 3 and 2 by 2 linear solves their Newton steps
@@ -25,7 +39,7 @@ export namespace AutoMovieEngineSolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    return addTuple(a, b);
   }
 
   /**
@@ -39,7 +53,7 @@ export namespace AutoMovieEngineSolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    return subTuple(a, b);
   }
 
   /**
@@ -53,7 +67,7 @@ export namespace AutoMovieEngineSolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     k: number,
   ): AutoMovieVector3Tuple {
-    return [a[0] * k, a[1] * k, a[2] * k];
+    return scaleTuple(a, k);
   }
 
   /**
@@ -65,13 +79,7 @@ export namespace AutoMovieEngineSolidVector {
   export function combine(
     terms: readonly (readonly [number, Readonly<AutoMovieVector3Tuple>])[],
   ): AutoMovieVector3Tuple {
-    const out: AutoMovieVector3Tuple = [0, 0, 0];
-    for (const [k, a] of terms) {
-      out[0] += k * a[0];
-      out[1] += k * a[1];
-      out[2] += k * a[2];
-    }
-    return out;
+    return combineTuple(terms);
   }
 
   /**
@@ -85,7 +93,7 @@ export namespace AutoMovieEngineSolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return dotTuple(a, b);
   }
 
   /**
@@ -99,11 +107,24 @@ export namespace AutoMovieEngineSolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
+    return crossTuple(a, b);
+  }
+
+  /**
+   * A vector turned about a unit axis by Rodrigues' formula, `a cos θ + (k x
+   * a) sin θ + k (k · a)(1 - cos θ)`.
+   *
+   * @param a The vector.
+   * @param axis The unit axis `k`; a vector along it is left unchanged.
+   * @param angle The right-handed turn `θ` about the axis, in radians.
+   * @returns The turned vector.
+   */
+  export function rotate(
+    a: Readonly<AutoMovieVector3Tuple>,
+    axis: Readonly<AutoMovieVector3Tuple>,
+    angle: number,
+  ): AutoMovieVector3Tuple {
+    return rotateTuple(a, axis, angle);
   }
 
   /**
@@ -115,13 +136,7 @@ export namespace AutoMovieEngineSolidVector {
   export function sum(
     ...vectors: readonly Readonly<AutoMovieVector3Tuple>[]
   ): AutoMovieVector3Tuple {
-    const out: AutoMovieVector3Tuple = [0, 0, 0];
-    for (const v of vectors) {
-      out[0] += v[0];
-      out[1] += v[1];
-      out[2] += v[2];
-    }
-    return out;
+    return sumTuple(...vectors);
   }
 
   /**
@@ -135,7 +150,7 @@ export namespace AutoMovieEngineSolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    return distanceTuple(a, b);
   }
 
   /**
@@ -145,7 +160,7 @@ export namespace AutoMovieEngineSolidVector {
    * @returns `|a|`.
    */
   export function norm(a: Readonly<AutoMovieVector3Tuple>): number {
-    return Math.hypot(a[0], a[1], a[2]);
+    return normTuple(a);
   }
 
   /**
@@ -159,8 +174,7 @@ export namespace AutoMovieEngineSolidVector {
   export function unit(
     a: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple | null {
-    const l: number = norm(a);
-    return l > 0 ? [a[0] / l, a[1] / l, a[2] / l] : null;
+    return unitTuple(a);
   }
 
   /**
@@ -180,14 +194,7 @@ export namespace AutoMovieEngineSolidVector {
     c2: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple | null {
-    const det: number = dot(c0, cross(c1, c2));
-    const size: number = norm(c0) * norm(c1) * norm(c2);
-    if (Math.abs(det) <= 1e-14 * size) return null;
-    return [
-      dot(b, cross(c1, c2)) / det,
-      dot(c0, cross(b, c2)) / det,
-      dot(c0, cross(c1, b)) / det,
-    ];
+    return solve3Tuple(c0, c1, c2, b);
   }
 
   /**
@@ -209,9 +216,6 @@ export namespace AutoMovieEngineSolidVector {
     d: number,
     r: readonly [number, number],
   ): [number, number] | null {
-    const det: number = a * d - b * c;
-    if (Math.abs(det) <= 1e-14 * (Math.abs(a * d) + Math.abs(b * c)))
-      return null;
-    return [(r[0] * d - b * r[1]) / det, (a * r[1] - c * r[0]) / det];
+    return solve2Tuple(a, b, c, d, r);
   }
 }

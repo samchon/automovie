@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createServingTrayArchetype } from "../internal/tableware-geometry/createServingTrayArchetype";
 import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
-import { TrayConstruction } from "./internal/TrayConstruction";
 
 /** Public operations for Auto Movie Archetype Serving Tray. */
 export namespace AutoMovieArchetypeServingTray {
@@ -17,13 +17,13 @@ export namespace AutoMovieArchetypeServingTray {
    *   admit.
    */
   export function create(
-    params: AutoMovieArchetypeServingTray.IParams = {},
+    params: AutoMovieArchetypeServingTray.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeServingTray.Affordance,
     AutoMovieArchetypeServingTray.Dimension
   > {
-    return TrayConstruction.servingTray(params, seed);
+    return createServingTrayArchetype(params, seed);
   }
 
   /**

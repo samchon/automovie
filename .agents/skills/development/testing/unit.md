@@ -1,0 +1,29 @@
+# Unit tests
+
+## What to test
+
+Write unit tests for non-trivial behavior that can break:
+
+- algorithms, numerical and geometric invariants, and conservation laws;
+- inverse round trips and published reference vectors;
+- domain boundaries, edge cases, refusals and error contracts;
+- parsers, encoders and state transitions;
+- bug regressions, reduced to the smallest input that reproduces the failure.
+
+Write no unit test for constants, lookup tables, presets, static switches, or trivial 1-to-15-line getters, field readers, copies, formatters, wrappers or delegators. Write no existence check, type check, or assertion that repeats the implementation formula or echoes a fixture shape. Test small private helpers through the behavioral owner that calls them.
+
+## Expectations
+
+Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Compare floating-point results within a stated tolerance, never by deep equality.
+
+## Work-count guards
+
+Guard fixed preparation and bounded work deterministically. Require zero re-preparation during time sampling across repeated, reversed, shuffled or interleaved reads, and require a changed dependency to expose a stale result. Count preparations, reads or rebuilds through counting getters or typed readers on existing inputs, never through test-only production parameters or wall-clock `ms` assertions.
+
+## Suites
+
+Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`. Import `describe`, `it` and `test` from `vitest`, `assert` from `node:assert/strict`, and shared pure helpers (`nclose`, `vclose`, `qclose`, `throwsError`) from `@automovie/config`.
+
+Build inputs in memory from typed declarations and deterministic builders. Keep fixtures shared across a package's suites in that package's `src/internal/test/`, never in `test/`. Keep cases independent, group equivalent variants in tables, and never replace globals or foreign methods.
+
+Each unit-tested package owns a `vitest.config.ts` re-exporting `config/vitest.config.ts` and a `"test": "vitest run"` script covering `src/**/*.test.{ts,tsx}`. Include unit suites and `src/internal/test/` in the no-emit test program, and exclude them from production emission, browser bundles, Evidence, package exports and published files.

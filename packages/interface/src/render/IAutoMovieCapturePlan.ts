@@ -7,9 +7,9 @@ import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieCaptureWindow } from "./IAutoMovieCaptureWindow";
 
 /**
- * A whole capture as data, built by `planCapture` before anything is drawn:
- * every cell in drawing order, the times and windows they came from, and the
- * sheet layout.
+ * A whole capture as data, built by `AutoMovieRenderCapture.plan` before
+ * anything is drawn: every cell in drawing order, the times and windows they
+ * came from, and the sheet layout.
  *
  * Every refusal the request and the subject decide has already been made, so a
  * plan only fails to draw where the host's draw function fails, and the record

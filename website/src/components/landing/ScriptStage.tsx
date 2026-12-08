@@ -8,8 +8,7 @@ import {
 } from "react";
 
 import type { ILandingFilm } from "../../landing/ILandingFilm";
-import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
-import type { ITake } from "../../takes/structures/ITake";
+import type { IPlaygroundTimeline, ITake } from "@automovie/gallery";
 import { FigureCanvas } from "../figure/FigureCanvas";
 
 /**

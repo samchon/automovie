@@ -1,22 +1,38 @@
-import { AutoMovieEngineProduction } from "@automovie/engine";
 import type {
   IAutoMovieHumanSkeleton,
   IAutoMoviePhysicalProfile,
   IAutoMoviePolygonBodyCue,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionRenderLayer,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieShot,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import { Quaternion, Vector3 } from "three";
 
-import { AutoMovieRenderCollisionSource } from "./AutoMovieRenderCollisionSource";
-import { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
-import { buildHumanPolygon } from "./human-polygon/internal/buildHumanPolygon";
-import { declareHumanPolygonFace } from "./human-polygon/internal/declareHumanPolygonFace";
+import type { IEvaluatedInstancedTrackPart } from "../internal/instanced-polygon/IEvaluatedInstancedTrackPart";
+import type { IEvaluatedInstancedTrackPose } from "../internal/instanced-polygon/IEvaluatedInstancedTrackPose";
+import type { IFilteredPolygonTrackBones } from "../internal/instanced-polygon/IFilteredPolygonTrackBones";
+import type { IInstancedPolygonActorInput } from "../internal/instanced-polygon/IInstancedPolygonActorInput";
+import type { IInstancedPolygonTrack } from "../internal/instanced-polygon/IInstancedPolygonTrack";
+import type { IInstancedPolygonTracksObject } from "../internal/instanced-polygon/IInstancedPolygonTracksObject";
+import type { IInstancedPolygonTracksOptions } from "../internal/instanced-polygon/IInstancedPolygonTracksOptions";
+import type { IInstancedPolygonTracksStats } from "../internal/instanced-polygon/IInstancedPolygonTracksStats";
+import type { IInstancedTrackPagePlan } from "../internal/instanced-polygon/IInstancedTrackPagePlan";
+import type { IInstancedTrackPagingPlan } from "../internal/instanced-polygon/IInstancedTrackPagingPlan";
+import type { IInstancedTrackUniforms } from "../internal/instanced-polygon/IInstancedTrackUniforms";
+import type { IPolygonTrackDetailThresholds } from "../internal/instanced-polygon/IPolygonTrackDetailThresholds";
+import type { PolygonTrackDetailLevel } from "../internal/instanced-polygon/PolygonTrackDetailLevel";
+import { buildInstancedPolygonActors } from "../internal/instanced-polygon/buildInstancedPolygonActors";
+import { evaluateInstancedTrackPose } from "../internal/instanced-polygon/evaluateInstancedTrackPose";
+import { filterPolygonTrackBones } from "../internal/instanced-polygon/filterPolygonTrackBones";
+import { planInstancedTrackPages } from "../internal/instanced-polygon/planInstancedTrackPages";
+import { selectPolygonTrackDetailLevel } from "../internal/instanced-polygon/selectPolygonTrackDetailLevel";
+import type { IBuildPolygonShotActorInput } from "../internal/polygon-body/IBuildPolygonShotActorInput";
+import type { IBuildPolygonShotActorResult } from "../internal/polygon-body/IBuildPolygonShotActorResult";
+import { buildPolygonShotActor } from "../internal/polygon-body/buildPolygonShotActor";
+import { buildRenderHumanPolygon } from "../internal/polygon-body/buildRenderHumanPolygon";
+import { createRenderPolygonFigure } from "../internal/polygon-body/createRenderPolygonFigure";
+import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
 
 /**
  * Actual Three drawing handles for the original polygon mannequin. Inputs use
@@ -225,12 +241,7 @@ export namespace AutoMovieRenderHumanPolygon {
    *   facial sites for the optional cartoon marks.
    * @throws {Error} When required bones, placements or dimensions are invalid.
    */
-  export function build(
-    output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
-    options: IBuildOptions = {},
-  ): IDrawing {
-    return buildHumanPolygon(output, options);
-  }
+  export const build: typeof buildRenderHumanPolygon = buildRenderHumanPolygon;
 
   /**
    * Build a polygon actor and its source-frame sampler for a compiled shot. A
@@ -244,65 +255,7 @@ export namespace AutoMovieRenderHumanPolygon {
   export function buildShotActor(
     input: IBuildPolygonShotActorInput,
   ): IBuildPolygonShotActorResult {
-    const {
-      shot,
-      subject,
-      opening,
-      poseAt,
-      actorFrameAt,
-      frameRate,
-      partColors,
-    } = input;
-    const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
-      opening,
-      {
-        ...(partColors === undefined ? {} : { partColors }),
-        presentation: {
-          subject,
-          cues: shot.polygonBodyCues ?? [],
-          poseAt,
-          ...(actorFrameAt === undefined ? {} : { actorFrameAt }),
-        },
-      },
-    );
-    const shotId: string = shot.id;
-    return {
-      drawing,
-      drawLayer: (layer: IAutoMovieProductionRenderLayer): void => {
-        if (layer.shot !== shotId)
-          throw new Error(`Polygon actor ${subject} belongs to shot ${shotId}`);
-        const seconds: number =
-          AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
-            frame: layer.sourceFrame,
-            frameRate,
-          });
-        if (actorFrameAt === undefined) {
-          drawing.drawAt!(seconds);
-          return;
-        }
-        const {
-          position: translation,
-          rotation: orientation,
-        }: IAutoMovieRigidTransform = actorFrameAt(seconds);
-        const { x: tx, y: ty, z: tz }: IAutoMovieVector3 = translation;
-        const { x, y, z, w }: IAutoMovieQuaternion = orientation;
-        if (Math.abs(x ** 2 + y ** 2 + z ** 2 + w ** 2 - 1) > 1e-6)
-          throw new Error(`Invalid staging frame for polygon actor ${subject}`);
-        const position: Vector3 = new Vector3(tx, ty, tz);
-        const rotation: Quaternion = new Quaternion(x, y, z, w).normalize();
-        const parent = drawing.object.parent;
-        if (parent !== null) {
-          parent.worldToLocal(position);
-          rotation.premultiply(
-            parent.getWorldQuaternion(new Quaternion()).invert(),
-          );
-        }
-        drawing.drawAt!(seconds);
-        drawing.object.position.copy(position);
-        drawing.object.quaternion.copy(rotation);
-        drawing.object.updateWorldMatrix(true, true);
-      },
-    };
+    return buildPolygonShotActor(input);
   }
 
   /**
@@ -327,101 +280,126 @@ export namespace AutoMovieRenderHumanPolygon {
    * @returns The figure's root object, its drawing, the pose port and disposal.
    */
   export function createFigure(input: ICreateFigureProps): IFigure {
-    const { evaluate, partColors, profile } = input;
-    const drawing: IDrawing = buildHumanPolygon(evaluate({}), {
-      ...(partColors === undefined ? {} : { partColors }),
-      ...(profile === undefined ? {} : { profile }),
-    });
-    let body: AutoMovieRenderCollisionSource.IJointedBody | undefined =
-      AutoMovieRenderCollisionSource.jointedBody(drawing.object);
-    let face: AutoMovieRenderHumanCartoon.IFace | null = null;
-    let key: string | null = null;
-    let disposed: boolean = false;
-    const figure: AutoMovieRenderHumanPolygon.IFigure = {
-      object: drawing.object,
-      drawing,
-      unsupported: [],
-      place: (
-        output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
-        head?: AutoMovieRenderHumanCartoon.IHeadPose,
-        expression?: AutoMovieRenderHumanCartoon.IExpression,
-      ): void => {
-        if (disposed) throw new Error("The polygon figure is disposed");
-        drawing.setPose(output);
-        const next: string = JSON.stringify([head ?? null, expression ?? null]);
-        if (next === key) return;
-        const built: AutoMovieRenderHumanCartoon.IFace =
-          AutoMovieRenderHumanCartoon.buildFace(drawing.head, expression, head);
-        declareHumanPolygonFace(
-          drawing.object,
-          drawing.parts.get("head")!,
-          built.object,
-          body,
-        );
-        if (face !== null) {
-          drawing.head.object.remove(face.object);
-          face.dispose();
-        }
-        face = built;
-        key = next;
-        drawing.head.object.add(built.object);
-        figure.unsupported = built.unsupported;
-      },
-      dispose: (): void => {
-        if (disposed) return;
-        disposed = true;
-        body = undefined;
-        if (face !== null) {
-          drawing.head.object.remove(face.object);
-          face.dispose();
-          face = null;
-        }
-        drawing.dispose();
-      },
-    };
-    return figure;
+    return createRenderPolygonFigure(input);
   }
-}
 
-interface IBuildPolygonShotActorInput {
-  /*
-   * Compiled shot and its optional body presentation cues.
-   */
-  shot: Pick<IAutoMovieShot, "id" | "polygonBodyCues">;
-  /*
-   * Staged actor id.
-   */
-  subject: string;
-  /*
-   * Bind bones and placements used to build the polygon drawing.
-   */
-  opening: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
-  /*
-   * Canonical body-frame pose at a shot-local time.
-   */
-  poseAt: (seconds: number) => Pick<IAutoMovieHumanSkeleton.IOutput, "posed">;
-  /*
-   * Deterministic, synchronous actor rigid frame at shot-local time in
-   * scene-world axes. Detach sampling can read the same time again.
-   */
-  actorFrameAt?: (seconds: number) => IAutoMovieRigidTransform;
-  /*
-   * Production frame grid used by the layer's source frame.
-   */
-  frameRate: IAutoMovieProductionFrameRate;
-  /*
-   * Optional palette by emitted bone name.
-   */
-  partColors?: Readonly<Record<string, number>>;
-}
+  /** Prepared GPU display-row track of one individually performed actor. */
+  export type IInstancedTrack = IInstancedPolygonTrack;
 
-interface IBuildPolygonShotActorResult {
-  /*
-   * Drawing to mount in the shot scene and dispose when finished.
+  /** Actor input for GPU-sampled instanced rigid-part drawing. */
+  export type IInstancedActorInput = IInstancedPolygonActorInput;
+
+  /** Texture sizing and paging options for instanced polygon tracks. */
+  export type IInstancedTracksOptions = IInstancedPolygonTracksOptions;
+
+  /** Draw, paging and CPU-write statistics for instanced polygon tracks. */
+  export type IInstancedTracksStats = IInstancedPolygonTracksStats;
+
+  /** Live GPU-sampled instanced polygon batch and its resource lifetime. */
+  export type IInstancedTracksObject = IInstancedPolygonTracksObject;
+
+  /** One prepared time-window page of an instanced track texture. */
+  export type IInstancedTrackPage = IInstancedTrackPagePlan;
+
+  /** Texture sizing and paging plan for a cohort of instanced tracks. */
+  export type IInstancedTrackPaging = IInstancedTrackPagingPlan;
+
+  /** Shared GPU uniforms for an instanced polygon track batch. */
+  export type IInstancedUniforms = IInstancedTrackUniforms;
+
+  /** Evaluated part transform from a packed instanced display track. */
+  export type IEvaluatedTrackPart = IEvaluatedInstancedTrackPart;
+
+  /** Evaluated root and part poses from a packed instanced display track. */
+  export type IEvaluatedTrackPose = IEvaluatedInstancedTrackPose;
+
+  /** Filtered bone list and frame-rate divisor for a detail level. */
+  export type IFilteredTrackBones<Bone extends string> =
+    IFilteredPolygonTrackBones<Bone>;
+
+  /** Projected-size detail level for an individually performed actor. */
+  export type TrackDetailLevel = PolygonTrackDetailLevel;
+
+  /** Projected-height thresholds selecting an actor's detail level. */
+  export type ITrackDetailThresholds = IPolygonTrackDetailThresholds;
+
+  /**
+   * Build one GPU-sampled instanced rigid-part batch for individually performed
+   * polygon actors.
+   *
+   * @param actors Actors with their rest skeletons and prepared display tracks.
+   * @param options Optional WebGL texture size and page byte limits.
+   * @returns The instanced or batched mesh handle, uniforms, paging plan and
+   *   disposal.
    */
-  drawing: AutoMovieRenderHumanPolygon.IDrawing;
-  /*
-   * Evaluate the visible actor for an admitted render layer of this shot.
+  export function buildInstancedTracks(
+    actors: readonly IInstancedActorInput[],
+    options?: IInstancedTracksOptions,
+  ): IInstancedTracksObject {
+    return buildInstancedPolygonActors(actors, options);
+  }
+
+  /**
+   * Choose an actor's fixed shot detail level from its projected pixel height.
+   *
+   * @param projectedPixels Actor projected pixel height at preparation.
+   * @param thresholds Optional pixel thresholds and distant rate divisor.
+   * @returns The selected detail level (`"full"`, `"body"`, or `"distant"`).
    */
-  drawLayer: (layer: IAutoMovieProductionRenderLayer) => void;
+  export function selectTrackDetailLevel(
+    projectedPixels: number,
+    thresholds?: ITrackDetailThresholds,
+  ): TrackDetailLevel {
+    return selectPolygonTrackDetailLevel(projectedPixels, thresholds);
+  }
+
+  /**
+   * Filter a bone demand list for a chosen detail level and return its rate
+   * divisor.
+   *
+   * @param bones Full emitted bone names.
+   * @param level Detail level chosen at shot preparation.
+   * @param thresholds Optional detail thresholds.
+   * @returns The retained bones and frame-rate divisor.
+   */
+  export function filterTrackBones<Bone extends string>(
+    bones: readonly Bone[],
+    level: TrackDetailLevel,
+    thresholds?: ITrackDetailThresholds,
+  ): IFilteredTrackBones<Bone> {
+    return filterPolygonTrackBones(bones, level, thresholds);
+  }
+
+  /**
+   * Plan RGBA32F texture pages and byte budgets for a cohort of actor tracks.
+   *
+   * @param tracks Prepared actor display tracks.
+   * @param maxTextureSize Maximum 2D texture dimension (`4096` default).
+   * @param maxPageBytes Maximum RGBA32F byte budget per page (`64 MiB` default).
+   * @returns The complete texture sizing and paging plan.
+   */
+  export function planTrackPages(
+    tracks: readonly IInstancedTrack[],
+    maxTextureSize?: number,
+    maxPageBytes?: number,
+  ): IInstancedTrackPaging {
+    return planInstancedTrackPages(tracks, maxTextureSize, maxPageBytes);
+  }
+
+  /**
+   * Evaluate one packed display track at a film second using the same linear
+   * translation and shortest-arc nlerp quaternion formula as the GPU shader.
+   *
+   * @param track Packed display track.
+   * @param seconds Film second to evaluate.
+   * @param sampleIndex Sub-frame sample index (`0` default).
+   * @returns The interpolated root frame and part transforms.
+   */
+  export function evaluateTrackPose(
+    track: IInstancedTrack,
+    seconds: number,
+    sampleIndex?: number,
+  ): IEvaluatedTrackPose {
+    return evaluateInstancedTrackPose(track, seconds, sampleIndex);
+  }
 }

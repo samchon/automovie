@@ -6,9 +6,9 @@ import type { IAutoMovieProductionEncoderIdentity } from "./IAutoMovieProduction
  *
  * Every chunk id digests the whole record, so a change to the viewer bytes, the
  * browser, the graphics backend, the dialogue runtime or the encoder gives
- * every chunk a new id. `planProductionRenderJob` refuses a `sourceDigest` or
- * non-null `dialogueRuntimeIdentity` that is not a SHA-256 content digest; the
- * caller supplies the rest.
+ * every chunk a new id. `AutoMovieRenderFilm.planProductionJob` refuses a
+ * `sourceDigest` or non-null `dialogueRuntimeIdentity` that is not a SHA-256
+ * content digest; the caller supplies the rest.
  */
 export interface IAutoMovieProductionRenderRuntimeIdentity {
   /** Schema of this record; changes when its meaning changes. */

@@ -26,11 +26,13 @@ import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
  * each digit's phalanges as the body's own colliders, and the finger angles at
  * contact, solved, never authored.
  *
- * Closure is the engine's `curlChainUntilContact` (the auto-grasp stopping rule of
- * Miller and Allen 2004): the digits named by the grip kind close proximal to
- * distal until each phalanx first touches the object, the four fingers before the
- * thumb so the thumb closes over them as in a power grip (Napier 1956; the Cutkosky
- * and Feix oppositions the grip kinds name):
+ * Closure is the engine's
+ * `AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact` (the
+ * auto-grasp stopping rule of Miller and Allen 2004): the digits named by the
+ * grip kind close proximal to distal until each phalanx first touches the
+ * object, the four fingers before the thumb so the thumb closes over them as in
+ * a power grip (Napier 1956; the Cutkosky and Feix oppositions the grip kinds
+ * name):
  *
  * - `power`, `lateral` and `two-hand`: the four fingers, then the thumb;
  * - `hook`: the four fingers, the thumb left relaxed;

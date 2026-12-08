@@ -5,14 +5,16 @@ import {
   type IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-import { createBedroomKit } from "./furnishings/createBedroomKit";
-import { createCafeKit } from "./furnishings/createCafeKit";
-import { createFurnishedRoom } from "./furnishings/createFurnishedRoom";
-import { createGymKit } from "./furnishings/createGymKit";
-import { createKitchenKit } from "./furnishings/createKitchenKit";
-import { createLivingRoomKit } from "./furnishings/createLivingRoomKit";
-import { createOfficeKit } from "./furnishings/createOfficeKit";
-import { createEnvironmentProp } from "./furnishings/internal/createEnvironmentProp";
+import { BEDROOM_CHEST_GAP } from "../internal/room-furnishing/BEDROOM_CHEST_GAP";
+import { LIVING_ROOM_TABLE_GAP } from "../internal/room-furnishing/LIVING_ROOM_TABLE_GAP";
+import { bedroomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/bedroomKitEnvironmentFurnishingArchetype";
+import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
+import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
+import { createFurnishedRoom } from "../internal/room-furnishing/createFurnishedRoom";
+import { createGymKit } from "../internal/room-furnishing/createGymKit";
+import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
+import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
+import { livingRoomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/livingRoomKitEnvironmentFurnishingArchetype";
 
 /** Public operations for Auto Movie Environment Furnishing. */
 export namespace AutoMovieArchetypeEnvironmentFurnishing {
@@ -40,7 +42,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * The default gap in metres between the wardrobe and the chest: an authored
    * layout default.
    */
-  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP: number = 0.1;
+  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP: number =
+    BEDROOM_CHEST_GAP;
 
   /** The room layout, the bed size and the wardrobe-to-chest gap. */
   export interface IBedroomKitParams extends IAutoMovieFurnishingLayout {
@@ -81,7 +84,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * The default clear floor in metres between the sofa's and the coffee table's
    * front faces: an authored layout default, not a published clearance.
    */
-  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP: number = 0.45;
+  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP: number =
+    LIVING_ROOM_TABLE_GAP;
 
   /** The room layout and the sofa-to-table gap. */
   export interface ILivingRoomKitParams extends IAutoMovieFurnishingLayout {
@@ -190,10 +194,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function bedroomKit(
     params: IBedroomKitParams,
   ): IAutoMovieEnvironmentModule {
-    return createBedroomKit(
-      params,
-      AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP,
-    );
+    return bedroomKitEnvironmentFurnishingArchetype(params);
   }
 
   /**
@@ -288,10 +289,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function livingRoomKit(
     params: ILivingRoomKitParams,
   ): IAutoMovieEnvironmentModule {
-    return createLivingRoomKit(
-      params,
-      AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP,
-    );
+    return livingRoomKitEnvironmentFurnishingArchetype(params);
   }
 
   /** Types of the cafe kit producer. */

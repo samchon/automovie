@@ -10,6 +10,7 @@ export interface IAutoMovieRendererFrameCounters {
     IAutoMovieRendererFrameCounters.IFrameCounts;
 }
 
+/** The submission counts of one frame. */
 export namespace IAutoMovieRendererFrameCounters {
   /** The submission counts of one frame. */
   export interface IFrameCounts {

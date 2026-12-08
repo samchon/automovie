@@ -1,0 +1,198 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlinch,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanCut,
+} from "../../../authoring/AutoMovieMotionHumanCut";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanHand,
+} from "../../../authoring/AutoMovieMotionHumanHand";
+import {
+  AutoMovieMotionHumanLimits,
+} from "../../../authoring/AutoMovieMotionHumanLimits";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanPose,
+} from "../../../authoring/AutoMovieMotionHumanPose";
+import {
+  AutoMovieMotionHumanReach,
+} from "../../../authoring/AutoMovieMotionHumanReach";
+import {
+  AutoMovieMotionHumanTrunk,
+} from "../../../authoring/AutoMovieMotionHumanTrunk";
+import {
+  AutoMovieMotionHumanVariation,
+} from "../../../authoring/AutoMovieMotionHumanVariation";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import type { ContactResponseInstant } from "./ContactResponseInstant";
+import { DUCK } from "./flinch/DUCK";
+import { LEAN } from "./flinch/LEAN";
+import { RETURN } from "./flinch/RETURN";
+import { RISE } from "./flinch/RISE";
+import { SHIFT } from "./flinch/SHIFT";
+
+/**
+ * A flinch's act: the reflex rise to the stroke and the return.
+ *
+ * The trunk tilts and the hips carry away from the threat, the neck ducks, and
+ * the fists close with both palms before the face. Every part is back by the
+ * end.
+ *
+ * @param context The authored threat, intensity and manner.
+ * @returns The act.
+ * @throws When the intensity lies outside (0, 1].
+ */
+export function flinch(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
+  const intensity: number = AutoMovieMotionHumanRefusal.Bound.within(
+    "intensity",
+    p.intensity ?? p.manner?.intensity ?? 1,
+    0,
+    1,
+    "",
+    "minimum",
+  );
+  const phases: IAutoMovieMotionHumanPhases<ContactResponseInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        {
+          name: "strokeStart",
+          length: { type: "range", range: RISE },
+          fixed: true,
+        },
+        { name: "stroke", length: 0 },
+        { name: "relax", length: { type: "range", range: RETURN } },
+      ],
+    });
+  // The sizes, each read at the performer's skill with their style and this
+  // flinch's scatter.
+  const lean: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: LEAN });
+  const shift: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: SHIFT });
+  const duck: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: DUCK });
+  const window = {
+    start: "start",
+    end: "end",
+    rise: phases.time("stroke"),
+    fall: phases.time("end") - phases.time("relax"),
+  } as const;
+  const toward: IAutoMovieMotionHumanTrunk.IToward =
+    p.target === undefined
+      ? { type: "heading", azimuth: 180 }
+      : {
+          type: "target",
+          target: AutoMovieMotionHumanFrame.of(context, { target: p.target }),
+          away: true,
+        };
+  const neck: number =
+    AutoMovieMotionHumanLimits.of(context).joints.neck?.flexion.maximum ?? 0;
+  // A palm before the face, a forearm's radius and half a hand off its skin,
+  // on the arm's own side of it.
+  const off: number = context.body.measure.hand * 0.5;
+  function cover(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanReach.arm(context, {
+      phases,
+      side,
+      start: "start",
+      back: "end",
+      stages: [
+        {
+          type: "goal",
+          start: "stroke",
+          end: "relax",
+          goal: {
+            effector: { type: "hand", side, surface: "palm" },
+            target: {
+              type: "offset",
+              of: { type: "site", site: "face" },
+              transform: {
+                position: {
+                  x: side === "left" ? off : -off,
+                  y: context.body.measure.forearmRadius + off,
+                  z: 0,
+                },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+            align: "contact",
+            track: "live",
+          },
+        },
+      ],
+    });
+  }
+  function closed(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanHand.shape(context, {
+      phases,
+      side,
+      shape: "fist",
+      start: "start",
+      end: "end",
+    });
+  }
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "guard", window: "fromStroke", blend: "smooth" },
+        { target: "defend", window: "fromStroke", blend: "quick" },
+        { target: "stagger", window: "anytime", blend: "reflex" },
+        { target: "knockdown", window: "anytime", blend: "reflex" },
+      ],
+    }),
+    accepts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    }),
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    decisive: "stroke",
+    parts: [
+      AutoMovieMotionHumanTrunk.lean(context, {
+        phases,
+        ...window,
+        toward,
+        angle: lean.value * intensity,
+        share: "hips",
+        shift: shift.value * context.body.measure.stature * intensity,
+      }),
+      AutoMovieMotionHumanPose.add(context, {
+        phases,
+        ...window,
+        angles: { neck: [duck.value * neck * intensity, 0, 0] },
+      }),
+      prepareHumanPart({
+        variations: [lean.use, shift.use, duck.use],
+      }),
+      cover("left"),
+      cover("right"),
+      closed("left"),
+      closed("right"),
+    ],
+  });
+}

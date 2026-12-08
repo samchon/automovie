@@ -7,6 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { plane as planeImplementation } from "../internal/nonhuman-propulsion/sail-motion/plane";
+import { prepareWake as prepareWakeImplementation } from "../internal/nonhuman-propulsion/sail-motion/prepareWake";
+import { steady as steadyImplementation } from "../internal/nonhuman-propulsion/sail-motion/steady";
+import { turn as turnImplementation } from "../internal/nonhuman-propulsion/sail-motion/turn";
+
 /** Sailing and calm-water planing plans with a straight-run wake reader. */
 export namespace AutoMovieMotionSail {
   /**
@@ -24,7 +29,7 @@ export namespace AutoMovieMotionSail {
   ):
     | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionSail.ISteady>
     | IAutoMovieEngineRefusal<AutoMovieEngineMotionSail.RefusalKind> {
-    return AutoMovieEngineMotionSail.steady(props);
+    return steadyImplementation(props);
   }
 
   /**
@@ -44,7 +49,7 @@ export namespace AutoMovieMotionSail {
   ):
     | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionSail.ITurnPlan>
     | IAutoMovieEngineRefusal<AutoMovieEngineMotionSail.RefusalKind> {
-    return AutoMovieEngineMotionSail.turn(props);
+    return turnImplementation(props);
   }
 
   /**
@@ -65,7 +70,7 @@ export namespace AutoMovieMotionSail {
   ):
     | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionSail.IPlaning>
     | IAutoMovieEngineRefusal<AutoMovieEngineMotionSail.RefusalKind> {
-    return AutoMovieEngineMotionSail.plane(props);
+    return planeImplementation(props);
   }
 
   /**
@@ -80,6 +85,6 @@ export namespace AutoMovieMotionSail {
   export function prepareWake(
     props: AutoMovieEngineMotionSail.IWake,
   ): (point: IAutoMovieVector3) => number {
-    return AutoMovieEngineMotionSail.prepareWake(props);
+    return prepareWakeImplementation(props);
   }
 }

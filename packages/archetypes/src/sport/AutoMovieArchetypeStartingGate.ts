@@ -1,13 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeStartingGateData } from "./internal/AutoMovieArchetypeStartingGateData";
+import { STARTING_GATE_ESTIMATE_SOURCE } from "../internal/field-and-court/STARTING_GATE_ESTIMATE_SOURCE";
+import { createStartingGateArchetype } from "../internal/track-apparatus/createStartingGateArchetype";
 
 /** Constructs the starting gate archetype from its recipe. */
 export namespace AutoMovieArchetypeStartingGate {
@@ -37,170 +33,13 @@ export namespace AutoMovieArchetypeStartingGate {
    *   whole number from 1 to 20, or a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeStartingGate.IParams = {},
+    params: AutoMovieArchetypeStartingGate.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStartingGate.Affordance,
     AutoMovieArchetypeStartingGate.Dimension
   > {
-    const requested: number =
-      params.stalls ?? AutoMovieArchetypeStartingGate.STALLS;
-    const row: number[] = Array.from(
-      {
-        length: Math.min(requested, AutoMovieArchetypeStartingGate.MOST_STALLS),
-      },
-      (_: unknown, index: number): number => index,
-    );
-    const stalls: number = row.length;
-    if (stalls === 0 || stalls !== requested)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "startingGate",
-        axis: "stalls",
-        value: requested,
-        feasible: {
-          kind: "range",
-          minimum: 1,
-          maximum: AutoMovieArchetypeStartingGate.MOST_STALLS,
-          unit: "",
-        },
-        reason: `a gate of ${requested} stalls is not a whole number from 1 to ${AutoMovieArchetypeStartingGate.MOST_STALLS}`,
-        fix: "give a whole number of stalls a racing gate carries",
-      });
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStartingGate.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStartingGate.Dimension>(
-        "startingGate",
-        AutoMovieArchetypeStartingGate.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeStartingGate.Dimension, number> = {
-      ...draw.dimensions(AutoMovieArchetypeStartingGate.BANDS),
-      pitch: AutoMovieArchetypeStartingGate.PITCH,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeStartingGate.Affordance,
-      AutoMovieArchetypeStartingGate.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: `starting gate of ${stalls} stalls`,
-      draw,
-    });
-    const width: number = stalls * d.pitch;
-    const clear: number = d.pitch - d.partition;
-    const leaf: number = clear / 2;
-    const door: number = d.doorFoot + d.doorHeight / 2;
-    const post: number = d.partition / 2;
-
-    // The overhead frame: a beam over the front and one over the back.
-    for (const [part, z] of [
-      ["beam-front", 0],
-      ["beam-rear", -d.depth],
-    ] as const)
-      builder.box(
-        part,
-        AutoMovieEngineVector3.create(
-          width + d.partition,
-          d.partition,
-          d.partition,
-        ),
-        AutoMovieEngineVector3.create(0, d.height - d.partition / 2, z),
-        { color: "#d8d8d8" },
-      );
-
-    // Each partition: a padded panel between a front and a rear post.
-    for (let k: number = 0; k <= stalls; ++k) {
-      const x: number = (k - stalls / 2) * d.pitch;
-      builder.box(
-        `partition${k}`,
-        AutoMovieEngineVector3.create(d.partition, d.doorHeight, d.depth),
-        AutoMovieEngineVector3.create(x, door, -d.depth / 2),
-        { color: "#2f6b3a" },
-      );
-      for (const [end, z] of [
-        ["front", 0],
-        ["rear", -d.depth],
-      ] as const)
-        builder.rod(
-          `post${k}-${end}`,
-          post,
-          AutoMovieEngineVector3.create(x, 0, z),
-          AutoMovieEngineVector3.create(x, d.height, z),
-          {
-            color: "#d8d8d8",
-          },
-        );
-    }
-
-    // Each stall: two front leaves hinged at its partitions, a rear door and its floor.
-    for (const k of row) {
-      const middle: number = (k + 0.5 - stalls / 2) * d.pitch;
-      for (const [index, sign] of [
-        [2 * k, -1],
-        [2 * k + 1, 1],
-      ] as const) {
-        const id: `door${number}` = `door${index}`;
-        const hinge: number = middle + (sign * clear) / 2;
-        builder.box(
-          `leaf${index}`,
-          AutoMovieEngineVector3.create(leaf, d.doorHeight, d.leafThickness),
-          AutoMovieEngineVector3.create(middle + (sign * leaf) / 2, door, 0),
-          { color: "#c8102e" },
-        );
-        builder.affordance({
-          id,
-          kind: "hinge",
-
-          // The axis turns the leaf, which reaches from its hinge toward the
-          // stall's middle, out toward +Z under a positive travel.
-          frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.create(hinge, door, 0),
-            AutoMovieEngineVector3.create(0, sign, 0),
-            AutoMovieEngineVector3.create(-sign, 0, 0),
-          ),
-          extent: null,
-          travel: AutoMovieArchetypeStartingGate.SWING,
-          parts: [`leaf${index}`],
-          ...(index === 0
-            ? {}
-            : { follows: { type: "ratio" as const, id: "door0", ratio: 1 } }),
-        });
-      }
-      builder.box(
-        `rear-leaf${k}`,
-        AutoMovieEngineVector3.create(clear, d.doorHeight, d.leafThickness),
-        AutoMovieEngineVector3.create(middle, door, -d.depth),
-        { color: "#c8102e" },
-      );
-      builder.affordance({
-        id: `rear${k}`,
-        kind: "hinge",
-
-        // Hinged at the +X partition and reaching toward -X, it swings back toward -Z.
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(middle + clear / 2, door, -d.depth),
-          AutoMovieEngineVector3.create(0, -1, 0),
-          AutoMovieEngineVector3.create(-1, 0, 0),
-        ),
-        extent: null,
-        travel: AutoMovieArchetypeStartingGate.SWING,
-        parts: [`rear-leaf${k}`],
-      });
-      builder.affordance({
-        id: `stall${k}`,
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(middle, 0, -d.depth / 2),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        width: clear,
-        depth: d.depth,
-      });
-    }
-    return builder.build(d.mass * stalls);
+    return createStartingGateArchetype(params, seed);
   }
 
   /**
@@ -309,37 +148,37 @@ export namespace AutoMovieArchetypeStartingGate {
     depth: AutoMovieArchetypeBand.metres(
       2.6,
       3,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       2.6,
       3,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     doorHeight: AutoMovieArchetypeBand.metres(
       1.2,
       1.5,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     doorFoot: AutoMovieArchetypeBand.metres(
       0.3,
       0.45,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     partition: AutoMovieArchetypeBand.metres(
       0.08,
       0.12,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     leafThickness: AutoMovieArchetypeBand.metres(
       0.03,
       0.05,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

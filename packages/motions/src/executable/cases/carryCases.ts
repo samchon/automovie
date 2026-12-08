@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { carry } from "../../carrying/internal/carry";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { carry } from "../../internal/carrying/carry";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";

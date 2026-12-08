@@ -1,9 +1,9 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
+import { listRenderInspectionPaths } from "../internal/inspection-identity/listRenderInspectionPaths";
+import { readRenderInspectionEntityPath } from "../internal/inspection-identity/readRenderInspectionEntityPath";
+import { readRenderInspectionPath } from "../internal/inspection-identity/readRenderInspectionPath";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
-import { inspectionEntityPathOfImplementation } from "./inspection/internal/inspectionEntityPathOfImplementation";
-import { inspectionPathOfImplementation } from "./inspection/internal/inspectionPathOfImplementation";
 
 /** Public operations for Auto Movie Render Inspection Path. */
 export namespace AutoMovieRenderInspectionPath {
@@ -39,7 +39,7 @@ export namespace AutoMovieRenderInspectionPath {
    * @throws {Error} When the object is not the root or beneath it.
    */
   export function pathOf(props: IPathOfProps): string {
-    return inspectionPathOfImplementation(props.root, props.object);
+    return readRenderInspectionPath(props);
   }
   /**
    * Return a unique identity below root. Repeated named siblings take #k in
@@ -49,11 +49,7 @@ export namespace AutoMovieRenderInspectionPath {
    * @throws {Error} When the object is not the root or beneath it.
    */
   export function entityPathOf(props: IEntityPathOfProps): string {
-    return inspectionEntityPathOfImplementation(
-      props.root,
-      props.object,
-      props.frontiers,
-    );
+    return readRenderInspectionEntityPath(props);
   }
 
   /**
@@ -66,22 +62,12 @@ export namespace AutoMovieRenderInspectionPath {
    * segments of the paths beneath them.
    *
    * ```ts
-   * for (const { path } of listInspectionPaths(scene)) console.log(path);
+   * for (const { path } of AutoMovieRenderInspectionPath.list(scene)) console.log(path);
    * ```
    */
   export function list(
     root: THREE.Object3D,
   ): IAutoMovieRenderInspectionPath[] {
-    const paths: IAutoMovieRenderInspectionPath[] = [];
-    root.traverse((object: THREE.Object3D): void => {
-      if (
-        AutoMovieRenderThreeKind.isMesh(object) ||
-        AutoMovieRenderThreeKind.isLine(object) ||
-        AutoMovieRenderThreeKind.isPoints(object) ||
-        AutoMovieRenderThreeKind.isSprite(object)
-      )
-        paths.push({ path: AutoMovieRenderInspectionPath.pathOf({ root, object }), object });
-    });
-    return paths;
+    return listRenderInspectionPaths(root);
   }
 }

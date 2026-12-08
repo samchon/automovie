@@ -7,9 +7,9 @@ description: Settles requirements, direction and research before a layer is writ
 
 Settle the requirements, direction and uncovered work requirements before writing the layers.
 
-| Read | For |
+| Read | To |
 | --- | --- |
 | [Requirements](requirements.md) | Request, adopt, change or withdraw creative requirements |
-| [Direction](direction.md) | Developing a direction within delegated authority |
-| [Research](research.md) | Studying a practice, appearance or source |
-| [Discovery](discovery.md) | Finding and assigning uncovered work requirements |
+| [Direction](direction.md) | Develop a direction within delegated authority |
+| [Research](research.md) | Study a practice, appearance or source |
+| [Discovery](discovery.md) | Find and assign uncovered work requirements |

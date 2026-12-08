@@ -1,11 +1,8 @@
 /**
- * The first candidate presented for one commissioned output and the user's
- * requests against it.
+ * The first presentation for one commissioned output and its review.
  *
- * `pnpm run candidate` keeps one record per output at
- * `docs/acceptance/<output>.candidate.json`. The first presentation is recorded
- * once. A later candidate of the same output never replaces it, so the record
- * keeps counting the first candidate's outcome.
+ * Store one record at `docs/acceptance/<output>.candidate.json`. Later
+ * presentations keep the first candidate's outcome.
  */
 export interface IAutoMovieCliCandidateRecord {
   /** Commissioned output name; a film or motion hint uses its subject name. */
@@ -53,14 +50,7 @@ export namespace IAutoMovieCliCandidateRecord {
   export type Production = "independent" | "assisted";
 
   /**
-   * The derived outcome of a first candidate:
-   *
-   * - `no-candidate`: nothing was presented.
-   * - `pending`: the user's review has not ended.
-   * - `corrected`: the user asked for at least one correction within the agreed
-   *   scope.
-   * - `revised`: the user asked only for other revisions.
-   * - `accepted`: the review ended without a request.
+   * Outcome of the first candidate after accounting for its review requests.
    */
   export type Outcome =
     | "no-candidate"

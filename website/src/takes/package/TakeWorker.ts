@@ -1,9 +1,8 @@
 // The take worker's entry, started by `TakeClient`: each message is one
 // request, answered by `TakeCompute` with the request's id. The packages are
 // imported here alone, so planning and posing never block the page.
-import type { ITakeRequest } from "../structures/ITakeRequest";
-import type { ITakeResponse } from "../structures/ITakeResponse";
-import { TakeCompute } from "./TakeCompute";
+import type { ITakeRequest, ITakeResponse } from "@automovie/gallery";
+import { TakeCompute } from "@automovie/gallery/compute";
 
 /** The worker's global scope, as far as this entry uses it. */
 interface IScope {

@@ -13,11 +13,11 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
-import { prepareHumanTouchEffectorPad } from "../../compose/internal/prepareHumanTouchEffectorPad";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
-import { handToFace } from "../../daily/internal/handToFace";
+import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/held-prop/hand-to-face/ROWS";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
+import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -60,10 +60,10 @@ export function handToFaceCases(
     );
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     for (const task of Object.keys(
-      handToFace.ROWS,
+      HAND_TO_FACE_ROWS,
     ) as IAutoMovieMotionHumanHandToFaceRows.Task[]) {
       const row: IAutoMovieMotionHumanHandToFaceRows.IRow =
-        handToFace.ROWS[task];
+        HAND_TO_FACE_ROWS[task];
       let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.

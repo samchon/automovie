@@ -62,8 +62,7 @@ export namespace IAutoMovieMotionHumanTouchEffector {
 
   /**
    * The effector's point relative to the wrist joint and its facing and along
-   * directions, all in the hand's rest frame. Result returned by
-   * AutoMovieMotionHumanTouchEffector.local. The point, metres, and two unit
+   * directions, all in the hand's rest frame: the point, metres, and two unit
    * directions.
    */
   export interface ILocalResult {

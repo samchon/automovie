@@ -95,7 +95,7 @@ export namespace IAutoMovieMotionHumanOperateDrive {
    * A mechanism's signed amount in its articulation's unit: a button's press
    * and a slider's travel in metres (a button's 0.005 when absent, as `operate`
    * presses it), a knob's turn and a hinge's swing in degrees. Input mechanism
-   * of operateDrive.amount. The mechanism, not an insertion.
+   * of the drive's amount. The mechanism, not an insertion.
    */
   export type IAmountMechanism = Exclude<
     IAutoMovieMotionHumanOperate.IMechanism,
@@ -112,7 +112,7 @@ export namespace IAutoMovieMotionHumanOperateDrive {
    * A hinged leaf's line: the vertical through the point the mechanism names (a
    * door's), or else the operated prop's own hinge articulation (`IPart.line`),
    * however it lies: a gun cock's cross pin. Input mechanism of
-   * operateDrive.hinge. The hinge mechanism.
+   * the drive's hinge. The hinge mechanism.
    */
   export type IHingeMechanism = IAutoMovieMotionHumanOperateMechanismHinge;
 }

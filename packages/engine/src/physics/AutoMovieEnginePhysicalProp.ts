@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePhysicalPropFlutter } from "../internal/physical-prop/preparePhysicalPropFlutter";
+import { preparePhysicalPropRoll } from "../internal/physical-prop/preparePhysicalPropRoll";
+import { preparePhysicalPropSlide } from "../internal/physical-prop/preparePhysicalPropSlide";
+import { preparePhysicalPropSpinDown } from "../internal/physical-prop/preparePhysicalPropSpinDown";
 import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { preparePhysicalPropFlutter } from "./internal/preparePhysicalPropFlutter";
-import { preparePhysicalPropRoll } from "./internal/preparePhysicalPropRoll";
-import { preparePhysicalPropSlide } from "./internal/preparePhysicalPropSlide";
-import { preparePhysicalPropSpinDown } from "./internal/preparePhysicalPropSpinDown";
 
 /**
  * A loose prop rolling, sliding, spinning down or fluttering to the ground.
@@ -46,8 +46,9 @@ export namespace AutoMovieEnginePhysicalProp {
     gyration: number;
 
     /**
-     * The local axle of a wheel constrained to straight travel, or absent for
-     * a ball. Place the axle in the support plane.
+     * A wheel's local axle for straight travel; absent for a ball.
+     *
+     * Place the axle in the support plane.
      */
     axis?: IAutoMovieVector3;
 
@@ -106,12 +107,11 @@ export namespace AutoMovieEnginePhysicalProp {
     turn?: number;
 
     /**
-     * Read the original Hermite interval of an integrated transverse slide.
-     * The query and returned times are seconds since release. States contain
-     * world XYZ position followed by XYZ velocity, and derivatives contain
-     * velocity followed by acceleration. Endpoint data retains the moving
-     * rates, independently of the held frame reader. Each read owns its arrays.
-     * Closed-form slides omit this reader.
+     * Read an integrated transverse slide's Hermite interval at a time.
+     *
+     * Times are seconds since release. States hold world position then
+     * velocity; derivatives velocity then acceleration, with the moving rates
+     * kept. Each read owns its arrays. Closed-form slides omit this reader.
      */
     interval?: (t: number) => IAutoMovieMotionTrajectoryInterval;
   }
@@ -205,8 +205,7 @@ export namespace AutoMovieEnginePhysicalProp {
     | "interval";
 
   /**
-   * Rolls a ball, a barrel or a wheel over a plane, skidding first where it
-   * must.
+   * Roll a ball, a barrel or a wheel over a plane, skidding first if needed.
    *
    * Start one radius above the support and give a tangential velocity. The
    * kernel projects gaps and normal drift within 1 mm onto the support.
@@ -260,7 +259,7 @@ export namespace AutoMovieEnginePhysicalProp {
   }
 
   /**
-   * Spins a disc on its rim with accelerating contact precession.
+   * Spin a disc down on its rim with accelerating contact precession.
    *
    * +Y is the disc axis. Moffatt's small-angle model evolves the tilt and
    * contact phase until the rim loses support, then places the disc flat at
@@ -283,8 +282,7 @@ export namespace AutoMovieEnginePhysicalProp {
   }
 
   /**
-   * Drops a leaf, a card or a sheet of paper that swings or turns over as it
-   * falls.
+   * Drop a leaf, card or sheet of paper that swings or tumbles as it falls.
    *
    * The planar air model rotates around the local +Z span. A span within
    * 0.5 degrees of horizontal is aligned with the horizontal plane.

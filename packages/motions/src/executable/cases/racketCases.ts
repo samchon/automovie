@@ -14,9 +14,9 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";

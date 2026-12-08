@@ -1,14 +1,15 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import { BED_BANDS } from "../internal/bed-geometry/BED_BANDS";
+import { BED_UNITS } from "../internal/bed-geometry/BED_UNITS";
+import { createBedArchetype } from "../internal/seeded-parameters/createBedArchetype";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "./AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeGurney } from "./AutoMovieArchetypeGurney";
 import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
-import { BedRecipe } from "./internal/BedRecipe";
 
 /** Replays saved bed variants through the named furniture producers. */
 export namespace AutoMovieArchetypeBed {
@@ -30,32 +31,7 @@ export namespace AutoMovieArchetypeBed {
     AutoMovieArchetypeBed.Affordance,
     AutoMovieArchetypeBed.Dimension
   > {
-    const kind: AutoMovieArchetypeBed.Kind = params.kind;
-
-    // Saved inputs are a wider record. The selected producer checks them with its own draw.
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeBed.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeBed.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeBed.Affordance,
-            AutoMovieArchetypeBed.Dimension
-          >
-        >
-      >
-    > = {
-      single: { build: AutoMovieArchetypePlatformBed.create },
-      double: { build: AutoMovieArchetypePlatformBed.create },
-      mattress: { build: AutoMovieArchetypeMattress.create },
-      hospital: { build: AutoMovieArchetypeHospitalBed.create },
-      gurney: { build: AutoMovieArchetypeGurney.create },
-      crib: { build: AutoMovieArchetypeCrib.create },
-      bunk: { build: AutoMovieArchetypeBunkBed.create },
-    };
-    return variants[kind].build(params, seed);
+    return createBedArchetype(params, seed);
   }
 
   /** Resolves each saved bed kind to the named factory that builds it. */
@@ -188,7 +164,7 @@ export namespace AutoMovieArchetypeBed {
   /** Metres for bed geometry and kilograms for empty model mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BedRecipe.UNITS;
+  > = BED_UNITS;
 
   /** UK single or double catalogue size for a loose mattress. */
   export type Mattress = "single" | "double";
@@ -226,7 +202,7 @@ export namespace AutoMovieArchetypeBed {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = BedRecipe.BANDS;
+  > = BED_BANDS;
 
   /**
    * The parameters every bed shares: its id and an override for any of its

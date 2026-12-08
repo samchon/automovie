@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanKneel } from "@automovie/interface";
+
+import { captureRefusal } from "../../test/motions/captureRefusal";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
+import { motionActionContext } from "../../test/motions/motionActionContext";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { planKneel } from "./planKneel";
+
+describe("planKneel", () => {
+  async function seconds(params: IAutoMovieMotionHumanKneel.IParams): Promise<number> {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context = motionActionContext(body, params, { seed: "plan-kneel" });
+    return planHumanAction(planKneel(context, "free"), context).end;
+  }
+
+  test("lengthens the action by exactly the added hold, the held key taking no manner scaling", async () => {
+    for (const kind of ["one", "both", "sitBack"] as const) {
+      const short: number = await seconds({ kind, hold: 0.5, rise: false });
+      const long: number = await seconds({ kind, hold: 1.25, rise: false });
+      assert.ok(Math.abs(long - short - 0.75) <= 1e-9, `${kind}: ${long - short}`);
+    }
+  });
+
+  test("adds the rise after the hold only when asked to rise", async () => {
+    const stay: number = await seconds({ kind: "one", hold: 0.5, rise: false });
+    const rise: number = await seconds({ kind: "one", hold: 0.5, rise: true });
+    assert.ok(rise > stay);
+  });
+
+  test("admits a zero hold and refuses a negative one on the hold axis", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    assert.ok((await seconds({ hold: 0, rise: false })) > 0);
+    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      planKneel(motionActionContext(body, { hold: -0.01 }), "free"),
+    );
+    assert.equal(refusal?.kind, "parameter");
+    assert.equal(refusal?.axis, "hold");
+  });
+});

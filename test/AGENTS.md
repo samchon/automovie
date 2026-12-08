@@ -1,15 +1,15 @@
 # Test program
 
-`@automovie/test` is the repository's test program: `src/index.ts` discovers every exported `test_*` function under `src/features/` and runs the selection, and CI runs it whole through `pnpm test`. How a case is written and how runs are chosen belong to [testing](../.agents/skills/development/testing.md#tests).
+`@automovie/test` owns cross-package and host E2E scenarios (`src/integration/**/test_*.ts`), benchmarks (`src/benchmarks/`), and the no-emit test type-check program (`src/features/typeCoverage.ts`, `tsconfig.json`). Package unit suites and their fixtures belong to each owning package's `src/` and `src/internal/test/`, never here. [Testing](../.agents/skills/development/testing/SKILL.md)
 
-## Cases
+## Layout
 
-Put each case in `src/features/<domain>/`, a folder named for the package or topic under test. Export it as one `test_<domain>_<topic>_<case>` returning `void` or `Promise<void>`, so a name substring selects a package or topic. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside discovery.
+`@automovie/test` uses no Vitest and holds no `*.test.ts` files. Put each cross-package or host E2E scenario in `src/integration/<workflow>/test_<behavior>.ts`, exporting a `test_<behavior>` function for `@nestia/e2e` (`DynamicExecutor`) and asserting with `node:assert/strict`. Keep shared E2E fixtures under `src/internal/` or beside their workflow.
 
-Reuse the typed fixture builders, helpers and independent oracles in `src/features/internal/`. Compare floating-point values with `nclose`, `vclose` or `qclose`.
+`src/features/typeCoverage.ts` imports every workspace package entry so `pnpm test:types:watch` and `tsconfig.json` reach package sources and unit suites across the workspace. Add each new workspace package there.
 
-Cases answer the testing checklist, and the motion helpers `evidence.config.ts` lists answer the declaration checklists. [Contracts](../.agents/skills/contracts/SKILL.md)
+Keep benchmarks in `src/benchmarks/` for local runs, outside E2E scenario discovery.
 
-## Runs
+## Runners
 
-`pnpm test` compiles the selection from source. `pnpm test:esbuild` bundles it in its own `test/bin/<process id>`, so its runs may overlap, and checks no types and runs no lint. Read the type-check watch and keep every case valid under `pnpm test`, which CI runs. When the type check fails, CI still runs the cases through `pnpm test:esbuild` and fails the job. Use `pnpm test` for a case that relies on its source file's `__dirname` or a computed `require` path. `pnpm test:coverage` reports unit coverage. With `AUTOMOVIE_TEST_PROFILE=1`, each case also prints its CPU and garbage-collection time, its time per package and fixture, and its hottest functions.
+Run `pnpm test` from this folder or from the root to execute `src/index.ts` (`@nestia/e2e` `DynamicExecutor`) over `src/integration/**/test_*.ts`. Pass `--include <terms>` or `--exclude <terms>` to filter scenario names. Run `pnpm build` (`ttsc --noEmit`) or root `pnpm test:types:watch` to type-check the test program. [Running](../.agents/skills/development/testing/running.md)

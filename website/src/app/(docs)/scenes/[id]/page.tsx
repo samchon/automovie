@@ -4,11 +4,11 @@ import type { ReactElement } from "react";
 import { BakedManifest } from "../../../../baked/BakedManifest";
 import { MotionIndex } from "../../../../motions/package/MotionIndex";
 import SceneMovie from "../../../../movies/SceneMovie";
-import { SCENES } from "../../../../scenes/SCENES";
+import { SCENES } from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
+import { SceneStatus } from "@automovie/gallery/compute";
 import { SceneFacts } from "../../../../scenes/SceneFacts";
 import { SceneChainNames } from "../../../../scenes/package/SceneChainNames";
-import { SceneStatus } from "../../../../scenes/package/SceneStatus";
-import type { IScene } from "../../../../scenes/structures/IScene";
 
 /** What Next passes a page of this route. */
 interface IPageProps {

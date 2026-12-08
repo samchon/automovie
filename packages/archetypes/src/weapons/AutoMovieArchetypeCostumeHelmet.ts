@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { COSTUME_HELMET_KINDS } from "../internal/costume-fittings/COSTUME_HELMET_KINDS";
+import { createCostumeHelmetArchetype } from "../internal/costume-fittings/createCostumeHelmetArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { ArmourHelmet } from "./internal/ArmourHelmet";
-import { CostumeConstruction } from "./internal/CostumeConstruction";
-import { CostumeHelmetRecipe } from "./internal/CostumeHelmetRecipe";
 
 /** Public operations for Auto Movie Archetype Costume Helmet. */
 export namespace AutoMovieArchetypeCostumeHelmet {
@@ -14,8 +13,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
@@ -27,8 +25,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
     AutoMovieArchetypeCostumeHelmet.Affordance,
     AutoMovieArchetypeCostumeHelmet.Dimension
   > {
-    const kind: AutoMovieArchetypeCostumeHelmet.Kind = params.kind;
-    return CostumeConstruction(kind, params, seed, ArmourHelmet);
+    return createCostumeHelmetArchetype(params, seed);
   }
 
   /**
@@ -51,7 +48,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
   export type Affordance = "wear";
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = CostumeHelmetRecipe.KINDS;
+  export const KINDS = COSTUME_HELMET_KINDS;
 
   /** The selected profile within this form. */
   export type Kind = "openHelmet" | "closedHelmet" | "brimmedHelmet";

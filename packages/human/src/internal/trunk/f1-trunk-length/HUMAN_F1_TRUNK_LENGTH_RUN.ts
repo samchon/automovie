@@ -1,0 +1,5 @@
+import { HUMAN_F1_TRUNK_LENGTH_HIP } from "./HUMAN_F1_TRUNK_LENGTH_HIP";
+import { HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE } from "./HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE";
+
+/** The run from the hip centres to suprasternale on f1, mm. */
+export const HUMAN_F1_TRUNK_LENGTH_RUN: number = HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE - HUMAN_F1_TRUNK_LENGTH_HIP;

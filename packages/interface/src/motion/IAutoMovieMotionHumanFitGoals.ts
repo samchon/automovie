@@ -38,7 +38,10 @@ export namespace IAutoMovieMotionHumanFitGoals {
 
   /** Ordered inclusive angle bounds, each strictly between 0 and 180 degrees. */
   export interface IRange {
+    /** The lower bound, degrees. */
     readonly minimum: number;
+
+    /** The upper bound, degrees; not below `minimum`. */
     readonly maximum: number;
   }
 

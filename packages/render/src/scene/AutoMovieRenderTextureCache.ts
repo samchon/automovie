@@ -1,14 +1,18 @@
-import { AutoMovieEngineRenderTexture } from "@automovie/engine";
-import {
+import type {
   AutoMovieTextureBinding,
   IAutoMovieImage,
-  IAutoMovieTextureReference,
+  IAutoMovieRenderTextureSource,
 } from "@automovie/interface";
-import * as THREE from "three";
+import type * as THREE from "three";
 
-import { AutoMovieRenderSceneTexture } from "./AutoMovieRenderSceneTexture";
-import { IAutoMovieRenderTextureLoader } from "./IAutoMovieRenderTextureLoader";
-import { decodeImage } from "./internal/decodeImage";
+import type { ITextureCache } from "../internal/material-textures/ITextureCache";
+import { createTextureCache } from "../internal/material-textures/createTextureCache";
+import { describeTextureCacheSources } from "../internal/material-textures/describeTextureCacheSources";
+import { disposeTextureCache } from "../internal/material-textures/disposeTextureCache";
+import { primeTextureCache } from "../internal/material-textures/primeTextureCache";
+import { resolveSharedTextureCacheBinding } from "../internal/material-textures/resolveSharedTextureCacheBinding";
+import { resolveTextureCacheBinding } from "../internal/material-textures/resolveTextureCacheBinding";
+import type { IAutoMovieRenderTextureLoader } from "./IAutoMovieRenderTextureLoader";
 
 /**
  * One shot's decoded texture assets: loaded once, handed out per binding, and
@@ -54,112 +58,37 @@ import { decodeImage } from "./internal/decodeImage";
  * cache.
  */
 export class AutoMovieRenderTextureCache {
-  private readonly pending: Map<string, Promise<THREE.Texture>> = new Map<
-    string,
-    Promise<THREE.Texture>
-  >();
-  private readonly sources: Map<string, THREE.Texture> = new Map<
-    string,
-    THREE.Texture
-  >();
-  /*
-   * Where each primed asset id's pixels come from: carried base64 data, or null
-   * for the host loader.
-   */
-  private readonly origins: Map<string, string | null> = new Map<
-    string,
-    string | null
-  >();
-  private readonly issued: THREE.Texture[] = [];
-  /*
-   * Actual failed or indeterminate wrappers retained after public bookkeeping
-   * closes.
-   */
-  private readonly uncertainRetirements: Set<THREE.Texture> =
-    new Set<THREE.Texture>();
-  private disposed: boolean = false;
-  /*
-   * One completion outcome, including a failure, shared by every close caller.
-   */
-  private disposal: Promise<void> | undefined;
+  private readonly cache: ITextureCache;
 
   /** Build a cache over one host-owned loader. */
-  public constructor(private readonly load: IAutoMovieRenderTextureLoader) {
-    this.resolve = (binding: AutoMovieTextureBinding): THREE.Texture => {
-      this.assertLive();
-      const asset: string = AutoMovieEngineRenderTexture.bindingAsset(binding);
-      const source: THREE.Texture | undefined = this.sources.get(asset);
-      if (source === undefined)
-        throw new Error(
-          `Texture asset "${asset}" was never primed into this shot cache.`,
-        );
-      const clone: THREE.Texture = source.clone();
-      this.issued.push(clone);
-      return clone;
-    };
+  public constructor(load: IAutoMovieRenderTextureLoader) {
+    const cache: ITextureCache = createTextureCache(load);
+    this.cache = cache;
+    this.resolve = (binding: AutoMovieTextureBinding): THREE.Texture =>
+      resolveTextureCacheBinding(cache, binding);
+    this.resolveShared = (binding: AutoMovieTextureBinding): THREE.Texture =>
+      resolveSharedTextureCacheBinding(cache, binding);
   }
 
   /**
    * Decode every distinct asset the given bindings name, at most once each.
    *
    * An asset id that names one of `images`, the images the binding's model
-   * carries, is decoded from those bytes by {@link decodeImage}; every other id
-   * goes to the host loader. One id names one image for the whole shot: priming
-   * it again from different carried bytes, or once carried and once from the
-   * loader, rejects before anything is decoded, because {@link resolve} sees
-   * only the id.
+   * carries, is decoded from those bytes; every other id goes to the host
+   * loader. One id names one image for the whole shot: priming it again from
+   * different carried bytes, or once carried and once from the loader, rejects
+   * before anything is decoded, because {@link resolve} sees only the id.
    *
    * Awaiting this is what makes {@link resolve} synchronous, which is what lets
    * `AutoMovieRenderMaterial.build` stay a pure function of a material. A
    * binding whose asset fails to decode rejects here, naming every asset that
    * failed, rather than surfacing later as a silently untextured surface.
    */
-  public async prime(
+  public prime(
     bindings: Iterable<AutoMovieTextureBinding | null | undefined>,
     images: readonly IAutoMovieImage[] = [],
   ): Promise<void> {
-    this.assertLive();
-    const assets: Set<string> = new Set<string>();
-    for (const binding of bindings)
-      if (binding !== null && binding !== undefined)
-        assets.add(AutoMovieEngineRenderTexture.bindingAsset(binding));
-    const carried: Map<string, IAutoMovieImage> = new Map<
-      string,
-      IAutoMovieImage
-    >();
-    for (const image of images) {
-      if (!assets.has(image.id)) continue;
-      const earlier: IAutoMovieImage | undefined = carried.get(image.id);
-      if (earlier !== undefined && earlier.data !== image.data)
-        throw new Error(
-          `Texture asset "${image.id}" names two different carried images.`,
-        );
-      carried.set(image.id, image);
-    }
-    for (const asset of assets) {
-      const origin: string | null = carried.get(asset)?.data ?? null;
-      const earlier: string | null | undefined = this.origins.get(asset);
-      if (earlier !== undefined && earlier !== origin)
-        throw new Error(
-          `Texture asset "${asset}" names different images in one shot.`,
-        );
-    }
-    for (const asset of assets)
-      this.origins.set(asset, carried.get(asset)?.data ?? null);
-    const settled: PromiseSettledResult<THREE.Texture>[] =
-      await Promise.allSettled(
-        [...assets].map((asset: string): Promise<THREE.Texture> =>
-          this.decodeOnce(asset, carried.get(asset)),
-        ),
-      );
-    const failed: string[] = [...assets].filter(
-      (_asset: string, index: number): boolean =>
-        settled[index]!.status === "rejected",
-    );
-    if (failed.length !== 0)
-      throw new Error(
-        `Texture assets could not be decoded: ${failed.join(", ")}.`,
-      );
+    return primeTextureCache(this.cache, bindings, images);
   }
 
   /**
@@ -167,7 +96,7 @@ export class AutoMovieRenderTextureCache {
    * `AutoMovieRenderMaterial.build`.
    *
    * A bound field rather than a method so it can be handed straight to
-   * {@link buildModel} as the resolver itself. An asset that was never primed
+   * `buildModel` as the resolver itself. An asset that was never primed
    * throws instead of returning `undefined`: `undefined` is the host's honest
    * "this project ships no such map", and answering it for an asset the
    * material DOES declare would render a floor with no tile and call that
@@ -176,7 +105,7 @@ export class AutoMovieRenderTextureCache {
   public readonly resolve: (binding: AutoMovieTextureBinding) => THREE.Texture;
 
   /**
-   * A material wrapper shared by every equal binding, for {@link buildModel} and
+   * A material wrapper shared by every equal binding, for `buildModel` and
    * `AutoMovieRenderMaterial.build` when one shot builds several models or
    * rebuilds one.
    *
@@ -191,28 +120,11 @@ export class AutoMovieRenderTextureCache {
    */
   public readonly resolveShared: (
     binding: AutoMovieTextureBinding,
-  ) => THREE.Texture = (binding: AutoMovieTextureBinding): THREE.Texture => {
-    this.assertLive();
-    if (typeof binding === "string") return this.resolve(binding);
-    const key: string = canonical(binding);
-    const found: THREE.Texture | undefined = this.shared.get(key);
-    if (found !== undefined) return found;
-    const issued: THREE.Texture = this.resolve(binding);
-    this.shared.set(key, issued);
-    return issued;
-  };
-
-  /*
-   * Wrappers issued by resolveShared, by canonical binding.
-   */
-  private readonly shared: Map<string, THREE.Texture> = new Map<
-    string,
-    THREE.Texture
-  >();
+  ) => THREE.Texture;
 
   /** How many distinct assets this cache has decoded. */
   public get size(): number {
-    return this.sources.size;
+    return this.cache.sources.size;
   }
 
   /**
@@ -220,19 +132,14 @@ export class AutoMovieRenderTextureCache {
    * source object supplies its dimensions, component width and inherited
    * sampling; material bindings still select their separate resident variants.
    * The texture token names the cache's original object. For environment
-   * derivative ownership, call {@link readTextureSource} on the actual resolved
+   * derivative ownership, call `readTextureSource` on the actual resolved
    * environment clone instead of substituting this original object. Before any
    * clone is issued the host may prepare its decoded original. After issue,
    * this observation checks every owned wrapper's actual tuple/version;
    * clone-created shared Source.version increments do not invalidate it.
    */
-  public describeSources(): ReturnType<typeof AutoMovieRenderSceneTexture.readSource>[] {
-    this.assertLive();
-    return [...this.sources].map(
-      ([asset, texture]: [string, THREE.Texture]): ReturnType<
-        typeof AutoMovieRenderSceneTexture.readSource
-      > => AutoMovieRenderSceneTexture.readSource(asset, texture),
-    );
+  public describeSources(): IAutoMovieRenderTextureSource[] {
+    return describeTextureCacheSources(this.cache);
   }
 
   /**
@@ -252,94 +159,6 @@ export class AutoMovieRenderTextureCache {
    * an empty cache nor a new cache in the same context proves it was retired.
    */
   public dispose(): Promise<void> {
-    if (this.disposal !== undefined) return this.disposal;
-    this.disposed = true;
-    this.disposal = this.release();
-    return this.disposal;
+    return disposeTextureCache(this.cache);
   }
-
-  /*
-   * Drain settled ownership without allowing one native event to skip another.
-   */
-  private async release(): Promise<void> {
-    const settled: PromiseSettledResult<THREE.Texture>[] =
-      await Promise.allSettled(this.pending.values());
-    const textures: Set<THREE.Texture> = new Set(this.issued);
-    for (const result of settled)
-      if (result.status === "fulfilled") textures.add(result.value);
-    this.issued.length = 0;
-    this.shared.clear();
-    this.pending.clear();
-    this.sources.clear();
-    this.origins.clear();
-    const failures: unknown[] = [];
-    for (const texture of textures) {
-      this.uncertainRetirements.add(texture);
-      let failed: boolean = false;
-      try {
-        texture.dispose();
-      } catch (error) {
-        failed = true;
-        failures.push(error);
-      }
-      if (!failed) this.uncertainRetirements.delete(texture);
-    }
-    if (failures.length === 1) throw failures[0];
-    if (failures.length > 1)
-      throw new AggregateError(failures, "Texture cache retirement failed.");
-  }
-
-  private decodeOnce(
-    asset: string,
-    image: IAutoMovieImage | undefined,
-  ): Promise<THREE.Texture> {
-    const existing: Promise<THREE.Texture> | undefined =
-      this.pending.get(asset);
-    if (existing !== undefined) return existing;
-    // Register ownership before a host loader can synchronously request close.
-    const decoding: Promise<THREE.Texture> = Promise.resolve()
-      .then(
-        (): Promise<THREE.Texture> =>
-          image === undefined ? this.load(asset) : decodeImage(image),
-      )
-      .then((texture: THREE.Texture): THREE.Texture => {
-        this.sources.set(asset, texture);
-        return texture;
-      });
-    this.pending.set(asset, decoding);
-    return decoding;
-  }
-
-  private assertLive(): void {
-    if (this.disposed)
-      throw new Error("This shot texture cache has already been disposed.");
-  }
-}
-
-/*
- * One text per binding: every field of the reference in a fixed order, so equal
- * bindings spelled in different key orders share one text.
- * Parameter binding: The binding record.
- * Returns: Its canonical text.
- */
-function canonical(binding: IAutoMovieTextureReference): string {
-  const { transform, sampler } = binding;
-  return JSON.stringify([
-    binding.asset,
-    binding.texCoord,
-    binding.coordinateSource ?? null,
-    binding.colorSpace,
-    transform === undefined
-      ? null
-      : [
-          transform.offset.x,
-          transform.offset.y,
-          transform.scale.x,
-          transform.scale.y,
-          transform.rotationDeg,
-        ],
-    sampler === undefined
-      ? null
-      : [sampler.wrapS, sampler.wrapT, sampler.minFilter, sampler.magFilter],
-  ]);
 }

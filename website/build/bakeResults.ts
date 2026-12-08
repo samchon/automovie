@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 
-import type { IPlaygroundRefusal } from "../src/playground/structures/IPlaygroundRefusal";
+import type { IPlaygroundRefusal } from "@automovie/gallery";
 
 /** A verified gallery result: a gzipped baked take or an authored refusal. */
 export type BakeResult = BakeResult.ITake | BakeResult.IRefusal;
@@ -15,6 +15,10 @@ export namespace BakeResult {
   /** A refusal the packages gave for the composition. */
   export interface IRefusal {
     type: "refusal";
+
+    /** The refusal's kind; `base` when an act needs another entry base. */
+    kind: string;
+
     message: string;
   }
 }
@@ -50,16 +54,12 @@ export function writeBakeResult(
 export function readBakeResult(file: string, key: string): BakeResult | null {
   const found: IRecord | null = read(file, key);
   if (found === null) return null;
-  return found.type === "take"
-    ? { type: "take", bytes: found.bytes }
-    : found.type === "refusal"
-      ? {
-          type: "refusal",
-          message: (
-            JSON.parse(found.bytes.toString("utf8")) as IPlaygroundRefusal
-          ).message,
-        }
-      : null;
+  if (found.type === "take") return { type: "take", bytes: found.bytes };
+  if (found.type !== "refusal") return null;
+  const { kind, message }: IPlaygroundRefusal = JSON.parse(
+    found.bytes.toString("utf8"),
+  );
+  return { type: "refusal", kind, message };
 }
 
 /**

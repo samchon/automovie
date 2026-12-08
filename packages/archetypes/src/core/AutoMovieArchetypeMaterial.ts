@@ -1,7 +1,10 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeMaterialData } from "./internal/AutoMovieArchetypeMaterialData";
+import { MATERIAL_ELERT } from "../internal/physical-properties/MATERIAL_ELERT";
+import { MATERIAL_OPENSTAX } from "../internal/physical-properties/MATERIAL_OPENSTAX";
+import { admitMaterialArchetype } from "../internal/physical-properties/admitMaterialArchetype";
+import { frictionMaterialArchetype } from "../internal/physical-properties/frictionMaterialArchetype";
+import { restitutionMaterialArchetype } from "../internal/physical-properties/restitutionMaterialArchetype";
 
 /**
  * Resolves physical material names, measured friction and authored restitution.
@@ -94,92 +97,92 @@ export namespace AutoMovieArchetypeMaterial {
     "concrete/rubber": {
       static: 1,
       kinetic: 0.7,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: rubber on dry concrete`,
+      source: `${MATERIAL_OPENSTAX}: rubber on dry concrete`,
     },
     "wood/wood": {
       static: 0.5,
       kinetic: 0.3,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: wood on wood`,
+      source: `${MATERIAL_OPENSTAX}: wood on wood`,
     },
     "steel/wood": {
       static: 0.5,
       kinetic: 0.3,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: metal on wood`,
+      source: `${MATERIAL_OPENSTAX}: metal on wood`,
     },
     "steel/steel": {
       static: 0.6,
       kinetic: 0.3,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: steel on steel, dry`,
+      source: `${MATERIAL_OPENSTAX}: steel on steel, dry`,
     },
     "steel/teflon": {
       static: 0.04,
       kinetic: 0.04,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: Teflon on steel`,
+      source: `${MATERIAL_OPENSTAX}: Teflon on steel`,
     },
     "sole/wood": {
       static: 0.9,
       kinetic: 0.7,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: shoes on wood`,
+      source: `${MATERIAL_OPENSTAX}: shoes on wood`,
     },
     "ice/sole": {
       static: 0.1,
       kinetic: 0.05,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: shoes on ice`,
+      source: `${MATERIAL_OPENSTAX}: shoes on ice`,
     },
     "ice/ice": {
       static: 0.1,
       kinetic: 0.03,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: ice on ice`,
+      source: `${MATERIAL_OPENSTAX}: ice on ice`,
     },
     "ice/steel": {
       static: 0.04,
       kinetic: 0.02,
-      source: `${AutoMovieArchetypeMaterialData.OPENSTAX}: steel on ice`,
+      source: `${MATERIAL_OPENSTAX}: steel on ice`,
     },
     "asphalt/rubber": {
       static: [0.84, 0.98],
       kinetic: 0.72,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: car tyre on asphalt, after the American Journal of Physics (https://doi.org/10.1119/1.1321812)`,
+      source: `${MATERIAL_ELERT}: car tyre on asphalt, after the American Journal of Physics (https://doi.org/10.1119/1.1321812)`,
     },
     "concrete/hoof": {
       static: 0.48,
       kinetic: 0.47,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: horseshoe on concrete (https://doi.org/10.1017/S1478061506617234)`,
+      source: `${MATERIAL_ELERT}: horseshoe on concrete (https://doi.org/10.1017/S1478061506617234)`,
     },
     "asphalt/hoof": {
       static: 0.44,
       kinetic: 0.42,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: horseshoe on asphalt (https://doi.org/10.1017/S1478061506617234)`,
+      source: `${MATERIAL_ELERT}: horseshoe on asphalt (https://doi.org/10.1017/S1478061506617234)`,
     },
     "hoof/stone": {
       static: 0.42,
       kinetic: 0.38,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: horseshoe on cobblestone (https://doi.org/10.1017/S1478061506617234)`,
+      source: `${MATERIAL_ELERT}: horseshoe on cobblestone (https://doi.org/10.1017/S1478061506617234)`,
     },
     "hoof/rubber": {
       static: 0.68,
       kinetic: 0.67,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: horseshoe on rubber (https://doi.org/10.1017/S1478061506617234)`,
+      source: `${MATERIAL_ELERT}: horseshoe on rubber (https://doi.org/10.1017/S1478061506617234)`,
     },
     "steel/stone": {
       static: [0.3, 0.7],
       kinetic: null,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: iron on stone, after the Handbook of Chemistry and Physics, 8th edition (1920)`,
+      source: `${MATERIAL_ELERT}: iron on stone, after the Handbook of Chemistry and Physics, 8th edition (1920)`,
     },
     "brick/wood": {
       static: 0.6,
       kinetic: null,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: wood on brick, after the Handbook of Chemistry and Physics, 8th edition (1920)`,
+      source: `${MATERIAL_ELERT}: wood on brick, after the Handbook of Chemistry and Physics, 8th edition (1920)`,
     },
     "stone/wood": {
       static: 0.4,
       kinetic: null,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: wood on stone, after W. J. M. Rankine, A Manual of Applied Mechanics (1858)`,
+      source: `${MATERIAL_ELERT}: wood on stone, after W. J. M. Rankine, A Manual of Applied Mechanics (1858)`,
     },
     "leather/steel": {
       static: 0.56,
       kinetic: null,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: leather on metals, after the Handbook of Chemistry and Physics, 8th edition (1920)`,
+      source: `${MATERIAL_ELERT}: leather on metals, after the Handbook of Chemistry and Physics, 8th edition (1920)`,
     },
     "concrete/wood": {
       static: [0.61, 0.88],
@@ -202,7 +205,7 @@ export namespace AutoMovieArchetypeMaterial {
     "leather/wood": {
       static: [0.27, 0.38],
       kinetic: null,
-      source: `${AutoMovieArchetypeMaterialData.ELERT}: leather on wood, after the Handbook of Chemistry and Physics, 8th edition (1920)`,
+      source: `${MATERIAL_ELERT}: leather on wood, after the Handbook of Chemistry and Physics, 8th edition (1920)`,
     },
   };
 
@@ -216,23 +219,7 @@ export namespace AutoMovieArchetypeMaterial {
    *   unrecognized.
    */
   export function admit(material: Kind | undefined, archetype: string): Kind {
-    if (
-      material !== undefined &&
-      AutoMovieArchetypeMaterialData.KINDS.includes(material)
-    )
-      return material;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype,
-      axis: "material",
-      value: material,
-      feasible: {
-        kind: "alternatives",
-        values: [...AutoMovieArchetypeMaterialData.KINDS],
-      },
-      reason: "a body needs an explicitly declared physical material",
-      fix: "declare the body's physical material; use composite for an actually mixed construction",
-    });
+    return admitMaterialArchetype(material, archetype);
   }
 
   /**
@@ -294,17 +281,7 @@ export namespace AutoMovieArchetypeMaterial {
     explicit: number | undefined,
     archetype: string,
   ): number | null {
-    if (explicit === undefined) return null;
-    if (explicit >= 0 && explicit <= 1) return explicit;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype,
-      axis: "restitution",
-      value: explicit,
-      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-      reason: `normal restitution for ${material} must be a ratio from zero through one`,
-      fix: "give a measured or explicitly authored normal restitution in that interval",
-    });
+    return restitutionMaterialArchetype(material, explicit, archetype);
   }
 
   /**
@@ -317,18 +294,7 @@ export namespace AutoMovieArchetypeMaterial {
    * @throws {AutoMovieArchetypeRefusal} When the catalogue lacks that pair.
    */
   export function friction(a: Kind, b: Kind, archetype: string): IFriction {
-    const key: string = a < b ? `${a}/${b}` : `${b}/${a}`;
-    const row: IFriction | undefined = FRICTION[key];
-    if (row !== undefined) return row;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype,
-      axis: "friction",
-      value: key,
-      feasible: { kind: "alternatives", values: Object.keys(FRICTION) },
-      reason: `no source read here measured the friction of ${a} on ${b}`,
-      fix: "declare surfaces whose pair a source measured, or read a source for this pair and add its row",
-    });
+    return frictionMaterialArchetype(a, b, archetype);
   }
 
   // Freeze nested ranges and rows as well as the catalogue itself: these

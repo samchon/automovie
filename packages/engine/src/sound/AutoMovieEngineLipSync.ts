@@ -1,13 +1,10 @@
 /**
  * Thresholds of the lip-sync lag measurement, `measureLipSyncLag`.
  *
- * `leadMilliseconds` (−45 ms) and `lagMilliseconds` (+125 ms) are ITU-R
- * BT.1359-1's detectability thresholds for sound ahead of and behind the
- * picture. `windowSeconds` (0.25 s) widens the line's span on each side, so a
- * lag up to a quarter second either way is found rather than cut off.
- * `minimumCorrelation` (0.3) is the peak normalized cross-correlation below
- * which the series share too little shape to name a lag; it is this
- * measurement's chosen default, not a value from the recommendation.
+ * The lead (−45 ms) and lag (+125 ms) are the detectability thresholds of ITU-R
+ * BT.1359-1. The window widens the speech span on each side so a lag up to a
+ * quarter second is found. The minimum correlation is this measurement's own
+ * default, not a value from the recommendation.
  */
 export const AutoMovieEngineLipSync: Readonly<AutoMovieEngineLipSync.ITolerance> =
   {

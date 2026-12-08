@@ -6,9 +6,9 @@ export namespace IAutoMovieMeasureModelCrossings {
    *
    * Each mesh part is first carried into the model frame by its own transform
    * and, when attached to a bone the rest pose resolves, by that bone's rest
-   * placement, the placement `modelPartMatrices` owns; a part with
-   * neither keeps its coordinates exactly. Bicubic recipes use the canonical
-   * engine's retained finite mesh, including declared partial output;
+   * placement, the placement `AutoMovieEngineModel.partMatrices` owns; a part
+   * with neither keeps its coordinates exactly. Bicubic recipes use the
+   * canonical engine's retained finite mesh, including declared partial output;
    * primitives and unrecognized geometry remain outside this mesh crossing
    * query. A pair appears once, in model part order, only when at least one
    * triangle on either side is crossed, with each side's crossed triangle count

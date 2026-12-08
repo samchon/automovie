@@ -4,9 +4,7 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import { AutoMovieHumanBodyFrame } from "./AutoMovieHumanBodyFrame";
-import { AutoMovieHumanHeadAnatomy } from "./AutoMovieHumanHeadAnatomy";
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
+import { humanHeadInputsOf } from "../internal/head/head-inputs/humanHeadInputsOf";
 
 /** World-unit head inputs and the common C7 datum, before either head or torso originals. */
 export namespace AutoMovieHumanHeadInputs {
@@ -24,51 +22,6 @@ export namespace AutoMovieHumanHeadInputs {
     sex: number,
     fat: number,
   ): IAutoMovieHumanHeadInputs {
-    const cervicale: number = AutoMovieHumanBodyFrame.create(
-      anatomy,
-      1,
-    ).cervicale;
-    const head: IAutoMovieHumanHeadInputs["head"] =
-      AutoMovieHumanHeadAnatomy.resolve(parameters);
-    return {
-      head,
-      height: anatomy.stature,
-      neckLength: neckLength(head.height, anatomy),
-      neck: anatomy.neckCircumference,
-      neckBase: {
-        girth: anatomy.neckBaseCircumference,
-        cervicaleHeight: anatomy.cervicaleHeight,
-        sideNeckPointHeight: anatomy.sideNeckPointHeight,
-        suprasternaleHeight: anatomy.suprasternaleHeight,
-        cervicaleOrigin: cervicale,
-      },
-      sex,
-      fat,
-    };
+    return humanHeadInputsOf(parameters, anatomy, sex, fat);
   }
-}
-
-/*
- * The neck length the head's seat is placed by: the length that stands the
- * head's seat (the neck chain's top, `ratios.neck` times the length under the
- * menton) at the person's cervicale height (ANSUR II cervicale height,
- * standing), since on the ANSUR II means the menton stands only a few
- * millimetres over the cervicale; never below the menton. This internal
- * parameter inverts the seat equation; published C7-to-tragion and anterior
- * neck lengths have different endpoints and are not this parameter.
- * The same already-resolved head/body inputs replace duplicate resolutions.
- * Parameter headHeight: Resolved head height, world mm.
- * Parameter anatomy: Same resolved public/default body measures, world mm.
- * Returns: The internal neck length, world mm.
- */
-function neckLength(
-  headHeight: number,
-  anatomy: IAutoMovieHumanBodyMeasures,
-): number {
-  const menton: number = anatomy.stature - headHeight;
-  const cervicale: number = anatomy.cervicaleHeight;
-  return Math.max(
-    0,
-    (menton - cervicale) / AutoMovieHumanHeadPrior.PRIOR.ratios.neck,
-  );
 }

@@ -1,0 +1,85 @@
+import type {
+  IAutoMovieDrawCall,
+  IAutoMovieDrawnMouth,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionTrail,
+} from "@automovie/interface";
+import type * as THREE from "three";
+
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
+
+/** What reading a drawn picture needs. */
+export interface IReadDrawResultProps {
+  /**
+   * The page's renderer, whose canvas holds the picture.
+   */
+  renderer: THREE.WebGLRenderer;
+
+  /**
+   * The draw call.
+   */
+  call: IAutoMovieDrawCall;
+
+  /**
+   * Drawn raster width, the call's times `factor`.
+   */
+  width: number;
+
+  /**
+   * Drawn raster height, the call's times `factor`.
+   */
+  height: number;
+
+  /**
+   * Supersampling side the picture is averaged down by.
+   */
+  factor: number;
+
+  /**
+   * The inspection the picture was drawn under.
+   */
+  handle: IAutoMovieRenderInspectionHandle;
+
+  /**
+   * The witness legend of the picture.
+   */
+  diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[];
+
+  /**
+   * The drawn scene.
+   */
+  scene: THREE.Scene;
+
+  /**
+   * The view resolved at the drawn second.
+   */
+  resolved: AutoMovieRenderInspectionCamera.IResolveViewResult;
+
+  /**
+   * The call's shade.
+   */
+  shade: IAutoMovieDrawCall["request"]["shade"];
+
+  /**
+   * The diagnostics observed at the placement, if any.
+   */
+  diagnostics: IAutoMovieInspectionDiagnostics | undefined;
+
+  /**
+   * What lies under the request's picked points, if it picks any.
+   */
+  picks: readonly IAutoMovieInspectionPick[] | undefined;
+
+  /**
+   * The source-backed trails sampled for this placed picture, if any.
+   */
+  motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
+
+  /**
+   * The mouths read for the drawn second, if the subject speaks.
+   */
+  mouths: IAutoMovieDrawnMouth[] | undefined;
+}

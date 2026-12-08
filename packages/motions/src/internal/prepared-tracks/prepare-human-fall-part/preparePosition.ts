@@ -1,0 +1,94 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../../human-reaction/fall/prepare-human-fall/IHumanFallPath";
+import { placeHumanKeys } from "../placeHumanKeys";
+import { AXES } from "./AXES";
+import type { ILift } from "./ILift";
+import { ZERO_LIFT } from "./ZERO_LIFT";
+
+/** Fit cubic Hermite position spans to the physical path and the keyed lift. */
+export function preparePosition(
+  path: IPrepareHumanFallHumanFallPath,
+  start: number,
+  end: number,
+  required: readonly number[],
+  lift: AutoMovieEngineMotionKeyCurve.IPrepared | undefined,
+): IAutoMovieMotionHumanPreparedCurve {
+  const states: Map<number, ReturnType<IPrepareHumanFallHumanFallPath["at"]>> = new Map();
+  let coefficients: number[] = [];
+  const lifts: Map<number, ILift> = new Map();
+  const times: readonly number[] = placeHumanKeys({
+    times: required,
+    error: (keys: readonly number[]): ((t: number) => number) => {
+      coefficients = [];
+      for (let i: number = 0; i + 1 < keys.length; ++i) {
+        const a: number = keys[i]!;
+        const b: number = keys[i + 1]!;
+        const sa: ReturnType<IPrepareHumanFallHumanFallPath["at"]> = state(a);
+        const sb: ReturnType<IPrepareHumanFallHumanFallPath["at"]> = state(b);
+        const h: number = b - a;
+        const la: ILift = liftAt(a);
+        const lb: ILift = liftAt(b);
+        for (const axis of AXES) {
+          const u: number = sa.position[axis] + (axis === "y" ? la.value : 0);
+          const v: number = sb.position[axis] + (axis === "y" ? lb.value : 0);
+          const ru: number = sa.velocity[axis] + (axis === "y" ? la.outgoing : 0);
+          const rv: number = sb.velocity[axis] + (axis === "y" ? lb.incoming : 0);
+          const slope: number = (v - u) / h;
+          // Power-basis form of the glTF CUBICSPLINE Hermite segment in seconds.
+          coefficients.push(u, ru, (3 * slope - 2 * ru - rv) / h, (ru + rv - 2 * slope) / (h * h));
+        }
+      }
+      const segmentAt: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(keys.length, (i: number): number => keys[i]!, "next");
+      return (t: number): number => {
+        const segment: number = segmentAt(t);
+        const dt: number = t - keys[segment]!;
+        const index: number = segment * 12;
+        const want: IAutoMovieVector3 = state(t).position;
+        const dy: number = evaluate(index + 4, dt) - (want.y + (lift?.at(t) ?? 0));
+        return Math.hypot(evaluate(index, dt) - want.x, dy, evaluate(index + 8, dt) - want.z) / AutoMovieEngineFilmTolerance.REFINEMENT;
+      };
+    },
+  });
+  return { times, width: 3, degree: 3, coefficients };
+
+  function state(time: number): ReturnType<IPrepareHumanFallHumanFallPath["at"]> {
+    const prior: ReturnType<IPrepareHumanFallHumanFallPath["at"]> | undefined = states.get(
+      time,
+    );
+    if (prior !== undefined) return prior;
+    const read: ReturnType<IPrepareHumanFallHumanFallPath["at"]> = path.at(
+      time === end ? path.measure.land : time - start,
+    );
+    states.set(time, read);
+    return read;
+  }
+
+  function liftAt(time: number): ILift {
+    if (lift === undefined) return ZERO_LIFT;
+    const prior: ILift | undefined = lifts.get(time);
+    if (prior !== undefined) return prior;
+    const sample: AutoMovieEngineMotionKeyCurve.ISample<number, number> = lift.sample(
+      time,
+    );
+    const read: ILift = {
+      value: sample.value,
+      outgoing: sample.rate,
+      incoming: lift.rateBefore(time),
+    };
+    lifts.set(time, read);
+    return read;
+  }
+
+  function evaluate(i: number, dt: number): number {
+    return coefficients[i]! + dt * (coefficients[i + 1]! + dt * (coefficients[i + 2]! + dt * coefficients[i + 3]!));
+  }
+}

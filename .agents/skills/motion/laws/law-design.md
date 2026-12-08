@@ -24,11 +24,15 @@ The law places keys only at its [events](#events-and-the-decisive-instant) and b
 
 Prepare each dependent phase, cut and layer from its predecessor's displayed state.
 
-A value passes from the call that computes it only as an argument, a return value or a constant the returned stage captures. A stage, with every call it makes, writes only what that run of the stage creates. It looks up no value to learn whether it is already computed. Repeated, shuffled and reverse-order reads at one second then return one pose.
+A value passes from the call that computes it only as an argument, a return value or a constant the returned stage captures. A stage, with every call it makes, writes only what that run of the stage creates. It looks up no value to learn whether it is already computed. It keeps no cache outside its prepared result, however the cache is stored, keyed or passed. Repeated, shuffled and reverse-order reads at one second then return one pose.
+
+A table or cache is prepared data. The stage that owns its inputs fills it once, the returned stage captures it, and `timeFn(t)` reads it by index or closed form. ozz-animation samples its read-only `Animation` keys this way (`sampling_job.cc`).
 
 A channel's live inputs form no cycle. A performer reads another performer only through evaluation steps that precede its own. A goal never reads its target through the effector that holds it.
 
-Measure preparation on one core against the caller's latency target. Use the take's duration as an additional bound on total work. Measure samples separately and leave most of each frame's time for rendering.
+Measure preparation on one core against the caller's latency target. Use the take's duration as an additional bound on total work.
+
+Measure samples separately. The samples of hundreds of performers acting at once, such as a formation in battle, fit in one frame, as in real-time games and 3D films. They leave most of that frame's time for rendering.
 
 ## Entry state
 

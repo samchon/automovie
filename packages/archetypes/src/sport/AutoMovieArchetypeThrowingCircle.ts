@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeThrowingCircleData } from "./internal/AutoMovieArchetypeThrowingCircleData";
+import { THROWING_CIRCLE_BANDS } from "../internal/sport-implements/THROWING_CIRCLE_BANDS";
+import { THROWING_CIRCLE_LINE } from "../internal/sport-implements/THROWING_CIRCLE_LINE";
+import { THROWING_CIRCLE_UNITS } from "../internal/sport-implements/THROWING_CIRCLE_UNITS";
+import { createThrowingCircleArchetype } from "../internal/sport-implements/createThrowingCircleArchetype";
 
 /** Constructs the throwing circle archetype from its recipe. */
 export namespace AutoMovieArchetypeThrowingCircle {
@@ -65,92 +63,14 @@ export namespace AutoMovieArchetypeThrowingCircle {
     AutoMovieArchetypeThrowingCircle.Affordance,
     AutoMovieArchetypeThrowingCircle.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeThrowingCircle.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeThrowingCircle.Dimension>(
-        "throwingCircle",
-        AutoMovieArchetypeThrowingCircle.UNITS,
-        seed,
-        params,
-      );
-    const event: AutoMovieArchetypeThrowingCircle.Event = params.event;
-    const d: Partial<
-      Record<AutoMovieArchetypeThrowingCircle.Dimension, number>
-    > = draw.dimensions(
-      AutoMovieArchetypeThrowingCircle.BANDS[event],
-      AutoMovieArchetypeThrowingCircle.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeThrowingCircle.Affordance,
-      AutoMovieArchetypeThrowingCircle.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "stone",
-      id: params.id,
-      name: `${event} throwing ${event === "javelin" ? "runway" : "circle"}`,
-      draw,
-    });
-    if (event === "javelin") {
-      const width: number = d.width!;
-      const radius: number = d.radius!;
-      builder.box(
-        "runway",
-        AutoMovieEngineVector3.create(
-          width,
-          AutoMovieArchetypeThrowingCircle.LINE,
-          4 * width,
-        ),
-        AutoMovieEngineVector3.create(
-          0,
-          AutoMovieArchetypeThrowingCircle.LINE / 2,
-          -2 * width,
-        ),
-        { color: "#b5553a" },
-      );
-      builder.affordance({
-        id: "arc",
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, 0, 0),
-        ),
-        extent: null,
-        width,
-        depth: radius,
-      });
-      return builder.build(d.mass!);
-    }
-    const diameter: number = d.diameter!;
-    builder.box(
-      "circle",
-      AutoMovieEngineVector3.create(
-        diameter,
-        AutoMovieArchetypeThrowingCircle.LINE,
-        diameter,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        AutoMovieArchetypeThrowingCircle.LINE / 2,
-        0,
-      ),
-      { color: "#9a9ea3" },
-    );
-    builder.affordance({
-      id: "circle",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-      width: diameter,
-      depth: diameter,
-    });
-    return builder.build(d.mass!);
+    return createThrowingCircleArchetype(params, seed);
   }
 
   /**
    * The marking's height above the floor, metres: an estimate drawn so the
    * place shows.
    */
-  export const LINE: number = 0.005;
+  export const LINE: number = THROWING_CIRCLE_LINE;
 
   /** Every event, for a caller that reads one at run time. */
   export const EVENTS: readonly Event[] = [
@@ -163,53 +83,10 @@ export namespace AutoMovieArchetypeThrowingCircle {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    width: "m",
-    radius: "m",
-    mass: "kg",
-  };
+  > = THROWING_CIRCLE_UNITS;
 
   /** The bands of each event. */
   export const BANDS: Readonly<
     Record<Event, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    shot: {
-      diameter: AutoMovieArchetypeBand.metres(
-        2.13,
-        2.14,
-        AutoMovieArchetypeThrowingCircleData.RULES,
-      ),
-      mass: AutoMovieArchetypeThrowingCircleData.MASS,
-    },
-    hammer: {
-      diameter: AutoMovieArchetypeBand.metres(
-        2.13,
-        2.14,
-        AutoMovieArchetypeThrowingCircleData.RULES,
-      ),
-      mass: AutoMovieArchetypeThrowingCircleData.MASS,
-    },
-    discus: {
-      diameter: AutoMovieArchetypeBand.metres(
-        2.495,
-        2.505,
-        AutoMovieArchetypeThrowingCircleData.RULES,
-      ),
-      mass: AutoMovieArchetypeThrowingCircleData.MASS,
-    },
-    javelin: {
-      width: AutoMovieArchetypeBand.metres(
-        4,
-        4,
-        AutoMovieArchetypeThrowingCircleData.RULES,
-      ),
-      radius: AutoMovieArchetypeBand.metres(
-        8,
-        8,
-        AutoMovieArchetypeThrowingCircleData.RULES,
-      ),
-      mass: AutoMovieArchetypeThrowingCircleData.MASS,
-    },
-  };
+  > = THROWING_CIRCLE_BANDS;
 }

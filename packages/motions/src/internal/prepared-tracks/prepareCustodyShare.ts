@@ -1,0 +1,195 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanHelmetApproach } from "../apparel/overhead/prepareHumanHelmetApproach";
+import {
+  prepareAssembleHumanPosture,
+} from "../body-kinematics/prepareAssembleHumanPosture";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IShareApproach } from "./prepare-custody-share/IShareApproach";
+import type { IShareBinding } from "./prepare-custody-share/IShareBinding";
+import type { IShareCourse } from "./prepare-custody-share/IShareCourse";
+import type { IShareFitKey } from "./prepare-custody-share/IShareFitKey";
+import type { IShareHands } from "./prepare-custody-share/IShareHands";
+import type { IShareHolder } from "./prepare-custody-share/IShareHolder";
+import type { IShareKey } from "./prepare-custody-share/IShareKey";
+import type { IShareWornCapture } from "./prepare-custody-share/IShareWornCapture";
+import { bindHand } from "./prepare-custody-share/bindHand";
+import { holderWindows } from "./prepare-custody-share/holderWindows";
+import { pathKeys } from "./prepare-custody-share/pathKeys";
+import { prepareCourse } from "./prepare-custody-share/prepareCourse";
+import { prepareHand } from "./prepare-custody-share/prepareHand";
+import { prepareShareRecourse } from "./prepare-custody-share/prepareShareRecourse";
+
+/** Put each acting hand on the same independently driven rigid body. */
+export function prepareCustodyShare<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanCustody.IShare<Instant>,
+  capture?: IShareWornCapture,
+): IAutoMovieMotionHumanPreparedPart {
+  const path: readonly IShareKey[] = pathKeys(props);
+  const model: IAutoMovieMotionHumanPropReader = capture?.model ?? context.prop(props.prop);
+  if (
+    model.prop.fixed === true ||
+    model.prop.soft !== undefined ||
+    model.prop.motion !== undefined ||
+    (capture === undefined &&
+      (model.prop.worn !== undefined || model.prop.mounted !== undefined))
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "prop",
+      value: props.prop,
+      reason: "the shared path needs a free rigid prop",
+      fix: "name a movable rigid prop with no other placement owner",
+    });
+  const holders: readonly IShareHolder[] = holderWindows(
+    context,
+    props,
+    model.prop.affordances ?? [],
+    path,
+  );
+  const local: readonly IShareHolder[] = holders.filter(
+    ({ subject }: IShareHolder): boolean => subject === context.subject,
+  );
+  if (local.length === 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "holders",
+      value: context.subject,
+      reason: "this performer has no hand in the shared hold",
+      fix: "name one of this performer's hands or omit share from their act",
+    });
+
+  if (capture !== undefined &&
+      (path[0]!.time !== capture.capture ||
+        holders.length !== 2 ||
+        local.length !== 2 ||
+        holders.some(({ start, startsHeld, continues }: IShareHolder): boolean =>
+          start !== capture.capture || startsHeld || !continues,
+        )))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "holders",
+      value: capture.capture,
+      reason: "a worn handoff starts its course with both hands closing together",
+      fix: "start both retained grips and the rigid course at capture",
+    });
+
+  const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath(context, props.phases.end);
+  const course: IShareCourse = prepareCourse(
+    context,
+    props,
+    path,
+    holders,
+    beneath,
+  );
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
+    capture === undefined
+      ? prepareAssembleHumanPosture(context.body)
+      : undefined;
+  const still: IAutoMovieMotionHumanPosture | undefined =
+    capture === undefined ? undefined : beneath(0);
+  const courseKeys: Map<number, IAutoMovieRigidTransform> = new Map();
+  function frame(time: number): IAutoMovieRigidTransform {
+    const known: IAutoMovieRigidTransform | undefined = courseKeys.get(time);
+    if (known !== undefined) return known;
+    const placed: IAutoMovieRigidTransform = course.at(time);
+    courseKeys.set(time, placed);
+    return placed;
+  }
+  function prepareKeys(
+    postureAt: (t: number) => IAutoMovieMotionHumanPosture,
+  ): (time: number) => IShareFitKey {
+    const keys: Map<number, IShareFitKey> = new Map();
+    return (time: number): IShareFitKey => {
+      const known: IShareFitKey | undefined = keys.get(time);
+      if (known !== undefined) return known;
+      const posture: IAutoMovieMotionHumanPosture = still ?? postureAt(time);
+      const key: IShareFitKey = {
+        time,
+        frame: frame(time),
+        pose: assemble?.(posture).pose ?? context.entry.pose,
+        posture,
+      };
+      keys.set(time, key);
+      return key;
+    };
+  }
+
+  const input: IAutoMovieMotionHumanPreparedInput = {
+    name: `custody.share:${props.prop}`,
+    target: { type: "root", entity: props.prop },
+  };
+  const approach: IShareApproach | undefined = capture === undefined
+    ? undefined
+    : {
+        input: {
+          name: `custody.share.approach:${props.prop}`,
+          target: { type: "world", transform: capture.seated },
+        },
+        ...prepareHumanHelmetApproach(context, capture.seated, capture.capture),
+      };
+  const setup: IShareHands = {
+    model,
+    course: course.track,
+    input,
+    at: prepareKeys(beneath),
+    local,
+    ...(approach === undefined ? {} : { approach }),
+  };
+  const bindings: readonly IShareBinding[] = local.map(
+    (holder: IShareHolder): IShareBinding => {
+      const released: boolean = local.some(
+        (earlier: IShareHolder): boolean =>
+          earlier.side === holder.side && earlier.startsHeld && earlier.end < holder.start,
+      );
+      return bindHand(
+        context, setup, holder,
+        released ? undefined : context.entry.holds[holder.side],
+      );
+    },
+  );
+  function hands(at: IShareHands["at"]): IAutoMovieMotionHumanPreparedPart[] {
+    return local.map(
+      (holder: IShareHolder, index: number): IAutoMovieMotionHumanPreparedPart =>
+        prepareHand(context, props, { ...setup, at }, holder, bindings[index]!),
+    );
+  }
+  let parts: readonly IAutoMovieMotionHumanPreparedPart[];
+  try {
+    parts = hands(setup.at);
+  } catch (error: unknown) {
+    if (
+      capture !== undefined || !(error instanceof AutoMovieMotionHumanRefusal) ||
+      error.kind !== "reach"
+    ) throw error;
+    parts = prepareShareRecourse({
+      context, props, setup, bindings, hands, prepareKeys, error,
+    });
+  }
+  return joinHumanParts([
+    prepareHumanPart({
+      inputs: [
+        input,
+        ...(approach === undefined ? [] : [approach.input]),
+        ...(course.input === undefined || holders[0]!.subject !== context.subject
+          ? [] : [course.input]),
+      ],
+      ...(approach === undefined ? {} : { defaults: approach.defaults }),
+      tracks: holders[0]!.subject === context.subject ? [course.track] : [],
+    }),
+    ...parts,
+  ]);
+}

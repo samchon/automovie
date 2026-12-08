@@ -1,9 +1,10 @@
 {
   "name": "@automovie/render",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "automovie render: deterministic frame schedule + encode plan from a render spec",
   "main": "src/index.ts",
   "scripts": {
+    "test": "vitest run",
     "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
@@ -17,6 +18,10 @@
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -51,7 +56,8 @@
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
     "@wrtnlabs/evidence": "catalog:samchon",
-    "@ttsc/evidence": "catalog:samchon"
+    "@ttsc/evidence": "catalog:samchon",
+    "vitest": "catalog:vite"
   },
   "engines": {
     "node": ">=22.23.2"

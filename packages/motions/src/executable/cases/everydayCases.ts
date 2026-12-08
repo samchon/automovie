@@ -13,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GAPS } from "../../authoring/internal/HUMAN_GAPS";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { rest } from "../../everyday/internal/rest";
+import { HUMAN_GAPS } from "../../internal/approach-placement/HUMAN_GAPS";
+import { rest } from "../../internal/rest-placement/rest";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";

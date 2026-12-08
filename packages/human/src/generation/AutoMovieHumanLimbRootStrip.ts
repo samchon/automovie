@@ -3,6 +3,13 @@ import type {
   IAutoMovieHumanLimbRootStrip,
 } from "@automovie/interface";
 
+import { humanLimbRootStrip } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStrip";
+import { humanLimbRootStripBasis } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripBasis";
+import { humanLimbRootStripEdge } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripEdge";
+import { humanLimbRootStripJet } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripJet";
+import { humanLimbRootStripPrepareJet } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripPrepareJet";
+import { humanLimbRootStripUnder } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripUnder";
+
 /**
  * A limb's root strip: the skin between the trunk's ring, which the trunk owns,
  * and the limb's first own section, shared by the arm at its scye and the leg
@@ -32,60 +39,7 @@ export namespace AutoMovieHumanLimbRootStrip {
   export function strip(
     input: IAutoMovieHumanLimbRootStrip.IInputs,
   ): IAutoMovieHumanLimbRootStrip.IStrip {
-    const { start, end }: IAutoMovieHumanLimbRootStrip.IInputs = input;
-    if (start.length !== end.length)
-      throw new Error("A root strip needs one end per start");
-
-    // Each column's ends are reparametrized so that its speed there is its
-    // chord: the derivatives become `lambda f` and `lambda^2 s` with
-    // `lambda = chord / |f|`, which keeps the owner's tangent and curvature
-    // vector (G2) whatever the owner's own speed, where the skin lies nearly
-    // in the ring's plane and its station derivative grows without bound.
-    const columns: IStripColumn[] = start.map(
-      (
-        c: IAutoMovieHumanLimbRootStrip.IJet,
-        m: number,
-      ): {
-        c: IAutoMovieHumanLimbRootStrip.IJet;
-        a: IAutoMovieHumanLimbRootStrip.IJet;
-        lc: number;
-        la: number;
-      } => {
-        const a: IAutoMovieHumanLimbRootStrip.IJet = end[m]!;
-        const chord: number = length(a.point, c.point);
-
-        return { c, a, lc: speed(chord, c.first), la: speed(chord, a.first) };
-      },
-    );
-
-    return {
-      ring: (w: number): AutoMovieVector3Tuple[] => {
-        const h: number[] = basis(w);
-
-        return columns.map(
-          ({
-            c,
-            a,
-            lc,
-            la,
-          }: {
-            c: IAutoMovieHumanLimbRootStrip.IJet;
-            a: IAutoMovieHumanLimbRootStrip.IJet;
-            lc: number;
-            la: number;
-          }): AutoMovieVector3Tuple =>
-            [0, 1, 2].map(
-              (k: number): number =>
-                h[0]! * c.point[k]! +
-                h[1]! * lc * c.first[k]! +
-                h[2]! * lc * lc * c.second[k]! +
-                h[3]! * la * la * a.second[k]! +
-                h[4]! * la * a.first[k]! +
-                h[5]! * a.point[k]!,
-            ) as AutoMovieVector3Tuple,
-        );
-      },
-    };
+    return humanLimbRootStrip(input);
   }
 
   /**
@@ -107,52 +61,7 @@ export namespace AutoMovieHumanLimbRootStrip {
     ring: readonly IAutoMovieHumanLimbRootStrip.IJet[],
     toward: AutoMovieVector3Tuple,
   ): IAutoMovieHumanLimbRootStrip.IJet {
-    const dx: number = toward[0] - centre[0];
-    const dz: number = toward[2] - centre[2];
-    const l: number = Math.hypot(dx, dz) || 1;
-    const ux: number = dx / l;
-    const uz: number = dz / l;
-    const n: number = ring.length;
-    function mix(
-      a: AutoMovieVector3Tuple,
-      b: AutoMovieVector3Tuple,
-      f: number,
-    ): AutoMovieVector3Tuple {
-      return [
-        a[0] + f * (b[0] - a[0]),
-        a[1] + f * (b[1] - a[1]),
-        a[2] + f * (b[2] - a[2]),
-      ];
-    }
-    let best: number = -1;
-    let found: IAutoMovieHumanLimbRootStrip.IJet = ring[0]!;
-
-    for (let i: number = 0; i < n; i++) {
-      const a: IAutoMovieHumanLimbRootStrip.IJet = ring[i]!;
-      const b: IAutoMovieHumanLimbRootStrip.IJet = ring[(i + 1) % n]!;
-      const p: AutoMovieVector3Tuple = a.point;
-      const ex: number = b.point[0] - p[0];
-      const ez: number = b.point[2] - p[2];
-      const den: number = ux * ez - uz * ex;
-
-      if (Math.abs(den) < 1e-12) continue;
-
-      const r: number =
-        ((p[0] - centre[0]) * ez - (p[2] - centre[2]) * ex) / den;
-      const f: number =
-        ((p[0] - centre[0]) * uz - (p[2] - centre[2]) * ux) / den;
-
-      if (r > 0 && f >= 0 && f <= 1 && r > best) {
-        best = r;
-        found = {
-          point: mix(a.point, b.point, f),
-          first: mix(a.first, b.first, f),
-          second: mix(a.second, b.second, f),
-        };
-      }
-    }
-
-    return found;
+    return humanLimbRootStripUnder(centre, ring, toward);
   }
 
   /**
@@ -164,19 +73,7 @@ export namespace AutoMovieHumanLimbRootStrip {
    * @returns The six weights.
    */
   export function basis(t: number): number[] {
-    const t2: number = t * t;
-    const t3: number = t2 * t;
-    const t4: number = t3 * t;
-    const t5: number = t4 * t;
-
-    return [
-      1 - 10 * t3 + 15 * t4 - 6 * t5,
-      t - 6 * t3 + 8 * t4 - 3 * t5,
-      0.5 * t2 - 1.5 * t3 + 1.5 * t4 - 0.5 * t5,
-      0.5 * t3 - t4 + 0.5 * t5,
-      -4 * t3 + 7 * t4 - 3 * t5,
-      10 * t3 - 15 * t4 + 6 * t5,
-    ];
+    return humanLimbRootStripBasis(t);
   }
 
   /**
@@ -193,7 +90,7 @@ export namespace AutoMovieHumanLimbRootStrip {
     run: number,
     step: number,
   ): IAutoMovieHumanLimbRootStrip.IJet {
-    return centralJet(at(run), at(run - step), at(run + step), step);
+    return humanLimbRootStripJet(at, run, step);
   }
 
   /** Bind the central difference stencil before reading its phases. */
@@ -202,11 +99,7 @@ export namespace AutoMovieHumanLimbRootStrip {
     run: number,
     step: number,
   ): (phase: number) => IAutoMovieHumanLimbRootStrip.IJet {
-    const point = station(run);
-    const before = station(run - step);
-    const after = station(run + step);
-    return (phase: number): IAutoMovieHumanLimbRootStrip.IJet =>
-      centralJet(point(phase), before(phase), after(phase), step);
+    return humanLimbRootStripPrepareJet(station, run, step);
   }
 
   /**
@@ -223,67 +116,6 @@ export namespace AutoMovieHumanLimbRootStrip {
     run: number,
     step: number,
   ): IAutoMovieHumanLimbRootStrip.IJet {
-    const p: AutoMovieVector3Tuple = at(run);
-    const a: AutoMovieVector3Tuple = at(run + step);
-    const b: AutoMovieVector3Tuple = at(run + 2 * step);
-    const c: AutoMovieVector3Tuple = at(run + 3 * step);
-
-    return {
-      point: p,
-      first: [0, 1, 2].map(
-        (k: number): number =>
-          (-11 * p[k]! + 18 * a[k]! - 9 * b[k]! + 2 * c[k]!) / (6 * step),
-      ) as AutoMovieVector3Tuple,
-      second: [0, 1, 2].map(
-        (k: number): number =>
-          (2 * p[k]! - 5 * a[k]! + 4 * b[k]! - c[k]!) / (step * step),
-      ) as AutoMovieVector3Tuple,
-    };
-  }
-
-  function centralJet(
-    p: AutoMovieVector3Tuple,
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-    step: number,
-  ): IAutoMovieHumanLimbRootStrip.IJet {
-    return {
-      point: p,
-      first: [0, 1, 2].map(
-        (k: number): number => (b[k]! - a[k]!) / (2 * step),
-      ) as AutoMovieVector3Tuple,
-      second: [0, 1, 2].map(
-        (k: number): number => (b[k]! - 2 * p[k]! + a[k]!) / (step * step),
-      ) as AutoMovieVector3Tuple,
-    };
-  }
-
-  /*
-   * The scale that gives a derivative a speed equal to a chord.
-   * Parameter chord: The column's chord, mm.
-   * Parameter first: The owner's first derivative there.
-   * Returns: The scale, the chord itself where the derivative vanishes.
-   */
-  function speed(chord: number, first: AutoMovieVector3Tuple): number {
-    const f: number = Math.hypot(first[0], first[1], first[2]);
-
-    return f > 0 ? chord / f : chord;
-  }
-
-  /*
-   * The distance between two points.
-   * Parameter a: One point, mm.
-   * Parameter b: The other, mm.
-   * Returns: The distance, mm.
-   */
-  function length(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  }
-
-  interface IStripColumn {
-    c: IAutoMovieHumanLimbRootStrip.IJet;
-    a: IAutoMovieHumanLimbRootStrip.IJet;
-    lc: number;
-    la: number;
+    return humanLimbRootStripEdge(at, run, step);
   }
 }

@@ -22,7 +22,7 @@ Write the complete [screenplay](../layers/screenplay.md). Repair brief decisions
 
 ### 4. Evidence
 
-Enable the brief and screenplay stages together. The [Evidence answerer](../answers.md) checks both and their studies. The writer repairs gaps and closes both stages under [route completion](routes.md#completion). This route skips independent sentence classification.
+Enable the brief and screenplay stages together. The [Evidence answerer](../answers.md) checks both and their studies. The writer repairs gaps and sets both stages (and research, if active) to `"complete"` under [route completion](routes.md#completion). This route skips independent sentence classification.
 
 ### 5. Independent review
 

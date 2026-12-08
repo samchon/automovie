@@ -7,11 +7,11 @@ import type { IAutoMovieWorldWrench } from "./IAutoMovieWorldWrench";
  *
  * Origin is the actual pre-integration root COM in world metres; seconds is the
  * associated cache instant and residual equals requested minus allocated.
- * trackPhysicalWorld records the allocation from actual floor witnesses for
- * replay and diagnosis; contact receipts independently report transferred
- * impulse. Even zero residual does not prove achieved load after motor caps or
- * integration; pointCount may be zero and counts participating witnesses rather
- * than support limbs.
+ * AutoMovieEnginePhysicalSimulation.prepareTrackWorld records the allocation
+ * from actual floor witnesses for replay and diagnosis; contact receipts
+ * independently report transferred impulse. Even zero residual does not prove
+ * achieved load after motor caps or integration; pointCount may be zero and
+ * counts participating witnesses rather than support limbs.
  */
 export interface IAutoMoviePhysicalSupportWrench {
   /** Scene body requesting the root wrench. */

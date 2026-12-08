@@ -1,4 +1,7 @@
-import { AutoMovieHumanPoseChannels } from "./AutoMovieHumanPoseChannels";
+import { HUMAN_PELVIC_SHARE_EXTENSION } from "../internal/anatomical-support/pelvic-share/HUMAN_PELVIC_SHARE_EXTENSION";
+import { HUMAN_PELVIC_SHARE_SHARE } from "../internal/anatomical-support/pelvic-share/HUMAN_PELVIC_SHARE_SHARE";
+import { humanPelvicShareJoint } from "../internal/anatomical-support/pelvic-share/humanPelvicShareJoint";
+import { humanPelvicShareTilt } from "../internal/anatomical-support/pelvic-share/humanPelvicShareTilt";
 
 /**
  * The lumbopelvic share of a hip flexion: the groin piece's carrier.
@@ -16,15 +19,13 @@ export namespace AutoMovieHumanPelvicShare {
    * before the opposite hip's extension limit applies. The value is 7/24, the
    * midpoint of one quarter and one third.
    */
-  export const SHARE: number = 7 / 24;
+  export const SHARE = HUMAN_PELVIC_SHARE_SHARE;
 
   /**
    * Positive nominal hip extension allowance in clinical degrees. Derived from
    * the negative lower bound of the canonical hip flexion channel.
    */
-  export const EXTENSION: number = -AutoMovieHumanPoseChannels.find(
-    (row): boolean => row[0] === "legs.<side>.hip.flexion",
-  )![4];
+  export const EXTENSION = HUMAN_PELVIC_SHARE_EXTENSION;
 
   /**
    * Read the nonnegative posterior pelvis tilt in degrees given left and right
@@ -32,13 +33,7 @@ export namespace AutoMovieHumanPelvicShare {
    * other hip's available extension.
    */
   export function tilt(left: number, right: number): number {
-    // The share of the larger flexion, bounded so the less flexed thigh keeps
-    // its world direction within its hip's extension range (derived); the
-    // skeleton turns the pelvis back by this about its flexion axis.
-    return Math.max(
-      0,
-      Math.min(SHARE * Math.max(left, right), Math.min(left, right) + EXTENSION),
-    );
+    return humanPelvicShareTilt(left, right);
   }
 
   /**
@@ -47,6 +42,6 @@ export namespace AutoMovieHumanPelvicShare {
    * is carried through.
    */
   export function joint(flexion: number): number {
-    return flexion > 0 ? flexion - tilt(flexion, 0) : flexion;
+    return humanPelvicShareJoint(flexion);
   }
 }

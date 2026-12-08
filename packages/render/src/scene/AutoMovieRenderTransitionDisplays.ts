@@ -2,12 +2,16 @@ import type {
   IAutoMovieFilmBeautyLayer,
   IAutoMovieFilmDisplayTextureResidency,
 } from "@automovie/interface";
-import * as THREE from "three";
+import type * as THREE from "three";
 
-import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
-import { AutoMovieDisplayCompositor } from "./internal/AutoMovieDisplayCompositor";
-import { mixStraightAlpha } from "./internal/mixStraightAlpha";
-import { renderFilmFrame } from "./internal/renderFilmFrame";
+import type { ITransitionDisplays } from "../internal/film-compositing/ITransitionDisplays";
+import { compositeTransitionDisplays } from "../internal/film-compositing/compositeTransitionDisplays";
+import { createTransitionDisplays } from "../internal/film-compositing/createTransitionDisplays";
+import { disposeTransitionDisplays } from "../internal/film-compositing/disposeTransitionDisplays";
+import { drawTransitionOverlay } from "../internal/film-compositing/drawTransitionOverlay";
+import { holdTransitionDisplay } from "../internal/film-compositing/holdTransitionDisplay";
+import { mixStraightAlpha } from "../internal/film-compositing/mixStraightAlpha";
+import { readTransitionDisplaysResidency } from "../internal/film-compositing/readTransitionDisplaysResidency";
 
 /**
  * The canvas pictures of a transition's layers, held one at a time and then
@@ -18,7 +22,7 @@ import { renderFilmFrame } from "./internal/renderFilmFrame";
  * `composite` hands each layer's slot to
  * `AutoMovieRenderTransitionDisplays.composite` as that layer's source, which
  * replays the held bytes onto the canvas with a raw copy and mixes them in
- * `AutoMovieDisplayCompositor`: two complementary layers dissolve, one
+ * `renderDisplayComposite`: two complementary layers dissolve, one
  * fractional layer fades toward opaque black, or with `transparent` toward
  * alpha 0. A replay writes the held bytes unchanged, so the compositor sees
  * exactly the display bytes each layer drew.
@@ -40,61 +44,14 @@ export class AutoMovieRenderTransitionDisplays {
    * The scene a picture's display overlays are attached to while `over` draws
    * them; it holds nothing else.
    */
-  public readonly overlay: THREE.Scene = new THREE.Scene();
+  public readonly overlay: THREE.Scene;
 
-  /*
-   * The held copies, by slot.
-   */
-  private readonly copies_: (THREE.FramebufferTexture | undefined)[] = [];
-
-  /*
-   * The raw copy program a replay draws.
-   */
-  private readonly material_: THREE.RawShaderMaterial =
-    new THREE.RawShaderMaterial({
-      glslVersion: THREE.GLSL3,
-      vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
-      fragmentShader: AutoMovieRenderFilmResponseShaders.downsample,
-      uniforms: { tSource: { value: null } },
-      depthTest: false,
-      depthWrite: false,
-      blending: THREE.NoBlending,
-    });
-
-  /*
-   * The full-frame quad the replay draws.
-   */
-  private readonly quad_: THREE.Mesh<
-    THREE.PlaneGeometry,
-    THREE.RawShaderMaterial
-  > = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material_);
-
-  /*
-   * The scene holding only the quad.
-   */
-  private readonly frame_: THREE.Scene = new THREE.Scene();
-
-  /*
-   * A camera the quad's clip-space vertices ignore; `render` needs one.
-   */
-  private readonly camera_: THREE.OrthographicCamera =
-    new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-
-  /*
-   * The fade compositor; its copies are sized at the first composite.
-   */
-  private readonly fade_: AutoMovieDisplayCompositor =
-    new AutoMovieDisplayCompositor(1, 1);
-
-  /*
-   * The dissolve compositor; its copies are sized at the first composite.
-   */
-  private readonly dissolve_: AutoMovieDisplayCompositor =
-    new AutoMovieDisplayCompositor(1, 1);
+  /** The held copies, the replay program and the compositors. */
+  private readonly displays_: ITransitionDisplays;
 
   /**
    * Mix two straight-alpha RGBA byte pixels at a weight, as
-   * `AutoMovieDisplayCompositor` mixes a dissolve or a fade, and return the
+   * `renderDisplayComposite` mixes a dissolve or a fade, and return the
    * straight-alpha result in bytes.
    *
    * Each pixel's colour is first associated with its alpha (colour times alpha
@@ -120,33 +77,16 @@ export class AutoMovieRenderTransitionDisplays {
   ): [number, number, number, number] {
     return mixStraightAlpha(outgoing, incoming, weight);
   }
+
   /** Put the quad in its scene; nothing is allocated on the GPU yet. */
   public constructor() {
-    this.quad_.frustumCulled = false;
-    this.frame_.add(this.quad_);
+    this.displays_ = createTransitionDisplays();
+    this.overlay = this.displays_.overlay;
   }
 
   /** Copy the canvas picture the last draw left into `slot`. */
   public hold(renderer: THREE.WebGLRenderer, slot: number): void {
-    const size: THREE.Vector2 = renderer.getDrawingBufferSize(
-      new THREE.Vector2(),
-    );
-    let copy: THREE.FramebufferTexture | undefined = this.copies_[slot];
-    if (
-      copy === undefined ||
-      copy.image.width !== size.x ||
-      copy.image.height !== size.y
-    ) {
-      copy?.dispose();
-      copy = new THREE.FramebufferTexture(size.x, size.y);
-      this.copies_[slot] = copy;
-    }
-
-    // As `AutoMovieDisplayCompositor` copies: the copy acts on the active
-    // texture unit, which a reset of the renderer's state cache selects again.
-    renderer.resetState();
-    renderer.setRenderTarget(null);
-    renderer.copyFramebufferToTexture(copy);
+    holdTransitionDisplay(this.displays_, renderer, slot);
   }
 
   /**
@@ -158,16 +98,7 @@ export class AutoMovieRenderTransitionDisplays {
     layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
     transparent: boolean,
   ): void {
-    renderFilmFrame(
-      renderer,
-      { fade: this.fade_, dissolve: this.dissolve_ },
-      layers,
-      "beauty",
-      (layer: { slot: number; weight: number }): void =>
-        this.replay(renderer, layer.slot),
-      undefined,
-      transparent,
-    );
+    compositeTransitionDisplays(this.displays_, renderer, layers, transparent);
   }
 
   /**
@@ -176,27 +107,12 @@ export class AutoMovieRenderTransitionDisplays {
    * An empty overlay draws nothing.
    */
   public over(renderer: THREE.WebGLRenderer, camera: THREE.Camera): void {
-    if (this.overlay.children.length === 0) return;
-    const target: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
-    const autoClear: boolean = renderer.autoClear;
-    renderer.setRenderTarget(null);
-    renderer.autoClear = false;
-    try {
-      renderer.render(this.overlay, camera);
-    } finally {
-      renderer.autoClear = autoClear;
-      renderer.setRenderTarget(target);
-    }
+    drawTransitionOverlay(this.displays_, renderer, camera);
   }
 
   /** Release the copies, the replay program and the compositor states. */
   public dispose(): void {
-    for (const copy of this.copies_) copy?.dispose();
-    this.copies_.length = 0;
-    this.material_.dispose();
-    this.quad_.geometry.dispose();
-    this.fade_.dispose();
-    this.dissolve_.dispose();
+    disposeTransitionDisplays(this.displays_);
   }
 
   /**
@@ -204,24 +120,9 @@ export class AutoMovieRenderTransitionDisplays {
    * compositor's three RGBA8 display copies at their current extent.
    */
   public residency(): IAutoMovieFilmDisplayTextureResidency[] {
-    return [
-      { owner: "film-fade", ...this.fade_.describeTextureResidency() },
-      { owner: "film-dissolve", ...this.dissolve_.describeTextureResidency() },
-    ];
-  }
-
-  /*
-   * Draw slot `slot`'s held bytes onto the canvas unchanged.
-   */
-  private replay(renderer: THREE.WebGLRenderer, slot: number): void {
-    const copy: THREE.FramebufferTexture | undefined = this.copies_[slot];
-    if (copy === undefined)
-      throw new Error(`No transition layer is held in slot ${slot}`);
-    this.material_.uniforms.tSource!.value = copy;
-    renderer.render(this.frame_, this.camera_);
+    return readTransitionDisplaysResidency(this.displays_);
   }
 }
-
 export namespace AutoMovieRenderTransitionDisplays {
   /** A beauty layer whose picture was held in one copy slot. */
   export interface IHeldLayer extends IAutoMovieFilmBeautyLayer {

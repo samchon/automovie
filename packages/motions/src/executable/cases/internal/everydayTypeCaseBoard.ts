@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTypingPassage } from "../../../compose/internal/HumanTypingPassage";
+import { WIDTH as HUMAN_TYPING_PASSAGE_WIDTH } from "../../../internal/device-touch/human-typing-passage/WIDTH";
 
-/*
+/**
  * A keyboard as a prop: a home row contact at its origin and a key field as
  * wide as the letter rows, the prop placed there and turned so its `+Z` side,
  * where a typist sits, faces the typist at the origin facing `+Z`.
@@ -32,7 +32,7 @@ export function everydayTypeCaseBoard(
         kind: "surface",
         frame: AutoMovieEngineTransform.identity(),
         extent: null,
-        width: HumanTypingPassage.WIDTH,
+        width: HUMAN_TYPING_PASSAGE_WIDTH,
       },
     ],
   };

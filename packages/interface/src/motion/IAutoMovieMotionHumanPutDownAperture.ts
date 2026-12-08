@@ -21,6 +21,7 @@ export interface IAutoMovieMotionHumanPutDownAperture {
   /** The receptacle and its ordered placement sites. */
   onto: IAutoMovieMotionHumanPutDownAperture.IOnto;
 }
+/** The guide and the seat of a put-down through an aperture. */
 export namespace IAutoMovieMotionHumanPutDownAperture {
   /**
    * A slider on the receptacle running from the seat toward the opening, in

@@ -1,0 +1,1 @@
+export const SOLID_INTERSECTION_CLOSING_STEPS: number = 6;

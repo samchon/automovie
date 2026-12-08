@@ -1,23 +1,29 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrabWalk,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanLieOnSurface,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRoll,
-  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { lieDownRoutes } from "./internal/lieDownRoutes";
+import { floorBackwardRoll } from "../internal/floor/floorBackwardRoll";
+import { floorBearCrawl } from "../internal/floor/floorBearCrawl";
+import { floorCrabWalk } from "../internal/floor/floorCrabWalk";
+import { floorCrawl } from "../internal/floor/floorCrawl";
+import { floorCrawlDown } from "../internal/floor/floorCrawlDown";
+import { floorForwardRoll } from "../internal/floor/floorForwardRoll";
+import { floorGetUp } from "../internal/floor/floorGetUp";
+import { floorInchworm } from "../internal/floor/floorInchworm";
+import { floorLieDown } from "../internal/floor/floorLieDown";
+import { floorLieOnSurface } from "../internal/floor/floorLieOnSurface";
+import { floorLieStill } from "../internal/floor/floorLieStill";
+import { floorRoll } from "../internal/floor/floorRoll";
+import { floorSitCrossLegged } from "../internal/floor/floorSitCrossLegged";
+import { floorSitSideways } from "../internal/floor/floorSitSideways";
+import { sitOnFloorImplementation } from "../internal/floor/sitOnFloorImplementation";
 
 /**
  * The floor templates: going down to the floor, moving over it and lying on a
@@ -55,36 +61,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function crawlDown(
     context: IAutoMovieMotionHumanActionContext<ICrawlDown>,
   ): IAutoMovieMotionHumanPrepared {
-    const { toPalms, settle, hold }: ICrawlDown = context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "lower" | "palms" | "down" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "lower", length: toPalms, fixed: true, event: false },
-          { name: "palms", length: settle, fixed: true },
-          { name: "down", length: hold ?? 0, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.crawlDown(context, {
-        phases,
-        start: "lower",
-        palms: "palms",
-        end: "down",
-      }),
-      parts: [],
-      family: "crawlDown",
-      decisive: "down",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "crawl",
-            window: { start: "down", end: 1 },
-            blend: "deliberate",
-          },
-        ],
-      }),
-    });
+    return floorCrawlDown(context);
   }
 
   /**
@@ -109,19 +86,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function crawl(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const base: ReturnType<typeof AutoMovieMotionHumanBase.crawl> =
-      AutoMovieMotionHumanBase.crawl(context, context.params);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "crawling", length: base.end, fixed: true, event: false },
-        ],
-      }),
-      base,
-      parts: [],
-      interrupts: {},
-      ...(context.params.kind === "inchworm" ? {} : { decisive: "down" }),
-    });
+    return floorCrawl(context);
   }
 
   /**
@@ -135,7 +100,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function bearCrawl(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
   ): IAutoMovieMotionHumanPrepared {
-    return crawl({ ...context, params: { ...context.params, kind: "bear" } });
+    return floorBearCrawl(context);
   }
 
   /**
@@ -149,10 +114,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function inchworm(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
   ): IAutoMovieMotionHumanPrepared {
-    return crawl({
-      ...context,
-      params: { ...context.params, kind: "inchworm" },
-    });
+    return floorInchworm(context);
   }
 
   /**
@@ -179,69 +141,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function lieDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const position: IAutoMovieMotionHumanLieDown.Position =
-      context.params.kind ?? "supine";
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
-      "hold",
-      context.params.hold ?? 2,
-      0,
-      "s",
-    );
-    const low: boolean = context.entry.base.kind !== "standing";
-    const route: readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[] =
-      lieDownRoutes[position].filter(
-        ([posture]) => !(low && posture === "kneel"),
-      );
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        ...(context.params.manner === undefined
-          ? {}
-          : { manner: context.params.manner }),
-        phases: [
-          { name: "getDown", length: { type: "range", range: LIE_DOWN_STAGE } },
-          ...route.slice(0, -1).map(
-            ([, name]): IAutoMovieMotionHumanPhases.IPhase<string> => ({
-              name,
-              length: { type: "range", range: LIE_DOWN_STAGE },
-            }),
-          ),
-          { name: route.at(-1)![1], length: 0 },
-          { name: "settled", length: hold, still: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "crawl",
-            window: { start: "settled", end: 1 },
-            blend: 0.4,
-          },
-          ...(position === "prone"
-            ? [
-                {
-                  target: "getUp",
-                  window: { start: "settled", end: 1 },
-                  blend: "deliberate",
-                } as const,
-              ]
-            : []),
-        ],
-      }),
-      phases,
-      base: AutoMovieMotionHumanBase.lieDown(context, {
-        phases,
-        start: "getDown",
-        route: route.map(
-          ([posture, time]): IAutoMovieMotionHumanBase.IFloorStage<string> => ({
-            posture,
-            time,
-          }),
-        ),
-      }),
-      decisive: "settled",
-      parts: [],
-    });
+    return floorLieDown(context);
   }
 
   /**
@@ -255,7 +155,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function lieStill(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanLieDown.IParams, "hold">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieDown({ ...context, params: { ...context.params, hold: 3 } });
+    return floorLieStill(context);
   }
 
   /**
@@ -269,10 +169,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function sitOnFloor(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({
-      ...context,
-      params: { ...context.params, kind: "sitLong" },
-    });
+    return sitOnFloorImplementation(context);
   }
 
   /**
@@ -286,10 +183,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function sitCrossLegged(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({
-      ...context,
-      params: { ...context.params, kind: "sitCrossed" },
-    });
+    return floorSitCrossLegged(context);
   }
 
   /**
@@ -303,10 +197,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function sitSideways(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({
-      ...context,
-      params: { ...context.params, kind: "sitSide" },
-    });
+    return floorSitSideways(context);
   }
 
   /**
@@ -320,7 +211,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function forwardRoll(
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanPrepared {
-    return roll({ ...context, params: { direction: "forward" } });
+    return floorForwardRoll(context);
   }
 
   /**
@@ -334,7 +225,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function backwardRoll(
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanPrepared {
-    return roll({ ...context, params: { direction: "backward" } });
+    return floorBackwardRoll(context);
   }
 
   /**
@@ -359,56 +250,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function getUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const entry: IAutoMovieMotionHumanBase.RiseEntry =
-      AutoMovieMotionHumanBase.floorRiseEntry(context);
-    const supine: boolean = entry === "supine";
-    const pattern: IAutoMovieMotionHumanGetUp.Pattern = supine
-      ? (context.params.pattern ?? "symmetric")
-      : "rotation";
-    const whole: readonly IRiseStage[] = RISE_ROUTES[pattern];
-    const route: readonly IRiseStage[] =
-      entry === "low" ? whole.slice(3) : supine ? whole : whole.slice(1);
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        ...(context.params.manner === undefined
-          ? {}
-          : { manner: context.params.manner }),
-        phases: [
-          { name: "rising", length: route[0]!.length, event: false },
-          ...route.slice(1).map(
-            (stage: IRiseStage, index: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
-              name: route[index]!.event,
-              length: stage.length,
-            }),
-          ),
-          { name: route.at(-1)!.event, length: 0 },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: {
-        any: [
-          {
-            window: { start: "standing", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-          },
-        ],
-      },
-      phases,
-      base: AutoMovieMotionHumanBase.getUp(context, {
-        phases,
-        start: "rising",
-        route: route.map(
-          ({ stage, event }: IRiseStage): IAutoMovieMotionHumanBase.IRiseStage<string> => ({
-            stage,
-            time: event,
-          }),
-        ),
-        ...(context.params.lead === undefined ? {} : { lead: context.params.lead }),
-      }),
-      decisive: "standing",
-      parts: [],
-    });
+    return floorGetUp(context);
   }
 
   /**
@@ -430,71 +272,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function roll(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoll.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const crouch: IAutoMovieMotionHumanVariation.IRange = {
-      key: "roll.crouch",
-      novice: AutoMovieMotionHumanBase.ROLL.CROUCH,
-      elite: AutoMovieMotionHumanBase.ROLL.CROUCH,
-      unit: "s",
-      source: {
-        type: "provisional",
-        missing: "crouch and rise timing in floor rolls",
-      },
-      axis: "timing",
-      scatter: [0.12, 0.05],
-    };
-    const [half] = AutoMovieMotionHumanPhases.partition(
-      AutoMovieMotionHumanBase.ROLL.TURN,
-      [0.5],
-    );
-    const turn: IAutoMovieMotionHumanVariation.IRange = {
-      key: "roll.turn",
-      novice: half,
-      elite: half,
-      unit: "s",
-      source: {
-        type: "provisional",
-        missing: "turn timing in forward and backward floor rolls",
-      },
-      axis: "timing",
-      scatter: [0.12, 0.05],
-    };
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "tucked" | "over" | "rolled" | "risen" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "crouching",
-          length: { type: "range", range: crouch },
-          event: false,
-          fixed: true,
-        },
-        { name: "tucked", length: { type: "range", range: turn }, fixed: true },
-        { name: "over", length: { type: "range", range: turn }, fixed: true },
-        {
-          name: "rolled",
-          length: { type: "range", range: crouch },
-          fixed: true,
-        },
-        { name: "risen", length: 0 },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: {
-        any: [{ window: { start: "risen", end: 1 }, kind: "inertialize", entry: 0 }],
-      },
-      phases,
-      base: AutoMovieMotionHumanBase.roll(context, {
-        phases,
-        start: "start",
-        tucked: "tucked",
-        rolled: "rolled",
-        risen: "risen",
-        ...(context.params.direction === undefined
-          ? {}
-          : { direction: context.params.direction }),
-      }),
-      parts: [],
-    });
+    return floorRoll(context);
   }
 
   /**
@@ -517,51 +295,7 @@ export namespace AutoMovieMotionHumanFloor {
   export function crabWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrabWalk.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { phases, base }: IAutoMovieMotionHumanBase.IPreparedCrabWalk =
-      AutoMovieMotionHumanBase.prepareCrabWalk(context, context.params, {
-        settle: {
-          type: "range",
-          range: {
-            key: "crabWalk.settle",
-            novice: AutoMovieMotionHumanBase.CRAB.SETTLE,
-            elite: AutoMovieMotionHumanBase.CRAB.SETTLE,
-            unit: "s",
-            source: {
-              type: "provisional",
-              missing: "timing of the shift onto the four support points",
-            },
-            axis: "timing",
-            scatter: [0.12, 0.05],
-          },
-        },
-        cycle: {
-          key: "crabWalk.cycle",
-          novice: AutoMovieMotionHumanBase.CRAB.CYCLE,
-          elite: AutoMovieMotionHumanBase.CRAB.CYCLE,
-          unit: "s",
-          source: {
-            type: "provisional",
-            missing: "stride periods during chest-up crawling",
-          },
-          axis: "timing",
-          scatter: [0.12, 0.05],
-        },
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: {
-        getUp: [
-          {
-            window: { start: "settled", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          },
-        ],
-      },
-      phases,
-      base,
-      parts: [],
-    });
+    return floorCrabWalk(context);
   }
 
   /**
@@ -587,144 +321,6 @@ export namespace AutoMovieMotionHumanFloor {
   export function lieOnSurface(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
   ): IAutoMovieMotionHumanPrepared {
-    const p: IAutoMovieMotionHumanLieOnSurface = context.params;
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
-      "hold",
-      p.hold ?? 0,
-      0,
-      "s",
-    );
-    const from: "lowering" | "sitUp" = p.rise === true ? "sitUp" : "lowering";
-    const end: "lateral" | "supine" | "seated" =
-      p.rise === true ? "seated" : (p.position ?? "supine");
-    const viaSide: boolean = (p.position ?? "supine") === "supine";
-    const stage: IAutoMovieMotionHumanPhases.Length = {
-      type: "range",
-      range: {
-        key: "lieOnSurface.stage",
-        novice: 1.2,
-        elite: 1.2,
-        unit: "s",
-        source: {
-          type: "provisional",
-          missing: "timing and trial variation as adults move between an edge seat and lying",
-        },
-        axis: "timing",
-        scatter: [0.12, 0.05],
-      },
-    };
-    const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
-      context,
-      {
-        ...(p.manner === undefined ? {} : { manner: p.manner }),
-        phases: [
-          { name: from, length: stage },
-          ...(viaSide ? [{ name: "lateral", length: stage }] : []),
-          { name: end, length: 0 },
-          { name: "settled", length: hold, still: true },
-        ],
-      },
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: {
-        any: [
-          {
-            window: { start: "settled", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-          },
-        ],
-      },
-      phases,
-      base: AutoMovieMotionHumanBase.lieOn(context, {
-        phases,
-        start: from,
-        times: viaSide ? ["lateral", end] : [end],
-        prop: p.prop,
-        edge: p.edge,
-        ...(p.surface === undefined ? {} : { surface: p.surface }),
-        ...(p.position === undefined ? {} : { position: p.position }),
-        ...(p.rise === undefined ? {} : { rise: p.rise }),
-      }),
-      parts: [],
-      decisive: "settled",
-    });
+    return floorLieOnSurface(context);
   }
-}
-
-/** Provisional descent timing for each stance transition. */
-const LIE_DOWN_STAGE: IAutoMovieMotionHumanVariation.IRange = {
-  key: "lieDown.stage",
-  novice: 1.2,
-  elite: 1.2,
-  unit: "s",
-  source: {
-    type: "provisional",
-    missing:
-      "the duration of each component of an adult's descent to the floor, and its spread across skill and trials",
-  },
-  axis: "timing",
-  scatter: [0.12, 0.05],
-};
-
-/** Mean seconds from supine to standing (Ulbrich et al. 2000). */
-const RISE_SECONDS: number = 2.6;
-
-/** Provisional equal division among the three symmetrical stances. */
-const SYMMETRIC_STAGE: number = RISE_SECONDS / 3;
-
-/** Provisional equal division among four stances, with one split at the palms. */
-const ROTATION_STAGE: number = RISE_SECONDS / 4;
-
-/** Arrival cue and timing range of a rise stage. */
-interface IRiseStage {
-  stage: IAutoMovieMotionHumanBase.RiseStage;
-  event: string;
-  length: IAutoMovieMotionHumanPhases.Length;
-}
-
-/** The two routes from the back, including the roll before a prone rise. */
-const RISE_ROUTES: Readonly<
-  Record<IAutoMovieMotionHumanGetUp.Pattern, readonly IRiseStage[]>
-> = {
-  symmetric: [
-    riseStage("sit", "seated", SYMMETRIC_STAGE),
-    riseStage("squat", "squatting", SYMMETRIC_STAGE),
-    riseStage("stood", "standing", SYMMETRIC_STAGE),
-  ],
-  rotation: [
-    riseStage("prone", "prone", ROTATION_STAGE),
-    riseStage("palmsDown", "palmsDown", ROTATION_STAGE / 2),
-    riseStage("quadruped", "handsAndKnees", ROTATION_STAGE / 2),
-    riseStage("halfKneel", "halfKneeling", ROTATION_STAGE),
-    riseStage("stood", "standing", ROTATION_STAGE),
-  ],
-};
-
-/** Time each rise stage on its own variation key. */
-function riseStage(
-  stage: IAutoMovieMotionHumanBase.RiseStage,
-  event: string,
-  duration: number,
-): IRiseStage {
-  return {
-    stage,
-    event,
-    length: {
-      type: "range",
-      range: {
-        key: `getUp.${stage}`,
-        novice: duration,
-        elite: duration,
-        unit: "s",
-        source: {
-          type: "provisional",
-          missing:
-            "each stance's share of a rise from the floor (the whole is Ulbrich et al. 2000's 2.6 s for young adults), and its spread across skill and trials",
-        },
-        axis: "timing",
-        scatter: [0.12, 0.05],
-      },
-    },
-  };
 }

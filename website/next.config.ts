@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import nextra from "nextra";
+import fs from "node:fs";
 import path from "node:path";
 
 import { SITE_BASE } from "./src/SITE_BASE";
@@ -14,11 +15,26 @@ const withNextra = nextra({});
 const WORKSPACE_PACKAGES: string[] = [
   "@automovie/archetypes",
   "@automovie/engine",
+  "@automovie/gallery",
   "@automovie/human",
   "@automovie/interface",
   "@automovie/motions",
   "@automovie/render",
   "@automovie/viewer",
+];
+
+/** Pre-bundled workspace modules emitted by `pnpm run build:prebundle`. */
+const PREBUNDLE_ALIASES: readonly [string, string][] = [
+  ["@automovie/interface", "interface.mjs"],
+  ["@automovie/engine", "engine.mjs"],
+  ["@automovie/ingest", "ingest.mjs"],
+  ["@automovie/human", "human.mjs"],
+  ["@automovie/archetypes", "archetypes.mjs"],
+  ["@automovie/motions", "motions.mjs"],
+  ["@automovie/render", "render.mjs"],
+  ["@automovie/viewer", "viewer.mjs"],
+  ["@automovie/gallery", "gallery.mjs"],
+  ["@automovie/gallery/compute", "gallery-compute.mjs"],
 ];
 
 const config: NextConfig = {
@@ -40,8 +56,24 @@ const config: NextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    webpackMemoryOptimizations: true,
+  },
   transpilePackages: WORKSPACE_PACKAGES,
-  webpack: (webpack) => {
+  webpack: (webpack, { dev }) => {
+    const prebundleDir: string = path.resolve(process.cwd(), ".next-workspace");
+    if (!dev && fs.existsSync(prebundleDir)) {
+      const aliases: Record<string, string> = {};
+      for (const [specifier, file] of PREBUNDLE_ALIASES) {
+        const target: string = path.join(prebundleDir, file);
+        if (fs.existsSync(target)) aliases[`${specifier}$`] = target;
+      }
+      webpack.resolve.alias = {
+        ...webpack.resolve.alias,
+        ...aliases,
+      };
+    }
+
     // Workspace source imports are often extensionless. Prefer their TypeScript
     // over JavaScript emitted beside it by another workspace command.
     webpack.resolve.extensions = [
@@ -67,8 +99,11 @@ const config: NextConfig = {
     // "overshoot is not defined"); TypeScript qualifies it.
     webpack.module.rules.unshift({
       test: /\.tsx?$/,
-      include: [path.resolve(process.cwd(), "..", "packages")],
-      exclude: /node_modules/,
+      include: [
+        path.resolve(process.cwd(), "..", "packages"),
+        path.resolve(process.cwd(), "..", "gallery"),
+      ],
+      exclude: [/node_modules/, /\.test\.tsx?$/],
       enforce: "pre",
       use: [
         {
@@ -82,7 +117,7 @@ const config: NextConfig = {
               jsx: "react-jsx",
               module: "esnext",
               target: "es2022",
-              sourceMap: true,
+              sourceMap: dev,
               plugins: [],
             },
           },

@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type { IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { prepareQuadrupedFootingArchetype } from "./prepareQuadrupedFootingArchetype";
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+const PLACEMENT: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } };
+
+/** A level floor over x and z in [-5, 5). */
+const FLOOR: AutoMovieArchetypeQuadrupedFooting.IPlane = { id: "floor", origin: { x: 0, y: 0, z: 0 }, x: [-5, 5], z: [-5, 5], slope: { x: 0, z: 0 } };
+
+/** A 0.3 m step over z in [1, 2). */
+const STEP: AutoMovieArchetypeQuadrupedFooting.IPlane = { id: "step", origin: { x: 0, y: 0.3, z: 0 }, x: [-5, 5], z: [1, 2], slope: { x: 0, z: 0 } };
+
+/** A ramp rising half a metre per metre along +X over x in [5, 9). */
+const RAMP: AutoMovieArchetypeQuadrupedFooting.IPlane = { id: "ramp", origin: { x: 5, y: 0, z: 0 }, x: [5, 9], z: [-5, 5], slope: { x: 0.5, z: 0 } };
+
+function plan(scene: AutoMovieArchetypeQuadrupedFooting.IScene): AutoMovieArchetypeQuadrupedFooting.IPlan {
+  const prepared: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined = prepareQuadrupedFootingArchetype("horse", scene, false);
+  if (prepared === undefined) throw new Error("A scene prepares a plan");
+  return prepared;
+}
+
+/** A 0.1 m ball at a model height. */
+function ball(y: number): IAutoMovieModelPart {
+  return {
+    id: "ball",
+    name: null,
+    material: null,
+    attachedBone: null,
+    geometry: { type: "primitive", shape: { type: "sphere", radius: 0.1 } },
+    transform: { translation: { x: 0, y, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+  };
+}
+
+function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(Math.abs(actual[axis] - expected[axis]) < 1e-12, `${label} ${axis}: ${actual[axis]}`);
+}
+
+describe("prepareQuadrupedFootingArchetype", (): void => {
+  test("prepares nothing without a scene", (): void => {
+    assert.equal(prepareQuadrupedFootingArchetype("horse", undefined, true), undefined);
+  });
+
+  test("refuses each malformed scene on the footing axis", (): void => {
+    for (const [label, scene, sliding] of [
+      ["a slide stop", { planes: [FLOOR] }, true],
+      ["no plane", { planes: [] }, false],
+      ["a negative swing lift", { planes: [FLOOR], swingLift: -0.1 }, false],
+      ["unordered bounds", { planes: [{ ...FLOOR, x: [5, -5] }] }, false],
+      ["a negative sinkage", { planes: [{ ...FLOOR, yield: { material: "sand", depth: -0.1, source: "survey" } }] }, false],
+      ["an unsourced sinkage", { planes: [{ ...FLOOR, yield: { material: "sand", depth: 0.1, source: "" } }] }, false],
+      ["a repeated name", { planes: [FLOOR, { ...STEP, id: "floor" }] }, false],
+      ["an unnamed plane", { planes: [{ ...FLOOR, id: "" }] }, false],
+      ["a pointlike pole", { planes: [FLOOR], poles: [{ id: "rail", from: { x: 0, y: 1, z: 0 }, to: { x: 0, y: 1, z: 0 }, radius: 0.05 }] }, false],
+      ["a pole without radius", { planes: [FLOOR], poles: [{ id: "rail", from: { x: 0, y: 1, z: 0 }, to: { x: 1, y: 1, z: 0 }, radius: 0 }] }, false],
+    ] as const)
+      assert.throws(
+        (): AutoMovieArchetypeQuadrupedFooting.IPlan | undefined => prepareQuadrupedFootingArchetype("horse", scene, sliding),
+        { name: "AutoMovieArchetypeRefusal", archetype: "horse", axis: "footing" },
+        label,
+      );
+  });
+
+  test("adds the deepest sinkage to the authored swing lift", (): void => {
+    const prepared: AutoMovieArchetypeQuadrupedFooting.IPlan = plan({
+      planes: [FLOOR, { ...STEP, yield: { material: "mud", depth: 0.04, source: "survey" } }],
+      swingLift: 0.1,
+    });
+    assert.ok(Math.abs(prepared.swingLift - 0.14) < 1e-12, String(prepared.swingLift));
+  });
+
+  test("lands on the highest plane covering the footprint, sunk by its yield", (): void => {
+    const prepared: AutoMovieArchetypeQuadrupedFooting.IPlan = plan({ planes: [FLOOR, { ...STEP, yield: { material: "snow", depth: 0.05, source: "survey" } }] });
+    const floor: AutoMovieArchetypeQuadrupedFooting.ILanding = prepared.landing({ x: 1, y: 9, z: 0 }, IDENTITY);
+    assert.equal(floor.surface, "floor");
+    near(floor.point, { x: 1, y: 0, z: 0 }, "floor");
+    const step: AutoMovieArchetypeQuadrupedFooting.ILanding = prepared.landing({ x: 1, y: 9, z: 1.5 }, IDENTITY);
+    assert.equal(step.surface, "step");
+    assert.equal(step.depth, 0.05);
+    near(step.point, { x: 1, y: 0.25, z: 1.5 }, "step");
+  });
+
+  test("turns the hoof's up onto a slope's normal", (): void => {
+    const landing: AutoMovieArchetypeQuadrupedFooting.ILanding = plan({ planes: [RAMP] }).landing({ x: 7, y: 0, z: 0 }, IDENTITY);
+    const normal: IAutoMovieVector3 = { x: -0.5 / Math.hypot(0.5, 1), y: 1 / Math.hypot(0.5, 1), z: 0 };
+    near(landing.point, { x: 7, y: 1, z: 0 }, "point");
+    near(landing.normal, normal, "normal");
+    // The turned hoof's up, the rotation applied to +Y, is the normal.
+    const { x, y, z, w } = landing.rotation;
+    near({ x: 2 * (x * y - w * z), y: 1 - 2 * (x * x + z * z), z: 2 * (y * z + w * x) }, normal, "up");
+  });
+
+  test("refuses a landing no plane covers", (): void => {
+    assert.throws(
+      (): AutoMovieArchetypeQuadrupedFooting.ILanding => plan({ planes: [STEP] }).landing({ x: 0, y: 0, z: 0 }, IDENTITY),
+      { name: "AutoMovieArchetypeRefusal", axis: "footing" },
+    );
+  });
+
+  test("refuses a body part entering a plane or a pole's clearance", (): void => {
+    const verify = plan({ planes: [FLOOR], poles: [{ id: "rail", from: { x: -1, y: 1, z: 0 }, to: { x: 1, y: 1, z: 0 }, radius: 0.05 }] }).verify;
+    verify({ parts: [ball(0.5)] }, PLACEMENT);
+    assert.throws(() => verify({ parts: [ball(0.05)] }, PLACEMENT), { name: "AutoMovieArchetypeRefusal", value: "floor" });
+    assert.throws(() => verify({ parts: [ball(1)] }, PLACEMENT), { name: "AutoMovieArchetypeRefusal", value: "rail" });
+  });
+});

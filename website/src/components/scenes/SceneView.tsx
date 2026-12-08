@@ -15,7 +15,7 @@ import type { BakedClient } from "../../baked/BakedClient";
 import { SCENE_REFUSAL } from "../../scenes/SCENE_REFUSAL";
 import type { SceneClock } from "../../scenes/SceneClock";
 import { loadScenePlayer } from "../../scenes/loadScenePlayer";
-import type { IScene } from "../../scenes/structures/IScene";
+import type { IScene } from "@automovie/gallery";
 import type { IScenePlayer } from "../../scenes/structures/IScenePlayer";
 import { SharedStage } from "../../stage/SharedStage";
 

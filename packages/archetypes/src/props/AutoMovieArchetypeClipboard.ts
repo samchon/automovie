@@ -1,7 +1,6 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { StationeryDraw } from "./internal/StationeryDraw";
+import type { StationeryDrawModel } from "../internal/handheld-accessories/StationeryDrawModel";
+import { createClipboardArchetype } from "../internal/handheld-accessories/createClipboardArchetype";
 
 /**
  * Constructs an Esselte clipboard proxy with a writing face and near-edge
@@ -22,34 +21,13 @@ export namespace AutoMovieArchetypeClipboard {
    * @throws {AutoMovieArchetypeRefusal} If the catalogue model is unavailable.
    */
   export function create(
-    params: AutoMovieArchetypeClipboard.IParams = {},
+    params: AutoMovieArchetypeClipboard.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeClipboard.Affordance,
     AutoMovieArchetypeClipboard.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof StationeryDraw.prepare<AutoMovieArchetypeClipboard.Affordance>
-    > = StationeryDraw.prepare<AutoMovieArchetypeClipboard.Affordance>(
-      "clipboard",
-      params,
-      seed,
-    );
-    const width: number = d.width!;
-    const length: number = d.length!;
-    const thick: number = d.thickness!;
-
-    builder.box(
-      "board",
-      AutoMovieEngineVector3.create(width, thick, length),
-      AutoMovieEngineVector3.create(0, thick / 2, 0),
-      { color: "#8a6a4a" },
-    );
-    StationeryDraw.addPanelContacts(builder, { width, length, thick }, 0);
-    return builder.build(d.mass!);
+    return createClipboardArchetype(params, seed);
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */
@@ -58,7 +36,7 @@ export namespace AutoMovieArchetypeClipboard {
     /** Scene object ID, defaulting to `stationery`. */
     id?: string;
     /** Selects `56055` or `604037`. Omit it and the seed for `56055`. */
-    model?: StationeryDraw.Model;
+    model?: StationeryDrawModel;
   }
 
   /** Upward writing `face` and a precision `grip` at the `+Z` edge. */

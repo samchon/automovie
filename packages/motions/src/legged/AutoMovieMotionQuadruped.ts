@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
 
-import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
+import {
+  attend as attendImplementation,
+  shake as shakeImplementation,
+  sit as sitImplementation,
+  stand as standImplementation,
+} from "../internal/nonhuman-locomotion/quadruped";
 
 /**
  * Prepare supported quadruped acts as keyed entity plans.
@@ -84,17 +89,7 @@ export namespace AutoMovieMotionQuadruped {
   >(
     props: ITransition<Gait, Effector, Link>,
   ): IAutoMovieMotionLegged.IPoseResult<Link> {
-    const { entity, table, body, ground, start, end, seatedTurns } = props;
-    return AutoMovieMotionLegged.pose<Gait, Effector, Link>({
-      entity,
-      table,
-      body,
-      ground,
-      keys: [
-        { time: start, posture: "stand", stop: true },
-        { time: end, posture: "sit", turns: seatedTurns, stop: true },
-      ],
-    });
+    return sitImplementation<Gait, Effector, Link>(props);
   }
 
   /**
@@ -113,17 +108,7 @@ export namespace AutoMovieMotionQuadruped {
   >(
     props: ITransition<Gait, Effector, Link>,
   ): IAutoMovieMotionLegged.IPoseResult<Link> {
-    const { entity, table, body, ground, start, end, seatedTurns } = props;
-    return AutoMovieMotionLegged.pose<Gait, Effector, Link>({
-      entity,
-      table,
-      body,
-      ground,
-      keys: [
-        { time: start, posture: "sit", turns: seatedTurns, stop: true },
-        { time: end, posture: "stand", stop: true },
-      ],
-    });
+    return standImplementation<Gait, Effector, Link>(props);
   }
 
   /**
@@ -143,22 +128,7 @@ export namespace AutoMovieMotionQuadruped {
   >(
     props: IAttend<Gait, Effector, Link>,
   ): IAutoMovieMotionLegged.IPoseResult<Link> {
-    const { entity, table, body, ground, start, cue, focused, turns, seated } =
-      props;
-    const keys: IAutoMovieMotionLegged.IPoseKey<Effector, Link>[] = [
-      { time: start, posture: "stand", stop: true },
-      { time: cue, posture: "stand", stop: true },
-      { time: focused, posture: "stand", turns, stop: true },
-    ];
-    if (seated !== undefined)
-      keys.push({ time: seated, posture: "sit", turns, stop: true });
-    return AutoMovieMotionLegged.pose<Gait, Effector, Link>({
-      entity,
-      table,
-      body,
-      ground,
-      keys,
-    });
+    return attendImplementation<Gait, Effector, Link>(props);
   }
 
   /**
@@ -178,17 +148,6 @@ export namespace AutoMovieMotionQuadruped {
   >(
     props: IShake<Gait, Effector, Link>,
   ): IAutoMovieMotionLegged.IPoseResult<Link> {
-    const { entity, table, body, ground, window } = props;
-    return AutoMovieMotionLegged.pose<Gait, Effector, Link>({
-      entity,
-      table,
-      body,
-      ground,
-      keys: [
-        { time: window.start, posture: "stand", stop: true },
-        { time: window.end, posture: "stand", stop: true },
-      ],
-      shakes: [window],
-    });
+    return shakeImplementation<Gait, Effector, Link>(props);
   }
 }

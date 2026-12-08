@@ -4,19 +4,13 @@ import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { fingerActsCountMoney } from "../internal/finger-acts/fingerActsCountMoney";
+import { fingerActsDealCard } from "../internal/finger-acts/fingerActsDealCard";
+import { fingerActsText } from "../internal/finger-acts/fingerActsText";
+import { fingerActsTurnPage } from "../internal/finger-acts/fingerActsTurnPage";
 
 /** Action templates for manipulating small surfaces with the digits. */
 export namespace AutoMovieMotionHumanFingerActs {
@@ -46,52 +40,7 @@ export namespace AutoMovieMotionHumanFingerActs {
   export function text(
     context: IAutoMovieMotionHumanActionContext<IText>,
   ): IAutoMovieMotionHumanPrepared {
-    const { taps, settle } = context.params;
-    const strokes: readonly IStroke[] = taps.map(
-      (tap: IThumbTap, i: number): IStroke => ({
-        ...tap,
-        landed: `tap${i + 1}`,
-        released: `tap${i + 1}Released`,
-        lifted: `tap${i + 1}Lifted`,
-        approaching: `tap${i + 1}Approach`,
-      }),
-    );
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: strokes.flatMap(
-          (stroke: IStroke, i: number): IAutoMovieMotionHumanPhases.IPhase[] => [
-            {
-              name: stroke.approaching,
-              length: stroke.approach,
-              fixed: true,
-              event: false,
-            },
-            { name: stroke.landed, length: stroke.dwell, fixed: true },
-            { name: stroke.released, length: stroke.lift, fixed: true },
-            {
-              name: stroke.lifted,
-              length: i === strokes.length - 1 ? settle : 0,
-              fixed: true,
-            },
-          ],
-        ),
-      });
-    const last: IStroke = strokes.at(-1)!;
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: SIDES.map((side: AutoMovieHumanSide) =>
-        AutoMovieMotionHumanHand.sequence(context, {
-          phases,
-          side,
-          keys: thumbKeys(strokes, side),
-          back: "end",
-        }),
-      ),
-      family: "text",
-      decisive: last.landed,
-      interrupts: recoveredCuts(last.lifted),
-    });
+    return fingerActsText(context);
   }
 
   /**
@@ -117,34 +66,7 @@ export namespace AutoMovieMotionHumanFingerActs {
   export function turnPage(
     context: IAutoMovieMotionHumanActionContext<ITurnPage>,
   ): IAutoMovieMotionHumanPrepared {
-    const { book, side, angle, approach, turn, recover } = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "approach" | "pageHeld" | "pageTurned" | "start" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approach, fixed: true, event: false },
-        { name: "pageHeld", length: turn, fixed: true },
-        { name: "pageTurned", length: recover, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanGrip.drive(context, {
-          phases,
-          target: { type: "site", entity: book, site: "page-edge" },
-          effector: { type: "hand", side, surface: "grip" },
-          mechanism: { type: "swing", angle },
-          time: "pageHeld",
-          holdEnd: "pageTurned",
-          end: "end",
-        }),
-      ],
-      family: "turnPage",
-      decisive: "pageTurned",
-      interrupts: recoveredCuts("pageTurned"),
-    });
+    return fingerActsTurnPage(context);
   }
 
   /**
@@ -165,7 +87,7 @@ export namespace AutoMovieMotionHumanFingerActs {
   export function dealCard(
     context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
   ): IAutoMovieMotionHumanPrepared {
-    return placePiece(context, "dealCard", "cardLanded", "cardDealt");
+    return fingerActsDealCard(context);
   }
 
   /**
@@ -184,7 +106,7 @@ export namespace AutoMovieMotionHumanFingerActs {
   export function countMoney(
     context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
   ): IAutoMovieMotionHumanPrepared {
-    return placePiece(context, "countMoney", "pieceLanded", "pieceCounted");
+    return fingerActsCountMoney(context);
   }
 
   /** An authored sequence of thumb taps on one supported touchscreen. */
@@ -261,90 +183,4 @@ export namespace AutoMovieMotionHumanFingerActs {
     /** Seconds from release to the placing hand's return. */
     recover: number;
   }
-}
-
-/** Place the entered piece and separate the landing and release cues. */
-function placePiece(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IPiecePlacement>,
-  family: "dealCard" | "countMoney",
-  landed: "cardLanded" | "pieceLanded",
-  released: "cardDealt" | "pieceCounted",
-): IAutoMovieMotionHumanPrepared {
-  const { piece, side, bearing, target, approach, hold, recover } = context.params;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "approach" | typeof landed | typeof released | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      { name: landed, length: hold, fixed: true },
-      { name: released, length: recover, fixed: true },
-    ],
-  });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.place(context, {
-        phases,
-        prop: piece,
-        side,
-        target: { type: "rest", on: target },
-        ...(bearing === undefined ? {} : { via: bearing }),
-        start: "start",
-        time: landed,
-        holdEnd: released,
-        end: "end",
-        recourse: [],
-      }),
-    ],
-    family,
-    decisive: released,
-    interrupts: recoveredCuts(released),
-  });
-}
-
-/** The four named instants for one tap. */
-interface IStroke extends AutoMovieMotionHumanFingerActs.IThumbTap {
-  approaching: string;
-  landed: string;
-  released: string;
-  lifted: string;
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-/** The pad holds through release and then rises to the authored hover. */
-function thumbKeys(
-  strokes: readonly IStroke[],
-  side: AutoMovieHumanSide,
-): readonly IAutoMovieMotionHumanHand.ISequenceKey<string>[] {
-  return strokes
-    .filter((stroke: IStroke): boolean => stroke.side === side)
-    .flatMap((stroke: IStroke): IAutoMovieMotionHumanHand.ISequenceKey<string>[] => [
-      {
-        time: stroke.landed,
-        stop: true,
-        digits: [{ type: "contact", digit: "thumbPad", target: stroke.key }],
-      },
-      { time: stroke.released, stop: true, digits: [] },
-      {
-        time: stroke.lifted,
-        stop: true,
-        digits: [{ type: "contact", digit: "thumbPad", target: stroke.hover, hold: false }],
-      },
-    ]);
-}
-
-/** Stand or walk once the last contact has ended. */
-function recoveredCuts(window: string): IAutoMovieMotionHumanPreparedCuts {
-  return AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: { start: window, end: 1 },
-        blend: "deliberate",
-      },
-      { target: "walk", window: { start: window, end: 1 }, blend: "deliberate" },
-    ],
-  });
 }

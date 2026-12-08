@@ -2,7 +2,11 @@ import {
   AutoMovieEngineMotionCrowd,
   type IAutoMovieEngineMotionPlan,
 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { birds as birdsImplementation } from "../internal/nonhuman-propulsion/flock-motion/birds";
+import { plan as planImplementation } from "../internal/nonhuman-propulsion/flock-motion/plan";
+import { school as schoolImplementation } from "../internal/nonhuman-propulsion/flock-motion/school";
+import { swarm as swarmImplementation } from "../internal/nonhuman-propulsion/flock-motion/swarm";
 
 /** Three-dimensional group actions with one world frame plan per animal. */
 export namespace AutoMovieMotionFlock {
@@ -40,7 +44,7 @@ export namespace AutoMovieMotionFlock {
    * select its group behaviour and the seed fixes heading variation.
    */
   export function plan(props: AutoMovieEngineMotionCrowd.IFlock): IResult {
-    return AutoMovieEngineMotionCrowd.flock(props);
+    return planImplementation(props);
   }
 
   /**
@@ -55,14 +59,7 @@ export namespace AutoMovieMotionFlock {
    * @see {@link https://github.com/mrdoob/three.js/blob/55ac1a2b1c21705e768cac2d0542f48d7e69bd32/examples/webgl_gpgpu_birds_gltf.html | Three.js bird steering and separate wing animation}
    */
   export function birds(props: IBirds): IResult {
-    const { guide, ...flock }: IBirds = props;
-    return plan({
-      ...flock,
-      start: guide.start,
-      end: guide.end,
-      goal: (time: number): IAutoMovieVector3 =>
-        guide.at(time).transform.position,
-    });
+    return birdsImplementation(props);
   }
 
   /**
@@ -76,8 +73,7 @@ export namespace AutoMovieMotionFlock {
    * @see {@link https://doi.org/10.1006/jtbi.2002.3065 | Couzin et al. (2002), school interaction zones}
    */
   export function school(props: ISchool): IResult {
-    const { bottom, surface, ...flock }: ISchool = props;
-    return plan({ ...flock, floor: bottom, ceiling: surface });
+    return schoolImplementation(props);
   }
 
   /**
@@ -91,6 +87,6 @@ export namespace AutoMovieMotionFlock {
    * @see {@link https://doi.org/10.1006/jtbi.2002.3065 | Couzin et al. (2002), swarm regime}
    */
   export function swarm(props: ISwarm): IResult {
-    return plan({ ...props, orientation: props.repulsion });
+    return swarmImplementation(props);
   }
 }

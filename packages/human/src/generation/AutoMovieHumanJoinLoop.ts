@@ -1,14 +1,11 @@
-import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import type {
   IAutoMovieConstructionChartPoint,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftViewFullSource,
-  IAutoMovieResult,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSkinCutLoop } from "./AutoMovieHumanSkinCutLoop";
+import { humanJoinLoopAddress } from "../internal/attachment/join-loop/humanJoinLoopAddress";
+import { humanJoinLoopCreate } from "../internal/attachment/join-loop/humanJoinLoopCreate";
 
 /**
  * The loop of a part that stands on a host's side, generated for the person: both skins cut by the surface that divides them.
@@ -25,7 +22,6 @@ import { AutoMovieHumanSkinCutLoop } from "./AutoMovieHumanSkinCutLoop";
  * skins on it, which is what the join's tolerance has to admit.
  */
 export namespace AutoMovieHumanJoinLoop {
-
   /**
    * The generated contact.
    *
@@ -74,61 +70,7 @@ export namespace AutoMovieHumanJoinLoop {
    * @evidence contracts/development/common.md#meaningful-documentation States units, the premise of convergence and the refusal.
    */
   export function address(part: IAutoMovieViewPart, domain: readonly [number, number], p: readonly number[], guess: number): [number, number] {
-    // The signed distance of the point ahead of the section plane at a station, and the point in that station's frame.
-    function read(station: number): IAddressReadResult {
-      const frame: IAutoMovieLoftSectionFrame = part.axis.at(station);
-      const q: V = [
-        p[0]! - frame.origin[0],
-        p[1]! - frame.origin[1],
-        p[2]! - frame.origin[2],
-      ];
-      const normal: V = [
-        frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1],
-        frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2],
-        frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0],
-      ];
-      return {
-        ahead: q[0] * normal[0] + q[1] * normal[1] + q[2] * normal[2],
-        frame,
-        q,
-      };
-    }
-    function clamp(station: number): number {
-      return Math.min(domain[1], Math.max(domain[0], station));
-    }
-    // The steps taken so far, each station with its offset.
-    const steps: IAddressStep[] = [];
-    let station: number = clamp(guess);
-    for (let i: number = 0; i < ADDRESS_STEPS; ++i) {
-      const { ahead, frame, q } = read(station);
-      const previous: IAddressStep | undefined = steps.at(-1);
-      // Landed: under the threshold, or the secant no longer moves the station (the frames' own rounding).
-      if (Math.abs(ahead) <= ADDRESS_MM || station === previous?.station) {
-        if (Math.abs(ahead) > ADDRESS_FLOOR_MM) break;
-        return [
-          station,
-          Math.atan2(
-            q[0] * frame.v[0] + q[1] * frame.v[1] + q[2] * frame.v[2],
-            q[0] * frame.u[0] + q[1] * frame.u[1] + q[2] * frame.u[2],
-          ),
-        ];
-      }
-      // The first step is the distance itself; every later one is the secant through the last two stations.
-      const slope: number | null =
-        previous === undefined
-          ? null
-          : (ahead - previous.ahead) / (station - previous.station);
-      const next: number = clamp(
-        slope !== null && slope !== 0 && Math.abs(slope) !== Infinity
-          ? station - ahead / slope
-          : station + ahead,
-      );
-      steps.push({ station, ahead });
-      station = next;
-    }
-    throw new Error(
-      "join loop: a point has no address on the chart of " + part.name + " (station " + station + " mm after " + ADDRESS_STEPS + " steps)",
-    );
+    return humanJoinLoopAddress(part, domain, p, guess);
   }
 
   /**
@@ -148,181 +90,6 @@ export namespace AutoMovieHumanJoinLoop {
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
   export function create(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): IContact {
-    const [onto, from]: IAutoMovieLoftViewFullSource.IReader[] = [
-      AutoMovieEngineLoftViewFullSource.create(host),
-      AutoMovieEngineLoftViewFullSource.create(part),
-    ];
-
-    function chart(p: readonly number[], guess: number): [number, number] {
-      return address(host, onto!.domain, p, guess);
-    }
-
-    // The part's skin cut by the surface: on each station line, the one place the line passes from the host's side to the part's.
-    const stations: number[] = Array.from({ length: PHASES }, (_: unknown, j: number): number => {
-      const phase: number = (2 * Math.PI * j) / PHASES;
-      function at(s: number): number {
-        return side(from!.point(s, phase));
-      }
-      const crossings: number[] = [];
-      let previous: number = at(from!.domain[0]);
-      for (let s: number = from!.domain[0] + STEP_MM; s <= from!.domain[1]; s += STEP_MM) {
-        const d: number = at(s);
-        if (previous < 0 !== d < 0) {
-          let [lo, hi]: [number, number] = [s - STEP_MM, s];
-          for (let i: number = 0; i < 40; ++i) {
-            const middle: number = (lo + hi) / 2;
-            if (at(middle) < 0 === previous < 0) lo = middle;
-            else hi = middle;
-          }
-          crossings.push((lo + hi) / 2);
-        }
-        previous = d;
-      }
-      if (crossings.length !== 1) throw new Error("join loop: the part's station line at phase " + phase + " rad passes the dividing surface " + crossings.length + " times, not once");
-      return crossings[0]!;
-    });
-
-    // Each point's address on the host's chart, with the gap between the two skins there. The phase is unwrapped along the ring, so a
-    // loop across the chart's seam keeps one centre.
-    let gap: number = 0;
-    const points: [number, number][] = [];
-    stations.forEach((station: number, j: number): void => {
-      const p: readonly number[] = from!.point(
-        station,
-        (2 * Math.PI * j) / PHASES,
-      );
-      const [s, t]: [number, number] = chart(
-        p,
-        points.length === 0
-          ? (onto!.domain[0] + onto!.domain[1]) / 2
-          : points.at(-1)![0],
-      );
-      const before: number = points.length === 0 ? t : points.at(-1)![1];
-      const phase: number = before + Math.atan2(Math.sin(t - before), Math.cos(t - before));
-      const q: readonly number[] = onto!.point(s, phase);
-      gap = Math.max(gap, Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!));
-      points.push([s, phase]);
-    });
-    const centre: [number, number] = [0, 1].map(
-      (k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / PHASES,
-    ) as [number, number];
-    const semi: [number, number] = [0, 1].map((k: number): number =>
-      Math.max(
-        ...points.map((p: [number, number]): number => Math.abs(p[k]! - centre[k]!)),
-      ),
-    ) as [number, number];
-    if (semi[0] <= 0 || semi[1] <= 0 || semi[1] >= Math.PI) throw new Error("join loop: the loop's half extents on the host's chart are " + semi.join(" mm and ") + " rad");
-
-    // Star-shaped about the centre: the part's ring turns one way round it, once.
-    const clocks: number[] = points.map((p: [number, number]): number =>
-      Math.atan2((p[1] - centre[1]) / semi[1], (p[0] - centre[0]) / semi[0]),
-    );
-    const steps: number[] = clocks.map((clock: number, j: number): number => {
-      const d: number = clock - clocks[(j + PHASES - 1) % PHASES]!;
-      return Math.atan2(Math.sin(d), Math.cos(d));
-    });
-    const turn: number = steps.reduce(
-      (sum: number, d: number): number => sum + d,
-      0,
-    );
-    const back: number = steps.filter(
-      (d: number): boolean => Math.sign(turn) * d <= 0,
-    ).length;
-    if (Math.abs(Math.abs(turn) - 2 * Math.PI) > 1e-6 || back > 0)
-      throw new Error("join loop: the loop is not star-shaped about its centre on the host's chart (" + back + " of " + PHASES + " steps turn back)");
-
-    // The host's own skin cut by the same surface, along each column's ray from the centre.
-    const shapeResult: IAutoMovieResult<number[]> = AutoMovieHumanSkinCutLoop.shares(
-      {
-        point: (u: number, v: number): V => onto!.point(u, v) as V,
-        centre: { u: centre[0], v: centre[1] },
-        semi: { u: semi[0], v: semi[1] },
-        sense: 1,
-        count,
-        side: (p: V): number => -side(p),
-        reach: REACH,
-      },
-    );
-    if (!shapeResult.success) throw new Error("join loop: " + shapeResult.reason);
-    const shape: number[] = shapeResult.value;
-
-    // The part's ring point nearest clock 0, for the seed.
-    const first: number = clocks.reduce(
-      (best: number, clock: number, j: number): number => (Math.abs(clock) < Math.abs(clocks[best]!)
-        ? j
-        : best),
-      0,
-    );
-    return {
-      loop: {
-        centre: { station: centre[0] / 1000, phase: centre[1] },
-        semi: {
-          stationMetres: semi[0] / 1000,
-          phaseRadians: semi[1],
-        },
-        sense: 1,
-        shape,
-      },
-      part: {
-        station: stations[first]! / 1000,
-        phase: (2 * Math.PI * first) / PHASES,
-      },
-      host: {
-        station: (centre[0] + shape[0]! * semi[0]) / 1000,
-        phase: centre[1],
-      },
-      gap,
-      stations,
-    };
+    return humanJoinLoopCreate(host, part, count, side);
   }
-
-  /*
-   * Part phases the cut is read at: one a degree.
-   */
-  const PHASES: number = 360;
-
-  /*
-   * The step a station line is walked in before a passing is bisected, mm.
-   */
-  const STEP_MM: number = 0.5;
-
-  /*
-   * How near a section plane a point is taken to lie in it, mm: a picometre. The station's own error is this over `1 - d / R` for a
-   * point `d` from the path on a turn of radius `R`, so under a nanometre wherever the search converges at all: stopped at a
-   * nanometre from the plane, stations inside a turn of 48.3 mm came back 1.9e-9 to 2.6e-9 mm short at 20 mm from the path.
-   */
-  const ADDRESS_MM: number = 1e-12;
-
-  /*
-   * The distance from the plane under which a search that has stopped shrinking is taken as landed, mm: a path's frames are
-   * computed in doubles, and far along a long path their rounding can hold the distance above a picometre.
-   */
-  const ADDRESS_FLOOR_MM: number = 1e-9;
-
-  /*
-   * Steps a point's station is sought in: the secant lands in under ten from 40 mm away on a made turn; a search that needs more is refused.
-   */
-  const ADDRESS_STEPS: number = 64;
-
-  /*
-   * How far past the loop's half extents on the host's chart a ray is walked for its crossing, as a share: a loop inside its own box
-   * lies within `sqrt(2)` of its centre, and the host's skin is read where the part's stands off it by the gap, so twice the box is
-   * walked and a ray that has not crossed by then is refused.
-   */
-  const REACH: number = 2;
-  type V = [number, number, number];
-
-  interface IAddressReadResult {
-    ahead: number;
-    frame: IAutoMovieLoftSectionFrame;
-    q: V;
-  }
-}
-
-/*
- * One addressing step: its station and the point's offset ahead of it, mm.
- */
-interface IAddressStep {
-  station: number;
-  ahead: number;
 }

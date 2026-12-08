@@ -1,5 +1,7 @@
 import type { IAutoMovieHumanLegCrotchHeight } from "@automovie/interface";
 
+import { humanLegCrotchHeightOf } from "../internal/leg/leg-crotch-height/humanLegCrotchHeightOf";
+
 /**
  * The crotch's height from the inseam's definition: ISO 8559-1 5.7.6 defines
  * the inside leg length as the vertical distance from the crotch to the outer
@@ -21,12 +23,6 @@ export namespace AutoMovieHumanLegCrotchHeight {
    * @throws {Error} When either input is not positive.
    */
   export function of(input: IAutoMovieHumanLegCrotchHeight.IInput): number {
-    if (input.inseam <= 0 || input.ankleHeight <= 0)
-      throw new Error(
-        "The crotch height needs a positive inseam and ankle height",
-      );
-
-    // The inseam ends at the outer ankle point, not at the floor.
-    return input.inseam + input.ankleHeight;
+    return humanLegCrotchHeightOf(input);
   }
 }

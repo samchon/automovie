@@ -1,108 +1,58 @@
-import {
-  AutoMovieEngineAir,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGeometry,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieBallisticSolution,
   IAutoMovieBodyMeasure,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyPaced,
   IAutoMovieMotionHumanCustodyPushed,
-  IAutoMovieMotionHumanCustodyRegripPass,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanMeasureFailure,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanPutDown,
-  IAutoMovieMotionHumanPutDownPlacement,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanVariation,
-  IAutoMovieMotionPropLaunch,
-  IAutoMovieMotionPropLaunchAimAngle,
   IAutoMoviePhysicalShapeSphere,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustodyReboundBall";
-import { aimHumanCustodyAngle } from "../compose/internal/aimHumanCustodyAngle";
-import { humanCustodyDemands } from "../compose/internal/humanCustodyDemands";
-import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
-import { humanCustodyGrip } from "../compose/internal/humanCustodyGrip";
-import { humanCustodyPlacement } from "../compose/internal/humanCustodyPlacement";
-import { humanHeldHold } from "../compose/internal/humanHeldHold";
-import { measureCustodyPush } from "../compose/internal/measureCustodyPush";
-import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
-import { prepareBallisticElevation } from "../compose/internal/prepareBallisticElevation";
-import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
-import { prepareHumanCustodyRebound } from "../compose/internal/prepareHumanCustodyRebound";
-import { prepareHumanCustodyReboundBall } from "../compose/internal/prepareHumanCustodyReboundBall";
-import { prepareHumanHeldPoint } from "../compose/internal/prepareHumanHeldPoint";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanLevelTrack } from "../compose/prepared/prepareHumanLevelTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { putDownPlan } from "../handling/internal/putDownPlan";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanHandFrame } from "./AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { admitCustodyRest } from "./internal/admitCustodyRest";
-import { custodySiteExtent } from "./internal/custodySiteExtent";
-import { handoverContact } from "./internal/handoverContact";
-import { measureCustodyJuggle } from "./internal/measureCustodyJuggle";
-import { measureCustodyPace } from "./internal/measureCustodyPace";
-import { planSelectiveSetDown } from "./internal/planSelectiveSetDown";
-import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
-import { prepareCustodyAxialTurn } from "./internal/prepareCustodyAxialTurn";
-import { prepareCustodyBend } from "./internal/prepareCustodyBend";
-import { prepareCustodyCradle } from "./internal/prepareCustodyCradle";
-import { prepareCustodyJuggle } from "./internal/prepareCustodyJuggle";
-import { prepareCustodyOffer } from "./internal/prepareCustodyOffer";
-import { prepareCustodyPush } from "./internal/prepareCustodyPush";
-import { prepareCustodyShare } from "./internal/prepareCustodyShare";
-import { prepareCustodyStrikeRebound } from "./internal/prepareCustodyStrikeRebound";
-import { prepareCustodyToss } from "./internal/prepareCustodyToss";
-import { prepareFixedHeldPropRegrip } from "./internal/prepareFixedHeldPropRegrip";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { prepareHumanWristAttachment } from "./internal/prepareHumanWristAttachment";
+import { ballistic } from "../internal/custody/ballistic";
+import { custodyCarry } from "../internal/custody/custodyCarry";
+import { custodyCede } from "../internal/custody/custodyCede";
+import { custodyDemands } from "../internal/custody/custodyDemands";
+import { custodyDepth } from "../internal/custody/custodyDepth";
+import { custodyGive } from "../internal/custody/custodyGive";
+import { custodyHaulLean } from "../internal/custody/custodyHaulLean";
+import { custodyHeld } from "../internal/custody/custodyHeld";
+import { custodyLaunch } from "../internal/custody/custodyLaunch";
+import { custodyLoose } from "../internal/custody/custodyLoose";
+import { custodyMass } from "../internal/custody/custodyMass";
+import { custodyMeasurePush } from "../internal/custody/custodyMeasurePush";
+import { custodyMove } from "../internal/custody/custodyMove";
+import { custodyPace } from "../internal/custody/custodyPace";
+import { custodyPlace } from "../internal/custody/custodyPlace";
+import { custodyPreparePalmGrip } from "../internal/custody/custodyPreparePalmGrip";
+import { custodyPreparePutDown } from "../internal/custody/custodyPreparePutDown";
+import { custodyPrepareSelectivePlacement } from "../internal/custody/custodyPrepareSelectivePlacement";
+import { custodyPrepareWristAttachment } from "../internal/custody/custodyPrepareWristAttachment";
+import { custodyReceive } from "../internal/custody/custodyReceive";
+import { custodyRegrip } from "../internal/custody/custodyRegrip";
+import { custodyRigidSphere } from "../internal/custody/custodyRigidSphere";
+import { custodySeize } from "../internal/custody/custodySeize";
+import { custodyStrike } from "../internal/custody/custodyStrike";
+import { custodyTool } from "../internal/custody/custodyTool";
+import { custodyToss } from "../internal/custody/custodyToss";
+import { custodyWristLaunchDirection } from "../internal/custody/custodyWristLaunchDirection";
+import { custodyWristRelease } from "../internal/custody/custodyWristRelease";
+import { prepareCustodyJuggle } from "../internal/prepared-tracks/prepareCustodyJuggle";
+import { prepareCustodyPush } from "../internal/prepared-tracks/prepareCustodyPush";
+import { prepareCustodyShare } from "../internal/prepared-tracks/prepareCustodyShare";
+import { measureCustodyJuggle } from "../internal/prop-custody/measureCustodyJuggle";
+import { prepareCustodyCradle } from "../internal/prop-custody/prepareCustodyCradle";
+import { prepareBallisticElevation } from "../internal/prop-flight/prepareBallisticElevation";
+import { prepareCustodyBend } from "../internal/reference-frames/prepareCustodyBend";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted
@@ -139,31 +89,7 @@ export namespace AutoMovieMotionHumanCustody {
     site: string,
     side: AutoMovieHumanSide,
   ): (palm: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-    const hand: IAutoMovieMotionHumanHand.IFrame = AutoMovieMotionHumanHandFrame.prepareOfPose(
-      context.body,
-      side,
-      "palm",
-    )(context.entry.pose);
-    const axes: ReturnType<typeof AutoMovieEngineGeometry.normalizeSurfaceFrame> =
-      AutoMovieEngineGeometry.normalizeSurfaceFrame({
-        origin: hand.point,
-        forward: hand.forward,
-        normal: hand.normal,
-      });
-    const palm: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
-      axes.y,
-      axes.normal,
-      axes.x,
-    );
-    const grip: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: { type: "site", entity: prop, site },
-    })(0);
-    const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(palm),
-      grip.rotation,
-    );
-    return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.multiply(rotation, relative);
+    return custodyPreparePalmGrip(context, prop, site, side);
   }
 
   /**
@@ -178,28 +104,7 @@ export namespace AutoMovieMotionHumanCustody {
     target: IAutoMovieVector3,
     speed: number,
   ): IAutoMovieVector3 {
-    const { release, centre, forward }: IAutoMovieMotionHumanCustody.IWristReleaseFrame = frame;
-    const ahead: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(target, centre),
-      forward,
-    );
-    const aim: IAutoMovieBallisticSolution | null = ahead > 0
-      ? AutoMovieEngineAir.prepareSolveBallisticLaunch(centre, speed)(target)
-      : null;
-    if (aim === null)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "target",
-        value: target,
-        reason: ahead > 0
-          ? "the ball cannot reach this point at the stated speed"
-          : "the aim point must lie ahead of the release",
-        fix: "aim at a closer point ahead of the thrower, or raise the release speed",
-      });
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(release.rotation),
-      AutoMovieEngineVector3.normalize(aim.velocity),
-    );
+    return custodyWristLaunchDirection(frame, target, speed);
   }
 
   /**
@@ -213,18 +118,7 @@ export namespace AutoMovieMotionHumanCustody {
     body: IAutoMovieMotionHumanActionContext["body"],
     side: AutoMovieHumanSide,
   ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanCustody.IWristAttachment {
-    const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-    const socket = body.surfaces.sockets[side === "left"
-      ? "gripLeft"
-      : "gripRight"];
-    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
-      wrist,
-      socket.bone,
-    ]);
-    const attach: ReturnType<typeof prepareHumanWristAttachment> =
-      prepareHumanWristAttachment(body, side);
-    return (pose: IAutoMoviePose): IAutoMovieMotionHumanCustody.IWristAttachment =>
-      attach(bones(pose));
+    return custodyPrepareWristAttachment(body, side);
   }
 
   /**
@@ -238,19 +132,7 @@ export namespace AutoMovieMotionHumanCustody {
     prop: IAutoMovieMotionHumanProp,
     centreSite?: string,
   ): IAutoMoviePhysicalShapeSphere | undefined {
-    const sphere: IAutoMoviePhysicalShapeSphere | undefined =
-      portableHumanPropSphere(prop);
-    if (sphere === undefined || prop.soft !== undefined) return undefined;
-    if (centreSite === undefined) return sphere;
-    const centre: IAutoMovieTransform["translation"] | undefined =
-      prop.affordances?.find(({ id }) => id === centreSite)?.frame.translation;
-    return prop.body?.drag === undefined &&
-      centre !== undefined &&
-      centre.x === sphere.transform.position.x &&
-      centre.y === sphere.transform.position.y &&
-      centre.z === sphere.transform.position.z
-      ? sphere
-      : undefined;
+    return custodyRigidSphere(prop, centreSite);
   }
 
   /**
@@ -264,62 +146,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     { prop, side, landmark, point, time }: IAutoMovieMotionHumanCustody.IWristRelease,
   ): IAutoMovieMotionHumanCustody.IWristReleaseFrame {
-    const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
-    const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const local: IAutoMovieVector3 = AutoMovieMotionHumanFrame.armOffset(
-      context,
-      side,
-      landmark,
-    );
-    let release: IAutoMovieRigidTransform;
-    let forward: IAutoMovieVector3;
-    if (time === undefined) {
-      const bones: IAutoMovieResolvedBones = context.body.poseResolution
-        .prepareBones([shoulder, hand])
-        .map(context.entry.pose);
-      const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
-        x: 0,
-        y: 1,
-        z: 0,
-      })(context.entry.posture.yaw);
-      const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        bones[AutoMovieEngineBoneIndex[shoulder]]!.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(heading, local),
-      );
-      release = translatedGrip(
-        context.prop(prop).frame(context.offset),
-        bones[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
-        wrist,
-      );
-      forward = AutoMovieEngineQuaternion.rotateVector(heading, { x: 0, y: 0, z: 1 });
-    } else {
-      const before: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(
-        context,
-      );
-      const shoulderFrame: IAutoMovieRigidTransform = prepareHumanFrame(context, {
-        type: "link",
-        link: shoulder,
-      })(before).at(time);
-      const handFrame: IAutoMovieRigidTransform = prepareHumanFrame(context, {
-        type: "link",
-        link: hand,
-      })(before).at(time);
-      const held: IAutoMovieRigidTransform = prepareHumanFrame(context, {
-        type: "held",
-        prop,
-      })(before).at(time);
-      const floor: IAutoMovieMotionHumanFrame.IFloor = AutoMovieMotionHumanFrame.floor(
-        shoulderFrame.position,
-        context.entry.posture.yaw,
-      );
-      release = translatedGrip(held, handFrame.position, floor.point(local));
-      forward = floor.forward;
-    }
-    return {
-      release,
-      centre: AutoMovieEngineRigidTransform.preparePoint(release)(point),
-      forward,
-    };
+    return custodyWristRelease(context, prop, side, landmark, point, time);
   }
 
   /**
@@ -350,29 +177,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function preparePutDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
-    const action: IAutoMovieMotionHumanActionPlan = putDownPlan(context);
-    const motion = planHumanAction(action, context);
-    const side: AutoMovieHumanSide = context.params.hand ?? "right";
-    return {
-      phases: AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "placement", length: motion.end, fixed: true, event: false },
-        ],
-      }),
-      base: prepareHumanPlan(
-        motion,
-        context.carrier === undefined
-          ? undefined
-          : {
-              name: "placement",
-              channels: [`${side}Arm`, `${side}Hand`],
-              start: 0,
-              end: motion.end,
-            },
-      ),
-      parts: [],
-      decisive: "placed",
-    };
+    return custodyPreparePutDown(context);
   }
 
   /**
@@ -394,20 +199,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ISelectivePlacement,
   ): Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases" | "base"> {
-    const motion: ReturnType<typeof planHumanAction> = planHumanAction(
-      planSelectiveSetDown(context, props),
-      context,
-    );
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "setDown", length: motion.end, fixed: true, event: false },
-        ],
-      });
-    return {
-      phases: { ...phases, events: (): IAutoMovieMotionEvent[] => [] },
-      base: prepareHumanPlan(motion),
-    };
+    return custodyPrepareSelectivePlacement(context, props);
   }
 
   /**
@@ -463,74 +255,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IStrike<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const { aim }: IAutoMovieMotionHumanCustody.IStrike<Instant> = props;
-    if (aim.type !== "deflect") admitTargetFlight(aim);
-    const time: number = props.phases.time(props.time);
-    const filmTime: number = context.offset + time;
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-    const prop: IAutoMovieMotionHumanProp = reader.prop;
-    const held: boolean = reader.holderAt === undefined
-      ? prop.held !== undefined ||
-        context.entry.holds.left === props.prop ||
-        context.entry.holds.right === props.prop
-      : reader.holderAt(filmTime) !== undefined;
-    if (
-      prop.fixed === true ||
-      held ||
-      (reader.wearerAt === undefined ? prop.worn : reader.wearerAt(filmTime)) !==
-        undefined ||
-      (reader.mountAt === undefined ? prop.mounted : reader.mountAt(filmTime)) !==
-        undefined
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "prop",
-        value: props.prop,
-        reason: `${props.prop} is fixed or carried at the impact`,
-        fix: "strike a loose prop",
-      });
-    if (prop.body?.drag !== undefined && aim.type !== "velocity" && aim.type !== "deflect")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "aim",
-        value: aim.type,
-        reason: "a target or angle strike needs a drag-free prop",
-        fix: "give the strike's initial velocity",
-      });
-    const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(
-      prop,
-    );
-    const rebound: ReturnType<typeof prepareCustodyStrikeRebound> | undefined =
-      aim.type === "deflect"
-        ? prepareCustodyStrikeRebound(
-            context,
-            reader,
-            props.effector,
-            aim,
-            time,
-          )
-        : undefined;
-    const frame: IAutoMovieRigidTransform = rebound?.frame ?? reader.frame(filmTime);
-    const velocity: IAutoMovieVector3 = aim.type === "deflect"
-      ? rebound!.velocity
-      : prepareAimed(
-        context, aim,
-      )(time, launchAimPoint(frame, sphere, aim.type)).velocity;
-    return prepareHumanPart({
-      events: props.phases.events().some((event) => event.name === props.time)
-        ? []
-        : [{ name: props.time, time }],
-      launches: [
-        {
-          prop: props.prop,
-          time,
-          point: frame.position,
-          rotation: frame.rotation,
-          velocity,
-          ...(sphere === undefined ? {} : { sphere }),
-        },
-      ],
-    });
+    return custodyStrike<Instant>(context, props);
   }
 
   /**
@@ -588,59 +313,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ISeize<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const time: number = props.phases.time(props.time);
-    const film: number = context.offset + time;
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-    const holder: string | undefined = reader.holderAt === undefined
-      ? reader.prop.held?.subject
-      : reader.holderAt(film)?.subject;
-    if (holder !== props.from || props.from === context.subject)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis: "from",
-        value: props.from,
-        reason: `${props.from} does not hold "${props.prop}" at ${film} s`,
-        fix: "place the transfer while that partner holds the prop",
-      });
-    if (context.entry.holds[props.hand] !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "hand",
-        value: props.hand,
-        reason: `the ${props.hand} hand already holds ${context.entry.holds[props.hand]}`,
-        fix: "free the taking hand before the transfer",
-      });
-    const sites: readonly IAutoMovieAffordance[] = reader.prop.affordances ?? [];
-    const from: string | undefined = reader.prop.held?.subject === props.from
-      ? reader.prop.held.site
-      : undefined;
-    const site: IAutoMovieAffordance | undefined = sites.find(
-      (site: IAutoMovieAffordance): boolean =>
-        site.id !== from && (props.grip === undefined ? site.grip !== undefined : site.grip === props.grip),
-    ) ?? sites.find(
-      (site: IAutoMovieAffordance): boolean => site.grip !== undefined,
-    ) ?? sites[0];
-    if (site === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "prop",
-        value: props.prop,
-        reason: "the prop has no taking site",
-        fix: "declare a grip site on the prop",
-      });
-    return joinHumanParts([
-      AutoMovieMotionHumanGrip.on(context, {
-        phases: props.phases,
-        target: { type: "site", entity: props.prop, site: site.id },
-        side: props.hand,
-        time: props.time,
-        take: true,
-        ...(props.grip === undefined ? {} : { grip: props.grip }),
-      }),
-      prepareHumanPart({
-        events: transferEvent(props.phases.events(), "taken", time),
-      }),
-    ]);
+    return custodySeize<Instant>(context, props);
   }
 
   /**
@@ -664,51 +337,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICede<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const time: number = props.phases.time(props.time);
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-    const film: number = context.offset + time;
-    const placed: IAutoMovieMotionHumanPropReader.IHolder | undefined =
-      reader.holderAt?.(film);
-    const side: AutoMovieHumanSide | undefined = placed?.subject === context.subject
-      ? placed.side
-      : context.entry.holds.left === props.prop
-        ? "left"
-        : context.entry.holds.right === props.prop
-          ? "right"
-          : undefined;
-    if (side === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "prop",
-        value: props.prop,
-        reason: "neither hand holds the prop to release",
-        fix: "enter the transfer holding the prop",
-      });
-    if (
-      props.to === context.subject ||
-      reader.gripClosesAt?.(props.to, film) !== true
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis: "to",
-        value: props.to,
-        reason: `${props.to} has no placed grip closing on "${props.prop}" at ${film} s`,
-        fix: "place the partner's take first and match its closure second",
-      });
-    return joinHumanParts([
-      AutoMovieMotionHumanHand.shape(context, {
-        phases: props.phases,
-        side,
-        shape: "relaxed",
-        start: props.time,
-      }),
-      prepareHumanPart({
-        contacts: [
-          humanCustodyGrip(side, props.prop, 0, time / props.phases.end, true),
-        ],
-        events: transferEvent(props.phases.events(), "released", time),
-      }),
-    ]);
+    return custodyCede<Instant>(context, props);
   }
 
   /**
@@ -727,28 +356,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IDepth,
   ): number {
-    const model: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
-    const affordances: readonly IAutoMovieAffordance[] =
-      model.affordances ?? [];
-    const site: IAutoMovieTransform | undefined = affordances.find(
-      (affordance: IAutoMovieAffordance): boolean =>
-        affordance.id === props.site,
-    )?.frame;
-    if (site === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "site",
-        value: props.site,
-        feasible: {
-          kind: "alternatives",
-          values: affordances.map(
-            (affordance: IAutoMovieAffordance): string => affordance.id,
-          ),
-        },
-        reason: `prop "${props.prop}" declares no site "${props.site}"`,
-        fix: "name a site the prop declares",
-      });
-    return custodySiteExtent(model, site, "below");
+    return custodyDepth(context, props);
   }
 
   /**
@@ -820,18 +428,7 @@ export namespace AutoMovieMotionHumanCustody {
     measure: Pick<IAutoMovieBodyMeasure, "waistHeight" | "shoulderHeight">,
     props: IAutoMovieMotionHumanCustody.IHaulLean,
   ): number {
-    const pulled: boolean = props.way === "pull";
-    const { waist, shoulder }: IHaulAngles = (
-      pulled ? PULL_ANGLES : PUSH_ANGLES
-    )[props.load];
-    const share: number = AutoMovieEngineMath.clamp(
-      (props.height - measure.waistHeight) /
-        (measure.shoulderHeight - measure.waistHeight),
-      0,
-      1,
-    );
-    const angle: number = waist + (shoulder - waist) * share;
-    return pulled ? -angle : angle;
+    return custodyHaulLean(measure, props);
   }
 
   /**
@@ -881,11 +478,7 @@ export namespace AutoMovieMotionHumanCustody {
   ):
     | IAutoMovieMotionHumanCustodyPushed
     | IAutoMovieMotionHumanMeasureFailure {
-    const measured: ReturnType<typeof measureCustodyPush> = measureCustodyPush(
-      context,
-      props,
-    );
-    return measured.success ? measured.effort : measured;
+    return custodyMeasurePush(context, props);
   }
 
   /**
@@ -913,42 +506,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IToss<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const { arm, side, aim, point, release, end } = prepareCustodyToss(
-      context,
-      props,
-    );
-    const flight: IAutoMovieMotionHumanPreparedPart = launch(
-      AutoMovieMotionHumanAuthoring.over(context, [arm]),
-      {
-        phases: props.phases,
-        prop: props.prop,
-        sides: [side],
-        time: props.time,
-        aim,
-        followDisplayedHand: true,
-      },
-    );
-    AutoMovieMotionHumanRefusal.Bound.reach(
-      "point",
-      AutoMovieEngineVector3.distance(flight.launches[0]!.point, point),
-      AutoMovieEngineFilmTolerance.REFINEMENT,
-    );
-    const opened: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.shape(
-      context,
-      { phases: props.phases, side, shape: "flat", start: props.time },
-    );
-    const part: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-      arm,
-      flight,
-      opened,
-    ]);
-    return {
-      ...part,
-      events: [
-        { name: "release", time: release },
-        { name: "recover", time: end },
-      ],
-    };
+    return custodyToss<Instant>(context, props);
   }
 
   /**
@@ -1042,7 +600,7 @@ export namespace AutoMovieMotionHumanCustody {
   ):
     | IAutoMovieMotionHumanCustodyPaced
     | IAutoMovieMotionHumanMeasureFailure {
-    return measureCustodyPace(context.body.profile.mass, props);
+    return custodyPace(context, props);
   }
 
   /**
@@ -1073,19 +631,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IHeld,
   ): IAutoMovieMotionHumanCustody.ICustody | null {
-    const side: AutoMovieHumanSide | undefined =
-      context.entry.holds.right === props.prop
-        ? "right"
-        : context.entry.holds.left === props.prop
-          ? "left"
-          : undefined;
-    if (side === undefined) return null;
-    return {
-      subject: context.subject,
-      side,
-      offset: motionHumanHeld(context, side, props.prop).frame,
-      start: 0,
-    };
+    return custodyHeld(context, props);
   }
 
   /**
@@ -1109,7 +655,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMass,
   ): number {
-    return context.prop(props.prop).prop.body?.mass ?? props.fallback ?? MASS;
+    return custodyMass(context, props);
   }
 
   /**
@@ -1145,43 +691,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    const motionEnd: number = props.phases.end;
-    const helds: readonly IAutoMovieMotionHumanHeld.IHeld[] = props.sides.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanHeld.IHeld =>
-        motionHumanHeld(context, side, props.prop),
-    );
-    return prepareHumanPart({
-      tracks: props.orientation === "upright"
-        ? helds.map((held) =>
-            prepareHumanLevelTrack({
-              start,
-              end,
-              bone: `${held.side}Hand`,
-              axis: AutoMovieEngineQuaternion.rotateVector(
-                held.frame.rotation,
-                { x: 0, y: 1, z: 0 },
-              ),
-            }),
-          )
-        : [],
-      contacts: helds.map(
-        (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedContact =>
-          humanCustodyGrip(
-            held.side,
-            props.prop,
-            start / motionEnd,
-            end / motionEnd,
-          ),
-      ),
-      holds: helds.map(
-        (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedHold => ({
-          ...humanHeldHold(context, held),
-          start: start / motionEnd,
-        }),
-      ),
-    });
+    return custodyCarry<Instant>(context, props);
   }
 
   /**
@@ -1210,125 +720,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPlace<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-      context,
-      props.side,
-      props.prop,
-    );
-    if (props.bond !== undefined && props.target.type !== "wear")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "bond",
-        value: props.target.type,
-        feasible: { kind: "alternatives", values: ["wear"] },
-        reason: "only a worn prop keeps a tie after it is placed",
-        fix: "wear the prop to tie it, or drop the bond",
-      });
-    const read: IAutoMovieMotionHumanDefault.INumbered | undefined =
-      props.setback === undefined
-        ? defaulted(context, "place.setback")
-        : undefined;
-    const laid: boolean =
-      props.target.type === "wear" && props.target.offset === undefined;
-    const wearable: IAutoMovieMotionHumanProp | undefined =
-      read !== undefined && laid && props.via === "wear" && props.approach === undefined
-        ? context.prop(props.prop).prop
-        : undefined;
-    const socket: IAutoMovieTransform | undefined = wearable?.affordances?.find(
-      (affordance: IAutoMovieAffordance): boolean => affordance.id === "wear",
-    )?.frame;
-    const clearance: number = wearable !== undefined && socket !== undefined
-      ? custodySiteExtent(wearable, socket, "above")
-      : 0;
-    const setback: number = props.setback ?? Math.max(read!.value, clearance);
-    const goal: IAutoMovieMotionHumanEffectorGoal = {
-      effector: {
-        type: "held",
-        prop: props.prop,
-        ...(props.via === undefined ? {} : { site: props.via }),
-      },
-      target: humanCustodyFrame(props.target),
-      align: laid ? "contact" : "frame",
-      ...(props.approach === undefined ? {} : { approach: props.approach }),
-      setback,
-      retreat: props.retreat ?? setback,
-      track: "frozen",
-      ...(props.freedom === "preferred"
-        ? {}
-        : props.freedom !== undefined
-          ? { freedom: props.freedom }
-          : laid
-            ? {
-                // The laid site's +Y goes into the surface it is laid on, in
-                // the hand's frame, the axis its turn on the surface frees.
-                freedom: {
-                  type: "slab",
-                  normal:
-                    props.via === undefined
-                      ? AutoMovieEngineQuaternion.rotateVector(
-                          held.frame.rotation,
-                          { x: 0, y: 1, z: 0 },
-                        )
-                      : prepareHumanHeldPoint(held)(props.via).direction,
-                },
-              }
-            : {}),
-    };
-    const release: Instant = props.holdEnd ?? props.time;
-    const end: number = props.phases.time(release);
-    const motionEnd: number = props.phases.end;
-    const rest: boolean = props.target.type === "rest";
-    if (rest && props.attitude !== undefined && props.attitude < 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "attitude",
-        value: props.attitude,
-        feasible: { kind: "range", minimum: 0, maximum: Infinity, unit: "deg" },
-        reason: "a placement attitude bound is a nonnegative angle",
-        fix: "give the allowable turn in nonnegative degrees",
-      });
-    const reach: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanReach.arm(context, {
-        phases: props.phases,
-        side: props.side,
-        stages: [
-          ...(props.stages ?? []),
-          { type: "goal", goal, start: props.time, end: release },
-        ],
-        start: props.start,
-        back: props.end,
-        ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
-        ...(props.keep === undefined ? {} : { keep: props.keep }),
-        upright: props.upright ?? props.end,
-      });
-    if (rest)
-      admitCustodyRest(
-        AutoMovieMotionHumanAuthoring.over(context, [reach]),
-        props,
-        goal.target,
-        props.phases.time(props.time),
-        end,
-      );
-    return joinHumanParts([
-      reach,
-      AutoMovieMotionHumanHand.shape(context, {
-        phases: props.phases,
-        side: props.side,
-        shape: "relaxed",
-        start: release,
-        end: props.end,
-      }),
-      prepareHumanPart({
-        contacts: [humanCustodyGrip(held.side, props.prop, 0, end / motionEnd)],
-        defaults: read === undefined ? [] : [read.use],
-        ...prepareHumanCustodyPlaced(
-          context,
-          props.prop,
-          props.target,
-          props.bond,
-        )(end / motionEnd),
-      }),
-    ]);
+    return custodyPlace<Instant>(context, props);
   }
 
   /**
@@ -1386,112 +778,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IGive<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const prop: string | undefined =
-      props.prop ??
-      (props.side === "left"
-        ? context.entry.holds.left
-        : context.entry.holds.right);
-    if (prop === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "prop",
-        value: props.side,
-        reason: `the ${props.side} hand holds nothing to give`,
-        fix: "pick the prop up with the giving hand first",
-      });
-    const outcome: IAutoMovieMotionHumanCustody.IGive["outcome"] =
-      props.outcome ?? "transfer";
-    const contact: Instant = "contact" as Instant;
-    const release: Instant = "release" as Instant;
-    const opens: number = props.phases.time(release);
-    const dwell: number = opens - props.meeting.time;
-    const overlap: IAutoMovieMotionHumanDefault.INumbered = defaulted(
-      context,
-      "handover.overlap",
-    );
-    if (outcome === "transfer" && dwell < overlap.value - 1e-9)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "phases",
-        value: dwell,
-        feasible: {
-          kind: "range",
-          minimum: overlap.value,
-          maximum: null,
-          unit: "s",
-        },
-        reason:
-          "the giver would open before the receiver's grip has held for the overlap",
-        fix: "hold at the meeting at least the overlap before the release",
-      });
-    const frame: IAutoMovieRigidTransform = frameOf(context, props.meeting);
-    const at: number = handoverContact(props.phases, contact, props.meeting);
-    const motionEnd: number = props.phases.end;
-    if (opens < at || opens >= motionEnd)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "phases",
-        value: opens,
-        feasible: {
-          kind: "range",
-          minimum: at,
-          maximum: motionEnd,
-          unit: "s",
-          open: "maximum",
-        },
-        reason: "the offer needs time to retract after it ends",
-        fix: "name release at or after contact and before the action ends",
-      });
-    const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-      context,
-      props.side,
-      prop,
-    );
-    const kept: boolean = outcome !== "transfer";
-    const end: number = kept ? motionEnd : opens;
-    const upright: ReturnType<typeof prepareCustodyOffer> | undefined =
-      props.orientation === "upright"
-        ? prepareCustodyOffer(context.body, held, frame, end)
-        : undefined;
-    const goal: IAutoMovieMotionHumanEffectorGoal = {
-      effector: { type: "hand", side: props.side, surface: "grip" },
-      target: { type: "world", transform: upright?.frame ?? frame },
-      align: "frame",
-      track: "frozen",
-    };
-    return joinHumanParts([
-      AutoMovieMotionHumanReach.arm(context, {
-        phases: props.phases,
-        side: props.side,
-        stages: [
-          outcome === "withdraw"
-            ? { type: "goal", goal, start: contact, touch: true }
-            : { type: "goal", goal, start: contact, end: release, touch: true },
-          ...(props.stages ?? []),
-        ],
-        back: "end" as Instant,
-      }),
-      ...(kept
-        ? []
-        : [
-            AutoMovieMotionHumanHand.shape(context, {
-              phases: props.phases,
-              side: props.side,
-              shape: "relaxed",
-              start: release,
-            }),
-          ]),
-      prepareHumanPart({
-        tracks: upright === undefined ? [] : [upright.level],
-        events:
-          kept || props.phases.events().some((event) => event.name === "release")
-            ? []
-            : [{ name: "release", time: opens }],
-        contacts: [humanCustodyGrip(props.side, prop, 0, end / motionEnd)],
-        defaults: [overlap.use],
-        holds: kept ? [humanHeldHold(context, held)] : [],
-      }),
-    ]);
+    return custodyGive<Instant>(context, props);
   }
 
   /**
@@ -1533,98 +820,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IReceive<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const outcome: IAutoMovieMotionHumanCustody.IReceive["outcome"] =
-      props.outcome ?? "transfer";
-    const contact: Instant = "contact" as Instant;
-    const frame: IAutoMovieRigidTransform = frameOf(context, props.meeting);
-    const at: number = handoverContact(props.phases, contact, props.meeting);
-    if (outcome === "decline") return prepareHumanPart({});
-    if (outcome === "withdraw" || props.prop === undefined) {
-      const short: IAutoMovieMotionHumanDefault.INumbered | undefined =
-        outcome === "withdraw"
-          ? defaulted(context, "place.setback")
-          : undefined;
-      return joinHumanParts([
-        AutoMovieMotionHumanReach.arm(context, {
-          phases: props.phases,
-          side: props.side,
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: { type: "hand", side: props.side, surface: "grip" },
-                target: {
-                  type: "offset",
-                  of: { type: "world", transform: frame },
-                  transform: {
-                    position: { x: 0, y: short?.value ?? 0, z: 0 },
-                    rotation: IDENTITY.rotation,
-                  },
-                },
-                align: "frame",
-                track: "frozen",
-              },
-              start: contact,
-              touch: true,
-            },
-          ],
-          back: "end" as Instant,
-        }),
-        prepareHumanPart({ defaults: short === undefined ? [] : [short.use] }),
-      ]);
-    }
-    if (
-      props.site === undefined ||
-      !AutoMovieMotionHumanFrame.affords(context, {
-        prop: props.prop,
-        sites: [props.site],
-        time: at,
-      })
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "site",
-        value: props.site ?? props.prop,
-        reason: "a received prop needs a declared site for the hand to grip",
-        fix: "name the prop's free site the receiving hand takes",
-      });
-    const occupied: string | undefined = context.entry.holds[props.side];
-    if (occupied !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "side",
-        value: props.side,
-        reason: `the receiving hand already holds ${occupied}`,
-        fix: "free the receiving hand before the exchange",
-      });
-    const offered: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
-    if (offered.fixed === true || offered.motion !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "prop",
-        value: props.prop,
-        reason: "the offered prop's own placement would override the receiving grip",
-        fix: "offer a movable prop whose displayed frame can follow the receiving hand",
-      });
-    const grip: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
-      context,
-      {
-        phases: props.phases,
-        target: { type: "site", entity: props.prop, site: props.site },
-        side: props.side,
-        time: contact,
-        take: true,
-        ...(props.stages === undefined ? {} : { stages: props.stages }),
-      },
-    );
-    return joinHumanParts([
-      grip,
-      prepareHumanPart({
-        events: props.phases.events().some((event) => event.name === "taken")
-          ? []
-          : [{ name: "taken", time: props.phases.end }],
-      }),
-    ]);
+    return custodyReceive<Instant>(context, props);
   }
 
   /**
@@ -1671,102 +867,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMove<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-      context,
-      props.lead,
-      props.prop,
-    );
-    const first: IAutoMovieMotionHumanCustody.IKey<Instant> | undefined =
-      props.path[0];
-    if (first === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "path",
-        value: 0,
-        reason: "a move names no pose of the prop",
-        fix: "give the prop's pose at one instant at least",
-      });
-    const last: IAutoMovieMotionHumanCustody.IKey<Instant> = props.path.at(-1)!;
-    const upright: Instant = props.upright ?? last.time;
-    const uprightTime: number = props.phases.time(upright);
-    const frameAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
-      props.orientation === "upright"
-        ? AutoMovieMotionHumanFrame.prepareAt(context, { target: props.frame })
-        : undefined;
-    const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = props.path.map(
-      (
-        key: IAutoMovieMotionHumanCustody.IKey<Instant>,
-      ): IAutoMovieMotionHumanReach.IStage<Instant> => ({
-        type: "goal",
-        goal: {
-          effector: { type: "held", prop: props.prop },
-          target: {
-            type: "offset",
-            of: props.frame,
-            transform: frameAt === undefined
-              ? key.pose
-              : uprightPose(key.pose, frameAt(props.phases.time(key.time)).rotation),
-          },
-          align: "frame",
-          track: "live",
-        },
-        start: key.time,
-      }),
-    );
-    if (uprightTime < props.phases.time(last.time))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "upright",
-        value: upright,
-        reason: "the upright instant precedes the last prop key",
-        fix: "return the body at or after the last key",
-      });
-    const reach: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
-      context,
-      {
-        phases: { ...props.phases, end: uprightTime },
-        side: props.lead,
-        stages,
-        upright,
-        ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
-      },
-    );
-    const lead: IAutoMovieMotionHumanPreparedPart = {
-      ...reach,
-      tracks: reach.tracks.map((track) =>
-        track.type === "limb" && track.limb === `${props.lead}Arm`
-          ? { ...track, end: props.phases.end }
-          : track,
-      ),
-    };
-    return joinHumanParts([
-      lead,
-      ...(props.support === undefined
-        ? []
-        : [
-            AutoMovieMotionHumanGrip.on(
-              AutoMovieMotionHumanAuthoring.over(context, [lead]),
-              {
-                phases: props.phases,
-                target: {
-                  type: "site",
-                  entity: props.prop,
-                  site: props.support.site,
-                },
-                side: props.support.side,
-                freedom: props.support.freedom,
-                time: props.support.start ?? first.time,
-                ...(props.support.end === undefined
-                  ? {}
-                  : { release: props.support.end }),
-              },
-            ),
-          ]),
-      prepareHumanPart({
-        contacts: [humanCustodyGrip(props.lead, props.prop, 0, 1)],
-        holds: [humanHeldHold(context, held)],
-      }),
-    ]);
+    return custodyMove<Instant>(context, props);
   }
 
   /**
@@ -1849,63 +950,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IRegrip<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-      context,
-      props.side,
-      props.prop,
-    );
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    const motionEnd: number = props.phases.end;
-    if (!(end > start))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "to",
-        value: end,
-        feasible: {
-          kind: "range",
-          minimum: start,
-          maximum: motionEnd,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: "a regrip needs a window that moves forward",
-        fix: "end the move at an instant after it starts",
-      });
-    const move: IAutoMovieMotionHumanCustody.IRegripMove = props.move;
-    if (move.type === "twist" && Math.abs(move.angle) > FOREARM)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "move.angle",
-        value: move.angle,
-        feasible: {
-          kind: "range",
-          minimum: -FOREARM,
-          maximum: FOREARM,
-          unit: "degrees",
-        },
-        reason: `a turn of ${move.angle} degrees exceeds the forearm's whole arc`,
-        fix: "turn the prop in several regrips, each within the forearm's arc",
-      });
-    if (
-      (move.type === "shift" || move.type === "roll") &&
-      (move.site.entity ?? props.prop) !== props.prop
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "move.site",
-        value: move.site.entity,
-        feasible: { kind: "alternatives", values: [props.prop] },
-        reason: "a regrip moves the hand to a site of the prop it holds",
-        fix: "name a site of the held prop",
-      });
-    if (move.type !== "pass")
-      return prepareFixedHeldPropRegrip(context, held, move, {
-        start,
-        end,
-        motionEnd,
-      });
-    return passed(context, props, held, move, { start, end });
+    return custodyRegrip<Instant>(context, props);
   }
 
   /**
@@ -1983,134 +1028,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const release: number = props.phases.time(props.time);
-    const motionEnd: number = props.phases.end;
-    // The hands take the prop at the entry, or from a rebound of the same act.
-    const taken: number =
-      props.start === undefined ? 0 : props.phases.time(props.start);
-    if (props.start === undefined)
-      props.sides.forEach((side: AutoMovieHumanSide): void => {
-        motionHumanHeld(context, side, props.prop);
-      });
-    else if (!(taken < release))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "from",
-        value: taken,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: release,
-          unit: "s",
-          open: "maximum",
-        },
-        reason: "the hands would release the prop before they take it",
-        fix: "take the prop back at an instant before its release",
-      });
-    const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim;
-    admitTargetFlight(aim);
-    const back: number | undefined =
-      aim.type === "rebound" ? props.phases.time(aim.time) : undefined;
-    if (back !== undefined && !(back > release))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "aim.at",
-        value: back,
-        feasible: {
-          kind: "range",
-          minimum: release,
-          maximum: motionEnd,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: "the hand would take the prop back before it is released",
-        fix: "take the prop back at an instant after the release",
-      });
-    const reboundProp: IAutoMovieMotionHumanProp | undefined =
-      aim.type === "rebound" ? context.prop(props.prop).prop : undefined;
-    const restitution: number | undefined = reboundProp?.body?.restitution;
-    if (aim.type === "rebound" && restitution === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "prop",
-        value: props.prop,
-        reason: `${props.prop} declares no restitution to bounce back with`,
-        fix: "give the prop's model a restitution, or launch it at a target",
-      });
-    const scattered: IScatter = prepareScatter(
-      context,
-      props.prop,
-      aim,
-    )(release);
-    // A ball (one sphere collider on a portable prop) flies and bounces as a
-    // ball, spinning off the surface's friction, not as a sliding point.
-    const prop: IAutoMovieMotionHumanProp =
-      reboundProp ?? context.prop(props.prop).prop;
-    const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(
-      prop,
-    );
-    // The grip offset comes from entry. The parts beneath pose that grip at
-    // the launch and, for a rebound, at the return to the same hand.
-    const heldFrame: (t: number) => IAutoMovieRigidTransform =
-      prepareHumanFrame(context, { type: "held", prop: props.prop })(
-        prepareHumanBeneath(context),
-      ).at;
-    const frame: IAutoMovieRigidTransform = heldFrame(release);
-    const point: IAutoMovieVector3 = frame.position;
-    // A world aim uses the sphere's centre while the record keeps its origin.
-    const aimed: IAutoMovieVector3 = launchAimPoint(frame, sphere, aim.type);
-    const receiving: AutoMovieHumanSide | undefined = back === undefined
-      ? undefined
-      : props.sides.find(
-        (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === props.prop,
-      );
-    const flight: IPlannedAim = prepareReleased(
-      context, heldFrame, aim, restitution,
-    )({
-      time: release,
-      back,
-      point: aimed,
-      shift: scattered.shift,
-      returning: receiving === undefined ? undefined
-        : motionHumanHeld(context, receiving, props.prop),
-      ball: back === undefined || sphere === undefined
-        ? undefined
-        : prepareBounced(prop.body, sphere)(frame),
-    });
-    const launch: IAutoMovieMotionPropLaunch = {
-      prop: props.prop,
-      time: release,
-      point,
-      ...flight,
-      touching: props.sides,
-      ...(sphere === undefined ? {} : { sphere }),
-    };
-    return prepareHumanPart({
-      defaults: scattered.defaults,
-      variations: scattered.variations,
-      contacts: props.sides.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact =>
-          humanCustodyGrip(
-            side,
-            props.prop,
-            taken / motionEnd,
-            release / motionEnd,
-            props.followDisplayedHand,
-          ),
-      ),
-      launches: [launch],
-      holds:
-        back === undefined
-          ? []
-          : props.sides.map(
-              (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedHold => ({
-                side,
-                prop: props.prop,
-                start: back / motionEnd,
-                rebound: launch,
-              }),
-            ),
-    });
+    return custodyLaunch<Instant>(context, props);
   }
 
   /**
@@ -2146,70 +1064,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILoose<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (!(props.speed >= 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "speed",
-        value: props.speed,
-        feasible: { kind: "range", minimum: 0, maximum: null, unit: "m/s" },
-        reason: "a loosed prop leaves at a speed that is not negative",
-        fix: "give the launcher's launch speed in metres per second",
-      });
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-    function local(axis: "from" | "to", name: string): IAutoMovieVector3 {
-      const point: IAutoMovieMotionHumanProp["points"][string] | undefined =
-        reader.prop.points[name];
-      if (point === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis,
-          value: `${props.prop}.${name}`,
-          feasible: {
-            kind: "alternatives",
-            values: Object.keys(reader.prop.points),
-          },
-          reason: `${props.prop} has no point named ${name}`,
-          fix: "name points the loosed prop declares",
-        });
-      return point.point;
-    }
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        local("to", props.to),
-        local("from", props.from),
-      ),
-    );
-    const release: number = props.phases.time(props.time);
-    const frame: IAutoMovieRigidTransform = reader.frame(
-      context.offset + release,
-    );
-    // The releasing hand's velocity on the body the parts beneath carry.
-    const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareSample(
-      context,
-      {
-        target: {
-          type: "link",
-          link: props.side === "left" ? "leftHand" : "rightHand",
-        },
-      },
-    )(release).velocity;
-    return prepareHumanPart({
-      launches: [
-        {
-          prop: props.prop,
-          time: release,
-          point: frame.position,
-          rotation: frame.rotation,
-          velocity: AutoMovieEngineVector3.add(
-            hand,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineQuaternion.rotateVector(frame.rotation, along),
-              props.speed,
-            ),
-          ),
-        },
-      ],
-    });
+    return custodyLoose<Instant>(context, props);
   }
 
   /**
@@ -2240,48 +1095,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ITool,
   ): IAutoMovieMotionHumanPreparedPart {
-    const side: AutoMovieHumanSide | undefined =
-      props.side ??
-      (context.entry.holds.right === props.prop
-        ? "right"
-        : context.entry.holds.left === props.prop
-          ? "left"
-          : undefined);
-    if (side === undefined || context.entry.holds[side] !== props.prop)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "prop",
-        value: props.prop,
-        reason: `${props.prop} does not enter in the working hand`,
-        fix: "pick up the tool before declaring its working sites",
-      });
-    const sites: readonly IAutoMovieAffordance[] =
-      context.prop(props.prop).prop.affordances ?? [];
-    for (const point of [props.tip, props.from, props.edge])
-      if (
-        point !== undefined &&
-        !sites.some(({ id }: IAutoMovieAffordance): boolean => id === point)
-      )
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "point",
-          value: `${props.prop}.${point}`,
-          feasible: {
-            kind: "alternatives",
-            values: sites.map(({ id }: IAutoMovieAffordance): string => id),
-          },
-          reason: `${props.prop} declares no contact named ${point}`,
-          fix: "name one of the held tool's working sites",
-        });
-    return prepareHumanPart({
-      wields: {
-        prop: props.prop,
-        side,
-        tip: props.tip,
-        ...(props.from === undefined ? {} : { from: props.from }),
-        ...(props.edge === undefined ? {} : { edge: props.edge }),
-      },
-    });
+    return custodyTool(context, props);
   }
 
   /**
@@ -2312,648 +1126,6 @@ export namespace AutoMovieMotionHumanCustody {
     ahead: IAutoMovieMotionHumanActionLaw.IAhead,
     props: IAutoMovieMotionHumanCustody.IDemands,
   ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] {
-    const placement: IAutoMovieMotionHumanPutDownPlacement | undefined =
-      humanCustodyPlacement(props);
-    return placement === undefined
-      ? []
-      : humanCustodyDemands({ ...ahead, params: placement });
+    return custodyDemands(ahead, props);
   }
 }
-
-/*
- * The peak torso angle by load, with the handle at the waist and the shoulder,
- * degrees.
- */
-interface IHaulAngles {
-  waist: number;
-  shoulder: number;
-}
-
-/* The angles of a push by load (Lett and McGill 2006, figure 9). */
-const PUSH_ANGLES: Readonly<
-  Record<IAutoMovieMotionHumanCustody.IHaulLean["load"], IHaulAngles>
-> = {
-  light: { waist: 7.2, shoulder: 7.0 },
-  moderate: { waist: 14.3, shoulder: 17.4 },
-  heavy: { waist: 18.7, shoulder: 25.1 },
-};
-
-/* The angles of a pull by load (Lett and McGill 2006, figure 9). */
-const PULL_ANGLES: Readonly<
-  Record<IAutoMovieMotionHumanCustody.IHaulLean["load"], IHaulAngles>
-> = {
-  light: { waist: 13.8, shoulder: 13.9 },
-  moderate: { waist: 14.3, shoulder: 19.1 },
-  heavy: { waist: 17.7, shoulder: 21.8 },
-};
-
-/*
- * The forearm's whole pronation-supination arc, degrees: 80 each way (American
- * Academy of Orthopaedic Surgeons 1965).
- */
-const FOREARM: number = 160;
-
-/*
- * A prop's mass when neither it nor the caller states one, kilograms: a cup of
- * tea (provisional; the hand-over study's lightest object, Doehring et al.
- * 2020, weighed 0.09 kg).
- */
-const MASS: number = 0.09;
-
-/*
- * The identity frame.
- */
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
-
-/** Reuse a named phase event only when it records this exact transfer. */
-function transferEvent(
-  events: readonly IAutoMovieMotionEvent[],
-  name: "taken" | "released",
-  time: number,
-): readonly IAutoMovieMotionEvent[] {
-  const event: IAutoMovieMotionEvent | undefined = events.find(
-    (event: IAutoMovieMotionEvent): boolean => event.name === name,
-  );
-  if (event === undefined) return [{ name, time }];
-  if (Math.abs(event.time - time) > 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "time",
-      value: time,
-      reason: `the "${name}" event is at ${event.time} s and custody changes at ${time} s`,
-      fix: "align the event and the transfer instant",
-    });
-  return [];
-}
-
-/*
- * A held prop passed to the performer's other hand: the receiving hand grips
- * its site and closes at `to`, both hands hold for `handover.overlap`, then
- * the giving hand's grip ends; with a turn, the giving hand turns the prop
- * about the receiving site's +X over the window. The giving hand occupies the
- * site whose point lies within half the hand's length of its grip socket.
- */
-function passed<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanCustody.IRegrip<Instant>,
-  held: IAutoMovieMotionHumanHeld.IHeld,
-  move: IAutoMovieMotionHumanCustodyRegripPass,
-  window: IWindow,
-): IAutoMovieMotionHumanPreparedPart {
-  const motionEnd: number = props.phases.end;
-  const receiving: AutoMovieHumanSide =
-    props.side === "left" ? "right" : "left";
-  if ((move.site.entity ?? props.prop) !== props.prop)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "move.site",
-      value: move.site.entity,
-      feasible: { kind: "alternatives", values: [props.prop] },
-      reason: "a pass hands over the prop the giving hand holds",
-      fix: "name a site of the held prop",
-    });
-  const occupied: string | undefined =
-    receiving === "left" ? context.entry.holds.left : context.entry.holds.right;
-  if (occupied !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "side",
-      value: receiving,
-      reason: `the ${receiving} hand already holds ${occupied}`,
-      fix: "free the receiving hand before the pass",
-    });
-  const site: IAutoMovieVector3 = prepareHumanHeldPoint(held)(
-    move.site.site,
-  ).point;
-  if (Math.hypot(site.x, site.y, site.z) < context.body.measure.hand / 2)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "move.site",
-      value: move.site.site,
-      reason: `the ${props.side} hand already holds ${props.prop} at ${move.site.site}`,
-      fix: "pass the prop by a site the giving hand leaves free",
-    });
-  const overlap: IAutoMovieMotionHumanDefault.INumbered = defaulted(
-    context,
-    "handover.overlap",
-  );
-  const release: number = window.end + overlap.value;
-  if (release > motionEnd + 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "to",
-      value: window.end,
-      feasible: {
-        kind: "range",
-        minimum: window.start,
-        maximum: motionEnd - overlap.value,
-        unit: "s",
-        open: "minimum",
-      },
-      reason:
-        "both hands could not hold for the overlap before the action ends",
-      fix: "close the receiving grip at least the overlap before the end",
-    });
-  const degrees: number = move.turn ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within(
-    "move.turn",
-    degrees,
-    -FOREARM,
-    FOREARM,
-    "degrees",
-  );
-  const turn: IAutoMovieMotionHumanPreparedPart | undefined = degrees === 0
-    ? undefined
-    : prepareCustodyAxialTurn(context, held, move.site.site, degrees, {
-        start: window.start,
-        end: window.end,
-        through: release,
-        motionEnd,
-      });
-  const receivingContext: IAutoMovieMotionHumanActionContext =
-    turn === undefined
-      ? context
-      : withTurningProp(context, turn, held.prop, motionEnd);
-  return joinHumanParts([
-    ...(turn === undefined ? [] : [turn]),
-    AutoMovieMotionHumanGrip.on(receivingContext, {
-      phases: props.phases,
-      target: { type: "site", entity: props.prop, site: move.site.site },
-      side: receiving,
-      start: props.start,
-      time: props.end,
-      take: true,
-    }),
-    prepareHumanPart({
-      contacts: [
-        humanCustodyGrip(props.side, props.prop, 0, release / motionEnd),
-      ],
-      defaults: [overlap.use],
-    }),
-  ]);
-}
-
-/** Read the prop from the hand turning it while planning the incoming grip. */
-function withTurningProp(
-  context: IAutoMovieMotionHumanActionContext,
-  turn: IAutoMovieMotionHumanPreparedPart,
-  prop: string,
-  end: number,
-): IAutoMovieMotionHumanActionContext {
-  const under: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [turn]);
-  const held: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
-    context, { type: "held", prop },
-  )(prepareHumanBeneath(under, end)).at;
-  const before: IAutoMovieMotionHumanPropReader = context.prop(prop);
-  const frame: IAutoMovieMotionHumanPropReader["frame"] =
-    (t: number): IAutoMovieRigidTransform => held(t - context.offset);
-  const reader: IAutoMovieMotionHumanPropReader = {
-    ...before,
-    frame,
-    restsThrough: (): boolean => false,
-    ...(before.snapshot === undefined ? {} : {
-      snapshot: (t: number): IAutoMovieMotionHumanPropReader.ISnapshot => ({
-        ...before.snapshot!(t),
-        frame: frame(t),
-      }),
-    }),
-    ...(before.prepareSite === undefined ? {} : {
-      prepareSite(site: string): (t: number) => IAutoMovieRigidTransform {
-        const read: (t: number) => IAutoMovieRigidTransform = before.prepareSite!(site);
-        return (t: number): IAutoMovieRigidTransform =>
-          AutoMovieEngineRigidTransform.prepareCompose(frame(t))(
-            AutoMovieEngineRigidTransform.prepareRelative(before.frame(t))(read(t)),
-          );
-      },
-    }),
-  };
-  return {
-    ...under,
-    prop: (subject: string): IAutoMovieMotionHumanPropReader =>
-      subject === prop ? reader : context.prop(subject),
-  };
-}
-
-/*
- * A window of seconds since the action's start.
- */
-interface IWindow {
-  start: number;
-  end: number;
-}
-
-/*
- * This performer's contact frame of a shared meeting.
- */
-function frameOf(
-  context: IAutoMovieMotionHumanActionContext,
-  meeting: IAutoMovieMotionHumanCustody.IGive["meeting"],
-): IAutoMovieRigidTransform {
-  const role: { name: string } | undefined = meeting.meeting.roles.find(
-    (r: { subject: string }): boolean => r.subject === context.subject,
-  );
-  const frame: IAutoMovieRigidTransform | undefined =
-    role === undefined ? undefined : meeting.frames[role.name];
-  if (frame === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: "meeting",
-      value: context.subject,
-      feasible: {
-        kind: "alternatives",
-        values: meeting.meeting.roles.map(
-          (r: { subject: string }): string => r.subject,
-        ),
-      },
-      reason: `${context.subject} plays no role of the meeting`,
-      fix: "share the meeting with a role this performer plays",
-    });
-  return frame;
-}
-
-/*
- * The release velocity a launch's aim asks, from the release point read on
- * the composed posture: a parabola through a target at a flight time, angle
- * or speed, a stated velocity, or a single bounce back into the hand.
- * A rebound uses the same prepared attachment at its own return second.
- */
-function prepareReleased<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  heldFrame: (t: number) => IAutoMovieRigidTransform,
-  aim: IAutoMovieMotionHumanCustody.IAim<Instant>,
-  restitution: number | undefined,
-): (release: IReleased) => IPlannedAim {
-  if (aim.type === "speed") {
-    AutoMovieMotionHumanRefusal.Bound.above("aim.speed", aim.speed, 0, "m/s");
-    return (release: IReleased): IPlannedAim => {
-      const solution: IAutoMovieBallisticSolution | null =
-        AutoMovieEngineAir.prepareSolveBallisticLaunch(
-          release.point,
-          aim.speed,
-          AutoMovieEngineGravity.DOWN,
-          aim.arc === "high" ? "high" : "direct",
-        )(aim.point);
-      if (solution === null)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "target",
-          value: aim.point,
-          reason: "the prop cannot reach this point at the stated speed",
-          fix: "aim at a closer point or raise the release speed",
-        });
-      return { velocity: solution.velocity, aim };
-    };
-  }
-  if (aim.type !== "rebound") {
-    const aimed: ReturnType<typeof prepareAimed> = prepareAimed(context, aim);
-    return (release: IReleased): IPlannedAim =>
-      aimed(release.time, release.point, release.shift);
-  }
-  const surface: ((t: number) => IAutoMovieRigidTransform) | undefined =
-    aim.surface === undefined
-      ? undefined
-      : AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.surface });
-  return (release: IReleased): IPlannedAim => {
-    const hand: IAutoMovieVector3 = heldFrame(release.back!).position;
-    const floor: number = (
-      surface ?? AutoMovieMotionHumanFrame.prepareAt(context, {
-        target: { type: "surface", under: release.point },
-      })
-    )(release.time).position.y;
-    const velocity: IAutoMovieVector3 | undefined =
-      prepareHumanCustodyRebound(
-        floor,
-        restitution!,
-        AutoMovieEngineGravity.STANDARD,
-        release.ball,
-      )(release.point, hand, release.back! - release.time);
-    if (velocity === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "aim.at",
-        value: release.back!,
-        reason:
-          "the release point or the hand is not above the surface the prop bounces on",
-        fix: "release and take the prop back above the surface",
-      });
-    const returning: IAutoMovieMotionHumanHeld.IHeld | undefined = release.returning;
-    return {
-      velocity,
-      ...(returning === undefined ? {} : {
-        rebound: {
-          time: release.back!,
-          side: returning.side,
-          grip: returning.frame,
-          floor,
-          restitution: restitution!,
-        },
-      }),
-    };
-  };
-}
-
-/** Solve target, angle and velocity aims for either a release or an impact. */
-function prepareAimed(
-  context: IAutoMovieMotionHumanActionContext,
-  aim: Exclude<IAutoMovieMotionHumanCustody.IStrikeAim, { type: "deflect" }>,
-): (
-  t: number,
-  point: IAutoMovieVector3,
-  shift?: IAutoMovieVector3,
-) => IPlannedAim {
-  switch (aim.type) {
-    case "velocity":
-      return (): IPlannedAim => ({ velocity: { ...aim.velocity } });
-    case "target": {
-      const target: (t: number) => IAutoMovieRigidTransform =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
-      return (
-        t: number,
-        point: IAutoMovieVector3,
-        shift?: IAutoMovieVector3,
-      ): IPlannedAim => {
-        const arrival: IAutoMovieVector3 = target(t + aim.duration).position;
-        const goal: IAutoMovieVector3 = shift === undefined
-          ? arrival
-          : shifted(arrival, shift);
-        return {
-          velocity: ballistic(point, goal, aim.duration),
-          aim: { point: goal, duration: aim.duration },
-        };
-      };
-    }
-    case "angle": {
-      const aimed: (t: number) => IAutoMovieRigidTransform =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
-      return (
-        t: number,
-        point: IAutoMovieVector3,
-        shift?: IAutoMovieVector3,
-      ): IPlannedAim => {
-        const target: IAutoMovieVector3 = aimed(t).position;
-        const angle: IAutoMovieMotionPropLaunchAimAngle = {
-          type: "angle",
-          point: target,
-          elevation: aim.elevation,
-          ...(shift === undefined ? {} : { scattered: shifted(target, shift) }),
-        };
-        return { velocity: aimHumanCustodyAngle(point, angle), aim: angle };
-      };
-    }
-  }
-}
-
-interface IPlannedAim {
-  velocity: IAutoMovieVector3;
-  aim?: NonNullable<IAutoMovieMotionPropLaunch["aim"]>;
-  rebound?: IAutoMovieMotionPropLaunch.IRebound;
-}
-
-/** Move a held frame by the wrist's translation without changing its attitude. */
-function translatedGrip(
-  frame: IAutoMovieRigidTransform,
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-): IAutoMovieRigidTransform {
-  return {
-    rotation: frame.rotation,
-    position: AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineVector3.subtract(to, from),
-    ),
-  };
-}
-
-/** A target aim has a positive flight time. */
-function admitTargetFlight(
-  aim: IAutoMovieMotionHumanCustody.IAim<string> | IAutoMovieMotionHumanCustody.IStrikeAim,
-): void {
-  if (aim.type !== "target" || aim.duration > 0) return;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis: "aim.seconds",
-    value: aim.duration,
-    feasible: {
-      kind: "range",
-      minimum: 0,
-      maximum: null,
-      unit: "s",
-      open: "minimum",
-    },
-    reason: "a launch needs a positive flight time to its target",
-    fix: "give the time the prop takes to reach the target",
-  });
-}
-
-/** Aim spheres by their centres while keeping their prop origin in the launch record. */
-function launchAimPoint(
-  frame: IAutoMovieRigidTransform,
-  sphere: IAutoMovieMotionPropLaunch.ISphere | undefined,
-  kind: IAutoMovieMotionHumanCustody.IAim<string>["type"],
-): IAutoMovieVector3 {
-  return sphere !== undefined &&
-    (kind === "target" || kind === "angle" || kind === "speed")
-    ? AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
-      )
-    : frame.position;
-}
-
-/*
- * What a launch's velocity is read from at its release.
- */
-interface IReleased {
-  /** The release second. */
-  time: number;
-  /** A rebound's return second. */
-  back: number | undefined;
-  /** The release point, world. */
-  point: IAutoMovieVector3;
-  /** The arrival scatter of a target or angle aim. */
-  shift: IAutoMovieVector3;
-  /** The original registration of the hand that takes the rebound. */
-  returning: IAutoMovieMotionHumanHeld.IHeld | undefined;
-  /** A ball's bounce, for a rebound; a point's when absent. */
-  ball: IHumanCustodyReboundBall | undefined;
-}
-
-/*
- * The sphere a launched ball flies as: the one sphere collider of a portable
- * prop, about its prop-local centre, with no tangential loss for a ball that
- * declares a restitution but no friction (as the performance bounces it);
- * none for any other prop.
- */
-function sphered(
-  prop: IAutoMovieMotionHumanProp,
-): IAutoMovieMotionPropLaunch.ISphere | undefined {
-  const shape = portableHumanPropSphere(prop);
-  if (shape === undefined) return undefined;
-  const body: IAutoMovieMotionHumanProp["body"] = prop.body;
-  const friction: number | null | undefined =
-    body?.kineticFriction ?? body?.friction;
-  return {
-    radius: shape.radius,
-    centre: shape.transform.position,
-    ...(body?.restitution !== undefined &&
-    (friction === null || friction === undefined)
-      ? { tangentialFriction: 0 }
-      : {}),
-  };
-}
-
-/*
- * A launched ball's bounce as the performance resolves it: its origin's
- * height above its underside at the release, its friction on the surface and
- * its gyration (`HumanPropOutcome`: a uniform solid's 2/5 when it declares
- * none).
- */
-function prepareBounced(
-  body: IAutoMovieMotionHumanProp["body"],
-  sphere: IAutoMovieMotionPropLaunch.ISphere,
-): (frame: IAutoMovieRigidTransform) => IHumanCustodyReboundBall {
-  const ball: (lift: number) => IHumanCustodyReboundBall =
-    prepareHumanCustodyReboundBall(body, sphere);
-  return (frame: IAutoMovieRigidTransform): IHumanCustodyReboundBall =>
-    ball(
-      sphere.radius - AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre).y,
-    );
-}
-
-/*
- * The release velocity whose parabola under gravity passes through `target`
- * `t` seconds after leaving `point`.
- */
-function ballistic(
-  point: IAutoMovieVector3,
-  target: IAutoMovieVector3,
-  t: number,
-): IAutoMovieVector3 {
-  return {
-    x: (target.x - point.x) / t,
-    y: (target.y - point.y + 0.5 * AutoMovieEngineGravity.STANDARD * t * t) / t,
-    z: (target.z - point.z) / t,
-  };
-}
-
-/** Keep an authored prop key's position and align its own +Y to world up. */
-function uprightPose(
-  pose: IAutoMovieRigidTransform,
-  frame: IAutoMovieQuaternion,
-): IAutoMovieRigidTransform {
-  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    frame,
-    pose.rotation,
-  );
-  const correction: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-    AutoMovieEngineQuaternion.rotateVector(world, up),
-    up,
-  );
-  return {
-    position: pose.position,
-    rotation: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(frame),
-      AutoMovieEngineQuaternion.multiply(correction, world),
-    ),
-  };
-}
-
-/*
- * A numeric default's value for this occurrence and its use.
- */
-function defaulted(
-  context: IAutoMovieMotionHumanActionContext,
-  key: IAutoMovieMotionHumanDefault.Key,
-): IAutoMovieMotionHumanDefault.INumbered {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
-  return {
-    value: typeof valued.value === "number" ? valued.value : 0,
-    use: valued.use,
-  };
-}
-
-/*
- * A launch's arrival scatter: the offset of the arrival point, drawn once for
- * the occurrence, with the defaults and variation readings it took.
- */
-interface IScatter {
-  shift: IAutoMovieVector3;
-  defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
-  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
-}
-
-/*
- * The arrival scatter of a launch aimed at a target: the endpoint's spread
- * for the throw's distance and the target's width (`Variation.accuracy`),
- * drawn as one bounded offset keyed "custody.release" (`Variation.offset`) and
- * kept within the aim's tolerance (`contact.touch` when it states none). The
- * distance is measured from where the hand holds the prop as the action
- * enters, so the draw and its report are fixed with the part. A stated
- * velocity and a rebound are exact.
- */
-function prepareScatter<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  prop: string,
-  aim: IAutoMovieMotionHumanCustody.IAim<Instant>,
-): (t: number) => IScatter {
-  if (aim.type !== "target" && aim.type !== "angle")
-    return (): IScatter => ({ shift: ZERO, defaults: [], variations: [] });
-  const touch: IAutoMovieMotionHumanDefault.INumbered | undefined =
-    aim.tolerance === undefined
-      ? defaulted(context, "contact.touch")
-      : undefined;
-  const tolerance: number = aim.tolerance ?? touch!.value;
-  const aimed: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
-  const lead: number = aim.type === "target" ? aim.duration : 0;
-  const held: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: { type: "held", prop },
-    });
-  return (t: number): IScatter => {
-    const target: IAutoMovieVector3 = aimed(t + lead).position;
-    const from: IAutoMovieVector3 = held(0).position;
-    const accurate: IAutoMovieMotionHumanVariation.IAccurate =
-      AutoMovieMotionHumanVariation.accuracy(context, {
-        distance: Math.hypot(
-          target.x - from.x,
-          target.y - from.y,
-          target.z - from.z,
-        ),
-        target: 2 * tolerance,
-      });
-    const drawn: IAutoMovieMotionHumanVariation.IOffsetted =
-      AutoMovieMotionHumanVariation.offset(context, {
-        key: "custody.release",
-        deviation: accurate.scatter,
-        bound: tolerance,
-        dimensions: 3,
-      });
-    return {
-      shift: { x: drawn.offset[0]!, y: drawn.offset[1]!, z: drawn.offset[2]! },
-      defaults: touch === undefined ? [] : [touch.use],
-      variations: [...accurate.uses, drawn.use],
-    };
-  };
-}
-
-/*
- * A point moved by an offset.
- */
-function shifted(
-  point: IAutoMovieVector3,
-  shift: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return { x: point.x + shift.x, y: point.y + shift.y, z: point.z + shift.z };
-}
-
-/*
- * No offset.
- */
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

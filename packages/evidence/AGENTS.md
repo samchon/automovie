@@ -6,8 +6,8 @@
 
 Shared contracts resolve from `.agents/skills` or the workspace tree named by `skills`. A production keeps its work and language contracts under its `docs/contracts`, and `assertProductionContractLayout` refuses them under the skills tree's `contracts/story`.
 
-Change contract paths here and in the scaffold together. Follow [checklist migration](../../.agents/skills/contracts/SKILL.md#editing-the-checklists) for an H2 change.
+Change contract paths here and in `template/scaffold` together. Follow [checklist migration](../../.agents/skills/contracts/SKILL.md#editing-the-checklists) for an H2 change.
 
 ## Verify
 
-Select `test_evidence_<case>` cases under [testing](../../.agents/skills/development/testing.md#tests). For a layout change, run `pnpm run evidence` in a [generated project](../../.agents/skills/development/testing.md#scaffold-distribution).
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/evidence test <path>` from the root. For a layout change, run `pnpm run evidence` in a generated project. [Testing](../../.agents/skills/development/testing/running.md)

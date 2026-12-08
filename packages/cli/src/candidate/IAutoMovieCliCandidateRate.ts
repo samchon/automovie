@@ -1,12 +1,6 @@
 import type { IAutoMovieCliCandidateRecord } from "./IAutoMovieCliCandidateRecord";
 
-/**
- * First-candidate outcomes and the correction rate of one sample group.
- *
- * A group holds the records of one production kind and one commission, so an
- * independent benchmark never shares a rate with an assisted production and a
- * motion hint never shares one with a finished video.
- */
+/** First-candidate rates for one production kind and commission. */
 export interface IAutoMovieCliCandidateRate {
   /** The group's production kind. */
   production: IAutoMovieCliCandidateRecord.Production;
@@ -24,9 +18,8 @@ export interface IAutoMovieCliCandidateRate {
   requests: Record<IAutoMovieCliCandidateRecord.RequestType, number>;
 
   /**
-   * Corrected first candidates over the decided ones: `corrected`, `revised`
-   * and `accepted`. Null when the group has no decided candidate, because
-   * pending and absent candidates carry no outcome.
+   * Corrected first candidates divided by all decided candidates. Null until
+   * one candidate is decided.
    */
   correctionRate: number | null;
 

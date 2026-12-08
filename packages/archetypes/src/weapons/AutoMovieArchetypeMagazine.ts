@@ -1,13 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMagazineData } from "./internal/AutoMovieArchetypeMagazineData";
+import { MAGAZINE_BANDS } from "../internal/stage-prop-geometry/MAGAZINE_BANDS";
+import { MAGAZINE_ROUNDS } from "../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
+import { MAGAZINE_UNITS } from "../internal/stage-prop-geometry/MAGAZINE_UNITS";
+import { createMagazineArchetype } from "../internal/stage-prop-geometry/createMagazineArchetype";
 
 /** Constructs the magazine archetype from its recipe. */
 export namespace AutoMovieArchetypeMagazine {
@@ -26,8 +23,7 @@ export namespace AutoMovieArchetypeMagazine {
    *
    * @param params The kind, whether it is loaded and any dimension the author
    *   fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The magazine.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
@@ -38,72 +34,7 @@ export namespace AutoMovieArchetypeMagazine {
     AutoMovieArchetypeMagazine.Affordance,
     AutoMovieArchetypeMagazine.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension>(
-        "magazine",
-        AutoMovieArchetypeMagazine.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeMagazine.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeMagazine.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeMagazine.BANDS[kind]);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeMagazine.Affordance,
-      AutoMovieArchetypeMagazine.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: `${kind} magazine`,
-      draw,
-    });
-    builder.box(
-      "body",
-      AutoMovieEngineVector3.create(d.width, d.length, d.depth),
-      AutoMovieEngineVector3.create(0, d.length / 2, 0),
-      {
-        color: "#2c2f33",
-      },
-    );
-    builder.affordance({
-      id: "feed",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.length, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.length / 2, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.width,
-      length: d.length,
-    });
-    builder.affordance({
-      id: "base",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: d.width,
-      depth: d.depth,
-    });
-    return builder.build(
-      d.mass +
-        (params.loaded === true ? AutoMovieArchetypeMagazine.ROUNDS[kind] : 0),
-    );
+    return createMagazineArchetype(params, seed);
   }
 
   /**
@@ -122,10 +53,7 @@ export namespace AutoMovieArchetypeMagazine {
    * with its 17 rounds (https://eu.glock.com/en/products/pistols/g17-gen5), and
    * the PMAG 30's 503 less 146 g.
    */
-  export const ROUNDS: Readonly<Record<Kind, number>> = {
-    pistol: 0.237,
-    rifle: 0.357,
-  };
+  export const ROUNDS: Readonly<Record<Kind, number>> = MAGAZINE_ROUNDS;
 
   /**
    * The affordance ids:
@@ -150,12 +78,7 @@ export namespace AutoMovieArchetypeMagazine {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = MAGAZINE_UNITS;
 
   /**
    * The parameters: the kind, whether it is loaded, and any free dimension
@@ -178,52 +101,5 @@ export namespace AutoMovieArchetypeMagazine {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    pistol: {
-      length: AutoMovieArchetypeBand.metres(
-        0.12555,
-        0.12555,
-        AutoMovieArchetypeMagazineData.STRIKE,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.0285,
-        0.0285,
-        AutoMovieArchetypeMagazineData.STRIKE,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        0.04188,
-        0.04188,
-        `${AutoMovieArchetypeMagazineData.STRIKE}; its 41.88 mm height is taken as front to back, the other two being the length and the double stack's width`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.4 * AutoMovieArchetypeUnits.OUNCE,
-        1.4 * AutoMovieArchetypeUnits.OUNCE,
-        AutoMovieArchetypeMagazineData.STRIKE,
-      ),
-    },
-    rifle: {
-      length: AutoMovieArchetypeBand.metres(
-        7.5 * AutoMovieArchetypeUnits.INCH,
-        7.5 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMagazineData.PMAG,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.87 * AutoMovieArchetypeUnits.INCH,
-        0.87 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMagazineData.PMAG,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        2.6 * AutoMovieArchetypeUnits.INCH,
-        2.6 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMagazineData.PMAG,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        5 * AutoMovieArchetypeUnits.OUNCE,
-        0.146,
-        AutoMovieArchetypeMagazineData.PMAG,
-      ),
-    },
-  };
+  > = MAGAZINE_BANDS;
 }

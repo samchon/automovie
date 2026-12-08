@@ -9,7 +9,7 @@ Compose the staged performance from installed action templates. Use the special 
 
 ## Programming a scene
 
-| Read | For |
+| Read | To |
 | --- | --- |
 | [Programming a performance](performance.md) | Order work on a scene, film or standalone case |
 | [Staging](staging.md) | Read a scene's beats and block its movement |
@@ -20,7 +20,7 @@ Compose the staged performance from installed action templates. Use the special 
 
 ## Special cases
 
-| Read | For |
+| Read | To |
 | --- | --- |
 | [Custom actions](laws/declaring.md) | Combine public commands in a template |
 | [Physical feedback](physical-feedback.md) | Realize a scripted simulated response |
@@ -28,7 +28,7 @@ Compose the staged performance from installed action templates. Use the special 
 
 ## Checking and output
 
-| Read | For |
+| Read | To |
 | --- | --- |
 | [Motion judgment](judgment.md) | Judge form, action, pace, staging and outcome |
 | [Segment review](segment-review.md) | Review staged intervals and joins |

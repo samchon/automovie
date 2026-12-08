@@ -11,6 +11,11 @@ const testElements: readonly ITtscLintBoundariesElement[] = [
     pattern: "packages/*/src/**",
     entry: "packages/*/src/**",
   },
+  {
+    type: "gallery",
+    pattern: "gallery/src/**",
+    entry: "gallery/src/**",
+  },
   { type: "test", pattern: "test/**" },
   { type: "website", pattern: "website/**" },
 ];
@@ -28,7 +33,7 @@ export default {
       {
         patterns: [
           {
-            regex: "^(\\.\\./)+(test|website)/",
+            regex: "^(\\.\\./)+website/",
             message: "Tests cannot import another application source tree.",
           },
           {

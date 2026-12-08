@@ -4,12 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { builtRouteHeap } from "../architecture/internal/builtRouteHeap";
+import { prepareWalkingCorridor } from "../internal/navigation-mesh/prepareWalkingCorridor";
+import type { IBinaryMinHeap } from "../internal/priority-queue/IBinaryMinHeap";
+import { createBinaryMinHeap } from "../internal/priority-queue/createBinaryMinHeap";
+import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { prepareWalkingCorridor } from "./internal/prepareWalkingCorridor";
 
 /** Prepare routes for one upright body on a horizontal navigation mesh. */
 export namespace AutoMovieEngineNavigationMesh {
@@ -588,7 +589,7 @@ function prepareRoute(
         length += distance(waypoints[i - 1]!, waypoints[i]!);
       return { success: true, value: { waypoints, length, links: [] } };
     }
-    const queue: builtRouteHeap.IHeap<IQueueEntry> = builtRouteHeap(
+    const queue: IBinaryMinHeap<IQueueEntry> = createBinaryMinHeap(
       (a: IQueueEntry, b: IQueueEntry): boolean =>
         a.cost < b.cost || (a.cost === b.cost && a.node < b.node),
     );

@@ -1,0 +1,93 @@
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+} from "@automovie/interface";
+
+import type { ISwivelReadingCone } from "../kinematics/swivel-readings/ISwivelReadingCone";
+import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
+import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
+import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
+import { prepareSwivelReadingBounds } from "../kinematics/swivel-readings/prepareSwivelReadingBounds";
+import { prepareSwivelReadingCone } from "../kinematics/swivel-readings/prepareSwivelReadingCone";
+import { swivelReadingInterval } from "../kinematics/swivel-readings/swivelReadingInterval";
+import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
+import { leastSinusoidSwivel } from "../swivel-arcs/leastSinusoidSwivel";
+import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
+import type { ISwivelJoint } from "./ISwivelJoint";
+import type { ISwivelRange } from "./ISwivelRange";
+import type { ISwivelReading } from "./ISwivelReading";
+import { swivelViolated } from "./swivelViolated";
+
+export function prepareBoxLeastSwivels(
+  props: ISwivelJoint,
+): (rotation: (swivel: number) => IAutoMovieQuaternion) => number[] | null {
+  const constraint: IAutoMovieJointConstraint | null = props.constraint;
+  if (
+    constraint === null ||
+    (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
+  )
+    return (): null => null;
+
+  // Each axis's interval, in both charts' order.
+  const ranges: readonly ISwivelRange[] =
+    SWIVEL_READING_AXES.flatMap(
+      (axis: SwivelReadingAxis): ISwivelRange[] => {
+        const range: IAutoMovieAngleRange | null =
+          swivelReadingInterval(constraint, axis);
+        return range === null
+          ? []
+          : [
+              {
+                axis,
+                rig: swivelReadingRig(
+                  range,
+                  props.frame?.[axis],
+                ),
+              },
+            ];
+      },
+    );
+  const readOf: (
+    rotation: (swivel: number) => IAutoMovieQuaternion,
+  ) => ISwivelReading = prepareSwivelJointReading(props.basis);
+  const coneOf: (
+    reading: ISwivelReading,
+  ) => ISwivelReadingCone | null =
+    prepareSwivelReadingCone(constraint, props.frame);
+  const bounders: readonly {
+    axis: SwivelReadingAxis;
+    bounds: (
+      source: ISwivelReading[SwivelReadingAxis],
+    ) => IAutoMovieSwivelArcs.ISinusoid[];
+  }[] = [false, true].flatMap((alternate: boolean) =>
+    ranges.map(({ axis, rig }: ISwivelRange) => ({
+      axis,
+      bounds: prepareSwivelReadingBounds(rig, alternate),
+    })),
+  );
+  return (
+    rotation: (swivel: number) => IAutoMovieQuaternion,
+  ): number[] | null => {
+    const reading: ISwivelReading = readOf(rotation);
+    const swivels: number[] = [];
+  // The cone is least where the twist axis turns least from rest, the
+  // greatest `cos f cos a`, the outer angle's vector `x`.
+    const cone: ISwivelReadingCone | null =
+    coneOf(reading);
+    if (cone !== null) {
+      const least: number | null = leastSinusoidSwivel(
+        scaledSinusoid(cone.outer, -1),
+      );
+      if (least !== null) swivels.push(least);
+    }
+    for (const { axis, bounds } of bounders)
+    for (const bound of bounds(reading[axis])) {
+      if (!swivelViolated(bound)) continue;
+      const least: number | null = leastSinusoidSwivel(bound);
+      if (least !== null) swivels.push(least);
+    }
+    return swivels;
+  };
+}

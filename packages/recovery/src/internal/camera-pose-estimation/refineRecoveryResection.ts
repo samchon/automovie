@@ -1,0 +1,134 @@
+import type {
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryCameraMapPolicy,
+  IAutoMovieRecoveryMapDesignFit,
+  IAutoMovieRecoveryMapPose,
+  IAutoMovieRecoveryMapProjection,
+  IAutoMovieRecoveryResectionRefinement,
+} from "@automovie/interface";
+
+import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
+import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
+import { solveRecoveryMapDesign } from "../camera-sparse-fit/solveRecoveryMapDesign";
+
+/**
+ * Refine one calibrated camera against fixed world landmarks and paired
+ * pixel observations.
+ */
+export function refineRecoveryResection(
+  initial: IAutoMovieRecoveryMapPose,
+  points: readonly (readonly [number, number, number])[],
+  pixels: readonly (readonly [number, number])[],
+  intrinsic: readonly number[],
+  policy: IAutoMovieRecoveryCameraMapPolicy,
+  budget: IAutoMovieRecoveryCameraMapBudget,
+  checkpoint: () => void,
+): IAutoMovieRecoveryResectionRefinement.IResult {
+  if (
+    points.length < 6 ||
+    points.length !== pixels.length ||
+    (2 * points.length + 6) * 6 > budget.maxLinearEntries
+  )
+    throw new Error(
+      "camera-resection: bounded fixed observation population required",
+    );
+  function evaluate(
+    pose: IAutoMovieRecoveryMapPose,
+  ): IRefineRecoveryResectionEvaluateResult | null {
+    const rows: number[][] = [],
+      right: number[] = [];
+    let cost: number = 0;
+    for (let at: number = 0; at < points.length; at++) {
+      const value: IAutoMovieRecoveryMapProjection | null =
+        projectRecoveryMapPoint(pose, points[at]!, intrinsic);
+      if (value === null) return null;
+      const residual: number[] = [
+        value.pixel[0] - pixels[at]![0],
+        value.pixel[1] - pixels[at]![1],
+      ];
+      const norm: number = Math.hypot(...residual),
+        hypotenuse: number = Math.hypot(1, norm / policy.lossScalePx),
+        weight: number = 1 / Math.sqrt(hypotenuse);
+      cost += norm * (norm / (hypotenuse + 1));
+      for (let axis: number = 0; axis < 2; axis++) {
+        rows.push(
+          value.cameraJacobian[axis]!.map(
+            (entry: number): number => entry * weight,
+          ),
+        );
+        right.push(-residual[axis]! * weight);
+      }
+    }
+    return { cost, rows, right };
+  }
+  let pose: IAutoMovieRecoveryMapPose = {
+    rotation: initial.rotation.slice(),
+    translation: [...initial.translation],
+  };
+  let current: IRefineRecoveryResectionEvaluateResult | null = evaluate(pose);
+  if (current === null)
+    throw new Error("camera-resection: initial nonpositive landmark depth");
+  const initialCost: number = current.cost;
+  let damping: number = 1e-3,
+    iterations: number = 0,
+    acceptedSteps: number = 0,
+    minimumDesignRatio: number = Infinity;
+  let termination: "gradient" | "step" | "cost" | "iteration-budget" =
+    "iteration-budget";
+  for (; iterations < budget.maxRefinementIterations; iterations++) {
+    checkpoint();
+    const solved: IAutoMovieRecoveryMapDesignFit = solveRecoveryMapDesign(
+      current.rows,
+      current.right,
+      policy.minimumDesignSingularRatio,
+      damping,
+      budget,
+    );
+    minimumDesignRatio = Math.min(minimumDesignRatio, solved.designRatio);
+    if (solved.gradient <= 1e-8) {
+      termination = "gradient";
+      break;
+    }
+    const trial: IAutoMovieRecoveryMapPose = stepRecoveryMapPose(
+      pose,
+      solved.step,
+    );
+    const measured: IRefineRecoveryResectionEvaluateResult | null =
+      evaluate(trial);
+    if (measured !== null && measured.cost < current.cost) {
+      const decrease: number = current.cost - measured.cost;
+      pose = trial;
+      current = measured;
+      acceptedSteps++;
+      damping /= 3;
+      if (Math.hypot(...solved.step) <= 1e-8) {
+        termination = "step";
+        iterations++;
+        break;
+      }
+      if (decrease <= 1e-8 * Math.max(1, current.cost)) {
+        termination = "cost";
+        iterations++;
+        break;
+      }
+    } else damping *= 10;
+    if (damping <= 0)
+      throw new Error("camera-resection: exhausted representable damping");
+  }
+  return {
+    pose,
+    converged: termination !== "iteration-budget",
+    iterations,
+    acceptedSteps,
+    initialCost,
+    finalCost: current.cost,
+    minimumDesignRatio,
+    termination,
+  };
+}
+
+interface IRefineRecoveryResectionEvaluateResult {
+  cost: number;
+  rows: number[][];
+  right: number[];
+}

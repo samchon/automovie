@@ -1,9 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import { BALL_BUILD_BANDS } from "../internal/ball-equipment/BALL_BUILD_BANDS";
+import { BALL_BUILD_COLORS } from "../internal/ball-equipment/BALL_BUILD_COLORS";
+import { BALL_BUILD_KINDS } from "../internal/ball-equipment/BALL_BUILD_KINDS";
+import { BALL_BUILD_TWO_HANDS } from "../internal/ball-equipment/BALL_BUILD_TWO_HANDS";
+import { BALL_BUILD_UNITS } from "../internal/ball-equipment/BALL_BUILD_UNITS";
+import { createBallArchetype } from "../internal/seeded-parameters/createBallArchetype";
 import { AutoMovieArchetypeOvalBall } from "./AutoMovieArchetypeOvalBall";
 import { AutoMovieArchetypePuck } from "./AutoMovieArchetypePuck";
 import { AutoMovieArchetypeSphericalBall } from "./AutoMovieArchetypeSphericalBall";
-import { BallBuild } from "./internal/BallBuild";
 
 /** Constructs the ball archetype from its recipe. */
 export namespace AutoMovieArchetypeBall {
@@ -24,45 +28,7 @@ export namespace AutoMovieArchetypeBall {
     AutoMovieArchetypeBall.Affordance,
     AutoMovieArchetypeBall.Dimension
   > {
-    const kind: AutoMovieArchetypeBall.Kind = params.kind;
-
-    // The stored input can carry any former choice. The selected draw admits only its own profile.
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeBall.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeBall.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeBall.Affordance,
-            AutoMovieArchetypeBall.Dimension
-          >
-        >
-      >
-    > = {
-      football: { build: AutoMovieArchetypeSphericalBall.create },
-      futsal: { build: AutoMovieArchetypeSphericalBall.create },
-      basketball: { build: AutoMovieArchetypeSphericalBall.create },
-      volleyball: { build: AutoMovieArchetypeSphericalBall.create },
-      handball: { build: AutoMovieArchetypeSphericalBall.create },
-      tennis: { build: AutoMovieArchetypeSphericalBall.create },
-      tableTennis: { build: AutoMovieArchetypeSphericalBall.create },
-      padel: { build: AutoMovieArchetypeSphericalBall.create },
-      squash: { build: AutoMovieArchetypeSphericalBall.create },
-      baseball: { build: AutoMovieArchetypeSphericalBall.create },
-      softball: { build: AutoMovieArchetypeSphericalBall.create },
-      golf: { build: AutoMovieArchetypeSphericalBall.create },
-      cricket: { build: AutoMovieArchetypeSphericalBall.create },
-      bowling: { build: AutoMovieArchetypeSphericalBall.create },
-      pool: { build: AutoMovieArchetypeSphericalBall.create },
-      rugby: { build: AutoMovieArchetypeOvalBall.create },
-      americanFootball: { build: AutoMovieArchetypeOvalBall.create },
-      fieldHockey: { build: AutoMovieArchetypeSphericalBall.create },
-      lacrosse: { build: AutoMovieArchetypeSphericalBall.create },
-      puck: { build: AutoMovieArchetypePuck.create },
-    };
-    return variants[kind].build(params, seed);
+    return createBallArchetype(params, seed);
   }
 
   /**
@@ -97,17 +63,17 @@ export namespace AutoMovieArchetypeBall {
     | "puck";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: typeof BallBuild.KINDS = BallBuild.KINDS;
+  export const KINDS: typeof BALL_BUILD_KINDS = BALL_BUILD_KINDS;
 
   /**
    * The diameter above which a ball is taken in two hands, metres: a handball's
    * 0.19 m is still palmed, a football's 0.22 m is not. An estimate, not read
    * at a source.
    */
-  export const TWO_HANDS: typeof BallBuild.TWO_HANDS = BallBuild.TWO_HANDS;
+  export const TWO_HANDS: typeof BALL_BUILD_TWO_HANDS = BALL_BUILD_TWO_HANDS;
 
   /** Each kind's flat colour, sRGB. */
-  export const COLORS: typeof BallBuild.COLORS = BallBuild.COLORS;
+  export const COLORS: typeof BALL_BUILD_COLORS = BALL_BUILD_COLORS;
 
   /**
    * The affordance ids:
@@ -129,7 +95,7 @@ export namespace AutoMovieArchetypeBall {
   export type Dimension = "diameter" | "length" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof BallBuild.UNITS = BallBuild.UNITS;
+  export const UNITS: typeof BALL_BUILD_UNITS = BALL_BUILD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -144,7 +110,7 @@ export namespace AutoMovieArchetypeBall {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof BallBuild.BANDS = BallBuild.BANDS;
+  export const BANDS: typeof BALL_BUILD_BANDS = BALL_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

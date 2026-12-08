@@ -1,12 +1,18 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
+import { createHorseArchetype } from "../internal/equine-animation-data/createHorseArchetype";
+import { HORSE_BACK } from "../internal/quadruped-anatomy/HORSE_BACK";
+import { HORSE_BODY } from "../internal/quadruped-anatomy/HORSE_BODY";
+import { HORSE_BUTTOCK } from "../internal/quadruped-anatomy/HORSE_BUTTOCK";
+import { HORSE_LENGTHS } from "../internal/quadruped-anatomy/HORSE_LENGTHS";
+import { HORSE_MASS_SHARES } from "../internal/quadruped-anatomy/HORSE_MASS_SHARES";
+import { HORSE_PROFILE } from "../internal/quadruped-anatomy/HORSE_PROFILE";
+import { HORSE_STANCE } from "../internal/quadruped-anatomy/HORSE_STANCE";
+import type { IQuadrupedProportionsLengths } from "../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
+import type { IQuadrupedProportionsMassShares } from "../internal/quadruped-anatomy/IQuadrupedProportionsMassShares";
+import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { EquineIcelandicProfile } from "./equine/EquineIcelandicProfile";
-import { HORSE_BANDS } from "./equine/HORSE_BANDS";
-import { HorseRecipe } from "./horse/HorseRecipe";
-import { type QuadrupedProportions } from "./quadruped/QuadrupedProportions";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {
@@ -72,41 +78,13 @@ export namespace AutoMovieArchetypeHorse {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeHorse.IParams = {},
+    params: AutoMovieArchetypeHorse.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        HorseRecipe.PROFILE.archetype,
-        AutoMovieArchetypeEquine.UNITS,
-        seed,
-        params,
-      );
-    const breed: AutoMovieArchetypeEquine.Breed | undefined =
-      params.breed === undefined
-        ? undefined
-        : draw.model("breed", params.breed, {
-            warmblood: {},
-            icelandic: {},
-            walking: {},
-            racking: {},
-            foxTrotter: {},
-            peruvian: {},
-            pasoFino: {},
-          }).name;
-    const profile: AutoMovieArchetypeEquine.IProfile =
-      breed === "icelandic"
-        ? EquineIcelandicProfile.shape(HorseRecipe.PROFILE)
-        : breed === undefined || breed === "warmblood"
-          ? HorseRecipe.PROFILE
-          : AutoMovieArchetypeEquineGaitedProfile.shape(
-              HorseRecipe.PROFILE,
-              breed,
-            );
-    return AutoMovieArchetypeEquine.equid(profile, params, draw);
+    return createHorseArchetype(params, seed);
   }
 
   /**
@@ -133,8 +111,8 @@ export namespace AutoMovieArchetypeHorse {
    * at 1.584 m;
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4019204/fullTextXML).
    */
-  export const LENGTHS: Readonly<QuadrupedProportions.ILengths> =
-    HorseRecipe.LENGTHS;
+  export const LENGTHS: Readonly<IQuadrupedProportionsLengths> =
+    HORSE_LENGTHS;
 
   /**
    * Each bone's standing direction, degrees from straight down toward the
@@ -145,15 +123,15 @@ export namespace AutoMovieArchetypeHorse {
    * These are a consistent standing pose built from the lengths, not measured
    * angles.
    */
-  export const STANCE: Readonly<QuadrupedProportions.IStance> =
-    HorseRecipe.STANCE;
+  export const STANCE: Readonly<IQuadrupedProportionsStance> =
+    HORSE_STANCE;
 
   /**
    * The back, where the saddle sits, as a fraction of the height at the
    * withers: an estimate, no source read gives it. The withers themselves are a
    * ball on the trunk whose top stands at the withers height.
    */
-  export const BACK: number = HorseRecipe.BACK;
+  export const BACK: number = HORSE_BACK;
 
   /**
    * Mass shares, percent of body mass (Kubo et al. 1992, Table 5): the torso
@@ -162,8 +140,8 @@ export namespace AutoMovieArchetypeHorse {
    * and the digit 0.3; down a hind limb the thigh 6.9, the crus 1.0, the
    * metatarsus 0.4 and the digit 0.3.
    */
-  export const MASS: Readonly<QuadrupedProportions.IMassShares> =
-    HorseRecipe.MASS;
+  export const MASS: Readonly<IQuadrupedProportionsMassShares> =
+    HORSE_MASS_SHARES;
 
   /**
    * The point of buttock behind the point of shoulder, as a fraction of the
@@ -174,7 +152,7 @@ export namespace AutoMovieArchetypeHorse {
    * (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6933663/fullTextXML).
    * The point of shoulder is taken at the shoulder joint.
    */
-  export const BUTTOCK: number = HorseRecipe.BUTTOCK;
+  export const BUTTOCK: number = HORSE_BUTTOCK;
 
   /**
    * The horse's body, the shared quadruped body's proportions: `LENGTHS`,
@@ -193,7 +171,7 @@ export namespace AutoMovieArchetypeHorse {
    * pastern alike, and each limb 0.08 m inside the barrel's side. The feet are
    * hooves, shod.
    */
-  export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = HorseRecipe.BODY;
+  export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = HORSE_BODY;
 
   /** The band of each free dimension. */
   export const BANDS: typeof HORSE_BANDS = HORSE_BANDS;
@@ -202,5 +180,5 @@ export namespace AutoMovieArchetypeHorse {
    * The horse's profile: its girth in the warmbloods' proportion to its height,
    * so its mass is their mean mass times the cube of its height's ratio.
    */
-  export const PROFILE: AutoMovieArchetypeEquine.IProfile = HorseRecipe.PROFILE;
+  export const PROFILE: AutoMovieArchetypeEquine.IProfile = HORSE_PROFILE;
 }

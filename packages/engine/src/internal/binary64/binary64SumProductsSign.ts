@@ -1,0 +1,34 @@
+import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
+
+import type { IBinary64SumProductsSignProduct } from "./IBinary64SumProductsSignProduct";
+import { decomposeFiniteBinary64 } from "./binary64Operations/decomposeFiniteBinary64";
+
+/**
+ * Return the exact sign of a sum of products of finite binary64 factors.
+ *
+ * Each term lists its factors, and an empty term is one. Never returns
+ * `undefined`.
+ */
+export function binary64SumProductsSign(
+  terms: readonly (readonly number[])[],
+): -1 | 0 | 1 | undefined {
+  const products: IBinary64SumProductsSignProduct[] = [];
+  let minimum: number = Infinity;
+  for (const factors of terms) {
+    let integer: bigint = 1n;
+    let exponent: number = 0;
+    for (const value of factors) {
+      const factor: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(value);
+      integer *= factor.significand;
+      exponent += factor.exponent;
+    }
+    if (integer !== 0n) {
+      products.push({ integer, exponent });
+      minimum = Math.min(minimum, exponent);
+    }
+  }
+  let total: bigint = 0n;
+  for (const product of products)
+    total += product.integer << BigInt(product.exponent - minimum);
+  return total < 0n ? -1 : total > 0n ? 1 : 0;
+}

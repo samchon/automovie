@@ -24,6 +24,7 @@ export type IAutoMovieRenderFramebufferRenderer = Pick<
 > &
   IAutoMovieRenderFramebufferRenderer.IFramebufferContext;
 
+/** The rendering context a framebuffer renderer exposes. */
 export namespace IAutoMovieRenderFramebufferRenderer {
   /** Access to the rendering context the renderer drives. */
   export interface IFramebufferContext {

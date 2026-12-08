@@ -7,6 +7,11 @@ import type {
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
 
+import {
+  alternatingTetrapod as alternatingTetrapodImplementation,
+  metachronal as metachronalImplementation,
+} from "../internal/nonhuman-locomotion/crab";
+
 /** Footfall timing for the four walking pairs of a crab. */
 export namespace AutoMovieMotionCrab {
   /** The two planting effector ids of a walking pair. */
@@ -47,7 +52,7 @@ export namespace AutoMovieMotionCrab {
    * @see {@link https://polypedal.berkeley.edu/publications/013_Blickhan_LocomotionEnergeticsoftheGhostCrabII_JExpBiol_1987.pdf | Blickhan and Full, sideways crab gait discussion}
    */
   export function alternatingTetrapod(props: IAlternatingTetrapod): IResult {
-    return metachronal({ ...props, lag: 0.5, opposition: 0.5 });
+    return alternatingTetrapodImplementation(props);
   }
 
   /**
@@ -70,17 +75,6 @@ export namespace AutoMovieMotionCrab {
    * @see {@link AutoMovieEngineMotionCycle.prepareFromTime} for time bounds.
    */
   export function metachronal(props: IMetachronal): IResult {
-    const { pairs, duty, lag, opposition, ...clock }: IMetachronal = props;
-    const footfalls: ReturnType<typeof AutoMovieEngineMotionCycle.metachronal> =
-      AutoMovieEngineMotionCycle.metachronal({ pairs, duty, lag, opposition });
-    if (!footfalls.success) return footfalls;
-    return {
-      success: true,
-      value: AutoMovieEngineMotionCycle.prepareFromTime({
-        ...clock,
-        name: "stride",
-        footfalls: footfalls.value,
-      }),
-    };
+    return metachronalImplementation(props);
   }
 }

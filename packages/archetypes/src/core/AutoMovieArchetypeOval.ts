@@ -1,9 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { makeOvalCourse } from "../internal/course-geometry/makeOvalCourse";
+import { measureOvalCourse } from "../internal/course-geometry/measureOvalCourse";
+import { placeOnOvalCourse } from "../internal/course-geometry/placeOnOvalCourse";
+import { sampleOvalLaneOvalCourse } from "../internal/course-geometry/sampleOvalLaneOvalCourse";
+import { sampleOvalRailOvalCourse } from "../internal/course-geometry/sampleOvalRailOvalCourse";
 import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 
 /**
  * An oval racecourse run counter-clockwise with the inner rail on the runners'
@@ -53,12 +56,7 @@ export namespace AutoMovieArchetypeOval {
    * @returns The oval.
    */
   export function lapped(lap: number, radius: number): IOval {
-    return {
-      centre: { x: 0, y: 0, z: 0 },
-      heading: 0,
-      straight: (lap - 2 * Math.PI * radius) / 2,
-      radius,
-    };
+    return makeOvalCourse(lap, radius);
   }
 
   /**
@@ -68,7 +66,7 @@ export namespace AutoMovieArchetypeOval {
    * @returns Two straights and a full circle of the rail's radius.
    */
   export function length(oval: IOval): number {
-    return 2 * oval.straight + 2 * Math.PI * oval.radius;
+    return measureOvalCourse(oval);
   }
 
   /**
@@ -84,37 +82,7 @@ export namespace AutoMovieArchetypeOval {
     distance: number,
     offset: number,
   ): IAutoMovieVector3 {
-    const total: number = length(oval);
-    const s: number = ((distance % total) + total) % total;
-    const half: number = oval.straight / 2;
-    const out: number = oval.radius + offset;
-    const turn: number = Math.PI * oval.radius;
-
-    // In the oval's frame: `a` ahead along the home straight, `b` to the runner's left, toward the infield.
-    let a: number;
-    let b: number;
-    if (s < oval.straight) {
-      a = -half + s;
-      b = -out;
-    } else if (s < oval.straight + turn) {
-      const angle: number = (s - oval.straight) / oval.radius;
-      a = half + out * Math.sin(angle);
-      b = -out * Math.cos(angle);
-    } else if (s < 2 * oval.straight + turn) {
-      a = half - (s - oval.straight - turn);
-      b = out;
-    } else {
-      const angle: number = (s - 2 * oval.straight - turn) / oval.radius;
-      a = -half - out * Math.sin(angle);
-      b = out * Math.cos(angle);
-    }
-    const h: number = oval.heading * AutoMovieArchetypeUnits.DEGREE;
-    const left: number = h + Math.PI / 2;
-    return {
-      x: oval.centre.x + a * Math.sin(h) + b * Math.sin(left),
-      y: oval.centre.y,
-      z: oval.centre.z + a * Math.cos(h) + b * Math.cos(left),
-    };
+    return placeOnOvalCourse(oval, distance, offset);
   }
 
   /**
@@ -127,10 +95,7 @@ export namespace AutoMovieArchetypeOval {
    * @returns The points, without repeating the first.
    */
   export function rail(oval: IOval, spacing: number): IAutoMovieVector3[] {
-    const points: IAutoMovieVector3[] = [];
-    for (let s: number = 0; s < length(oval) - 1e-9; s += spacing)
-      points.push(point(oval, s, 0));
-    return points;
+    return sampleOvalRailOvalCourse(oval, spacing);
   }
 
   /**
@@ -157,69 +122,6 @@ export namespace AutoMovieArchetypeOval {
     step: number,
     range: AutoMovieArchetypeManoeuvre.ISpeedRange,
   ): AutoMovieArchetypeTrajectory.ISample[] {
-    marks.forEach((mark: IMark, i: number): void => {
-      const widest: number = (oval.radius + mark.offset) / oval.radius;
-      function refuse(reason: string): never {
-        throw new AutoMovieArchetypeRefusal({
-          kind: "parameter",
-          archetype,
-          axis: `marks[${i}]`,
-          value: mark,
-          feasible: {
-            kind: "range",
-            minimum: range.minimum,
-            maximum: range.maximum / widest,
-            unit: "m/s",
-          },
-          reason,
-          fix: "keep each mark after the one before, on or outside the rail, at a pace the gallop keeps",
-        });
-      }
-      if (i > 0 && mark.distance <= marks[i - 1]!.distance)
-        refuse(`mark ${i} at ${mark.distance} m is not after the one before`);
-      if (mark.offset < 0)
-        refuse(`an offset of ${mark.offset} m is inside the rail`);
-      if (mark.speed < range.minimum || mark.speed * widest > range.maximum)
-        refuse(
-          `a pace of ${mark.speed} m/s at ${mark.offset} m out runs ${mark.speed * widest} m/s on a turn, outside the gallop's ${range.minimum} to ${range.maximum} m/s`,
-        );
-    });
-
-    // The film second each mark is reached.
-    const reach: number[] = [start];
-    for (let i: number = 1; i < marks.length; ++i) {
-      const a: IMark = marks[i - 1]!;
-      const b: IMark = marks[i]!;
-      const span: number = b.distance - a.distance;
-      reach.push(
-        reach[i - 1]! +
-          (b.speed === a.speed
-            ? span / a.speed
-            : (span * Math.log(b.speed / a.speed)) / (b.speed - a.speed)),
-      );
-    }
-    const end: number = reach[reach.length - 1]!;
-    function at(seconds: number): AutoMovieArchetypeTrajectory.ISample {
-      let i: number = 0;
-      while (i + 2 < reach.length && reach[i + 1]! <= seconds) ++i;
-      const a: IMark = marks[i]!;
-      const b: IMark = marks[i + 1]!;
-      const t: number = seconds - reach[i]!;
-      const k: number = (b.speed - a.speed) / (b.distance - a.distance);
-      const along: number =
-        k === 0 ? a.speed * t : (a.speed * (Math.exp(k * t) - 1)) / k;
-      const u: number = Math.min(1, along / (b.distance - a.distance));
-      const placed: IAutoMovieVector3 = point(
-        oval,
-        a.distance + along,
-        a.offset + (b.offset - a.offset) * u,
-      );
-      return { time: seconds, x: placed.x, y: placed.y, z: placed.z };
-    }
-    const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
-    for (let k: number = 0; start + k * step < end; ++k)
-      samples.push(at(start + k * step));
-    samples.push(at(end));
-    return samples;
+    return sampleOvalLaneOvalCourse(archetype, oval, marks, start, step, range);
   }
 }

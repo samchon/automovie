@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareSurfaceSwim } from "../../internal/surface-swim/prepareSurfaceSwim";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { swim } from "../../sport/internal/swim";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -72,7 +72,7 @@ export function swimCases(
           ],
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "swim",
-            template: swim.template,
+            template: prepareSurfaceSwim,
             params: { kind, water, count: 3 },
           }).node,
         });

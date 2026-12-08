@@ -1,20 +1,11 @@
-import { AutoMovieEngineViewParallelAxis } from "@automovie/engine";
 import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionParallelAxis,
-  IAutoMovieHumanDigitWalk,
-  IAutoMovieHumanSectionSite,
-  IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanToePart,
-  IAutoMovieLoftContract,
-  IAutoMovieViewParallelAxis,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
-import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { humanToePartCreate } from "../internal/digit/toe-part/humanToePartCreate";
+import { humanToePartDefine } from "../internal/digit/toe-part/humanToePartDefine";
+import { humanToePartSource } from "../internal/digit/toe-part/humanToePartSource";
 
 /**
  * Toe skin from foot-axis observations, with parallel source section planes.
@@ -47,7 +38,7 @@ export namespace AutoMovieHumanToePart {
   export function create(
     input: IAutoMovieHumanToePart.IInput,
   ): IAutoMovieHumanSourceRealization {
-    return AutoMovieHumanSiteViewPart.loft(define(input));
+    return humanToePartCreate(input);
   }
 
   /**
@@ -64,59 +55,7 @@ export namespace AutoMovieHumanToePart {
   export function define(
     input: IAutoMovieHumanToePart.IInput,
   ): IAutoMovieHumanToePart.IDefinition {
-    const declaration: IAutoMovieHumanToePart.ISourceResult = source(input);
-    if (!declaration.success) {
-      const { success: _success, ...failure } = declaration;
-      return failure;
-    }
-    const prepared: IAutoMovieHumanSourceDefinition =
-      AutoMovieHumanSiteDefinition.of(declaration);
-    if (prepared.part === null) return prepared;
-    const axis = AutoMovieEngineViewParallelAxis.create(
-      declaration.origin,
-      [0, 1, 0],
-      [input.along[2], 0, -input.along[0]],
-    );
-    if (!axis.success)
-      return {
-        part: null,
-        view: null,
-        diagnostics: [
-          ...prepared.diagnostics,
-          {
-            producer: `view.${input.name}`,
-            level: 2,
-            contract: "axis",
-            detail: axis.reason,
-          },
-        ],
-      };
-    const part: IAutoMovieViewPart = {
-      ...prepared.part,
-      axis: axis.value,
-      ...(input.vertical === undefined
-        ? {}
-        : {
-            front: {
-              positive: input.vertical.upper,
-              negative: input.vertical.lower,
-            },
-            stations: [
-              ...new Set([
-                ...prepared.part.stations,
-                ...input.vertical.height.knots.map(
-                  (knot: IAutoMovieViewPart.IKnot): number => knot.station,
-                ),
-              ]),
-            ].sort((a: number, b: number): number => a - b),
-          }),
-    };
-    return {
-      ...prepared,
-      part,
-      origin: declaration.origin,
-      view: AutoMovieHumanConstructionView.of(part, declaration.axis),
-    };
+    return humanToePartDefine(input);
   }
 
   /**
@@ -146,160 +85,6 @@ export namespace AutoMovieHumanToePart {
   export function source(
     input: IAutoMovieHumanToePart.IInput,
   ): IAutoMovieHumanToePart.ISourceResult {
-    const points: AutoMovieVector3Tuple[] = [...input.centres, input.apex];
-    const first: AutoMovieVector3Tuple = points[0]!;
-    const projected: number[] = points.map(
-      (point: AutoMovieVector3Tuple): number =>
-        point.reduce(
-          (sum: number, value: number, coordinate: number): number =>
-            sum + (value - first[coordinate]!) * input.along[coordinate]!,
-          0,
-        ),
-    );
-    const stations: number[] =
-      input.vertical === undefined
-        ? projected
-        : input.vertical.height.knots.map(
-            (knot: IAutoMovieViewPart.IKnot): number => knot.station,
-          );
-    if (
-      points.length < 4 ||
-      stations.length !== points.length ||
-      stations[0] !== 0 ||
-      input.height <= 0 ||
-      !points.every((point: AutoMovieVector3Tuple): boolean =>
-        input.vertical === undefined ? point[1] === input.height : point[1] > 0,
-      ) ||
-      !stations.every(
-        (station: number, index: number): boolean =>
-          index === 0 || station > stations[index - 1]!,
-      )
-    ) {
-      const diagnostic: IAutoMovieLoftContract.IDiagnostic = {
-        producer: `view.${input.name}`,
-        level: 2,
-        contract: "toe source stations",
-        detail: `generating centres and apex need positive heights and their original increasing foot-along clock: [${stations}] mm`,
-      };
-      return {
-        success: false,
-        part: null,
-        loft: null,
-        view: null,
-        diagnostics: [diagnostic],
-      };
-    }
-    const total: number = stations.at(-1)!;
-    const roundoff: number =
-      64 *
-      Number.EPSILON *
-      Math.max(
-        1,
-        total,
-        ...points.flatMap((point: AutoMovieVector3Tuple): number[] =>
-          point.map(Math.abs),
-        ),
-      );
-    for (let index: number = 0; index < points.length; index++) {
-      const mismatch: number = Math.hypot(
-        ...points[index]!.flatMap(
-          (value: number, coordinate: number): number[] =>
-            coordinate === 1 && input.vertical !== undefined
-              ? [value - input.vertical.at(stations[index]!)[0]]
-              : [
-                  value -
-                    first[coordinate]! -
-                    ((input.apex[coordinate]! - first[coordinate]!) *
-                      stations[index]!) /
-                      total,
-                ],
-        ),
-      );
-      if (
-        Math.abs(mismatch) === Infinity ||
-        mismatch > roundoff ||
-        Math.abs(projected[index]! - stations[index]!) > roundoff
-      )
-        return {
-          success: false,
-          part: null,
-          loft: null,
-          view: null,
-          diagnostics: [
-            {
-              producer: `view.${input.name}`,
-              level: 2,
-              contract: "affine toe origin",
-              detail: `centre ${index} misses the declared source origin by ${mismatch} mm or its owned station by ${projected[index]! - stations[index]!} mm beyond binary64 construction allowance ${roundoff} mm`,
-            },
-          ],
-        };
-    }
-    function coordinate(axis: 0 | 1 | 2): IAutoMovieViewPart.IOutline {
-      return {
-        knots: [
-          { site: "hidden start", station: 0, value: first[axis] },
-          { site: "apex", station: total, value: input.apex[axis] },
-        ],
-      };
-    }
-    const origin: IAutoMovieViewParallelAxis.IOrigin = {
-      x: coordinate(0),
-      y: input.vertical?.height ?? coordinate(1),
-      z: coordinate(2),
-    };
-    const axis: IAutoMovieConstructionParallelAxis = {
-      type: "parallel",
-      origin: {
-        x: AutoMovieHumanConstructionView.length(origin.x),
-        y: AutoMovieHumanConstructionView.length(origin.y),
-        z: AutoMovieHumanConstructionView.length(origin.z),
-      },
-      u: { x: 0, y: 1, z: 0 },
-      v: { x: input.along[2], y: 0, z: -input.along[0] },
-    };
-    function site(name: string, station: number): IAutoMovieHumanSectionSite {
-      const law: IAutoMovieHumanDigitWalk.ISiteLaw = input.law(name);
-      const vertical: [number, number, number, number] | undefined =
-        input.vertical?.at(station);
-      return {
-        site: name,
-        station,
-        edges: [
-          vertical?.[1] ?? law.depth - input.height,
-          law.breadth / 2,
-          vertical?.[2] ?? -input.height,
-          -law.breadth / 2,
-        ],
-        fullness: { type: "shoulder", shoulder: law.shoulder },
-        ...(input.vertical !== undefined || law.jets === undefined
-          ? {}
-          : { jets: law.jets }),
-      };
-    }
-    const sites: IAutoMovieHumanSectionSite[] = [];
-    for (let index: number = 0; index + 1 < input.centres.length; index++) {
-      sites.push(
-        site(`shaft ${index}`, (stations[index]! + stations[index + 1]!) / 2),
-      );
-      sites.push(
-        site(
-          index + 2 === input.centres.length ? "end" : `joint ${index + 1}`,
-          stations[index + 1]!,
-        ),
-      );
-    }
-    return {
-      success: true,
-      name: input.name,
-      axis,
-      origin,
-      sites,
-      pole: { end: "both", bottom: 0, top: total },
-      ...(input.ranges === undefined ? {} : { ranges: input.ranges }),
-      order: input.order,
-      samples: input.order,
-      gap: input.gap,
-    };
+    return humanToePartSource(input);
   }
 }

@@ -1,3 +1,5 @@
+import { SHA256_DIGEST_PATTERN } from "../internal/model-validation/SHA256_DIGEST_PATTERN";
+
 /**
  * A content digest as this project records it: `sha256:` followed by the 64
  * lowercase hexadecimal digits of the SHA-256 hash.
@@ -9,4 +11,4 @@
  * only, never that referenced bytes exist or hash to this value. The pattern
  * has no global or sticky flag, so repeated tests are independent.
  */
-export const AutoMovieEngineSha256DigestPattern: RegExp = /^sha256:[0-9a-f]{64}$/;
+export const AutoMovieEngineSha256DigestPattern: RegExp = SHA256_DIGEST_PATTERN;

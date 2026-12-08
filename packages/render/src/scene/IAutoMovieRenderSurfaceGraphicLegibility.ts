@@ -22,6 +22,7 @@ export interface IAutoMovieRenderSurfaceGraphicLegibility {
   /** Projected extent of the rectangle's bounding box, pixels. */
   pixels: IAutoMovieRenderSurfaceGraphicLegibility.IPixels;
 }
+/** The size, viewport and pixel measures of legibility. */
 export namespace IAutoMovieRenderSurfaceGraphicLegibility {
   /** The surface rectangle read, metres. */
   export interface ISize {

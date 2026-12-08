@@ -1,0 +1,73 @@
+import { AutoMovieEngineFilmResponse } from "@automovie/engine";
+import type { IAutoMoviePlanFilmSamples } from "@automovie/interface";
+import * as THREE from "three";
+
+import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
+import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
+import { offsetLens } from "./offsetLens";
+
+/**
+ * Place and draw every sub-frame sample of one frame into the film response
+ * stage's running average, then place the frame's own second again.
+ *
+ * The samples are `planFilmSamples` of the frame's optics, which the
+ * caller has read at `seconds` with `samples` set. For each sample in order the
+ * scene is placed at the sample's second by `seek`, the drawing camera is
+ * resolved at that second, and, when the sample has an eye offset, the camera
+ * is replaced by `scratch` moved by the offset along the camera's right and up
+ * axes with its frustum sheared so the plane at the lens's `focusDistance`
+ * projects unchanged (Haeberli and Akeley 1990, "The accumulation buffer",
+ * SIGGRAPH). The stage then renders and adds that sample. Samples come in
+ * ascending time. After the last sample the
+ * scene is placed at `seconds` again, so marks, diagnostics and labels read
+ * afterwards describe the frame's own second.
+ *
+ * The shear adds `−e × P₀₀ / f` and `−e × P₁₁ / f` to the projection's third
+ * column for an eye offset `e` and focus distance `f`: a point at depth `f`,
+ * seen from an eye moved by `e`, lands where the unmoved eye saw it. An
+ * orthographic camera has no aperture and is drawn unmoved.
+ *
+ * @param props The stage, renderer, scene, optics, frame and raster, and the
+ *   host's placement and camera callbacks.
+ * @returns The samples drawn, in drawing order.
+ */
+export async function accumulateFilmSamples(
+  props: IAutoMovieRenderAccumulateFilmSamplesProps,
+): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
+  const samples: IAutoMoviePlanFilmSamples.ISample[] =
+    AutoMovieEngineFilmResponse.planAutoMovieFilmSamples({
+      seconds: props.seconds,
+      fps: props.fps,
+      optics: props.optics,
+      fovY: props.fovY,
+    });
+  const focus: number | null = props.optics.lens?.focusDistance ?? null;
+  for (const [index, sample] of samples.entries()) {
+    await props.seek(sample.seconds);
+    const base: THREE.Camera = props.camera(sample.seconds);
+    const camera: THREE.Camera =
+      sample.eye !== null &&
+      focus !== null &&
+      isPerspectiveCamera(base)
+        ? offsetLens(props.scratch, base, sample.eye, focus)
+        : base;
+    function draw(): void {
+      return props.stage.accumulate({
+        renderer: props.renderer,
+        scene: props.scene,
+        camera,
+        optics: props.optics,
+        seconds: props.seconds,
+        width: props.width,
+        height: props.height,
+        index,
+        count: samples.length,
+        ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
+      });
+    }
+    if (props.around === undefined) draw();
+    else props.around({ camera, seconds: sample.seconds, index }, draw);
+  }
+  await props.seek(props.seconds);
+  return samples;
+}

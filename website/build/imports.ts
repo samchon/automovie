@@ -6,16 +6,15 @@ const root: string = path.resolve(__dirname, "..");
 const packages: string = path.resolve(root, "..", "packages");
 const IMPORT: RegExp =
   /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']([^"']+)["']/g;
-const privateImports: Readonly<Record<string, readonly string[]>> = {
-  "build/checkEverydayScenes.ts": ["posture/internal/HUMAN_FOOT_BEARING"],
-  "build/checkFarewellScene.ts": ["audit/internal/AutoMovieMotionHumanAuditPartner"],
-  "build/checkVehicleScenes.ts": [
-    "everyday/internal/seated",
-    "posture/internal/HUMAN_FOOT_BEARING",
-  ],
-  "build/checkTourists.ts": ["audit/internal/AutoMovieMotionHumanAuditTangle"],
-};
-const skippedDirectories = new Set(["node_modules", ".next", "out", ".shots"]);
+const privateImports: Readonly<Record<string, readonly string[]>> = {};
+const GALLERY_ENTRIES: ReadonlySet<string> = new Set(["compute", "checks"]);
+const skippedDirectories = new Set([
+  "node_modules",
+  ".next",
+  ".next-workspace",
+  "out",
+  ".shots",
+]);
 function walk(directory: string): string[] {
   return fs
     .readdirSync(directory, { withFileTypes: true })
@@ -58,7 +57,10 @@ for (const file of walk(root)) {
   for (const match of text.matchAll(IMPORT)) {
     const specifier = match[1]!;
     const scoped = /^(@automovie\/[^/]+)(?:\/(.+))?$/.exec(specifier);
-    const deepPackageImport = scoped !== null && scoped[2] !== undefined;
+    const deepPackageImport =
+      scoped !== null &&
+      scoped[2] !== undefined &&
+      !(scoped[1] === "@automovie/gallery" && GALLERY_ENTRIES.has(scoped[2]));
     const resolved = specifier.startsWith(".")
       ? path.resolve(path.dirname(file), specifier)
       : null;

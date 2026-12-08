@@ -1,0 +1,15 @@
+export { add } from "./engineCurveMath64/add";
+export { angular } from "./engineCurveMath64/angular";
+export { clone } from "./engineCurveMath64/clone";
+export { cubic } from "./engineCurveMath64/cubic";
+export { derivative } from "./engineCurveMath64/derivative";
+export { fieldSlopes } from "./engineCurveMath64/fieldSlopes";
+export { hermite } from "./engineCurveMath64/hermite";
+export { mix } from "./engineCurveMath64/mix";
+export { partition } from "./engineCurveMath64/partition";
+export { scale } from "./engineCurveMath64/scale";
+export { slopes } from "./engineCurveMath64/slopes";
+export { spans } from "./engineCurveMath64/spans";
+export { split } from "./engineCurveMath64/split";
+export { sub } from "./engineCurveMath64/sub";
+export { toHermite } from "./engineCurveMath64/toHermite";

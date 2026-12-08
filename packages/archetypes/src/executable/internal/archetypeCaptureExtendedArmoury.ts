@@ -18,37 +18,41 @@ import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
-/*
+/**
  * Museum armour pieces, both siege engines/arm swings and a field-gun launch.
  * Armour remains an unworn static model; there is no Human or Motion consumer.
  * The siege's arm/release is shown without substituting a hand-thrown stone for
  * its differently sized projectile. Cannon flight is explicitly drag-free.
- * Returns: Named static armour/siege subjects, each kind's arm throw and a
- * cannon/shot launch.
+ *
+ * @returns Named static armour/siege subjects, each kind's arm throw and a
+ *   cannon/shot launch.
+ * @throws {RangeError} If a siege arm does not swing as a pendulum or the shot
+ *   does not match the gun's calibre.
  */
 export function archetypeCaptureExtendedArmoury(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const engines: Record<string, AutoMovieArchetype> =
-    archetypeCaptureSubject.kinds(
+    archetypeCaptureKinds(
       "siege",
       AutoMovieArchetypeSiegeEngine.KINDS,
       (kind: AutoMovieArchetypeSiegeEngine.Kind): AutoMovieArchetype =>
         AutoMovieArchetypeSiegeEngine.create({ kind }),
     );
   const armour: Record<string, AutoMovieArchetype> =
-    archetypeCaptureSubject.kinds(
+    archetypeCaptureKinds(
       "armour",
       AutoMovieArchetypeArmour.KINDS,
       (kind: AutoMovieArchetypeArmour.Kind): AutoMovieArchetype =>
         AutoMovieArchetypeArmour.create({ kind }),
     );
-  const subjects: Record<string, archetypeCaptureCatalog.ISubject> = {
-    "siege-engines": archetypeCaptureSubject.still(engines),
-    "armour-pieces": archetypeCaptureSubject.still(armour),
+  const subjects: Record<string, IArchetypeCaptureSubject> = {
+    "siege-engines": createStillArchetypeCaptureSubject(engines),
+    "armour-pieces": createStillArchetypeCaptureSubject(armour),
   };
   for (const kind of AutoMovieArchetypeSiegeEngine.KINDS) {
     const engine: ReturnType<typeof AutoMovieArchetypeSiegeEngine.create> =

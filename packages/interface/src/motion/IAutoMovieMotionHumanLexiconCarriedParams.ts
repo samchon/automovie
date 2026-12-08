@@ -37,8 +37,7 @@ export interface IAutoMovieMotionHumanLexiconCarriedParams {
    * set-down, with the same parameters as that person's `borne`. Each palm lies
    * on its held region in the frame of the carrier's bone the borne body rides,
    * so the hands follow the body without reading it. Performed over the
-   * carrier's own action (`carrier.walk(...).over((o) => o.registered(
-   * "bearing", ...))`), it claims only the arms that hold and keeps that
+   * carrier's own action, it claims only the arms that hold and keeps that
    * action's trunk; performed alone, a lone carrier also takes the carry's
    * stance and tips about its feet by the pair's balance. With two helpers each
    * names the other by `beside`, the one whose carry is the other side's being

@@ -1,0 +1,1 @@
+export const PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS: number = 16;

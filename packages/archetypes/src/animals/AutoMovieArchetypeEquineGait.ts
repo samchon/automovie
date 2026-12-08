@@ -1,7 +1,21 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
+import { EQUINE_GAIT_BOB } from "../internal/equine-animation-data/EQUINE_GAIT_BOB";
+import { EQUINE_GAIT_FOLD } from "../internal/equine-animation-data/EQUINE_GAIT_FOLD";
+import { EQUINE_GAIT_FOLLOW } from "../internal/equine-animation-data/EQUINE_GAIT_FOLLOW";
+import { EQUINE_GAIT_FROUDE } from "../internal/equine-animation-data/EQUINE_GAIT_FROUDE";
+import { EQUINE_GAIT_GAITS } from "../internal/equine-animation-data/EQUINE_GAIT_GAITS";
+import { EQUINE_GAIT_GALLOP } from "../internal/equine-animation-data/EQUINE_GAIT_GALLOP";
+import { EQUINE_GAIT_HYSTERESIS } from "../internal/equine-animation-data/EQUINE_GAIT_HYSTERESIS";
+import { EQUINE_GAIT_LIFT } from "../internal/equine-animation-data/EQUINE_GAIT_LIFT";
+import { EQUINE_GAIT_NOD } from "../internal/equine-animation-data/EQUINE_GAIT_NOD";
+import { EQUINE_GAIT_PHASES } from "../internal/equine-animation-data/EQUINE_GAIT_PHASES";
+import { EQUINE_GAIT_REFERENCE } from "../internal/equine-animation-data/EQUINE_GAIT_REFERENCE";
+import { EQUINE_GAIT_ROWS } from "../internal/equine-animation-data/EQUINE_GAIT_ROWS";
+import { EQUINE_GAIT_TABLE } from "../internal/equine-animation-data/EQUINE_GAIT_TABLE";
+import { EQUINE_GAIT_WARMBLOOD } from "../internal/equine-animation-data/EQUINE_GAIT_WARMBLOOD";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
  * The horse's gaits as measured: the stride and stance times by speed, the
@@ -25,7 +39,7 @@ export namespace AutoMovieArchetypeEquineGait {
   export type Gait = "walk" | "trot" | "canter" | "gallop";
 
   /** Every gait of the horse, slowest first. */
-  export const GAITS: readonly Gait[] = ["walk", "trot", "canter", "gallop"];
+  export const GAITS: readonly Gait[] = EQUINE_GAIT_GAITS;
 
   /**
    * The measured rows by gait, in order of speed (Robilliard et al. 2007,
@@ -34,37 +48,7 @@ export namespace AutoMovieArchetypeEquineGait {
    */
   export const ROWS: Readonly<
     Record<Gait, readonly IAutoMovieGaitTable.IRow[]>
-  > = {
-    walk: [
-      { speed: 1.0, stride: 1.121, deviation: 0.12, stance: 0.733 },
-      { speed: 1.5, stride: 0.904, deviation: 0.079, stance: 0.54 },
-      { speed: 2.0, stride: 0.887, deviation: 0.077, stance: 0.526 },
-      { speed: 2.5, stride: 0.714, deviation: 0.113, stance: 0.384 },
-      { speed: 3.0, stride: 0.654, deviation: 0.106, stance: 0.307 },
-    ],
-    trot: [
-      { speed: 2.0, stride: 0.649, deviation: 0.046, stance: 0.302 },
-      { speed: 2.5, stride: 0.651, deviation: 0.043, stance: 0.328 },
-      { speed: 3.0, stride: 0.637, deviation: 0.057, stance: 0.327 },
-      { speed: 3.5, stride: 0.6, deviation: 0.039, stance: 0.259 },
-      { speed: 4.0, stride: 0.569, deviation: 0.036, stance: 0.223 },
-      { speed: 4.5, stride: 0.542, deviation: 0.036, stance: 0.206 },
-      { speed: 5.0, stride: 0.511, deviation: 0.036, stance: 0.2 },
-      { speed: 5.5, stride: 0.516, deviation: 0.039, stance: 0.18 },
-      { speed: 6.0, stride: 0.5, deviation: 0.028, stance: 0.173 },
-      { speed: 6.5, stride: 0.482, deviation: 0.013, stance: 0.158 },
-    ],
-    canter: [
-      { speed: 4.0, stride: 0.454, deviation: 0, stance: 0.167 },
-      { speed: 5.0, stride: 0.496, deviation: 0.024, stance: 0.172 },
-      { speed: 8.0, stride: 0.431, deviation: 0.008, stance: 0.132 },
-      { speed: 8.5, stride: 0.417, deviation: 0.021, stance: 0.127 },
-    ],
-    gallop: [
-      { speed: 5.0, stride: 0.472, deviation: 0.021, stance: 0.176 },
-      { speed: 8.0, stride: 0.393, deviation: 0.012, stance: 0.136 },
-    ],
-  };
+  > = EQUINE_GAIT_ROWS;
 
   /**
    * When each hoof lands, as a fraction of the stride from the left fore's
@@ -85,12 +69,7 @@ export namespace AutoMovieArchetypeEquineGait {
    */
   export const PHASES: Readonly<
     Record<Gait, Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>>
-  > = {
-    walk: { leftFore: 0, rightFore: 0.5, leftHind: 0.75, rightHind: 0.25 },
-    trot: { leftFore: 0, rightFore: 0.5, leftHind: 0.5, rightHind: 0 },
-    canter: { leftFore: 0, rightFore: 0.73, leftHind: 0.73, rightHind: 0.41 },
-    gallop: { leftFore: 0, rightFore: 0.78, leftHind: 0.71, rightHind: 0.42 },
-  };
+  > = EQUINE_GAIT_PHASES;
 
   /**
    * The height at the withers of the horses the rows were measured on, metres:
@@ -100,7 +79,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * Robilliard et al. do not report their own horses' height, so this is
    * another sample of the breed: provisional.
    */
-  export const REFERENCE: number = 1.38;
+  export const REFERENCE: number = EQUINE_GAIT_REFERENCE;
 
   /**
    * The Froude number at which horses change from walk to trot: 0.35, speed
@@ -117,7 +96,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * its 1.4 m for its 720 kg horse against 1.29 m at the hip of the 718 kg,
    * 1.80 m warmblood the bands allow.
    */
-  export const FROUDE: number = 0.35;
+  export const FROUDE: number = EQUINE_GAIT_FROUDE;
 
   /**
    * The trot-gallop transition speed as it scales with body mass, the canter
@@ -134,11 +113,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * `AutoMovieArchetypeHorseRide.ride`'s spec checks that the speed falls
    * inside the trot's and the canter's measured ranges.
    */
-  export const GALLOP: Readonly<IGallop> = {
-    speed: 5,
-    mass: 170,
-    exponent: 0.216,
-  };
+  export const GALLOP: Readonly<IGallop> = EQUINE_GAIT_GALLOP;
 
   /**
    * How far past a change point the speed must go before the gait changes,
@@ -152,7 +127,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * measure; and Nauwelaerts et al.'s acceleration study, read at its abstract
    * only). Twice the 0.1 m/s a steady speed wavers by in the hysteresis spec.
    */
-  export const HYSTERESIS: number = 0.2;
+  export const HYSTERESIS: number = EQUINE_GAIT_HYSTERESIS;
 
   /**
    * The head's pitch range in a stride, degrees, by gait: 9 at walk, 5 at trot
@@ -168,12 +143,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * their Fig. 9B), and its nose-down as the trunk sinks (`bob`) is a
    * provisional reading of that sentence.
    */
-  export const NOD: Readonly<Record<Gait, number>> = {
-    walk: 9,
-    trot: 5,
-    canter: 10,
-    gallop: 10,
-  };
+  export const NOD: Readonly<Record<Gait, number>> = EQUINE_GAIT_NOD;
 
   /**
    * The withers' height of the warmbloods whose trunk's rise and fall `BOB`
@@ -182,7 +152,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * Animals 12:3053, Section 2.1,
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9657284/fullTextXML).
    */
-  export const WARMBLOOD: number = 1.655;
+  export const WARMBLOOD: number = EQUINE_GAIT_WARMBLOOD;
 
   /**
    * How far the trunk rises and falls in a stride, as a fraction of the height
@@ -195,12 +165,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * every breed's. The canter and the gallop reuse the trot's; no measured
    * value was found.
    */
-  export const BOB: Readonly<Record<Gait, number>> = {
-    walk: 0.0334 / WARMBLOOD,
-    trot: 0.0922 / WARMBLOOD,
-    canter: 0.0922 / WARMBLOOD,
-    gallop: 0.0922 / WARMBLOOD,
-  };
+  export const BOB: Readonly<Record<Gait, number>> = EQUINE_GAIT_BOB;
 
   /**
    * The peak fold of the carpus and of the hock in the swing, degrees, at the
@@ -209,10 +174,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * (https://www.tandfonline.com/doi/pdf/10.1080/01652176.1996.9694699). The
    * canter and the gallop reuse the trot's.
    */
-  export const FOLD: Readonly<IFold> = {
-    fore: [68.7, 90.8],
-    hind: [35.6, 55.4],
-  };
+  export const FOLD: Readonly<IFold> = EQUINE_GAIT_FOLD;
 
   /**
    * How high a swinging hoof rises at the middle of its swing, fore and hind,
@@ -230,10 +192,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * only; the Kentucky walk-lameness hoof study, no heights in its abstract;
    * Animals 2025 15:2376 and Stutz et al. 2018, both refused).
    */
-  export const LIFT: Readonly<ILift> = {
-    fore: [0.03, 0.138 / 1.423],
-    hind: [0.03, 0.108 / 1.423],
-  };
+  export const LIFT: Readonly<ILift> = EQUINE_GAIT_LIFT;
 
   /**
    * The share of a hoof's fore-and-aft travel that its top joint follows, fore
@@ -242,10 +201,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * hip joint's under the pelvis's 8.2 degrees (Back et al. 1996), each over
    * the 1.1 m a hoof travels in stance; derived, not measured.
    */
-  export const FOLLOW: Readonly<IFollow> = {
-    fore: 0.16,
-    hind: 0.05,
-  };
+  export const FOLLOW: Readonly<IFollow> = EQUINE_GAIT_FOLLOW;
 
   /**
    * The horse's gait table: walk to trot at `FROUDE`, trot to canter at
@@ -264,7 +220,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * Licka, Vet J 306:106202, 2024) placed their hooves wider of the midline and
    * moved the trunk through a larger vertical range than walking forward.
    */
-  export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = createTable();
+  export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = EQUINE_GAIT_TABLE;
 
   /** The `GALLOP`. */
   export interface IGallop {
@@ -309,120 +265,5 @@ export namespace AutoMovieArchetypeEquineGait {
 
     /** The share of a hind hoof's fore-and-aft travel the hip follows. */
     hind: number;
-  }
-
-  /*
-   * One of the horse's gaits gathered from the measured tables: its rows,
-   * phases, bob and nod range, the walk's fold and lift or the trot's for the
-   * faster gaits, as the tables state, with its nod's timing and its change
-   * rule.
-   * Parameter gait: The gait.
-   * Parameter nod: When in the stride the head is nose-down, as `NOD` states.
-   * Parameter change: How it is changed into from the gait below, absent for the
-   * walk.
-   * Returns: The gait.
-   */
-  function gathered(
-    gait: Gait,
-    nod: IAutoMovieGaitTable.INod["timing"],
-    change?: IAutoMovieGaitTable.IChange,
-  ): AutoMovieArchetypeQuadrupedGait.IGait {
-    const column: number = gait === "walk" ? 0 : 1;
-    return {
-      rows: ROWS[gait],
-      phases: PHASES[gait],
-      ...(change === undefined ? {} : { change }),
-      bob: BOB[gait],
-      nod: { range: NOD[gait], timing: nod },
-      fold: { fore: FOLD.fore[column]!, hind: FOLD.hind[column]! },
-      lift: { fore: LIFT.fore[column]!, hind: LIFT.hind[column]! },
-    };
-  }
-
-  function createTable(): AutoMovieArchetypeQuadrupedGait.ITable {
-    /*
-     * Reduction of the dressage horses' clocks to `REFERENCE` by the table's own
-     * dynamic similarity: their heights are not reported, so the warmblood
-     * `WARMBLOOD` height stands for them, provisional.
-     */
-    const DRESSAGE: number = Math.sqrt(WARMBLOOD / REFERENCE);
-
-    /*
-     * The collected diagonal gaits' shared clock rows, reduced to `REFERENCE` by
-     * `DRESSAGE`. Piaffe: stride 1.11 s (SD 0.10) and stride length 0.37 m, so
-     * 0.333 m/s; passage: stride 1.09 s (SD 0.14) and 1.67 m, so 1.532 m/s; both
-     * the means of four Grand Prix horses (Andersson 2020, Kinematic gait
-     * analysis of horses performing piaffe, passage and extended trot, SLU, Table
-     * 1, https://stud.epsilon.slu.se/15818/). Piaffe stance 0.60 s fore and 0.65
-     * s hind (Clayton and Hobbs 2021, Animals 11:436, Table 1, seven horses).
-     * Passage stance is derived from its 52 ms aerial phase (Clayton 1997, as
-     * Clayton and Hobbs 2019 report it, Animals 9:763,
-     * https://doi.org/10.3390/ani9100763): two equal diagonal stances fill the
-     * stride less two suspensions, (1.09 - 2 × 0.052) / 2 = 0.493 s. The speeds
-     * between the two rows interpolate the measured piaffe and passage, the
-     * continuum a horse passes through in their transitions.
-     */
-    const COLLECTED: readonly IAutoMovieGaitTable.IRow[] = [
-      {
-        speed: 0.37 / 1.11 / DRESSAGE,
-        stride: 1.11 / DRESSAGE,
-        deviation: 0.1 / DRESSAGE,
-        stance: 0.6 / DRESSAGE,
-        hindStance: 0.65 / DRESSAGE,
-      },
-      {
-        speed: 1.67 / 1.09 / DRESSAGE,
-        stride: 1.09 / DRESSAGE,
-        deviation: 0.14 / DRESSAGE,
-        stance: 0.493 / DRESSAGE,
-        hindStance: 0.493 / DRESSAGE,
-      },
-    ];
-
-    /*
-     * One collected diagonal gait: the shared `COLLECTED` clock, the trot's
-     * carriage, fold and lift ranges, and the FEI hoof heights. The FEI's
-     * guideline (as Clayton and Hobbs 2019 quote it) raises the fore toe level
-     * with the middle of the supporting fore cannon and the hind toe just above
-     * the fetlock in both passage and piaffe, so the elevation is 0.5 fore and 0
-     * hind along the cannon.
-     * Parameter phases: When each hoof lands, from the left fore's landing.
-     * Returns: The gait.
-     */
-    function collected(
-      phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>,
-    ): AutoMovieArchetypeQuadrupedGait.IGait {
-      return {
-        ...gathered("trot", "bob"),
-        rows: COLLECTED,
-        phases,
-        elevation: { fore: 0.5, hind: 0 },
-      };
-    }
-
-    return {
-      limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
-      order: GAITS,
-      explicit: ["passage", "piaffe", "reinBack"],
-      backward: "reinBack",
-      collected: { passage: "trot", piaffe: "trot" },
-      gaits: {
-        walk: gathered("walk", "support"),
-        trot: gathered("trot", "bob", { type: "froude", froude: FROUDE }),
-        canter: gathered("canter", "lead", { type: "mass", ...GALLOP }),
-        gallop: gathered("gallop", "lead", { type: "overlap" }),
-        passage: collected({
-          leftFore: 0,
-          rightFore: 0.5,
-          leftHind: 0.47,
-          rightHind: 0.97,
-        }),
-        piaffe: collected(PHASES.trot),
-        reinBack: { ...gathered("walk", "support"), phases: PHASES.trot },
-      },
-      reference: REFERENCE,
-      hysteresis: HYSTERESIS,
-      follow: FOLLOW,
-    };
   }
 }

@@ -3,7 +3,12 @@ import type {
   IAutoMovieMotionModifier,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
+import {
+  STAGES as STAGESImplementation,
+  order as orderImplementation,
+  prepareApply as prepareApplyImplementation,
+  prepareWeight as prepareWeightImplementation,
+} from "../internal/keyframes/motionModifierStack";
 
 /**
  * The modifier stack of any entity's action: weighted writers run after the
@@ -18,16 +23,7 @@ import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
  */
 export namespace AutoMovieEngineMotionStack {
   /** The stages in run order (`IAutoMovieMotionModifier.Stage`). */
-  export const STAGES: readonly IAutoMovieMotionModifier.Stage[] = [
-    "warp",
-    "balance",
-    "aim",
-    "reach",
-    "clear",
-    "layer",
-    "limit",
-    "contact",
-  ];
+  export const STAGES: readonly IAutoMovieMotionModifier.Stage[] = STAGESImplementation;
 
   /**
    * The modifiers in run order: by stage, and within a stage in the order
@@ -39,11 +35,7 @@ export namespace AutoMovieEngineMotionStack {
   export function order<
     Modifier extends Pick<IAutoMovieMotionModifier<string, unknown>, "stage">,
   >(modifiers: readonly Modifier[]): Modifier[] {
-    return STAGES.flatMap((stage: IAutoMovieMotionModifier.Stage): Modifier[] =>
-      modifiers.filter(
-        (modifier: Modifier): boolean => modifier.stage === stage,
-      ),
-    );
+    return orderImplementation<Modifier>(modifiers);
   }
 
   /**
@@ -58,17 +50,7 @@ export namespace AutoMovieEngineMotionStack {
   export function prepareWeight(
     influence: IAutoMovieMotionInfluence,
   ): (t: number) => number {
-    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    const { rise, fall, peak }: IAutoMovieMotionInfluence = influence;
-    const start: number = influence.start;
-    const end: number = influence.end;
-    return (t: number): number => {
-      if (!(start <= t && t < end)) return 0;
-      const rising: number = rise > 0 ? jerk.share((t - start) / rise) : 1;
-      const falling: number = fall > 0 ? jerk.share((end - t) / fall) : 1;
-      return peak * Math.min(rising, falling);
-    };
+    return prepareWeightImplementation(influence);
   }
 
   /**
@@ -96,32 +78,6 @@ export namespace AutoMovieEngineMotionStack {
       "posture" | "time" | "write"
     >,
   ) => Pose {
-    const modifiers: readonly Modifier[] = props.modifiers.slice(
-      0,
-      props.count ?? props.modifiers.length,
-    );
-    const weights: ((t: number) => number)[] = modifiers.map(
-      (modifier: Modifier) => prepareWeight(modifier.influence),
-    );
-    return (
-      moment: Pick<
-        IAutoMovieMotionModifier.IStack<Channel, Pose, Modifier>,
-        "posture" | "time" | "write"
-      >,
-    ): Pose => {
-      let posture: Pose = moment.posture;
-      for (let i: number = 0; i < modifiers.length; ++i) {
-        const modifier: Modifier = modifiers[i]!;
-        const weight: number = weights[i]!(moment.time);
-        if (weight === 0) continue;
-        posture = props.blend(
-          posture,
-          moment.write(modifier, i, posture),
-          modifier.channels,
-          weight,
-        );
-      }
-      return posture;
-    };
+    return prepareApplyImplementation<Channel, Pose, Modifier>(props);
   }
 }

@@ -87,8 +87,8 @@ export namespace IAutoMovieMotionHumanResolve {
 
   /**
    * The solved elbow beside the `hang` preset on a set of bodies, as text: one
-   * row per place with one column per body. Input bodies of
-   * AutoMovieMotionHumanResolve.swivel. The bodies, in column order.
+   * row per place with one column per body. The input bodies, in column
+   * order.
    */
   export type ISwivelBodies = readonly ISwivelBodiesItem[];
 

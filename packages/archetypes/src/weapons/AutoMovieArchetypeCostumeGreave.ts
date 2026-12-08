@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createCostumeGreaveArchetype } from "../internal/costume-fittings/createCostumeGreaveArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { ArmourLimb } from "./internal/ArmourLimb";
-import { CostumeConstruction } from "./internal/CostumeConstruction";
 
 /** Public operations for Auto Movie Archetype Costume Greave. */
 export namespace AutoMovieArchetypeCostumeGreave {
@@ -12,20 +11,19 @@ export namespace AutoMovieArchetypeCostumeGreave {
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeCostumeGreave.IParams = {},
+    params: AutoMovieArchetypeCostumeGreave.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeGreave.Affordance,
     AutoMovieArchetypeCostumeGreave.Dimension
   > {
-    return CostumeConstruction("greave", params, seed, ArmourLimb);
+    return createCostumeGreaveArchetype(params, seed);
   }
 
   /**

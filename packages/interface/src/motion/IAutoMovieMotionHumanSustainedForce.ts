@@ -27,6 +27,7 @@ export interface IAutoMovieMotionHumanSustainedForce {
   force: IAutoMovieMotionHumanSustainedForceValue;
 }
 
+/** The authored forms of a sustained force value. */
 export namespace IAutoMovieMotionHumanSustainedForce {
   /**
    * A force value as authored: tagged, a bare vector read as `constant`, or a

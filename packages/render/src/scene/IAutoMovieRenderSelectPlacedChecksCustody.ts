@@ -15,6 +15,7 @@ export interface IAutoMovieRenderSelectPlacedChecksCustody extends IAutoMovieRen
   readonly schedule: readonly IAutoMovieRenderSelectPlacedChecksCustody.IHolderChange[];
 }
 
+/** The holder changes of a custody schedule. */
 export namespace IAutoMovieRenderSelectPlacedChecksCustody {
   /** One holder change of the schedule. */
   export interface IHolderChange {

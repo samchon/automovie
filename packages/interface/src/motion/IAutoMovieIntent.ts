@@ -12,7 +12,7 @@ import type { IAutoMovieRelationalGoal } from "./IAutoMovieRelationalGoal";
  * The engine never interprets `capability`; it is the production's own
  * vocabulary (a verb a subject can perform), so the same schedule machinery
  * serves any film. Timing, outcomes and state come from the production's pure
- * functions handed to `resolveSchedule`.
+ * functions handed to `AutoMovieEngineSchedule.resolve`.
  */
 export interface IAutoMovieIntent {
   /** Stable id of the acting subject. */
@@ -25,8 +25,8 @@ export interface IAutoMovieIntent {
   goal?: IAutoMovieRelationalGoal;
 
   /**
-   * Optional stable id other parts align to with `AutoMovieEngineComposition.at`;
-   * unique in a composition.
+   * Optional stable id other parts align to with
+   * `AutoMovieEngineComposition.at`; unique in a composition.
    */
   anchor?: string;
 
@@ -42,7 +42,7 @@ export interface IAutoMovieIntent {
    *
    * - `{ type: "share", ratio }`: at a ratio of its duration in [0, 1];
    * - `{ type: "event", event }`: at one of its own named events
-   *   (`resolveSchedule.ITiming.events`);
+   *   (`IAutoMovieIntentTiming.events`);
    * - `{ type: "anchor-event", of, event }`: when an event of the intent anchored
    *   `of`, usually another subject's action, or of a cue track named `of`,
    *   happens; `index` picks which occurrence where the name repeats;
@@ -61,6 +61,7 @@ export interface IAutoMovieIntent {
   until?: IAutoMovieIntent.IUntil;
 }
 
+/** The cut requests an intent accepts. */
 export namespace IAutoMovieIntent {
   /** A tagged cut request accepted by a composition intent. */
   export type IUntil =

@@ -1,0 +1,1 @@
+export const PHYSICAL_ICP_PLANNER_TOOLS_EPSILON: number = 1.0e-15;

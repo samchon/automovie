@@ -1,0 +1,115 @@
+import {
+  AutoMovieBodyRegion,
+  AutoMovieHumanoidBone,
+  IAutoMovieActionCall,
+  type IAutoMovieActionSynthesizer,
+  type IAutoMovieEnginePerformShotGateContext,
+} from "@automovie/interface";
+
+import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { actionRegion } from "../actor-targets/actionRegion";
+import type { IAuthoredAction } from "./IAuthoredAction";
+import type { ICarriedContent } from "./ICarriedContent";
+import { carriedContent } from "./carriedContent";
+import { performShotActionSpan } from "./performShotActionSpan";
+import { performShotActors } from "./performShotActors";
+
+/**
+ * Refuse two overlapping actions of one actor whose clips, after their region
+ * masks, author the same channel.
+ *
+ * Region names are only mask policy: a `fullBody` gait that authors legs and
+ * arms shares nothing with a head-only `lookAt`, but does collide with an arm
+ * gesture. So each overlapping pair is compared by the content its
+ * synthesized clip actually carries: the bones its region keeps, the root
+ * when the actor has a single region or the action is `lowerBody` or
+ * `fullBody`, and the expression for a `face` action. Two actions overlap
+ * when one starts more than `1e-9` s before the other ends. A shared channel
+ * is one `range` violation at the later action's `start`, listing `root`, the
+ * shared bones in code-unit order, and `expression`.
+ *
+ * Each action's carried content is read once from the shot's prepared
+ * synthesis, which only an admitted input reaches. Once the collector holds a
+ * violation, the remaining actors are skipped.
+ *
+ * @param context The shot's staged tables and collector.
+ * @param actions The performing action list; `frame` actions are ignored.
+ * @param synthesize The shot's prepared synthesis, shared with the compile.
+ */
+export function gatePerformShotRegionOverlaps(
+  context: IAutoMovieEnginePerformShotGateContext,
+  actions: readonly IAutoMovieActionCall[],
+  synthesize: IAutoMovieActionSynthesizer,
+): void {
+  const duration: number = context.performance.duration;
+  const byActor: Map<string, IAuthoredAction[]> =
+    new Map();
+  actions.forEach((action: IAutoMovieActionCall, index: number): void => {
+    if (action.verb === "frame") return;
+    for (const actor of performShotActors(action)) {
+      const list: IAuthoredAction[] =
+        byActor.get(actor) ?? [];
+      list.push({ action, index });
+      byActor.set(actor, list);
+    }
+  });
+  for (const [actor, list] of byActor) {
+    if (context.out.items.length > 0) continue;
+    const layered: boolean =
+      new Set(
+        list.map(
+          (entry: { action: IAutoMovieActionCall }): AutoMovieBodyRegion =>
+            actionRegion(entry.action),
+        ),
+      ).size > 1;
+    const sorted: IAuthoredAction[] = [...list].sort(
+      (
+        a: { action: IAutoMovieActionCall },
+        b: { action: IAutoMovieActionCall },
+      ): number =>
+        performShotActionSpan(a.action, duration)[0] -
+        performShotActionSpan(b.action, duration)[0],
+    );
+    const contents: ICarriedContent[] = sorted.map(
+      (entry: IAuthoredAction): ICarriedContent =>
+        carriedContent(
+          synthesize(entry.action, actor),
+          actionRegion(entry.action),
+          layered,
+        ),
+    );
+    for (let i: number = 0; i + 1 < sorted.length; ++i) {
+      const a: { action: IAutoMovieActionCall; index: number } = sorted[i]!;
+      const [a0, a1]: [number, number] = performShotActionSpan(
+        a.action,
+        duration,
+      );
+      for (let j: number = i + 1; j < sorted.length; ++j) {
+        const b: { action: IAutoMovieActionCall; index: number } = sorted[j]!;
+        const [b0, b1]: [number, number] = performShotActionSpan(
+          b.action,
+          duration,
+        );
+        if (b0 >= a1 - 1e-9) break;
+        const aContent: ICarriedContent = contents[i]!;
+        const bContent: ICarriedContent = contents[j]!;
+        const shared: string[] = [
+          ...(aContent.root && bContent.root ? ["root"] : []),
+          ...[...aContent.bones]
+            .filter((bone: AutoMovieHumanoidBone): boolean =>
+              bContent.bones.has(bone),
+            )
+            .sort(AutoMovieEngineText.compareCodeUnits),
+          ...(aContent.expression && bContent.expression ? ["expression"] : []),
+        ];
+        if (shared.length > 0 && b1 > a0 + 1e-9)
+          context.out.push(
+            "range",
+            `${context.base}[${b.index}].start`,
+            `${actor} has overlapping ${actionRegion(a.action)} and ${actionRegion(b.action)} actions that both author ${shared.join(", ")} after region masking; move one action, shorten it, or author disjoint content`,
+            b.action.start,
+          );
+      }
+    }
+  }
+}

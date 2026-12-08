@@ -6,6 +6,7 @@ import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
@@ -62,6 +63,17 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * its own otherwise, when absent.
      */
     hold?: IAutoMovieSwivelSeed;
+
+    /**
+     * The object the hand holds over the span, carried as one of the hand's
+     * own colliders, as MoveIt attaches a body to a link (`AttachedBody`): its
+     * pose is the object's frame in the hand's, `inv(hand) · object`, fixed
+     * when the grip closed, and its shapes are the object's, in that frame.
+     * Every segment but the holding hand and its digits is kept clear of it,
+     * at the keys and along the swept transport between them; nothing is held
+     * when absent.
+     */
+    held?: IAutoMovieMotionHumanColliders.IFramed;
 
     /**
      * The goal the arm solves to at weight 1.

@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
-/** Contracts used by HumanPreshape.open. */
+/** The contracts of a hand's open pre-shape. */
 export namespace IAutoMovieMotionHumanPreshape {
   /**
    * The open pre-shape whose thumb-index aperture is the peak aperture for a
-   * width. Result returned by HumanPreshape.open. The pre-shape's angles and
+   * width. The pre-shape's angles and
    * the aperture it reaches, metres.
    */
   export interface IOpenResult {

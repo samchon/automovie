@@ -1,0 +1,1 @@
+export const INTERACTION_MESH_CONDITIONING_CURVATURE: number = 1e11;

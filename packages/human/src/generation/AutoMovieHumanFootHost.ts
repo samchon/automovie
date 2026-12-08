@@ -1,22 +1,15 @@
-import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanFootFrame,
   IAutoMovieHumanFootHost,
   IAutoMovieHumanFootPart,
-  IAutoMovieHumanReferenceOutlineTypes,
-  IAutoMovieViewOutline,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPlaces } from "./AutoMovieHumanFootPlaces";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanReferenceOutlines } from "./AutoMovieHumanReferenceOutlines";
-import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
+import { humanFootHostAcrossSupport } from "../internal/foot/foot-host/humanFootHostAcrossSupport";
+import { humanFootHostCreate } from "../internal/foot/foot-host/humanFootHostCreate";
+import { humanFootHostPlace } from "../internal/foot/foot-host/humanFootHostPlace";
+import { humanFootHostSourcePlan } from "../internal/foot/foot-host/humanFootHostSourcePlan";
 
 /**
  * Pure local foot input, floor placement and original station/support plans.
@@ -37,73 +30,7 @@ export namespace AutoMovieHumanFootHost {
     support: IAutoMovieHumanFootHost.ITransverse,
     transverse: number,
   ): IAutoMovieHumanFootPart.IInput {
-    const L: number = d.length;
-    function read(column: string, share: number): number {
-      return (
-        AutoMovieHumanReferenceOutlines.at(
-          AutoMovieHumanReferenceOutlines.FOOT,
-          column,
-          share,
-        ) * (column === "lateral" || column === "medial" ? transverse : L)
-      );
-    }
-
-    // Keep each named measurement and every distinct outline-table row.
-    const kept: [string, number][] = plan.named;
-    const height: number =
-      Math.min(
-        ...kept.map(([, s]: [string, number]): number => read("dorsum", s)),
-      ) / 2;
-
-    // Each site's box about the axis, its sides in the law's order (up,
-    // lateral, down, medial).
-    const sites: ICreateSite[] = kept.map(
-      ([site, s]: [string, number]): {
-        site: string;
-        law: IAutoMovieHumanFootPart.ISiteLaw;
-      } => ({
-        site,
-        law: {
-          share: s,
-          edges: [
-            read("dorsum", s) - height,
-            read("lateral", s),
-            -height,
-            -read("medial", s),
-          ],
-          fullness: { type: "shoulder", shoulder: Math.SQRT2 - 1 },
-          plantarJet: { first: 0, second: 0 },
-        },
-      }),
-    );
-
-    // A standing central sole is planar between its contact sites. Shared
-
-    // zero jets express that plane; the closed scalar range includes both
-
-    // heel/forefoot caps without altering a computed loft or skin point.
-    return {
-      name: `foot.${name}`,
-      heel: frame.heel,
-      along: frame.along,
-      height,
-      length: L,
-      poles: [0, plan.end],
-      sites,
-      plantarRange: { minimum: -height, maximum: 0 },
-      metatarsal: {
-        span: [plan.fifth * L, plan.first * L],
-        breadth: d.breadth,
-        supports: {
-          lateral: support.lateral * transverse,
-          medial: support.medial * transverse,
-        },
-        transverseScale: transverse,
-      },
-      side: name,
-      order: 128,
-      gap: AutoMovieHumanTrunkRows.MAX_GAP,
-    };
+    return humanFootHostCreate(name, d, frame, plan, support, transverse);
   }
 
   /**
@@ -122,26 +49,7 @@ export namespace AutoMovieHumanFootHost {
     ankle: AutoMovieVector3Tuple,
     scale: number,
   ): IAutoMovieHumanFootHost.IFrame {
-    const sign: number = name === "left" ? 1 : -1;
-    const yaw: number = (AutoMovieHumanFootPlaces.YAW * Math.PI) / 180;
-    const along: AutoMovieVector3Tuple = [
-      Math.cos(yaw),
-      0,
-      sign * Math.sin(yaw),
-    ];
-    const back: number =
-      AutoMovieHumanFootPlaces.ankle(d.length / scale) * scale;
-    const heel: AutoMovieVector3Tuple = [
-      ankle[0] - along[0] * back,
-      0,
-      ankle[2] - along[2] * back,
-    ];
-    return {
-      heel,
-      along,
-      lateral: [-sign * along[2], 0, sign * along[0]],
-      back,
-    };
+    return humanFootHostPlace(name, d, ankle, scale);
   }
 
   /**
@@ -158,60 +66,7 @@ export namespace AutoMovieHumanFootHost {
     d: IAutoMovieHumanFootFrame.IDimensions,
     plan: IAutoMovieHumanFootHost.IPlan,
   ): IAutoMovieHumanFootHost.ITransverse {
-    function supportOf(column: string): number {
-      const knots: IAutoMovieViewPart.IKnot[] = [
-        { site: "bottom pole", station: 0, value: 0 },
-        ...plan.named.map(
-          ([site, share]: [string, number]): IAutoMovieViewPart.IKnot => ({
-            site,
-            station: share * d.length,
-            value: AutoMovieHumanReferenceOutlines.at(
-              AutoMovieHumanReferenceOutlines.FOOT,
-              column,
-              share,
-            ),
-          }),
-        ),
-        { site: "top pole", station: plan.end * d.length, value: 0 },
-      ];
-      const sourceResult: IAutoMovieViewOutline.IResult =
-        AutoMovieEngineViewOutline.create(
-          { knots },
-          { bottom: 0, top: plan.end * d.length },
-        );
-      if (!sourceResult.success)
-        throw new Error(
-          `The foot's ${column} source failed: ${sourceResult.detail}`,
-        );
-      const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
-      const from: number = plan.fifth * d.length;
-      const to: number = plan.first * d.length;
-      const stations: number[] = [
-        from,
-        to,
-        ...AutoMovieEngineViewOutline.criticalStations(source).filter(
-          (station: number): boolean => station > from && station < to,
-        ),
-      ];
-      return Math.max(
-        ...stations.map((station: number): number => {
-          const valueResult = AutoMovieEngineViewOutlineRead.value(source, station);
-          if (!valueResult.success)
-            throw new Error(
-              `The foot's ${column} source support failed: ${valueResult.reason}`,
-            );
-          return valueResult.value;
-        }),
-      );
-    }
-    const lateral: number = supportOf("lateral");
-    const medial: number = supportOf("medial");
-    const support: number = lateral + medial;
-    if (support <= 0)
-      throw new Error(
-        "The foot's metatarsal source supports must span positive breadth",
-      );
-    return { lateral, medial };
+    return humanFootHostAcrossSupport(d, plan);
   }
 
   /**
@@ -224,58 +79,6 @@ export namespace AutoMovieHumanFootHost {
     scale: number,
     back: number,
   ): IAutoMovieHumanFootHost.IPlan {
-    const L: number = d.length;
-    const first: number = (measures.ballOfFootLength * scale) / L;
-    const longest: number = Math.max(
-      ...AutoMovieHumanFootPlaces.TOES.map(
-        (tip: { tip: number }): number => tip.tip,
-      ),
-    );
-    const shortest: number = Math.min(
-      ...AutoMovieHumanFootPlaces.TOES.map(
-        (tip: { tip: number }): number => tip.tip / longest,
-      ),
-    );
-    const end: number = Math.max(
-      (first + shortest) / 2,
-      first + AutoMovieHumanTrunkRows.MAX_GAP / L,
-    );
-    const named: [string, number][] = [
-      ["heel", back / L / 2],
-      ["ankle", back / L],
-      ["instep", (measures.instepLength * scale) / L],
-      ["ball", first],
-      ...AutoMovieHumanReferenceOutlines.FOOT.rows
-        .filter(
-          (row: IAutoMovieHumanReferenceOutlineTypes.IRow): boolean =>
-            row.share > 0 && row.share < end,
-        )
-        .map(
-          (
-            row: IAutoMovieHumanReferenceOutlineTypes.IRow,
-          ): [string, number] => [`outline ${row.share}`, row.share],
-        ),
-    ];
-    named.sort(
-      (a: [string, number], b: [string, number]): number => a[1] - b[1],
-    );
-    const kept: [string, number][] = named.filter(
-      (row: [string, number], index: number): boolean =>
-        index === 0 || row[1] !== named[index - 1]![1],
-    );
-    const cascade: readonly number[] = AutoMovieHumanFootPrior.PRIOR.cascade;
-    const fifth: number =
-      first +
-      (cascade[0]! -
-        cascade
-          .slice(1)
-          .reduce((sum: number, value: number): number => sum + value, 0)) /
-        AutoMovieHumanFootPrior.CASCADE_FOOT;
-    return { named: kept, end, first, fifth };
-  }
-
-  interface ICreateSite {
-    site: string;
-    law: IAutoMovieHumanFootPart.ISiteLaw;
+    return humanFootHostSourcePlan(d, measures, scale, back);
   }
 }

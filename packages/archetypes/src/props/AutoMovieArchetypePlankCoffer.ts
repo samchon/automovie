@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ScenicContainerConstruction } from "./internal/ScenicContainerConstruction";
-import { type createScenicContainer } from "./internal/createScenicContainer";
+import type { ICreateScenicContainerParams as IcreateScenicContainerParams } from "../internal/container-geometry/ICreateScenicContainerParams";
+import { createPlankCofferArchetype } from "../internal/container-geometry/createPlankCofferArchetype";
 
 /** Constructs a closed plank coffer with a full rectangular support on its lid. */
 export namespace AutoMovieArchetypePlankCoffer {
@@ -17,13 +17,13 @@ export namespace AutoMovieArchetypePlankCoffer {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypePlankCoffer.IParams = {},
+    params: AutoMovieArchetypePlankCoffer.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePlankCoffer.Affordance,
     AutoMovieArchetypePlankCoffer.Dimension
   > {
-    return ScenicContainerConstruction.closedCoffer(params, seed);
+    return createPlankCofferArchetype(params, seed);
   }
 
   /**
@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypePlankCoffer {
    * closed-coffer bands.
    */
   export type IParams = Pick<
-    createScenicContainer.IParams,
+    IcreateScenicContainerParams,
     "id" | "width" | "depth" | "height" | "mass"
   >;
 }

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
 
-/** Contracts used by composeMotionHumanAction. */
+/** The contracts of a composed action. */
 export namespace IAutoMovieMotionHumanComposeAutoMovieMotionHumanAction {
   /**
    * An action composed of part primitives over a base. What an action is

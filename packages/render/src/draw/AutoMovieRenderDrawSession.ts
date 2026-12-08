@@ -6,24 +6,20 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
-  IAutoMovieDrawDescription,
-  IAutoMovieDrawResult,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnPicture,
-  IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
-import { AutoMovieRenderInspectionRequest } from "../scene/AutoMovieRenderInspectionRequest";
-import { formatInspectionCameraView } from "../scene/inspection/internal/formatInspectionCameraView";
-import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
-import { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
+import type { IDrawSession } from "../internal/draw-session/IDrawSession";
+import { closeDrawSession } from "../internal/draw-session/closeDrawSession";
+import { drawSessionCall } from "../internal/draw-session/drawSessionCall";
+import { drawSessionCell } from "../internal/draw-session/drawSessionCell";
+import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
+import { openDrawSession } from "../internal/draw-session/openDrawSession";
+import { speakDrawSession } from "../internal/draw-session/speakDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
 import type { IAutoMovieRenderDrawPage } from "./IAutoMovieRenderDrawPage";
-import type { IAutoMovieRenderDrawPageRequest } from "./IAutoMovieRenderDrawPageRequest";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
-import { decodeDrawPixels } from "./internal/decodeDrawPixels";
-import { observeDrawActivity } from "./internal/observeDrawActivity";
-import { stampDrawLegend } from "./internal/stampDrawLegend";
 
 /**
  * A host's hold on one draw page: the props injected before it loaded, the
@@ -62,20 +58,6 @@ import { stampDrawLegend } from "./internal/stampDrawLegend";
  * ```
  */
 export class AutoMovieRenderDrawSession {
-  /*
-   * The page, owned until `close`.
-   */
-  private readonly page: IAutoMovieRenderDrawPage;
-
-  /*
-   * Milliseconds any one page call may take.
-   */
-  private readonly timeout: number;
-
-  private readonly observe:
-    | ((activity: IAutoMovieRenderDrawActivity) => void)
-    | undefined;
-
   /** The subject the page created, as a capture plans against it. */
   public readonly subject: IAutoMovieCaptureSubject;
 
@@ -88,16 +70,17 @@ export class AutoMovieRenderDrawSession {
    */
   public readonly backend: string;
 
-  /*
+  /** The opened page this class operates on. */
+  private readonly session_: IDrawSession;
+
+  /**
    * Hold an opened page; `open` prepares it.
    */
-  private constructor(props: IConstructProps) {
-    this.page = props.page;
-    this.timeout = props.timeout;
-    this.observe = props.observe;
-    this.subject = props.description.subject;
-    this.renderer = props.description.renderer;
-    this.backend = `${props.backend}; ${props.description.renderer}`;
+  private constructor(session: IDrawSession) {
+    this.session_ = session;
+    this.subject = session.subject;
+    this.renderer = session.renderer;
+    this.backend = session.backend;
   }
 
   /**
@@ -112,56 +95,7 @@ export class AutoMovieRenderDrawSession {
   public static async open(
     props: AutoMovieRenderDrawSession.IOpenProps,
   ): Promise<AutoMovieRenderDrawSession> {
-    const { page, timeout, observe } = props;
-    await page.addInitScript({
-      content: `globalThis[${JSON.stringify(AutoMovieRenderDrawGlobals.props)}] = ${JSON.stringify(props.props)};`,
-    });
-    await observeDrawActivity(
-      observe,
-      { stage: "navigate", budgetMilliseconds: timeout },
-      () => page.goto(props.url, { waitUntil: "load", timeout }),
-    );
-    try {
-      await observeDrawActivity(
-        observe,
-        { stage: "wait-for-draw", budgetMilliseconds: timeout },
-        () =>
-          page.waitForFunction(
-            (name: typeof AutoMovieRenderDrawGlobals.draw): boolean =>
-              globalThis[name] !== undefined,
-            AutoMovieRenderDrawGlobals.draw,
-            { timeout },
-          ),
-      );
-    } catch (error) {
-      throw new Error(
-        `The page at ${props.url} installed no draw function within ${timeout / 1000} s`,
-        { cause: error },
-      );
-    }
-    const description: IAutoMovieDrawDescription = await observeDrawActivity(
-      observe,
-      { stage: "describe", budgetMilliseconds: timeout },
-      () =>
-        bounded(
-          timeout,
-          `Describing the subject at ${props.url}`,
-          page.evaluate(
-            (
-              arg: IAutoMovieRenderDrawPageRequest.IDescribe,
-            ): Promise<IAutoMovieDrawDescription> =>
-              globalThis[arg.name]!.describe(),
-            { kind: "describe", name: AutoMovieRenderDrawGlobals.draw },
-          ),
-        ),
-    );
-    return new AutoMovieRenderDrawSession({
-      page,
-      timeout,
-      description,
-      backend: props.backend,
-      observe,
-    });
+    return new AutoMovieRenderDrawSession(await openDrawSession(props));
   }
 
   /**
@@ -171,21 +105,8 @@ export class AutoMovieRenderDrawSession {
    * It rejects when the page's call throws or does not answer within the
    * timeout.
    */
-  public async speak(track: IAutoMovieDialogueMouthTrack): Promise<void> {
-    await observeDrawActivity(
-      this.observe,
-      { stage: "speak", budgetMilliseconds: this.timeout },
-      () =>
-        bounded(
-          this.timeout,
-          `Handing the dialogue mouths to subject "${this.subject.name}"`,
-          this.page.evaluate(
-            (arg: IAutoMovieRenderDrawPageRequest.ISpeak): Promise<void> =>
-              globalThis[arg.name]!.speak(arg.track),
-            { kind: "speak", name: AutoMovieRenderDrawGlobals.draw, track },
-          ),
-        ),
-    );
+  public speak(track: IAutoMovieDialogueMouthTrack): Promise<void> {
+    return speakDrawSession(this.session_, track);
   }
 
   /**
@@ -194,71 +115,27 @@ export class AutoMovieRenderDrawSession {
    * It rejects when the page's draw throws, when it does not answer within the
    * timeout, naming `what`, and when the picture is not the call's raster.
    */
-  public async draw(
+  public draw(
     call: IAutoMovieDrawCall,
     what: string,
   ): Promise<IAutoMovieDrawnPicture> {
-    return observeDrawActivity(
-      this.observe,
-      {
-        stage: "draw-pass",
-        seconds: call.seconds,
-        pass: call.request.shade,
-        budgetMilliseconds: this.timeout,
-      },
-      async (): Promise<IAutoMovieDrawnPicture> => {
-        const result: IAutoMovieDrawResult = await bounded(
-          this.timeout,
-          what,
-          this.page.evaluate(
-            (
-              arg: IAutoMovieRenderDrawPageRequest.IDraw,
-            ): Promise<IAutoMovieDrawResult> =>
-              globalThis[arg.name]!.draw(arg.call),
-            { kind: "draw", name: AutoMovieRenderDrawGlobals.draw, call },
-          ),
-        );
-        return { picture: decodeDrawPixels(result, call), result };
-      },
-    );
+    return drawSessionCall(this.session_, call, what);
   }
 
   /**
    * The capture run's draw function: draw one planned cell through
    * `AutoMovieRenderDraw.planCall`, returning its picture with the legend of
-   * its marks in the top-left corner by `stampDrawLegend`, the legend texts and
-   * the inspection's labels for the run to stamp, the session's backend, the
+   * its marks in the top-left corner, the legend texts and the inspection's
+   * labels for the run to stamp, the session's backend, the
    * resolved camera as JSON with the fixed view text that draws it again, and
    * the paths each pattern resolved to. Source-backed trail segments keep the
    * settled draw's exact played clocks and positions for capture.
    */
-  public async drawing(
+  public drawing(
     cell: IAutoMovieCaptureCell,
     plan: Pick<IAutoMovieCapturePlan, "subject" | "times" | "layout">,
   ): Promise<IAutoMovieCaptureDrawing> {
-    const call: IAutoMovieDrawCall = AutoMovieRenderDraw.planCall(cell, plan);
-    const { picture, result } = await this.draw(call, `Cell ${cell.name}`);
-    return {
-      picture,
-      labels: [
-        ...stampDrawLegend(picture, result.legend, call.scale),
-        ...result.labels,
-      ],
-      backend: this.backend,
-      camera: JSON.stringify(result.camera),
-      repeat: formatInspectionCameraView(result.camera),
-      resolved: result.resolved,
-      ...(result.diagnostics === undefined
-        ? {}
-        : { diagnostics: result.diagnostics }),
-      ...(result.motionTrails === undefined
-        ? {}
-        : { motionTrails: result.motionTrails }),
-      ...(result.droppedLabels === undefined
-        ? {}
-        : { droppedLabels: result.droppedLabels }),
-      ...(result.picks === undefined ? {} : { picks: result.picks }),
-    };
+    return drawSessionCell(this.session_, cell, plan);
   }
 
   /**
@@ -268,55 +145,26 @@ export class AutoMovieRenderDrawSession {
    * returns straight alpha. When `diagnosticPass` is given, only that pass
    * collects diagnostics.
    */
-  public async frame(
+  public frame(
     seconds: number,
     passes: readonly AutoMovieInspectionShade[],
     inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
     background?: IAutoMovieDrawCall["background"],
     diagnosticPass?: AutoMovieInspectionShade,
   ): Promise<IAutoMovieDrawnPass[]> {
-    const plain: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
-      (): undefined => undefined,
+    return drawSessionFrame(
+      this.session_,
+      seconds,
+      passes,
+      inspectionDiagnostics,
+      background,
+      diagnosticPass,
     );
-    const pictures: IAutoMovieDrawnPass[] = [];
-    for (const pass of passes) {
-      const { picture, result } = await this.draw(
-        {
-          seconds,
-          view: "film",
-          request: { ...plain, shade: pass },
-          width: this.subject.width,
-          height: this.subject.height,
-          frame: [seconds],
-          scale: 1,
-          ...(inspectionDiagnostics === undefined
-            ? {}
-            : { inspectionDiagnostics }),
-          ...(diagnosticPass !== undefined && diagnosticPass !== pass
-            ? { omitInspectionDiagnostics: true as const }
-            : {}),
-          ...(background === undefined ? {} : { background }),
-        },
-        `Frame at ${seconds} s in pass ${pass}`,
-      );
-      pictures.push({
-        pass,
-        picture,
-        ...(result.diagnostics === undefined
-          ? {}
-          : { diagnostics: result.diagnostics }),
-        ...(result.semanticMask === undefined
-          ? {}
-          : { semanticMask: result.semanticMask }),
-        ...(result.mouths === undefined ? {} : { mouths: result.mouths }),
-      });
-    }
-    return pictures;
   }
 
   /** Close the page. */
-  public async close(): Promise<void> {
-    await this.page.close();
+  public close(): Promise<void> {
+    return closeDrawSession(this.session_);
   }
 }
 
@@ -341,40 +189,4 @@ export namespace AutoMovieRenderDrawSession {
     /** Receive requests and acknowledged completions during the session. */
     observe?: (activity: IAutoMovieRenderDrawActivity) => void;
   }
-}
-
-/*
- * Settle with `task`, or reject naming `what` once `timeout` milliseconds pass
- * first.
- */
-function bounded<T>(
-  timeout: number,
-  what: string,
-  task: Promise<T>,
-): Promise<T> {
-  return new Promise<T>(
-    (resolve: (value: T) => void, reject: (reason: unknown) => void): void => {
-      const timer: ReturnType<typeof setTimeout> = setTimeout(
-        (): void =>
-          reject(
-            new Error(
-              `${what} did not finish within ${timeout / 1000} s; the browser did not acknowledge completion`,
-            ),
-          ),
-        timeout,
-      );
-      task
-        .then((value: T): void => resolve(value))
-        .catch((error: unknown): void => reject(error))
-        .finally((): void => clearTimeout(timer));
-    },
-  );
-}
-
-interface IConstructProps {
-  page: IAutoMovieRenderDrawPage;
-  timeout: number;
-  description: IAutoMovieDrawDescription;
-  backend: string;
-  observe: ((activity: IAutoMovieRenderDrawActivity) => void) | undefined;
 }

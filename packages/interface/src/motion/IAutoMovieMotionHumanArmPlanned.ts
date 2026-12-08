@@ -109,6 +109,7 @@ export namespace IAutoMovieMotionHumanArmPlanned {
     | "on"
     | "span"
     | "hold"
+    | "held"
   > {
     /**
      * The arm at the end of the span, where it returns to another arm than it

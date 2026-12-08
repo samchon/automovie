@@ -1,0 +1,158 @@
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidClip,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
+import type { AutoMovieEngineSolidClip } from "../../geometry/AutoMovieEngineSolidClip";
+import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
+import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
+import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
+import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
+import { solidClipSeam } from "./solidClipSeam";
+
+export function solidClipRail(
+  body: IAutoMovieSolidBody.IBody,
+  join: AutoMovieEngineSolidClip.IJoin,
+  blend: AutoMovieEngineSolidClip.IColumns,
+  index: number[],
+  count: number,
+): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> {
+  const faces: number[] = (
+    blend.host.faces ?? blend.host.chart.map((): number => 0)
+  ).map((f: number): number => index[f]!);
+  /** Build a rail point on a face at its chart point and phase. */
+  function point(
+    face: number,
+    chart: [number, number],
+    phase: number,
+    across?: [number, number],
+  ): IAutoMovieSolidClip.IRailPoint {
+    const surface: IAutoMovieSolidSurface = body.faces[face]!.surface;
+    const owner: number = solidMeshWriteOwner(body.mesh, surface);
+    const vertex: number = solidMeshWriteVertex(
+      body.mesh,
+      surface.jet(chart[0], chart[1]).p,
+      owner,
+      chart[0],
+      chart[1],
+    );
+    return {
+      vertex,
+      phase,
+      faces: [face],
+      chart: new Map([[face, chart]]),
+      ...(across !== undefined ? { across } : {}),
+    };
+  }
+  const out: IAutoMovieSolidClip.IRailPoint[] = [];
+  for (let k: number = 0; k < count; k++) {
+    out.push(
+      point(
+        faces[k]!,
+        blend.host.chart[k]!,
+        (2 * Math.PI * k) / count,
+        blend.across[k]!,
+      ),
+    );
+    const next: number = faces[(k + 1) % count]!;
+    if (next === faces[k]) continue;
+
+    // The crossing: the last parameter on this face and the first on the next.
+    let lo: number = blend.seed + (2 * Math.PI * k) / count;
+    let hi: number = blend.seed + (2 * Math.PI * (k + 1)) / count;
+    let low: AutoMovieEngineSolidClip.ISample | null = join.rail(lo);
+    let high: AutoMovieEngineSolidClip.ISample | null = join.rail(hi);
+    for (
+      let i: number = 0;
+      i < SOLID_CLIP_BISECTIONS && low !== null && high !== null;
+      i++
+    ) {
+      const m: number = (lo + hi) / 2;
+      const r: AutoMovieEngineSolidClip.ISample | null = join.rail(m);
+      // At the crossing itself the rail may stand on the boundary of both
+      // faces and settle on neither; once the bracket is a millionth of a
+      // column the two ends already place the crossing.
+      if (r === null) {
+        if (hi - lo <= (1e-6 * 2 * Math.PI) / count) break;
+
+        // The rail settles on neither face over a stretch of the parameter
+        // round the crossing. Each end of that stretch is found from its own
+        // side; the crossing is placed when the rail's two ends there are one
+        // world point within `CROSSING` mm, or when both lie on the faces'
+        // shared boundary as closely as the boundary's two readings do (the
+        // sliver between them is the stretch, long where the rail runs along
+        // the boundary at a grazing angle: on f1's ear, 0.036 mm along the
+        // rail with both ends 0.006 mm off a seam whose sagitta is 0.007).
+        let dead: [number, number] = [m, m];
+        for (let j: number = 0; j < SOLID_CLIP_BISECTIONS; j++) {
+          const a: number = (lo + dead[0]) / 2;
+          const ra: AutoMovieEngineSolidClip.ISample | null = join.rail(a);
+          if (ra === null) dead = [a, dead[1]];
+          else if (index[ra.hostFace] === faces[k]) {
+            lo = a;
+            low = ra;
+          } else break;
+        }
+        for (let j: number = 0; j < SOLID_CLIP_BISECTIONS; j++) {
+          const b: number = (dead[1] + hi) / 2;
+          const rb: AutoMovieEngineSolidClip.ISample | null = join.rail(b);
+          if (rb === null) dead = [dead[0], b];
+          else if (index[rb.hostFace] === next) {
+            hi = b;
+            high = rb;
+          } else break;
+        }
+        const gap: number = Math.hypot(
+          high!.hostPoint[0] - low!.hostPoint[0],
+          high!.hostPoint[1] - low!.hostPoint[1],
+          high!.hostPoint[2] - low!.hostPoint[2],
+        );
+        const off: [number, number] = solidClipSeam(
+          body,
+          faces[k]!,
+          next,
+          low!,
+          high!,
+        );
+        if (
+          index[low!.hostFace] === faces[k] &&
+          index[high!.hostFace] === next &&
+          (gap <= SOLID_CLIP_CROSSING || off[0] <= off[1] + SOLID_CLIP_CROSSING)
+        )
+          break;
+        return {
+          success: false,
+          reason: `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${off[0]} mm off the seam, which stands ${off[1]} mm off its chord)`,
+        };
+      }
+      if (index[r.hostFace] === faces[k]) {
+        lo = m;
+        low = r;
+      } else {
+        hi = m;
+        high = r;
+      }
+    }
+    if (low === null || high === null)
+      return {
+        success: false,
+        reason: `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`,
+      };
+    if (index[low.hostFace] !== faces[k] || index[high.hostFace] !== next)
+      return {
+        success: false,
+        reason: `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`,
+      };
+    const crossing: IAutoMovieSolidClip.IRailPoint = point(
+      faces[k]!,
+      [low.host[0], low.host[1]],
+      (lo + hi) / 2 - blend.seed,
+    );
+    crossing.faces.push(index[high.hostFace]!);
+    crossing.chart.set(index[high.hostFace]!, [high.host[0], high.host[1]]);
+    out.push(crossing);
+  }
+  return { success: true, value: out };
+}

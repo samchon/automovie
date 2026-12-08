@@ -1,0 +1,141 @@
+import type {
+  IAutoMovieMeasureFeatureEdges,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
+import { add } from "../vectors/vector3/add";
+import { cross } from "../vectors/vector3/cross";
+import { dot } from "../vectors/vector3/dot";
+import { scale } from "../vectors/vector3/scale";
+import { subtract } from "../vectors/vector3/subtract";
+import { FEATURE_COSINE } from "./FEATURE_COSINE";
+import type { IMeasureFeatureEdgesSide } from "./IMeasureFeatureEdgesSide";
+import type { IMeasureFeatureEdgesSidesEntry } from "./IMeasureFeatureEdgesSidesEntry";
+import { LIST_LIMIT } from "./LIST_LIMIT";
+import { prepareSegmentTriangleDistance } from "./prepareSegmentTriangleDistance";
+
+export function measureFeatureEdges(
+  props: IAutoMovieMeasureFeatureEdges.IProps,
+): IAutoMovieMeasureFeatureEdges.IResult {
+  const { positions, indices, reach }: IAutoMovieMeasureFeatureEdges.IProps =
+    props;
+  if (reach <= 0) throw new Error("feature edge reach must be above zero");
+  if (positions.length % 3 !== 0 || indices.length % 3 !== 0)
+    throw new Error(
+      "Feature edge positions and indices must be complete triples.",
+    );
+  const vertexCount: number = positions.length / 3;
+  const triangleCount: number = indices.length / 3;
+
+  // 1. Weld exactly equal positions.
+  const welded: number[] = new Array<number>(vertexCount);
+  const ids: Map<string, number> = new Map();
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const x: number = positions[3 * v]!,
+      y: number = positions[3 * v + 1]!,
+      z: number = positions[3 * v + 2]!;
+    const key: string = `${x},${y},${z}`;
+    let id: number | undefined = ids.get(key);
+    if (id === undefined) {
+      id = v;
+      ids.set(key, id);
+    }
+    welded[v] = id;
+  }
+  function point(v: number): IAutoMovieVector3 {
+    return {
+      x: positions[3 * v]!,
+      y: positions[3 * v + 1]!,
+      z: positions[3 * v + 2]!,
+    };
+  }
+  const corners: IAutoMovieVector3[][] = [];
+  const normals: (IAutoMovieVector3 | null)[] = [];
+  for (let t: number = 0; t < triangleCount; ++t) {
+    const vs: number[] = [
+      indices[3 * t]!,
+      indices[3 * t + 1]!,
+      indices[3 * t + 2]!,
+    ];
+    if (vs.some((v: number): boolean => v < 0 || v >= vertexCount))
+      throw new Error(`feature edge triangle ${t} has an index out of range`);
+    const [a, b, c]: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] =
+      vs.map(point) as [
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+      ];
+    corners.push([a, b, c]);
+    const n: IAutoMovieVector3 = cross(subtract(b, a), subtract(c, a));
+    const length: number = Math.hypot(n.x, n.y, n.z);
+    normals.push(length > 0 ? scale(n, 1 / length) : null);
+  }
+
+  // 2. Edges by welded endpoint pair, with the triangles sharing them.
+  const sides: Map<string, IMeasureFeatureEdgesSidesEntry> = new Map();
+  for (let t: number = 0; t < triangleCount; ++t) {
+    if (normals[t] === null) continue;
+    for (let k: number = 0; k < 3; ++k) {
+      const u: number = indices[3 * t + k]!;
+      const v: number = indices[3 * t + ((k + 1) % 3)]!;
+      const wu: number = welded[u]!;
+      const wv: number = welded[v]!;
+      if (wu === wv) continue;
+      const key: string = wu < wv ? `${wu}:${wv}` : `${wv}:${wu}`;
+      const side: IMeasureFeatureEdgesSide | undefined = sides.get(key);
+      if (side === undefined) sides.set(key, { a: u, b: v, triangles: [t] });
+      else side.triangles.push(t);
+    }
+  }
+  const edges: IAutoMovieMeasureFeatureEdges.IEdge[] = [];
+  for (const side of sides.values()) {
+    if (side.triangles.length !== 2) continue;
+    const [first, second]: [number, number] = side.triangles as [
+      number,
+      number,
+    ];
+    const n1: IAutoMovieVector3 = normals[first]!;
+    const n2: IAutoMovieVector3 = normals[second]!;
+    if (dot(n1, n2) >= FEATURE_COSINE) continue;
+    const [p, q, r]: IAutoMovieVector3[] = corners[second]!;
+    const centroid: IAutoMovieVector3 = scale(add(add(p!, q!), r!), 1 / 3);
+    edges.push({
+      a: point(side.a),
+      b: point(side.b),
+      convex:
+        dot(
+          subtract(centroid, corners[first]![0]!),
+          n1,
+        ) < 0,
+    });
+  }
+
+  // 3. Each triangle's edges within reach.
+  const segments = edges.map(({ a, b }) => ({
+    segment: prepareClosestSegment(a, b),
+    end: b,
+  }));
+  const triangles: number[][] = corners.map(
+    (triangle: IAutoMovieVector3[]): number[] => {
+      const distanceToTriangle: ReturnType<
+        typeof prepareSegmentTriangleDistance
+      > = prepareSegmentTriangleDistance(triangle);
+      return segments
+        .map(
+          (
+            { segment, end },
+            index: number,
+          ): [number, number] => [distanceToTriangle(segment, end), index],
+        )
+        .filter(([distance]: [number, number]): boolean => distance <= reach)
+        .sort(
+          (x: [number, number], y: [number, number]): number =>
+            x[0] - y[0] || x[1] - y[1],
+        )
+        .slice(0, LIST_LIMIT)
+        .map(([, index]: [number, number]): number => index);
+    },
+  );
+  return { edges, triangles, reach };
+}

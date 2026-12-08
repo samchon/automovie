@@ -1,0 +1,21 @@
+import { ELLPK_C1 } from "./ELLPK_C1";
+import { ELLPK_P } from "./ELLPK_P";
+import { ELLPK_Q } from "./ELLPK_Q";
+import { MACHEP } from "./MACHEP";
+import { polevl } from "./polevl";
+
+/**
+ * Compute the complete elliptic integral of the first kind from `m1 = 1 - m`.
+ *
+ * Port of Cephes `ellpk`. Throws for a negative `m1`.
+ */
+export function firstKind(m1: number): number {
+  if (m1 < 0) throw new Error(`ellpk: m1 ${m1} is negative`);
+  if (m1 > 1) {
+    return firstKind(1 / m1) / Math.sqrt(m1);
+  }
+  if (m1 > MACHEP)
+    return polevl(m1, ELLPK_P) - Math.log(m1) * polevl(m1, ELLPK_Q);
+  if (m1 === 0) return Infinity;
+  return ELLPK_C1 - 0.5 * Math.log(m1);
+}

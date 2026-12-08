@@ -11,6 +11,7 @@ import type { AutoMovieSemanticMaskVerificationErrorReason } from "@automovie/in
  * actually throws, and every refusal would read as an unrelated exception.
  */
 export class AutoMovieEngineSemanticMaskVerificationError extends Error {
+  /** Create a refusal with its classified reason and message. */
   public constructor(
     /** Why the payload was refused, as receipts classify it. */
     public readonly reason: AutoMovieSemanticMaskVerificationErrorReason,

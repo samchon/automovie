@@ -16,13 +16,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { humanFrameHeading } from "../../internal/reference-frames/humanFrameHeading";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { everydayGestureSwings } from "./internal/everydayGestureSwings";
 
-/*
+/**
  * The checks that a gesture performs its own goal, measured on the displayed
  * poses of its stroke (from `strokeStart` to `strokeEnd`), so a figure that
  * never made the gesture fails them:
@@ -77,10 +77,10 @@ export function everydayGestureVerdicts(
   const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
   const palms: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHand.prepareFrame>
+    ReturnType<typeof humanHandPrepareFrame>
   > = {
-    left: HumanHand.prepareFrame(body, "left", "palm"),
-    right: HumanHand.prepareFrame(body, "right", "palm"),
+    left: humanHandPrepareFrame(body, "left", "palm"),
+    right: humanHandPrepareFrame(body, "right", "palm"),
   };
   function deg(r: number): number {
     return (r * 180) / Math.PI;
@@ -371,7 +371,7 @@ export function everydayGestureVerdicts(
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           temple,
         )(bones[AutoMovieEngineBoneIndex[temple.bone]]!).point;
-      const tip: IAutoMovieVector3 = HumanHand.prepareFrame(
+      const tip: IAutoMovieVector3 = humanHandPrepareFrame(
         body,
         "right",
         "indexTip",

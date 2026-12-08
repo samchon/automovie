@@ -7,5 +7,6 @@ export interface IAutoMovieMotionHumanLayerSavedWholeFilm
     IAutoMovieMotionHumanLayer.IWholeFilmOptions {
   /** Absent from a record saved before the tag. */
   type?: never;
+  /** Absent: the record is the layer itself. */
   layer?: never;
 }

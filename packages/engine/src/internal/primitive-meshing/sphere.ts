@@ -1,0 +1,40 @@
+import type { IAutoMovieTessellation } from "@automovie/interface";
+
+import { circleDirections } from "./circleDirections";
+
+export function sphere(
+  radius: number,
+  segments: number,
+  rings: number,
+  bodyHeight: number = 0,
+): IAutoMovieTessellation {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const intervals: number = rings + (bodyHeight > 0 ? 1 : 0);
+  const directions = circleDirections(segments);
+  for (let r: number = 0; r <= intervals; ++r) {
+    const latitude: number = bodyHeight > 0 && r > rings / 2 ? r - 1 : r;
+    const phi: number = (latitude / rings) * Math.PI;
+    const sinPhi: number = Math.sin(phi);
+    const cosPhi: number = Math.cos(phi);
+    const offset: number = r <= rings / 2 ? bodyHeight / 2 : -bodyHeight / 2;
+    for (const [cosine, sine] of directions) {
+      const nx: number = sinPhi * cosine;
+      const ny: number = cosPhi;
+      const nz: number = sinPhi * sine;
+      normals.push(nx, ny, nz);
+      positions.push(nx * radius, ny * radius + offset, nz * radius);
+    }
+  }
+  const stride: number = segments + 1;
+  // wind counter-clockwise seen from OUTSIDE (#1053), the glTF front-face
+  // contract, and what a front-side renderer needs to not cull the surface
+  for (let r: number = 0; r < intervals; ++r)
+    for (let s: number = 0; s < segments; ++s) {
+      const a: number = r * stride + s;
+      const b: number = a + stride;
+      indices.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  return { positions, normals, indices };
+}

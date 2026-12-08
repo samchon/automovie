@@ -1,3 +1,5 @@
+import { DRAWING_DECIMALS } from "../internal/drawing-rounding/DRAWING_DECIMALS";
+
 /**
  * Decimal places every page coordinate, area and length is rounded to.
  *
@@ -6,4 +8,4 @@
  * building scale: finer than any construction tolerance and coarse enough that
  * the last bits of an accumulated dot product cannot move it.
  */
-export const AutoMovieEngineDrawingDecimals: number = 6;
+export const AutoMovieEngineDrawingDecimals: number = DRAWING_DECIMALS;

@@ -3,6 +3,8 @@ import {
   type IAutoMovieEngineMotionChainWaveTransverse,
 } from "@automovie/engine";
 
+import { bodyTail as bodyTailImplementation } from "../internal/nonhuman-propulsion/fish";
+
 /** Body-wave actions for fish and eels. */
 export namespace AutoMovieMotionFish {
   /** Head-to-tail link lengths and a lateral wave in the body's own frame. */
@@ -12,24 +14,18 @@ export namespace AutoMovieMotionFish {
   >;
 
   /**
-   * Drive a lateral body-and-tail wave with the head anchored.
+   * Drive a lateral body wave with the head anchored.
    *
-   * Author a broad envelope for an eel's anguilliform stroke. Concentrate the
-   * amplitude progressively closer to the tail for subcarangiform, carangiform
-   * and thunniform strokes. For a tail-only ostraciiform stroke, set amplitude
-   * to zero through the leading point of the final link.
+   * A broad envelope swims anguilliform; one concentrated toward the tail
+   * swims subcarangiform to thunniform; one zero through the last link's
+   * leading point swims ostraciiform. Lengths and amplitudes are in metres,
+   * and the envelope is nonnegative and zero at the head. Positive hertz sends
+   * the wave tailward. Phase is in turns at film second zero, zero by default.
    *
-   * Give lengths, wavelength and sampled amplitudes in metres. The envelope
-   * must be finite, nonnegative and zero at the head. Positive frequency in
-   * hertz sends the wave toward the tail. Phase at film second zero is in
-   * turns and defaults to zero.
-   *
-   * Prepare once and call `at(t)` for the leading frame of each link from head
-   * to tail, +Z ahead. The wave moves in XZ. Use `stretch(t)` to span the
-   * displaced endpoints at their fixed axial stations, and `rate(t)` for the
-   * leading points' local velocities. Stage world travel separately. Deriving
-   * swimming speed from the stroke requires a propulsion law. Rajiform and
-   * mobuliform ray swimming require a coupled pectoral-fin surface primitive.
+   * In XZ with +Z ahead, `at(t)` reads leading link frames, `stretch(t)`
+   * spans the displaced endpoints at fixed axial stations and `rate(t)`
+   * reads local velocities. World travel, propulsion and ray swimming's
+   * pectoral-fin surface are staged separately.
    *
    * @param props The link lengths, wave timing and amplitude envelope.
    * @returns The prepared chain or the wave kernel's refusal and correction.
@@ -40,10 +36,6 @@ export namespace AutoMovieMotionFish {
   export function bodyTail(
     props: IBodyTail,
   ): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
-    return AutoMovieEngineMotionChain.wave({
-      ...props,
-      type: "transverse",
-      plane: { x: 1, y: 0, z: 0 },
-    });
+    return bodyTailImplementation(props);
   }
 }

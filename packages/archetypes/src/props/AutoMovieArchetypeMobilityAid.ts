@@ -1,10 +1,16 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { CANE_HANDLE } from "../internal/mobility-aid-geometry/CANE_HANDLE";
+import { INFUSION_STAND } from "../internal/mobility-aid-geometry/INFUSION_STAND";
+import { MOBILITY_AID_BANDS } from "../internal/mobility-aid-geometry/MOBILITY_AID_BANDS";
+import { MOBILITY_AID_MODELS } from "../internal/mobility-aid-geometry/MOBILITY_AID_MODELS";
+import { MOBILITY_AID_UNITS } from "../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
+import { WALKER_HANDLE_HEIGHTS } from "../internal/mobility-aid-geometry/WALKER_HANDLE_HEIGHTS";
+import { createMobilityAidArchetype } from "../internal/mobility-aid-geometry/createMobilityAidArchetype";
 import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
 import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
-import { MobilityAidRecipe } from "./internal/MobilityAidRecipe";
 
 /** Constructs the mobility aid archetype from its recipe. */
 export namespace AutoMovieArchetypeMobilityAid {
@@ -27,10 +33,7 @@ export namespace AutoMovieArchetypeMobilityAid {
     AutoMovieArchetypeMobilityAid.Affordance,
     AutoMovieArchetypeMobilityAid.Dimension
   > {
-    const kind: AutoMovieArchetypeMobilityAid.Kind = params.kind;
-
-    // Saved inputs are a wider record. The selected producer checks them with its own draw.
-    return AutoMovieArchetypeMobilityAid.PRODUCERS[kind](params, seed);
+    return createMobilityAidArchetype(params, seed);
   }
 
   /** Each saved selector's named producer. */
@@ -78,7 +81,7 @@ export namespace AutoMovieArchetypeMobilityAid {
    * five legs are counted in the catalogue's photographs of the stand (pp. 13
    * and 16), as its text states no count.
    */
-  export const STAND: Readonly<IStand> = MobilityAidRecipe.STAND;
+  export const STAND: Readonly<IStand> = INFUSION_STAND;
 
   /**
    * The cane's offset handle, forward of the shaft, metres: the 120 mm CCOHS
@@ -86,7 +89,7 @@ export namespace AutoMovieArchetypeMobilityAid {
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html), the
    * length a hand closes round.
    */
-  export const HANDLE: number = MobilityAidRecipe.HANDLE;
+  export const HANDLE: number = CANE_HANDLE;
 
   /**
    * The affordance ids:
@@ -115,7 +118,7 @@ export namespace AutoMovieArchetypeMobilityAid {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = MobilityAidRecipe.UNITS;
+  > = MOBILITY_AID_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -170,7 +173,7 @@ export namespace AutoMovieArchetypeMobilityAid {
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = MobilityAidRecipe.MODELS;
+  }> = MOBILITY_AID_MODELS;
 
   /**
    * Each walker model's own handle height range, metres: the sheet's 32 to 39
@@ -178,12 +181,12 @@ export namespace AutoMovieArchetypeMobilityAid {
    */
   export const HANDLE_HEIGHTS: Readonly<
     Partial<Record<Model, IAutoMovieArchetypeBand>>
-  > = MobilityAidRecipe.HANDLE_HEIGHTS;
+  > = WALKER_HANDLE_HEIGHTS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = MobilityAidRecipe.BANDS;
+  > = MOBILITY_AID_BANDS;
 
   /** The infusion stand's measured construction, the shape of `STAND`. */
   export interface IStand {

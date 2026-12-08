@@ -1,0 +1,91 @@
+import type { IAutoMoviePropBox } from "@automovie/interface";
+
+import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
+import type { IFurnishingRectRect } from "./IFurnishingRectRect";
+import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
+import { overlapsFurnishingRect } from "./overlapsFurnishingRect";
+import { projectFurnishingRect } from "./projectFurnishingRect";
+import { shiftFurnishingRect } from "./shiftFurnishingRect";
+import { withinFurnishingRect } from "./withinFurnishingRect";
+
+/**
+ * Check and block each clearance rectangle of a placed piece.
+ *
+ * A rectangle reaches `depth` out from the chosen face of the piece's local box
+ * and runs `width` along it, centred, before the piece's turn and translation
+ * project it into the room.
+ *
+ * @param id The occurrence id an error names.
+ * @param role The piece's role; its clearances are labelled under it.
+ * @param piece The piece and its clearances.
+ * @param placement The piece's accepted placement.
+ * @param aisle The default clearance width floor, metres.
+ * @param room The useful room.
+ * @param blocked The rectangles already blocked, extended with each clearance.
+ * @param clearances The labels that are clearances, extended likewise.
+ * @throws {Error} When a clearance is named twice, is malformed, leaves the
+ *   room or is entered by a blocked rectangle.
+ */
+export function reserveFurnishingClearances(
+  id: string,
+  role: string,
+  piece: IResolveFurnishingPiecesPiece,
+  placement: IFurnishingRectPlacement,
+  aisle: number,
+  room: IFurnishingRectRect,
+  blocked: Map<string, IFurnishingRectRect>,
+  clearances: Set<string>,
+): void {
+  const { min, max }: IAutoMoviePropBox = piece.bounds;
+  const names: Set<string> = new Set();
+  for (const clear of piece.clear ?? []) {
+    const side: "front" | "left" | "right" = clear.side ?? "front";
+    const name: string = clear.name ?? side;
+    const label: string = `${role}/clear/${name}`;
+    if (names.has(name))
+      throw new Error(`${id} ${role} names clearance "${name}" twice`);
+    names.add(name);
+    const front: boolean = side === "front";
+    const face: number = front ? max.x - min.x : max.z - min.z;
+    const span: number = clear.width ?? Math.max(face, aisle);
+    if (clear.depth <= 0 || span <= 0)
+      throw new Error(
+        `${id} ${role} ${name} clearance needs a positive depth and width`,
+      );
+    const centre: number = front ? (min.x + max.x) / 2 : (min.z + max.z) / 2;
+    const local: IFurnishingRectRect = front
+      ? {
+          minX: centre - span / 2,
+          maxX: centre + span / 2,
+          minZ: max.z,
+          maxZ: max.z + clear.depth,
+        }
+      : {
+          minX: side === "left" ? min.x - clear.depth : max.x,
+          maxX: side === "left" ? min.x : max.x + clear.depth,
+          minZ: centre - span / 2,
+          maxZ: centre + span / 2,
+        };
+    const rect: IFurnishingRectRect = shiftFurnishingRect(
+      projectFurnishingRect(local, placement.rotation),
+      placement.x,
+      placement.z,
+    );
+    if (!withinFurnishingRect(rect, room))
+      throw new Error(
+        `${id} ${role} ${name} clearance is outside the usable room`,
+      );
+
+    // Clearances may share floor with one another; only boxes and keep-outs
+    // must stay out.
+    for (const [other, box] of blocked)
+      if (
+        other !== role &&
+        !clearances.has(other) &&
+        overlapsFurnishingRect(rect, box)
+      )
+        throw new Error(`${id} ${other} blocks ${role} ${name} clearance`);
+    blocked.set(label, rect);
+    clearances.add(label);
+  }
+}

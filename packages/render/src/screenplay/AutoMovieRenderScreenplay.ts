@@ -1,6 +1,6 @@
 import type { IAutoMovieScript } from "@automovie/interface";
 
-import { renderScreenplay } from "./internal/renderScreenplay";
+import { renderScreenplay } from "../internal/screenplay-layout/renderScreenplay";
 
 /** Serializes a committed screenplay as deterministic plain text. */
 export class AutoMovieRenderScreenplay {

@@ -1,36 +1,36 @@
-import {
+import type {
   IAutoMovieCompiledEffect,
   IAutoMovieCompiledFilmEffect,
   IAutoMovieEffectRecipe,
+  IAutoMovieEffectSample,
+  IAutoMovieFilmEffectCurrentIdentity,
   IAutoMovieFilmTimeline,
-  IAutoMovieFilmTimelineSegment,
+  IAutoMovieMaterializeCompiledEffects,
+  IAutoMovieMaterializeProductionFilmEffects,
+  IAutoMovieProductionFilmEffectSample,
+  IAutoMovieProductionFilmFrameForShotTime,
   IAutoMovieProductionFrameRate,
-  IAutoMovieShotEffectCue,
-  IAutoMovieWorldEffectZone,
-  type IAutoMovieEffectParticle,
-  type IAutoMovieEffectSample,
-  type IAutoMovieFilmEffectCurrentIdentity,
-  type IAutoMovieMaterializeCompiledEffects,
-  type IAutoMovieMaterializeProductionFilmEffects,
-  type IAutoMovieProductionFilmEffectSample,
-  type IAutoMovieProductionFilmFrameForShotTime,
-  type IAutoMovieProjectProductionShotEffectFilmIntervals,
-  type IAutoMovieSampleProductionFilmEffects,
-  type IAutoMovieShotEffect,
-  type IAutoMovieShotEffectFilmInterval,
-  type IAutoMovieVector3,
-  type IAutoMovieVerifyProductionFilmEffectPopulation,
+  IAutoMovieProjectProductionShotEffectFilmIntervals,
+  IAutoMovieSampleProductionFilmEffects,
+  IAutoMovieShotEffectFilmInterval,
+  IAutoMovieVerifyProductionFilmEffectPopulation,
 } from "@automovie/interface";
 
-import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
-import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
-import { AutoMovieEngineCanonicalJsonError } from "../text/AutoMovieEngineCanonicalJsonError";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
-import { AutoMovieEngineFilmEffectRuntimeError } from "./AutoMovieEngineFilmEffectRuntimeError";
+import { admitEffectTransport as admitEffectTransportOwner } from "../internal/effect-runtime/admitEffectTransport";
+import { estimateProductionFilmFrame as estimateProductionFilmFrameOwner } from "../internal/effect-runtime/estimateProductionFilmFrame";
+import { materializeCompiledEffects as materializeCompiledEffectsOwner } from "../internal/effect-runtime/materializeCompiledEffects";
+import { materializeProductionFilmEffects as materializeProductionFilmEffectsOwner } from "../internal/effect-runtime/materializeProductionFilmEffects";
+import { prepareEffectSample } from "../internal/effect-runtime/prepareEffectSample";
+import { productionFilmEffectEditFingerprint as productionFilmEffectEditFingerprintOwner } from "../internal/effect-runtime/productionFilmEffectEditFingerprint";
+import { productionFilmEffectFrameRate as productionFilmEffectFrameRateOwner } from "../internal/effect-runtime/productionFilmEffectFrameRate";
+import { productionFilmEffectTimelineFrameRate as productionFilmEffectTimelineFrameRateOwner } from "../internal/effect-runtime/productionFilmEffectTimelineFrameRate";
+import { productionFilmFrameForShotTime as productionFilmFrameForShotTimeOwner } from "../internal/effect-runtime/productionFilmFrameForShotTime";
+import { projectProductionShotEffectFilmIntervals as projectProductionShotEffectFilmIntervalsOwner } from "../internal/effect-runtime/projectProductionShotEffectFilmIntervals";
+import { sampleProductionFilmEffects as sampleProductionFilmEffectsOwner } from "../internal/effect-runtime/sampleProductionFilmEffects";
+import { sortProductionFilmEffectCues as sortProductionFilmEffectCuesOwner } from "../internal/effect-runtime/sortProductionFilmEffectCues";
+import { validateProductionFilmEffectIdentity as validateProductionFilmEffectIdentityOwner } from "../internal/effect-runtime/validateProductionFilmEffectIdentity";
+import { validateProductionFilmEffectRuntime as validateProductionFilmEffectRuntimeOwner } from "../internal/effect-runtime/validateProductionFilmEffectRuntime";
+import { verifyProductionFilmEffectPopulation as verifyProductionFilmEffectPopulationOwner } from "../internal/effect-runtime/verifyProductionFilmEffectPopulation";
 
 /** Deterministic sampling of compiled effect cues. */
 export namespace AutoMovieEngineEffect {
@@ -53,188 +53,14 @@ export namespace AutoMovieEngineEffect {
     time: number,
     cameraDistance: number = 0,
   ): IAutoMovieEffectSample {
-    return prepareSample(effect)(time, cameraDistance);
+    return prepareEffectSample(effect)(time, cameraDistance);
   }
 
   /** Prepare the fixed controls of a cue for repeated absolute-time reads. */
   export function prepareSample(
     effect: IAutoMovieCompiledEffect,
   ): (time: number, cameraDistance?: number) => IAutoMovieEffectSample {
-    const recipe: IAutoMovieEffectRecipe = effect.recipe;
-    const step: number = effect.fixedStepDuration;
-    const cueSpan: number = Math.max(step, effect.end - effect.start);
-    const intensityChange: number = effect.intensity.to - effect.intensity.from;
-    const maximumLifetime: number = recipe.particle.lifetime.max;
-    const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
-      recipe.motion.ballistic;
-    const retainsStains: boolean = ballistic?.retainStains === true;
-    const lifetimeAt: (u: number) => number =
-      AutoMovieEngineEnvelope.prepareLerp(
-        recipe.particle.lifetime.min,
-        recipe.particle.lifetime.max,
-      );
-    const xAt: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
-      effect.bounds.min.x,
-      effect.bounds.max.x,
-    );
-    const yAt: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
-      effect.bounds.min.y,
-      effect.bounds.max.y,
-    );
-    const zAt: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
-      effect.bounds.min.z,
-      effect.bounds.max.z,
-    );
-    const sizeAt: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
-      recipe.particle.size.min,
-      recipe.particle.size.max,
-    );
-    const opacityAt: (u: number) => number =
-      AutoMovieEngineEnvelope.prepareLerp(
-        recipe.particle.opacity.min,
-        recipe.particle.opacity.max,
-      );
-    const finalSize: number | undefined = recipe.particle.size.end;
-    return sampleAt;
-
-    function sampleAt(
-      time: number,
-      cameraDistance: number = 0,
-    ): IAutoMovieEffectSample {
-      const stepTime: number = Math.floor(Math.max(0, time) / step + 1e-9) * step;
-      if (time < effect.start || time >= effect.end)
-        return { time: stepTime, active: false, intensity: 0, particles: [] };
-      const sampledTime: number = Math.max(
-        effect.start,
-        stepTime < effect.end ? stepTime : time,
-      );
-      const cueProgress: number = (sampledTime - effect.start) / cueSpan;
-      const intensity: number = effect.intensity.from + intensityChange * cueProgress;
-      const emissionElapsed: number = Math.min(
-        sampledTime - effect.start,
-        recipe.emission.duration,
-      );
-      const regularSpawned: number = Math.floor(
-        emissionElapsed * recipe.emission.rate + 1e-9,
-      );
-      const earliestRegular: number =
-        retainsStains
-          ? 0
-          : Math.max(
-              0,
-              Math.floor(
-                Math.max(0, sampledTime - effect.start - maximumLifetime) *
-                  recipe.emission.rate,
-              ),
-            );
-      const candidates: number[] = [
-        ...Array.from(
-          { length: recipe.emission.burst },
-          (_: unknown, index: number): number => index,
-        ),
-        ...Array.from(
-          { length: Math.max(0, regularSpawned - earliestRegular) },
-          (_: unknown, offset: number): number =>
-            recipe.emission.burst + earliestRegular + offset,
-        ),
-      ];
-      const thinned: number[] =
-        cameraDistance > recipe.budget.lodDistance
-          ? candidates.filter((index: number): boolean => index % 4 === 0)
-          : candidates;
-      const particles: IAutoMovieEffectParticle[] = [];
-
-      for (const index of thinned) {
-        const regular: number = index - recipe.emission.burst;
-        const spawnTime: number =
-          regular < 0
-            ? effect.start
-            : effect.start + (regular + 1) / recipe.emission.rate;
-        const age: number = sampledTime - spawnTime;
-        const lifetime: number = lifetimeAt(
-          effectValue(effect.seed, index, 0x6c696665),
-        );
-        if (age < 0 || (age >= lifetime && !retainsStains)) continue;
-        const ageRatio: number = Math.min(1, age / lifetime);
-        const initial: IAutoMovieVector3 = {
-          x: xAt(effectValue(effect.seed, index, 0x706f7358)),
-          y: yAt(effectValue(effect.seed, index, 0x706f7359)),
-          z: zAt(effectValue(effect.seed, index, 0x706f735a)),
-        };
-        const turbulenceAngle: number =
-          effectValue(effect.seed, index, 0x74757262) * Math.PI * 2;
-        const turbulenceSpeed: number =
-          recipe.motion.turbulence * effectValue(effect.seed, index, 0x73706565);
-        const velocity: IAutoMovieVector3 = {
-          x: recipe.motion.wind.x + Math.cos(turbulenceAngle) * turbulenceSpeed,
-          y: recipe.motion.wind.y + recipe.motion.rise,
-          z: recipe.motion.wind.z + Math.sin(turbulenceAngle) * turbulenceSpeed,
-        };
-        if (ballistic?.velocitySpread)
-          for (const [axis, domain] of [
-            ["x", 0x76737078],
-            ["y", 0x76737079],
-            ["z", 0x7673707a],
-          ] as const)
-            velocity[axis] +=
-              (effectValue(effect.seed, index, domain) * 2 - 1) *
-              ballistic.velocitySpread[axis];
-        const landing: number =
-          ballistic === undefined
-            ? Infinity
-            : initial.y < ballistic.floor
-              ? 0
-              : ballistic.gravity > 0
-                ? (velocity.y +
-                    Math.sqrt(
-                      velocity.y ** 2 +
-                        2 * ballistic.gravity * (initial.y - ballistic.floor),
-                    )) /
-                  ballistic.gravity
-                : velocity.y < 0
-                  ? (ballistic.floor - initial.y) / velocity.y
-                  : Infinity;
-        const settled: boolean = age >= landing;
-        // Retention preserves a stain formed by a live particle. An airborne
-        // particle that expired before landing cannot reappear on a later seek.
-        if (age >= lifetime && landing >= lifetime) continue;
-        if (age >= lifetime && !settled) continue;
-        if (settled && !retainsStains) continue;
-        const travel: number = Math.min(age, landing);
-        const initialSize: number = sizeAt(
-          effectValue(effect.seed, index, 0x73697a65),
-        );
-        let size: number = initialSize;
-        if (finalSize !== undefined) {
-          const travelRatio: number = travel / lifetime;
-          size = initialSize * (1 - travelRatio) + finalSize * travelRatio;
-        }
-        const opacity: number =
-          opacityAt(effectValue(effect.seed, index, 0x6f706163)) *
-          intensity *
-          (settled || recipe.particle.opacity.envelope === "constant"
-            ? 1
-            : Math.sin(Math.PI * ageRatio));
-        particles.push({
-          index,
-          position: {
-            x: initial.x + velocity.x * travel,
-            y: settled
-              ? ballistic!.floor
-              : initial.y +
-                velocity.y * travel -
-                0.5 * (ballistic?.gravity ?? 0) * travel ** 2,
-            z: initial.z + velocity.z * travel,
-          },
-          size: size * (settled ? (ballistic?.stainSizeMultiplier ?? 1) : 1),
-          opacity,
-          ageRatio,
-          ...(settled ? { normal: { x: 0, y: 1, z: 0 } } : {}),
-        });
-        if (particles.length === recipe.budget.maxParticles) break;
-      }
-      return { time: sampledTime, active: true, intensity, particles };
-    }
+    return prepareEffectSample(effect);
   }
 
   /**
@@ -242,30 +68,7 @@ export namespace AutoMovieEngineEffect {
    * controls before compiled bytes are published.
    */
   export function admitEffectTransport(recipe: IAutoMovieEffectRecipe): void {
-    if (
-      recipe.particle.opacity.envelope !== undefined &&
-      !["sine", "constant"].includes(recipe.particle.opacity.envelope)
-    )
-      throw new Error("Invalid effect opacity envelope");
-    const size: IAutoMovieEffectRecipe["particle"]["size"] = recipe.particle.size;
-    if (size.end !== undefined && (size.end < size.max || size.end > 20))
-      throw new Error("Invalid effect final particle extent");
-    const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
-      recipe.motion.ballistic;
-    if (ballistic === undefined) return;
-    if (
-      ballistic.gravity < 0 ||
-      (ballistic.stainSizeMultiplier !== undefined &&
-        (ballistic.stainSizeMultiplier <= 0 ||
-          ballistic.stainSizeMultiplier > 16)) ||
-      (ballistic.velocitySpread !== undefined &&
-        [
-          ballistic.velocitySpread.x,
-          ballistic.velocitySpread.y,
-          ballistic.velocitySpread.z,
-        ].some((value: number): boolean => value < 0 || value > 50))
-    )
-      throw new Error("Invalid effect ballistic transport");
+    admitEffectTransportOwner(recipe);
   }
 
   /**
@@ -283,11 +86,7 @@ export namespace AutoMovieEngineEffect {
     frameRate: IAutoMovieProductionFrameRate,
     round: (value: number) => number,
   ): number | null {
-    const frame: number = Math.max(
-      0,
-      round((time * frameRate.numerator) / frameRate.denominator),
-    );
-    return frame <= Number.MAX_SAFE_INTEGER - 2 ? frame : null;
+    return estimateProductionFilmFrameOwner(time, frameRate, round);
   }
 
   /**
@@ -314,66 +113,7 @@ export namespace AutoMovieEngineEffect {
   export function materializeCompiledEffects(
     props: IAutoMovieMaterializeCompiledEffects.IProps,
   ): IAutoMovieCompiledEffect[] {
-    return [...props.cues]
-      .sort(
-        (left: IAutoMovieShotEffectCue, right: IAutoMovieShotEffectCue): number =>
-          AutoMovieEngineText.compareCodeUnits(left.id, right.id),
-      )
-      .flatMap((cue: IAutoMovieShotEffectCue): IAutoMovieCompiledEffect[] => {
-        const zone: IAutoMovieWorldEffectZone | undefined =
-          props.world.effectZones.find(
-            (candidate: IAutoMovieWorldEffectZone): boolean =>
-              candidate.id === cue.zone,
-          );
-        const recipe: IAutoMovieEffectRecipe | undefined =
-          zone === undefined
-            ? undefined
-            : props.world.effectRecipes.find(
-                (candidate: IAutoMovieEffectRecipe): boolean =>
-                  candidate.id === zone.recipe,
-              );
-        if (zone === undefined || recipe === undefined) return [];
-        admitEffectTransport(recipe);
-        const seedDigest: string = AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-          AutoMovieEngineCanonicalJson.canonicalize(
-            props.type === "shot"
-              ? {
-                  protocol: "automovie.effect-stream.v1",
-                  shot: props.contract.id,
-                  cue: cue.id,
-                  recipeSeed: recipe.seed,
-                  zoneSeed: zone.seed,
-                }
-              : {
-                  protocol: "automovie.film-effect-seed.v1",
-                  owner: props.seedOwner,
-                  cue: cue.id,
-                  recipe,
-                  zone,
-                },
-          ),
-        );
-        const core: Omit<IAutoMovieCompiledEffect, "digest"> = {
-          version: 1,
-          id: cue.id,
-          zone: zone.id,
-          kind: recipe.kind,
-          bounds: structuredClone(zone.bounds),
-          seed: Number.parseInt(seedDigest.slice(7, 20), 16),
-          recipe: structuredClone(recipe),
-          start: cue.start,
-          end: cue.end,
-          intensity: structuredClone(cue.intensity),
-          ...(cue.event === undefined ? {} : { event: cue.event }),
-          fixedStepDuration: props.fixedStepSeconds,
-        };
-        return [
-          {
-            ...core,
-            digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(AutoMovieEngineCanonicalJson.canonicalize(core)),
-          },
-        ];
-      });
+    return materializeCompiledEffectsOwner(props);
   }
 
   /**
@@ -398,127 +138,7 @@ export namespace AutoMovieEngineEffect {
   export function materializeProductionFilmEffects(
     props: IAutoMovieMaterializeProductionFilmEffects.IProps,
   ): IAutoMovieCompiledFilmEffect[] {
-    validateProductionFilmEffectIdentity(props.identity);
-    const frameRate: IAutoMovieProductionFrameRate =
-      productionFilmEffectFrameRate(
-        props.frameRate,
-        "film-effect-input-invalid",
-      );
-    admitUnique(
-      props.world.effectRecipes,
-      "recipe",
-      (value: IAutoMovieEffectRecipe): string => value.id,
-    );
-    admitUnique(
-      props.world.effectZones,
-      "zone",
-      (value: IAutoMovieWorldEffectZone): string => value.id,
-    );
-    const shotIntervals: readonly IAutoMovieShotEffectFilmInterval[] =
-      admitShotIntervals(props.shotEffects ?? []);
-    const cues: FilmEffectCue[] = sortProductionFilmEffectCues(props.effects);
-    const cueIds: Set<string> = new Set();
-    for (const [place, cue] of cues.entries()) {
-      validateCue(cue);
-      const id: string = cue.id;
-      if (cueIds.has(id))
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-input-invalid",
-          `Film effect cue id "${id}" must be unique.`,
-        );
-      cueIds.add(id);
-      const zone: IAutoMovieWorldEffectZone | undefined =
-        props.world.effectZones.find(
-          (candidate: IAutoMovieWorldEffectZone): boolean =>
-            candidate.id === cue.zone,
-        );
-      if (zone === undefined)
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-zone-missing",
-          `Film effect cue "${cue.id}" references missing world zone "${cue.zone}".`,
-        );
-      if (
-        props.world.effectRecipes.some(
-          (candidate: IAutoMovieEffectRecipe): boolean =>
-            candidate.id === zone.recipe,
-        ) === false
-      )
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-recipe-missing",
-          `Film effect cue "${cue.id}" uses zone "${zone.id}" whose recipe "${zone.recipe}" is missing.`,
-        );
-      const endFrame: number = cue.startFrame + cue.durationFrames;
-      const latest: FilmEffectCue | undefined = cues
-        .slice(0, place)
-        .reverse()
-        .find((earlier: FilmEffectCue): boolean => earlier.zone === cue.zone);
-      if (
-        latest !== undefined &&
-        cue.startFrame < latest.startFrame + latest.durationFrames
-      )
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-owner-conflict",
-          `Film effect cues "${latest.id}" and "${cue.id}" both own zone "${cue.zone}" during frames ${cue.startFrame}..${Math.min(endFrame, latest.startFrame + latest.durationFrames)}.`,
-        );
-      const conflict: IAutoMovieShotEffectFilmInterval | undefined =
-        shotIntervals.find(
-          (candidate: IAutoMovieShotEffectFilmInterval): boolean =>
-            candidate.zone === cue.zone &&
-            candidate.startFrame < endFrame &&
-            cue.startFrame < candidate.endFrame,
-        );
-      if (conflict !== undefined)
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-owner-conflict",
-          `Film effect cue "${cue.id}" and shot effect cue "${conflict.cue}" on shot "${conflict.shot}" both own zone "${cue.zone}" during frames ${Math.max(cue.startFrame, conflict.startFrame)}..${Math.min(endFrame, conflict.endFrame)}.`,
-        );
-    }
-    const streams: IAutoMovieCompiledEffect[] =
-      materializeCompiledEffects({
-        type: "film",
-        world: props.world,
-        fixedStepSeconds: frameRate.denominator / frameRate.numerator,
-        seedOwner: {
-          production: props.identity.production,
-          film: props.identity.film,
-        },
-        cues: cues.map(
-          (cue: FilmEffectCue): IAutoMovieShotEffectCue => ({
-            id: cue.id,
-            zone: cue.zone,
-            start: AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
-              frame: cue.startFrame,
-              frameRate,
-            }),
-            end: AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
-              frame: cue.startFrame + cue.durationFrames,
-              frameRate,
-            }),
-            intensity: { from: cue.intensity, to: cue.intensity },
-          }),
-        ),
-      });
-    return cues.map((cue: FilmEffectCue): IAutoMovieCompiledFilmEffect => {
-      const core: Omit<IAutoMovieCompiledFilmEffect, "digest"> = {
-        version: 1,
-        owner: "film",
-        clock: "timeline-frame",
-        production: props.identity.production,
-        film: props.identity.film,
-        compileFingerprint: props.identity.compileFingerprint,
-        editFingerprint: props.identity.editFingerprint,
-        frameRate,
-        startFrame: cue.startFrame,
-        endFrame: cue.startFrame + cue.durationFrames,
-        effect: streams.find(
-          (stream: IAutoMovieCompiledEffect): boolean => stream.id === cue.id,
-        )!,
-      };
-      return {
-        ...core,
-        digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(AutoMovieEngineCanonicalJson.canonicalize(core)),
-      };
-    });
+    return materializeProductionFilmEffectsOwner(props);
   }
 
   /**
@@ -536,18 +156,7 @@ export namespace AutoMovieEngineEffect {
   export function productionFilmEffectEditFingerprint(
     timeline: IAutoMovieFilmTimeline,
   ): string {
-    return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-      AutoMovieEngineCanonicalJson.canonicalize({
-        protocol: "automovie.production-render-edit.v2",
-        id: timeline.id,
-        fps: timeline.fps,
-        frameRate: timeline.frameRate,
-        totalFrames: timeline.totalFrames,
-        segments: timeline.segments,
-        omissions: timeline.omissions,
-        tracks: timeline.tracks,
-      }),
-    );
+    return productionFilmEffectEditFingerprintOwner(timeline);
   }
 
   /**
@@ -565,14 +174,7 @@ export namespace AutoMovieEngineEffect {
     frameRate: number | IAutoMovieProductionFrameRate,
     code: "film-effect-input-invalid" | "film-effect-runtime-invalid",
   ): IAutoMovieProductionFrameRate {
-    try {
-      return AutoMovieEngineProduction.canonicalProductionFrameRate(frameRate);
-    } catch {
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        code,
-        "Film effect frame rate must be a positive exact rational identity.",
-      );
-    }
+    return productionFilmEffectFrameRateOwner(frameRate, code);
   }
 
   /**
@@ -587,14 +189,7 @@ export namespace AutoMovieEngineEffect {
   export function productionFilmEffectTimelineFrameRate(
     timeline: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate">,
   ): IAutoMovieProductionFrameRate {
-    try {
-      return AutoMovieEngineProduction.resolveProductionFrameRate(timeline);
-    } catch {
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-input-invalid",
-        "Film effect timeline frame rate must be a consistent positive exact rational identity.",
-      );
-    }
+    return productionFilmEffectTimelineFrameRateOwner(timeline);
   }
 
   /**
@@ -614,24 +209,7 @@ export namespace AutoMovieEngineEffect {
   export function productionFilmFrameForShotTime(
     props: IAutoMovieProductionFilmFrameForShotTime.IProps,
   ): number | null {
-    const frameRate: IAutoMovieProductionFrameRate =
-      productionFilmEffectTimelineFrameRate(props.timeline);
-    if (props.time < 0) return null;
-    const sourceFrame: number | null = lastFrameAtOrBefore(
-      props.time,
-      frameRate,
-    );
-    if (sourceFrame === null) return null;
-    const candidates: IAutoMovieFilmTimelineSegment[] =
-      props.timeline.segments.filter(
-        (segment: IAutoMovieFilmTimelineSegment): boolean =>
-          segment.shot === props.shot &&
-          sourceFrame >= segment.sourceInFrame &&
-          sourceFrame < segment.sourceOutFrame,
-      );
-    if (candidates.length !== 1) return null;
-    const segment: IAutoMovieFilmTimelineSegment = candidates[0]!;
-    return segment.startFrame + sourceFrame - segment.sourceInFrame;
+    return productionFilmFrameForShotTimeOwner(props);
   }
 
   /**
@@ -653,48 +231,7 @@ export namespace AutoMovieEngineEffect {
   export function projectProductionShotEffectFilmIntervals(
     props: IAutoMovieProjectProductionShotEffectFilmIntervals.IProps,
   ): IAutoMovieShotEffectFilmInterval[] {
-    const frameRate: IAutoMovieProductionFrameRate =
-      productionFilmEffectTimelineFrameRate(props.timeline);
-    return props.timeline.segments.flatMap(
-      (
-        segment: IAutoMovieFilmTimelineSegment,
-      ): IAutoMovieShotEffectFilmInterval[] => {
-        const shot: IProjectProductionShotEffectFilmIntervalsShot | undefined =
-          props.shots.find(
-            (candidate: IProjectProductionShotEffectFilmIntervalsShot): boolean =>
-              candidate.id === segment.shot,
-          );
-        if (shot === undefined) return [];
-        const intervals: ISourceInterval[] = shot.effects.map(
-          (effect: IAutoMovieShotEffect): ISourceInterval =>
-            sourceInterval(effect, segment.shot, frameRate),
-        );
-        return intervals.flatMap(
-          (interval: ISourceInterval): IAutoMovieShotEffectFilmInterval[] => {
-            const start: number = Math.max(
-              segment.sourceInFrame,
-              interval.startFrame,
-            );
-            const end: number = Math.min(
-              segment.sourceOutFrame,
-              interval.endFrame,
-            );
-            return end <= start
-              ? []
-              : [
-                  {
-                    cue: interval.effect.id,
-                    shot: segment.shot,
-                    zone: interval.effect.zone,
-                    startFrame:
-                      segment.startFrame + start - segment.sourceInFrame,
-                    endFrame: segment.startFrame + end - segment.sourceInFrame,
-                  },
-                ];
-          },
-        );
-      },
-    );
+    return projectProductionShotEffectFilmIntervalsOwner(props);
   }
 
   /**
@@ -714,45 +251,7 @@ export namespace AutoMovieEngineEffect {
   export function sampleProductionFilmEffects(
     props: IAutoMovieSampleProductionFilmEffects.IProps,
   ): IAutoMovieProductionFilmEffectSample[] {
-    validateProductionFilmEffectIdentity(props.identity);
-    if (props.timelineFrame < 0)
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-input-invalid",
-        `Film effect timeline frame ${props.timelineFrame} must be a nonnegative safe integer.`,
-      );
-    if (props.cameraDistance !== undefined && props.cameraDistance < 0)
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-input-invalid",
-        `Film effect camera distance ${props.cameraDistance} must be nonnegative.`,
-      );
-    return props.effects.map(
-      (
-        runtime: IAutoMovieCompiledFilmEffect,
-      ): IAutoMovieProductionFilmEffectSample => {
-        validateProductionFilmEffectRuntime(runtime);
-        if (
-          runtime.production !== props.identity.production ||
-          runtime.film !== props.identity.film ||
-          runtime.compileFingerprint !== props.identity.compileFingerprint ||
-          runtime.editFingerprint !== props.identity.editFingerprint
-        )
-          throw new AutoMovieEngineFilmEffectRuntimeError(
-            "film-effect-runtime-stale",
-            `Film effect runtime "${runtime.effect.id}" differs from the current production, film, compile, or edit identity.`,
-          );
-        return {
-          runtime: structuredClone(runtime),
-          sample: sample(
-            runtime.effect,
-            AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
-              frame: props.timelineFrame,
-              frameRate: runtime.frameRate,
-            }),
-            props.cameraDistance,
-          ),
-        };
-      },
-    );
+    return sampleProductionFilmEffectsOwner(props);
   }
 
   /**
@@ -768,11 +267,7 @@ export namespace AutoMovieEngineEffect {
   export function sortProductionFilmEffectCues(
     cues: IAutoMovieFilmTimeline["tracks"]["effects"],
   ): IAutoMovieFilmTimeline["tracks"]["effects"] {
-    return [...cues].sort(
-      (left: FilmEffectCue, right: FilmEffectCue): number =>
-        left.startFrame - right.startFrame ||
-        AutoMovieEngineText.compareCodeUnits(left.id, right.id),
-    );
+    return sortProductionFilmEffectCuesOwner(cues);
   }
 
   /**
@@ -786,15 +281,7 @@ export namespace AutoMovieEngineEffect {
   export function validateProductionFilmEffectIdentity(
     identity: IAutoMovieFilmEffectCurrentIdentity,
   ): void {
-    if (
-      AutoMovieEngineSha256DigestPattern.test(identity.compileFingerprint) ===
-        false ||
-      AutoMovieEngineSha256DigestPattern.test(identity.editFingerprint) === false
-    )
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-input-invalid",
-        "Film effect compile and edit identities must be SHA-256 content digests.",
-      );
+    validateProductionFilmEffectIdentityOwner(identity);
   }
 
   /**
@@ -819,62 +306,7 @@ export namespace AutoMovieEngineEffect {
   export function validateProductionFilmEffectRuntime(
     runtime: IAutoMovieCompiledFilmEffect,
   ): void {
-    if (
-      runtime.version !== 1 ||
-      runtime.owner !== "film" ||
-      runtime.clock !== "timeline-frame" ||
-      runtime.startFrame < 0 ||
-      runtime.endFrame <= runtime.startFrame
-    )
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-runtime-invalid",
-        `Film effect runtime "${runtime.effect.id}" has an unsupported version, owner, clock, or interval.`,
-      );
-    const frameRate: IAutoMovieProductionFrameRate =
-      productionFilmEffectFrameRate(
-        runtime.frameRate,
-        "film-effect-runtime-invalid",
-      );
-    if (
-      runtime.frameRate.numerator !== frameRate.numerator ||
-      runtime.frameRate.denominator !== frameRate.denominator ||
-      runtime.effect.version !== 1 ||
-      runtime.effect.intensity.from !== runtime.effect.intensity.to ||
-      runtime.effect.intensity.from < 0 ||
-      runtime.effect.intensity.from > 1
-    )
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-runtime-invalid",
-        `Film effect runtime "${runtime.effect.id}" has a noncanonical frame rate or malformed inner film effect.`,
-      );
-    const expectedEffectDigest: string = recomputedDigest(runtime, {
-      ...runtime.effect,
-      digest: undefined,
-    });
-    const expectedRuntimeDigest: string = recomputedDigest(runtime, {
-      ...runtime,
-      digest: undefined,
-    });
-    if (
-      runtime.effect.digest !== expectedEffectDigest ||
-      runtime.digest !== expectedRuntimeDigest ||
-      runtime.effect.start !==
-        AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
-          frame: runtime.startFrame,
-          frameRate,
-        }) ||
-      runtime.effect.end !==
-        AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
-          frame: runtime.endFrame,
-          frameRate,
-        }) ||
-      runtime.effect.fixedStepDuration !==
-        frameRate.denominator / frameRate.numerator
-    )
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-runtime-invalid",
-        `Film effect runtime "${runtime.effect.id}" differs from its content digest or exact frame clock.`,
-      );
+    validateProductionFilmEffectRuntimeOwner(runtime);
   }
 
   /**
@@ -895,223 +327,6 @@ export namespace AutoMovieEngineEffect {
   export function verifyProductionFilmEffectPopulation(
     props: IAutoMovieVerifyProductionFilmEffectPopulation.IProps,
   ): void {
-    const frameRate: IAutoMovieProductionFrameRate =
-      productionFilmEffectTimelineFrameRate(props.timeline);
-    const editFingerprint: string = productionFilmEffectEditFingerprint(
-      props.timeline,
-    );
-    const cues: FilmEffectCue[] = sortProductionFilmEffectCues(
-      props.timeline.tracks.effects,
-    );
-    if (props.effects.length !== cues.length)
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-runtime-invalid",
-        `Film effect runtime population has ${props.effects.length} entries; the current timeline requires ${cues.length}.`,
-      );
-    for (let index: number = 0; index < props.effects.length; index++) {
-      const runtime: IAutoMovieCompiledFilmEffect | undefined =
-        props.effects[index];
-      if (runtime === undefined)
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-runtime-invalid",
-          `Film effect runtime entry ${index} is absent from the current timeline population.`,
-        );
-      const cue: FilmEffectCue = cues[index]!;
-      validateProductionFilmEffectRuntime(runtime);
-      if (
-        runtime.film !== props.timeline.id ||
-        runtime.compileFingerprint !== props.timeline.inputFingerprint ||
-        runtime.editFingerprint !== editFingerprint ||
-        runtime.frameRate.numerator !== frameRate.numerator ||
-        runtime.frameRate.denominator !== frameRate.denominator ||
-        runtime.effect.id !== cue.id ||
-        runtime.effect.zone !== cue.zone ||
-        runtime.startFrame !== cue.startFrame ||
-        runtime.endFrame !== cue.startFrame + cue.durationFrames ||
-        runtime.effect.intensity.from !== cue.intensity ||
-        runtime.effect.intensity.to !== cue.intensity
-      )
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-runtime-invalid",
-          `Film effect runtime entry ${index} differs from current timeline cue "${cue.id}" in identity, clock, zone, interval, or intensity.`,
-        );
-    }
-  }
-
-  /*
-   * Preserve the compiled-effect v1 stream while the public multi-part sampler
-   * serves new domains. The effect digest does not carry a sampler version, so
-   * changing this fold would make identical compiled bytes replay differently.
-   */
-  function effectValue(seed: number, index: number, domain: number): number {
-    let state: number = AutoMovieEngineMath.mixSeed(seed, domain);
-    state = AutoMovieEngineMath.mixSeed(index, state);
-    state = (state + 0x6d2b79f5) >>> 0;
-    let output: number = state;
-    output = Math.imul(output ^ (output >>> 15), output | 1);
-    output ^= output + Math.imul(output ^ (output >>> 7), output | 61);
-    return ((output ^ (output >>> 14)) >>> 0) / 4_294_967_296;
-  }
-
-  type FilmEffectCue = IAutoMovieFilmTimeline["tracks"]["effects"][number];
-
-  function validateCue(cue: FilmEffectCue): void {
-    if (
-      cue.recipe !== "world-zone" ||
-      cue.startFrame < 0 ||
-      cue.durationFrames <= 0 ||
-      // The end frame is a frame index, so it must stay an exact integer.
-      cue.startFrame + cue.durationFrames > Number.MAX_SAFE_INTEGER ||
-      cue.intensity < 0 ||
-      cue.intensity > 1
-    )
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-input-invalid",
-        `Film effect cue "${cue.id}" has an invalid recipe, frame interval, or intensity.`,
-      );
-  }
-
-  /*
-   * Validate every shot interval and group them by zone in input order.
-   */
-  function admitShotIntervals(
-    intervals: readonly IAutoMovieShotEffectFilmInterval[],
-  ): readonly IAutoMovieShotEffectFilmInterval[] {
-    for (const interval of intervals) {
-      if (interval.startFrame < 0 || interval.endFrame <= interval.startFrame)
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-input-invalid",
-          `Shot effect cue "${interval.cue}" has an invalid film-frame interval.`,
-        );
-    }
-    return intervals;
-  }
-
-  function admitUnique<T>(
-    values: readonly T[],
-    kind: string,
-    key: (value: T) => string,
-  ): void {
-    const ids: Set<string> = new Set();
-    for (const [, value] of values.entries()) {
-      const id: string = key(value);
-      if (ids.has(id))
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-input-invalid",
-          `Film effect world ${kind} id "${id}" must be unique.`,
-        );
-      ids.add(id);
-    }
-  }
-
-  /*
-   * The largest frame whose exact boundary time is at or before a nonnegative
-   * finite `seconds`, or `null` when no safe-integer frame can own it.
-   */
-  function lastFrameAtOrBefore(
-    time: number,
-    frameRate: IAutoMovieProductionFrameRate,
-  ): number | null {
-    let frame: number | null = estimateProductionFilmFrame(
-      time,
-      frameRate,
-      Math.floor,
-    );
-    if (frame === null) return null;
-    while (
-      frame > 0 &&
-      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame, frameRate }) > time
-    )
-      frame -= 1;
-    while (
-      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame: frame + 1, frameRate }) <= time
-    )
-      frame += 1;
-    return frame;
-  }
-
-  /*
-   * One shot effect with the half-open source-frame interval it owns.
-   */
-  interface ISourceInterval {
-    effect: IAutoMovieShotEffect;
-    startFrame: number;
-    endFrame: number;
-  }
-
-  /*
-   * Convert one effect's second interval to the source frames it owns.
-   */
-  function sourceInterval(
-    effect: IAutoMovieShotEffect,
-    shot: string,
-    frameRate: IAutoMovieProductionFrameRate,
-  ): ISourceInterval {
-    const startFrame: number | null =
-      effect.start >= 0 ? firstFrameAtOrAfter(effect.start, frameRate) : null;
-    const endFrame: number | null =
-      effect.end > effect.start
-        ? firstFrameAtOrAfter(effect.end, frameRate)
-        : null;
-    if (startFrame === null || endFrame === null)
-      throw new AutoMovieEngineFilmEffectRuntimeError(
-        "film-effect-input-invalid",
-        `Shot effect cue "${effect.id}" on shot "${shot}" has an invalid or unrepresentable second interval ${effect.start}..${effect.end}.`,
-      );
-    return { effect, startFrame, endFrame };
-  }
-
-  /*
-   * The smallest frame whose exact boundary time is at or after `seconds`, or
-   * `null` when no safe-integer frame can represent that boundary.
-   *
-   * The float product only estimates the frame; the answer is settled by the same
-   * boundary comparison the sampler performs, so a product that lands one ulp on
-   * the wrong side of an integer cannot move ownership by a frame.
-   */
-  function firstFrameAtOrAfter(
-    time: number,
-    frameRate: IAutoMovieProductionFrameRate,
-  ): number | null {
-    let frame: number | null = estimateProductionFilmFrame(
-      time,
-      frameRate,
-      Math.ceil,
-    );
-    if (frame === null) return null;
-    while (
-      frame > 0 &&
-      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame: frame - 1, frameRate }) >= time
-    )
-      frame -= 1;
-    while (AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame, frameRate }) < time)
-      frame += 1;
-    return frame;
-  }
-
-  interface IProjectProductionShotEffectFilmIntervalsShot {
-    id: string;
-    effects: readonly IAutoMovieShotEffect[];
-  }
-
-  /*
-   * Digest one record, refusing a value canonical JSON cannot encode.
-   */
-  function recomputedDigest(
-    runtime: IAutoMovieCompiledFilmEffect,
-    value: object,
-  ): string {
-    try {
-      return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-        AutoMovieEngineCanonicalJson.canonicalize(value),
-      );
-    } catch (error) {
-      if (error instanceof AutoMovieEngineCanonicalJsonError)
-        throw new AutoMovieEngineFilmEffectRuntimeError(
-          "film-effect-runtime-invalid",
-          `Film effect runtime "${runtime.effect.id}" holds a value canonical JSON cannot encode: ${error.message}`,
-        );
-      throw error;
-    }
+    verifyProductionFilmEffectPopulationOwner(props);
   }
 }

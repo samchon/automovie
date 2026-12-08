@@ -8,8 +8,9 @@ export interface IAutoMovieHumanActionUnitActivation {
 
   /**
    * Intensity from rest (0) to maximum (1). The FACS letter grades A (trace) to
-   * E (maximum) fall at about 0.2, 0.4, 0.6, 0.8 and 1. Schema constraints:
-   * Minimum: 0; Maximum: 1; retained by Human's schema refinement.
+   * E (maximum) fall at about 0.2, 0.4, 0.6, 0.8 and 1.
+   *
+   * Accepted range [0, 1].
    */
   intensity: number;
 

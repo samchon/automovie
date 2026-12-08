@@ -11,7 +11,7 @@ import {
 import { BakedClient } from "../../baked/BakedClient";
 import type { SceneClock } from "../../scenes/SceneClock";
 import { SceneFacts } from "../../scenes/SceneFacts";
-import type { IScene } from "../../scenes/structures/IScene";
+import type { IScene } from "@automovie/gallery";
 import type { IScenePlayer } from "../../scenes/structures/IScenePlayer";
 import { SceneView } from "./SceneView";
 import { useSceneClock } from "./useSceneClock";

@@ -6,21 +6,12 @@ export interface IAutoMovieAddCommand {
   /** First segment of the target. Selects `movies/shorts` or `movies/series`. */
   family: "shorts" | "series";
 
-  /**
-   * Second segment of the target. It is one portable directory name with no
-   * surrounding spaces.
-   */
+  /** One portable directory segment without surrounding spaces. */
   directory: string;
 
-  /**
-   * False refuses a nonempty target. True installs into it: missing files are
-   * written and every existing file, configuration included, is kept.
-   */
+  /** Allow a nonempty target while preserving existing production files. */
   force: boolean;
 
-  /**
-   * When omitted, execution derives the name from `directory`. An explicit
-   * `--name` is carried as supplied. The scaffold validates the chosen name.
-   */
+  /** Defaults to the directory name. The scaffold validates the chosen name. */
   name?: string;
 }

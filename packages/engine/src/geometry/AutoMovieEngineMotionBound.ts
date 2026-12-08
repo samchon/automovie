@@ -6,10 +6,14 @@ import type {
   IAutoMovieResolveContactEvents,
 } from "@automovie/interface";
 
-import { MotionKeyFraction } from "../math/internal/MotionKeyFraction";
+import { prepareMotionTravel } from "../internal/motion-bounds/prepareMotionTravel";
+import { bezierSpeedBound } from "../internal/motion-speed-bounds/bezierSpeedBound";
+import { chainSpeedBound } from "../internal/motion-speed-bounds/chainSpeedBound";
+import { cubicHermiteSpeedBound } from "../internal/motion-speed-bounds/cubicHermiteSpeedBound";
+import { nextMotionBoundGrid } from "../internal/motion-speed-bounds/nextMotionBoundGrid";
+import { prepareTimeOfImpact } from "../internal/motion-speed-bounds/prepareTimeOfImpact";
+import { quinticHermiteSpeedBound } from "../internal/motion-speed-bounds/quinticHermiteSpeedBound";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { prepareMotionTravel } from "./internal/prepareMotionTravel";
-import { prepareRoundImpact } from "./internal/prepareRoundImpact";
 
 /**
  * Travel bounds for motion curves and continuous sphere and capsule contact.
@@ -21,6 +25,7 @@ import { prepareRoundImpact } from "./internal/prepareRoundImpact";
 export namespace AutoMovieEngineMotionBound {
   /** A material speed certificate prepared over adjacent spans. */
   export interface IPrepared {
+    /** The seconds the certificate covers. */
     readonly interval: IAutoMovieMotionInterval;
 
     /** Binds one requested window against this certificate's coverage. */
@@ -33,6 +38,7 @@ export namespace AutoMovieEngineMotionBound {
 
   /** Travel operations on a closed covered window. */
   export interface IWindow {
+    /** The seconds the window covers. */
     readonly interval: IAutoMovieMotionInterval;
     /** Maximum material speed on this window, metres per second. */
     readonly speed: number;
@@ -57,6 +63,10 @@ export namespace AutoMovieEngineMotionBound {
 
   /** Fixed geometry ready to bind each collider's world motion law. */
   export interface IImpactBinding {
+    /**
+     * Bind the two colliders' world paths, `a` for the first shape and `b` for
+     * the second, over their shared coverage.
+     */
     preparePaths(
       a: IAutoMovieResolveContactEvents.IContinuousPath,
       b: IAutoMovieResolveContactEvents.IContinuousPath,
@@ -79,19 +89,7 @@ export namespace AutoMovieEngineMotionBound {
     points: readonly (readonly number[])[],
     duration: number,
   ): number {
-    const degree: number = points.length - 1;
-    let most: number = 0;
-    for (let i: number = 0; i < degree; ++i) {
-      const a: readonly number[] = points[i]!;
-      const b: readonly number[] = points[i + 1]!;
-      let square: number = 0;
-      for (let d: number = 0; d < a.length; ++d) {
-        const step: number = b[d]! - a[d]!;
-        square += step * step;
-      }
-      most = Math.max(most, Math.sqrt(square));
-    }
-    return (degree * most) / duration;
+    return bezierSpeedBound(points, duration);
   }
 
   /**
@@ -112,10 +110,7 @@ export namespace AutoMovieEngineMotionBound {
     v1: readonly number[],
     duration: number,
   ): number {
-    return bezierSpeed(
-      [p0, combine(p0, v0, duration / 3), combine(p1, v1, -duration / 3), p1],
-      duration,
-    );
+    return cubicHermiteSpeedBound(p0, v0, p1, v1, duration);
   }
 
   /**
@@ -143,18 +138,7 @@ export namespace AutoMovieEngineMotionBound {
     a1: readonly number[],
     duration: number,
   ): number {
-    const h: number = duration;
-    return bezierSpeed(
-      [
-        p0,
-        combine(p0, v0, h / 5),
-        combine(combine(p0, v0, (2 * h) / 5), a0, (h * h) / 20),
-        combine(combine(p1, v1, (-2 * h) / 5), a1, (h * h) / 20),
-        combine(p1, v1, -h / 5),
-        p1,
-      ],
-      duration,
-    );
+    return quinticHermiteSpeedBound(p0, v0, a0, p1, v1, a1, duration);
   }
 
   /**
@@ -169,25 +153,7 @@ export namespace AutoMovieEngineMotionBound {
     rates: readonly number[],
     levers: readonly number[],
   ): number | undefined {
-    if (root < 0 || root === Infinity || rates.length !== levers.length)
-      return undefined;
-    let speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
-      root,
-    );
-    for (const [i, rate] of rates.entries()) {
-      const lever: number = levers[i]!;
-      if (rate < 0 || lever < 0 || rate === Infinity || lever === Infinity)
-        return undefined;
-      speed = MotionKeyFraction.add(
-        speed,
-        MotionKeyFraction.multiply(
-          MotionKeyFraction.from(rate),
-          MotionKeyFraction.from(lever),
-        ),
-      );
-    }
-    const upper: number = MotionKeyFraction.round(speed, 1);
-    return upper < Infinity ? upper : undefined;
+    return chainSpeedBound(root, rates, levers);
   }
 
   /** Prepares the covered integral of adjacent nonnegative speed bounds. */
@@ -206,16 +172,7 @@ export namespace AutoMovieEngineMotionBound {
     at: number,
     gap: number,
   ): number {
-    const until: number | undefined = bound.advance(grid[at]!, gap);
-    if (until === undefined) return at + 1;
-    let lo: number = at + 1;
-    let hi: number = grid.length;
-    while (lo < hi) {
-      const mid: number = lo + Math.floor((hi - lo) / 2);
-      if (grid[mid]! <= bound.interval.end && grid[mid]! < until) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
+    return nextMotionBoundGrid(bound, grid, at, gap);
   }
 
   /**
@@ -231,32 +188,6 @@ export namespace AutoMovieEngineMotionBound {
   ):
     | IAutoMovieMotionPreparationSuccess<IImpactBinding>
     | IAutoMovieEngineRefusal<"pair"> {
-    function refuse(
-      axis: string,
-      value: number,
-    ): IAutoMovieEngineRefusal<"pair"> {
-      return {
-        success: false,
-        type: "pair",
-        axis,
-        value,
-        feasible: null,
-        fix: "Supply two sphere or capsule colliders.",
-      };
-    }
-    if (a.kind !== "sphere" && a.kind !== "capsule") return refuse("a.kind", 0);
-    if (b.kind !== "sphere" && b.kind !== "capsule") return refuse("b.kind", 1);
-    return prepareRoundImpact(a, b);
+    return prepareTimeOfImpact(a, b);
   }
-}
-
-/*
- * A coordinate vector plus another scaled: `a + s b`, componentwise.
- */
-function combine(
-  a: readonly number[],
-  b: readonly number[],
-  s: number,
-): number[] {
-  return a.map((value: number, d: number): number => value + s * b[d]!);
 }

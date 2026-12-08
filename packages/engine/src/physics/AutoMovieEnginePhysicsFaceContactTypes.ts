@@ -4,10 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/**
- * Face-contact input and result contracts kept separate from callable
- * operations.
- */
+/** Face-contact input and result contracts. */
 export namespace AutoMovieEnginePhysicsFaceContactTypes {
   /** A physical collider or an emitted flat-ended circular solid. */
   export type Shape = IAutoMoviePhysicalShape | ICircularSolid;

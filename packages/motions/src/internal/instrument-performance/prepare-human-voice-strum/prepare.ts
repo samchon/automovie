@@ -1,0 +1,30 @@
+import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
+
+import type { IHumanVoiceStrum } from "./IHumanVoiceStrum";
+import type { IVoiceClock } from "./IVoiceClock";
+import { badStrum } from "./badStrum";
+
+/** Place optional strum envelopes on the same clock as their chord crossings. */
+export function prepare<Instant extends string>(
+  props: Pick<IAutoMovieMotionHumanHand.IVoice<Instant>, "notes" | "strums" | "instrument" | "end">,
+  clock: IVoiceClock,
+): ReadonlyMap<number, IHumanVoiceStrum> | undefined {
+  const { notes, strums, instrument } = props;
+  if (strums === undefined || strums.length === 0) return undefined;
+  if (instrument.type !== "fretted" || instrument.sound !== "strum")
+    throw badStrum("strums", strums.length, "an authored strum requires a fretted instrument set to strum");
+  const beats = new Set(notes.map(({ time }): number => time));
+  const windows = new Map<number, IHumanVoiceStrum>();
+  for (const [index, strum] of strums.entries()) {
+    const beat: number = clock.origin + strum.time;
+    const path: string = `strums[${index}]`;
+    if (!beats.has(strum.time) || windows.has(beat))
+      throw badStrum(`${path}.time`, strum.time, "an envelope must name a chord onset without sharing its beat with another envelope");
+    const start: number = clock.origin + strum.start;
+    const end: number = clock.origin + strum.end;
+    if (start <= clock.start || end <= start || clock.end < end || (props.end !== undefined && end === clock.end))
+      throw badStrum(path, [strum.start, strum.end], "the strum needs an approach and follow-through inside the hands' movement window");
+    windows.set(beat, { index, start, end });
+  }
+  return windows;
+}

@@ -5,19 +5,23 @@ import type {
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
   IAutoMovieInspectionViewNamed,
-  IAutoMovieMark,
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
-import { AutoMovieRenderInspection } from "../scene/AutoMovieRenderInspection";
+import type { IDrawPlacement } from "../internal/draw-session/IDrawPlacement";
+import { createDrawPlacement } from "../internal/draw-session/createDrawPlacement";
+import { frameDrawPlacement } from "../internal/draw-session/frameDrawPlacement";
+import { inspectDrawPlacement } from "../internal/draw-session/inspectDrawPlacement";
+import { readDrawPlacementMouths } from "../internal/draw-session/readDrawPlacementMouths";
+import { replaceDrawInspection } from "../internal/draw-session/replaceDrawInspection";
+import { restoreDrawPlacement } from "../internal/draw-session/restoreDrawPlacement";
+import { speakDrawPlacement } from "../internal/draw-session/speakDrawPlacement";
 import type { IAutoMovieRenderInspectionHandle } from "../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderSectionRenderer } from "../scene/IAutoMovieRenderSectionRenderer";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../scene/IAutoMovieRenderViewerSubjectBounds";
-import { AutoMovieRenderDialogueMouthRecorder } from "./AutoMovieRenderDialogueMouthRecorder";
-import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
+import type { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderReplaceDrawInspectionProps } from "./IAutoMovieRenderReplaceDrawInspectionProps";
-import { replaceDrawInspection } from "./internal/replaceDrawInspection";
 
 /**
  * The draw page's placement of its subject: the current inspection, the framing
@@ -54,50 +58,35 @@ export class AutoMovieRenderDrawPlacement {
   ): Promise<IAutoMovieRenderInspectionHandle> {
     return replaceDrawInspection(props);
   }
-  /*
-   * The current inspection, or null when none is applied.
-   */
-  private applied_: IAutoMovieRenderInspectionHandle | null = null;
 
-  /*
-   * Framing boxes, one per view text, selection and span of seconds.
-   */
-  private readonly framings_: Map<
-    string,
-    IAutoMovieRenderViewerSubjectBounds | null
-  > = new Map();
-
-  /*
-   * The dialogue mouths handed to the subject, which record what it reads.
-   */
-  private spoken_: AutoMovieRenderDialogueMouthRecorder | null = null;
+  /** The placement this class operates on. */
+  private readonly placement_: IDrawPlacement;
 
   /**
    * Hold the subject, its name, which a refused plan names, and the renderer
    * the inspection measures with.
    */
   public constructor(
-    private readonly name: string,
-    private readonly scene: IAutoMovieRenderDrawScene,
-    private readonly renderer: IAutoMovieRenderSectionRenderer,
-  ) {}
+    name: string,
+    scene: IAutoMovieRenderDrawScene,
+    renderer: IAutoMovieRenderSectionRenderer,
+  ) {
+    this.placement_ = createDrawPlacement(name, scene, renderer);
+  }
 
   /** Hand a subject with `speak` the mouths of `track`. */
   public speak(track: IAutoMovieDialogueMouthTrack): void {
-    if (this.scene.speak === undefined) return;
-    this.spoken_ = new AutoMovieRenderDialogueMouthRecorder(track);
-    this.scene.speak(this.spoken_.mouths);
+    speakDrawPlacement(this.placement_, track);
   }
 
   /** The mouths read for the drawn second, or undefined without `speak`. */
   public mouths(): IAutoMovieDrawnMouth[] | undefined {
-    return this.spoken_?.drawn();
+    return readDrawPlacementMouths(this.placement_);
   }
 
   /** End the current inspection before the host places the scene itself. */
   public restore(): void {
-    this.applied_?.restore();
-    this.applied_ = null;
+    restoreDrawPlacement(this.placement_);
   }
 
   /**
@@ -110,7 +99,7 @@ export class AutoMovieRenderDrawPlacement {
    * when a compositor has already planned this second. Otherwise a refused
    * plan rejects before placement.
    */
-  public async inspect(
+  public inspect(
     request: IAutoMovieInspectionRequest,
     seconds: number,
     onPlaced?: (
@@ -120,123 +109,21 @@ export class AutoMovieRenderDrawPlacement {
     onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
     preparedPlacement?: AutoMovieRenderDraw.IPlanPicture["placed"],
   ): Promise<IAutoMovieRenderInspectionHandle> {
-    const previous: IAutoMovieRenderInspectionHandle | null = this.applied_;
-    this.applied_ = null;
-    const handle: IAutoMovieRenderInspectionHandle =
-      await AutoMovieRenderDrawPlacement.replaceInspection({
-        previous,
-        scene: this.scene.scene,
-        request,
-        renderer: this.renderer,
-        markKinds: this.scene.markKinds,
-        references: this.scene.references,
-        place: (): Promise<IAutoMovieMark[]> =>
-          this.place(request, seconds, preparedPlacement, onPlaced, onTrails),
-      });
-    this.applied_ = handle;
-    return handle;
+    return inspectDrawPlacement(
+      this.placement_,
+      request,
+      seconds,
+      onPlaced,
+      onTrails,
+      preparedPlacement,
+    );
   }
 
   /** The framing box of a fitted view over the call's seconds. */
-  public async frame(
+  public frame(
     call: IAutoMovieDrawCall,
     view: IAutoMovieInspectionViewNamed,
   ): Promise<IAutoMovieRenderViewerSubjectBounds | null> {
-    const key: string = JSON.stringify([
-      call.view,
-      call.request.parts,
-      call.request.hide,
-      call.request.surface,
-      call.request.marks,
-      call.request.trail,
-      call.request.reach,
-      call.request.ticks,
-      call.frame,
-    ]);
-    if (this.framings_.has(key)) return this.framings_.get(key)!;
-    let union: IAutoMovieRenderViewerSubjectBounds | null = null;
-    for (const seconds of call.frame) {
-      const handle: IAutoMovieRenderInspectionHandle = await this.inspect(
-        call.request,
-        seconds,
-      );
-      union = unite(union, handle.bounds(view.focus));
-    }
-    this.framings_.set(key, union);
-    return union;
+    return frameDrawPlacement(this.placement_, call, view);
   }
-
-  /*
-   * The subject placed at a second, with its own marks and the trails the
-   * request asks for there.
-   */
-  private async place(
-    request: IAutoMovieInspectionRequest,
-    seconds: number,
-    preparedPlacement: AutoMovieRenderDraw.IPlanPicture["placed"] | undefined,
-    onPlaced?: (
-      placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
-      clearMouths: () => void,
-    ) => void,
-    onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
-  ): Promise<IAutoMovieMark[]> {
-    const scene: IAutoMovieRenderDrawScene = this.scene;
-    const readMarks: IAutoMovieRenderDrawScene["marks"] =
-      AutoMovieRenderDraw.prepareInspectionMarks(scene, request);
-    const placed: AutoMovieRenderDraw.IPlanPicture["placed"] =
-      preparedPlacement === undefined
-        ? AutoMovieRenderDraw.planPicture(this.name, scene, seconds).placed
-        : preparedPlacement;
-    const name: string = this.name;
-    function seek(at: number): Promise<void> {
-      return AutoMovieRenderDraw.placeAutoMovieDrawLayer(
-        name,
-        scene,
-        placed,
-        at,
-      );
-    }
-    const trails: IAutoMovieInspectionTrail[] =
-      request.trail.length === 0
-        ? []
-        : await AutoMovieRenderDraw.samplePlayedTrails(
-            this.name,
-            scene,
-            request,
-            seconds,
-          );
-
-    const clearMouths = (): void => this.spoken_?.clear();
-    clearMouths();
-    await seek(seconds);
-    onPlaced?.(placed, clearMouths);
-    const marks: IAutoMovieMark[] = [
-      ...(readMarks?.(seconds) ?? []),
-      ...AutoMovieRenderInspection.markTrails(trails, seconds),
-    ];
-    if (trails.length !== 0) onTrails?.(trails);
-    return marks;
-  }
-}
-
-/*
- * The smallest box holding two boxes, either of which may be absent.
- */
-function unite(
-  a: IAutoMovieRenderViewerSubjectBounds | null,
-  b: IAutoMovieRenderViewerSubjectBounds | null,
-): IAutoMovieRenderViewerSubjectBounds | null {
-  if (a === null || b === null) return a ?? b;
-  return {
-    min: {
-      x: Math.min(a.min.x, b.min.x),
-      y: Math.min(a.min.y, b.min.y),
-      z: Math.min(a.min.z, b.min.z),
-    },
-    max: {
-      x: Math.max(a.max.x, b.max.x),
-      y: Math.max(a.max.y, b.max.y),
-      z: Math.max(a.max.z, b.max.z),
-    },
-  };
 }

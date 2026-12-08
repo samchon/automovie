@@ -1,0 +1,36 @@
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import type * as THREE from "three";
+
+import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
+import type { IDrawFilm } from "./IDrawFilm";
+import { drawFilmPicture } from "./drawFilmPicture";
+import { holdDrawFilmLayer } from "./holdDrawFilmLayer";
+import { sampleDrawFilmLayer } from "./sampleDrawFilmLayer";
+
+/**
+ * Place, draw and hold every layer of positive weight but the shown one, then
+ * accumulate the shown layer's samples for a `beauty` film picture of a
+ * subject with optics, before the host places the shown layer.
+ *
+ * Returns the draw operation for the placed layer and its held samples.
+ */
+export async function prepareDrawFilm<
+  TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
+>(film: IDrawFilm<TRenderer>): Promise<(camera: THREE.Camera) => void> {
+  const { props }: IDrawFilm<TRenderer> = film;
+  for (const drawing of film.composition?.beforeShown ?? [])
+    await holdDrawFilmLayer(props, drawing);
+  let sampled: IAutoMovieFilmOptics | undefined;
+  if (
+    (film.composition === null || film.composition.shown !== null) &&
+    props.film &&
+    props.shade === "beauty" &&
+    props.scene.optics !== undefined
+  ) {
+    props.restore();
+    props.configureRaster();
+    sampled = await sampleDrawFilmLayer(props, film.placed);
+  }
+  return (camera: THREE.Camera): void =>
+    drawFilmPicture(film, camera, sampled);
+}

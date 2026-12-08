@@ -1,10 +1,10 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
-/** Contracts used by HumanPropFrame.bone. */
+/** The contracts of a prop's frame on a bone. */
 export namespace IAutoMovieMotionHumanPropFrame {
   /**
-   * A resolved bone's world frame. Input bone of HumanPropFrame.bone. The
+   * A resolved bone's world frame. The
    * bone's world position and rotation.
    */
   export interface IBoneBone {

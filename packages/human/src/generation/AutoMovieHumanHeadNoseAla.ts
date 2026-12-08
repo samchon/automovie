@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadMath } from "./AutoMovieHumanHeadMath";
+import { humanHeadNoseAlaLobes } from "../internal/head/head-nose-ala/humanHeadNoseAlaLobes";
 
 /**
  * The alar lobules as a relief window in the nose's frame: two rounded wings,
@@ -35,13 +35,6 @@ export namespace AutoMovieHumanHeadNoseAla {
     y: number,
     a: number,
   ): number {
-    const half: number = (y < frame.lobeY ? ala[4]! : ala[3]!) * frame.span;
-    function lobe(d: number): number {
-      return AutoMovieHumanHeadMath.bell2(
-        (y - frame.lobeY) / half,
-        (d - ala[1]! * frame.width) / (ala[5]! * frame.width),
-      );
-    }
-    return ((ala[0]! * frame.width) / 14) * (lobe(a) + lobe(-a));
+    return humanHeadNoseAlaLobes(frame, ala, y, a);
   }
 }

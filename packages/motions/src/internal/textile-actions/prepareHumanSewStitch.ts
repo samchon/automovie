@@ -1,0 +1,71 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanTrace,
+} from "../../authoring";
+import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+
+/**
+ * Stage the running stitch and the needle hand's timed digit keys.
+ *
+ * @see https://extension.usu.edu/sanpete/files/Sewing_Curriculum_1.pdf#page=10
+ */
+export function prepareHumanSewStitch(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ISewStitch>,
+): IAutoMovieMotionHumanPrepared {
+  const {
+    needle, tip, fabric, ready, pierced, underFabric, emerged, drawn,
+    insertSeconds, passSeconds, emergeSeconds, drawSeconds, side, digits,
+  }: AutoMovieMotionHumanTasks.ISewStitch = context.params;
+  const phases: IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.SewInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "insert", length: insertSeconds, fixed: true, event: false },
+        { name: "pierced", length: passSeconds, fixed: true },
+        { name: "underFabric", length: emergeSeconds, fixed: true },
+        { name: "emerged", length: drawSeconds, fixed: true },
+        { name: "drawn", length: 0, fixed: true },
+      ],
+    });
+  const ratio: (time: number) => number = phases.linear("start", "end");
+  const trace: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanTrace.along(context, {
+      phases,
+      start: "start",
+      end: "end",
+      frame: fabric,
+      effector: { type: "held", prop: needle, site: tip },
+      path: {
+        type: "polyline",
+        points: [ready, pierced, underFabric, emerged, drawn],
+      },
+      ratios: [
+        0,
+        ratio(phases.time("pierced")),
+        ratio(phases.time("underFabric")),
+        ratio(phases.time("emerged")),
+        1,
+      ],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      trace,
+      AutoMovieMotionHumanHand.sequence(
+        AutoMovieMotionHumanAuthoring.over(context, [trace]),
+        { phases, side, prop: needle, keys: digits },
+      ),
+    ],
+    decisive: "pierced",
+  });
+}

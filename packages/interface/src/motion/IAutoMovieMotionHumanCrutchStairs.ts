@@ -31,6 +31,7 @@ export interface IAutoMovieMotionHumanCrutchStairs
   duration?: number;
 }
 
+/** The law a crutch stair climb returns. */
 export namespace IAutoMovieMotionHumanCrutchStairs {
   /** The stair climb's law and the track that moves each crutch on its clock. */
   export interface ILaw extends IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrutchStairs> {

@@ -1,0 +1,217 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
+import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
+import { alongGrip } from "../grasp/alongGrip";
+import { atGripPoint } from "../grasp/atGripPoint";
+import { gripSlide } from "../grasp/gripSlide";
+import { motionHumanGripChoice } from "../grasp/motionHumanGripChoice";
+import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
+import type { IGrasp } from "./IGrasp";
+import type { IHeldGrasp } from "./IHeldGrasp";
+import { apertureMargin } from "./apertureMargin";
+import { calibrateGripCapsule } from "./calibrateGripCapsule";
+import { prepareHeld } from "./prepareHeld";
+import { preparePlacements } from "./preparePlacements";
+import { readGripSocket } from "./readGripSocket";
+
+/**
+ * A grasp of a prop's affordance, read at the closing second: the wrist the grasp
+ * takes there (`prepareAt`), carried into the site's frame as the grip socket's frame,
+ * so the arm's goal rides the site rigidly; the freedom the affordance leaves,
+ * or the author's, its slide moved with `along`; the preshape opened to the
+ * peak aperture for the grasped width from the closed fingers.
+ */
+export function prepareAffordance<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  reader: IAutoMovieMotionHumanPropReader,
+  start: number,
+  take: boolean,
+): (t: number) => IGrasp {
+  const prop: string = reader.prop.subject;
+  const declared: IAutoMovieAffordance | undefined = (
+    reader.prop.affordances ?? []
+  ).find((a: IAutoMovieAffordance): boolean => a.id === props.target.site);
+  if (declared === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "affordance",
+      value: props.target.site,
+      feasible: {
+        kind: "alternatives",
+        values: (reader.prop.affordances ?? []).map(
+          (a: IAutoMovieAffordance): string => a.id,
+        ),
+      },
+      reason: `the prop ${prop} declares no affordance ${props.target.site}`,
+      fix: "name an affordance the prop declares",
+    });
+  // The grasp the arm reaches best among those the affordance's shape (and
+  // a later use) admits (`motionHumanGripChoice`), so the hand's attitude on
+  // the site is one the wrist can hold, at the closure and at every fixed
+  // place a later stage lays the prop on.
+  const placements: (t: number) => IAutoMovieRigidTransform[] =
+    preparePlacements(context, props, prop);
+  // The preshape's safety margin at the performer's skill: a novice opens
+  // wider. The closure and its refusal do not read it.
+  const margin: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, {
+      range: apertureMargin(),
+    });
+  // The grip socket in the hand, and its turn whose +Y and +Z are the socket's
+  // normal and forward, the alignment the reach reads a hand surface's goal by.
+  const gripSocket = prepareHeld(() =>
+    readGripSocket(context.body, props.side),
+  );
+  const siteFrame: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
+  const propFrame: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: { type: "root", entity: prop },
+    });
+  const shift: number =
+    props.along === undefined
+      ? 0
+      : alongGrip(context, props, declared, siteFrame, start, props.along);
+  const choosing: IAutoMovieMotionHumanActionContext =
+    shift === 0 ? context : atGripPoint(context, reader, declared, shift);
+  // The hand arrives along the grasp's approach, its last stretch straight
+  // along it (the `place.setback` default), so the open digits come onto the
+  // part from the side the grasp closes on and never sweep through it; the
+  // approach is carried into the grip socket's frame the goal is laid in.
+  const setback: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
+  const preshape: ReturnType<typeof prepareOpenHandPreshape> =
+    prepareOpenHandPreshape(context.body, props.side);
+  return (t: number): IGrasp => {
+    const rides: IAutoMovieRigidTransform[] = placements(t);
+    const options: IHumanGripChoiceProps = {
+      prop,
+      site: props.target.site,
+      side: props.side,
+      ...(props.grip === undefined ? {} : { grip: props.grip }),
+      ...(props.use === undefined ? {} : { use: props.use }),
+      time: t,
+      ...(rides.length === 0 ? {} : { rides }),
+    };
+    let chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
+      choosing,
+      options,
+    );
+    const close = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
+    let closure: IAutoMovieMotionHumanGrip.ICloseResult =
+      close(chosen.wrist, chosen.colliders);
+    const calibrated = calibrateGripCapsule(
+      context,
+      reader,
+      declared,
+      shift,
+      options,
+      chosen,
+      closure,
+      close,
+    );
+    if (calibrated !== undefined) {
+      chosen = calibrated.chosen;
+      closure = calibrated.closure;
+    }
+    const inside: [string, number] | undefined = Object.entries(
+      closure.gaps,
+    ).find(([digit, gap]: [string, number | undefined]): boolean =>
+      (props.digits?.close === undefined ||
+        props.digits.close.includes(digit as IAutoMovieMotionHumanGrip.Digit)) &&
+      (gap ?? 0) < 0) as
+      | [string, number]
+      | undefined;
+    if (inside !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "affordance",
+        value: props.target.site,
+        feasible: null,
+        reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
+        fix: "choose another grip kind or affordance",
+      });
+    const held: IHeldGrasp = {
+      point: chosen.wrist.point,
+      rotation: chosen.wrist.rotation,
+      joints: closure.joints,
+      aperture: chosen.aperture,
+      freedom: chosen.freedom,
+    };
+    const rotation: IAutoMovieQuaternion = held.rotation;
+    const rest: ReturnType<typeof gripSocket> = gripSocket();
+    const socket: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineVector3.add(
+        held.point,
+        AutoMovieEngineQuaternion.rotateVector(rotation, rest.point),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(rotation, rest.aligned),
+      ),
+    };
+    const site: IAutoMovieRigidTransform = siteFrame(t);
+    const offset: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.prepareRelative(site)(socket);
+    const freedom: IAutoMovieMotionContactFreedom | undefined =
+      gripSlide(props.freedom ?? held.freedom, shift, rotation, site);
+    const axialRoll: boolean | undefined = take
+      ? freedom?.type === "cylinder" &&
+        held.freedom?.type === "cylinder" &&
+        Math.abs(
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.normalize(freedom.axis),
+            held.freedom.axis,
+          ),
+        ) >= Math.cos((AutoMovieEngineRomTolerance * Math.PI) / 180)
+      : undefined;
+    return {
+      side: props.side,
+      kind: chosen.grip,
+      ...(chosen.fixedWrist === undefined ? {} : { fixedWrist: chosen.fixedWrist }),
+      aperture: held.aperture,
+      ...(axialRoll === undefined ? {} : { axialRoll }),
+      goal: {
+        effector: { type: "hand", side: props.side, surface: "grip" },
+        target: { type: "offset", of: props.target, transform: offset },
+        align: "frame",
+        approach: AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(socket.rotation),
+          chosen.approach,
+        ),
+        setback: setback.value,
+        ...(freedom === undefined ? {} : { freedom }),
+      },
+      defaults: [setback.use],
+      hand: rotation,
+      socket: AutoMovieEngineRigidTransform.prepareCompose(site)(offset),
+      prop: propFrame(t),
+      open: preshape(held.joints, held.aperture, margin.value).joints,
+      fingers: held.joints,
+      colliders: chosen.colliders,
+      variations: [margin.use],
+    };
+  };
+}

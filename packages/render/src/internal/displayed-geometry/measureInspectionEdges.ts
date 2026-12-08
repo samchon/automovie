@@ -1,0 +1,80 @@
+import type { IAutoMovieMark } from "@automovie/interface";
+import * as THREE from "three";
+
+import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
+import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
+import type { IMeasureInspectionEdgesProps } from "./IMeasureInspectionEdgesProps";
+
+/**
+ * Make a mesh-anchored mark from unique, nondegenerate triangle edges.
+ *
+ * Weld corners by stored positions. Refresh using current posed vertices.
+ */
+export function measureInspectionEdges(
+  props: IMeasureInspectionEdgesProps,
+): IAutoMovieRenderInspectionMeasured {
+  const mesh: THREE.Mesh = props.mesh;
+  const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+    mesh.geometry.getAttribute("position");
+
+  // Weld: the first stored vertex at each position stands for every vertex there.
+  const welded: Map<string, number> = new Map<string, number>();
+  const corner: Int32Array = new Int32Array(position.count);
+  for (let i: number = 0; i < position.count; i++) {
+    const key: string = `${position.getX(i)},${position.getY(i)},${position.getZ(i)}`;
+    const first: number | undefined = welded.get(key);
+    if (first === undefined) welded.set(key, i);
+    corner[i] = first ?? i;
+  }
+
+  // Each triangle side once, keyed by its welded ends.
+  const index: THREE.BufferAttribute | null = mesh.geometry.getIndex();
+  const count: number = index === null ? position.count : index.count;
+  function at(k: number): number {
+    return corner[index === null ? k : index.getX(k)]!;
+  }
+  const seen: Set<number> = new Set<number>();
+  const ends: number[] = [];
+  for (let k: number = 0; k + 2 < count; k += 3) {
+    // The triangle's three sides, each as its two welded corners.
+    const x: number = at(k);
+    const y: number = at(k + 1);
+    const z: number = at(k + 2);
+    const triangle: [number, number][] = [
+      [x, y],
+      [y, z],
+      [z, x],
+    ];
+    for (const [a, b] of triangle) {
+      if (a === b) continue;
+      const key: number = Math.min(a, b) * position.count + Math.max(a, b);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      ends.push(a, b);
+    }
+  }
+
+  const points: number[] = new Array<number>(ends.length * 3).fill(0);
+  const marks: IAutoMovieMark[] = [];
+  if (ends.length !== 0)
+    marks.push({
+      path: props.path === "" ? "edge" : `${props.path}/edge`,
+      kind: "edge",
+      label: INSPECTION_KINDS.edge!.label,
+      color: INSPECTION_KINDS.edge!.color,
+      shape: { type: "segments", points },
+      flagged: false,
+      anchor: props.path,
+    });
+  const posed: THREE.Vector3 = new THREE.Vector3();
+  function refresh(): void {
+    ends.forEach((vertex: number, k: number): void => {
+      mesh.getVertexPosition(vertex, posed);
+      points[k * 3] = posed.x;
+      points[k * 3 + 1] = posed.y;
+      points[k * 3 + 2] = posed.z;
+    });
+  }
+  refresh();
+  return { anchor: mesh, marks, refresh };
+}

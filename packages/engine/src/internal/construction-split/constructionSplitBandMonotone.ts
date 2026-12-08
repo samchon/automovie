@@ -1,0 +1,68 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieBlendColumn,
+} from "@automovie/interface";
+
+import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+
+/**
+ * Whether a column with ribbons scaled by `f` advances along its chord.
+ *
+ * First ribbons scale by `f` and second by `f^2`. The quintic Hermite's six
+ * Bezier controls (curves.md, Preserve the Actual Parameter, `h = 1`) must
+ * project on the chord without decreasing; by variation diminishing the
+ * column then cannot fold back (curves.md, Diagnose the Controls).
+ */
+export function constructionSplitBandMonotone(column: IAutoMovieBlendColumn, f: number): boolean {
+  const a: AutoMovieVector3Tuple = column.start.point;
+  const b: AutoMovieVector3Tuple = column.end.point;
+  const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
+  const a1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    column.start.first,
+    f,
+  );
+  const a2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    column.start.second,
+    f * f,
+  );
+  const b1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    column.end.first,
+    f,
+  );
+  const b2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    column.end.second,
+    f * f,
+  );
+  const controls: AutoMovieVector3Tuple[] = [
+    a,
+    AutoMovieEngineSolidVector.add(
+      a,
+      AutoMovieEngineSolidVector.scale(a1, 1 / 5),
+    ),
+    AutoMovieEngineSolidVector.add(
+      AutoMovieEngineSolidVector.add(
+        a,
+        AutoMovieEngineSolidVector.scale(a1, 2 / 5),
+      ),
+      AutoMovieEngineSolidVector.scale(a2, 1 / 20),
+    ),
+    AutoMovieEngineSolidVector.add(
+      AutoMovieEngineSolidVector.add(
+        b,
+        AutoMovieEngineSolidVector.scale(b1, -2 / 5),
+      ),
+      AutoMovieEngineSolidVector.scale(b2, 1 / 20),
+    ),
+    AutoMovieEngineSolidVector.add(
+      b,
+      AutoMovieEngineSolidVector.scale(b1, -1 / 5),
+    ),
+    b,
+  ];
+  const along: number[] = controls.map((p: AutoMovieVector3Tuple): number =>
+    AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, a), chord),
+  );
+  return along.every(
+    (x: number, i: number): boolean => i === 0 || x >= along[i - 1]!,
+  );
+}

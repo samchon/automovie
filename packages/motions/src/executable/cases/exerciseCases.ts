@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { exercise } from "../../exercise/internal/exercise";
+import { EXERCISE_THIGH } from "../../internal/workout-planning/EXERCISE_THIGH";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -154,8 +154,8 @@ export function exerciseCases(
           for (const t of bottoms)
             worst = Math.max(
               worst,
-              Math.abs(thigh(t, "left") - exercise.THIGH.parallel),
-              Math.abs(thigh(t, "right") - exercise.THIGH.parallel),
+              Math.abs(thigh(t, "left") - EXERCISE_THIGH.parallel),
+              Math.abs(thigh(t, "right") - EXERCISE_THIGH.parallel),
             );
           verdicts.push(
             everydayVerdicts.within(

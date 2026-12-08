@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createHospitalBedArchetype } from "../internal/bed-geometry/createHospitalBedArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { BedConstruction } from "./internal/BedConstruction";
 
 /** Constructs a caster hospital bed with a patient surface and fixed side rails. */
 export namespace AutoMovieArchetypeHospitalBed {
@@ -19,13 +19,13 @@ export namespace AutoMovieArchetypeHospitalBed {
    * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeHospitalBed.IParams = {},
+    params: AutoMovieArchetypeHospitalBed.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeHospitalBed.Affordance,
     AutoMovieArchetypeHospitalBed.Dimension
   > {
-    return BedConstruction.hospital(params, seed);
+    return createHospitalBedArchetype(params, seed);
   }
 
   /**

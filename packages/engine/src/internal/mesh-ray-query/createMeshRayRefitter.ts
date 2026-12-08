@@ -1,0 +1,34 @@
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshRayCaster,
+} from "@automovie/interface";
+
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
+import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
+import { castRayHierarchy } from "./castRayHierarchy";
+import { refitRayHierarchy } from "./refitRayHierarchy";
+
+// Bind ray casters to one mesh topology whose vertices move.
+// The median split of the initial positions fixes the hierarchy membership.
+// Each later position set refits the bounds and edges bottom-up instead of
+// repartitioning, so hits match a fresh caster while the partition may
+// overlap more under deformation.
+// https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/geometry/bvh/BVH_model-inl.h#L942-L1027
+export function createMeshRayRefitter(
+  mesh: IAutoMovieMesh,
+): (positions: readonly number[]) => IAutoMovieMeshRayCaster {
+  const indices: number[] = triangleIndicesOf(
+    mesh,
+    "Ray casting (complete triangle buffers)",
+  );
+  const tree: IRayHierarchy = buildRayHierarchy(mesh.positions, indices);
+  const length: number = mesh.positions.length;
+  return (positions: readonly number[]): IAutoMovieMeshRayCaster => {
+    if (positions.length !== length)
+      throw new Error(
+        "A ray refit needs the vertex count of its initial mesh.",
+      );
+    return castRayHierarchy(refitRayHierarchy(tree, positions, indices));
+  };
+}

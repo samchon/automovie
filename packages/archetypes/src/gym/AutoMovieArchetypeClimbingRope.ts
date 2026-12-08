@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ClimbingRopeRecipe } from "./internal/ClimbingRopeRecipe";
-import { createClimbingRope } from "./internal/createClimbingRope";
+import { CLIMBING_ROPE_BANDS } from "../internal/suspended-apparatus/CLIMBING_ROPE_BANDS";
+import { CLIMBING_ROPE_UNITS } from "../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
+import { createClimbingRope } from "../internal/suspended-apparatus/createClimbingRope";
 
 /** Public operations for Auto Movie Archetype Climbing Rope. */
 export namespace AutoMovieArchetypeClimbingRope {
@@ -18,13 +19,12 @@ export namespace AutoMovieArchetypeClimbingRope {
    * hangs from it about the anchor.
    *
    * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The rope.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeClimbingRope.IParams = {},
+    params: AutoMovieArchetypeClimbingRope.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeClimbingRope.Affordance,
@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeClimbingRope {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ClimbingRopeRecipe.UNITS;
+  > = CLIMBING_ROPE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -62,5 +62,5 @@ export namespace AutoMovieArchetypeClimbingRope {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    ClimbingRopeRecipe.BANDS;
+    CLIMBING_ROPE_BANDS;
 }

@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@automovie/station",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Coding-agent-native deterministic filmmaking: tracked authoring, compilation, rendering, review, and delivery.",
   "packageManager": "pnpm@12.18.0",
   "devEngines": {
@@ -15,10 +15,9 @@
     "automovie": "ttsx --no-plugins -P packages/cli/tsconfig.json packages/cli/src/bin.ts",
     "build": "pnpm --filter=./packages/** -r build",
     "test": "pnpm --filter @automovie/test start",
-    "test:esbuild": "pnpm --filter @automovie/test esbuild",
-    "test:coverage": "pnpm --filter @automovie/test coverage",
-    "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch",
-    "format": "pnpm --filter=./config --filter=./packages/** --filter=./test -r exec ttsc format",
+    "test:unit": "pnpm --filter=./config --filter=./packages/** --filter=./gallery -r test",
+    "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch > type.watch.log 2>&1",
+    "format": "pnpm --filter=./config --filter=./packages/** --filter=./gallery --filter=./test -r exec ttsc format",
     "evidence": "pnpm --filter=./packages/** --filter=./test --no-bail --no-sort -r evidence",
     "package:latest": "pnpm run build && pnpm --filter=./packages/* -r publish --tag latest --access public",
     "package:next": "pnpm run build && pnpm --filter=./packages/* -r publish --tag next --access public",
@@ -39,31 +38,8 @@
     "url": "https://github.com/samchon/automovie"
   },
   "devDependencies": {
-    "@automovie/engine": "workspace:^",
-    "@automovie/ingest": "workspace:^",
-    "@automovie/interface": "workspace:^",
-    "@automovie/motions": "workspace:^",
-    "@automovie/recovery": "workspace:^",
-    "@automovie/render": "workspace:^",
-    "@automovie/viewer": "workspace:^",
-    "@gltf-transform/core": "catalog:gltf",
-    "@ttsc/evidence": "catalog:samchon",
-    "@ttsc/lint": "catalog:samchon",
-    "@ttsc/unplugin": "catalog:samchon",
     "@types/node": "catalog:utils",
-    "@types/pngjs": "catalog:media",
-    "@types/three": "catalog:three",
-    "@wrtnlabs/evidence": "catalog:samchon",
     "bumpp": "catalog:utils",
-    "h264-mp4-encoder": "catalog:media",
-    "mp4box": "catalog:media",
-    "playwright-core": "catalog:media",
-    "pngjs": "catalog:media",
-    "rimraf": "catalog:utils",
-    "three": "catalog:three",
-    "tinyglobby": "catalog:utils",
-    "ttsc": "catalog:samchon",
-    "typescript": "catalog:typescript",
-    "typescript-compiler": "npm:typescript@5.9.3"
+    "ttsc": "catalog:samchon"
   }
 }

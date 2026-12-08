@@ -1,0 +1,245 @@
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPour,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { UP } from "../reference-frames/UP";
+import { planHumanAction } from "./planHumanAction";
+import { prepareHumanPlan } from "./prepareHumanPlan";
+
+/**
+ * Prepare the held lip's offset and the recipient's stage placements. During
+ * tipping and righting the wrist moves around the lip placed above the mouth:
+ * the lip's turn picks the wrist's turn, and that turn locates the wrist.
+ * The carried planner fits and admits the arm as one trajectory.
+ */
+export function pourLipTrajectory(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
+  { phases, base, side, lip, outward, receiving }: ILipTrajectory,
+): IAutoMovieMotionHumanPreparedPart {
+  const { source, target, gap, tilt } = context.params;
+  const ready: number = phases.time("tipStart");
+  const flowStart: number = phases.time("flowStart");
+  const flowEnd: number = phases.time("flowEnd");
+  const relax: number = phases.time("retreatStart");
+  const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
+    start: 0,
+    ready,
+    relax,
+    end: phases.end,
+    knots: [flowStart, flowEnd],
+  };
+  const resting: boolean =
+    receiving.reader.restsThrough?.(context.offset + phases.end) === true;
+  const mouth: ((t: number) => IAutoMovieRigidTransform) | undefined = resting
+    ? undefined
+    : AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: { type: "site", entity: target, site: "mouth" },
+      });
+  const above = (t: number): IAutoMovieVector3 => {
+    const { position } = mouth === undefined ? receiving.opening : mouth(t);
+    return { ...position, y: position.y + gap };
+  };
+  const approach: IAutoMovieVector3 = above(ready);
+  const flow: IAutoMovieVector3 = resting ? approach : above(flowStart);
+  const retreat: IAutoMovieVector3 = resting ? approach : above(relax);
+  const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: { type: "link", link: `${side}Hand` } },
+  )(0);
+  const inverseHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.rotation,
+  );
+  const lipInHand: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    inverseHand,
+    AutoMovieEngineVector3.subtract(lip.position, hand.position),
+  );
+  const handInLip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    AutoMovieEngineQuaternion.multiply(inverseHand, lip.rotation),
+  );
+  const baselineUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    lip.rotation,
+    UP,
+  );
+  const levelAxis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    baselineUp,
+    UP,
+  );
+  const level: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    levelAxis,
+  )(
+    (Math.atan2(
+      AutoMovieEngineVector3.length(levelAxis),
+      AutoMovieEngineVector3.dot(baselineUp, UP),
+    ) *
+      180) /
+      Math.PI,
+  );
+  const upright: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    level,
+    lip.rotation,
+  );
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(UP, outward);
+  const turn: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const freedom: IAutoMovieHumanLimbGoal["freedom"] = {
+    type: "cone",
+    axis: AutoMovieEngineQuaternion.rotateVector(inverseHand, baselineUp),
+    from: 0,
+    to: TIP_CONE,
+  };
+
+  // The eased ratio of a time between two instants, 0 before and 1 after.
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const prepareRatio = (
+    start: number,
+    end: number,
+  ): ((t: number) => number) => {
+    return (t: number): number =>
+      share(Math.max(0, Math.min(1, (t - start) / (end - start))));
+  };
+  const tipIn: ReturnType<typeof prepareRatio> = prepareRatio(ready, flowStart);
+  const tipOut: ReturnType<typeof prepareRatio> = prepareRatio(flowEnd, relax);
+  const weightIn: ReturnType<typeof prepareRatio> = prepareRatio(
+    span.start,
+    ready,
+  );
+  const weightOut: ReturnType<typeof prepareRatio> = prepareRatio(
+    relax,
+    span.end,
+  );
+  const toward: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(approach, flow);
+  const back: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(retreat, flow);
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(context.body, side);
+  const armGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(context.body, side);
+  const goal = (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieHumanLimbGoal => {
+    const tipping: number = t < flowEnd ? tipIn(t) : 1 - tipOut(t);
+    const point: IAutoMovieVector3 =
+      t < flowEnd ? toward(tipping) : back(tipping);
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.multiply(turn(tilt * tipping), upright),
+      handInLip,
+    );
+    return {
+      ...armGoal({
+        surface: "wrist",
+        shape: "relaxed",
+        point,
+        rotation,
+        offset: lipInHand,
+        bend: hang(posture),
+      }),
+      elbow: "strain",
+      freedom,
+    };
+  };
+
+  for (const [index, t, position] of [
+    [0, ready, approach],
+    [1, flowStart, flow],
+    [2, relax, retreat],
+  ] as const) {
+    const reach = AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: `${side}Arm`,
+      side,
+      target: { type: "world", transform: { position, rotation: upright } },
+      effector: { type: "held", prop: source, site: "lip" },
+    })(t);
+    if (reach.slack < 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: `stages[${index}].goal.target`,
+        value: reach.distance,
+        feasible: {
+          kind: "range",
+          minimum: null,
+          maximum: reach.reach,
+          unit: "m",
+        },
+        reason: "the held lip cannot reach the mouth at that stage",
+        fix: "move the recipient nearer or enter with a grip that reaches it",
+      });
+  }
+  const arm: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock: phases.clock,
+    primitives: [
+      humanArmCarryCarried({
+        body: context.body,
+        side,
+        start: span.start,
+        end: span.end,
+        rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
+        span,
+        goal,
+        weight: (t) => (t < ready ? weightIn(t) : 1 - weightOut(t)),
+      }),
+    ],
+  });
+  const plan: ReturnType<typeof planHumanAction> = planHumanAction(
+    arm,
+    context,
+  );
+  return prepareHumanPlan(
+    {
+      ...plan,
+      events: [],
+      contacts: plan.contacts.slice(base.contacts.length),
+      hands: [side],
+    },
+    {
+      name: `pour.${side}Arm`,
+      channels: [`${side}Arm`, `${side}Hand`],
+      start: span.start,
+      end: span.end,
+    },
+  );
+}
+
+/** The source's allowed deviation from its asked up direction, degrees. */
+const TIP_CONE: number = 10;
+
+interface ILipTrajectory {
+  phases: IAutoMovieMotionHumanPhases<string>;
+  base: IAutoMovieMotionHumanActionPlan;
+  side: AutoMovieHumanSide;
+  lip: IAutoMovieRigidTransform;
+  outward: IAutoMovieVector3;
+  receiving: {
+    reader: IAutoMovieMotionHumanPropReader;
+    opening: IAutoMovieRigidTransform;
+  };
+}

@@ -219,8 +219,8 @@ export namespace IAutoMovieHumanF1Frames {
      * lobule to above the helix's top, through the middle of the plate's lens
      * at each station: the lens is the auricle's cranial skin and the floor of
      * its hollows, read off the reference's sections square to the path
-     * (`FamilyConicBody.ts plate --kernels`, which also gives each lens's
-     * centroid in its chart). Laid through those centroids where it can be,
+     * (by the reference conic family's plate kernels, which also give each
+     * lens's centroid in its chart). Laid through those centroids where it can be,
      * with the turn at 1,566 mm 2 mm farther back than they stand, since there
      * the lens is 4 mm thin and the path fell on its floor, and its last leg
      * aimed 5 mm behind the top lenses' centroids: on the leg through them (to
@@ -344,7 +344,7 @@ export namespace IAutoMovieHumanF1Frames {
      * The base of the third metacarpal, Wu et al. 2005 4.3.4's proximal
      * landmark of the hand's frame: the reference rig's bind joint
      * `middle_metacarpal_r`, read like the joint table
-     * (`FamilyConicSource.load`, native centimetres to the figure's frame),
+     * (the conic family's source loader, native centimetres to the figure's frame),
      * rounded to 0.01 mm. The metacarpal's head is the joint table's
      * `middle1`.
      */

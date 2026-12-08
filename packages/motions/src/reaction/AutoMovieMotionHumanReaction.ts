@@ -1,24 +1,18 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanKnockdown,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import {
+  balanceRecovery as balanceRecoveryImplementation,
+  knockdown as knockdownImplementation,
+} from "../internal/human-reaction/reactionTemplates";
 
 /**
  * The reaction templates: what a body does when struck, pushed or brought
- * down. Each returns its prepared motion; its descriptor is its row of
- * `AutoMovieMotionHumanReactionTable`.
+ * down. Each returns its prepared motion.
  */
 export namespace AutoMovieMotionHumanReaction {
   /** A standing performer reacting to an authored loss of balance. */
@@ -51,37 +45,7 @@ export namespace AutoMovieMotionHumanReaction {
   export function balanceRecovery(
     context: IAutoMovieMotionHumanActionContext<IBalanceRecovery>,
   ): IAutoMovieMotionHumanPrepared {
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
-    const { impulse, wait, recover }: IBalanceRecovery = context.params;
-    const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "recover",
-      recover,
-      0,
-      "s",
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "wait" | "disturbed" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "wait", length: wait, fixed: true, event: false },
-        { name: "disturbed", length: duration, fixed: true },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanStep.capture(context, {
-          phases,
-          impulse,
-          time: "disturbed",
-        }),
-      ],
-      decisive: "disturbed",
-    });
+    return balanceRecoveryImplementation(context);
   }
 
   /**
@@ -111,79 +75,6 @@ export namespace AutoMovieMotionHumanReaction {
   export function knockdown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
-      "hold",
-      context.params.hold ?? 1,
-      0,
-      "s",
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "falling" | "seated" | "stroke" | "down" | "relax" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      names: { seated: "stroke", down: "relax" },
-      phases: [
-        {
-          name: "falling",
-          length: {
-            type: "range",
-            range: {
-              key: "knockdown.seated",
-              novice: 0.45,
-              elite: 0.45,
-              unit: "s",
-              axis: "timing",
-              scatter: [0.1, 0.1],
-              source: {
-                type: "provisional",
-                missing: "a measured knockdown seat-contact time",
-              },
-            },
-          },
-          fixed: true,
-          event: false,
-        },
-        {
-          name: "seated",
-          length: {
-            type: "range",
-            range: {
-              key: "knockdown.roll",
-              novice: 0.65,
-              elite: 0.65,
-              unit: "s",
-              axis: "timing",
-              scatter: [0.15, 0.1],
-              source: {
-                type: "provisional",
-                missing: "a measured time from a seated landing to lying",
-              },
-            },
-          },
-          fixed: true,
-        },
-        { name: "down", length: hold, still: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      physical: true,
-      physicalWindow: { start: 0, end: phases.time("down") },
-      // A knocked-down performer stays down for the count.
-      interrupts: {},
-      // A reaction interrupts whatever the body was doing, at any instant.
-      accepts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "any", window: "anytime", blend: "reflex" }],
-      }),
-      phases,
-      base: AutoMovieMotionHumanBase.lieDown(context, {
-        phases,
-        start: "start",
-        route: [
-          { posture: "sit", time: "seated" },
-          { posture: "supine", time: "down" },
-        ],
-      }),
-      parts: [],
-      decisive: "seated",
-    });
+    return knockdownImplementation(context);
   }
 }

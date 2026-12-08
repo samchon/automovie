@@ -55,6 +55,7 @@ export interface IAutoMovieMotionHumanSabre {
    */
   duration: number;
 }
+/** The carriages of a sabre. */
 export namespace IAutoMovieMotionHumanSabre {
   /**
    * A sabre carriage: `slope`, upright against the right shoulder, or `engage`,

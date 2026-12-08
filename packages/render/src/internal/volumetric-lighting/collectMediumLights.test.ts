@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import * as THREE from "three";
+
+import { collectMediumLights } from "./collectMediumLights";
+import type { IMediumLight } from "./IMediumLight";
+
+const close = (actual: THREE.Vector3, expected: readonly number[]): void =>
+  assert.ok(
+    actual.toArray().every((value: number, i: number): boolean => Math.abs(value - expected[i]) < 1e-12),
+    `${actual.toArray()} != ${expected}`,
+  );
+
+/** A planar shadow map shaped as three 0.187 WebGLShadowMap allocates it for each filter. */
+function planarMap(filter: "pcf" | "vsm" | "basic"): THREE.WebGLRenderTarget {
+  const map: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 4, filter === "vsm" ? { format: THREE.RGFormat } : {});
+  map.depthTexture = new THREE.DepthTexture(4, 4);
+  map.depthTexture.compareFunction = filter === "pcf" ? THREE.LessEqualCompare : null;
+  return map;
+}
+
+describe("collectMediumLights", (): void => {
+  test("reads each light's colour times intensity, world position and the direction toward its target", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const sun: THREE.DirectionalLight = new THREE.DirectionalLight(new THREE.Color(0.5, 0.25, 1), 2);
+    sun.position.set(0, 10, 0);
+    scene.add(sun, sun.target);
+    const [read]: IMediumLight[] = collectMediumLights(scene, false);
+    assert.equal(read.kind, "directional");
+    close(read.color, [1, 0.5, 2]);
+    close(read.position, [0, 10, 0]);
+    close(read.direction, [0, -1, 0]);
+    assert.equal(read.shadow, null);
+  });
+
+  test("gives a spot its range and the cosine of its half angle, and a point its range", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const spot: THREE.SpotLight = new THREE.SpotLight(0xffffff, 1, 7, Math.PI / 3);
+    spot.position.set(3, 4, 0);
+    spot.target.position.set(3, 0, 0);
+    scene.add(spot, spot.target, new THREE.PointLight(0xffffff, 1, 5));
+    const [spotRead, pointRead]: IMediumLight[] = collectMediumLights(scene, false);
+    assert.equal(spotRead.kind, "spot");
+    assert.equal(spotRead.range, 7);
+    assert.ok(Math.abs(spotRead.cone - 0.5) < 1e-12);
+    close(spotRead.direction, [0, -1, 0]);
+    assert.equal(pointRead.kind, "point");
+    assert.equal(pointRead.range, 5);
+    assert.equal(pointRead.cone, -1);
+  });
+
+  test("spans a panel by its rotated half width and half height and faces it along its rotated -Z", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const panel: THREE.RectAreaLight = new THREE.RectAreaLight(0xffffff, 1, 4, 2);
+    panel.rotation.y = Math.PI / 2;
+    scene.add(panel);
+    const [read]: IMediumLight[] = collectMediumLights(scene, false);
+    assert.equal(read.kind, "area");
+    close(read.direction, [-1, 0, 0]);
+    close(read.across, [0, 0, -2]);
+    close(read.up, [0, 1, 0]);
+  });
+
+  test("skips hidden lights, lights under a hidden parent, and objects that are not lights", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const hidden: THREE.PointLight = new THREE.PointLight();
+    hidden.visible = false;
+    const parent: THREE.Group = new THREE.Group();
+    parent.visible = false;
+    parent.add(new THREE.PointLight());
+    scene.add(hidden, parent, new THREE.Mesh(), new THREE.AmbientLight());
+    // An ambient light is a light without a position-dependent term of any kind the march draws.
+    assert.deepEqual(collectMediumLights(scene, false), []);
+  });
+
+  test("reads a drawn shadow only when shadows are enabled and the light casts one, by its map's kind", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const filters: ("pcf" | "vsm" | "basic")[] = ["pcf", "vsm", "basic"];
+    const lights: THREE.SpotLight[] = filters.map((filter: "pcf" | "vsm" | "basic"): THREE.SpotLight => {
+      const spot: THREE.SpotLight = new THREE.SpotLight();
+      spot.castShadow = true;
+      spot.shadow.map = planarMap(filter);
+      spot.shadow.bias = -0.002;
+      spot.shadow.camera.near = 0.25;
+      spot.shadow.camera.far = 40;
+      scene.add(spot, spot.target);
+      return spot;
+    });
+    const unmapped: THREE.SpotLight = new THREE.SpotLight();
+    unmapped.castShadow = true;
+    const uncast: THREE.SpotLight = new THREE.SpotLight();
+    uncast.shadow.map = planarMap("pcf");
+    scene.add(unmapped, uncast);
+    assert.ok(collectMediumLights(scene, false).every((read: IMediumLight): boolean => read.shadow === null));
+    const reads: IMediumLight[] = collectMediumLights(scene, true);
+    assert.deepEqual(reads.map((read: IMediumLight): string | undefined => read.shadow?.kind), ["pcf", "vsm", "basic", undefined, undefined]);
+    const [pcf, vsm, basic] = reads.map((read: IMediumLight): IMediumLight["shadow"] => read.shadow);
+    const [pcfMap, vsmMap, basicMap] = lights.map((light: THREE.SpotLight): THREE.RenderTarget | null => light.shadow.map);
+    assert.ok(pcf !== null && vsm !== null && basic !== null && pcfMap !== null && vsmMap !== null && basicMap !== null);
+    assert.equal(pcf.map, pcfMap.depthTexture);
+    assert.equal(vsm.map, vsmMap.texture);
+    assert.equal(basic.map, basicMap.depthTexture);
+    assert.ok(pcf.matrix.equals(lights[0].shadow.matrix));
+    assert.notEqual(pcf.matrix, lights[0].shadow.matrix);
+    assert.deepEqual([pcf.bias, pcf.near, pcf.far], [-0.002, 0.25, 40]);
+  });
+
+  test("reads a point light's cube depth only from a comparing cube target", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const cube: THREE.PointLight = new THREE.PointLight();
+    cube.castShadow = true;
+    cube.shadow.map = new THREE.WebGLCubeRenderTarget(4);
+    cube.shadow.map.depthTexture = new THREE.DepthTexture(4, 4);
+    cube.shadow.map.depthTexture.compareFunction = THREE.LessEqualCompare;
+    const flat: THREE.PointLight = new THREE.PointLight();
+    flat.castShadow = true;
+    flat.shadow.map = planarMap("pcf");
+    scene.add(cube, flat);
+    const [cubeRead, flatRead]: IMediumLight[] = collectMediumLights(scene, true);
+    const shadow: IMediumLight["shadow"] = cubeRead.shadow;
+    assert.ok(shadow !== null);
+    assert.equal(shadow.kind, "point");
+    assert.equal(shadow.map, cube.shadow.map.depthTexture);
+    assert.ok(shadow.matrix.equals(new THREE.Matrix4()));
+    assert.equal(flatRead.shadow, null);
+  });
+});

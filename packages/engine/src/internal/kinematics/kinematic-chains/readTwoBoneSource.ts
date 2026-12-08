@@ -1,0 +1,41 @@
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareShortestArcFrom } from "../../rotation/prepareShortestArcFrom";
+import { inverse, rotateVector } from "../../rotation/quaternion";
+import { distance, normalize, subtract } from "../../vectors/vector3";
+import type { ITwoBoneProps } from "./ITwoBoneProps";
+import type { ITwoBoneSource } from "./ITwoBoneSource";
+
+/**
+ * Read a two-bone source's fixed lengths, inverses and aims.
+ *
+ * Null for a degenerate segment, checked before rest directions or any target
+ * is read, as in the direct solve.
+ */
+export function readTwoBoneSource(
+  props: Pick<ITwoBoneProps, "upper" | "lower" | "end">,
+): ITwoBoneSource | null {
+  const root: IAutoMovieVector3 = props.upper.worldPosition;
+  const mid: IAutoMovieVector3 = props.lower.worldPosition;
+
+  const l1: number = distance(mid, root);
+  const l2: number = distance(props.end, mid);
+  if (l1 < 1e-6 || l2 < 1e-6) return null;
+  const restUpperDir: IAutoMovieVector3 = normalize(subtract(mid, root));
+  const restForeDir: IAutoMovieVector3 = normalize(subtract(props.end, mid));
+  const lowerInverse: IAutoMovieQuaternion = inverse(props.lower.worldRotation);
+  const localFore: IAutoMovieVector3 = rotateVector(lowerInverse, restForeDir);
+  return {
+    frames: props,
+    root,
+    l1,
+    l2,
+    upperInverse: inverse(props.upper.worldRotation),
+    lowerInverse,
+    aimUpper: prepareShortestArcFrom(restUpperDir),
+    aimLower: prepareShortestArcFrom(localFore),
+  };
+}

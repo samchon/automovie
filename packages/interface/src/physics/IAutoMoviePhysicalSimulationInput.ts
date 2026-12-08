@@ -101,8 +101,8 @@ export namespace IAutoMoviePhysicalSimulationInput {
    * gains use N/m and N s/m, angular gains N m/rad and N m s/rad. Simulation
    * compute clones this descriptor, supplies documented defaults and admits it
    * before allocating native objects; optional controllers add only the
-   * declared physical policy. admitPhysicalBody, admitPhysicalReleasePolicy and
-   * admitPhysicalTargets own cross-field validation. Internal actuation
+   * declared physical policy. The body, release-policy and target
+   * admissions own cross-field validation. Internal actuation
    * requires supportTracking or balance; omitted optional controllers are
    * inactive.
    */
@@ -129,7 +129,8 @@ export namespace IAutoMoviePhysicalSimulationInput {
     /**
      * Admitted native residuals at return entry. Defaults to contactTolerance
      * metres and 64 double-precision ulps of radians. The return begins from
-     * the solved pose and velocity and checks them against the declared envelope.
+     * the solved pose and velocity and checks them against the declared
+     * envelope.
      */
     handoffLimits?: IBodyHandoffLimits;
 
@@ -413,10 +414,11 @@ export namespace IAutoMoviePhysicalSimulationInput {
    * output instant.
    *
    * Seconds uses local film time and error is a shortest-arc norm in radians;
-   * saturated names joint-frame coordinates. trackPhysicalWorld records
-   * material pre-solve demands, while trackingAt allocates diagnostics against
-   * the original authored target and borrows saturation history by completed
-   * step. No diagnostic claims achieved torque or contact load; recovery-fitted
+   * saturated names joint-frame coordinates.
+   * AutoMovieEnginePhysicalSimulation.prepareTrackWorld records material
+   * pre-solve demands, while trackingAt allocates diagnostics against the
+   * original authored target and borrows saturation history by completed step.
+   * No diagnostic claims achieved torque or contact load; recovery-fitted
    * targets can differ from authored targets. Stored rows omit unsaturated
    * negligible errors.
    */

@@ -8,12 +8,12 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * two elevations join, while a reentrant corner is where an elevation hides
  * itself, which is exactly the face a facade-by-facade sweep leaves unread.
  *
- * Produced by `builtEnvironmentEnvelopeCorners`, sorted by `id`. Non-parallel
- * facade pairs qualify by vertex proximity within the thicker separation plus
- * numeric slack. `position` averages approximately nearest vertex-pair
- * midpoints, which does not prove a shared edge. Pairs with negligible
- * meeting-to-second-centroid direction or negligible first-normal dot product
- * are skipped because the side convention cannot classify them.
+ * Produced by `AutoMovieEngineBuiltEnvironment.environmentEnvelopeCorners`,
+ * sorted by `id`. Non-parallel facade pairs qualify by vertex proximity within
+ * the thicker separation plus numeric slack. `position` averages approximately
+ * nearest vertex-pair midpoints, which does not prove a shared edge. Pairs with
+ * negligible meeting-to-second-centroid direction or negligible first-normal
+ * dot product are skipped because the side convention cannot classify them.
  */
 export interface IAutoMovieBuiltEnvelopeCorner {
   /** Stable identity `"<first facade>+<second facade>"`, in code-unit order. */

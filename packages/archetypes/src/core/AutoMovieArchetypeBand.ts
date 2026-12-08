@@ -1,3 +1,4 @@
+import { createArchetypeBand } from "../internal/seeded-parameters/createArchetypeBand";
 import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
 import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
 
@@ -32,17 +33,7 @@ export namespace AutoMovieArchetypeBand {
     source: string,
     provisional?: boolean,
   ): IAutoMovieArchetypeBand {
-    if (minimum > maximum)
-      throw new Error(
-        `A band runs from its least to its greatest value: ${minimum} to ${maximum} (${source})`,
-      );
-    return {
-      minimum,
-      maximum,
-      unit,
-      source,
-      ...(provisional === true ? { provisional } : {}),
-    };
+    return createArchetypeBand(unit, minimum, maximum, source, provisional);
   }
 
   /**
@@ -61,6 +52,6 @@ export namespace AutoMovieArchetypeBand {
     source: string,
     provisional?: boolean,
   ): IAutoMovieArchetypeBand {
-    return of("m", minimum, maximum, source, provisional);
+    return createArchetypeBand("m", minimum, maximum, source, provisional);
   }
 }

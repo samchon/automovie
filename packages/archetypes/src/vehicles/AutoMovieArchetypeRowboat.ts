@@ -1,9 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createRowboatArchetype } from "../internal/watercraft-geometry/createRowboatArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
-import { BoatConstruction } from "./internal/BoatConstruction";
-import { BoatHull } from "./internal/BoatHull";
-import { BoatOars } from "./internal/BoatOars";
-import { BoatRecipe } from "./internal/BoatRecipe";
 
 /** Public operations for Auto Movie Archetype Rowboat. */
 export namespace AutoMovieArchetypeRowboat {
@@ -15,20 +12,19 @@ export namespace AutoMovieArchetypeRowboat {
    *
    * @param params The scene identity and this hull's accepted dimensions and
    *   catalogue choices.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeRowboat.IParams = {},
+    params: AutoMovieArchetypeRowboat.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRowboat.Affordance,
     AutoMovieArchetypeRowboat.Dimension
   > {
-    return BoatConstruction("rowboat", params, seed, outfit);
+    return createRowboatArchetype(params, seed);
   }
 
   /**
@@ -62,45 +58,4 @@ export namespace AutoMovieArchetypeRowboat {
     /** A model from this form's catalogue. */
     model?: Model;
   }
-}
-
-/*
- * Record this hull's fixed seats and articulated rowing station.
- */
-function outfit(
-  builder: Parameters<BoatConstruction.Outfit>[0],
-  { d, length, beam, gunwale, stern }: BoatConstruction.IHull,
-): void {
-  const span: number = beam;
-  const pivot: number = gunwale + BoatRecipe.LOCK;
-  const seat: number = pivot - BoatOars.HEIGHT * span;
-  const aft: number = BoatOars.AFT * span;
-  // The rowing station's height comes from the oarlock geometry rather
-  // than chair ergonomics. Its rower's joints admit the working seat.
-  BoatHull.thwart(
-    builder,
-    "thwart0",
-    seat,
-    aft,
-    beam * BoatRecipe.ESTIMATES.seats.rowing,
-    -1,
-    true,
-  );
-  BoatHull.thwart(
-    builder,
-    "thwart1",
-    seat,
-    aft + BoatRecipe.ROWBOAT.forward,
-    beam * BoatRecipe.ESTIMATES.seats.forward,
-    -1,
-  );
-  BoatHull.thwart(
-    builder,
-    "sternSeat",
-    seat,
-    -length / 2 + BoatRecipe.ROWBOAT.stern,
-    2 * stern,
-    1,
-  );
-  BoatOars.build(builder, d);
 }

@@ -38,7 +38,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
    * instants immediately and propagates an unknown-instant failure.
    *
    * What every arm phrase takes: the arm, the clock whose standard instants
-   * (`motionClock.PHRASE`) it moves on, and where the hand leaves from
+   * it moves on, and where the hand leaves from
    * and returns to.
    */
   export interface IPhrase {
@@ -134,7 +134,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
     /**
      * `true` when the target is written for the right hand, as a row writes it:
      * a self region of a side (`hipRight`) is read on the acting arm's own side
-     * (`hipLeft` for the left hand, `handToFace.mirrored`), and a midline
+     * (`hipLeft` for the left hand), and a midline
      * region is its own mirror. The target as named when absent.
      */
     mirror?: boolean;
@@ -184,7 +184,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
    * A visit: the hand goes to a place, stays on it and comes back (a touch, an
    * offered hand, a hand laid on a table, a mimed grasp). It travels from
    * `start` to `stroke`, stays until `relax` and is back at `end`. Input props
-   * of AutoMovieMotionHumanArmPhrase.visit. The phrase and the place's target.
+   * of an arm phrase's visit. The phrase and the place's target.
    */
   export type IVisitProps = IAutoMovieMotionHumanArmPhrase.IPhrase & {
     /**
@@ -199,7 +199,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
    * A stroke: the hand is brought to a ready pose by `ready`, waits until
    * `strokeStart`, follows a path until `strokeEnd`, stays at the path's end
    * until `relax` and is back at `end` (a gesture, a guard, a drawn line).
-   * Input props of AutoMovieMotionHumanArmPhrase.stroke. The phrase and the
+   * The inputs of an arm phrase's stroke: the phrase and the
    * path: the target at the stroke's progress, 0 at the ready pose and 1 at the
    * stroke's end.
    */
@@ -226,7 +226,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
    * phase it travels on past the target and slows to rest at `strokeEnd` (a
    * punch in the air); with none it is arrested at the target (a fist met by a
    * body). It stays until `relax` and is back at `end`. Input props of
-   * AutoMovieMotionHumanArmPhrase.strike. The phrase, the chamber, the target
+   * an arm phrase's strike. The phrase, the chamber, the target
    * and the weapons the strike carries.
    */
   export type IStrikeProps = IAutoMovieMotionHumanArmPhrase.IPhrase & {
@@ -253,7 +253,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
    * An oscillation: the hand is brought to a pose by `ready`, moves back and
    * forth about it from `strokeStart` to `strokeEnd` and is back at `end` (a
    * wave, a pump, a rub). Input props of
-   * AutoMovieMotionHumanArmPhrase.oscillate. The phrase, the cycle count and
+   * an arm phrase's oscillation. The phrase, the cycle count and
    * the pose: the target at the base swing multiplied by free-space extent, or
    * the unscaled base swing when in contact.
    */

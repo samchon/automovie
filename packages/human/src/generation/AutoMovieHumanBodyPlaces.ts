@@ -1,5 +1,10 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import { HUMAN_BODY_PLACES_CERVICALE } from "../internal/body-anatomy/body-places/HUMAN_BODY_PLACES_CERVICALE";
+import { HUMAN_BODY_PLACES_PERINEUM } from "../internal/body-anatomy/body-places/HUMAN_BODY_PLACES_PERINEUM";
+import { humanBodyPlacesCervicale } from "../internal/body-anatomy/body-places/humanBodyPlacesCervicale";
+import { humanBodyPlacesPerineum } from "../internal/body-anatomy/body-places/humanBodyPlacesPerineum";
+
 /**
  * The body frame's forward places of cervicale and the perineum, relative to
  * the midpoint of the two ankles, standing: where the back profile and the
@@ -23,10 +28,10 @@ import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
  */
 export namespace AutoMovieHumanBodyPlaces {
   /** Cervicale's skin forward of the ankles' midpoint, per stature (negative: behind). */
-  export const CERVICALE: number = -0.0261;
+  export const CERVICALE = HUMAN_BODY_PLACES_CERVICALE;
 
   /** The perineum forward of the ankles' midpoint, per stature. */
-  export const PERINEUM: number = 0.0261;
+  export const PERINEUM = HUMAN_BODY_PLACES_PERINEUM;
 
   /**
    * Cervicale's skin forward of the ankles' midpoint.
@@ -35,7 +40,7 @@ export namespace AutoMovieHumanBodyPlaces {
    * @returns Forward offset, mm (negative: behind).
    */
   export function cervicale(measures: IAutoMovieHumanBodyMeasures): number {
-    return CERVICALE * measures.stature;
+    return humanBodyPlacesCervicale(measures);
   }
 
   /**
@@ -45,6 +50,6 @@ export namespace AutoMovieHumanBodyPlaces {
    * @returns Forward offset, mm.
    */
   export function perineum(measures: IAutoMovieHumanBodyMeasures): number {
-    return PERINEUM * measures.stature;
+    return humanBodyPlacesPerineum(measures);
   }
 }

@@ -1,0 +1,45 @@
+import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { EQUINE_BREATHING_REST_DEPTH } from "./EQUINE_BREATHING_REST_DEPTH";
+import { EQUINE_BREATHING_REST_RATE } from "./EQUINE_BREATHING_REST_RATE";
+
+/**
+ * Admit the efforts: each a positive window from at least the rest rate and
+ * depth, none overlapping.
+ * @returns A fresh array in start order.
+ */
+export function admitEquineBreathing(
+  archetype: string,
+  efforts: readonly AutoMovieArchetypeEquineBreathing.IEffort[],
+): readonly AutoMovieArchetypeEquineBreathing.IEffort[] {
+  const sorted: AutoMovieArchetypeEquineBreathing.IEffort[] = [...efforts].sort(
+    (
+      p: AutoMovieArchetypeEquineBreathing.IEffort,
+      q: AutoMovieArchetypeEquineBreathing.IEffort,
+    ): number => p.from - q.from,
+  );
+  let last: number = -Infinity;
+  for (const effort of sorted) {
+    const fault: string | null =
+      effort.duration <= 0
+        ? "a recovery needs a positive window"
+        : effort.rate < EQUINE_BREATHING_REST_RATE ||
+            effort.depth < EQUINE_BREATHING_REST_DEPTH
+          ? `a recovery starts at or above the rest rate ${EQUINE_BREATHING_REST_RATE} per minute and depth ${EQUINE_BREATHING_REST_DEPTH} m`
+          : effort.from < last
+            ? "recoveries do not overlap"
+            : null;
+    if (fault !== null)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype,
+        axis: "efforts",
+        value: effort.from,
+        feasible: null,
+        reason: fault,
+        fix: "Give each effort a positive recovery from at least rest rate and depth, one after another.",
+      });
+    last = effort.from + effort.duration;
+  }
+  return sorted;
+}

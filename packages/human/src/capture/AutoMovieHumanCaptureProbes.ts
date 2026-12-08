@@ -17,7 +17,7 @@ import { AutoMovieHumanConicLoft } from "../generation/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../generation/AutoMovieHumanConicSection";
 import type { AutoMovieHumanEmptyProbes } from "../generation/AutoMovieHumanEmptyProbes";
 
-/*
+/**
  * Builds empty-probe inspection marks for a Human capture figure.
  */
 export namespace AutoMovieHumanCaptureProbes {

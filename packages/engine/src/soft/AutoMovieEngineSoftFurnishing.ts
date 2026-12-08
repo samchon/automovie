@@ -1,23 +1,14 @@
 import {
-  type AutoMovieSoftAnalysisStatus,
-  type IAutoMovieBuiltSpace,
   type IAutoMovieLowerSoftFurnishing,
-  type IAutoMovieSoftAnalysis,
-  type IAutoMovieSoftBodyDomain,
-  type IAutoMovieSoftBodyState,
-  type IAutoMovieSoftBodySurface,
   type IAutoMovieSoftFurnishing,
   type IAutoMovieSoftFurnishingFrame,
-  type IAutoMovieSoftNamedState,
   type IAutoMovieValidateSoftFurnishings,
   type IAutoMovieValidation,
-  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
+import { prepareLowerSoftFurnishing as prepareLowerSoftFurnishingInternal } from "../internal/soft-furnishing/prepareLowerSoftFurnishing";
+import { validateAutoMovieSoftFurnishingDomainOwnership as validateAutoMovieSoftFurnishingDomainOwnershipInternal } from "../internal/soft-furnishing/validateAutoMovieSoftFurnishingDomainOwnership";
+import { validateSoftFurnishings as validateSoftFurnishingsInternal } from "../internal/soft-furnishing/validateSoftFurnishings";
 
 /** Public operations for Auto Movie Engine Soft Furnishing. */
 export namespace AutoMovieEngineSoftFurnishing {
@@ -31,106 +22,7 @@ export namespace AutoMovieEngineSoftFurnishing {
   export function prepareLowerSoftFurnishing(
     props: Omit<IAutoMovieLowerSoftFurnishing.IProps, "time">,
   ): (t: number) => IAutoMovieSoftFurnishingFrame {
-    const { furnishing, domain }: typeof props = props;
-    /*
-     * Create the explicit computation status and unsupported-case report for this
-     * furnishing domain.
-     */
-    function analysis(
-      status: AutoMovieSoftAnalysisStatus,
-      reason: string | null,
-      unsupported: string[] = [],
-    ): IAutoMovieSoftAnalysis {
-      return {
-        domain: domain.id,
-        kind: "soft-body",
-        status,
-        reason,
-        unsupported,
-      };
-    }
-    /*
-     * A furnishing that no second solves: its report, without a state.
-     */
-    function stateless(reason: string): () => IAutoMovieSoftFurnishingFrame {
-      return (): IAutoMovieSoftFurnishingFrame => ({
-        furnishing: furnishing.id,
-        analysis: analysis("not-run", reason),
-        state: null,
-        surface: null,
-      });
-    }
-
-    // The two records arrive separately, so the pairing is checked rather than
-    // trusted: solving one panel under another furnishing's identity would
-    // produce a frame that looks solved and answers for nothing that was bound.
-    if (furnishing.domain !== domain.id)
-      return stateless(
-        `soft furnishing "${furnishing.id}" draws soft body "${furnishing.domain}", not the supplied "${domain.id}"`,
-      );
-    const validation: IAutoMovieValidation = AutoMovieEngineSoftBody.validateSoftBodyDomain(
-      { domain },
-    );
-    if (validation.success === false)
-      return stateless(
-        `soft body "${domain.id}" did not validate, so no state was computed`,
-      );
-    if (
-      furnishing.state !== null &&
-      domain.states.every(
-        (state: IAutoMovieSoftNamedState): boolean =>
-          state.id !== furnishing.state,
-      )
-    )
-      return stateless(
-        `soft body "${domain.id}" does not declare a named state "${furnishing.state}"`,
-      );
-    const simulate: (step: number) => IAutoMovieSoftBodyState =
-      AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain, furnishing.state);
-    const surfaceOf: (
-      state: IAutoMovieSoftBodyState,
-    ) => IAutoMovieSoftBodySurface =
-      AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
-    const stepAt: (t: number) => number =
-      AutoMovieEngineSoftBody.prepareSoftBodyStepAt(domain);
-    function frame(
-      report: IAutoMovieSoftAnalysis,
-      state: IAutoMovieSoftBodyState | null,
-    ): IAutoMovieSoftFurnishingFrame {
-      return {
-        furnishing: furnishing.id,
-        analysis: report,
-        state,
-        surface: state === null ? null : surfaceOf(state),
-      };
-    }
-    function held(report: IAutoMovieSoftAnalysis): () => IAutoMovieSoftFurnishingFrame {
-      try {
-        const prepared = frame(report, simulate(0));
-        return () => structuredClone(prepared);
-      } catch (error) {
-        return (): never => {
-          throw error;
-        };
-      }
-    }
-    if (domain.selfCollision && (domain.contact ?? null) === null) {
-      const reason: string = `soft body "${domain.id}" needs contact thickness and friction to compute self-contact`;
-      return held(analysis("unsupported", reason, ["self-collision"]));
-    }
-    if (furnishing.mode === "rest") return held(analysis("rest", null));
-    return (t: number): IAutoMovieSoftFurnishingFrame => {
-      const step: number = stepAt(t);
-      if (step > domain.solver.maxSteps)
-        return frame(
-          analysis(
-            "not-run",
-            `shot second ${t} lands on step ${step} of soft body "${domain.id}", past the ${domain.solver.maxSteps} steps its own budget declares`,
-          ),
-          null,
-        );
-      return frame(analysis("solved", null), simulate(step));
-    };
+    return prepareLowerSoftFurnishingInternal(props);
   }
 
   /**
@@ -142,37 +34,7 @@ export namespace AutoMovieEngineSoftFurnishing {
   export function validateAutoMovieSoftFurnishingDomainOwnership(
     furnishings: readonly IAutoMovieSoftFurnishing[],
   ): IAutoMovieValidation {
-    const out: IAutoMovieViolationCollector =
-      new AutoMovieEngineViolationCollector();
-    for (const domain of furnishings
-      .map((furnishing: IAutoMovieSoftFurnishing): string => furnishing.domain)
-      .filter((id, at, ids): boolean => ids.indexOf(id) === at)
-      .sort(AutoMovieEngineText.compareCodeUnits)) {
-      const owners: IValidateSoftFurnishingDomainOwnershipOwnersOwner[] = furnishings
-        .map((furnishing, index) => ({ furnishing, index }))
-        .filter(({ furnishing }): boolean => furnishing.domain === domain)
-        .sort(
-          (
-            left: { furnishing: IAutoMovieSoftFurnishing; index: number },
-            right: { furnishing: IAutoMovieSoftFurnishing; index: number },
-          ): number => {
-            const compared: number = AutoMovieEngineText.compareCodeUnits(
-              left.furnishing.id,
-              right.furnishing.id,
-            );
-            return compared !== 0 ? compared : left.index - right.index;
-          },
-        );
-      const owner: IValidateSoftFurnishingDomainOwnershipOwnerShape = owners[0]!;
-      for (const duplicate of owners.slice(1))
-        out.push(
-          "type",
-          `$input.furnishings[${duplicate.index}].domain`,
-          `soft body domain "${domain}" is already drawn by furnishing "${owner.furnishing.id}"`,
-          domain,
-        );
-    }
-    return out.toValidation();
+    return validateAutoMovieSoftFurnishingDomainOwnershipInternal(furnishings);
   }
 
   /**
@@ -182,178 +44,6 @@ export namespace AutoMovieEngineSoftFurnishing {
   export function validateSoftFurnishings(
     props: IAutoMovieValidateSoftFurnishings.IProps,
   ): IAutoMovieValidation {
-    const { environment, furnishings, domains }: typeof props = props;
-    const out: IAutoMovieViolationCollector =
-      new AutoMovieEngineViolationCollector();
-    const root: string = "$input";
-
-    if (props.domainOwnership !== "prevalidated") {
-      const ownership: IAutoMovieValidation =
-        validateAutoMovieSoftFurnishingDomainOwnership(furnishings);
-      if (ownership.success === false) out.items.push(...ownership.violations);
-    }
-
-    domains.forEach((domain: IAutoMovieSoftBodyDomain, index: number): void => {
-      if (
-        domains
-          .slice(0, index)
-          .some((earlier): boolean => earlier.id === domain.id)
-      )
-        out.push(
-          "type",
-          `${root}.domains[${index}].id`,
-          `soft body domain id "${domain.id}" is duplicated`,
-          domain.id,
-        );
-
-      const validation: IAutoMovieValidation = AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
-      // Re-path rather than re-word: the domain's own violation keeps its kind,
-      // its measured overshoot and its severity, so a binding report reads as the
-      // same finding `validateSoftBodyDomain` would give, at the address the
-      // binding knows the domain by.
-      if (validation.success === false)
-        for (const item of validation.violations)
-          out.items.push({
-            ...item,
-            path: item.path.replace("$input", `${root}.domains[${index}]`),
-          });
-    });
-
-    furnishings.forEach(
-      (furnishing: IAutoMovieSoftFurnishing, index: number): void => {
-        const path: string = `${root}.furnishings[${index}]`;
-        if (
-          furnishings
-            .slice(0, index)
-            .some((earlier): boolean => earlier.id === furnishing.id)
-        )
-          out.push(
-            "type",
-            `${path}.id`,
-            `soft furnishing id "${furnishing.id}" is duplicated`,
-            furnishing.id,
-          );
-
-        if (furnishing.environment !== environment.id)
-          out.push(
-            "type",
-            `${path}.environment`,
-            `soft furnishing must cite its owning built environment "${environment.id}"`,
-            furnishing.environment,
-          );
-
-        const space: IAutoMovieBuiltSpace | undefined = environment.spaces
-          .filter(
-            (candidate: IAutoMovieBuiltSpace): boolean =>
-              candidate.id === furnishing.space,
-          )
-          .at(-1);
-        if (space === undefined)
-          out.push(
-            "type",
-            `${path}.space`,
-            `logical space "${furnishing.space}" does not resolve in built environment "${environment.id}"`,
-            furnishing.space,
-          );
-
-        furnishing.supports.forEach((id: string, at: number): void => {
-          if (!environment.elements.some((element): boolean => element.id === id))
-            out.push(
-              "type",
-              `${path}.supports[${at}]`,
-              `support element "${id}" does not resolve in built environment "${environment.id}"`,
-              id,
-            );
-          else if (furnishing.supports.indexOf(id) !== at)
-            out.push(
-              "type",
-              `${path}.supports[${at}]`,
-              `support element "${id}" is duplicated`,
-              id,
-            );
-
-        });
-
-        const domain: IAutoMovieSoftBodyDomain | undefined = domains
-          .filter(
-            (candidate: IAutoMovieSoftBodyDomain): boolean =>
-              candidate.id === furnishing.domain,
-          )
-          .at(-1);
-        if (domain === undefined) {
-          out.push(
-            "type",
-            `${path}.domain`,
-            `soft body domain "${furnishing.domain}" was not supplied with this binding`,
-            furnishing.domain,
-          );
-          return;
-        }
-        const holds: boolean =
-          furnishing.state !== null &&
-          domain.states.some(
-            (state: IAutoMovieSoftNamedState): boolean =>
-              state.id === furnishing.state,
-          );
-        if (furnishing.state !== null && holds === false)
-          out.push(
-            "type",
-            `${path}.state`,
-            `soft body domain "${domain.id}" does not declare a named state "${furnishing.state}"`,
-            furnishing.state,
-          );
-        if (space === undefined || AutoMovieEngineBuiltEnvironment.spaceStatesVolume(space) === false)
-          return;
-        const particles: number = domain.lattice.columns * domain.lattice.rows;
-        if (domain.rest.length !== particles * 3) return;
-        // The configuration is checked, not the rest array. An anchor holds its
-        // particle at its own target and the held named state moves it again, both
-        // before the first step is integrated, so a curtain whose every ring is on
-        // the far side of the wall would read as hanging inside the room if only
-        // the authored mesh were walked.
-        const configuration: number[] = AutoMovieEngineSoftBody.softBodyRestConfiguration(
-          domain,
-          holds ? furnishing.state : null,
-        );
-        const contains = AutoMovieEngineBuiltEnvironment.prepareEnvironmentContainsPoint(
-          environment,
-          furnishing.space,
-        );
-        for (let particle: number = 0; particle < particles; ++particle) {
-          const point: IValidateSoftFurnishingsPoint = {
-            x: configuration[particle * 3],
-            y: configuration[particle * 3 + 1],
-            z: configuration[particle * 3 + 2],
-          };
-          if (!contains(point)) {
-            out.push(
-              "type",
-              `${path}.domain`,
-              `particle ${particle} of "${domain.id}" is held outside space "${furnishing.space}"`,
-              point,
-            );
-            return;
-          }
-        }
-      },
-    );
-
-    return out.toValidation();
+    return validateSoftFurnishingsInternal(props);
   }
-}
-
-interface IValidateSoftFurnishingDomainOwnershipOwnersOwner {
-  furnishing: IAutoMovieSoftFurnishing;
-  index: number;
-}
-
-interface IValidateSoftFurnishingDomainOwnershipOwnerShape {
-  furnishing: IAutoMovieSoftFurnishing;
-  index: number;
-}
-
-interface IValidateSoftFurnishingsPoint {
-  x: number;
-  y: number;
-  z: number;
 }

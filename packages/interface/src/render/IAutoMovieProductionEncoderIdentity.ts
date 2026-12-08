@@ -7,7 +7,8 @@
  * a new id, so an old encode reads as stale. Publication checks that the
  * package and version are non-blank and the closure digest is a SHA-256 content
  * digest. No code in the repository builds this record yet; it is supplied with
- * the runtime identity by the caller of `planProductionRenderJob`.
+ * the runtime identity by the caller of
+ * `AutoMovieRenderFilm.planProductionJob`.
  */
 export interface IAutoMovieProductionEncoderIdentity {
   /** Installed encoder package name, such as `h264-mp4-encoder`. */

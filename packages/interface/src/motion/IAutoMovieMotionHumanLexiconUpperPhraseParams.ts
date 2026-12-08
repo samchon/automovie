@@ -220,8 +220,8 @@ export interface IAutoMovieMotionHumanLexiconUpperPhraseParams {
 
   /**
    * Folding the arms: each hand visits the far arm before the chest, the
-   * forearms folded, and stays (the phrase that reaches
-   * `HumanStance.armsCrossed`, which holds the rest itself).
+   * forearms folded, and stays (the phrase that reaches the
+   * arms-crossed rest, which holds the rest itself).
    */
   foldArms: Omit<
     IAutoMovieMotionHumanArmPhrase.IParams,

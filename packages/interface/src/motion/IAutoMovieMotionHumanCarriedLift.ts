@@ -2,8 +2,7 @@ import type { IAutoMovieMotionHumanBearing } from "./IAutoMovieMotionHumanBearin
 
 /**
  * The lift into a carry and the set-down out of it, shared by both roles of a
- * named carry (`HumanCarried.borne` and `HumanCarried.bearing`), so their
- * clocks agree. Over the first `lift` seconds the carried body leaves the
+ * named carry (`borne` and `bearing`), so their clocks agree. Over the first `lift` seconds the carried body leaves the
  * posture it was entered in for the carry's, rising above where it will ride
  * before it crosses onto the carrier, while the carrier's hands reach their
  * holds; over the last `setDown` seconds it comes down to stand in its own

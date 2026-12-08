@@ -1,0 +1,93 @@
+import {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+  type IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
+
+import { OUTLINE_TOLERANCE } from "./OUTLINE_TOLERANCE";
+import { segmentsMeet } from "./segmentsMeet";
+
+/**
+ * Admit a surface's drawable outline: on a sized `surface`, at least three
+ * XZ points inside its rectangle, positive area, and no two non-adjacent
+ * edges meeting.
+ */
+export function validateOutline(
+  affordance: IAutoMovieAffordance,
+  outline: IAutoMovieVector3[],
+  path: string,
+  collector: IAutoMovieViolationAppendSink,
+): void {
+  if (
+    affordance.kind !== "surface" ||
+    affordance.width === undefined ||
+    affordance.depth === undefined
+  ) {
+    collector.push(
+      "type",
+      path,
+      "only a `surface` with a width and depth carries an outline",
+      outline,
+    );
+    return;
+  }
+  if (outline.length < 3) {
+    collector.push(
+      "type",
+      path,
+      `an outline needs at least 3 points, but had ${outline.length}`,
+      outline.length,
+    );
+    return;
+  }
+  const halfWidth: number = affordance.width / 2;
+  const halfDepth: number = affordance.depth / 2;
+  let inside: boolean = true;
+  outline.forEach((point: IAutoMovieVector3, i: number): void => {
+    for (const [axis, half] of [
+      ["x", halfWidth],
+      ["z", halfDepth],
+    ] as const)
+      if (Math.abs(point[axis]) > half + OUTLINE_TOLERANCE) {
+        inside = false;
+        collector.push(
+          "range",
+          `${path}[${i}].${axis}`,
+          `an outline ${axis} must be within ±${half} m of the frame, but was ${point[axis]}`,
+          point[axis],
+        );
+      }
+  });
+  if (!inside) return;
+  const n: number = outline.length;
+  let twiceArea: number = 0;
+  for (let i: number = 0; i < n; ++i) {
+    const a: IAutoMovieVector3 = outline[i]!;
+    const b: IAutoMovieVector3 = outline[(i + 1) % n]!;
+    twiceArea += a.x * b.z - b.x * a.z;
+  }
+  if (twiceArea === 0) {
+    collector.push("type", path, "an outline encloses no area", outline);
+    return;
+  }
+  for (let i: number = 0; i < n; ++i)
+    for (let j: number = i + 2; j < n; ++j) {
+      if (i === 0 && j === n - 1) continue;
+      if (
+        segmentsMeet(
+          outline[i]!,
+          outline[i + 1]!,
+          outline[j]!,
+          outline[(j + 1) % n]!,
+        )
+      ) {
+        collector.push(
+          "type",
+          path,
+          `an outline must be simple, but its edges ${i} and ${j} meet`,
+          outline,
+        );
+        return;
+      }
+    }
+}

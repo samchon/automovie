@@ -9,7 +9,7 @@ import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGrasp
  * archetype declares it: untilted, and from the side about the grip's axis the
  * arm reaches with the least wrist error among the sides its declared symmetry
  * allows (any side of a round grip, either of a half-symmetric one, the
- * declared one otherwise; `pickUpSearch.TURNS`); a use's grasp is searched over
+ * declared one otherwise); a use's grasp is searched over
  * its own turns and tilts. Then the fingers open to the peak aperture on the
  * way and close on the prop's colliders until contact, and
  * inverse kinematics solves the arm. Where the arm reaches the grip from the
@@ -17,10 +17,10 @@ import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGrasp
  * a pick up continues a stand or the deepest point of a bend with its feet
  * planted, and only the reaching arm and its fingers move. Where it does not, a
  * standing body is lowered toward the grip over the reach, as the bend law
- * lowers it (`pickUpPosture`): a slight lean at a counter, a stoop or a squat
+ * lowers it: a slight lean at a counter, a stoop or a squat
  * for a low one, the feet planted; a seated one leans from its seat; and where
  * the arm still misses, the trunk turns toward the grip first and a standing
- * body then takes one adjustment step (`pickUpAdjust`). The lift is the whole
+ * body then takes one adjustment step. The lift is the whole
  * body's: the trunk or the stance carries what the arm cannot, and where
  * neither does, the step is taken for the grip and the lifted place together
  * (`pickUpStance`). A body that moved for the grip or the lift straightens
@@ -43,22 +43,24 @@ import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGrasp
  *    and load phases that precede lift-off in a precision lift (Johansson and
  *    Westling 1984, Exp. Brain Res. 56:550); the duration is provisional, as
  *    the phase durations themselves were not reached.
- * 3. Lift: the wrist rises `lift` metres (0.1 m when absent, provisional: about a
+ * 3. Lift: the wrist rises `lift` metres (0.1 m when absent, provisional: about
+ *    a
  *    hand's breadth clear of the support, or 0 when the other hand already
  *    holds it) on a minimum-jerk profile timed by the same movement-time law.
  *    Where the arm alone cannot bring the wrist to its lifted place, the trunk
  *    inclines toward it, or a lowered body straightens part of the way, over
- *    the lift (`pickUpLift.raise`); a lift the planned hand still falls short
+ *    the lift; a lift the planned hand still falls short
  *    of by more than the skin's give, 10 mm, which the camera does not read
- *    as a lift not made, is refused on `lift` (`pickUpLift.judged`).
+ *    as a lift not made, is refused on `lift`.
  *
  * The hand grips the prop from `gripClosed` to the end, which attaches the prop
- * to the hand (`AutoMovieMotionHumanPerformance.prop`), so the prop rides the lift, and the
- * plan declares a hold from `gripClosed`, so the hand keeps the prop with its
- * closed fingers through later actions (carried with the trunk while a walk or
- * a turn drives the body) until a put down or a hand over takes it. A second
- * hand steadies a prop the other already carries; it takes the grip without a
- * lift, and an independently requested lift is refused on `lift`.
+ * to the hand (`AutoMovieMotionHumanPerformance.prop`), so the prop rides the
+ * lift, and the plan declares a hold from `gripClosed`, so the hand keeps the
+ * prop with its closed fingers through later actions (carried with the trunk
+ * while a walk or a turn drives the body) until a put down or a hand over takes
+ * it. A second hand steadies a prop the other already carries; it takes the
+ * grip without a lift, and an independently requested lift is refused on
+ * `lift`.
  *
  * Events: `gripClosed`, `liftOff`, `lifted`, and `upright` after a body lowered
  * for the grip or inclined for the lift straightens. A pick up cut into a stand

@@ -11,6 +11,7 @@ export type IAutoMovieRenderObservePlacedSceneNativeSupport = Omit<
 > &
   IAutoMovieRenderObservePlacedSceneNativeSupport.IBoundSupport;
 
+/** The bound support and its samples. */
 export namespace IAutoMovieRenderObservePlacedSceneNativeSupport {
   /** The support rule's binding to displayed native nodes. */
   export interface IBoundSupport {

@@ -1,0 +1,110 @@
+import type {
+  IAutoMovieConstructionProfileBody,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidMesh,
+} from "@automovie/interface";
+
+import { AutoMovieEngineSolidBodyMerge } from "../../geometry/AutoMovieEngineSolidBodyMerge";
+import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
+import { AutoMovieEngineSolidMeshTessellate } from "../../geometry/AutoMovieEngineSolidMeshTessellate";
+import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
+
+export function constructionProfileSkin(
+  body: IAutoMovieSolidBody.IBody,
+  ends: readonly IAutoMovieConstructionProfileBody.IEnd[],
+  open: readonly (readonly IAutoMovieSolidMesh.IOpen[])[],
+  report: (node: string, contract: string, detail: string) => void,
+): void {
+  if (ends.length === 0) return;
+  const pairs: Set<string>[] = open.map(
+    (list: readonly IAutoMovieSolidMesh.IOpen[]): Set<string> => {
+      const edges: Set<string> = new Set();
+      for (const boundary of list)
+        for (let k: number = 0; k < boundary.vertices.length; k++)
+          edges.add(
+            AutoMovieEngineSolidMeshConstraints.pairKey(
+              boundary.vertices[k]!,
+              boundary.vertices[(k + 1) % boundary.vertices.length]!,
+            ),
+          );
+      return edges;
+    },
+  );
+  for (const end of ends) {
+    const first: number = Math.min(end.station, end.regular);
+    const last: number = Math.max(end.station, end.regular);
+    const faces: Set<number> = new Set(
+      end.checks.map((arc: (typeof end.checks)[number]): number => arc.face),
+    );
+    if (
+      [...faces].some((face: number): boolean =>
+        body.faces[face]!.cycles.some(
+          (cut: (typeof body.faces)[number]["cycles"][number]): boolean =>
+            cut.chart.some(
+              (p: [number, number], i: number): boolean =>
+                Math.min(p[0], cut.chart[(i + 1) % cut.chart.length]![0]) <=
+                  last &&
+                Math.max(p[0], cut.chart[(i + 1) % cut.chart.length]![0]) >=
+                  first,
+            ),
+        ),
+      )
+    ) {
+      report(
+        end.surface.name,
+        "profile pole",
+        "An actual cutting loop meets the original collapsed-cap strip; a trimmed cap patch is not supported.",
+      );
+      continue;
+    }
+    const kept: boolean[] = end.checks.map(
+      (arc: (typeof end.checks)[number]): boolean =>
+        AutoMovieEngineSolidBodyMerge.kept(
+          body.faces[arc.face]!,
+          end.station,
+          arc.phase,
+        ),
+    );
+    if (kept.every((value: boolean): boolean => !value)) continue;
+    if (
+      !kept.every(Boolean) ||
+      end.checks.some(
+        (arc: (typeof end.checks)[number]): boolean =>
+          !pairs[arc.face]?.has(
+            AutoMovieEngineSolidMeshConstraints.pairKey(arc.from, arc.to),
+          ),
+      )
+    ) {
+      report(
+        end.surface.name,
+        "profile pole",
+        "The actual collapsed tip has no complete retained source ring in the drawn faces.",
+      );
+      continue;
+    }
+    const owner: number = AutoMovieEngineSolidMeshWrite.owner(
+      body.mesh,
+      end.surface,
+    );
+    const apex: number = AutoMovieEngineSolidMeshWrite.vertex(
+      body.mesh,
+      end.surface.point!(end.station, 0),
+      owner,
+      end.station,
+      0,
+    );
+    const triangles: [number, number, number][] = end.vertices.map(
+      (id: number, k: number): [number, number, number] => [
+        id,
+        end.vertices[(k + 1) % end.vertices.length]!,
+        apex,
+      ],
+    );
+    AutoMovieEngineSolidMeshTessellate.close(
+      body.mesh,
+      triangles,
+      end.surface,
+      false,
+    );
+  }
+}

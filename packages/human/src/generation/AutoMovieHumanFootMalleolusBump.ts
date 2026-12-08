@@ -1,5 +1,8 @@
 import type { IAutoMovieHumanFootMalleolusBump } from "@automovie/interface";
 
+import { HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW } from "../internal/foot/foot-malleolus-bump/HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW";
+import { humanFootMalleolusBumpOf } from "../internal/foot/foot-malleolus-bump/humanFootMalleolusBumpOf";
+
 /**
  * The profile of a malleolus's relief window: the bump's height net.
  *
@@ -15,7 +18,7 @@ import type { IAutoMovieHumanFootMalleolusBump } from "@automovie/interface";
  */
 export namespace AutoMovieHumanFootMalleolusBump {
   /** A window's half reach, in malleolus radii. Convention. */
-  export const WINDOW: number = 1.6;
+  export const WINDOW = HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW;
 
   /**
    * The net of a bump of a stated prominence.
@@ -25,24 +28,6 @@ export namespace AutoMovieHumanFootMalleolusBump {
   export function of(
     prominence: number,
   ): IAutoMovieHumanFootMalleolusBump.IBump {
-    const gain: number = prominence / PEAK;
-
-    return {
-      rows: PROFILE.length,
-      columns: PROFILE.length,
-      heights: PROFILE.flatMap((r: number): number[] =>
-        PROFILE.map((c: number): number => gain * r * c),
-      ),
-    };
+    return humanFootMalleolusBumpOf(prominence);
   }
 }
-
-/*
- * The one-dimensional profile of the net: three outer zeros each side. Convention.
- */
-const PROFILE: readonly number[] = [0, 0, 0, 0.6, 1, 0.6, 0, 0, 0];
-
-/*
- * The bump's peak after interpolation, over its centre value: measured on the loft's cubic over this profile.
- */
-const PEAK: number = 0.75;

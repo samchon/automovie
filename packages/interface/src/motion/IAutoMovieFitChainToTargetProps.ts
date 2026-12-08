@@ -122,7 +122,7 @@ export interface IAutoMovieFitChainToTargetProps {
    * A hinged chain's fit of a nearby target to continue, its seed and the
    * tolerance its swivel is refined to (`IAutoMovieSwivelNear`), in place of
    * the sweep over every swivel; omitted, the swivel is swept. A caller reads a
-   * seed from `fitSeededChainToTarget`.
+   * seed from `AutoMovieEngineMotionKinematics.prepareFitSeededChainToTarget`.
    */
   near?: IAutoMovieSwivelNear;
 

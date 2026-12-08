@@ -10,8 +10,8 @@ import {
   chromium,
 } from "playwright-core";
 
-import { BakedTake } from "../src/baked/BakedTake";
-import type { ITake } from "../src/takes/structures/ITake";
+import { BakedTake } from "@automovie/gallery";
+import type { ITake } from "@automovie/gallery";
 
 /** Camera labels on the published scene player. */
 const VIEWS: readonly string[] = ["Side", "Three-quarter", "Front"];

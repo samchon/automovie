@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { bracketedBisection } from "./bracketedBisection";
+
+describe("bracketedBisection", () => {
+  test("closes onto the boundary of x² < 2 from either named end", () => {
+    const holds = (x: number): boolean => x * x < 2;
+    const upper: number = bracketedBisection(holds, 0, 2, 1e-12);
+    const lower: number = bracketedBisection(holds, 0, 2, 1e-12, "lower");
+    assert.ok(upper * upper >= 2 && upper - Math.SQRT2 <= 1e-12, `${upper}`);
+    assert.ok(lower * lower < 2 && Math.SQRT2 - lower <= 1e-12, `${lower}`);
+  });
+
+  test("accepts a low end above the high end", () => {
+    // The condition holds at 3 and fails at 0; its boundary is 1.
+    const found: number = bracketedBisection((x: number): boolean => x > 1, 3, 0, 1e-9);
+    assert.ok(found <= 1 && 1 - found <= 1e-9, `${found}`);
+  });
+
+  test("stops at two adjacent doubles under a tolerance below their spacing", () => {
+    const holds = (x: number): boolean => x < 1;
+    assert.equal(bracketedBisection(holds, 0, 2, 1e-300), 1);
+    assert.equal(bracketedBisection(holds, 0, 2, 1e-300, "lower"), 1 - Number.EPSILON / 2);
+  });
+
+  test("keeps the midpoint finite between ends that overflow their sum", () => {
+    const found: number = bracketedBisection(
+      (x: number): boolean => x < 0,
+      -Number.MAX_VALUE,
+      Number.MAX_VALUE,
+      1,
+    );
+    assert.ok(found >= 0 && found <= 1, `${found}`);
+  });
+
+  test("never reads the ends and refuses a nonpositive tolerance", () => {
+    const read: number[] = [];
+    bracketedBisection((x: number): boolean => (read.push(x), x < 0.3), 0, 1, 0.1);
+    assert.ok(read.every((x: number): boolean => x > 0 && x < 1));
+    assert.throws(() => bracketedBisection(() => true, 0, 1, 0));
+  });
+});

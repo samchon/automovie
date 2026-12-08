@@ -1,16 +1,14 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   IAutoMovieHumanBindingInputs,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanChainRings,
-  IAutoMovieHumanJointCentres,
-  IAutoMovieHumanNeutral,
 } from "@automovie/interface";
 
-import { AutoMovieHumanCrotchBinding } from "./AutoMovieHumanCrotchBinding";
-import { AutoMovieHumanJointCentres } from "./AutoMovieHumanJointCentres";
-import { AutoMovieHumanJointTurn } from "./AutoMovieHumanJointTurn";
-import { AutoMovieHumanNeutral } from "./AutoMovieHumanNeutral";
+import { HUMAN_BINDING_INPUTS_PHASES } from "../internal/joint/binding-inputs/HUMAN_BINDING_INPUTS_PHASES";
+import { HUMAN_BINDING_INPUTS_SAMPLE_PHASES } from "../internal/joint/binding-inputs/HUMAN_BINDING_INPUTS_SAMPLE_PHASES";
+import { humanBindingInputsDerive } from "../internal/joint/binding-inputs/humanBindingInputsDerive";
+import { humanBindingInputsRings } from "../internal/joint/binding-inputs/humanBindingInputsRings";
+import { humanBindingInputsSamples } from "../internal/joint/binding-inputs/humanBindingInputsSamples";
 
 /**
  * Everything the skin's binding reads from a body, as one fixed record.
@@ -28,10 +26,10 @@ export namespace AutoMovieHumanBindingInputs {
    * enough to find the widest skin of a section for the resting arm and the
    * thighs, and holding the rings of 24, 12, 8 and 4 phases as subsets).
    */
-  export const PHASES: number = 48;
+  export const PHASES = HUMAN_BINDING_INPUTS_PHASES;
 
   /** Phases per ring the joints' skin depth and ramp widths are read at: every fourth of {@link PHASES}. */
-  export const SAMPLE_PHASES: number = 12;
+  export const SAMPLE_PHASES = HUMAN_BINDING_INPUTS_SAMPLE_PHASES;
 
   /**
    * Derive a body's binding inputs.
@@ -44,49 +42,7 @@ export namespace AutoMovieHumanBindingInputs {
     calibration: IAutoMovieHumanBodyCalibration,
     scale: number,
   ): IAutoMovieHumanBindingInputs.IInputs {
-    const joints: IAutoMovieHumanJointCentres.IJoint[] =
-      AutoMovieHumanJointCentres.derive(calibration);
-    const skin: IAutoMovieHumanChainRings[] = rings(calibration, null);
-
-    // The neutral reads the body's level chains from the rings already sampled
-    // for binding at the same stations and phases.
-    const neutralRings: IAutoMovieHumanChainRings[] = skin.filter(
-      (ring: IAutoMovieHumanChainRings): boolean =>
-        AutoMovieHumanNeutral.LEVEL.test(ring.chain),
-    );
-    const neutral: IAutoMovieHumanNeutral.IOutput =
-      AutoMovieHumanNeutral.derive(neutralRings, joints);
-    return {
-      scale,
-      stature: calibration.stature,
-      joints,
-      rings: skin,
-      neutral,
-      turns: AutoMovieHumanJointTurn.derive(neutral, joints),
-      crotch: AutoMovieHumanCrotchBinding.height(calibration, scale),
-      lips:
-        calibration.mouth === undefined ||
-        !calibration.apertures.some(
-          (a: IAutoMovieHumanBodyCalibration["apertures"][number]): boolean =>
-            a.name === "mouth",
-        )
-          ? null
-          : {
-              contact: calibration.mouth.contact.map(
-                (y: number): number => y * scale,
-              ),
-              width: calibration.mouth.width * scale,
-
-              // Past the cheilia the cheek's skin between the maxilla and the
-              // mandible's body takes the jaw's turn: half the stomion's
-              // height over the menton. The jaw's own ramp, a 7 mm half,
-              // stretched the skin round the commissure more than three times
-              // under a 20 mm opening on every person.
-              wide:
-                ((calibration.mouth.stomion - calibration.mouth.menton) / 2) *
-                scale,
-            },
-    };
+    return humanBindingInputsDerive(calibration, scale);
   }
 
   /**
@@ -100,29 +56,7 @@ export namespace AutoMovieHumanBindingInputs {
     calibration: IAutoMovieHumanBodyCalibration,
     names: RegExp | null,
   ): IAutoMovieHumanChainRings[] {
-    const phases: number[] = Array.from(
-      { length: PHASES },
-      (_: unknown, i: number): number => (2 * Math.PI * i) / PHASES,
-    );
-    return calibration.chains
-      .filter(
-        (c: IAutoMovieHumanBodyCalibration["chains"][number]): boolean =>
-          names === null || names.test(c.name),
-      )
-      .map(
-        (
-          chain: IAutoMovieHumanBodyCalibration["chains"][number],
-        ): IAutoMovieHumanChainRings => {
-          const stations: number[] = chain.layers.map(
-            (l: { y: number }): number => l.y,
-          );
-          const points: number[] = [];
-          for (const y of stations)
-            for (const p of AutoMovieEngineLoftChain.ring(chain, y, phases))
-              points.push(p[0], p[1], p[2]);
-          return { chain: chain.name, phases: PHASES, stations, points };
-        },
-      );
+    return humanBindingInputsRings(calibration, names);
   }
 
   /**
@@ -134,15 +68,6 @@ export namespace AutoMovieHumanBindingInputs {
   export function samples(
     inputs: IAutoMovieHumanBindingInputs.IInputs,
   ): Float64Array {
-    const out: number[] = [];
-    const stride: number = PHASES / SAMPLE_PHASES;
-    for (const chain of inputs.rings)
-      for (let k: number = 0; k < chain.points.length / 3; k += stride)
-        out.push(
-          chain.points[3 * k]! * inputs.scale,
-          chain.points[3 * k + 1]! * inputs.scale,
-          chain.points[3 * k + 2]! * inputs.scale,
-        );
-    return Float64Array.from(out);
+    return humanBindingInputsSamples(inputs);
   }
 }

@@ -1,10 +1,6 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createStageGrenadePropArchetype } from "../internal/stage-prop-geometry/createStageGrenadePropArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { ProjectileRecipe } from "./internal/ProjectileRecipe";
-import { StageTokenConstruction } from "./internal/StageTokenConstruction";
-import { stageTokenSphere } from "./internal/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {
@@ -16,35 +12,19 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
    *
    * @param params The scene id and this digital form's catalogue or sizing
    *   options.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStageGrenadeProp.IParams = {},
+    params: AutoMovieArchetypeStageGrenadeProp.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageGrenadeProp.Affordance,
     AutoMovieArchetypeStageGrenadeProp.Dimension
   > {
-    return StageTokenConstruction(
-      "grenade",
-      params,
-      seed,
-      (builder, d, model) => {
-        const top: number = d.length!;
-        builder.rod(
-          "fuze",
-          d.diameter! * ProjectileRecipe.FUZE,
-          AutoMovieEngineVector3.create(0, d.diameter!, 0),
-          AutoMovieEngineVector3.create(0, top, 0),
-          { color: "#3f4a3a" },
-        );
-        return stageTokenSphere(builder, d, "grenade", model);
-      },
-    );
+    return createStageGrenadePropArchetype(params, seed);
   }
 
   /**

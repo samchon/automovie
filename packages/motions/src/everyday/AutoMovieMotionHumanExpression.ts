@@ -1,26 +1,15 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSelfAction,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRepeat } from "../authoring/AutoMovieMotionHumanRepeat";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { planHumanCry } from "../internal/human-expression/planHumanCry";
+import { planHumanLaugh } from "../internal/human-expression/planHumanLaugh";
+import { planHumanPainClutch } from "../internal/human-expression/planHumanPainClutch";
+import { planHumanSelfAction } from "../internal/human-expression/planHumanSelfAction";
+import { planHumanVocalize } from "../internal/human-expression/planHumanVocalize";
 
 /** Visible jaw, trunk and hand action templates for expressive beats. */
 export namespace AutoMovieMotionHumanExpression {
@@ -78,44 +67,7 @@ export namespace AutoMovieMotionHumanExpression {
   export function selfAction(
     context: IAutoMovieMotionHumanActionContext<IRoll>,
   ): IAutoMovieMotionHumanPrepared {
-    const { kind, manner }: IRoll = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-      "count",
-      context.params.count ?? 2,
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "prepare" | "strokeStart" | "strokeEnd" | "recover" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      ...(manner === undefined ? {} : { manner }),
-      phases: [
-        { name: "prepare", length: 0.4, event: false },
-        { name: "strokeStart", length: count },
-        { name: "strokeEnd", length: 0.15, still: true },
-        { name: "recover", length: 0.4 },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      family: "selfAction",
-      decisive: "strokeStart",
-      interrupts: RECOVERY_CUTS,
-      overlay: true,
-      parts: [
-        AutoMovieMotionHumanRepeat.of(context, {
-          phases,
-          count,
-          start: "strokeStart",
-          end: "strokeEnd",
-          events: "rollPeak",
-          stroke: AutoMovieMotionHumanRepeat.jointOrbit({
-            bones: ROLL_BONES[kind],
-            flexion: 0.25,
-            abduction: 0.25,
-          }),
-        }),
-      ],
-    });
+    return planHumanSelfAction(context);
   }
 
   /**
@@ -135,49 +87,7 @@ export namespace AutoMovieMotionHumanExpression {
   export function laugh(
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanPrepared {
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "prepare" | "voice" | "recover" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "prepare", length: LAUGH_PREPARE, fixed: true, event: false },
-        { name: "voice", length: 1.26, fixed: true },
-        { name: "recover", length: VOCAL_RECOVERY, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      family: "laugh",
-      decisive: "voice",
-      interrupts: RECOVERY_CUTS,
-      parts: [
-        AutoMovieMotionHumanPose.add(context, {
-          phases,
-          start: "start",
-          end: "end",
-          rise: LAUGH_PREPARE,
-          fall: VOCAL_RECOVERY,
-          angles: { head: [-6, 0, 0] },
-        }),
-        AutoMovieMotionHumanRepeat.of(context, {
-          phases,
-          start: "voice",
-          end: "recover",
-          count: 6,
-          envelope: "sine2",
-          events: "note",
-          stroke: {
-            type: "joint",
-            angles: {
-              jaw: [15, 0, 0],
-              chest: [4, 0, 0],
-              leftShoulder: [0, 3, 0],
-              rightShoulder: [0, 3, 0],
-            },
-          },
-        }),
-      ],
-    });
+    return planHumanLaugh(context);
   }
 
   /**
@@ -199,61 +109,7 @@ export namespace AutoMovieMotionHumanExpression {
   export function cry(
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanPrepared {
-    const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.free(context, {
-      side: "right",
-      axis: "hand",
-    });
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "prepare" | "cover" | "release" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "prepare", length: CLUTCH_REACH, fixed: true, event: false },
-        { name: "cover", length: 4, fixed: true, event: false },
-        { name: "release", length: CLUTCH_RETURN, fixed: true },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases });
-    const sobs: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanRepeat.of(
-      context,
-      {
-        phases,
-        start: "cover",
-        end: "release",
-        count: 8,
-        envelope: "sine2",
-        events: "sob",
-        stroke: {
-          type: "joint",
-          angles: {
-            chest: [-4, 0, 0],
-            leftShoulder: [0, 6, 0],
-            rightShoulder: [0, 6, 0],
-          },
-        },
-      },
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      family: "cry",
-      decisive: "cover",
-      interrupts: RELEASE_CUTS,
-      parts: [
-        sobs,
-        AutoMovieMotionHumanReach.face(
-          AutoMovieMotionHumanAuthoring.over(context, [base, sobs]),
-          {
-            phases,
-            side,
-            region: "cheekRight",
-            contact: "cover",
-            start: "cover",
-            end: "release",
-          },
-        ),
-      ],
-    });
+    return planHumanCry(context);
   }
 
   /**
@@ -276,34 +132,7 @@ export namespace AutoMovieMotionHumanExpression {
   export function vocalize(
     context: IAutoMovieMotionHumanActionContext<IVocalize>,
   ): IAutoMovieMotionHumanPrepared {
-    const { kind, hold }: IVocalize = context.params;
-    const row: IVocal = VOCAL[kind];
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "prepare" | "voice" | "recover" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "prepare", length: row.rise, fixed: true, event: false },
-        { name: "voice", length: hold ?? row.hold, fixed: true },
-        { name: "recover", length: VOCAL_RECOVERY, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      family: kind,
-      decisive: "voice",
-      interrupts: RECOVERY_CUTS,
-      parts: [
-        AutoMovieMotionHumanPose.add(context, {
-          phases,
-          start: "start",
-          end: "end",
-          rise: row.rise,
-          fall: VOCAL_RECOVERY,
-          angles: row.angles,
-        }),
-      ],
-    });
+    return planHumanVocalize(context);
   }
 
   /**
@@ -332,162 +161,6 @@ export namespace AutoMovieMotionHumanExpression {
   export function painClutch(
     context: IAutoMovieMotionHumanActionContext<IPainClutch>,
   ): IAutoMovieMotionHumanPrepared {
-    const { site, hand = "right", hold = 0.75 }: IPainClutch = context.params;
-    const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.free(context, {
-      side: hand,
-      axis: "hand",
-    });
-    const row: IPain = PAIN[site];
-    const phases: IAutoMovieMotionHumanPhases<PainInstant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "prepare", length: CLUTCH_REACH, fixed: true, event: false },
-          { name: "clutch", length: hold, fixed: true, event: false },
-          { name: "unwind", length: CLUTCH_RETURN, fixed: true, event: false },
-        ],
-      });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases });
-    const guard: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
-      context,
-      {
-        phases,
-        start: "start",
-        end: "end",
-        rise: CLUTCH_REACH,
-        fall: CLUTCH_RETURN,
-        angles: row.angles,
-      },
-    );
-    const guarded: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base, guard]);
-    const contact: IAutoMovieMotionHumanPreparedPart =
-      site === "back"
-        ? AutoMovieMotionHumanGrip.handBack(guarded, {
-            phases,
-            side,
-            site: "lowerBack",
-            contact: "clutch",
-            release: "unwind",
-            back: "end",
-            elbow: { type: "preset", preset: "behind" },
-            turn: LOWER_BACK_TURN[side],
-          })
-        : AutoMovieMotionHumanGrip.on(guarded, {
-            phases,
-            side,
-            target: { type: "site", site: row.regions[side] },
-            time: "clutch",
-            release: "unwind",
-            back: "end",
-          });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      family: "painClutch",
-      decisive: "grip",
-      interrupts: RELEASE_CUTS,
-      parts: [guard, contact],
-    });
+    return planHumanPainClutch(context);
   }
 }
-
-type PainInstant = "start" | "prepare" | "clutch" | "unwind" | "end";
-
-/** Opposite quarter turns point each hand across the back, as in parade rest. */
-const LOWER_BACK_TURN: Readonly<Record<AutoMovieHumanSide, number>> = {
-  left: -90,
-  right: 90,
-};
-
-const LAUGH_PREPARE: number = 0.125;
-const VOCAL_RECOVERY: number = 0.375;
-const CLUTCH_REACH: number = 0.625;
-const CLUTCH_RETURN: number = 0.5;
-
-/** Joints the pinned self-action roles take through their orbits. */
-const ROLL_BONES: Readonly<
-  Record<AutoMovieMotionHumanExpression.IRoll["kind"], readonly AutoMovieHumanoidBone[]>
-> = {
-  neckRoll: ["neck"],
-  shoulderRoll: ["leftShoulder", "rightShoulder"],
-};
-
-/** A staged vocal effort's fixed timing and peak pose. */
-interface IVocal {
-  rise: number;
-  hold: number;
-  angles: IAutoMovieMotionHumanPose.Angles;
-}
-
-const VOCAL: Readonly<Record<AutoMovieMotionHumanExpression.VocalKind, IVocal>> = {
-  scream: {
-    rise: 0.125,
-    hold: 0.875,
-    angles: {
-      jaw: [29, 0, 0],
-      head: [-10, 0, 0],
-      chest: [-5, 0, 0],
-      leftShoulder: [0, 5, 0],
-      rightShoulder: [0, 5, 0],
-    },
-  },
-  shout: {
-    rise: 0.25,
-    hold: 0.375,
-    angles: { jaw: [18, 0, 0], head: [4, 0, 0], chest: [6, 0, 0] },
-  },
-};
-
-/** A self-contact site by hand and the guard around it. */
-interface IPain {
-  regions: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidRegion>>;
-  angles: IAutoMovieMotionHumanPose.Angles;
-}
-
-const PAIN: Readonly<Record<AutoMovieMotionHumanExpression.PainSite, IPain>> = {
-  head: {
-    regions: { left: "templeLeft", right: "templeRight" },
-    angles: { head: [10, 0, 0], neck: [4, 0, 0] },
-  },
-  chest: {
-    regions: { left: "sternum", right: "sternum" },
-    angles: { chest: [10, 0, 0], head: [6, 0, 0] },
-  },
-  back: {
-    regions: { left: "lowerBack", right: "lowerBack" },
-    angles: { spine: [4, 0, 0], chest: [4, 0, 0] },
-  },
-  neck: {
-    regions: { left: "neckLeft", right: "neckRight" },
-    angles: {
-      neck: [4, 0, 0],
-      leftShoulder: [0, 4, 0],
-      rightShoulder: [0, 4, 0],
-    },
-  },
-};
-
-const RECOVERY_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: { start: "recover", end: 1 }, blend: "smooth" },
-      {
-        target: "gesture",
-        window: { start: "recover", end: 1 },
-        blend: "smooth",
-      },
-    ],
-  });
-
-const RELEASE_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: { start: "release", end: 1 }, blend: "smooth" },
-      {
-        target: "gesture",
-        window: { start: "release", end: 1 },
-        blend: "smooth",
-      },
-    ],
-  });

@@ -1,13 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeJumpRopeData } from "./internal/AutoMovieArchetypeJumpRopeData";
+import { JUMP_ROPE_BANDS } from "../internal/training-apparatus/JUMP_ROPE_BANDS";
+import { JUMP_ROPE_CABLES } from "../internal/training-apparatus/JUMP_ROPE_CABLES";
+import { JUMP_ROPE_CORD } from "../internal/training-apparatus/JUMP_ROPE_CORD";
+import { JUMP_ROPE_HANDLES } from "../internal/training-apparatus/JUMP_ROPE_HANDLES";
+import { JUMP_ROPE_UNITS } from "../internal/training-apparatus/JUMP_ROPE_UNITS";
+import { createJumpRopeArchetype } from "../internal/training-apparatus/createJumpRopeArchetype";
 
 /** Constructs the jump rope archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpRope {
@@ -28,97 +27,17 @@ export namespace AutoMovieArchetypeJumpRope {
    *   list, or a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeJumpRope.IParams = {},
+    params: AutoMovieArchetypeJumpRope.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeJumpRope.Affordance,
     AutoMovieArchetypeJumpRope.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpRope.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpRope.Dimension>(
-        "jumpRope",
-        AutoMovieArchetypeJumpRope.UNITS,
-        seed,
-        params,
-      );
-    /*
-     * One of Rogue's lists, given or picked whole.
-     */
-    function pick<Name extends string>(
-      axis: string,
-      given: Name | undefined,
-      models: Readonly<Record<Name, Figures>>,
-    ): ICreatePickResult<Name> {
-      return draw.model<Name>(axis, given, models);
-    }
-    const cable: ICreateCable = pick(
-      "cable",
-      params.cable,
-      AutoMovieArchetypeJumpRope.CABLES,
-    );
-    const handle: ICreateHandle = pick(
-      "handle",
-      params.handle,
-      AutoMovieArchetypeJumpRope.HANDLES,
-    );
-    const d: Record<AutoMovieArchetypeJumpRope.Dimension, number> = {
-      ...draw.dimensions(AutoMovieArchetypeJumpRope.BANDS),
-      length: cable.figures.length!,
-      handleLength: handle.figures.handleLength!,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeJumpRope.Affordance,
-      AutoMovieArchetypeJumpRope.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "plastic",
-      id: params.id,
-      name: `skipping rope ${handle.name}, ${cable.name} cable`,
-      draw,
-    });
-    const r: number = d.gripDiameter / 2;
-    const inner: number = d.length / 2;
-    const end: number = inner + d.handleLength;
-    builder.rod(
-      "cord",
-      AutoMovieArchetypeJumpRope.CORD / 2,
-      AutoMovieEngineVector3.create(-inner, r, 0),
-      AutoMovieEngineVector3.create(inner, r, 0),
-      {
-        color: "#d4a017",
-      },
-    );
-    for (const [id, part, sign] of [
-      ["leftGrip", "leftHandle", 1],
-      ["rightGrip", "rightHandle", -1],
-    ] as const) {
-      builder.rod(
-        part,
-        r,
-        AutoMovieEngineVector3.create(sign * inner, r, 0),
-        AutoMovieEngineVector3.create(sign * end, r, 0),
-        {
-          color: "#2c2f33",
-        },
-      );
-      builder.affordance({
-        id,
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create((sign * (inner + end)) / 2, r, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: d.gripDiameter,
-        length: d.handleLength,
-      });
-    }
-    return builder.build(d.mass);
+    return createJumpRopeArchetype(params, seed);
   }
 
   /** The cable's diameter, metres: the maker's 3/32 in (see the source). */
-  export const CORD: number = (3 / 32) * AutoMovieArchetypeUnits.INCH;
+  export const CORD: number = JUMP_ROPE_CORD;
 
   /**
    * The affordance ids:
@@ -139,12 +58,7 @@ export namespace AutoMovieArchetypeJumpRope {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    handleLength: "m",
-    gripDiameter: "m",
-    mass: "kg",
-  };
+  > = JUMP_ROPE_UNITS;
 
   /** Rogue's cable lengths. */
   export type Cable = "10ft" | "11ft";
@@ -155,10 +69,7 @@ export namespace AutoMovieArchetypeJumpRope {
    */
   export const CABLES: Readonly<
     Record<Cable, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "10ft": { length: 120 * AutoMovieArchetypeUnits.INCH },
-    "11ft": { length: 11 * AutoMovieArchetypeUnits.FOOT },
-  };
+  > = JUMP_ROPE_CABLES;
 
   /** Rogue's SR-1 handles. */
   export type Handle = "SR-1" | "SR-1S" | "SR-1L";
@@ -169,11 +80,7 @@ export namespace AutoMovieArchetypeJumpRope {
    */
   export const HANDLES: Readonly<
     Record<Handle, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "SR-1": { handleLength: 6.75 * AutoMovieArchetypeUnits.INCH },
-    "SR-1S": { handleLength: 5.25 * AutoMovieArchetypeUnits.INCH },
-    "SR-1L": { handleLength: 7.5 * AutoMovieArchetypeUnits.INCH },
-  };
+  > = JUMP_ROPE_HANDLES;
 
   /**
    * The parameters: the cable, the handle, and any free dimension fixed to a
@@ -198,40 +105,5 @@ export namespace AutoMovieArchetypeJumpRope {
       Exclude<Dimension, "length" | "handleLength">,
       IAutoMovieArchetypeBand
     >
-  > = {
-    gripDiameter: AutoMovieArchetypeBand.metres(
-      0.875 * AutoMovieArchetypeUnits.INCH,
-      0.875 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeJumpRopeData.ROGUE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.1,
-      0.3,
-      "the Rogue pages read give no weight",
-      true,
-    ),
-  };
-
-  interface ICreatePickResult<Name extends string> {
-    name: Name | undefined;
-    figures: Figures;
-  }
-
-  interface ICreateCable {
-    name: AutoMovieArchetypeJumpRope.Cable | undefined;
-    figures: Figures;
-  }
-
-  interface ICreateHandle {
-    name: AutoMovieArchetypeJumpRope.Handle | undefined;
-    figures: Figures;
-  }
+  > = JUMP_ROPE_BANDS;
 }
-
-/*
- * One read cable's or handle's figures, metres.
- */
-type Figures = Readonly<
-  Partial<Record<AutoMovieArchetypeJumpRope.Dimension, number>>
->;

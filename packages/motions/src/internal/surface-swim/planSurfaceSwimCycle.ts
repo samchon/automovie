@@ -1,0 +1,128 @@
+import type {
+  IAutoMovieMotionClockInstant,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { humanJointsAdd } from "../action-channels/humanJointsAdd";
+import { humanArmPhraseSwing } from "../arm-motion-phrases/humanArmPhraseSwing";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
+import { SURFACE_SWIM_CYCLE_COORDINATION } from "./SURFACE_SWIM_CYCLE_COORDINATION";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
+import { SURFACE_SWIM_CYCLE_PROPULSIVE } from "./SURFACE_SWIM_CYCLE_PROPULSIVE";
+import type { ISurfaceSwimCycleProps } from "./surface-swim-cycle/ISurfaceSwimCycleProps";
+import { prepareSurfaceSwimBreath } from "./surface-swim-cycle/prepareSurfaceSwimBreath";
+import { prepareSurfaceSwimCrawl } from "./surface-swim-cycle/prepareSurfaceSwimCrawl";
+import { prepareSurfaceSwimKicks } from "./surface-swim-cycle/prepareSurfaceSwimKicks";
+import { prepareSurfaceSwimProne } from "./surface-swim-cycle/prepareSurfaceSwimProne";
+import { prepareSurfaceSwimScull } from "./surface-swim-cycle/prepareSurfaceSwimScull";
+import { prepareSurfaceSwimUpright } from "./surface-swim-cycle/prepareSurfaceSwimUpright";
+import { surfaceSwimCycleInstants } from "./surfaceSwimCycleInstants";
+
+/** Plan a crawl or a tread on the water plane, with its cues and variation. */
+export function planSurfaceSwimCycle(
+  context: IAutoMovieMotionHumanActionContext,
+  props: ISurfaceSwimCycleProps,
+): IAutoMovieMotionHumanActionPlan {
+  const { entry, prone, cycles, water, modifiers } = props;
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const period: number =
+    (prone ? SURFACE_SWIM_CYCLE_CYCLE : 1) * modifiers.tempo;
+  const coordination: IAutoMovieMotionHumanVariation.IQuantified | undefined =
+    prone
+      ? AutoMovieMotionHumanVariation.quantity(context, {
+          range: {
+            key: "swim.crawl.coordination",
+            axis: "sequencing",
+            unit: "",
+            ...SURFACE_SWIM_CYCLE_COORDINATION,
+            source: {
+              type: "cited",
+              citation:
+                "Chollet, Chalies and Chatard (2000), 10.1055/s-2000-8855",
+            },
+          },
+        })
+      : undefined;
+  const lag: number =
+    coordination === undefined
+      ? 0
+      : SURFACE_SWIM_CYCLE_PROPULSIVE - coordination.value;
+  const duration: number = cycles * period;
+  // The chosen manner already set the period. The phase holds that duration;
+  // cycle cues keep their absolute seconds in the act's named events.
+  const phases: IAutoMovieMotionHumanPhases<"surface" | "start" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "surface", length: duration, fixed: true, event: false },
+      ],
+    });
+  const primitives: IAutoMovieMotionHumanPrimitive[] = [
+    {
+      channels: ["root", "trunk"],
+      reads: ["root", "trunk"],
+      start: 0,
+      end: duration,
+      write: prone
+        ? prepareSurfaceSwimProne(
+            body,
+            entry,
+            water,
+            modifiers.tempo,
+            period,
+            props.stationary === true,
+          )
+        : prepareSurfaceSwimUpright(body, entry, water),
+    },
+    ...prepareSurfaceSwimKicks(prone, duration, period, modifiers.extent),
+    ...(prone
+      ? [
+          humanArmPhraseSwing("right", 0, duration, prepareSurfaceSwimCrawl(period, 0)),
+          humanArmPhraseSwing("left", 0, duration, prepareSurfaceSwimCrawl(period, -lag)),
+          humanJointsAdd({
+            channels: ["head"],
+            start: 0,
+            end: duration,
+            delta: prepareSurfaceSwimBreath(period),
+          }),
+        ]
+      : [
+          humanArmPhraseSwing("right", 0, duration, prepareSurfaceSwimScull(period)),
+          humanArmPhraseSwing("left", 0, duration, prepareSurfaceSwimScull(period)),
+        ]),
+  ];
+  const events: IAutoMovieMotionEvent[] = [
+    ...phases.events(),
+    ...surfaceSwimCycleInstants(prone, cycles, period, lag).map(
+      ({
+        name,
+        time,
+      }: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
+        name,
+        time,
+      }),
+    ),
+  ];
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: humanBaseStill(phases.end, entry),
+    clock: phases.clock,
+    primitives,
+  });
+  const variations: IAutoMovieMotionHumanVariation.IUse[] = [
+    ...(phases.uses ?? []),
+    ...(coordination === undefined ? [] : [coordination.use]),
+  ];
+  return {
+    ...composed,
+    events,
+    ...(variations.length === 0 ? {} : { variations }),
+  };
+}

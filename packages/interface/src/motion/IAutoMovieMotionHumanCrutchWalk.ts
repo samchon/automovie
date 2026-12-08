@@ -52,6 +52,7 @@ export interface IAutoMovieMotionHumanCrutchWalk {
   injured?: AutoMovieHumanSide;
 }
 
+/** The gaits and the law of a crutch walk. */
 export namespace IAutoMovieMotionHumanCrutchWalk {
   /** The clinical crutch gaits. */
   export type Pattern = "threePoint" | "swingTo" | "swingThrough";

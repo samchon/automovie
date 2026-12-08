@@ -1,12 +1,13 @@
 {
   "name": "automovie",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Scaffold a coding-agent-first AutoMovie production repository.",
   "main": "src/index.ts",
   "bin": {
     "automovie": "lib/bin.js"
   },
   "scripts": {
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "start": "ttsx src/bin.ts",
@@ -29,6 +30,10 @@
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -37,7 +42,7 @@
     "node": ">=22.23.2"
   },
   "imports": {
-    "#production-check-entry": "./src/production/internal/importProductionCheckEntry.mts"
+    "#production-check-entry": "./src/internal/production-check/importProductionCheckEntry.mts"
   },
   "publishConfig": {
     "access": "public",
@@ -47,7 +52,7 @@
       "automovie": "lib/bin.js"
     },
     "imports": {
-      "#production-check-entry": "./lib/production/internal/importProductionCheckEntry.mjs"
+      "#production-check-entry": "./lib/internal/production-check/importProductionCheckEntry.mjs"
     },
     "exports": {
       ".": {
@@ -95,7 +100,9 @@
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
+    "vite": "catalog:vite",
     "@ttsc/lint": "catalog:samchon",
-    "@wrtnlabs/evidence": "catalog:samchon"
+    "@wrtnlabs/evidence": "catalog:samchon",
+    "vitest": "catalog:vite"
   }
 }

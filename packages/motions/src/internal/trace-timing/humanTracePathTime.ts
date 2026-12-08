@@ -1,0 +1,84 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanKnotTimingLimit } from "../posture-curves/IHumanKnotTimingLimit";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
+import { prepareHumanKnotTrajectory } from "../posture-curves/prepareHumanKnotTrajectory";
+import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
+import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
+import { HUMAN_TRACE_PATH_OVERSHOOT } from "./human-trace-path-time/HUMAN_TRACE_PATH_OVERSHOOT";
+import { HUMAN_TRACE_PATH_PRECISION } from "./human-trace-path-time/HUMAN_TRACE_PATH_PRECISION";
+import type { IPiece } from "./human-trace-path-time/IPiece";
+import { partitionHumanTracePath } from "./partitionHumanTracePath";
+
+/**
+ * Time a path through its via points under one limit box, rest to rest, and
+ * at rest at every pen transition.
+ *
+ * A via point lies on the surface when its height is within `touch` of the
+ * frame's XZ plane. Each surface point next to a point off the surface is a
+ * rest, so the path splits there into rest-to-rest pieces: a pen-down
+ * stretch is its own piece through points of no height, and its minimum-jerk
+ * curve then has no height anywhere, where one curve through the whole path
+ * would bend off the surface, or through it, next to a lift. A path with no
+ * lift is one piece.
+ * Parameter points: The via points, two or more, consecutive points
+ * distinct.
+ * Parameter limit: The greatest rate and acceleration of each coordinate.
+ * Parameter touch: The height within which a point lies on the surface,
+ * metres.
+ * Returns: The timed path.
+ */
+export function humanTracePathTime(
+  points: readonly IAutoMovieVector3[],
+  limit: IHumanKnotTimingLimit,
+  touch: number,
+): IHumanTracePathTimed {
+  const pieces: IPiece[] = [];
+  for (const section of partitionHumanTracePath(points, touch)) {
+    const start: number = pieces.at(-1)?.end ?? 0;
+    const knots: readonly IAutoMovieVector3[] = points.slice(
+      section.first,
+      section.last + 1,
+    );
+    const trajectory: IPrepareHumanKnotTrajectoryTrajectory =
+      prepareHumanKnotTrajectory(
+        knots.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
+        {
+          kind: "optimal",
+          segments: knots.slice(1).map((): IHumanKnotTimingLimit => limit),
+          precision: HUMAN_TRACE_PATH_PRECISION,
+          overshoot: HUMAN_TRACE_PATH_OVERSHOOT,
+        },
+      );
+    pieces.push({
+      start,
+      end: start + (trajectory.end - trajectory.start),
+      trajectory,
+      surface: section.surface,
+    });
+  }
+  const begun: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      pieces.length,
+      (k: number): number => pieces[k]!.start,
+    );
+  return {
+    end: pieces.at(-1)?.end ?? 0,
+    surfaces: pieces
+      .filter((piece: IPiece): boolean => piece.surface)
+      .map(
+        (piece: IPiece): IHumanTracePathSpan => ({
+          start: piece.start,
+          end: piece.end,
+        }),
+      ),
+    at: (t: number): IAutoMovieVector3 => {
+      const piece: IPiece = pieces[Math.max(0, begun(t) - 1)]!;
+      const p: number[] = piece.trajectory.position(
+        piece.trajectory.start + t - piece.start,
+      );
+      return { x: p[0]!, y: p[1]!, z: p[2]! };
+    },
+  };
+}

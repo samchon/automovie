@@ -1,0 +1,29 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IAimed } from "./IAimed";
+import type { ISupportContactForm } from "./ISupportContactForm";
+import type { Region } from "./Region";
+
+/**
+ * The canonical heel socket stays on the same datum at the fitted keys and
+ * in point-only reads for the retained leg.
+ */
+export function prepareHeel(
+  heel: Region,
+  outward: IAutoMovieVector3 | undefined,
+): (aimed: IAimed) => ISupportContactForm {
+  const world: IAutoMovieVector3 | undefined =
+    outward === undefined
+      ? undefined
+      : AutoMovieEngineVector3.scale(outward, -1);
+  return ({ point, axes }) => ({
+    target: {
+      bone: heel.bone,
+      point: heel.point,
+      goal: point,
+      axes,
+      ...(world === undefined ? {} : { normal: { local: heel.normal, world } }),
+    },
+  });
+}

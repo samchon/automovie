@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createStageStonePropArchetype } from "../internal/stage-prop-geometry/createStageStonePropArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { StageTokenConstruction } from "./internal/StageTokenConstruction";
-import { stageTokenSphere } from "./internal/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Stone Prop. */
 export namespace AutoMovieArchetypeStageStoneProp {
@@ -13,22 +12,19 @@ export namespace AutoMovieArchetypeStageStoneProp {
    *
    * @param params The scene id and this digital form's catalogue or sizing
    *   options.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStageStoneProp.IParams = {},
+    params: AutoMovieArchetypeStageStoneProp.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageStoneProp.Affordance,
     AutoMovieArchetypeStageStoneProp.Dimension
   > {
-    return StageTokenConstruction("stone", params, seed, (builder, d, model) =>
-      stageTokenSphere(builder, d, "stone", model),
-    );
+    return createStageStonePropArchetype(params, seed);
   }
 
   /**

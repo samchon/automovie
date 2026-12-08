@@ -5,6 +5,7 @@ export type IAutoMovieRenderDrawActivity =
   | IAutoMovieRenderDrawActivity.IRequested
   | IAutoMovieRenderDrawActivity.IAcknowledged;
 
+/** The requested and acknowledged activity variants. */
 export namespace IAutoMovieRenderDrawActivity {
   /** The host is about to start the named operation. */
   export interface IRequested extends IOperation {

@@ -1,0 +1,52 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
+import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { solidDomainContains } from "../solid-trace/solidDomainContains";
+import { solidDomainJet } from "../solid-trace/solidDomainJet";
+
+export function solidRailSolveSection(
+  surface: IAutoMovieSolidSurface,
+  start: readonly [number, number],
+  from: Readonly<AutoMovieVector3Tuple>,
+  m: Readonly<AutoMovieVector3Tuple>,
+  width: number,
+  steps: number,
+  rounding: number,
+): [number, number] | null {
+  if (AutoMovieEngineSolidVector.norm(m) <= 0) return null;
+  const scale: number = width + AutoMovieEngineSolidVector.norm(from);
+  let x: [number, number] = [start[0], start[1]];
+  for (let step: number = 0; step < steps; step++) {
+    const j: IAutoMovieSolidSurface.IJet | null =
+      solidDomainJet(surface, x[0], x[1]);
+    if (j === null) return null;
+    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
+    const f1: number = AutoMovieEngineSolidVector.dot(r, m);
+    const f2: number = AutoMovieEngineSolidVector.dot(r, r) - width * width;
+    const done: boolean =
+      Math.abs(f1) <= rounding * scale &&
+      Math.abs(f2) <= 2 * width * rounding * scale;
+    const dx: [number, number] | null = AutoMovieEngineSolidVector.solve2(
+      AutoMovieEngineSolidVector.dot(j.u, m),
+      AutoMovieEngineSolidVector.dot(j.v, m),
+      2 * AutoMovieEngineSolidVector.dot(r, j.u),
+      2 * AutoMovieEngineSolidVector.dot(r, j.v),
+      [-f1, -f2],
+    );
+    if (dx === null) return null;
+    let k: number = 1;
+    let trial: number = 0;
+    while (
+      !solidDomainContains(surface, x[0] + k * dx[0]) &&
+      trial++ < 20
+    )
+      k /= 2;
+    if (!solidDomainContains(surface, x[0] + k * dx[0])) return null;
+    x = [x[0] + k * dx[0], x[1] + k * dx[1]];
+    if (done) return x;
+  }
+  return null;
+}

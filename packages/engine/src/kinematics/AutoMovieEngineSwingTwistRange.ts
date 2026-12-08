@@ -1,29 +1,26 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieAngleRange,
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
-  IAutoMovieJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMovieQuaternion,
-  IAutoMovieSkeleton,
-  IAutoMovieSwingTwistBasis,
-  IAutoMovieSwingTwistChartPosition,
-  IAutoMovieSwingTwistRange,
-  IAutoMovieVector3,
+import {
+  type AutoMovieHumanoidBone,
+  type IAutoMovieJointAxes,
+  type IAutoMovieJointConstraint,
+  type IAutoMovieJointRotationFrame,
+  type IAutoMoviePreparedJointRotationFrame,
+  type IAutoMovieQuaternion,
+  type IAutoMovieSkeleton,
+  type IAutoMovieSwingTwistChartPosition,
+  type IAutoMovieSwingTwistRange,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
-import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
-import { AutoMovieEngineHumanoidJointAxes } from "./AutoMovieEngineHumanoidJointAxes";
-import { AutoMovieEngineHumanoidSwingTwist } from "./AutoMovieEngineHumanoidSwingTwist";
-import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
-import { AutoMovieEngineSwingTwistRegion } from "./AutoMovieEngineSwingTwistRegion";
-import { placeSwingTwistChart } from "./internal/placeSwingTwistChart";
+import { humanoidSwingTwistRange } from "../internal/kinematics/swing-twist/humanoidSwingTwistRange";
+import { prepareProjectSwingTwist } from "../internal/kinematics/swing-twist/prepareProjectSwingTwist";
+import { prepareReadSwingTwist } from "../internal/kinematics/swing-twist/prepareReadSwingTwist";
+import { prepareSwingTwistBlend } from "../internal/kinematics/swing-twist/prepareSwingTwistBlend";
+import { prepareSwingTwistChart } from "../internal/kinematics/swing-twist/prepareSwingTwistChart";
+import { prepareSwingTwistOvershoot } from "../internal/kinematics/swing-twist/prepareSwingTwistOvershoot";
+import { prepareSwingTwistPlaced } from "../internal/kinematics/swing-twist/prepareSwingTwistPlaced";
+import { prepareSwingTwistRadius } from "../internal/kinematics/swing-twist/prepareSwingTwistRadius";
+import { prepareSwingTwistRange } from "../internal/kinematics/swing-twist/prepareSwingTwistRange";
+import { swingTwistRangeFromAxes } from "../internal/kinematics/swing-twist/swingTwistRangeFromAxes";
+import { swingTwistRangeOf } from "../internal/kinematics/swing-twist/swingTwistRangeOf";
 
 /**
  * The range of a ball joint read by swing and twist: where the limb's long axis
@@ -69,14 +66,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     bone: AutoMovieHumanoidBone,
     skeleton?: IAutoMovieSkeleton,
   ): IAutoMovieJointRotationFrame | undefined {
-    const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-      skeleton === undefined
-        ? AutoMovieEngineHumanoidJointAxes
-        : AutoMovieEngineKinematics.skeletonJointAxes(
-            skeleton,
-            AutoMovieEngineHumanoidJointAxes,
-          );
-    return fromAxes(bone, axes[bone]);
+    return swingTwistRangeOf(bone, skeleton);
   }
 
   /**
@@ -92,9 +82,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     bone: AutoMovieHumanoidBone,
     axes: IAutoMovieJointAxes | undefined,
   ): IAutoMovieJointRotationFrame | undefined {
-    return axes === undefined
-      ? undefined
-      : { axes, frame: AutoMovieEngineHumanoidRestFrame[bone] };
+    return swingTwistRangeFromAxes(bone, axes);
   }
 
   /**
@@ -112,25 +100,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     joint: IAutoMovieJointRotationFrame,
     constraint: IAutoMovieJointConstraint,
   ): IAutoMoviePreparedJointRotationFrame {
-    const { axes, frame, swing } = joint;
-    const canonical =
-      AutoMovieEngineHumanoidSwingTwist[AutoMovieEngineBoneIndex[bone]];
-    const shared = canonical?.axes === axes ? canonical : undefined;
-    if (
-      shared?.constraint === constraint &&
-      shared.frame === frame &&
-      (swing === undefined || swing === shared.swing)
-    )
-      return shared;
-    const prepared = {
-      axes,
-      frame,
-      swing: swing ?? shared?.swing ?? AutoMovieEngineSwingTwistBasis.of(axes),
-    };
-    return {
-      ...prepared,
-      region: AutoMovieEngineSwingTwistRegion.prepare(constraint, prepared),
-    };
+    return prepareSwingTwistRange(bone, joint, constraint);
   }
 
   /**
@@ -145,11 +115,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint,
   ): IAutoMoviePreparedJointRotationFrame | undefined {
-    const shared =
-      AutoMovieEngineHumanoidSwingTwist[AutoMovieEngineBoneIndex[bone]];
-    if (shared?.constraint === constraint) return shared;
-    const frame: IAutoMovieJointRotationFrame | undefined = of(bone);
-    return frame === undefined ? undefined : prepare(bone, frame, constraint);
+    return humanoidSwingTwistRange(bone, constraint);
   }
 
   /**
@@ -161,45 +127,7 @@ export namespace AutoMovieEngineSwingTwistRange {
   export function prepareRead(
     joint: IAutoMovieJointRotationFrame,
   ): (q: IAutoMovieQuaternion) => IAutoMovieSwingTwistRange.IReading {
-    const basis: IAutoMovieSwingTwistBasis.IBasis =
-      joint.swing ?? AutoMovieEngineSwingTwistBasis.of(joint.axes);
-    const azimuth: (direction: IAutoMovieVector3) => number =
-      AutoMovieEngineSwingTwistBasis.prepareAzimuth(basis);
-    const clinical: (rig: number | null) => number | null =
-      AutoMovieEngineKinematics.prepareToClinicalAngle(joint.frame?.twist);
-    const component: (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion | null =
-      AutoMovieEngineMath.prepareSwingTwistComponent(basis.u);
-    return (q: IAutoMovieQuaternion): IAutoMovieSwingTwistRange.IReading => {
-      const unit: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(q);
-      const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineQuaternion.rotateVector(unit, basis.u),
-      );
-      // The twist alone (`swingTwist.twist`): the swing is read from the
-      // direction, so its product is not formed.
-      const twisted: IAutoMovieQuaternion = component(unit) ?? IDENTITY_TWIST;
-      const rig: number =
-        2 *
-        Math.atan2(
-          twisted.x * basis.u.x + twisted.y * basis.u.y + twisted.z * basis.u.z,
-          twisted.w,
-        ) *
-        AutoMovieEngineSwingTwistBasis.DEG;
-      return {
-        direction,
-        swing:
-          Math.acos(
-            AutoMovieEngineSwingTwistBasis.clamp(
-              AutoMovieEngineVector3.dot(direction, basis.u),
-              -1,
-              1,
-            ),
-          ) * AutoMovieEngineSwingTwistBasis.DEG,
-        azimuth: azimuth(direction),
-        twist: AutoMovieEngineMath.wrapDegrees(
-          clinical(AutoMovieEngineMath.wrapDegrees(rig))!,
-        ),
-      };
-    };
+    return prepareReadSwingTwist(joint);
   }
 
   /**
@@ -220,23 +148,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     q: IAutoMovieQuaternion,
     reading?: IAutoMovieSwingTwistRange.IReading,
   ) => number {
-    const twist: IAutoMovieAngleRange = constraint.swingTwist!.twist;
-    const read: (
-      q: IAutoMovieQuaternion,
-    ) => IAutoMovieSwingTwistRange.IReading = prepareRead(joint);
-    const radius: (azimuth: number) => number = prepareRadius(joint);
-    const alias: (angle: number) => number =
-      AutoMovieEngineMath.prepareNearestAngleAlias(twist);
-    return (
-      q: IAutoMovieQuaternion,
-      reading: IAutoMovieSwingTwistRange.IReading = read(q),
-    ): number => {
-      const turned: number = alias(reading.twist);
-      return (
-        Math.max(0, reading.swing - radius(reading.azimuth)) +
-        Math.max(0, twist.min - turned, turned - twist.max)
-      );
-    };
+    return prepareSwingTwistOvershoot(constraint, joint);
   }
 
   /**
@@ -259,47 +171,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     q: IAutoMovieQuaternion,
     reading?: IAutoMovieSwingTwistRange.IReading,
   ) => IAutoMovieQuaternion {
-    const read: (
-      q: IAutoMovieQuaternion,
-    ) => IAutoMovieSwingTwistRange.IReading = prepareRead(joint);
-    const radius: (azimuth: number) => number = prepareRadius(joint);
-    const basis: IAutoMovieSwingTwistBasis.IBasis =
-      joint.swing ?? AutoMovieEngineSwingTwistBasis.of(joint.axes);
-    const interval: IAutoMovieAngleRange = constraint.swingTwist!.twist;
-    const pointed: (
-      swing: number,
-      azimuthDegrees: number,
-    ) => IAutoMovieVector3 =
-      AutoMovieEngineSwingTwistBasis.prepareDirection(basis);
-    const aim: (target: IAutoMovieVector3) => IAutoMovieQuaternion =
-      AutoMovieEngineMath.prepareRotationBetween(basis.u);
-    const turn: (angleDeg: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(basis.u);
-    const rig: (clinical: number | null) => number | null =
-      AutoMovieEngineKinematics.prepareToRigAngle(joint.frame?.twist);
-    const alias: (angle: number) => number =
-      AutoMovieEngineMath.prepareNearestAngleAlias(interval);
-    return (
-      q: IAutoMovieQuaternion,
-      reading: IAutoMovieSwingTwistRange.IReading = read(q),
-    ): IAutoMovieQuaternion => {
-      const turned: number = alias(reading.twist);
-      const twist: number = AutoMovieEngineSwingTwistBasis.clamp(
-        turned,
-        interval.min,
-        interval.max,
-      );
-      const limit: number = radius(reading.azimuth);
-      if (reading.swing <= limit && twist === turned) return q;
-      const swing: number = Math.min(reading.swing, limit);
-      const direction: IAutoMovieVector3 =
-        swing === reading.swing
-          ? reading.direction
-          : pointed(swing, reading.azimuth);
-      return AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(aim(direction), turn(rig(twist)!)),
-      );
-    };
+    return prepareProjectSwingTwist(constraint, joint);
   }
 
   /**
@@ -321,24 +193,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     constraint: IAutoMovieJointConstraint,
     joint: IAutoMoviePreparedJointRotationFrame,
   ): (q: IAutoMovieQuaternion) => IAutoMovieSwingTwistChartPosition {
-    const read: (
-      q: IAutoMovieQuaternion,
-    ) => IAutoMovieSwingTwistRange.IReading = prepareRead(joint);
-    const radius: (azimuth: number) => number = prepareRadius(joint);
-    const alias: (angle: number) => number =
-      AutoMovieEngineMath.prepareNearestAngleAlias(
-        constraint.swingTwist!.twist,
-      );
-    return (q: IAutoMovieQuaternion): IAutoMovieSwingTwistChartPosition => {
-      const reading: IAutoMovieSwingTwistRange.IReading = read(q);
-      const k: number = reading.swing / radius(reading.azimuth);
-      const turn: number = reading.azimuth / AutoMovieEngineSwingTwistBasis.DEG;
-      return {
-        x: k * Math.cos(turn),
-        y: k * Math.sin(turn),
-        twist: alias(reading.twist),
-      };
-    };
+    return prepareSwingTwistChart(constraint, joint);
   }
 
   /**
@@ -352,7 +207,7 @@ export namespace AutoMovieEngineSwingTwistRange {
   export function preparePlaced(
     joint: IAutoMoviePreparedJointRotationFrame,
   ): (place: IAutoMovieSwingTwistChartPosition) => IAutoMovieQuaternion {
-    return placeSwingTwistChart.prepare(joint, prepareRadius(joint));
+    return prepareSwingTwistPlaced(joint);
   }
 
   /**
@@ -383,25 +238,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ) => (weight: number) => IAutoMovieQuaternion {
-    const chart: (
-      q: IAutoMovieQuaternion,
-    ) => IAutoMovieSwingTwistChartPosition = prepareChart(constraint, joint);
-    const placed: (
-      place: IAutoMovieSwingTwistChartPosition,
-    ) => IAutoMovieQuaternion = preparePlaced(joint);
-    return (
-      a: IAutoMovieQuaternion,
-      b: IAutoMovieQuaternion,
-    ): ((weight: number) => IAutoMovieQuaternion) => {
-      const from: IAutoMovieSwingTwistChartPosition = chart(a);
-      const to: IAutoMovieSwingTwistChartPosition = chart(b);
-      return (weight: number): IAutoMovieQuaternion =>
-        placed({
-          x: from.x + (to.x - from.x) * weight,
-          y: from.y + (to.y - from.y) * weight,
-          twist: from.twist + (to.twist - from.twist) * weight,
-        });
-    };
+    return prepareSwingTwistBlend(constraint, joint);
   }
 
   /**
@@ -415,22 +252,6 @@ export namespace AutoMovieEngineSwingTwistRange {
   export function prepareRadius(
     joint: IAutoMoviePreparedJointRotationFrame,
   ): (azimuth: number) => number {
-    const table: Float64Array = joint.region.table;
-    return (azimuth: number): number => {
-      const place: number =
-        AutoMovieEngineMath.positiveModulo(azimuth, 360) /
-        (360 / AutoMovieEngineSwingTwistBasis.RAYS);
-      const before: number =
-        Math.floor(place) % AutoMovieEngineSwingTwistBasis.RAYS;
-      const after: number = (before + 1) % AutoMovieEngineSwingTwistBasis.RAYS;
-      const along: number = place - Math.floor(place);
-      return table[before]! + (table[after]! - table[before]!) * along;
-    };
+    return prepareSwingTwistRadius(joint);
   }
 }
-
-/*
- * The twist `swingTwist` gives where the projection vanishes: the identity.
- */
-const IDENTITY_TWIST: IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.identity();

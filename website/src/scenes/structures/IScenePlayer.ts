@@ -1,7 +1,6 @@
 import type * as THREE from "three";
 
-import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
-import type { IScene } from "./IScene";
+import type { IPlaygroundTimeline, IScene } from "@automovie/gallery";
 
 /** A computed take, ready to be posed at any second and drawn. */
 export interface IScenePlayer {

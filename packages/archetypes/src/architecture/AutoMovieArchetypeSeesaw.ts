@@ -1,14 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSeesawData } from "./internal/AutoMovieArchetypeSeesawData";
-import { rideSeesaw } from "./internal/rideSeesaw";
+import { SEESAW_BANDS } from "../internal/mounted-fixtures/SEESAW_BANDS";
+import { SEESAW_UNITS } from "../internal/mounted-fixtures/SEESAW_UNITS";
+import { beamSeesawArchetype } from "../internal/mounted-fixtures/beamSeesawArchetype";
+import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
+import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {
@@ -28,52 +27,13 @@ export namespace AutoMovieArchetypeSeesaw {
    * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeSeesaw.IParams = {},
+    params: AutoMovieArchetypeSeesaw.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSeesaw.Affordance,
     AutoMovieArchetypeSeesaw.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeesaw.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "seesaw",
-        AutoMovieArchetypeSeesaw.UNITS,
-        seed,
-        params,
-      );
-    const {
-      pivot,
-      length,
-      mass,
-    }: Record<AutoMovieArchetypeSeesaw.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeSeesaw.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSeesaw.Affordance,
-      AutoMovieArchetypeSeesaw.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "seesaw",
-      material: "steel",
-      draw,
-    });
-    builder.box(
-      "post",
-      AutoMovieEngineVector3.create(0.2, pivot, 0.2),
-      AutoMovieEngineVector3.create(0, pivot / 2, 0),
-      { color: "#c1121f" },
-    );
-    builder.affordance({
-      id: "ground",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-      width: 1,
-      depth: length,
-    });
-    return builder.build(mass);
+    return createSeesawArchetype(params, seed);
   }
 
   /* The seesaw's dimensions and its rocking beam. */
@@ -122,34 +82,11 @@ export namespace AutoMovieArchetypeSeesaw {
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    pivot: "m",
-    length: "m",
-    mass: "kg",
-  };
+  > = SEESAW_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    pivot: AutoMovieArchetypeBand.metres(
-      0.45,
-      0.65,
-      AutoMovieArchetypeSeesawData.ESTIMATE,
-      true,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      2.8,
-      3.8,
-      AutoMovieArchetypeSeesawData.ESTIMATE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      20,
-      60,
-      AutoMovieArchetypeSeesawData.ESTIMATE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SEESAW_BANDS;
 
   /**
    * The beam with its seats and handles as one rigid model whose origin is the
@@ -162,75 +99,7 @@ export namespace AutoMovieArchetypeSeesaw {
   export function beam(
     seesaw: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
   ): AutoMovieArchetype<BeamAffordance, BeamDimension> {
-    const length: number = seesaw.dimensions.length!;
-    const draw: AutoMovieArchetypeDrawSession<BeamDimension> =
-      new AutoMovieArchetypeDrawSession(
-        "seesawBeam",
-        { length: "m", mass: "kg" },
-        undefined,
-        {},
-      );
-    draw.derive("length", length);
-    // 12 kg a metre of steel beam: a provisional construction estimate.
-    const mass: number = draw.derive("mass", 12 * length);
-    const builder: AutoMovieArchetypeBuilder<BeamAffordance, BeamDimension> =
-      new AutoMovieArchetypeBuilder({
-        name: "seesaw beam",
-        material: "steel",
-        draw,
-      });
-    builder.box(
-      "beam",
-      AutoMovieEngineVector3.create(0.12, 0.08, length),
-      AutoMovieEngineVector3.create(0, 0, 0),
-      { color: "#ffb703" },
-    );
-    for (const end of [1, -1] as const) {
-      const name: string = end > 0 ? "front" : "rear";
-      const seatZ: number = end * (length / 2 - 0.15);
-
-      // Each rider faces the pivot: +Z of the seat frame points to -end,
-      // so its +X, the frame's line, runs along -end in x.
-      builder.affordance({
-        id: end > 0 ? "frontSeat" : "rearSeat",
-        kind: "seat",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, SEAT, seatZ - end * 0.15),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(-end, 0, 0),
-        ),
-        extent: null,
-        width: 0.3,
-        depth: 0.3,
-      });
-      const handleZ: number = seatZ - end * HANDLE;
-      builder.rod(
-        `${name}HandleBar`,
-        0.015,
-        AutoMovieEngineVector3.create(-0.15, SEAT + RISE, handleZ),
-        AutoMovieEngineVector3.create(0.15, SEAT + RISE, handleZ),
-        { color: "#333333" },
-      );
-      for (const hand of ["Left", "Right"] as const) {
-        // The rider's left lies along -end in x.
-        const x: number = (hand === "Left" ? -end : end) * 0.12;
-        builder.affordance({
-          id: handleId(end, hand),
-          kind: "handle",
-          symmetry: "round",
-          grip: "power",
-          frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.create(x, SEAT + RISE, handleZ),
-            AutoMovieEngineVector3.create(0, 0, end),
-            AutoMovieEngineVector3.create(1, 0, 0),
-          ),
-          extent: null,
-          length: 0.1,
-          aperture: 0.03,
-        });
-      }
-    }
-    return builder.build(mass);
+    return beamSeesawArchetype(seesaw);
   }
 
   /* The seesaw's ride and its parameters and readers. */
@@ -305,42 +174,3 @@ export namespace AutoMovieArchetypeSeesaw {
     beam(t: number): IAutoMovieTransform;
   }
 }
-
-/*
- * Seat height above the beam's axis, metres (provisional construction
- * estimate).
- */
-const SEAT: number = 0.08;
-
-/*
- * A handle's distance inboard of its seat, metres (provisional construction
- * estimate).
- */
-const HANDLE: number = 0.3;
-
-/*
- * A handle's height above its seat, metres: above a seated rider's thighs, so
- * the forearms reach it clear of them (provisional construction estimate).
- */
-const RISE: number = 0.45;
-
-/*
- * The handle id at one end of the beam for one of its rider's hands.
- */
-function handleId(
-  end: BeamEnd,
-  hand: HandSide,
-): AutoMovieArchetypeSeesaw.BeamAffordance {
-  if (end > 0) return hand === "Left" ? "frontLeftHandle" : "frontRightHandle";
-  return hand === "Left" ? "rearLeftHandle" : "rearRightHandle";
-}
-
-/*
- * The beam's front end, at `+z`, or its rear end.
- */
-type BeamEnd = 1 | -1;
-
-/*
- * A rider's hand, capitalised as it appears in a handle id.
- */
-type HandSide = "Left" | "Right";

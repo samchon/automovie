@@ -163,6 +163,7 @@ export interface IAutoMovieConstructionJoin {
   fair?: number;
 }
 
+/** The interior guide of a join. */
 export namespace IAutoMovieConstructionJoin {
   /** An interior floor measured along a direction in the tree frame. */
   export interface IInteriorGuide {

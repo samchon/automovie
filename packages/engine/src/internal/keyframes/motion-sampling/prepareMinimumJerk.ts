@@ -1,0 +1,58 @@
+import type { IAutoMovieMinimumJerk } from "@automovie/interface";
+
+import type {
+  AutoMovieEngineMotionSampling,
+} from "../../../motion/AutoMovieEngineMotionSampling";
+
+/**
+ * Prepare the minimum-jerk normalized profile and its first two derivatives:
+ * the share of a point-to-point movement completed at normalized time `u`.
+ *
+ * Flash and Hogan (1985, J. Neurosci. 5:1688) showed that unconstrained
+ * point-to-point arm movements follow the trajectory minimizing integrated
+ * squared jerk, which for rest-to-rest motion is the quintic `s(u) = 10 u^3 -
+ * 15 u^4 + 6 u^5`: zero velocity and acceleration at both ends and a
+ * bell-shaped speed profile peaking at `u = 0.5` with 1.875 times the mean
+ * speed. Outside `[0, 1]` the profile holds its end value with zero
+ * derivatives, so a sum of units can be evaluated at any time.
+ *
+ * Derivatives are with respect to `u`; divide the first by the duration and
+ * the second by its square for seconds. share reads only the displacement
+ * fraction and rate only the first derivative, with identical admission,
+ * endpoint clipping and the selected polynomial arithmetic, without the
+ * unused fields or a profile record. The position uses `s(u) = 1 - s(1 - u)`
+ * above one half to keep the share in [0, 1] even at representable times
+ * immediately before the endpoint.
+ *
+ * @returns The readers of a normalized time; outside [0, 1] the profile holds
+ *   an end.
+ */
+export function prepareMinimumJerk(): AutoMovieEngineMotionSampling.IMinimumJerk {
+  function share(u: number): number {
+    if (u <= 0) return 0;
+    if (u >= 1) return 1;
+    const reflected: boolean = u > 0.5;
+    const w: number = reflected ? 1 - u : u;
+    const w2: number = w * w;
+    const firstHalf: number = w2 * w * (10 - 15 * w + 6 * w2);
+    return reflected ? 1 - firstHalf : firstHalf;
+  }
+  function rate(u: number): number {
+    if (u <= 0 || u >= 1) return 0;
+    const u2: number = u * u;
+    return 30 * u2 * (1 - 2 * u + u2);
+  }
+  return {
+    profile: (u: number): IAutoMovieMinimumJerk.IProfile => {
+      if (u <= 0) return { s: 0, ds: 0, dds: 0 };
+      if (u >= 1) return { s: 1, ds: 0, dds: 0 };
+      return {
+        s: share(u),
+        ds: rate(u),
+        dds: 60 * u * (1 - 3 * u + 2 * (u * u)),
+      };
+    },
+    share,
+    rate,
+  };
+}

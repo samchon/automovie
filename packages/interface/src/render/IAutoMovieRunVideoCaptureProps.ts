@@ -5,7 +5,7 @@ import type { IAutoMovieCaptureVideoSource } from "./IAutoMovieCaptureVideoSourc
 
 /**
  * A probed video's clock/raster, capture request and host storage/process
- * operations. runVideoCapture refuses unsupported
+ * operations. AutoMovieRenderCapture.runVideo refuses unsupported
  * views/passes/inspection and off-grid instants before extraction, detects cuts
  * then extracts selected frames, and records missing frames as failed cells.
  * The host must reject run when FFmpeg fails and owns process cleanup.
@@ -35,8 +35,8 @@ export interface IAutoMovieRunVideoCaptureProps {
   /**
    * Runs FFmpeg with the given arguments and resolves when it ends
    * successfully. The host implements FFmpeg process execution;
-   * runVideoCapture awaits each planned command, and the host must
-   * reject failure and release process resources.
+   * AutoMovieRenderCapture.runVideo awaits each planned command, and the host
+   * must reject failure and release process resources.
    */
   run: (args: readonly string[]) => Promise<void>;
 

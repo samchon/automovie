@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createCostumeCuirassArchetype } from "../internal/costume-fittings/createCostumeCuirassArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { ArmourTorso } from "./internal/ArmourTorso";
-import { CostumeConstruction } from "./internal/CostumeConstruction";
 
 /** Public operations for Auto Movie Archetype Costume Cuirass. */
 export namespace AutoMovieArchetypeCostumeCuirass {
@@ -13,20 +12,19 @@ export namespace AutoMovieArchetypeCostumeCuirass {
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeCostumeCuirass.IParams = {},
+    params: AutoMovieArchetypeCostumeCuirass.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeCuirass.Affordance,
     AutoMovieArchetypeCostumeCuirass.Dimension
   > {
-    return CostumeConstruction("cuirass", params, seed, ArmourTorso);
+    return createCostumeCuirassArchetype(params, seed);
   }
 
   /**

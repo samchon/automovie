@@ -1,6 +1,6 @@
+import type { EquineStanceExtrasRow } from "../internal/equine-footing/EquineStanceExtrasRow";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { EquineStanceExtras } from "./equine/EquineStanceExtras";
 
 /**
  * The authored whole-body responses of a halted equid: a weight shift, a
@@ -214,5 +214,5 @@ export namespace AutoMovieArchetypeEquineStanceCue {
     | ICrowHops
     | ISetBack
     | School
-    | EquineStanceExtras.Row;
+    | EquineStanceExtrasRow;
 }

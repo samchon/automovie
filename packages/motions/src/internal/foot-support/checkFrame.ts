@@ -1,0 +1,26 @@
+import { AutoMovieEngineViolationCollector } from "@automovie/engine";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { Endpoint } from "./Endpoint";
+
+/**
+ * Require a unit rotation before quaternion products.
+ */
+export function checkFrame(
+  admission: AutoMovieEngineViolationCollector,
+  endpoint: Endpoint,
+  frame: IAutoMovieRigidTransform,
+  t: number,
+): void {
+  admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
+  if (admission.items.length !== 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: endpoint.axis,
+      value: t,
+      feasible: null,
+      reason: "A support frame has a non-unit rotation",
+      fix: "Provide unit quaternions on the film clock",
+    });
+}

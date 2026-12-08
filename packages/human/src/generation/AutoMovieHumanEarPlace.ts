@@ -5,6 +5,13 @@ import type {
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
+import { HUMAN_EAR_PLACE_ABOVE_TRAGION_ON_LENGTH } from "../internal/head/ear-place/HUMAN_EAR_PLACE_ABOVE_TRAGION_ON_LENGTH";
+import { HUMAN_EAR_PLACE_CONCHA_ON_PROTRUSION } from "../internal/head/ear-place/HUMAN_EAR_PLACE_CONCHA_ON_PROTRUSION";
+import { HUMAN_EAR_PLACE_FORWARD } from "../internal/head/ear-place/HUMAN_EAR_PLACE_FORWARD";
+import { humanEarPlaceAboveTragion } from "../internal/head/ear-place/humanEarPlaceAboveTragion";
+import { humanEarPlaceConcha } from "../internal/head/ear-place/humanEarPlaceConcha";
+import { humanEarPlaceForward } from "../internal/head/ear-place/humanEarPlaceForward";
+
 /**
  * The ear's place on the head: how far the auricle's top stands above the
  * tragion, which with the tragion's own height (`AutoMovieHumanHeadArcs.tragionDrop`)
@@ -32,11 +39,7 @@ import type {
  */
 export namespace AutoMovieHumanEarPlace {
   /** The line on the ear length, women and men, mm. */
-  export const ABOVE_TRAGION_ON_LENGTH: IAutoMovieHumanEarPlace.AboveTragionOnLength =
-    [
-      { a: 6.96, b: 0.3645 },
-      { a: 8.12, b: 0.3673 },
-    ];
+  export const ABOVE_TRAGION_ON_LENGTH = HUMAN_EAR_PLACE_ABOVE_TRAGION_ON_LENGTH;
 
   /**
    * The ear's top above the tragion.
@@ -57,9 +60,7 @@ export namespace AutoMovieHumanEarPlace {
     ear: IAutoMovieHumanEar,
     sex: AutoMovieHumanSex,
   ): number {
-    const fit: IAboveTragionFit =
-      ABOVE_TRAGION_ON_LENGTH[sex === "female" ? 0 : 1];
-    return fit.a + fit.b * ear.length;
+    return humanEarPlaceAboveTragion(ear, sex);
   }
 
   /**
@@ -70,17 +71,14 @@ export namespace AutoMovieHumanEarPlace {
    * published source found: `test_human_estimate_nasion_ear` reads -0.0996
    * (SD 0.0068) and -0.1406 (SD 0.0215) on eight ears of four people.
    */
-  export const FORWARD: IAutoMovieHumanEarPlace.IForward = {
-    front: -0.0996,
-    centre: -0.1406,
-  };
+  export const FORWARD = HUMAN_EAR_PLACE_FORWARD;
 
   /**
    * The concha's depth inside the rim per ear protrusion. Estimated from the
    * private reference set; no published source found:
    * `test_human_estimate_face_detail` reads 1.058 (SD 0.096) on eight ears.
    */
-  export const CONCHA_ON_PROTRUSION: number = 1.058;
+  export const CONCHA_ON_PROTRUSION = HUMAN_EAR_PLACE_CONCHA_ON_PROTRUSION;
 
   /**
    * The ear's fore-aft place at the tragion's height.
@@ -99,10 +97,7 @@ export namespace AutoMovieHumanEarPlace {
   export function forward(
     head: IAutoMovieHumanHeadIdentity,
   ): IAutoMovieHumanEarPlace.IForwardResult {
-    return {
-      front: FORWARD.front * head.length,
-      centre: FORWARD.centre * head.length,
-    };
+    return humanEarPlaceForward(head);
   }
 
   /**
@@ -120,11 +115,6 @@ export namespace AutoMovieHumanEarPlace {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns one number and retains neither the ear nor any geometry or source pack.
    */
   export function concha(ear: IAutoMovieHumanEar): number {
-    return CONCHA_ON_PROTRUSION * ear.protrusion;
-  }
-
-  interface IAboveTragionFit {
-    readonly a: number;
-    readonly b: number;
+    return humanEarPlaceConcha(ear);
   }
 }

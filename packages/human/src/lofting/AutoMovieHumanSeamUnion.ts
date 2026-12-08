@@ -1,3 +1,7 @@
+import { humanSeamUnionBody } from "../internal/seam/seam-union/humanSeamUnionBody";
+import { humanSeamUnionBump } from "../internal/seam/seam-union/humanSeamUnionBump";
+import { humanSeamUnionWidth } from "../internal/seam/seam-union/humanSeamUnionWidth";
+
 /**
  * The volume-adding merge of a piece onto its base, along one ray of a
  * lofted section (J8 additive).
@@ -41,8 +45,7 @@ export namespace AutoMovieHumanSeamUnion {
    * @returns Merged radial distance, mm, never under `base`.
    */
   export function bump(base: number, height: number): number {
-    if (height < 0) throw new Error(`An additive piece has a height of ${height} mm`);
-    return base + height;
+    return humanSeamUnionBump(base, height);
   }
 
   /**
@@ -56,8 +59,7 @@ export namespace AutoMovieHumanSeamUnion {
    *   most that plus `width / 6`.
    */
   export function body(base: number, piece: number, width: number): number {
-    const k: number = Math.max(0, width - Math.abs(base - piece)) / width;
-    return Math.max(base, piece) + (width * k * k * k) / 6;
+    return humanSeamUnionBody(base, piece, width);
   }
 
   /**
@@ -73,8 +75,6 @@ export namespace AutoMovieHumanSeamUnion {
    * @returns Width, mm, positive.
    */
   export function width(height: number, halfExtent: number): number {
-    const w: number = Math.min(Math.abs(height), Math.abs(halfExtent)) / 2;
-    if (w <= 0) throw new Error(`A piece of height ${height} and half extent ${halfExtent} mm has no blend width`);
-    return w;
+    return humanSeamUnionWidth(height, halfExtent);
   }
 }

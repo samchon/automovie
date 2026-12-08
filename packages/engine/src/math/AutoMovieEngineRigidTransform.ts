@@ -1,12 +1,20 @@
 import type {
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
+import {
+  bone as boneRigidTransform,
+  inverse as inverseRigidTransform,
+  prepareCompose as prepareComposeRigidTransform,
+  prepareDirection as prepareDirectionRigidTransform,
+  prepareLocalDirection as prepareLocalDirectionRigidTransform,
+  prepareLocalPoint as prepareLocalPointRigidTransform,
+  prepareParent as prepareParentRigidTransform,
+  preparePoint as preparePointRigidTransform,
+  prepareRelative as prepareRelativeRigidTransform,
+} from "../internal/rigid-transforms/rigidTransform";
 
 /**
  * Rigid frames of a position and a rotation, composed and taken relative to
@@ -36,16 +44,7 @@ export namespace AutoMovieEngineRigidTransform {
   export function inverse(
     frame: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-    );
-    return {
-      position: AutoMovieEngineVector3.scale(
-        AutoMovieEngineQuaternion.rotateVector(rotation, frame.position),
-        -1,
-      ),
-      rotation,
-    };
+    return inverseRigidTransform(frame);
   }
 
   /**
@@ -59,15 +58,7 @@ export namespace AutoMovieEngineRigidTransform {
   export function prepareCompose(
     parent: IAutoMovieRigidTransform,
   ): (local: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    return (local: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
-      position: AutoMovieEngineVector3.add(
-        parent.position,
-        AutoMovieEngineQuaternion.rotateVector(parent.rotation, local.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(parent.rotation, local.rotation),
-      ),
-    });
+    return prepareComposeRigidTransform(parent);
   }
 
   /**
@@ -82,18 +73,7 @@ export namespace AutoMovieEngineRigidTransform {
   export function prepareRelative(
     parent: IAutoMovieRigidTransform,
   ): (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      parent.rotation,
-    );
-    return (world: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
-      position: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(world.position, parent.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
-      ),
-    });
+    return prepareRelativeRigidTransform(parent);
   }
 
   /**
@@ -107,17 +87,7 @@ export namespace AutoMovieEngineRigidTransform {
   export function preparePoint(
     frame: IAutoMovieRigidTransform,
   ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
-    return (local: IAutoMovieVector3): IAutoMovieVector3 => {
-      const position: IAutoMovieVector3 = frame.position;
-      const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        local,
-      );
-      point.x = position.x + point.x;
-      point.y = position.y + point.y;
-      point.z = position.z + point.z;
-      return point;
-    };
+    return preparePointRigidTransform(frame);
   }
 
   /**
@@ -131,14 +101,7 @@ export namespace AutoMovieEngineRigidTransform {
   export function prepareLocalPoint(
     frame: IAutoMovieRigidTransform,
   ): (world: IAutoMovieVector3) => IAutoMovieVector3 {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      frame.rotation,
-    );
-    return (world: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(world, frame.position),
-      );
+    return prepareLocalPointRigidTransform(frame);
   }
 
   /**
@@ -152,8 +115,7 @@ export namespace AutoMovieEngineRigidTransform {
   export function prepareDirection(
     frame: IAutoMovieRigidTransform,
   ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
-    return (local: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local);
+    return prepareDirectionRigidTransform(frame);
   }
 
   /**
@@ -167,11 +129,7 @@ export namespace AutoMovieEngineRigidTransform {
   export function prepareLocalDirection(
     frame: IAutoMovieRigidTransform,
   ): (world: IAutoMovieVector3) => IAutoMovieVector3 {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      frame.rotation,
-    );
-    return (world: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(inverse, world);
+    return prepareLocalDirectionRigidTransform(frame);
   }
 
   /**
@@ -187,22 +145,7 @@ export namespace AutoMovieEngineRigidTransform {
   export function prepareParent(
     local: IAutoMovieRigidTransform,
   ): (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      local.rotation,
-    );
-    return (world: IAutoMovieRigidTransform): IAutoMovieRigidTransform => {
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(world.rotation, inverse),
-        );
-      return {
-        position: AutoMovieEngineVector3.subtract(
-          world.position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, local.position),
-        ),
-        rotation,
-      };
-    };
+    return prepareParentRigidTransform(local);
   }
 
   /**
@@ -216,6 +159,6 @@ export namespace AutoMovieEngineRigidTransform {
   export function bone(
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieRigidTransform {
-    return { position: bone.worldPosition, rotation: bone.worldRotation };
+    return boneRigidTransform(bone);
   }
 }

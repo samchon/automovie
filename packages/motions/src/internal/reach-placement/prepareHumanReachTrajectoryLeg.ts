@@ -1,0 +1,124 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { UP } from "../reference-frames/UP";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { SHIN } from "./prepare-human-reach-trajectory-leg/SHIN";
+import { footLocal } from "./prepare-human-reach-trajectory-leg/footLocal";
+import { prepareKnee } from "./prepare-human-reach-trajectory-leg/prepareKnee";
+import { soleSocket } from "./prepare-human-reach-trajectory-leg/soleSocket";
+import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
+import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
+import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
+
+/**
+ * A leg goal's read: the ankle goal that lays the foot's named sole point on
+ * the effector frame, the knee bent toward its hint ahead of the knee along
+ * the posture's heading (`AutoMovieMotionHumanBend.prepareKnee`) or toward the
+ * named pole.
+ * Parameter context: The occurrence's context.
+ * Parameter props: The goal and its reading.
+ * Returns: The read.
+ * Refuses with `parameter` (axis `goal.effector`) for an effector other
+ * than a foot, and (axis `knee`) for a bend other than a pole.
+ */
+export function prepareHumanReachTrajectoryLeg(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IHumanReachTrajectoryGoal,
+): HumanReachTrajectoryRead {
+  const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
+  if (
+    effector.type !== "foot" &&
+    effector.type !== "knee" &&
+    effector.type !== "shin"
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "goal.effector",
+      value: effector.type,
+      feasible: { kind: "alternatives", values: ["foot", "knee", "shin"] },
+      reason: `a leg's reach puts a foot point, the knee or the shin on its goal, not the ${effector.type}`,
+      fix: "name a foot point, the knee or the shin as the effector",
+    });
+  if (props.bend !== undefined && props.bend.type !== "pole")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "knee",
+      value: props.bend.type,
+      feasible: { kind: "alternatives", values: ["pole"] },
+      reason: "the bend presets and elbow rules place an elbow, not a knee",
+      fix: "name a pole the knee bends toward, or leave the knee to the heading",
+    });
+  const pole: IAutoMovieMotionFrameTarget | undefined =
+    props.bend?.type === "pole" ? props.bend.target : undefined;
+  const knee: ReturnType<typeof prepareKnee> = prepareKnee(
+    context,
+    props.side,
+    pole,
+  );
+  if (effector.type === "knee" || effector.type === "shin") {
+    const folded = prepareFoldHumanReach(
+      context,
+      props,
+      "leg",
+      effector.type === "shin" ? (effector.at ?? SHIN) : 0,
+      prepareHumanReachEffectorFrame(context, props),
+      knee,
+    );
+    props.uses.push(...folded.uses);
+    return folded.read;
+  }
+  const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(
+    context,
+    props.side,
+    effector.point ?? "sole",
+  );
+  const contact: IAutoMovieVector3 = footLocal(context, props.side, socket);
+  const align: (
+    world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">,
+  ) => IAutoMovieQuaternion = prepareHumanHandAlignment({
+    normal: socket.normal,
+    forward: socket.forward ?? FORWARD,
+  });
+  const frame: ReturnType<typeof prepareHumanReachEffectorFrame> =
+    prepareHumanReachEffectorFrame(context, props);
+  const free = prepareFreeHumanReach(context, props);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieHumanLimbGoal => {
+    const at: IAutoMovieRigidTransform = frame(posture, t);
+    const rotation: IAutoMovieQuaternion = align({
+      normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+      forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
+    });
+    return {
+      point: AutoMovieEngineVector3.subtract(
+        at.position,
+        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+      ),
+      rotation,
+      bend: knee(posture, t),
+      contact,
+      ...free(t, at.position, rotation),
+    };
+  };
+}

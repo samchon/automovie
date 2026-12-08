@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionKindStyle } from "@automovie/interface";
 
-import { AutoMovieRenderInspectionPalette } from "./AutoMovieRenderInspectionPalette";
+import { INSPECTION_KINDS } from "../internal/inspection-identity/INSPECTION_KINDS";
 
 /**
  * The mark kinds the inspection itself produces, with the legend label and
@@ -30,32 +30,4 @@ import { AutoMovieRenderInspectionPalette } from "./AutoMovieRenderInspectionPal
  */
 export const AutoMovieRenderInspectionKinds: Readonly<
   Record<string, Readonly<IAutoMovieInspectionKindStyle>>
-> = {
-  edge: { label: "mesh edge", color: AutoMovieRenderInspectionPalette.edge },
-  "defect/open": {
-    label: "open edge",
-    color: AutoMovieRenderInspectionPalette.defect.open,
-  },
-  "defect/non-manifold": {
-    label: "non-manifold edge",
-    color: AutoMovieRenderInspectionPalette.defect["non-manifold"],
-  },
-  "defect/inconsistent": {
-    label: "inconsistent edge",
-    color: AutoMovieRenderInspectionPalette.defect.inconsistent,
-  },
-  "defect/degenerate": {
-    label: "degenerate triangle",
-    color: AutoMovieRenderInspectionPalette.defect.degenerate,
-  },
-  "defect/sliver": {
-    label: "sliver triangle",
-    color: AutoMovieRenderInspectionPalette.defect.sliver,
-  },
-  trail: { label: "trail", color: 0xd2691e },
-  "trail/now": { label: "trail at the drawn second", color: 0x1e90ff },
-  "trail/route": { label: "Authored route", color: 0x4fc5bb },
-  grid: { label: "floor grid line", color: 0x26c6da },
-  "grid/axis": { label: "floor grid axis", color: 0x00c853 },
-  "grid/origin": { label: "floor grid origin", color: 0x000000 },
-};
+> = INSPECTION_KINDS;

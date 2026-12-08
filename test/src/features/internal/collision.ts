@@ -1,1 +1,0 @@
-export { staticActor } from "./staticActor";

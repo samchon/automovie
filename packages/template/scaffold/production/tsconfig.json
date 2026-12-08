@@ -14,7 +14,7 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
-    "types": ["node", "vite/client"],
+    "types": ["*", "vite/client"],
     "rootDir": ".",
     "noEmitOnError": true,
     "inlineSourceMap": true,

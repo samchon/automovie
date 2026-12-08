@@ -11,10 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanLadder } from "../../climbing/internal/HumanLadder";
-import { climbLadder } from "../../climbing/internal/climbLadder";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { RUNG as CLIMB_LADDER_RUNG } from "../../internal/action-preparation/climb-ladder/RUNG";
+import { template as climbLadderTemplate } from "../../internal/action-preparation/climb-ladder/template";
+import { prepareRung as humanLadderPrepareRung } from "../../internal/climbing/human-ladder/prepareRung";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { climbCaseLadder } from "./internal/climbCaseLadder";
@@ -53,7 +54,7 @@ export function climbCases(
         [{ subject: "a", body: who.body }],
         AutoMovieMotionHumanChain.subject("a").play({
           name: "climbLadder",
-          template: climbLadder.template,
+          template: climbLadderTemplate,
           params,
         }).node,
         [climbCaseLadder()],
@@ -66,8 +67,8 @@ export function climbCases(
     ).ladder;
     const local: ReturnType<typeof prepareHumanFrameLocal> =
       prepareHumanFrameLocal(ladder.frame);
-    const rung: ReturnType<typeof HumanLadder.prepareRung> =
-      HumanLadder.prepareRung(ladder);
+    const rung: ReturnType<typeof humanLadderPrepareRung> =
+      humanLadderPrepareRung(ladder);
     const sockets: Record<
       AutoMovieHumanSide,
       ReturnType<typeof prepareHumanFootSockets>
@@ -115,7 +116,7 @@ export function climbCases(
       const q: IAutoMovieVector3 = local(p);
       if (Math.abs(q.z - ladder.ahead) > 0.05) return Math.abs(q.y);
       const i: number = Math.round(q.y / ladder.spacing);
-      return Math.abs(q.y - (i * ladder.spacing + climbLadder.RUNG));
+      return Math.abs(q.y - (i * ladder.spacing + CLIMB_LADDER_RUNG));
     }
     function grip(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
       return grips[side].place(bonesOf(t)[grips[side].bone]!).point;
@@ -159,7 +160,7 @@ export function climbCases(
     for (let i: number = 1; i <= 3 + 6; i++)
       boxes.push({
         centre: rung(i, 0),
-        half: { x: 0.22, y: climbLadder.RUNG, z: climbLadder.RUNG },
+        half: { x: 0.22, y: CLIMB_LADDER_RUNG, z: CLIMB_LADDER_RUNG },
         color: 0x9aa4b0,
       });
     out.push({

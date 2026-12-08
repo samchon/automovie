@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
+
+import { buildConvexHull } from "./buildConvexHull";
+
+// Signed volume; positive when every triangle winds counter-clockwise from outside.
+function signedVolume(positions: readonly number[], indices: readonly number[]): number {
+  const p = (i: number): number[] => positions.slice(3 * i, 3 * i + 3);
+  let six: number = 0;
+  for (let t: number = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [p(indices[t]!), p(indices[t + 1]!), p(indices[t + 2]!)];
+    six += a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) - a[1]! * (b[0]! * c[2]! - b[2]! * c[0]!) + a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!);
+  }
+  return six / 6;
+}
+
+describe("buildConvexHull", (): void => {
+  test("closes the hull of a cube's corners and an interior point outward", (): void => {
+    const points: IAutoMovieVector3[] = [{ x: 0.5, y: 0.5, z: 0.5 }];
+    for (let corner: number = 0; corner < 8; ++corner) points.push({ x: corner & 1, y: (corner >> 1) & 1, z: (corner >> 2) & 1 });
+    const mesh: IAutoMovieMesh = buildConvexHull(points);
+    assert.ok(Math.abs(signedVolume(mesh.positions, mesh.indices!) - 1) < 1e-12, `volume ${signedVolume(mesh.positions, mesh.indices!)}`);
+    assert.ok(!mesh.positions.some((value: number): boolean => value === 0.5), "interior point dropped");
+  });
+
+  test("refuses points spanning no volume", (): void => {
+    assert.throws(
+      () => buildConvexHull([{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 1, y: 1, z: 0 }]),
+      /^Error: A convex hull needs points spanning positive volume\.$/,
+    );
+  });
+});

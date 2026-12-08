@@ -1,0 +1,28 @@
+import * as THREE from "three";
+
+import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
+
+/**
+ * A lazily posed surface and the part of it a collision part owns.
+ */
+export interface ICollisionPartSurface {
+  /**
+   * The posed surface, an unsupported surface, or exhausted work when its
+   * vertices exceed the remaining allowance.
+   */
+  read(): CollisionSurfaceRead;
+
+  /**
+   * Whether a world point of the surface belongs to this part. Omitted for a
+   * whole surface.
+   */
+  owns?: (point: THREE.Vector3) => boolean;
+
+  /**
+   * True when `read` poses the surface from the placement taken at
+   * collection (a rigid mesh's world matrix), so a read after the scene has
+   * been placed at another instant reads the collected one. Absent, `read`
+   * reads the live scene, which must stand at the collected instant.
+   */
+  snapshot?: true;
+}

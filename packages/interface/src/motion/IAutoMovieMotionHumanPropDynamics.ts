@@ -14,8 +14,8 @@ import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHuma
  *   integrated at plan time by the engine's integrator, each stop located
  *   inside its step and the integration restarted there, so playback and seek
  *   read the same path.
- * - **Hinge.** A door of moment of inertia `I` about its hinge turns at `θ'' = τ
- *   / I` under the torque applied at its handle.
+ * - **Hinge.** A door of moment of inertia `I` about its hinge turns at
+ *   `θ'' = τ / I` under the torque applied at its handle.
  * - **Lean.** A body pushing horizontally with a force `F` at the height `y` of
  *   its hands leans until its weight's moment about its feet, `M g h sin θ`,
  *   balances the push's reaction, `F y` (static moment balance).
@@ -25,7 +25,7 @@ import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHuma
  * First pass: rolling resistance is the kinetic coefficient the producer gives;
  * the push's force profile comes from the caller, since no pushing-strength
  * study has been read for it. `slideProp` installs a world-frame trajectory and
- * `hingeProp` installs an articulation track.
+ * A hinge installs an articulation track.
  */
 export namespace IAutoMovieMotionHumanPropDynamics {
   /**

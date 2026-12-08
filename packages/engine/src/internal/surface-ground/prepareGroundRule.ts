@@ -1,0 +1,101 @@
+import type {
+  IAutoMovieHeightRule,
+  IAutoMovieVector3,
+  IAutoMovieWorldGroundSample,
+} from "@automovie/interface";
+
+import type { IGroundRule } from "./IGroundRule";
+import type { ILatticeCellResult } from "./ILatticeCellResult";
+import { bilinearHeight } from "./bilinearHeight";
+import { heightfieldNormal } from "./heightfieldNormal";
+import { prepareHeightfieldSample } from "./prepareHeightfieldSample";
+import { prepareLatticeCell } from "./prepareLatticeCell";
+import { prepareLatticeWidth } from "./prepareLatticeWidth";
+import { upwardNormal } from "./upwardNormal";
+
+/**
+ * Prepare one height rule for its height and its normal.
+ */
+export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
+  if (rule.kind === "constant")
+    return {
+      height: (): number => rule.value,
+      sample: (): IAutoMovieWorldGroundSample => ({
+        height: rule.value,
+        normal: { x: 0, y: 1, z: 0 },
+      }),
+    };
+  if (rule.kind === "plane") {
+    const { originHeight, slopeX, slopeZ } = rule;
+    function height(x: number, z: number): number {
+      return originHeight + slopeX * x + slopeZ * z;
+    }
+    const normal: IAutoMovieVector3 | null = upwardNormal(-slopeX, 1, -slopeZ);
+    return {
+      height,
+      sample: (x: number, z: number): IAutoMovieWorldGroundSample => ({
+        height: height(x, z),
+        normal: normal === null ? null : { ...normal },
+      }),
+    };
+  }
+  // Bilinear over the cell that contains the point's represented coordinates.
+  const columnAt: (point: number) => ILatticeCellResult = prepareLatticeCell(
+    rule.originX,
+    rule.spacingX,
+    rule.columns,
+  );
+  const rowAt: (point: number) => ILatticeCellResult = prepareLatticeCell(
+    rule.originZ,
+    rule.spacingZ,
+    rule.rows,
+  );
+  const widthX: (point: number, index: number) => number = prepareLatticeWidth(
+    rule.originX,
+    rule.spacingX,
+    rule.columns,
+  );
+  const widthZ: (point: number, index: number) => number = prepareLatticeWidth(
+    rule.originZ,
+    rule.spacingZ,
+    rule.rows,
+  );
+  const stored: (column: number, row: number) => number =
+    prepareHeightfieldSample(rule);
+  function cornersOf(
+    column: ILatticeCellResult,
+    row: ILatticeCellResult,
+  ): readonly [number, number, number, number] {
+    return [
+      stored(column.index, row.index),
+      stored(column.index + 1, row.index),
+      stored(column.index, row.index + 1),
+      stored(column.index + 1, row.index + 1),
+    ];
+  }
+  return {
+    height: (x: number, z: number): number => {
+      const column: ILatticeCellResult = columnAt(x);
+      const row: ILatticeCellResult = rowAt(z);
+      return bilinearHeight(cornersOf(column, row), column, row);
+    },
+    sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
+      const column: ILatticeCellResult = columnAt(x);
+      const row: ILatticeCellResult = rowAt(z);
+      const corners: readonly [number, number, number, number] = cornersOf(
+        column,
+        row,
+      );
+      return {
+        height: bilinearHeight(corners, column, row),
+        normal: heightfieldNormal(
+          corners,
+          column.fraction,
+          row.fraction,
+          widthX(x, column.index),
+          widthZ(z, row.index),
+        ),
+      };
+    },
+  };
+}

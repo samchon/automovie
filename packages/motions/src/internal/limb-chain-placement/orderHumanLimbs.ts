@@ -1,0 +1,64 @@
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
+import { HUMAN_LIMB_ORDER_OWNERS as OWNERS } from "./HUMAN_LIMB_ORDER_OWNERS";
+import { humanLimbOrderOwner as owner } from "./humanLimbOrderOwner";
+
+/**
+ * The order to fit a posture's limbs in: legs then arms, so an arm is chosen
+ * beside thighs that already stand where the posture puts them
+ * (`HumanArmClearance`), each limb after any limb whose bones its goal is
+ * attached to (`on`), so an attachment reads that limb's solved frame (a palm
+ * under the other elbow follows the other arm). A limb's bones are its chain,
+ * its hand or foot, and the fingers or toes beyond them. Two limbs attached to
+ * each other (crossed arms, each palm on the other arm) cannot be ordered and
+ * are refused; a law that wants them solves the pair itself and attaches to a
+ * shared bone such as the chest.
+ * Parameter limbs: The posture's limb goals.
+ * Returns: Every limb, in fitting order.
+ * When two limbs' goals are attached to each other, naming
+ * both.
+ */
+export function orderHumanLimbs(
+  limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ownerOf: (bone: AutoMovieHumanoidBone) => number = owner,
+): AutoMovieHumanLimb[] {
+  // The limb each limb's goal rides, by the limbs' order.
+  const after: number[] = OWNERS.map(({ limb }, k): number => {
+    const on: AutoMovieHumanoidBone | undefined = limbs[limb]?.on;
+    const first: number = on === undefined ? -1 : ownerOf(on);
+    return first === k ? -1 : first;
+  });
+  after.forEach((first: number, k: number): void => {
+    if (first !== -1 && after[first] === k)
+      throw new Error(
+        `The ${OWNERS[k]!.limb} and ${OWNERS[first]!.limb} goals are attached to each other and cannot be ordered`,
+      );
+  });
+  // With at most one dependency per limb and no two-cycle, placing each limb
+  // after its dependency in one pass is a topological order of four nodes.
+  return OWNERS.reduce(
+    (out: readonly number[], _, k): readonly number[] =>
+      visited(after, out, k, 0),
+    [],
+  ).map((k: number): AutoMovieHumanLimb => OWNERS[k]!.limb);
+}
+
+/**
+ * The order with a limb placed after the limb its goal rides.
+ */
+function visited(
+  after: readonly number[],
+  out: readonly number[],
+  k: number,
+  depth: number,
+): readonly number[] {
+  if (out.includes(k)) return out;
+  if (depth > OWNERS.length)
+    throw new Error("Limb goal attachments form a cycle");
+  const first: number = after[k]!;
+  return [...(first === -1 ? out : visited(after, out, first, depth + 1)), k];
+}

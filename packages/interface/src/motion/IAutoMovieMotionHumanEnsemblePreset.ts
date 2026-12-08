@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
 
 /**
- * A named group's distributions (`HUMAN_ENSEMBLE_PRESETS`): its members'
+ * A named group's distributions: its members'
  * proficiency `p` and each attribute.
  */
 export interface IAutoMovieMotionHumanEnsemblePreset {
@@ -17,7 +17,7 @@ export interface IAutoMovieMotionHumanEnsemblePreset {
   >;
 }
 
-/** Contracts used by HumanEnsembleMembers.resolve, HUMAN_ENSEMBLE_PRESETS. */
+/** The named groups of an ensemble. */
 export namespace IAutoMovieMotionHumanEnsemblePreset {
   /** The preset names. */
   export type Name =
@@ -40,8 +40,7 @@ export namespace IAutoMovieMotionHumanEnsemblePreset {
     | "rabble"
     /**
      * Civilians: proficiency 0.4, discipline 0.2, morale 0.7, undrilled but
-     * calm; a street crowd. Every value is provisional
-     * (`HUMAN_ENSEMBLE_PRESETS`).
+     * calm; a street crowd. Every value is provisional.
      */
     | "civilians";
 }

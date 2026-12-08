@@ -1,5 +1,5 @@
 /**
- * One drill regulation's marching times and pace (`HUMAN_DRILL_CADENCES`): the
+ * One drill regulation's marching times and pace: the
  * steps a minute of each named time and the length of the step, so the era of a
  * film's drill is a row a march names, not a law.
  */
@@ -11,7 +11,7 @@ export interface IAutoMovieMotionHumanDrillRegulation {
   pace: number;
 }
 
-/** Contracts used by regulated, HUMAN_DRILL_CADENCES. */
+/** The drill regulations a march names. */
 export namespace IAutoMovieMotionHumanDrillRegulation {
   /** The regulations. */
   export type Name = "british1792" | "french1791" | "us2021";

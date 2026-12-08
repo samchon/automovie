@@ -1,5 +1,7 @@
 import { AutoMovieEngineMotionJet } from "@automovie/engine";
 
+import { jet as jetImplementation } from "../internal/nonhuman-propulsion/squid-motion/jet";
+
 /** Jet swimming for a squid mantle. */
 export namespace AutoMovieMotionSquid {
   /** The mantle and funnel dimensions, pulse timing and initial world course. */
@@ -9,24 +11,18 @@ export namespace AutoMovieMotionSquid {
   }
 
   /**
-   * Swim by repeated mantle contraction and refill, with an optional reversal.
+   * Swim by mantle pulses with an optional reversal.
    *
-   * Supply the mantle cavity's rest radius and axial depth, and the funnel
-   * opening radius, in metres. The kernel treats the cavity as a
-   * half-ellipsoid of fixed depth with a fixed opening. Give the pulse period
-   * in seconds and the contraction, refill and radial closing as shares.
-   * The first contraction starts at the settled inlet speed.
+   * The half-ellipsoid mantle has fixed depth and opening. Its radii and
+   * depth are in metres, period in seconds and contraction, refill and
+   * closing in shares. The first contraction starts at settled inlet speed.
    *
-   * Read `at(t)` for the world frame, +Z on the initial course. Bind the
-   * mantle end toward +Z for mantle-first travel and the arms toward +Z for
-   * arms-first travel. An authored reversal keeps that attitude and directs
-   * thrust the other way from the named pulse onward. The incoming velocity
-   * carries into that pulse and slows before the body can travel backward.
-   * Use `closing(t)` for normalized mantle contraction.
-   * Each pulse publishes `contract<k>`, `refill<k>` and `coast<k>`, starting
-   * at `k = 0`. The frame holds at the endpoints outside the plan window.
-   * Oblique steering and an escape jet from rest or hyperinflation need
-   * separate motion.
+   * `at(t)` points +Z along the initial course and holds the endpoints.
+   * Bind the leading end toward +Z. A reversal keeps that attitude and
+   * reverses thrust, carrying velocity into the pulse before travel reverses.
+   * `closing(t)` reads normalized contraction. Each pulse emits
+   * `contract<k>`, `refill<k>` and `coast<k>` from index zero.
+   * Oblique steering and escape jets require separate motion.
    *
    * @param props Mantle and funnel dimensions, timing, water and world placement.
    * @returns The prepared swim or the jet kernel's refusal and correction.
@@ -38,6 +34,6 @@ export namespace AutoMovieMotionSquid {
   export function jet(
     props: IJet,
   ): ReturnType<typeof AutoMovieEngineMotionJet.prepare> {
-    return AutoMovieEngineMotionJet.prepare(props, props.reverseAt);
+    return jetImplementation(props);
   }
 }

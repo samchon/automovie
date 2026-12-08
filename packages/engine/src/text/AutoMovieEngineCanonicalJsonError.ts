@@ -8,6 +8,7 @@ export class AutoMovieEngineCanonicalJsonError extends TypeError {
   /** Stable machine-readable diagnostic code. */
   public readonly code = "automovie-canonical-json-invalid" as const;
 
+  /** Create a refusal with its category and detail text. */
   public constructor(
     /** Stable refusal category independent of engine error wording. */
     public readonly category: AutoMovieCanonicalJsonErrorCategory,

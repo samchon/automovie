@@ -1,0 +1,198 @@
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePhysicalGeometry,
+} from "@automovie/engine";
+import type {
+  IAutoMovieDialogueMouths,
+  IAutoMovieFilmOptics,
+  IAutoMovieFilmShading,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMoviePlaybackEvent,
+  IAutoMovieRenderSoftPropFrame,
+} from "@automovie/interface";
+import * as THREE from "three";
+
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
+import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
+import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
+import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
+import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
+import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { clampProductionSeconds } from "./clampProductionSeconds";
+import { traceFilmPath } from "./traceFilmPath";
+
+/**
+ * Wrap a named film for playback, capture and delivery through the same draw
+ * subject. Each mount owns a fresh scene. Placement and film readers share
+ * the film's closed time interval, and shot placement keeps the original
+ * shot-local second. When supplied, `readVerdicts` reads a mounted human
+ * performance once across capture and delivery samples.
+ */
+export function selectFilmSubject<VerdictSource>(
+  name: string,
+  film: IAutoMovieRenderFilm<VerdictSource>,
+  readVerdicts?: (
+    source: VerdictSource,
+  ) => IAutoMovieRenderFilmProduction.IVerdicts,
+): IAutoMovieRenderDrawSubject {
+  return {
+    create: async (): Promise<IAutoMovieRenderDrawScene> => {
+      const geometry: Awaited<
+        ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>
+      > = await AutoMovieEnginePhysicalGeometry.prepare();
+      const production: IAutoMovieRenderFilmProduction<VerdictSource> =
+        await film.create();
+      const playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"] =
+        production.playback;
+      let playedCues: IAutoMoviePlaybackEvent[] | undefined;
+      if (playback?.shots !== undefined) {
+        try {
+          playedCues = AutoMovieEngineEditorial.sequenceEventTimeline(
+            playback.sequence,
+            [...playback.shots],
+          );
+        } catch (error) {
+          try {
+            production.dispose();
+          } catch (disposeError) {
+            throw new AggregateError(
+              [error, disposeError],
+              "Played cue projection and film disposal both failed",
+            );
+          }
+          throw error;
+        }
+      }
+      // One reader per mount: a capture or delivery run reads the whole
+      // performance once, and the viewer never asks.
+      const readPerformance: (() => VerdictSource) | undefined =
+        production.humanPerformance?.bind(production);
+      let packet: IAutoMovieRenderFilmProduction.IVerdicts | undefined;
+      const verdicts:
+        | (() => IAutoMovieRenderFilmProduction.IVerdicts)
+        | undefined =
+        readPerformance === undefined || readVerdicts === undefined
+          ? undefined
+          : (): IAutoMovieRenderFilmProduction.IVerdicts =>
+              (packet ??= readVerdicts(readPerformance()));
+      function clamp(seconds: number): number {
+        return clampProductionSeconds(seconds, film.durationSeconds);
+      }
+      const prepareMarks = prepareMarkFilmProduction(production);
+      const inspectPlaced = (
+        sample: IAutoMovieRenderDrawScene.IPlacedSample,
+      ): IAutoMovieInspectionDiagnostics =>
+        inspectFilmProduction({
+          name,
+          production,
+          geometry,
+          fps: film.fps,
+          ...(verdicts === undefined ? {} : { verdicts }),
+          sample,
+        });
+      const subject: IAutoMovieRenderDrawScene = {
+        scene: production.scene,
+        camera: production.camera,
+        durationSeconds: film.durationSeconds,
+        fps: film.fps,
+        width: film.width ?? 1280,
+        ...(production.delivery === undefined
+          ? {}
+          : { delivery: production.delivery }),
+        ...(production.sound === undefined ? {} : { sound: production.sound }),
+        ...(production.speak === undefined
+          ? {}
+          : {
+              speak: (mouths: IAutoMovieDialogueMouths): void =>
+                production.speak!(mouths),
+            }),
+        ...(playback === undefined
+          ? {}
+          : {
+              cut: playback.timeline,
+              sequence: playback.sequence,
+              ...(playback.discontinuities === undefined
+                ? {}
+                : { trailDiscontinuities: playback.discontinuities }),
+            }),
+        ...(playedCues === undefined ? {} : { playedCues }),
+        // Every film reads its trails through the source, so a selected trail
+        // keeps its exact clocks and projection for retained comparison even
+        // without path walks.
+        inspectMotionTrail: traceFilmPath(production.pathWalks ?? []),
+        height: film.height ?? 720,
+        markKinds: [
+          ...(production.markKinds ?? []),
+          ...(production.performance === undefined
+            ? []
+            : ["joint", "bone", "contact"]),
+          ...(production.performance?.maximumArrowLength === undefined
+            ? []
+            : ["contact/clamped"]),
+          ...(production.performance?.supports === undefined
+            ? []
+            : ["support/allocated", "support/shortfall"]),
+        ],
+        ...(production.views === undefined ? {} : { views: production.views }),
+        ...(production.optics === undefined
+          ? {}
+          : {
+              optics: (seconds: number): IAutoMovieFilmOptics =>
+                production.optics!(clamp(seconds)),
+            }),
+        ...(production.shading === undefined
+          ? {}
+          : {
+              shading: (seconds: number): IAutoMovieFilmShading =>
+                production.shading!(clamp(seconds)),
+            }),
+        ...(production.beforeDraw === undefined
+          ? {}
+          : {
+              beforeDraw: (
+                renderer: THREE.WebGLRenderer,
+                seconds: number,
+              ): void => production.beforeDraw!(renderer, clamp(seconds)),
+            }),
+        inspectPlaced,
+        marks: (seconds) => prepareMarks(() => true)(seconds),
+        prepareMarks,
+        seek: async (seconds: number): Promise<void> =>
+          production.seek(clamp(seconds)),
+        place: (seconds: number): void => production.seek(clamp(seconds)),
+        ...(production.seekShot === undefined
+          ? {}
+          : {
+              seekShot: async (
+                shot: string,
+                time: number,
+                seconds: number,
+              ): Promise<void> =>
+                production.seekShot!(shot, time, clamp(seconds)),
+            }),
+        dispose: (): void => production.dispose(),
+      };
+      const softPropsAt: IAutoMovieRenderFilmProduction<VerdictSource>["softPropsAt"] =
+        production.softPropsAt?.bind(production);
+      const mounted: IAutoMovieRenderDrawScene =
+        softPropsAt === undefined
+          ? subject
+          : bindDrawSceneSoftProps(
+              subject,
+              (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] =>
+                softPropsAt(clamp(seconds)),
+            );
+      // Only the stock observer with its automatic layers and checks may
+      // serve a second draw from the same settled placement.
+      if (
+        production.inspectPlaced === undefined &&
+        production.inspectionLayers === undefined &&
+        production.inspectionChecks === undefined
+      )
+        stockDrawInspectors.set(mounted, inspectPlaced);
+      return mounted;
+    },
+  };
+}

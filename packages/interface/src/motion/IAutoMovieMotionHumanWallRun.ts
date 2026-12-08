@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanWallRunWallStep } from "./IAutoMovieMotionHum
  * Using a staged wall's face as a brief foot support while moving: a wall step
  * plants one foot on the face, and a wall run steps up the face to catch the
  * wall's top in a cat hang, the hands on the top's edge and the feet on the
- * face. Register `HumanWallRun.wallRun` to use it. A tic-tac composes a wall
+ * face. A tic-tac composes a wall
  * step and a `jump` to the redirected landing; a wall flip composes a wall step
  * and a `jump` with a backward somersault.
  *

@@ -7,7 +7,7 @@ export interface IAutoMovieClipShapeFault {
 
   /**
    * Field carrying the fault, relative to the track (or the clip, for
-   * {@link clipDurationFault} / {@link clipLoopFault}), e.g. `values`,
+   * a duration or loop fault), e.g. `values`,
    * `times[2]`, `interpolation`. The gate joins it onto its own path; the
    * sampler ignores it, because its message already names the field.
    */

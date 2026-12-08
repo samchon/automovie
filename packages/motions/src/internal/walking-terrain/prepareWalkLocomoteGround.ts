@@ -1,0 +1,188 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
+import type { IWalkReachStance } from "../locomotion/IWalkReachStance";
+import { WALK_TICK } from "../locomotion/WALK_TICK";
+import { prepareRunStanceAirborne } from "../locomotion/prepareRunStanceAirborne";
+import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
+import type { IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
+import type { IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
+import type { IWalkLocomoteGroundScheduledFeet as Feet } from "./IWalkLocomoteGroundScheduledFeet";
+import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
+import { planWalkDescent } from "./planWalkDescent";
+import type { IClaim } from "./prepare-walk-locomote-ground/IClaim";
+import type { IExactGround } from "./prepare-walk-locomote-ground/IExactGround";
+import type { IGround } from "./prepare-walk-locomote-ground/IGround";
+import type { IReaching } from "./prepare-walk-locomote-ground/IReaching";
+import type { IStanceEnd } from "./prepare-walk-locomote-ground/IStanceEnd";
+import type { IStanceReading } from "./prepare-walk-locomote-ground/IStanceReading";
+import { prepareEnd } from "./prepare-walk-locomote-ground/prepareEnd";
+import { prepareGround } from "./prepare-walk-locomote-ground/prepareGround";
+import { prepareReaching } from "./prepare-walk-locomote-ground/prepareReaching";
+import { prepareWalkDescentClaim } from "./prepareWalkDescentClaim";
+import { prepareWalkLocomoteLowering } from "./prepareWalkLocomoteLowering";
+import { prepareWalkLocomoteLoweringPlaced } from "./prepareWalkLocomoteLoweringPlaced";
+import { prepareWalkReachGround } from "./prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
+
+/**
+ * Prepare the settling of a walk's pelvis. In toe-off order each swing's
+ * stance ends a tick and two ticks before it leaves are settled, then its
+ * flight claim (a run's) or its scheduled descent (a gait whose support
+ * height is not bounded); every swing's landing and the other foot's stance
+ * at its mid-swing are settled after. A stance is settled at an earlier
+ * second than the swing it departs into, so each settle reads only swings
+ * already prepared.
+ * Parameter context: What the settling reads of the walk's plan.
+ * Parameter swings: Every swing of the plan in toe-off order.
+ * Parameter places: Each footfall's position among the ordered swings.
+ * Returns: The settled pelvis at any second and the swings' settled ends.
+ */
+export function prepareWalkLocomoteGround(
+  context: IWalkLocomoteGroundContext,
+  swings: readonly IWalkLocomoteSwingsSwing[],
+  places: IWalkLocomoteSwingPlaces,
+): IWalkLocomoteGroundGround {
+  const pelvis: ReturnType<typeof prepareWalkReachPelvis> =
+    prepareWalkReachPelvis(context.body);
+  const settle: ReturnType<typeof prepareWalkReachGround> =
+    prepareWalkReachGround(context.body);
+  const claims: IClaim[] = [];
+  const ground: IGround = prepareGround(
+    context,
+    places,
+    pelvis,
+    settle,
+    claims,
+  );
+  function exact(
+    t: number,
+    root: IAutoMovieVector3 = context.root(t),
+  ): IWalkReachGround {
+    const feet: Feet = {
+      left: context.steps.foot("left", t),
+      right: context.steps.foot("right", t),
+    };
+    const amount: number = context.steps.amount(t);
+    return ground(
+      t,
+      feet,
+      amount,
+      context.pelvis(t, context.steps.phase(t), amount),
+      root,
+    );
+  }
+  const ends: IStanceEnd[] = [];
+  // Each departure settles synchronously against the completed prefix.
+  swings.forEach((swing: IWalkLocomoteSwingsSwing): void => {
+    const tick: number = swing.off - WALK_TICK;
+    const twice: number = swing.off - 2 * WALK_TICK;
+    const left: IWalkFootEnd = exact(tick).stances[swing.side]().end;
+    const earlier: IWalkFootEnd = exact(twice).stances[swing.side]().end;
+    // A foot in flight bears nothing: it claims what its stance claimed
+    // when it left and what the next claims when it lands, blended. What
+    // its stance claimed is its settled stance's, a tick before the
+    // toe-off as the swing departs from it (`walkSwing`): the schedule's
+    // toe-off ankle stands below the heel the stance's rule raises, and
+    // claimed from it the pelvis dropped at every toe-off.
+    const reaching: IReaching = prepareReaching(context, swing, pelvis);
+    const claim: IClaim = {
+      reaching,
+      flight:
+        context.gait.swing > 1
+          ? prepareRunStanceAirborne([
+              reaching(0, undefined, left.ankle),
+              reaching(1),
+            ])
+          : undefined,
+      descent:
+        context.gait.swing > 1 || context.support !== undefined
+          ? undefined
+          : prepareWalkDescentClaim(
+              planWalkDescent((u: number): number => reaching(u)),
+            ),
+    };
+    ends.push(
+      { side: swing.side, time: tick, foot: left },
+      { side: swing.side, time: twice, foot: earlier },
+    );
+    claims.push(claim);
+  });
+  function readGround(
+    t: number,
+    requested?: ReadonlySet<AutoMovieHumanSide>,
+  ): IExactGround {
+    const root: IAutoMovieVector3 = context.root(t);
+    const ground: IWalkReachGround = exact(t, root);
+    const left: IWalkReachStance | undefined = requested?.has("left")
+      ? ground.stances.left()
+      : undefined;
+    const right: IWalkReachStance | undefined = requested?.has("right")
+      ? ground.stances.right()
+      : undefined;
+    return {
+      lowering: root.y - ground.root.y,
+      stance: (side) => (side === "left" ? left : right) ?? ground.stances[side](),
+    };
+  }
+  const reads: readonly IStanceReading[] = swings.flatMap(
+    (swing: IWalkLocomoteSwingsSwing): IStanceReading[] => [
+      { side: swing.side, time: swing.on },
+      {
+        side: swing.side === "left" ? "right" : "left",
+        time: (swing.off + swing.on) / 2,
+      },
+    ],
+  );
+  const requested: Map<number, Set<AutoMovieHumanSide>> = new Map();
+  for (const { time, side } of reads) {
+    const sides: Set<AutoMovieHumanSide> | undefined = requested.get(time);
+    if (sides === undefined) requested.set(time, new Set([side]));
+    else sides.add(side);
+  }
+  const anchors: ReadonlyMap<number, IExactGround> = new Map(
+    Array.from(
+      requested,
+      ([time, sides]) => [time, readGround(time, sides)] as const,
+    ),
+  );
+  for (const { side, time } of reads)
+    ends.push({ side, time, foot: anchors.get(time)!.stance(side).end });
+  const leftEnd: (t: number) => IWalkFootEnd = prepareEnd(ends, "left");
+  const rightEnd: (t: number) => IWalkFootEnd = prepareEnd(ends, "right");
+
+  // The lowering and each stance pitch keep their own adaptive trajectory
+  // and share the exact ground at the contact seconds they have in common.
+  const lowering: ReturnType<typeof prepareWalkLocomoteLowering> = prepareWalkLocomoteLowering(
+    context.steps.end,
+    swings,
+    context.rockers,
+    context.body.measure.footLength,
+    (t) => {
+      const ground: IExactGround = anchors.get(t) ?? readGround(t);
+      return {
+        lowering: ground.lowering,
+        pitch: (side) => ground.stance(side).pitch,
+      };
+    },
+  );
+  const placed: ReturnType<typeof prepareWalkLocomoteLoweringPlaced> =
+    prepareWalkLocomoteLoweringPlaced(context, pelvis, settle);
+  return {
+    settle: (
+      t: number,
+      feet: Feet,
+      amount: number = context.steps.amount(t),
+      hips: Hips = context.pelvis(t, context.steps.phase(t), amount),
+      film?: number,
+    ): IWalkReachGround =>
+      placed(t, feet, amount, hips, lowering.root(t)[0]!, lowering.pitches(t), film),
+    end: (side: AutoMovieHumanSide, t: number): IWalkFootEnd =>
+      side === "left" ? leftEnd(t) : rightEnd(t),
+  };
+}

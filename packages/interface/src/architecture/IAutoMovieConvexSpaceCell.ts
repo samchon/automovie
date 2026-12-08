@@ -6,10 +6,10 @@ import type { IAutoMovieHalfSpacePlane } from "./IAutoMovieHalfSpacePlane";
  * A logical space's volume is the union of its cells. Validation requires at
  * least four planes, finite components/offsets and finite computed normal
  * lengths above 1e-12, but does not prove boundedness, nonemptiness or positive
- * volume. `builtConvexCellVertices` enumerates retained triple intersections
- * rather than proving closure: an unbounded cell can have no corners or an
- * incomplete finite corner set, which can understate its bounds while direct
- * containment still reads every plane.
+ * volume. `AutoMovieEngineBuiltEnvironment.convexCellVertices` enumerates
+ * retained triple intersections rather than proving closure: an unbounded cell
+ * can have no corners or an incomplete finite corner set, which can understate
+ * its bounds while direct containment still reads every plane.
  */
 export interface IAutoMovieConvexSpaceCell {
   /** Stable cell identity, unique within its logical space. */

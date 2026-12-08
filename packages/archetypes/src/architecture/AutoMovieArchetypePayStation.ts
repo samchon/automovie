@@ -1,7 +1,5 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ServiceCabinet } from "./internal/ServiceCabinet";
+import { createPayStationArchetype } from "../internal/cabinet-and-appliance/createPayStationArchetype";
 
 /** Public operations for Auto Movie Archetype Pay Station. */
 export namespace AutoMovieArchetypePayStation {
@@ -15,51 +13,19 @@ export namespace AutoMovieArchetypePayStation {
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypePayStation.IParams = {},
+    params: AutoMovieArchetypePayStation.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePayStation.Affordance,
     AutoMovieArchetypePayStation.Dimension
   > {
-    const cabinet: ServiceCabinet.ICabinet<AutoMovieArchetypePayStation.Affordance> =
-      ServiceCabinet.begin(
-        "payStation",
-        "pay station",
-        "#2b5797",
-        params,
-        seed,
-      );
-    const {
-      builder,
-      width,
-      height,
-      depth,
-    }: ServiceCabinet.ICabinet<AutoMovieArchetypePayStation.Affordance> =
-      cabinet;
-    builder.box(
-      "spacer",
-      AutoMovieEngineVector3.create(width, HEAD.spacer, depth),
-      AutoMovieEngineVector3.create(0, height + HEAD.spacer / 2, 0),
-      { color: "#2b5797" },
-    );
-    builder.box(
-      "head",
-      AutoMovieEngineVector3.create(HEAD.width, HEAD.height, HEAD.depth),
-      AutoMovieEngineVector3.create(
-        0,
-        height + HEAD.spacer + HEAD.height / 2,
-        0,
-      ),
-      { color: "#2b5797" },
-    );
-    ServiceCabinet.faces(cabinet);
-    return cabinet.builder.build(cabinet.mass);
+    return createPayStationArchetype(params, seed);
   }
 
   /**
@@ -82,22 +48,4 @@ export namespace AutoMovieArchetypePayStation {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
-}
-
-/*
- * A pay station's head on its body, metres: the StradaPAL's 90 mm spacer and
- * its 475 x 226 x 379 mm top.
- */
-const HEAD: Readonly<IHead> = {
-  spacer: 0.09,
-  width: 0.475,
-  height: 0.226,
-  depth: 0.379,
-};
-
-interface IHead {
-  spacer: number;
-  width: number;
-  height: number;
-  depth: number;
 }

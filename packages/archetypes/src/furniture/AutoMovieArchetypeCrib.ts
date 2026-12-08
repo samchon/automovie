@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createCribArchetype } from "../internal/bed-geometry/createCribArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { BedConstruction } from "./internal/BedConstruction";
 
 /** Constructs an enclosed crib with a mattress surface and graspable side rails. */
 export namespace AutoMovieArchetypeCrib {
@@ -15,13 +15,13 @@ export namespace AutoMovieArchetypeCrib {
    * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeCrib.IParams = {},
+    params: AutoMovieArchetypeCrib.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCrib.Affordance,
     AutoMovieArchetypeCrib.Dimension
   > {
-    return BedConstruction.crib(params, seed);
+    return createCribArchetype(params, seed);
   }
 
   /**

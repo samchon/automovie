@@ -72,7 +72,7 @@ export namespace IAutoMovieMotionHumanGymnasticsWheel {
   }
 
   /**
-   * Roll a body's shape over its spokes. Input props of GymnasticsWheel.roll.
+   * Roll a body's shape over its spokes.
    * The body, the shape at an angle (its root at the origin), the spokes in
    * order of preference, the root's floor place at angle 0, the last angle and
    * the angle between rows.

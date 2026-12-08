@@ -1,10 +1,13 @@
 import type {
-  IAutoMovieHumanArmBones,
   IAutoMovieHumanArmPiece,
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmRows } from "./AutoMovieHumanArmRows";
+import { HUMAN_DELTOID_SPAN_ROOT } from "../internal/arm/deltoid-span/HUMAN_DELTOID_SPAN_ROOT";
+import { HUMAN_DELTOID_SPAN_ROOT_GIRTH } from "../internal/arm/deltoid-span/HUMAN_DELTOID_SPAN_ROOT_GIRTH";
+import { humanDeltoidSpanEnd } from "../internal/arm/deltoid-span/humanDeltoidSpanEnd";
+import { humanDeltoidSpanInsertion } from "../internal/arm/deltoid-span/humanDeltoidSpanInsertion";
+import { humanDeltoidSpanPiece } from "../internal/arm/deltoid-span/humanDeltoidSpanPiece";
 
 /**
  * The deltoid span: the upper arm from the arm's first own section, below the
@@ -31,13 +34,13 @@ import { AutoMovieHumanArmRows } from "./AutoMovieHumanArmRows";
  */
 export namespace AutoMovieHumanDeltoidSpan {
   /** Share of the humerus' joint-centre length where the span's first observed row stands. */
-  export const ROOT: number = 0.3;
+  export const ROOT = HUMAN_DELTOID_SPAN_ROOT;
 
   /**
    * Upper arm girth at {@link ROOT} over the biceps girth: fitted, the median
    * of the four references (spread 0.034).
    */
-  export const ROOT_GIRTH: number = 1.026;
+  export const ROOT_GIRTH = HUMAN_DELTOID_SPAN_ROOT_GIRTH;
 
   /**
    * Walk length of the insertion: midway between the acromion, which stands
@@ -47,10 +50,7 @@ export namespace AutoMovieHumanDeltoidSpan {
    * @param inputs The fixed inputs.
    */
   export function insertion(inputs: IAutoMovieHumanArmPiece.IInputs): number {
-    const bones: IAutoMovieHumanArmBones.IBones = inputs.bones;
-    const distance: number = (bones.humerus - bones.acromionProjection) / 2;
-
-    return inputs.axis.upper(distance);
+    return humanDeltoidSpanInsertion(inputs);
   }
 
   /**
@@ -62,12 +62,7 @@ export namespace AutoMovieHumanDeltoidSpan {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    const s: number = insertion(inputs);
-
-    return {
-      row: AutoMovieHumanArmRows.row("u0.45", s),
-      knot: [s, inputs.tapes.bicep],
-    };
+    return humanDeltoidSpanEnd(inputs);
   }
 
   /**
@@ -78,22 +73,6 @@ export namespace AutoMovieHumanDeltoidSpan {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    const first: number = inputs.axis.upper(ROOT * inputs.bones.humerus);
-    const last: IPieceLast =
-      end(inputs);
-
-    return {
-      name: "deltoid",
-      from: "first own section",
-      to: "deltoid insertion",
-      walk: [first, last.row.s],
-      rows: [AutoMovieHumanArmRows.row("u0.3", first), last.row],
-      knots: [[first, ROOT_GIRTH * inputs.tapes.bicep], last.knot],
-    };
-  }
-
-  interface IPieceLast {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
+    return humanDeltoidSpanPiece(inputs);
   }
 }

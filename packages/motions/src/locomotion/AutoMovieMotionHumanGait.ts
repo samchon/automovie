@@ -4,25 +4,31 @@ import type {
   IAutoMovieMotionHumanLexiconPursuitParams,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRun,
-  IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
-import { HUMAN_GAIT_CONFRONT } from "../compose/locomotion/HUMAN_GAIT_CONFRONT";
-import { HUMAN_GAIT_ESCORT } from "../compose/locomotion/HUMAN_GAIT_ESCORT";
-import { HUMAN_GAIT_FOLLOW } from "../compose/locomotion/HUMAN_GAIT_FOLLOW";
-import { HUMAN_GAIT_HURRY } from "../compose/locomotion/HUMAN_GAIT_HURRY";
-import { HUMAN_GAIT_STROLL } from "../compose/locomotion/HUMAN_GAIT_STROLL";
-import { HUMAN_GAIT_SWAGGER } from "../compose/locomotion/HUMAN_GAIT_SWAGGER";
-import { HUMAN_GAIT_TRUDGE } from "../compose/locomotion/HUMAN_GAIT_TRUDGE";
-import { RUN_INTERRUPTS } from "../compose/locomotion/RUN_INTERRUPTS";
-import { RUN_YIELDS } from "../compose/locomotion/RUN_YIELDS";
-import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
-import { walkCuts } from "../compose/locomotion/walkCuts";
+import {
+  prepareHumanApproachAction,
+} from "../internal/gait-actions/prepareHumanApproachAction";
+import {
+  prepareHumanConfrontAction,
+} from "../internal/gait-actions/prepareHumanConfrontAction";
+import {
+  prepareHumanEscortAction,
+} from "../internal/gait-actions/prepareHumanEscortAction";
+import {
+  prepareHumanFollowAction,
+} from "../internal/gait-actions/prepareHumanFollowAction";
+import { prepareHumanHurry } from "../internal/gait-actions/prepareHumanHurry";
+import { prepareHumanJog } from "../internal/gait-actions/prepareHumanJog";
+import { prepareHumanRunAction } from "../internal/gait-actions/prepareHumanRunAction";
+import { prepareHumanSprint } from "../internal/gait-actions/prepareHumanSprint";
+import { prepareHumanStroll } from "../internal/gait-actions/prepareHumanStroll";
+import { prepareHumanSwagger } from "../internal/gait-actions/prepareHumanSwagger";
+import { prepareHumanTrudge } from "../internal/gait-actions/prepareHumanTrudge";
+import {
+  prepareHumanWalkAction,
+} from "../internal/gait-actions/prepareHumanWalkAction";
 
 /**
  * The gait templates: going somewhere on foot. Each returns its prepared
@@ -55,10 +61,7 @@ export namespace AutoMovieMotionHumanGait {
   export function stroll(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return walk({
-      ...context,
-      params: { ...context.params, ...HUMAN_GAIT_STROLL },
-    });
+    return prepareHumanStroll(context);
   }
 
   /**
@@ -72,10 +75,7 @@ export namespace AutoMovieMotionHumanGait {
   export function hurry(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return walk({
-      ...context,
-      params: { ...context.params, ...HUMAN_GAIT_HURRY },
-    });
+    return prepareHumanHurry(context);
   }
 
   /**
@@ -89,10 +89,7 @@ export namespace AutoMovieMotionHumanGait {
   export function trudge(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return walk({
-      ...context,
-      params: { ...context.params, ...HUMAN_GAIT_TRUDGE },
-    });
+    return prepareHumanTrudge(context);
   }
 
   /**
@@ -106,10 +103,7 @@ export namespace AutoMovieMotionHumanGait {
   export function swagger(
     context: IAutoMovieMotionHumanActionContext<ICarriageRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return walk({
-      ...context,
-      params: { ...context.params, ...HUMAN_GAIT_SWAGGER },
-    });
+    return prepareHumanSwagger(context);
   }
 
   /**
@@ -123,7 +117,7 @@ export namespace AutoMovieMotionHumanGait {
   export function jog(
     context: IAutoMovieMotionHumanActionContext<IRunRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return run({ ...context, params: { ...context.params, pace: "jog" } });
+    return prepareHumanJog(context);
   }
 
   /**
@@ -137,7 +131,7 @@ export namespace AutoMovieMotionHumanGait {
   export function sprint(
     context: IAutoMovieMotionHumanActionContext<IRunRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return run({ ...context, params: { ...context.params, pace: "sprint" } });
+    return prepareHumanSprint(context);
   }
 
   /**
@@ -154,20 +148,7 @@ export namespace AutoMovieMotionHumanGait {
   export function run(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const base: IAutoMovieMotionHumanStep.IGaitPart =
-      AutoMovieMotionHumanStep.gait(context, {
-        gait: context.params.pace ?? "run",
-      });
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: RUN_INTERRUPTS,
-      yields: RUN_YIELDS,
-      phases,
-      base,
-      parts: [],
-    });
+    return prepareHumanRunAction(context);
   }
 
   /**
@@ -187,19 +168,7 @@ export namespace AutoMovieMotionHumanGait {
   export function approach(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const base: IAutoMovieMotionHumanStep.IGaitPart =
-      AutoMovieMotionHumanStep.approach(context, context.params);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: walkCuts,
-      yields: WALK_YIELDS,
-      decisive: "arrive",
-      phases,
-      base,
-      parts: [],
-    });
+    return prepareHumanApproachAction(context);
   }
 
   /**
@@ -218,10 +187,7 @@ export namespace AutoMovieMotionHumanGait {
       IAutoMovieMotionHumanLexiconPursuitParams["follow"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    return approach({
-      ...context,
-      params: { ...context.params, ...HUMAN_GAIT_FOLLOW },
-    });
+    return prepareHumanFollowAction(context);
   }
 
   /**
@@ -237,10 +203,7 @@ export namespace AutoMovieMotionHumanGait {
       IAutoMovieMotionHumanLexiconPursuitParams["escort"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    return approach({
-      ...context,
-      params: { ...context.params, ...HUMAN_GAIT_ESCORT },
-    });
+    return prepareHumanEscortAction(context);
   }
 
   /**
@@ -256,10 +219,7 @@ export namespace AutoMovieMotionHumanGait {
       IAutoMovieMotionHumanLexiconPursuitParams["confront"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    return approach({
-      ...context,
-      params: { ...context.params, ...HUMAN_GAIT_CONFRONT },
-    });
+    return prepareHumanConfrontAction(context);
   }
 
   /**
@@ -283,30 +243,6 @@ export namespace AutoMovieMotionHumanGait {
   export function walk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { phases, base }: IAutoMovieMotionHumanStep.IPreparedWalk =
-      AutoMovieMotionHumanStep.prepareWalk(context, context.params);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "stand", window: "anytime", blend: "deliberate" },
-          { target: "walk", window: "anytime", blend: "deliberate" },
-          { target: "run", window: "anytime", blend: "deliberate" },
-          { target: "approach", window: "anytime", blend: "deliberate" },
-          { target: "jump", window: "anytime", blend: 0.15 },
-          { target: "look", window: { start: 1, end: 1 }, blend: "deliberate" },
-          {
-            target: "gesture",
-            window: { start: 1, end: 1 },
-            blend: "deliberate",
-          },
-          { target: "rest", window: { start: 1, end: 1 }, blend: "deliberate" },
-          { target: "sit", window: { start: 1, end: 1 }, blend: "deliberate" },
-        ],
-      }),
-      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
-      phases,
-      base,
-      parts: [],
-    });
+    return prepareHumanWalkAction(context);
   }
 }

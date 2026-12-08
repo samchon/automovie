@@ -1,18 +1,13 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanEyeSeat,
-  IAutoMovieHumanFootBones,
-  IAutoMovieHumanHandBones,
-  IAutoMovieHumanHeadLane,
-  IAutoMovieHumanLimbRest,
   IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLimbRest } from "./AutoMovieHumanLimbRest";
-import { AutoMovieHumanSkeletonChain } from "./AutoMovieHumanSkeletonChain";
-import { AutoMovieHumanTrunkLandmarks } from "./AutoMovieHumanTrunkLandmarks";
+import { humanSkeletonLawBody } from "../internal/kinematics/skeleton-law/humanSkeletonLawBody";
+import { humanSkeletonLawComplete } from "../internal/kinematics/skeleton-law/humanSkeletonLawComplete";
+import { humanSkeletonLawDefine } from "../internal/kinematics/skeleton-law/humanSkeletonLawDefine";
+import { humanSkeletonLawDerive } from "../internal/kinematics/skeleton-law/humanSkeletonLawDerive";
 
 /**
  * The bind skeleton, placed by rule before any limb is lofted, in calibration
@@ -53,7 +48,7 @@ export namespace AutoMovieHumanSkeletonLaw {
     root: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanSkeletonLaw.IInputs,
   ): IAutoMovieHumanCalibrationBone[] {
-    return define(root, inputs).bones;
+    return humanSkeletonLawDerive(root, inputs);
   }
 
   /**
@@ -76,15 +71,7 @@ export namespace AutoMovieHumanSkeletonLaw {
     root: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanSkeletonLaw.IInputs,
   ): IAutoMovieHumanSkeletonLaw.IOutput {
-    return complete(
-      body(root, {
-        ...inputs,
-        neckBase: inputs.head.skeleton.neckBase,
-        neckRadius: inputs.head.skeleton.neckRadius,
-      }),
-      inputs.head,
-      root.stature,
-    );
+    return humanSkeletonLawDefine(root, inputs);
   }
 
   /**
@@ -103,7 +90,7 @@ export namespace AutoMovieHumanSkeletonLaw {
     root: Pick<IAutoMovieHumanBodyCalibration, "stature" | "diagnostics">,
     inputs: IAutoMovieHumanSkeletonLaw.IBodyInputs,
   ): IAutoMovieHumanSkeletonLaw.IOutput {
-    return build(root, inputs);
+    return humanSkeletonLawBody(root, inputs);
   }
 
   /**
@@ -117,233 +104,6 @@ export namespace AutoMovieHumanSkeletonLaw {
     head: IAutoMovieHumanSkeletonLaw.IInputs["head"],
     S: number,
   ): IAutoMovieHumanSkeletonLaw.IOutput {
-    const bones: IAutoMovieHumanCalibrationBone[] = [];
-    const neckBase: AutoMovieVector3Tuple = head.skeleton.neckBase;
-    function add(
-      bone: string,
-      parent: string | null,
-      position: AutoMovieVector3Tuple,
-      toward: AutoMovieVector3Tuple,
-      tip: AutoMovieVector3Tuple | null = null,
-    ): void {
-      bones.push({ bone, parent, position, toward, tip });
-    }
-    const { occiput, crown }: IAutoMovieHumanHeadLane.ISkeleton = head.skeleton;
-    const atlas: AutoMovieVector3Tuple = AutoMovieHumanSkeletonChain.lerp(
-      neckBase,
-      occiput,
-      0.85,
-    );
-    add("neck", "chest", neckBase, atlas);
-    add("atlas", "neck", atlas, occiput);
-    add("head", "atlas", occiput, crown, crown);
-
-    // Jaw and eyes (conventional facial placements, see the joint-range note).
-    const eyes: IAutoMovieHumanEyeSeat[] = head.eyes;
-    const eyeMid: AutoMovieVector3Tuple = [0, 1, 2].map(
-      (i: number): number =>
-        eyes.reduce(
-          (a: number, e: IAutoMovieHumanEyeSeat): number => a + e.centre[i]!,
-          0,
-        ) / Math.max(1, eyes.length),
-    ) as AutoMovieVector3Tuple;
-    const tmj: AutoMovieVector3Tuple = [
-      occiput[0] + 0.006 * S,
-      occiput[1] + 0.008 * S,
-      0,
-    ];
-    const chin: AutoMovieVector3Tuple = [eyeMid[0], eyeMid[1] - 0.068 * S, 0];
-    add("jaw", "head", tmj, chin, chin);
-    for (const eye of eyes) {
-      const gaze: AutoMovieVector3Tuple = [
-        eye.centre[0] + 0.03 * S,
-        eye.centre[1],
-        eye.centre[2],
-      ];
-      add(`${eye.side}Eye`, "head", eye.centre, gaze, gaze);
-    }
-
-    const index: number = body.bones.findIndex(
-      (bone: IAutoMovieHumanCalibrationBone): boolean => bone.bone === "chest",
-    );
-    if (index < 0)
-      throw new Error("Head completion requires the actual body chest bone");
-    return {
-      bones: [
-        ...body.bones.slice(0, index + 1),
-        ...bones,
-        ...body.bones.slice(index + 1),
-      ],
-      hands: body.hands,
-    };
-  }
-
-  /*
-   * The shared body arithmetic; head and eye records are an explicit later
-   * completion.
-   */
-  function build(
-    root: Pick<IAutoMovieHumanBodyCalibration, "stature" | "diagnostics">,
-    inputs: IAutoMovieHumanSkeletonLaw.IBodyInputs,
-  ): IAutoMovieHumanSkeletonLaw.IOutput {
-    const S: number = root.stature;
-    const bones: IAutoMovieHumanCalibrationBone[] = [];
-    const hands: IAutoMovieHumanSkeletonLaw.IOutput["hands"] =
-      {} as IAutoMovieHumanSkeletonLaw.IOutput["hands"];
-    function add(
-      bone: string,
-      parent: string | null,
-      position: AutoMovieVector3Tuple,
-      toward: AutoMovieVector3Tuple,
-      tip: AutoMovieVector3Tuple | null = null,
-    ): void {
-      bones.push({ bone, parent, position, toward, tip });
-    }
-
-    // Full bind publication consumes the same direct rest records as originals.
-    const limbs: IAutoMovieHumanLimbRest.IOutput =
-      inputs.limbs ??
-      AutoMovieHumanLimbRest.create({
-        stature: S,
-        arms: inputs.arms,
-        feet: inputs.feet,
-        legs: inputs.legs,
-        sex: inputs.sex,
-        diagnostics: root.diagnostics ?? [],
-        shoulder: (): IAutoMovieHumanLimbRest.IShoulder => inputs.trunk,
-        hipForward: AutoMovieHumanTrunkLandmarks.axisAt(
-          inputs.trunk,
-          inputs.trunk.crotch,
-        )[0],
-      });
-    const legs: Record<"left" | "right", IAutoMovieHumanLimbRest.ILeg> = {
-      left: limbs.leg("left"),
-      right: limbs.leg("right"),
-    };
-
-    // Trunk column: hip centres, de Leva trunk boundaries, neck base.
-    const hipY: number = HIP * S;
-    const pelvis: AutoMovieVector3Tuple = AutoMovieHumanSkeletonChain.lerp(
-      legs.left.hip,
-      legs.right.hip,
-      0.5,
-    );
-    const span: number = CERVICALE * S;
-
-    // The trunk's generating sagittal definition owns the column's axis.
-    function spineAt(y: number): AutoMovieVector3Tuple {
-      return AutoMovieHumanTrunkLandmarks.axisAt(inputs.trunk, y);
-    }
-    const lumbar: AutoMovieVector3Tuple = spineAt(hipY + OMPHALION * span);
-    const thoracic: AutoMovieVector3Tuple = spineAt(hipY + XIPHION * span);
-
-    const neckBase: AutoMovieVector3Tuple = inputs.neckBase;
-    const neckRadius: number = inputs.neckRadius;
-    add("hips", null, pelvis, lumbar);
-    add("spine", "hips", lumbar, thoracic);
-    add("chest", "spine", thoracic, neckBase);
-
-    for (const side of ["left", "right"] as const) {
-      const s: 1 | -1 = side === "left" ? 1 : -1;
-      const arm: IAutoMovieHumanLimbRest.IArm = limbs.arm(side);
-      const hand: IAutoMovieHumanHandBones.IOutput = arm.hand;
-      hands[side] = hand;
-      const elbow: AutoMovieVector3Tuple = arm.bones.elbow;
-      const wrist: AutoMovieVector3Tuple = arm.bones.wrist;
-      const glenohumeral: AutoMovieVector3Tuple = arm.bones.shoulder;
-      const sternoclavicular: AutoMovieVector3Tuple = [
-        spineAt(glenohumeral[1])[0],
-        glenohumeral[1],
-        s * neckRadius * 0.5,
-      ];
-      const middle: AutoMovieVector3Tuple[] = hand.fingers.Middle.centres;
-      add(`${side}Shoulder`, "chest", sternoclavicular, glenohumeral);
-      add(`${side}Scapula`, `${side}Shoulder`, glenohumeral, elbow);
-      add(`${side}UpperArm`, `${side}Scapula`, glenohumeral, elbow);
-      add(`${side}LowerArm`, `${side}UpperArm`, elbow, wrist);
-      add(`${side}Hand`, `${side}LowerArm`, wrist, middle[0]!);
-
-      // Thumb: the carpometacarpal and metacarpophalangeal joints the hand's
-      // anatomy places, the IP at its proximal phalanx's measured share.
-      const [cmc, mcp, ip, thumbTip]: AutoMovieVector3Tuple[] =
-        hand.thumb.centres;
-      add(`${side}ThumbMetacarpal`, `${side}Hand`, cmc!, mcp!);
-      add(`${side}ThumbProximal`, `${side}ThumbMetacarpal`, mcp!, ip!);
-      add(
-        `${side}ThumbDistal`,
-        `${side}ThumbProximal`,
-        ip!,
-        thumbTip!,
-        thumbTip!,
-      );
-      for (const name of ["Index", "Middle", "Ring", "Little"] as const) {
-        const [mcp_, pip, dip, tip]: AutoMovieVector3Tuple[] =
-          hand.fingers[name].centres;
-        add(`${side}${name}Proximal`, `${side}Hand`, mcp_!, pip!);
-        add(`${side}${name}Intermediate`, `${side}${name}Proximal`, pip!, dip!);
-        add(
-          `${side}${name}Distal`,
-          `${side}${name}Intermediate`,
-          dip!,
-          tip!,
-          tip!,
-        );
-      }
-
-      // Leg, foot and the five toes, the foot moved under the stance.
-      const own: IAutoMovieHumanLimbRest.ILeg = legs[side];
-      function moved(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-        return [p[0] + own.shift[0], p[1], p[2] + own.shift[1]];
-      }
-
-      // The foot's own centres: the metatarsal heads and each toe's joints.
-      const centres: IAutoMovieHumanFootBones.IBones = own.foot;
-      const toes: AutoMovieVector3Tuple[][] = centres.toes.map(
-        (t: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => t.map(moved),
-      );
-      const ball: AutoMovieVector3Tuple = moved(centres.ball);
-      const midfoot: AutoMovieVector3Tuple = AutoMovieHumanSkeletonChain.lerp(
-        own.ankle,
-        ball,
-        0.4,
-      );
-      add(`${side}UpperLeg`, "hips", own.hip, own.knee);
-      add(`${side}LowerLeg`, `${side}UpperLeg`, own.knee, own.ankle);
-      add(`${side}Foot`, `${side}LowerLeg`, own.ankle, ball);
-      add(`${side}Subtalar`, `${side}Foot`, own.ankle, midfoot);
-      add(`${side}Midfoot`, `${side}Subtalar`, midfoot, ball);
-      toes.forEach((t: AutoMovieVector3Tuple[], i: number): void => {
-        if (i === 0) {
-          add(`${side}HalluxProximal`, `${side}Midfoot`, t[0]!, t[1]!);
-          add(
-            `${side}HalluxDistal`,
-            `${side}HalluxProximal`,
-            t[1]!,
-            t[2]!,
-            t[2]!,
-          );
-          return;
-        }
-        const n: string = `${side}Toe${i + 1}`;
-        add(`${n}Proximal`, `${side}Midfoot`, t[0]!, t[1]!);
-        add(`${n}Intermediate`, `${n}Proximal`, t[1]!, t[2]!);
-        add(`${n}Distal`, `${n}Intermediate`, t[2]!, t[3]!, t[3]!);
-      });
-    }
-    return { bones, hands };
+    return humanSkeletonLawComplete(body, head, S);
   }
 }
-/*
- * ANSUR II joint-centre stature fractions, sexes averaged
- * (`docs/anatomy/skeleton.md`): the hip, for the trunk column. The leg's own
- * joints come from `AutoMovieHumanLegBones`, which holds the knee's fraction.
- */
-const HIP: number = 0.518;
-
-/*
- * Mid-hip to cervicale as a fraction of stature, and de Leva's omphalion and
- * xiphion fractions of it.
- */
-const CERVICALE: number = 0.3425;
-const OMPHALION: number = 0.245;
-const XIPHION: number = 0.617;

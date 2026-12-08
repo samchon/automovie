@@ -1,0 +1,74 @@
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanToolWork } from "./IHumanToolWork";
+import type { IOfWork } from "./prepare-human-tool-work/IOfWork";
+import type { OfContext } from "./prepare-human-tool-work/OfContext";
+import { prepareHumanToolStir } from "./prepareHumanToolStir";
+
+/**
+ * Locate the work point of the held tool or its stirring circle.
+ * Parameter context: The action's context.
+ * Parameter work: The kind, the aimed work point, the performer's forward and the
+ * tool's reach from its grip to its face, metres.
+ * Returns: The work point and a stir's circle.
+ * When a stir's work point is no vessel's inside, the
+ * vessel declares no `rim` or no inside width, or the spoon is too short to
+ * reach the stirring depth from above the rim.
+ */
+export function prepareHumanToolWork(
+  context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
+  work: IOfWork,
+): IHumanToolWork {
+  if (work.kind !== "stir")
+    return {
+      on: context.prepareAim(work.on)(context.offset).point,
+      radius: 0,
+    };
+  if (work.on.kind !== "prop" || work.on.point !== "inside")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "on",
+      value: work.on.kind,
+      reason:
+        "a stir works inside a vessel, and the work point is no vessel's inside",
+      fix: 'aim the stir at a vessel\'s inside, { kind: "prop", subject, point: "inside" }, as createVessel declares it',
+    });
+  const subject: string = work.on.subject;
+  const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
+  const affordances: readonly IAutoMovieAffordance[] =
+    read.prop.affordances ?? [];
+  function declared(id: string): IAutoMovieAffordance {
+    const found: IAutoMovieAffordance | undefined = affordances.find(
+      (a: IAutoMovieAffordance): boolean => a.id === id,
+    );
+    if (found === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "on",
+        value: subject,
+        feasible: {
+          kind: "alternatives",
+          values: affordances.map((a: IAutoMovieAffordance): string => a.id),
+        },
+        reason: `${subject} declares no ${id}`,
+        fix: `stir a vessel that declares an inside and a rim, as createVessel does`,
+      });
+    return found;
+  }
+  const inside: IAutoMovieAffordance = declared("inside");
+  const rim: IAutoMovieAffordance = declared("rim");
+  return prepareHumanToolStir({
+    subject,
+    inside,
+    rim,
+    frame: read.frame(context.offset),
+    forward: work.forward,
+    length: work.length,
+    forearm: context.body.measure.forearm,
+  });
+}

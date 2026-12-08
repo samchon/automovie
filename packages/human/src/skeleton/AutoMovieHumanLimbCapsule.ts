@@ -1,9 +1,15 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBindingLimb,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
+import { HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS } from "../internal/anatomical-support/limb-capsule/HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS";
+import { humanLimbCapsuleDepth } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleDepth";
+import { humanLimbCapsuleFamily } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleFamily";
+import { humanLimbCapsuleGirth } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleGirth";
+import { humanLimbCapsuleHeight } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleHeight";
+import { humanLimbCapsuleNearest } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleNearest";
 
 /**
  * Capsule geometry of the binding's limbs: how far a point stands from a
@@ -18,7 +24,7 @@ import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
  */
 export namespace AutoMovieHumanLimbCapsule {
   /** Smallest limb radius a capsule is measured in, mm (convention: a bone's flesh is never thinner than a finger's tip). */
-  export const MINIMUM_RADIUS: number = 4;
+  export const MINIMUM_RADIUS = HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS;
 
   /**
    * A limb's capsule radius from its joint's girth radius.
@@ -28,7 +34,7 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns The radius, metres, at least {@link MINIMUM_RADIUS}.
    */
   export function girth(radius: number, scale: number): number {
-    return Math.max(radius, MINIMUM_RADIUS) * scale;
+    return humanLimbCapsuleGirth(radius, scale);
   }
 
   /**
@@ -46,25 +52,7 @@ export namespace AutoMovieHumanLimbCapsule {
     p: AutoMovieVector3Tuple,
     limb: IAutoMovieHumanBindingLimb,
   ): number {
-    // Componentwise, without a vector per call: this runs per skin sample
-    // and per limb.
-    const d0: number = limb.to[0] - limb.from[0];
-    const d1: number = limb.to[1] - limb.from[1];
-    const d2: number = limb.to[2] - limb.from[2];
-    const e0: number = p[0] - limb.from[0];
-    const e1: number = p[1] - limb.from[1];
-    const e2: number = p[2] - limb.from[2];
-    const squared: number = d0 * d0 + d1 * d1 + d2 * d2;
-
-    // The share of the segment the point projects to, clamped onto it.
-    const f: number =
-      squared === 0
-        ? 0
-        : Math.max(0, Math.min(1, (e0 * d0 + e1 * d1 + e2 * d2) / squared));
-    return (
-      Math.hypot(e0 - f * d0, e1 - f * d1, e2 - f * d2) -
-      (limb.near + (limb.far - limb.near) * f * f * f)
-    );
+    return humanLimbCapsuleHeight(p, limb);
   }
 
   /**
@@ -78,9 +66,7 @@ export namespace AutoMovieHumanLimbCapsule {
     p: AutoMovieVector3Tuple,
     limbs: readonly IAutoMovieHumanBindingLimb[],
   ): number {
-    let best: number = Infinity;
-    for (const limb of limbs) best = Math.min(best, height(p, limb));
-    return best;
+    return humanLimbCapsuleNearest(p, limbs);
   }
 
   /**
@@ -92,7 +78,7 @@ export namespace AutoMovieHumanLimbCapsule {
   export function family(
     limb: IAutoMovieHumanBindingLimb,
   ): IAutoMovieHumanBindingLimb[] {
-    return [limb, ...limb.kids.flatMap(family)];
+    return humanLimbCapsuleFamily(limb);
   }
 
   /**
@@ -102,7 +88,7 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns Distance from its start to its end, metres.
    */
   export function length(limb: IAutoMovieHumanBindingLimb): number {
-    return Math.hypot(...AutoMovieHumanSkeletonMath.sub(limb.to, limb.from));
+    return AutoMovieEngineSolidVector.distance(limb.to, limb.from);
   }
 
   /**
@@ -113,14 +99,6 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns The distance, metres; infinity for no sample.
    */
   export function depth(p: AutoMovieVector3Tuple, skin: Float64Array): number {
-    let best: number = Infinity;
-    for (let i: number = 0; i < skin.length; i += 3) {
-      const x: number = skin[i]! - p[0];
-      const y: number = skin[i + 1]! - p[1];
-      const z: number = skin[i + 2]! - p[2];
-      const d: number = x * x + y * y + z * z;
-      if (d < best) best = d;
-    }
-    return Math.sqrt(best);
+    return humanLimbCapsuleDepth(p, skin);
   }
 }

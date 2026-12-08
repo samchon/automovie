@@ -45,6 +45,7 @@ export interface IAutoMovieRenderObservePlacedSceneCheck {
     | IAutoMovieRenderObservePlacedSceneCheck.IUnavailableContact;
 }
 
+/** The clip findings and contact observations a check reads. */
 export namespace IAutoMovieRenderObservePlacedSceneCheck {
   /** An authored track's raw clip findings, prepared by its source owner. */
   export interface IResolvedViolations {

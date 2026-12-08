@@ -1,7 +1,7 @@
 import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { readHumanWalkPath } from "../internal/floor-navigation/readHumanWalkPath";
 
 /** Prepare routes for human locomotion on a navigation mesh. */
 export namespace AutoMovieMotionHumanNavigation {
@@ -18,35 +18,19 @@ export namespace AutoMovieMotionHumanNavigation {
   }
 
   /**
-   * Query a prepared mesh for one continuous walking path.
+   * Read a continuous walking route after the standing entry.
    *
-   * The mesh owns the clearance and route search. Its corridor query uses
-   * Recast/Detour `9f4ce64458df`, `DetourNavMeshQuery.cpp`.
+   * The mesh's corridor query uses Recast/Detour `9f4ce64458df`,
+   * `DetourNavMeshQuery.cpp`. Author crossings separately.
    *
    * @param props The mesh and the endpoints in world metres.
    * @returns The route's ordered waypoints after the standing entry.
    * @throws {AutoMovieMotionHumanRefusal} `reach` on the mesh's refusal axis,
-   *   or `parameter` on `path` for zero length and `links` for a route with
-   *   authored crossings. Author the crossings separately.
+   *   or `parameter` on `path` for zero length and `links` for crossings.
    */
   export function walkPath(
     props: IWalkPath,
   ): readonly [IAutoMovieVector3, ...IAutoMovieVector3[]] {
-    const routed: ReturnType<AutoMovieEngineNavigationMesh.IPrepared["route"]> =
-      props.mesh.route(props.from, props.to);
-    if (!routed.success)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: routed.axis,
-        value: routed.value,
-        reason: `the navigation mesh refused the floor route (${routed.type})`,
-        fix: routed.fix,
-      });
-    const { length, links, waypoints }: AutoMovieEngineNavigationMesh.IRoute =
-      routed.value;
-    AutoMovieMotionHumanRefusal.Bound.above("path", length, 0, "m");
-    AutoMovieMotionHumanRefusal.Bound.within("links", links.length, 0, 0);
-    const [, first, ...remaining]: IAutoMovieVector3[] = waypoints;
-    return [first!, ...remaining];
+    return readHumanWalkPath(props);
   }
 }

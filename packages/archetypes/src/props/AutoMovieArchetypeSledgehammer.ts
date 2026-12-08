@@ -1,12 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSledgehammerData } from "./internal/AutoMovieArchetypeSledgehammerData";
+import { SLEDGEHAMMER_BANDS } from "../internal/hand-tool-geometry/SLEDGEHAMMER_BANDS";
+import { SLEDGEHAMMER_UNITS } from "../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
+import { createSledgehammerArchetype } from "../internal/hand-tool-geometry/createSledgehammerArchetype";
 
 /** Constructs the sledgehammer archetype from its recipe. */
 export namespace AutoMovieArchetypeSledgehammer {
@@ -21,78 +18,13 @@ export namespace AutoMovieArchetypeSledgehammer {
    * @returns The tool with its contacts.
    */
   export function create(
-    params: AutoMovieArchetypeSledgehammer.IParams = {},
+    params: AutoMovieArchetypeSledgehammer.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSledgehammer.Affordance,
     AutoMovieArchetypeSledgehammer.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSledgehammer.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "sledgehammer",
-        AutoMovieArchetypeSledgehammer.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeSledgehammer.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeSledgehammer.BANDS);
-    const pick: boolean = params.kind === "pickaxe";
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSledgehammer.Affordance,
-      AutoMovieArchetypeSledgehammer.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: pick ? "a pickaxe" : "a sledgehammer",
-      material: "steel",
-      draw,
-    });
-    const head: number = d.head;
-    const reach: number = pick ? 0.28 : head / 2;
-    builder.box(
-      "head",
-      pick
-        ? AutoMovieEngineVector3.create(0.04, 0.05, 2 * reach)
-        : AutoMovieEngineVector3.create(0.08, 0.08, head),
-      AutoMovieEngineVector3.create(0, 0.04, 0),
-      { color: "#5c6066", share: d.headMass / d.mass },
-    );
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0.04, reach),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      width: pick ? 0.02 : 0.08,
-    });
-    builder.rod(
-      "handle",
-      0.018,
-      AutoMovieEngineVector3.create(0, 0.08, 0),
-      AutoMovieEngineVector3.create(0, d.length, 0),
-      {
-        color: "#b98d5b",
-        share: 1 - d.headMass / d.mass,
-      },
-    );
-    builder.affordance({
-      id: "shaft",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, (0.08 + d.length) / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "two-hand",
-      aperture: 0.036,
-      length: d.length - 0.08,
-    });
-    return builder.build(d.mass);
+    return createSledgehammerArchetype(params, seed);
   }
 
   /* The sledgehammer's kinds, dimensions and contacts. */
@@ -133,40 +65,9 @@ export namespace AutoMovieArchetypeSledgehammer {
   /** Units of each dimension. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    head: "m",
-    headMass: "kg",
-    mass: "kg",
-  };
+  > = SLEDGEHAMMER_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.8,
-      0.95,
-      AutoMovieArchetypeSledgehammerData.STAGED,
-      true,
-    ),
-    head: AutoMovieArchetypeBand.metres(
-      0.16,
-      0.22,
-      AutoMovieArchetypeSledgehammerData.STAGED,
-      true,
-    ),
-    headMass: AutoMovieArchetypeBand.of(
-      "kg",
-      2.5,
-      4.5,
-      AutoMovieArchetypeSledgehammerData.STAGED,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3.5,
-      5.5,
-      AutoMovieArchetypeSledgehammerData.STAGED,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SLEDGEHAMMER_BANDS;
 }

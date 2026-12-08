@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated"
 import type { IAutoMovieMotionObstacleAperture } from "./IAutoMovieMotionObstacleAperture";
 
 /**
- * Parameters of the opt-in `HumanTravelCarExit.getOut` law for a stationary car
+ * Parameters of the opt-in get-out-of-a-car law for a stationary car
  * with an already-open rear door. The performer enters seated on the bench and
  * ends standing outside the door.
  */

@@ -6,21 +6,11 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * second and returns. The flinch peaks at 0.2 s and is back by 0.6 s; the give
  * peaks at 0.12 s, holds 0.15 s and is back 0.45 s later; intensity scales the
  * size and not the time.
- *
- * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
- * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
- * row: pass it in `laws: [...]` to the performance, taking it from
- * `AutoMovieMotionHumanReaction` or from the row namespace of the family, and
- * append it with `chain.registered("<name>", params)`. A member that is a
- * function, a reader or a layer says so in its own comment.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
  */
 
 /**
- * Contracts used by `AutoMovieMotionHumanReaction.report`, and the home of the
- * reactions that leave the feet where they are, by the size of the answer.
+ * The home of the reactions that leave the feet where they are, by the size of
+ * the answer, and the contract of a shot whose report a listener hears.
  *
  * - `flinch` ({@link IAutoMovieMotionHumanFlinch}): a startle, the trunk leans and
  *   the head ducks in place; peak at 0.2 s, back by 0.6 s.
@@ -37,9 +27,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  */
 export namespace IAutoMovieMotionHumanReaction {
   /**
-   * The film second a shot's report reaches a listener. Input shot of
-   * HumanReaction.report. Where and when the shot is fired, world metres and
-   * film seconds.
+   * A shot whose report a listener hears: where and when the shot is fired,
+   * world metres and film seconds.
    */
   export interface IReportShot {
     /**

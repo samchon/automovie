@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createGurneyArchetype } from "../internal/bed-geometry/createGurneyArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { BedConstruction } from "./internal/BedConstruction";
 
 /** Constructs a caster stretcher with a mattress and long-edge seat frames. */
 export namespace AutoMovieArchetypeGurney {
@@ -15,13 +15,13 @@ export namespace AutoMovieArchetypeGurney {
    * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeGurney.IParams = {},
+    params: AutoMovieArchetypeGurney.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeGurney.Affordance,
     AutoMovieArchetypeGurney.Dimension
   > {
-    return BedConstruction.gurney(params, seed);
+    return createGurneyArchetype(params, seed);
   }
 
   /**

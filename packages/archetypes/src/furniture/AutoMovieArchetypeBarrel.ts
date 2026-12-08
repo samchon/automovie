@@ -1,14 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBarrelData } from "./internal/AutoMovieArchetypeBarrelData";
+import { BARREL_BANDS } from "../internal/furniture-geometry/BARREL_BANDS";
+import { BARREL_DRUMS } from "../internal/furniture-geometry/BARREL_DRUMS";
+import { BARREL_UNITS } from "../internal/furniture-geometry/BARREL_UNITS";
+import { createBarrelArchetype } from "../internal/furniture-geometry/createBarrelArchetype";
 
 /** Constructs an upright empty steel drum or beer keg with two rim grips. */
 export namespace AutoMovieArchetypeBarrel {
@@ -34,82 +30,7 @@ export namespace AutoMovieArchetypeBarrel {
     AutoMovieArchetypeBarrel.Affordance,
     AutoMovieArchetypeBarrel.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarrel.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarrel.Dimension>(
-        "barrel",
-        AutoMovieArchetypeBarrel.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeBarrel.Kind = params.kind;
-    const drum: Readonly<
-      Partial<Record<AutoMovieArchetypeBarrel.Dimension, number>>
-    > = draw.model<AutoMovieArchetypeBarrel.Drum>(
-      "model",
-      params.model,
-      AutoMovieArchetypeBarrel.DRUMS[kind],
-    ).figures;
-    const d: Partial<Record<AutoMovieArchetypeBarrel.Dimension, number>> = {
-      ...draw.dimensions(
-        AutoMovieArchetypeBarrel.BANDS[kind],
-        AutoMovieArchetypeBarrel.BANDS,
-      ),
-      ...drum,
-    };
-    const radius: number = d.diameter! / 2;
-    const height: number = d.height!;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeBarrel.Affordance,
-      AutoMovieArchetypeBarrel.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: NAMES[kind],
-      draw,
-    });
-    builder.rod(
-      kind,
-      radius,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, height, 0),
-      { color: kind === "keg" ? "#b9bec4" : "#4a6b8a", surface: "steel" },
-    );
-    for (const [id, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "handle",
-        symmetry: "none",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(sign * radius, height, 0),
-          AutoMovieEngineVector3.create(sign, 0, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-        ),
-        extent: null,
-        grip: "two-hand",
-      });
-    const outline: IAutoMovieVector3[] = [];
-    for (let k: number = 0; k < SIDES; k++) {
-      const angle: number = (2 * Math.PI * k) / SIDES;
-      outline.push(
-        AutoMovieEngineVector3.create(
-          radius * Math.cos(angle),
-          0,
-          radius * Math.sin(angle),
-        ),
-      );
-    }
-    builder.affordance({
-      id: "top",
-      kind: "stack-top",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height, 0),
-      ),
-      extent: outline,
-    });
-    return builder.build(d.mass!, { rests: "steel" });
+    return createBarrelArchetype(params, seed);
   }
 
   /**
@@ -135,11 +56,7 @@ export namespace AutoMovieArchetypeBarrel {
   /** Metres for diameter and height, kilograms for empty mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = BARREL_UNITS;
 
   /** Pipeline Packaging drawing IDs for the tight-head and open-head drums. */
   export type Drum = "DWG20459" | "DWG20443";
@@ -155,18 +72,7 @@ export namespace AutoMovieArchetypeBarrel {
         Readonly<Record<Drum, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = {
-    steelDrum: {
-      DWG20459: {
-        height: 34.75 * AutoMovieArchetypeUnits.INCH,
-        mass: 38.4 * AutoMovieArchetypeUnits.POUND,
-      },
-      DWG20443: {
-        height: 35.25 * AutoMovieArchetypeUnits.INCH,
-        mass: 43 * AutoMovieArchetypeUnits.POUND,
-      },
-    },
-  };
+  > = BARREL_DRUMS;
 
   /**
    * Barrel kind, optional scene ID, steel drum model and applicable finite
@@ -189,45 +95,5 @@ export namespace AutoMovieArchetypeBarrel {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    steelDrum: {
-      diameter: AutoMovieArchetypeBand.metres(
-        22.5 * AutoMovieArchetypeUnits.INCH,
-        22.5 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeBarrelData.DRUM,
-      ),
-    },
-    keg: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.379,
-        0.383,
-        AutoMovieArchetypeBarrelData.KEG,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.597,
-        0.603,
-        AutoMovieArchetypeBarrelData.KEG,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        11.2,
-        12.1,
-        AutoMovieArchetypeBarrelData.KEG_MASS,
-        true,
-      ),
-    },
-  };
+  > = BARREL_BANDS;
 }
-
-/*
- * How many sides the top's outline has.
- */
-const SIDES: number = 16;
-
-/*
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeBarrel.Kind, string>> = {
-  steelDrum: "steel drum",
-  keg: "keg",
-};

@@ -1,21 +1,19 @@
-import {
-  AutoMovieEngineFluid,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineViolationCollector,
-  AutoMovieEngineWaterSurface,
-} from "@automovie/engine";
+import { AutoMovieEngineWaterSurface } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
   IAutoMovieMotionPreparationSuccess,
-  IAutoMovieValidation,
   IAutoMovieValidationFailure,
   IAutoMovieWaterSurfaceGerstner,
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
+
+import {
+  ocean as oceanImplementation,
+  spray as sprayImplementation,
+} from "../internal/nonhuman-propulsion/wave";
 
 /** Action templates for moving water surfaces. */
 export namespace AutoMovieMotionWave {
@@ -38,7 +36,7 @@ export namespace AutoMovieMotionWave {
   export function ocean(
     surface: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
   ): ReturnType<typeof AutoMovieEngineWaterSurface.prepare> {
-    return AutoMovieEngineWaterSurface.prepare(surface);
+    return oceanImplementation(surface);
   }
 
   /**
@@ -113,114 +111,6 @@ export namespace AutoMovieMotionWave {
   export function spray(
     props: ISpray,
   ): IAutoMovieMotionPreparationSuccess<IPreparedSpray> | IAutoMovieValidationFailure {
-    const { domain, start }: ISpray = props;
-    const domainCheck: IAutoMovieValidation =
-      AutoMovieEngineFluid.validateFluidDomain({ domain });
-    if (!domainCheck.success)
-      return {
-        success: false,
-        violations: domainCheck.violations.map((violation) => ({
-          ...violation,
-          path: `$input.domain${violation.path.slice("$input".length)}`,
-        })),
-      };
-
-    const findings: AutoMovieEngineViolationCollector =
-      new AutoMovieEngineViolationCollector();
-    const states: IAutoMovieFluidState[] = [...props.states];
-    const dt: number = domain.solver.fixedStepDuration;
-    const end: number = start + states.length * dt;
-    const { columns, rows }: IAutoMovieFluidDomain["grid"] = domain.grid;
-    const lengths = [
-      ["depth", columns * rows],
-      ["velocityX", (columns + 1) * rows],
-      ["velocityZ", columns * (rows + 1)],
-    ] as const;
-    if (states.length === 0 || states.length > domain.solver.maxSteps + 1)
-      findings.push(
-        "range",
-        "$input.states",
-        `supply 1 to ${domain.solver.maxSteps + 1} consecutive states from step zero`,
-        states.length,
-      );
-    if (!(start < end && end < Infinity))
-      findings.push(
-        "temporal",
-        "$input.start",
-        "a finite nonempty film window",
-        start,
-      );
-
-    const starts: number[] = states.map((state, index): number => {
-      const path: string = `$input.states[${index}]`;
-      const elapsed: number = index * dt;
-      if (state.domain !== domain.id)
-        findings.push(
-          "type",
-          `${path}.domain`,
-          `fluid domain ${domain.id}`,
-          state.domain,
-        );
-      if (state.step !== index || state.time !== elapsed)
-        findings.push(
-          "temporal",
-          path,
-          `absolute step ${index} at ${elapsed} seconds`,
-          { step: state.step, time: state.time },
-        );
-      for (const [field, length] of lengths)
-        if (state[field].length !== length)
-          findings.push(
-            "type",
-            `${path}.${field}`,
-            `${length} solved ${field === "depth" ? "depths" : "face velocities"}`,
-            state[field].length,
-          );
-      const filmTime: number = start + elapsed;
-      if (!(filmTime < start + (index + 1) * dt))
-        findings.push(
-          "temporal",
-          "$input.start",
-          "distinct film times for adjacent fluid steps",
-          start,
-        );
-      return filmTime;
-    });
-    const validation: IAutoMovieValidation = findings.toValidation();
-    if (!validation.success) return validation;
-
-    const contains: (time: number) => boolean =
-      AutoMovieEngineMotionSampling.prepareContains({ start, end });
-    const after: (time: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-        starts.length,
-        (index: number): number => starts[index]!,
-      );
-    const surface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
-      AutoMovieEngineFluid.prepareFluidSurfaceGeometry(domain);
-    const spray: ReturnType<typeof AutoMovieEngineFluid.prepareFluidSpray> =
-      AutoMovieEngineFluid.prepareFluidSpray(domain);
-    return {
-      success: true,
-      value: {
-        start,
-        end,
-        at: (
-          filmTime: number,
-          cameraDistance: number = 0,
-        ): IAutoMovieFluidSpraySample | null => {
-          const state: IAutoMovieFluidState | null = readState(filmTime);
-          return state === null ? null : spray(state, cameraDistance);
-        },
-        surface: (filmTime: number): IAutoMovieFluidSurface | null => {
-          const state: IAutoMovieFluidState | null = readState(filmTime);
-          return state === null ? null : surface(state);
-        },
-      },
-    };
-
-    function readState(filmTime: number): IAutoMovieFluidState | null {
-      return contains(filmTime) ? states[after(filmTime) - 1]! : null;
-    }
+    return sprayImplementation(props);
   }
 }

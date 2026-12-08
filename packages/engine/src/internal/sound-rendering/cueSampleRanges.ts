@@ -1,0 +1,51 @@
+import {
+  IAutoMovieProductionFrameRate,
+  IAutoMovieProductionSoundCue,
+  IAutoMovieProductionSoundPlan,
+} from "@automovie/interface";
+
+import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
+import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
+import type { ICueSampleRangesIntervalResult } from "./ICueSampleRangesIntervalResult";
+import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
+
+/*
+ * Place one cue on the sample clock, or refuse it by name.
+ *
+ * `sourceDurationFrames` is the complete asset on the frame clock: the ceiling
+ * the trim must fit inside and nothing else. The builder refuses the same
+ * contradictions when it lowers the edit, and the mix refuses them again here
+ * because the plan is a public input and a cue that reads outside its source or
+ * its film has no sample to mix.
+ */
+export function cueSampleRanges(
+  plan: IAutoMovieProductionSoundPlan,
+  cue: IAutoMovieProductionSoundCue,
+): IRenderProductionSoundCueSampleRanges {
+  if (
+    cue.sourceDurationFrames <= 0 ||
+    cue.sourceOffsetFrame < 0 ||
+    cue.durationFrames <= 0 ||
+    cue.startFrame < 0 ||
+    cue.sourceOffsetFrame + cue.durationFrames > cue.sourceDurationFrames ||
+    cue.startFrame + cue.durationFrames > plan.totalFrames
+  )
+    throw new Error(
+      `Production sound cue "${cue.id}" must play a positive whole-frame span inside its ${cue.sourceDurationFrames}-frame source and the ${plan.totalFrames}-frame film, but reads ${cue.durationFrames} frames from source frame ${cue.sourceOffsetFrame} at film frame ${cue.startFrame}.`,
+    );
+  const frameRate: IAutoMovieProductionFrameRate =
+    resolveProductionFrameRate(plan);
+  function interval(startFrame: number): ICueSampleRangesIntervalResult {
+    return AutoMovieEngineProduction.productionFrameIntervalToGridTicks({
+      startFrame,
+      endFrame: startFrame + cue.durationFrames,
+      frameRate,
+      ticksPerSecond: plan.sampleRate,
+      rounding: "nearest",
+    });
+  }
+  return {
+    presentation: interval(cue.startFrame),
+    source: interval(cue.sourceOffsetFrame),
+  };
+}

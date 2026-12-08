@@ -1,6 +1,9 @@
 import type { IAutoMovieHumanDigitCrease } from "@automovie/interface";
 
-import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
+import { HUMAN_DIGIT_CREASE_DEPTH_SHARE } from "../internal/digit/digit-crease/HUMAN_DIGIT_CREASE_DEPTH_SHARE";
+import { HUMAN_DIGIT_CREASE_WIDTH_SHARE } from "../internal/digit/digit-crease/HUMAN_DIGIT_CREASE_WIDTH_SHARE";
+import { humanDigitCreaseDepth } from "../internal/digit/digit-crease/humanDigitCreaseDepth";
+import { humanDigitCreaseLoci } from "../internal/digit/digit-crease/humanDigitCreaseLoci";
 
 /**
  * The digital flexion creases: the grooves across the palmar side of a
@@ -21,10 +24,10 @@ import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
  */
 export namespace AutoMovieHumanDigitCrease {
   /** Groove depth as a share of the palmar depth at the crease: a convention until the creases are read on f1's palmar loops. */
-  export const DEPTH_SHARE: number = 0.06;
+  export const DEPTH_SHARE = HUMAN_DIGIT_CREASE_DEPTH_SHARE;
 
   /** Half width of the groove along the line as a share of the nearest joint radius: a convention. */
-  export const WIDTH_SHARE: number = 0.2;
+  export const WIDTH_SHARE = HUMAN_DIGIT_CREASE_WIDTH_SHARE;
 
   /**
    * The creases' arc lengths along a finger from its joints, by Bridgman's
@@ -36,8 +39,7 @@ export namespace AutoMovieHumanDigitCrease {
   export function loci(
     joints: IAutoMovieHumanDigitCrease.LociJoints,
   ): IAutoMovieHumanDigitCrease.LociResult {
-    const [mcp, pip, dip] = joints;
-    return [dip - 0.15 * (dip - pip), pip, (pip + mcp) / 2, mcp];
+    return humanDigitCreaseLoci(joints);
   }
 
   /**
@@ -51,12 +53,6 @@ export namespace AutoMovieHumanDigitCrease {
     input: IAutoMovieHumanDigitCrease.IInput,
     s: number,
   ): number {
-    return (
-      DEPTH_SHARE *
-      input.palmar *
-      AutoMovieHumanHandWindow.bump(
-        (s - input.at) / (WIDTH_SHARE * input.radius),
-      ).value
-    );
+    return humanDigitCreaseDepth(input, s);
   }
 }

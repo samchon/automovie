@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import * as THREE from "three";
+
+import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
+import { placeDrawFilmLayer } from "./placeDrawFilmLayer";
+
+describe("placeDrawFilmLayer", (): void => {
+  test("places the subject at the second, then prepares its draw with the renderer", async (): Promise<void> => {
+    const draw: IPlaceWorld = world();
+    await placeDrawFilmLayer(draw.props, null)(0.75);
+    assert.equal(draw.clock, 0.75);
+    assert.deepEqual(draw.prepared, [
+      { renderer: draw.props.renderer, seconds: 0.75, clock: 0.75 },
+    ]);
+  });
+
+  test("places a subject without beforeDraw and prepares nothing", async (): Promise<void> => {
+    const draw: IPlaceWorld = world();
+    const { beforeDraw: _, ...bare } = draw.props.scene;
+    await placeDrawFilmLayer({ ...draw.props, scene: bare }, null)(1.25);
+    assert.equal(draw.clock, 1.25);
+    assert.deepEqual(draw.prepared, []);
+  });
+
+  test("refuses a layer whose entry the subject's cut lacks before preparing", async (): Promise<void> => {
+    const draw: IPlaceWorld = world();
+    await assert.rejects(
+      placeDrawFilmLayer(
+        {
+          ...draw.props,
+          scene: {
+            ...draw.props.scene,
+            cut: { entries: [], runtime: 0 },
+          },
+        },
+        { entry: 3, shot: "door" },
+      )(0.5),
+      {
+        message:
+          'Subject "hero" has no sequence entry 3 to place the shot "door" as',
+      },
+    );
+    assert.deepEqual(draw.prepared, []);
+  });
+});
+
+interface IPlaceWorld {
+  clock: number | null;
+  prepared: {
+    renderer: AutoMovieRenderDrawFilm.IRenderer;
+    seconds: number;
+    clock: number | null;
+  }[];
+  readonly props: AutoMovieRenderDrawFilm.IProps<AutoMovieRenderDrawFilm.IRenderer>;
+}
+
+function world(): IPlaceWorld {
+  const lens: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+  const state: IPlaceWorld = {
+    clock: null,
+    prepared: [],
+    props: {
+      name: "hero",
+      scene: {
+        scene: new THREE.Scene(),
+        camera: lens,
+        durationSeconds: 2,
+        fps: 24,
+        width: 320,
+        height: 180,
+        seek: async (seconds: number): Promise<void> => {
+          state.clock = seconds;
+        },
+        beforeDraw: (
+          renderer: AutoMovieRenderDrawFilm.IRenderer,
+          seconds: number,
+        ): void => {
+          state.prepared.push({ renderer, seconds, clock: state.clock });
+        },
+        dispose: (): void => {},
+      },
+      renderer: {
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        autoClear: true,
+        shadowMap: { autoUpdate: true },
+        getRenderTarget: (): null => null,
+        setRenderTarget: (): void => {},
+        render: (): void => {},
+        clear: (): void => {},
+      },
+      beauty: {
+        sample: async (): Promise<undefined> => undefined,
+        draw: (): void => {},
+        plate: (): void => {},
+        hold: (): void => {},
+        composite: (): void => {},
+      },
+      shade: "beauty",
+      seconds: 1.5,
+      width: 320,
+      height: 180,
+      transparent: false,
+      film: true,
+      camera: (): THREE.Camera => lens,
+      configureRaster: (): void => {},
+      restore: (): void => {},
+    },
+  };
+  return state;
+}

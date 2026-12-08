@@ -1,0 +1,150 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCrouch,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { CROUCH_DESCENT } from "./CROUCH_DESCENT";
+import { CROUCH_INCLINE } from "./CROUCH_INCLINE";
+import { CROUCH_KNEE } from "./CROUCH_KNEE";
+
+/**
+ * Crouch or squat in place: the hips sink over the planted feet to the knee
+ * flexion the depth names, the trunk inclines over the feet, the palms bear
+ * on the thighs above the knees, the body holds, then stands again.
+ */
+export function everydayCrouch(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const depth: IAutoMovieMotionHumanCrouch.Depth =
+    context.params.depth ?? "partial";
+  const down: IAutoMovieMotionHumanPhases.Length = {
+    type: "scaled",
+    duration: CROUCH_DESCENT[depth],
+    by: "hipHeight",
+    reference: 0.53 * 1.753,
+  };
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "descend" | "lowest" | "ascend" | "end"
+  > = AutoMovieMotionHumanPhases.sequence(context, {
+    ...(context.params.manner === undefined
+      ? {}
+      : { manner: context.params.manner }),
+    phases: [
+      { name: "descend", length: down },
+      {
+        name: "lowest",
+        length: AutoMovieMotionHumanRefusal.Bound.least(
+          "hold",
+          context.params.hold ?? 1,
+          0,
+          "s",
+        ),
+        still: true,
+      },
+      { name: "ascend", length: down },
+    ],
+  });
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.stand(context, { phases });
+  const crouched: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanTrunk.crouch(context, {
+      phases,
+      start: "descend",
+      end: "end",
+      rise: AutoMovieMotionHumanPhases.span(phases, "descend", "lowest"),
+      fall: AutoMovieMotionHumanPhases.span(phases, "ascend", "end"),
+      depth: {
+        type: "knee",
+        degrees: CROUCH_KNEE[depth],
+        heels: context.params.heels ?? (depth === "full" ? "up" : "flat"),
+      },
+      pitch: CROUCH_INCLINE[depth],
+    });
+  const lowered: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    // A crouch stands up at any time, and kneels or handles a low thing
+    // from its lowest pose.
+    interrupts: {
+      stand: [
+        {
+          window: { start: 0, end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+      ],
+      crouch: [
+        {
+          window: { start: "ascend", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+        },
+      ],
+      kneel: [
+        {
+          window: { start: "lowest", end: "ascend" },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+      ],
+      pickUp: [
+        {
+          window: { start: "lowest", end: "ascend" },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+      ],
+      putDown: [
+        {
+          window: { start: "lowest", end: "ascend" },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+      ],
+    },
+    // The feet carry the body, leaving the resting arms and head to
+    // overlays.
+    yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
+    // The trunk's inclination peaks near the deepest posture (Kasahara et
+    // al. 2024), so a balance turns the trunk while the low pose holds.
+    balance: {
+      by: "trunk",
+      from: { event: "lowest" },
+      to: { event: "ascend" },
+    },
+    phases,
+    base,
+    decisive: "lowest",
+    parts: [
+      crouched,
+      AutoMovieMotionHumanBearing.bear(lowered, {
+        phases,
+        effector: { type: "hand", side: "left", surface: "palm" },
+        target: { type: "place", name: "aboveKnee", side: "left" },
+        start: "lowest",
+        end: "ascend",
+      }),
+      AutoMovieMotionHumanBearing.bear(lowered, {
+        phases,
+        effector: { type: "hand", side: "right", surface: "palm" },
+        target: { type: "place", name: "aboveKnee", side: "right" },
+        start: "lowest",
+        end: "ascend",
+      }),
+    ],
+  });
+}

@@ -1,0 +1,11 @@
+import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+
+export function refuseFlight(
+  type: AutoMovieEngineMotionBallistic.FlightLegRefusal,
+  axis: string,
+  value: number,
+  fix: string,
+): IAutoMovieEngineRefusal<AutoMovieEngineMotionBallistic.FlightLegRefusal> {
+  return { success: false, type, axis, value, feasible: null, fix };
+}

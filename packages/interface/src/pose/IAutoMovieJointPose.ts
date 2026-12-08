@@ -16,9 +16,9 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * members are required; null explicitly leaves an axis neutral.
  *
  * Each axis is number or null; null means neutral zero. On an immobile
- * constraint axis, validateJointRom admits both null and numeric zero and
- * refuses nonzero motion. These declared numeric limits do not certify a
- * complete anatomical or dynamic outcome.
+ * constraint axis, AutoMovieEngineKinematics.prepareValidateJointRom admits
+ * both null and numeric zero and refuses nonzero motion. These declared numeric
+ * limits do not certify a complete anatomical or dynamic outcome.
  */
 export interface IAutoMovieJointPose {
   /** Which bone this articulation applies to. */

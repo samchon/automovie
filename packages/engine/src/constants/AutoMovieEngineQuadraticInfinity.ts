@@ -1,3 +1,5 @@
+import { QUADRATIC_INFINITY } from "../internal/quadratic-program/QUADRATIC_INFINITY";
+
 /**
  * The interval endpoint the engine's conic expansion treats as unbounded.
  *
@@ -7,4 +9,4 @@
  * admission, assembly and expansion to agree. Repository history preserves the
  * preceding Clarabel bridge and its matching 1e30 convention.
  */
-export const AutoMovieEngineQuadraticInfinity: number = 1e30;
+export const AutoMovieEngineQuadraticInfinity: number = QUADRATIC_INFINITY;

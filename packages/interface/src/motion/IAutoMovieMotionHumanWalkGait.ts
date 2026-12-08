@@ -24,8 +24,7 @@ export interface IAutoMovieMotionHumanWalkGait {
 
   /**
    * Vertical oscillation lowest at mid-stance, hip heights; a walk's own when
-   * absent. A gait with a flight rides its spring-mass stance's instead
-   * (`runStance`).
+   * absent. A gait with a flight rides its spring-mass stance's instead.
    */
   bob?: IAutoMovieMotionHumanWalkGait.IBob;
 
@@ -40,7 +39,7 @@ export interface IAutoMovieMotionHumanWalkGait {
 
   /**
    * The least clearance of a swinging foot's toe and heel at mid-swing, metres;
-   * `walkFoot.CLEARANCE` (15 mm) when absent. A shuffling gait clears less.
+   * 15 mm when absent. A shuffling gait clears less.
    */
   toeClearance?: number;
 
@@ -83,7 +82,7 @@ export interface IAutoMovieMotionHumanWalkGait {
   heels?: number;
 
   /**
-   * A leg kept straight, whose foot swings with `walkFoot.STIFF` of the gait's
+   * A leg kept straight, whose foot swings with its stiff share of the gait's
    * lift, barely clearing the floor: a stiff-knee gait. Both knees fold when
    * absent.
    */

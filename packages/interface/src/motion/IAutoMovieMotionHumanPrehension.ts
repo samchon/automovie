@@ -4,16 +4,6 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * Taking, holding and releasing an object by hand: the grasp, the carry pose
  * and the regrasp. pickUp and putDown share one reach model.
- *
- * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
- * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
- * row: pass it in `laws: [...]` to the performance, taking it from
- * `AutoMovieMotionHumanPrehension` or from the row namespace of the family, and
- * append it with `chain.registered("<name>", params)`. A member that is a
- * function, a reader or a layer says so in its own comment.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
  */
 
 /**
@@ -66,7 +56,7 @@ export namespace IAutoMovieMotionHumanPrehension {
   }
 
   /**
-   * Plan a transport. Input rotation of HumanPrehension.transport. The hand's
+   * Plan a transport. The hand's
    * world rotation at the start and at the grasp.
    */
   export interface ITransportRotation {

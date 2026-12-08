@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createHobble } from "./fittings/createHobble";
+import { createHobble } from "../internal/equine-equipment/createHobble";
 
 /** Public operations for Auto Movie Archetype Hobble. */
 export namespace AutoMovieArchetypeHobble {

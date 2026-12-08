@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createLanternArchetype } from "../internal/practical-lighting/createLanternArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { PracticalLightConstruction } from "./internal/PracticalLightConstruction";
 
 /**
  * Constructs a hurricane lantern with a fixed raised bail and upward burner
@@ -21,13 +21,13 @@ export namespace AutoMovieArchetypeLantern {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeLantern.IParams = {},
+    params: AutoMovieArchetypeLantern.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeLantern.Affordance,
     AutoMovieArchetypeLantern.Dimension
   > {
-    return PracticalLightConstruction.lantern(params, seed);
+    return createLanternArchetype(params, seed);
   }
 
   /**

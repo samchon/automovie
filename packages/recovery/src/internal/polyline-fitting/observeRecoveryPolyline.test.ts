@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMoviePolylineFitInput,
+} from "@automovie/interface";
+
+import { observeRecoveryPolyline } from "./observeRecoveryPolyline";
+
+describe("observeRecoveryPolyline", (): void => {
+  function path(
+    pointsMm: AutoMovieVector3Tuple[],
+    patch: Partial<IAutoMoviePolylineFitInput> = {},
+  ): IAutoMoviePolylineFitInput {
+    return {
+      name: "edge",
+      pointsMm,
+      closed: false,
+      corners: [],
+      toleranceMm: 0.1,
+      maxSpans: 1,
+      parameterization: "chord",
+      ...patch,
+    };
+  }
+
+  const line: AutoMovieVector3Tuple[] = [
+    [0, 0, 0],
+    [3, 0, 0],
+  ];
+
+  test("returns a complete fit in the requested basis with progress at both ends", (): void => {
+    const progress: [string, number, number][] = [];
+    const bezier = observeRecoveryPolyline(path(line), {
+      curveFormat: "bezier",
+      onProgress: (stage: string, done: number, total: number): void => {
+        progress.push([stage, done, total]);
+      },
+    });
+    assert.ok(bezier.success);
+    assert.equal(bezier.type, "complete");
+    assert.equal(bezier.operator, "ordered-polyline-v1");
+    assert.deepEqual(bezier.diagnostics, []);
+    assert.equal(bezier.value.curve.type, "cubicBezier");
+    assert.deepEqual(progress, [
+      ["polyline-fit", 0, 1],
+      ["polyline-fit", 1, 1],
+    ]);
+    const hermite = observeRecoveryPolyline(path(line), { curveFormat: "hermite" });
+    assert.ok(hermite.success);
+    assert.equal(hermite.value.curve.type, "cubicHermite");
+  });
+
+  test("reports an unmet tolerance as a partial result", (): void => {
+    // A bent three-point path splits into two-point spans, which are kept above the tolerance.
+    const result = observeRecoveryPolyline(
+      path(
+        [
+          [0, 0, 0],
+          [1, 1, 0],
+          [2, 0, 0],
+        ],
+        { toleranceMm: 1e-9, maxSpans: 2 },
+      ),
+      { curveFormat: "bezier" },
+    );
+    assert.ok(result.success);
+    assert.equal(result.type, "partial");
+    assert.deepEqual(result.diagnostics, [
+      "The requested finite-polyline tolerance remains unresolved",
+    ]);
+  });
+
+  test("refuses an unnamed polyline and turns a fitting refusal into a failure", (): void => {
+    assert.deepEqual(
+      observeRecoveryPolyline(path(line, { name: "  " }), { curveFormat: "bezier" }),
+      {
+        operator: "ordered-polyline-v1",
+        success: false,
+        type: "refused",
+        diagnostics: [
+          "A named ordered physical polyline, declared closure/corners and supported coefficient basis are required",
+        ],
+      },
+    );
+    assert.deepEqual(
+      observeRecoveryPolyline(path(line, { maxSpans: 0 }), { curveFormat: "bezier" }),
+      {
+        operator: "ordered-polyline-v1",
+        success: false,
+        type: "failed",
+        diagnostics: [
+          "Fitting needs a positive tolerance and a span budget of at least one",
+        ],
+      },
+    );
+  });
+
+  test("names the stage a cancellation stopped", (): void => {
+    const stops: string[][] = [];
+    // The fit polls four times: before and after naming, after fitting, after progress.
+    for (let at: number = 1; at <= 4; at++) {
+      let polls: number = 0;
+      const result = observeRecoveryPolyline(path(line), {
+        curveFormat: "bezier",
+        cancelled: (): boolean => ++polls >= at,
+      });
+      assert.equal(result.success, false);
+      assert.equal(result.type, "cancelled");
+      stops.push(result.diagnostics);
+    }
+    assert.deepEqual(stops, [
+      ["Cancelled before fitting"],
+      ["Cancelled before fitting"],
+      ["Cancelled before coefficient return"],
+      ["Cancelled before coefficient return"],
+    ]);
+  });
+});

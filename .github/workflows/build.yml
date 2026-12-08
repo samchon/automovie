@@ -1,9 +1,21 @@
 name: build
 on:
   pull_request:
-  push:
-    branches:
-      - master
+    paths:
+      - ".github/workflows/build.yml"
+      - "config/**"
+      - "packages/*/src/**/*.ts"
+      - "packages/*/src/**/*.tsx"
+      - "packages/*/src/**/*.mts"
+      - "!packages/*/src/**/*.test.ts"
+      - "!packages/*/src/**/*.test.tsx"
+      - "!packages/*/src/**/*.test.mts"
+      - "packages/*/tsconfig.json"
+      - "packages/*/lint.config.ts"
+      - "packages/*/package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,6 +39,8 @@ jobs:
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
+      # The package builds exclude the test program; the test-build workflow
+      # checks it.
       - run: pnpm run build
       # ttsc builds its plugins before it checks a type, so a build that
       # fails still saves them; the next push then skips the minutes a

@@ -1,12 +1,13 @@
 {
   "name": "@automovie/human",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Human figure generated from typed parameters by code",
   "engines": {
     "node": ">=22.23.2"
   },
   "main": "src/index.ts",
   "scripts": {
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence",
@@ -23,10 +24,14 @@
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "!lib/capture",
     "!lib/executable",
     "!src/capture",
     "!src/executable",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE"
   ],
@@ -60,7 +65,8 @@
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
-    "@types/node": "catalog:utils"
+    "@types/node": "catalog:utils",
+    "vitest": "catalog:vite"
   },
   "dependencies": {
     "@automovie/engine": "workspace:^",

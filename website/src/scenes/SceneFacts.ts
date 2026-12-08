@@ -1,5 +1,4 @@
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import type { IScene } from "./structures/IScene";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 
 /**
  * What a card and a page say about a scene, read from its record: who and what

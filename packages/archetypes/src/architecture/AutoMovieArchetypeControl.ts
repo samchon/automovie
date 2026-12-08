@@ -1,13 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ADA_RANGES } from "./constants/ADA_RANGES";
+import { CONTROL_BANDS } from "../internal/mounted-fixtures/CONTROL_BANDS";
+import { CONTROL_LEVERS } from "../internal/mounted-fixtures/CONTROL_LEVERS";
+import { CONTROL_SELECTOR } from "../internal/mounted-fixtures/CONTROL_SELECTOR";
+import { CONTROL_UNITS } from "../internal/mounted-fixtures/CONTROL_UNITS";
+import { createControlArchetype } from "../internal/mounted-fixtures/createControlArchetype";
 
 /**
  * Creates a deterministic control fixture and exposes its construction
@@ -46,119 +44,7 @@ export namespace AutoMovieArchetypeControl {
     AutoMovieArchetypeControl.Affordance,
     AutoMovieArchetypeControl.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeControl.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeControl.Dimension>(
-        "control",
-        AutoMovieArchetypeControl.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeControl.Kind = params.kind;
-    const d: Record<"height", number> = draw.dimensions(
-      AutoMovieArchetypeControl.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeControl.Affordance,
-      AutoMovieArchetypeControl.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: kind === "lever" ? "ball lever" : "selector dial",
-      draw,
-    });
-    const y: number = d.height;
-    const black: string = "#1d1d1d";
-    if (kind === "dial") {
-      const head: number = AutoMovieArchetypeControl.SELECTOR.head;
-      const proud: number = AutoMovieArchetypeControl.SELECTOR.proud;
-      builder.rod(
-        "head",
-        head / 2,
-        AutoMovieEngineVector3.create(0, y, 0),
-        AutoMovieEngineVector3.create(0, y, proud),
-        {
-          color: black,
-        },
-      );
-      builder.affordance({
-        id: "dial",
-        kind: "knob",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, y, proud),
-          AutoMovieEngineVector3.create(0, 0, 1),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        grip: "precision",
-        travel: AutoMovieArchetypeControl.SELECTOR.turn,
-        reverse: AutoMovieArchetypeControl.SELECTOR.turn,
-        parts: ["head"],
-      });
-      return builder.build(AutoMovieArchetypeControl.SELECTOR.mass);
-    }
-    const model: ICreateModel = draw.model<AutoMovieArchetypeControl.Lever>(
-      "lever",
-      params.lever,
-      AutoMovieArchetypeControl.LEVERS,
-    );
-    const lever: Readonly<
-      Record<AutoMovieArchetypeControl.LeverDimension, number>
-    > = {
-      length: model.figures.length!,
-      knob: model.figures.knob!,
-      arm: model.figures.arm!,
-      hub: model.figures.hub!,
-      bore: model.figures.bore!,
-      mass: model.figures.mass!,
-    };
-    const rise: number = RISE * AutoMovieArchetypeUnits.DEGREE;
-    const hub: ReturnType<typeof AutoMovieEngineVector3.create> =
-      AutoMovieEngineVector3.create(0, y, lever.bore / 2);
-    const knob: ReturnType<typeof AutoMovieEngineVector3.create> =
-      AutoMovieEngineVector3.create(
-        0,
-        y + lever.length * Math.cos(rise),
-        lever.bore / 2 + lever.length * Math.sin(rise),
-      );
-    const steel: string = "#2b2b2e";
-    builder.rod(
-      "hub",
-      lever.hub / 2,
-      AutoMovieEngineVector3.create(0, y, 0),
-      AutoMovieEngineVector3.create(0, y, lever.bore),
-      {
-        color: steel,
-      },
-    );
-    builder.rod("arm", lever.arm / 2, hub, knob, { color: steel });
-    builder.ball("ball", lever.knob / 2, knob, { color: black });
-    builder.affordance({
-      id: "shaft",
-      kind: "knob",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, y, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      parts: ["hub", "arm", "ball"],
-    });
-    builder.affordance({
-      id: "knob",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        knob,
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: lever.knob,
-      rides: "shaft",
-    });
-    return builder.build(lever.mass);
+    return createControlArchetype(params, seed);
   }
 
   /**
@@ -199,13 +85,7 @@ export namespace AutoMovieArchetypeControl {
    */
   export const LEVERS: Readonly<
     Record<Lever, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "63": row(63, 20, 8, 16, 12, 32),
-    "80": row(80, 20, 9, 20, 14.5, 53),
-    "100": row(100, 25, 11, 25, 18.5, 100),
-    "125": row(125, 32, 15, 32, 24, 216),
-    "160": row(160, 40, 18, 40, 30, 415),
-  };
+  > = CONTROL_LEVERS;
 
   /**
    * The selector head read, metres, degrees and kilograms: Schneider Electric
@@ -213,12 +93,7 @@ export namespace AutoMovieArchetypeControl {
    * "3 positions +/- 45°", product weight 0.04 kg
    * (https://assets.cef.co.uk/downloads/pdg/tele_zb4bd3_datasheet/tele_zb4bd3_datasheet.pdf).
    */
-  export const SELECTOR: Readonly<ISelector> = {
-    head: 28.5 * AutoMovieArchetypeUnits.MILLIMETRE,
-    proud: 27 * AutoMovieArchetypeUnits.MILLIMETRE,
-    turn: 45,
-    mass: 0.04,
-  };
+  export const SELECTOR: Readonly<ISelector> = CONTROL_SELECTOR;
 
   /**
    * The affordance ids:
@@ -239,15 +114,7 @@ export namespace AutoMovieArchetypeControl {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    length: "m",
-    knob: "m",
-    arm: "m",
-    hub: "m",
-    bore: "m",
-    mass: "kg",
-  };
+  > = CONTROL_UNITS;
 
   /** The parameters: the kind, and the height fixed to a value inside its band. */
   export type IParams = ILeverParams | IDialParams;
@@ -268,13 +135,8 @@ export namespace AutoMovieArchetypeControl {
   }
 
   /** The band of the free dimension. */
-  export const BANDS: Readonly<Record<"height", IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      ADA_RANGES.reach.low,
-      ADA_RANGES.reach.high,
-      ADA_RANGES.reach.source,
-    ),
-  };
+  export const BANDS: Readonly<Record<"height", IAutoMovieArchetypeBand>> =
+    CONTROL_BANDS;
 
   /**
    * The measured selector dial `SELECTOR`: its head size, how far it stands
@@ -309,46 +171,4 @@ export namespace AutoMovieArchetypeControl {
     /** The model's id, unique in a scene; `control` when absent. */
     id?: string;
   }
-
-  interface ICreateModel {
-    name: AutoMovieArchetypeControl.Lever | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeControl.Dimension, number>>
-    >;
-  }
-}
-
-/*
- * A DIN 6337 lever's arm off the plane square to its bore, degrees: the
- * drawing's 20.
- */
-const RISE: number = 20;
-
-/*
- * One DIN 6337 row in metres and kilograms, from the sheet's millimetres and
- * grams.
- * Parameter length: The length l1, millimetres.
- * Parameter knob: The knob d5, millimetres.
- * Parameter arm: The arm d6, millimetres.
- * Parameter hub: The hub d3, millimetres.
- * Parameter bore: The hub's length b along the bore, millimetres.
- * Parameter grams: The mass, grams.
- * Returns: The lever's figures.
- */
-function row(
-  length: number,
-  knob: number,
-  arm: number,
-  hub: number,
-  bore: number,
-  grams: number,
-): Readonly<Record<AutoMovieArchetypeControl.LeverDimension, number>> {
-  return {
-    length: length * AutoMovieArchetypeUnits.MILLIMETRE,
-    knob: knob * AutoMovieArchetypeUnits.MILLIMETRE,
-    arm: arm * AutoMovieArchetypeUnits.MILLIMETRE,
-    hub: hub * AutoMovieArchetypeUnits.MILLIMETRE,
-    bore: bore * AutoMovieArchetypeUnits.MILLIMETRE,
-    mass: grams / 1000,
-  };
 }

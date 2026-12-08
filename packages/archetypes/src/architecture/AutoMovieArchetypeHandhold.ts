@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHandholdData } from "./internal/AutoMovieArchetypeHandholdData";
+import { HANDHOLD_BANDS } from "../internal/building-access/HANDHOLD_BANDS";
+import { HANDHOLD_STRAPS } from "../internal/building-access/HANDHOLD_STRAPS";
+import { HANDHOLD_UNITS } from "../internal/building-access/HANDHOLD_UNITS";
+import { createHandholdArchetype } from "../internal/building-access/createHandholdArchetype";
 
 /** Constructs the handhold archetype from its recipe. */
 export namespace AutoMovieArchetypeHandhold {
@@ -94,116 +92,7 @@ export namespace AutoMovieArchetypeHandhold {
     AutoMovieArchetypeHandhold.Affordance,
     AutoMovieArchetypeHandhold.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandhold.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandhold.Dimension>(
-        "handhold",
-        AutoMovieArchetypeHandhold.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeHandhold.Kind = params.kind;
-    const strap: ICreateStrap = draw.model<AutoMovieArchetypeHandhold.Strap>(
-      "strap",
-      params.strap,
-      AutoMovieArchetypeHandhold.STRAPS[kind],
-    );
-    const d: Partial<Record<AutoMovieArchetypeHandhold.Dimension, number>> = {
-      ...draw.dimensions(
-        AutoMovieArchetypeHandhold.BANDS[kind],
-        AutoMovieArchetypeHandhold.BANDS,
-      ),
-      ...strap.figures,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeHandhold.Affordance,
-      AutoMovieArchetypeHandhold.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: kind === "pole" ? "steel" : "composite",
-      acoustic: kind === "pole" ? "metal" : "plastic",
-      id: params.id,
-      name:
-        strap.name === undefined ? "grab pole" : `hanging strap ${strap.name}`,
-      draw,
-    });
-    const height: number = d.height!;
-    const diameter: number = d.diameter!;
-    if (kind === "pole") {
-      builder.rod(
-        "pole",
-        diameter / 2,
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, height, 0),
-        {
-          color: "#d9c21a",
-          surface: "steel",
-        },
-      );
-      builder.affordance({
-        id: "pole",
-        kind: "bar",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, height / 2, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-          AutoMovieEngineVector3.create(0, 1, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: diameter,
-        length: height,
-      });
-    } else {
-      const length: number = d.length!;
-      const foot: number = height - length;
-      builder.rod(
-        "rail",
-        diameter / 2,
-        AutoMovieEngineVector3.create(-ESTIMATES.run / 2, height, 0),
-        AutoMovieEngineVector3.create(ESTIMATES.run / 2, height, 0),
-        { color: "#b9bec4", surface: "steel" },
-      );
-      builder.box(
-        "strap",
-        AutoMovieEngineVector3.create(
-          ESTIMATES.tape,
-          length - AutoMovieArchetypeHandholdData.LOOP / 2,
-          ESTIMATES.tape,
-        ),
-        AutoMovieEngineVector3.create(
-          0,
-          (height + foot + AutoMovieArchetypeHandholdData.LOOP / 2) / 2,
-          0,
-        ),
-        { color: "#1d1d1d" },
-      );
-      builder.affordance({
-        id: "rail",
-        kind: "bar",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, height, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: diameter,
-        length: ESTIMATES.run,
-      });
-      builder.affordance({
-        id: "strap",
-        kind: "handle",
-        symmetry: "none",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, foot, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        grip: "hook",
-      });
-    }
-    return builder.build(d.mass!);
+    return createHandholdArchetype(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */
@@ -212,12 +101,7 @@ export namespace AutoMovieArchetypeHandhold {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    length: "m",
-    mass: "kg",
-  };
+  > = HANDHOLD_UNITS;
 
   /**
    * Each kind's straps, metres and kilograms, the default first; a pole has one
@@ -237,53 +121,10 @@ export namespace AutoMovieArchetypeHandhold {
         >
       >
     >
-  > = {
-    strap: {
-      "625 mm, 100 g": { length: 0.625, mass: 0.1 },
-      "625 mm, 125 g": { length: 0.625, mass: 0.125 },
-      "625 mm, 150 g": { length: 0.625, mass: 0.15 },
-      "673 mm, 110 g": { length: 0.673, mass: 0.11 },
-      "673 mm, 135 g": { length: 0.673, mass: 0.135 },
-      "673 mm, 160 g": { length: 0.673, mass: 0.16 },
-    },
-  };
+  > = HANDHOLD_STRAPS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    pole: {
-      ...AutoMovieArchetypeHandholdData.SHARED,
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        3,
-        6,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    strap: AutoMovieArchetypeHandholdData.SHARED,
-  };
-
-  interface ICreateStrap {
-    name: AutoMovieArchetypeHandhold.Strap | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeHandhold.Dimension, number>>
-    >;
-  }
-}
-
-/*
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `run`, the overhead rail's length a strap hangs
- * from; `tape`, a strap's tape width and thickness.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  run: 0.4,
-  tape: 0.02,
-};
-
-interface IEstimates {
-  run: number;
-  tape: number;
+  > = HANDHOLD_BANDS;
 }

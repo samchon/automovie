@@ -1,0 +1,20 @@
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+
+import { HUMAN_VARIATION_DRAW_ALPHA } from "./HUMAN_VARIATION_DRAW_ALPHA";
+
+/**
+ * The uniform values of one repeat of a slot.
+ * Parameter count: The slot's number of components, 1 to 3.
+ * Returns: The reader, from the slot's stream and the repeat's index, of one
+ * value in [0, 1) per component.
+ */
+export function prepareHumanVariationDrawUniforms(
+  count: 1 | 2 | 3,
+): (draws: IAutoMovieMotionHumanActionContext.ISeries) => number[] {
+  const alphas: readonly number[] = HUMAN_VARIATION_DRAW_ALPHA[count]!;
+  return (draws: IAutoMovieMotionHumanActionContext.ISeries): number[] =>
+    alphas.map((alpha: number, c: number): number => {
+      const value: number = draws.random.float(c) + draws.index * alpha;
+      return value - Math.floor(value);
+    });
+}

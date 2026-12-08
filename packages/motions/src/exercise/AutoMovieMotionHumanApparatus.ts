@@ -6,18 +6,16 @@ import type {
   IAutoMovieMotionHumanBaseClimbHands,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanRopeTraverseRope,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { apparatusHold } from "../internal/apparatus/apparatusHold";
+import { apparatusMonkeyTraverse } from "../internal/apparatus/apparatusMonkeyTraverse";
+import { apparatusRopeSwing } from "../internal/apparatus/apparatusRopeSwing";
+import { apparatusRopeTraverse } from "../internal/apparatus/apparatusRopeTraverse";
+import { apparatusSwing } from "../internal/apparatus/apparatusSwing";
+import { prepareAuthoredTrampolineBounce } from "../internal/trampoline/prepareAuthoredTrampolineBounce";
 
 /** Gymnastics actions on staged apparatus. */
 export namespace AutoMovieMotionHumanApparatus {
@@ -145,59 +143,7 @@ export namespace AutoMovieMotionHumanApparatus {
   export function hold(
     context: IAutoMovieMotionHumanActionContext<IHold>,
   ): IAutoMovieMotionHumanPrepared {
-    const { apparatus, left, right, approach, hold, prefer }: IHold =
-      context.params;
-    const support: ISupport = SUPPORT[apparatus];
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "supported" | "held" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "approach",
-            approach,
-            0,
-            "s",
-          ),
-          event: false,
-          fixed: true,
-        },
-        {
-          name: "supported",
-          length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
-          fixed: true,
-        },
-        { name: "held", length: 0 },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.hang(context, {
-        phases,
-        stances: [
-          {
-            time: "supported",
-            holds: [
-              {
-                effector: { type: support.effector, side: "left" },
-                target: left,
-                kind: support.kind,
-              },
-              {
-                effector: { type: support.effector, side: "right" },
-                target: right,
-                kind: support.kind,
-              },
-            ],
-            ...(prefer === undefined ? {} : { prefer }),
-          },
-        ],
-      }),
-      parts: [],
-      interrupts: support.interrupts,
-      decisive: "supported",
-    });
+    return apparatusHold(context);
   }
 
   /**
@@ -219,38 +165,7 @@ export namespace AutoMovieMotionHumanApparatus {
   export function swing(
     context: IAutoMovieMotionHumanActionContext<ISwing>,
   ): IAutoMovieMotionHumanPrepared {
-    const { seconds, amplitude, grips }: ISwing = context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "swing" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "swing", length: seconds, fixed: true, event: false }],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.swing(context, {
-        phases,
-        start: "start",
-        end: "end",
-        amplitude,
-        holds: grips.map(
-          ({ side, target }): IAutoMovieMotionHumanBase.IHold => ({
-            effector: { type: "hand", side },
-            target,
-            kind: "grip",
-          }),
-        ),
-      }),
-      parts: [],
-      interrupts: {
-        any: [
-          {
-            window: { start: 1, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            keep: ["grip"],
-          },
-        ],
-      },
-    });
+    return apparatusSwing(context);
   }
 
   /**
@@ -269,26 +184,7 @@ export namespace AutoMovieMotionHumanApparatus {
   export function trampolineBounce(
     context: IAutoMovieMotionHumanActionContext<ITrampolineBounce>,
   ): IAutoMovieMotionHumanPrepared {
-    const { seconds, ...bed }: ITrampolineBounce = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "bounce" | "end" | "relax"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "bounce", length: seconds, fixed: true, event: false }],
-      names: { end: "relax" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanFlight.bounce(context, {
-        ...bed,
-        phases,
-        start: "start",
-        end: "end",
-      }),
-      parts: [],
-      family: "trampolineBounce",
-      decisive: "relax",
-      interrupts: BOUNCE_CUTS,
-    });
+    return prepareAuthoredTrampolineBounce(context);
   }
 
   /**
@@ -307,34 +203,7 @@ export namespace AutoMovieMotionHumanApparatus {
   export function ropeSwing(
     context: IAutoMovieMotionHumanActionContext<IRopeSwing>,
   ): IAutoMovieMotionHumanPrepared {
-    const { release, seconds, ...rope }: IRopeSwing = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "swing" | "release" | "end" | "relax"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "swing", length: release, fixed: true, event: false },
-        {
-          name: "release",
-          length: { type: "at", time: seconds },
-          event: false,
-        },
-      ],
-      names: { end: "relax" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanFlight.swing(context, {
-        ...rope,
-        phases,
-        start: "start",
-        release: "release",
-        end: "end",
-      }),
-      parts: [],
-      family: "ropeSwing",
-      decisive: "release",
-      interrupts: ROPE_LANDING_CUTS,
-    });
+    return apparatusRopeSwing(context);
   }
 
   /**
@@ -354,26 +223,7 @@ export namespace AutoMovieMotionHumanApparatus {
   export function ropeTraverse(
     context: IAutoMovieMotionHumanActionContext<IRopeTraverse>,
   ): IAutoMovieMotionHumanPrepared {
-    const { seconds, hold = 0, ...course }: IRopeTraverse = context.params;
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "traverse", length: seconds, fixed: true, event: false },
-        { name: "settle", length: hold, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.climb(context, {
-        phases,
-        route: { ...course, type: "hands" },
-        start: "start",
-        end: "settle",
-      }),
-      parts: [],
-      family: "ropeTraverse",
-      decisive: "settle",
-      interrupts: ROPE_TRAVERSE_CUTS,
-    });
+    return apparatusRopeTraverse(context);
   }
 
   /**
@@ -408,105 +258,6 @@ export namespace AutoMovieMotionHumanApparatus {
   export function monkeyTraverse(
     context: IAutoMovieMotionHumanActionContext<IMonkeyTraverse>,
   ): IAutoMovieMotionHumanPrepared {
-    const { entry, ...route }: IMonkeyTraverse = context.params;
-    const course: IAutoMovieMotionHumanBase.IPreparedRopeTraverse =
-      AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
-        ...route,
-        kind: "traverse",
-        style: "monkey",
-        ...(entry === undefined ? {} : { entry }),
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...course,
-      yields: [],
-      parts: [],
-    });
+    return apparatusMonkeyTraverse(context);
   }
 }
-
-/** One pair of bilateral support sites and its legal exit cuts. */
-interface ISupport {
-  effector: "hand" | "foot";
-  kind: NonNullable<IAutoMovieMotionHumanBase.IHold["kind"]>;
-  interrupts: IAutoMovieMotionHumanPreparedCuts;
-}
-
-/** Bar and still rings use the same suspended support. */
-const SUSPENDED: ISupport = {
-  effector: "hand",
-  kind: "grip",
-  interrupts: {
-    any: [
-      {
-        window: { start: "held", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        keep: ["grip"],
-      },
-    ],
-  },
-};
-
-const BOUNCE_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: "fromRelax",
-        keep: ["stanceFoot"],
-        blend: "smooth",
-      },
-      {
-        target: "trampolineBounce",
-        window: "fromRelax",
-        keep: ["stanceFoot"],
-        blend: "smooth",
-      },
-    ],
-  });
-
-const ROPE_LANDING_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: "fromRelax",
-        keep: ["stanceFoot"],
-        blend: "smooth",
-      },
-    ],
-  });
-
-const ROPE_TRAVERSE_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "ropeTraverse",
-        window: { start: "settle", end: 1 },
-        keep: ["grip"],
-      },
-    ],
-  });
-
-/** Contact modes for each fixture. */
-const SUPPORT: Readonly<
-  Record<AutoMovieMotionHumanApparatus.Apparatus, ISupport>
-> = {
-  bar: SUSPENDED,
-  rings: SUSPENDED,
-  pommel: { effector: "hand", kind: "bear", interrupts: {} },
-  beam: {
-    effector: "foot",
-    kind: "bear",
-    interrupts: {
-      any: [
-        {
-          window: { start: "held", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          keep: ["stanceFoot"],
-        },
-      ],
-    },
-  },
-};

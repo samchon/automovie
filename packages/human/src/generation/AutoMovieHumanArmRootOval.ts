@@ -4,8 +4,9 @@ import type {
   IAutoMovieHumanTrunkSolve,
 } from "@automovie/interface";
 
-import { AutoMovieHumanDeltoidCap } from "./AutoMovieHumanDeltoidCap";
-import { AutoMovieHumanShoulderCap } from "./AutoMovieHumanShoulderCap";
+import { humanArmRootOvalAt } from "../internal/arm/arm-root-oval/humanArmRootOvalAt";
+import { humanArmRootOvalCurvature } from "../internal/arm/arm-root-oval/humanArmRootOvalCurvature";
+import { humanArmRootOvalOutline } from "../internal/arm/arm-root-oval/humanArmRootOvalOutline";
 
 /**
  * The arm's horizontal section at a height, the ellipse the arm's root is
@@ -34,25 +35,7 @@ export namespace AutoMovieHumanArmRootOval {
     input: IAutoMovieHumanArmRootOval.IInput,
     y: number,
   ): IAutoMovieHumanDeltoidCap.IOval | null {
-    const [x, gy, gz]: readonly [number, number, number] = input.glenohumeral;
-    const R: number = input.radius;
-    if (y >= input.cap.to) return null;
-
-    // Below the centre the centre line runs outward with the abduction and
-    // forward with the humerus' forward drift, the arm's own bone.
-    if (y <= gy)
-      return {
-        x: x + (gy - y) * AutoMovieHumanShoulderCap.FORWARD,
-        z: gz + (gy - y) * Math.tan(AutoMovieHumanShoulderCap.ABDUCTION),
-        rx: R,
-        rz: R * AutoMovieHumanShoulderCap.STRETCH,
-      };
-
-    // Above it the deltoid cap's ellipse reaches the cap's outline from the fixed centre.
-    return AutoMovieHumanDeltoidCap.at(
-      { glenohumeral: input.glenohumeral, outline: input.cap },
-      y,
-    );
+    return humanArmRootOvalAt(input, y);
   }
 
   /**
@@ -67,13 +50,7 @@ export namespace AutoMovieHumanArmRootOval {
     input: IAutoMovieHumanArmRootOval.IInput,
     y: number,
   ): IAutoMovieHumanTrunkSolve.IJet {
-    const [, gy, gz]: readonly [number, number, number] = input.glenohumeral;
-
-    if (y >= gy) return input.cap.at(Math.min(y, input.cap.to));
-    const tan: number = Math.tan(AutoMovieHumanShoulderCap.ABDUCTION);
-    const edge: number = gz + input.radius * AutoMovieHumanShoulderCap.STRETCH;
-
-    return { value: edge + (gy - y) * tan, slope: -tan, curvature: 0 };
+    return humanArmRootOvalOutline(input, y);
   }
 
   /**
@@ -83,6 +60,6 @@ export namespace AutoMovieHumanArmRootOval {
    * @returns The curvature.
    */
   export function curvature(oval: IAutoMovieHumanDeltoidCap.IOval): number {
-    return oval.rz / (oval.rx * oval.rx);
+    return humanArmRootOvalCurvature(oval);
   }
 }

@@ -1,58 +1,21 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffector,
-  IAutoMovieMotionHumanEffectorHand,
   IAutoMovieMotionHumanEffectorHeld,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanVariation,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanTracePathTimed } from "../compose/internal/IHumanTracePathTimed";
-import type { IHumanTraceSize } from "../compose/internal/IHumanTraceSize";
-import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
-import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
-import { humanTraceLimits } from "../compose/internal/humanTraceLimits";
-import { humanTracePathLayout } from "../compose/internal/humanTracePathLayout";
-import { humanTracePathLength } from "../compose/internal/humanTracePathLength";
-import { humanTracePathTime } from "../compose/internal/humanTracePathTime";
-import { humanTracePlace } from "../compose/internal/humanTracePlace";
-import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
-import { prepareHumanTraceContacts } from "../compose/internal/prepareHumanTraceContacts";
-import {
-  prepareHumanTraceDefaulted,
-} from "../compose/internal/prepareHumanTraceDefaulted";
-import { prepareHumanTraceTimed } from "../compose/internal/prepareHumanTraceTimed";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../posture/internal/HumanHand";
-import {
-  prepareAssembleHumanPosture,
-} from "../posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { prepareHumanHandTraceTrack } from "./internal/prepareHumanHandTraceTrack";
-import { prepareHumanToolTrace } from "./internal/prepareHumanToolTrace";
-import { prepareHumanTraceSwipe } from "./internal/prepareHumanTraceSwipe";
+import { traceAlong } from "../internal/trace/traceAlong";
+import { traceLength } from "../internal/trace/traceLength";
+import { traceStart } from "../internal/trace/traceStart";
+import { traceSwipe } from "../internal/trace/traceSwipe";
+import { traceTool } from "../internal/trace/traceTool";
 
 /**
  * Moves a hand surface or a held tool's material point along a path.
@@ -136,24 +99,7 @@ export namespace AutoMovieMotionHumanTrace {
     context: IAutoMovieMotionHumanActionContext,
     props: ISwipe<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const [start, end] = props.at;
-    const travel: readonly [number, number] | undefined =
-      props.travel === undefined
-        ? undefined
-        : [
-            props.phases.time(props.travel[0]),
-            props.phases.time(props.travel[1]),
-          ];
-    return prepareHumanTraceSwipe(context, {
-      screen: props.screen,
-      side: props.side,
-      from: props.from,
-      to: props.to,
-      start: props.phases.time(start),
-      end: props.phases.time(end),
-      duration: props.phases.end,
-      ...(travel === undefined ? {} : { travel }),
-    });
+    return traceSwipe<Instant>(context, props);
   }
 
   /**
@@ -210,15 +156,7 @@ export namespace AutoMovieMotionHumanTrace {
       speed: number;
     },
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanToolTrace(context, {
-      effector: props.effector,
-      path: props.path,
-      frame: props.frame,
-      start: props.phases.time(props.start),
-      clock: { type: "pace", speed: props.speed, limit: props.phases.end },
-      ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
-      command: "AutoMovieMotionHumanTrace.tool",
-    });
+    return traceTool<Instant>(context, props);
   }
 
   /**
@@ -309,114 +247,7 @@ export namespace AutoMovieMotionHumanTrace {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IAlong<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (props.effector.type === "held") {
-      if (props.contact !== undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "contact",
-          value: props.contact,
-          reason: "a bearing contact window can name a hand surface only",
-          fix: "place the tool's material point with the course and its frame",
-        });
-      return prepareHumanToolTrace(context, {
-        effector: props.effector,
-        path: props.path,
-        frame: props.frame,
-        start: props.phases.time(props.start),
-        clock: {
-          type: "window",
-          end: props.phases.time(props.end),
-          ...(props.ratios === undefined ? {} : { ratios: props.ratios }),
-        },
-        ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
-        command: "AutoMovieMotionHumanTrace.along",
-      });
-    }
-    const hand: IAutoMovieMotionHumanEffectorHand = handOf(props.effector);
-    const side: AutoMovieHumanSide = hand.side;
-    const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
-    const begins: number = props.phases.time(props.start);
-    const ends: number = props.phases.time(props.end);
-    const traced: IHumanTraceTimed = prepareHumanTraceTimed(context, {
-      path: props.path,
-      frame: props.frame,
-      start: begins,
-      end: ends,
-      axis: "end",
-      label: String(props.end),
-      ...(props.ratios === undefined ? {} : { ratios: props.ratios }),
-    });
-    const size: IHumanTraceSize = traced.size;
-    const readBeneath: (t: number) => IAutoMovieMotionHumanPosture =
-      prepareHumanBeneath(context);
-    const postures: Map<number, IAutoMovieMotionHumanPosture> = new Map();
-    function beneath(time: number): IAutoMovieMotionHumanPosture {
-      const known: IAutoMovieMotionHumanPosture | undefined = postures.get(
-        time,
-      );
-      if (known !== undefined) return known;
-      const posture: IAutoMovieMotionHumanPosture = readBeneath(time);
-      postures.set(time, posture);
-      return posture;
-    }
-    const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
-      context.beneath?.length
-        ? prepareAssembleHumanPosture(context.body)
-        : undefined;
-    function poseAt(time: number): IAutoMoviePose {
-      return assemble?.(beneath(time)).pose ?? context.entry.pose;
-    }
-    const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
-      context,
-      props.frame,
-    )(beneath).at;
-    const opening: IAutoMovieRigidTransform = frame(begins);
-    const opened: IAutoMoviePose = poseAt(begins);
-    const held: IHeld = holdAt(
-      context,
-      opened,
-      opening,
-      side,
-      surface,
-      humanTraceExtremes(traced),
-      traced.points.length,
-    );
-    const spans: readonly humanTraceSurfaces.ISpan[] = humanTraceSurfaces.prepare(traced)(
-      begins,
-      ends,
-    );
-    const input: string = side === "left" ? "trace.left" : "trace.right";
-    return prepareHumanPart({
-      tracks: [
-        prepareHumanHandTraceTrack(context, {
-          side,
-          surface,
-          ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
-          held,
-          input,
-          stops: traced.beats?.stops ?? humanTraceSurfaces.stops(spans, begins, ends),
-          ...(traced.beats === undefined ? {} : { beats: traced.beats.times }),
-          touch: traced.uses.find((use) => use.key === "contact.touch")!
-            .value as number,
-          point: traced.local,
-          beneath,
-          pose: (time: number): IAutoMoviePose =>
-            time === begins ? opened : poseAt(time),
-          frame: (time: number): IAutoMovieRigidTransform =>
-            time === begins ? opening : frame(time),
-        }),
-      ],
-      inputs: [{ name: input, target: props.frame }],
-      contacts:
-        props.contact === undefined
-          ? []
-          : prepareHumanTraceContacts(
-              props.frame,
-              side === "left" ? "leftHand" : "rightHand",
-            )(spans, props.phases.end),
-      defaults: traced.uses,
-      variations: size.use === undefined ? [] : [size.use],
-    });
+    return traceAlong<Instant>(context, props);
   }
 
   /**
@@ -448,16 +279,7 @@ export namespace AutoMovieMotionHumanTrace {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IStart,
   ): IAutoMovieMotionFrameTarget {
-    const first: IAutoMovieVector3 = humanTracePathLayout(
-      context,
-      props.path,
-      props.frame,
-    )[0]!;
-    return {
-      type: "offset",
-      of: props.frame,
-      transform: { position: first, rotation: IDENTITY },
-    };
+    return traceStart(context, props);
   }
 
   /**
@@ -497,146 +319,6 @@ export namespace AutoMovieMotionHumanTrace {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.ILength,
   ): number {
-    if (!(props.speed > 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "speed",
-        value: props.speed,
-        reason: `a path is traced at a positive pace, and this one is ${props.speed} m/s`,
-        fix: "give the pace in metres per second",
-      });
-    const points: IAutoMovieVector3[] = humanTracePathLayout(
-      context,
-      props.path,
-      props.frame,
-    );
-    const timed: IHumanTracePathTimed = humanTracePathTime(
-      points,
-      humanTraceLimits(context).limit,
-      prepareHumanTraceDefaulted(context)("contact.touch").value,
-    );
-    return Math.max(humanTracePathLength(points) / props.speed, timed.end);
+    return traceLength(context, props);
   }
-}
-
-/*
- * The hand's turn, elbow and surface offset held through the path, read once
- * on the posture so far at the window's opening, in the path's frame.
- */
-interface IHeld {
-  /*
-   * The hand's rotation from rest, in the frame.
-   */
-  rotation: IAutoMovieQuaternion;
-
-  /*
-   * The elbow's point, in the frame: the bend hint carried with the frame.
-   */
-  elbow: IAutoMovieVector3;
-
-  /*
-   * The effector surface's point from the wrist, hand-local metres, as the
-   * fingers are posed.
-   */
-  offset: IAutoMovieVector3;
-}
-
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-/*
- * The hand an effector names, or the refusal of any other effector.
- */
-function handOf(
-  effector: IAutoMovieMotionHumanEffector,
-): IAutoMovieMotionHumanEffectorHand {
-  if (effector.type === "hand") return effector;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis: "effector",
-    value: effector.type,
-    reason: `a path is traced by a hand surface, not by the ${effector.type}`,
-    fix:
-      effector.type === "held"
-        ? "trace the holding hand's surface"
-        : "move the body part with AutoMovieMotionHumanReach",
-  });
-}
-
-/*
- * The hand held through the path, read on the body as it is entered and in
- * the path's frame at the window's opening, and the reach of every point
- * refused from there. The points are
- * the path at each extreme size, `count` per size, so point `k` is the path's
- * point `k % count`.
- */
-function holdAt(
-  context: IAutoMovieMotionHumanActionContext,
-  pose: IAutoMoviePose,
-  frame: IAutoMovieRigidTransform,
-  side: AutoMovieHumanSide,
-  surface: IAutoMovieMotionHumanHand.Surface,
-  points: readonly IAutoMovieVector3[],
-  count: number,
-): IHeld {
-  const left: boolean = side === "left";
-  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(pose);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    frame.rotation,
-  );
-  const wrist: IAutoMovieResolvedBone =
-    bones[
-      left
-        ? AutoMovieEngineBoneIndex.leftHand
-        : AutoMovieEngineBoneIndex.rightHand
-    ]!;
-  const tip: IAutoMovieVector3 = HumanHand.prepareFrame(
-    context.body,
-    side,
-    surface,
-  )(bones).point;
-  const shoulder: IAutoMovieVector3 =
-    bones[
-      left
-        ? AutoMovieEngineBoneIndex.leftUpperArm
-        : AutoMovieEngineBoneIndex.rightUpperArm
-    ]!.worldPosition;
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
-    AutoMovieEngineVector3.subtract(tip, wrist.worldPosition),
-  );
-  const span: number =
-    context.body.measure.upperArm +
-    context.body.measure.forearm +
-    AutoMovieEngineVector3.length(offset);
-  points.forEach((point: IAutoMovieVector3, index: number): void => {
-    const k: number = index % count;
-    const distance: number = AutoMovieEngineVector3.distance(
-      shoulder,
-      humanTracePlace(frame, point),
-    );
-    if (distance > span)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: `path.points[${k}]`,
-        value: distance,
-        feasible: { kind: "range", minimum: 0, maximum: span, unit: "m" },
-        reason: `point ${k} lies up to ${(distance * 1000).toFixed(0)} mm from the ${side} shoulder over the sizes a pass may be drawn at, beyond the arm's ${(span * 1000).toFixed(0)} mm`,
-        fix: "move the path or the performer nearer, so every point is within the arm's reach at the path's smallest and largest drawn size",
-      });
-  });
-  return {
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, wrist.worldRotation),
-    elbow: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(
-        bones[
-          left
-            ? AutoMovieEngineBoneIndex.leftLowerArm
-            : AutoMovieEngineBoneIndex.rightLowerArm
-        ]!.worldPosition,
-        frame.position,
-      ),
-    ),
-    offset,
-  };
 }

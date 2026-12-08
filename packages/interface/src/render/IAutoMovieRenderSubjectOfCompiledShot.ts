@@ -10,13 +10,13 @@ export namespace IAutoMovieRenderSubjectOfCompiledShot {
   /**
    * Read a compiled shot as the complete drawable world one frame commits to.
    *
-   * {@link renderSubjectOfShot} leaves the simulated drawables to its
-   * caller, because it was written while the compiled shot carried none. It
-   * carries them now: the artifact holds every fluid, cloth and planting domain
-   * beside the bindings that place them, and this is the one conversion that
-   * reads both. Anywhere else, and the colour a pond is painted in the mask and
-   * the cost a report prices for it would come from two different readings of
-   * one artifact.
+   * {@link AutoMovieEngineRenderSubject.autoMovieRenderSubjectOfShot} leaves
+   * the simulated drawables to its caller, because it was written while the
+   * compiled shot carried none. It carries them now: the artifact holds every
+   * fluid, cloth and planting domain beside the bindings that place them, and
+   * this is the one conversion that reads both. Anywhere else, and the colour a
+   * pond is painted in the mask and the cost a report prices for it would come
+   * from two different readings of one artifact.
    *
    * Every declared domain becomes one drawable, bound or not. A fluid domain no
    * water feature claims is still a free surface somebody staged, and a palette

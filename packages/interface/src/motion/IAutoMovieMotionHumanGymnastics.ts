@@ -21,10 +21,9 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * the exit's middle, when the feet bear again and the hands leave the floor,
  * with the phrase instants.
  *
- * Other laws plan the floor rolls, the cartwheel (`cartwheel`), the salto
- * (`salto`), the round-off (`roundOff`), the handspring (`handspring`) and the
- * vault (`vault`). Not drafted: bars and rings, which need swings about a bar
- * support.
+ * Other laws plan the floor rolls, the cartwheel, the salto, the round-off, the
+ * handspring and the vault. Not drafted: bars and rings, which need swings
+ * about a bar support.
  */
 export namespace IAutoMovieMotionHumanGymnastics {
   /** Parameters. */

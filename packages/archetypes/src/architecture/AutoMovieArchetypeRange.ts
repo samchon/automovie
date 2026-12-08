@@ -1,8 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { ApplianceConstruction } from "./internal/ApplianceConstruction";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import { createRangeArchetype } from "../internal/cabinet-and-appliance/createRangeArchetype";
 
 /** Public operations for Auto Movie Archetype Range. */
 export namespace AutoMovieArchetypeRange {
@@ -15,31 +12,19 @@ export namespace AutoMovieArchetypeRange {
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeRange.IParams = {},
+    params: AutoMovieArchetypeRange.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRange.Affordance,
     AutoMovieArchetypeRange.Dimension
   > {
-    return FixtureDraw.installed<
-      AutoMovieArchetypeRange.Affordance,
-      AutoMovieArchetypeAppliance.Dimension
-    >(
-      "appliance",
-      "cooker",
-      FixtureDraw.appliance,
-      APPLIANCE_BANDS.cooker,
-      APPLIANCE_BANDS,
-      params,
-      seed,
-      ApplianceConstruction.cooker,
-    );
+    return createRangeArchetype(params, seed);
   }
 
   /**

@@ -2,24 +2,15 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanLexiconPoseParams,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesScaled,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanStep,
-} from "../authoring";
-import { HUMAN_SEAT_KNEEL_BRIEFLY } from "../lexicon/presets/HUMAN_SEAT_KNEEL_BRIEFLY";
-import { HUMAN_SEAT_KNEEL_SIT } from "../lexicon/presets/HUMAN_SEAT_KNEEL_SIT";
-import { HUMAN_SEAT_TAKE_A_KNEE } from "../lexicon/presets/HUMAN_SEAT_TAKE_A_KNEE";
-import { HUMAN_STANCE_SQUAT_SIT } from "../lexicon/presets/HUMAN_STANCE_SQUAT_SIT";
-import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
+import { standingTransitionsBraceForImpact } from "../internal/standing-transitions/standingTransitionsBraceForImpact";
+import { standingTransitionsKneelBriefly } from "../internal/standing-transitions/standingTransitionsKneelBriefly";
+import { standingTransitionsKneelSit } from "../internal/standing-transitions/standingTransitionsKneelSit";
+import { standingTransitionsSquatSit } from "../internal/standing-transitions/standingTransitionsSquatSit";
+import { standingTransitionsStepOver } from "../internal/standing-transitions/standingTransitionsStepOver";
+import { standingTransitionsTakeAKnee } from "../internal/standing-transitions/standingTransitionsTakeAKnee";
 
 /** Standing transitions that change the performer's supports. */
 export namespace AutoMovieMotionHumanStandingTransitions {
@@ -36,10 +27,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
       IAutoMovieMotionHumanLexiconPoseParams["takeAKnee"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanEveryday.kneel({
-      ...context,
-      params: { ...context.params, ...HUMAN_SEAT_TAKE_A_KNEE },
-    });
+    return standingTransitionsTakeAKnee(context);
   }
 
   /**
@@ -55,10 +43,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
       IAutoMovieMotionHumanLexiconPoseParams["kneelBriefly"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanEveryday.kneel({
-      ...context,
-      params: { ...context.params, ...HUMAN_SEAT_KNEEL_BRIEFLY },
-    });
+    return standingTransitionsKneelBriefly(context);
   }
 
   /**
@@ -74,10 +59,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
       IAutoMovieMotionHumanLexiconPoseParams["kneelSit"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanEveryday.kneel({
-      ...context,
-      params: { ...context.params, ...HUMAN_SEAT_KNEEL_SIT },
-    });
+    return standingTransitionsKneelSit(context);
   }
 
   /**
@@ -93,10 +75,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
       IAutoMovieMotionHumanLexiconPoseParams["squatSit"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanEveryday.crouch({
-      ...context,
-      params: { ...context.params, ...HUMAN_STANCE_SQUAT_SIT },
-    });
+    return standingTransitionsSquatSit(context);
   }
 
   /**
@@ -112,10 +91,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
       IAutoMovieMotionHumanLexiconPoseParams["braceForImpact"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanEveryday.brace({
-      ...context,
-      params: { ...context.params, kind: "impact" },
-    });
+    return standingTransitionsBraceForImpact(context);
   }
 
   /**
@@ -154,78 +130,6 @@ export namespace AutoMovieMotionHumanStandingTransitions {
       IAutoMovieMotionHumanActionParams["stepOver"]
     >,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      obstacle,
-      manner,
-      ...landing
-    }: IAutoMovieMotionHumanActionParams["stepOver"] = context.params;
-    const { lead, trail }: IAutoMovieMotionHumanStep.IOverMeasure =
-      AutoMovieMotionHumanStep.measureOver(context, { obstacle });
-    const phases: IAutoMovieMotionHumanPhases<StepOverInstant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        ...(manner === undefined ? {} : { manner }),
-        phases: [
-          { name: "prepare", length: DOUBLE_SUPPORT, event: false },
-          { name: "leadToeOff", length: lead },
-          { name: "leadContact", length: DOUBLE_SUPPORT },
-          { name: "trailToeOff", length: trail },
-          { name: "trailContact", length: SETTLE },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanStep.over(context, {
-        ...landing,
-        phases,
-        obstacle,
-        times: {
-          leadToeOff: "leadToeOff",
-          leadContact: "leadContact",
-          trailToeOff: "trailToeOff",
-          trailContact: "trailContact",
-        },
-      }),
-      parts: [],
-      interrupts: STEP_OVER_CUTS,
-    });
+    return standingTransitionsStepOver(context);
   }
 }
-
-type StepOverInstant =
-  | "start"
-  | "prepare"
-  | "leadToeOff"
-  | "leadContact"
-  | "trailToeOff"
-  | "trailContact"
-  | "end";
-
-/**
- * Entry and transfer each take 8% of the legacy crossing clock in
- * `everyday/internal/stepOverPath.ts`, which sets the provisional timing.
- */
-const DOUBLE_SUPPORT: IAutoMovieMotionHumanPhasesScaled = {
-  type: "scaled",
-  duration: 0.192,
-  by: "hipHeight",
-  reference: 0.92909,
-};
-
-/** Both feet settle over the final 18% of the nominal crossing. */
-const SETTLE: IAutoMovieMotionHumanPhasesScaled = {
-  ...DOUBLE_SUPPORT,
-  duration: 0.432,
-};
-
-/** The trail foot must land before either standing or walking can take over. */
-const STEP_OVER_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: { start: "trailContact", end: 1 } },
-      {
-        target: "walk",
-        window: { start: "trailContact", end: 1 },
-        blend: "deliberate",
-      },
-    ],
-  });

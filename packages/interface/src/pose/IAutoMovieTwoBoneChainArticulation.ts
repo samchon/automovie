@@ -12,20 +12,21 @@ export namespace IAutoMovieTwoBoneChainArticulation {
    *
    * Segment lengths and rest directions are measured from the chain's resolved
    * world positions. The upper segment is lifted off the root-to-target axis by
-   * {@link solveTwoBoneIK}'s `lift`, turning about the bend-plane normal: the
-   * caller's `bendNormal` when given, otherwise `axis × world-down` so the mid
-   * joint is displaced toward world-down, or `axis × +Z` when the axis is
-   * vertical. The root's world change is lowered to bone-local as `restWorld⁻¹
-   * · Δ · restWorld`, and the mid joint aims the fore segment's bone-local
-   * direction at the target. An unreachable target extends or folds the chain
-   * toward it, so the effector stops on the reachable shell.
+   * {@link AutoMovieEngineKinematics.prepareSolveTwoBoneIK}'s `lift`, turning
+   * about the bend-plane normal: the caller's `bendNormal` when given,
+   * otherwise `axis × world-down` so the mid joint is displaced toward
+   * world-down, or `axis × +Z` when the axis is vertical. The root's world
+   * change is lowered to bone-local as `restWorld⁻¹ · Δ · restWorld`, and the
+   * mid joint aims the fore segment's bone-local direction at the target. An
+   * unreachable target extends or folds the chain toward it, so the effector
+   * stops on the reachable shell.
    *
    * The mid rotation is a free swing, so it may carry abduction and twist; a
    * caller whose mid joint is a hinge passes the hinge axis as `bendNormal` to
    * keep the solve in its plane. The arm reach uses
-   * {@link hingedArmArticulation} instead, which turns the elbow about its hinge
-   * by construction. Which bones form the chain and how the deltas become
-   * clinical angles stay with the caller.
+   * {@link AutoMovieEngineKinematics.prepareHingedArmArticulation} instead,
+   * which turns the elbow about its hinge by construction. Which bones form the
+   * chain and how the deltas become clinical angles stay with the caller.
    *
    * Returns `null` for a degenerate chain: a segment shorter than `1e-6`, or a
    * target within `1e-6` of the root.

@@ -30,7 +30,7 @@ export interface IAutoMovieMotionHumanWorkoutKind {
    * The height of what the first posture rests on (a bench, a seat, a saddle),
    * for the `hips` anchor; the floor when absent.
    *
-   * @param body The body.
+   * @param body The performer's body.
    * @returns Metres above the floor.
    */
   raise?(body: IAutoMovieMotionHumanBody): number;
@@ -74,7 +74,7 @@ export interface IAutoMovieMotionHumanWorkoutKind {
    * The postures of one repetition on a body: the first is where the exercise
    * starts and each repetition ends.
    *
-   * @param body The body.
+   * @param body The performer's body.
    * @param support The height above the floor of the prop's place the body
    *   bears on, metres, when the author names one (`on`); a kind done on
    *   equipment solves its angles from it, and others ignore it.
@@ -90,7 +90,7 @@ export interface IAutoMovieMotionHumanWorkoutKind {
    * when they do not lie on it: an ankle above a box's top, a wrist above a
    * bench's. On the place itself when absent.
    *
-   * @param body The body.
+   * @param body The performer's body.
    * @returns Metres.
    */
   rise?(body: IAutoMovieMotionHumanBody): number;
@@ -103,7 +103,7 @@ export interface IAutoMovieMotionHumanWorkoutKind {
    * `bar` kind with neither these nor a support of its own (`rise`) hangs from
    * a bar it must name.
    *
-   * @param body The body.
+   * @param body The performer's body.
    * @returns Metres above the floor.
    */
   bars?(body: IAutoMovieMotionHumanBody): number;

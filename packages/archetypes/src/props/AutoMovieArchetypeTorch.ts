@@ -1,10 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { TorchRecipe } from "./internal/TorchRecipe";
+import { TORCH_HEAD } from "../internal/practical-lighting/TORCH_HEAD";
+import { TORCH_HEAD_DIAMETER } from "../internal/practical-lighting/TORCH_HEAD_DIAMETER";
+import { TORCH_MODELS } from "../internal/practical-lighting/TORCH_MODELS";
+import { TORCH_PRESS } from "../internal/practical-lighting/TORCH_PRESS";
+import { TORCH_UNITS } from "../internal/practical-lighting/TORCH_UNITS";
+import { createTorchArchetype } from "../internal/practical-lighting/createTorchArchetype";
 
 /**
  * Constructs a handheld electric flashlight with lens and momentary switch
@@ -26,104 +27,23 @@ export namespace AutoMovieArchetypeTorch {
    *   catalogue figure is fixed.
    */
   export function create(
-    params: AutoMovieArchetypeTorch.IParams = {},
+    params: AutoMovieArchetypeTorch.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeTorch.Affordance,
     AutoMovieArchetypeTorch.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension>(
-        "torch",
-        TorchRecipe.UNITS,
-        seed,
-        params,
-      );
-    // A torch is one of the maker's models whole.
-    const model: ICreateTorchModel = draw.model<AutoMovieArchetypeTorch.Model>(
-      "model",
-      params.model,
-      TorchRecipe.MODELS,
-    );
-    const d: Record<AutoMovieArchetypeTorch.Dimension, number> = {
-      length: model.figures.length!,
-      diameter: model.figures.diameter!,
-      mass: model.figures.mass!,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeTorch.Affordance,
-      AutoMovieArchetypeTorch.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "aluminium",
-      id: params.id,
-      name: "torch",
-      draw,
-    });
-    const barrel: number = d.length - TorchRecipe.HEAD;
-    const r: number = d.diameter / 2;
-    builder.rod(
-      "barrel",
-      r,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, barrel, 0),
-      { color: "#2c2f33" },
-    );
-    builder.rod(
-      "head",
-      TorchRecipe.HEAD_DIAMETER / 2,
-      AutoMovieEngineVector3.create(0, barrel, 0),
-      AutoMovieEngineVector3.create(0, d.length, 0),
-      {
-        color: "#3a3d42",
-      },
-    );
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, barrel / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.diameter,
-      length: barrel,
-    });
-    builder.affordance({
-      id: "lens",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.length, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "switch",
-      kind: "button",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, barrel - 0.02, r),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      travel: TorchRecipe.PRESS,
-    });
-    return builder.build(d.mass);
+    return createTorchArchetype(params, seed);
   }
 
   /** Shared head diameter for both models, 0.057 metres. */
-  export const HEAD_DIAMETER: number = TorchRecipe.HEAD_DIAMETER;
+  export const HEAD_DIAMETER: number = TORCH_HEAD_DIAMETER;
 
   /** Estimated axial length of the wider head, 0.04 metres. */
-  export const HEAD: number = TorchRecipe.HEAD;
+  export const HEAD: number = TORCH_HEAD;
 
   /** Authored switch travel toward the barrel, 0.002 metres. */
-  export const PRESS: number = TorchRecipe.PRESS;
+  export const PRESS: number = TORCH_PRESS;
 
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */
   export type Affordance = "grip" | "lens" | "switch";
@@ -137,7 +57,7 @@ export namespace AutoMovieArchetypeTorch {
   /** Units used by both recorded flashlight models. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TorchRecipe.UNITS;
+  > = TORCH_UNITS;
 
   /**
    * Scene ID and model selection. The selected catalogue row supplies length,
@@ -165,10 +85,5 @@ export namespace AutoMovieArchetypeTorch {
    * @see https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight
    * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight
    */
-  export const MODELS: Readonly<Record<Model, Figures>> = TorchRecipe.MODELS;
-}
-
-interface ICreateTorchModel {
-  name: AutoMovieArchetypeTorch.Model | undefined;
-  figures: AutoMovieArchetypeTorch.Figures;
+  export const MODELS: Readonly<Record<Model, Figures>> = TORCH_MODELS;
 }

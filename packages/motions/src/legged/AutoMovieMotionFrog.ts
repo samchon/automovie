@@ -1,5 +1,7 @@
 import { AutoMovieEngineMotionHop } from "@automovie/engine";
 
+import { hop as hopImplementation } from "../internal/nonhuman-locomotion/frog";
+
 /** Action templates for frogs. */
 export namespace AutoMovieMotionFrog {
   /** The hop's spring, body, ground point and repetition count. */
@@ -8,17 +10,15 @@ export namespace AutoMovieMotionFrog {
   /**
    * Stage repeated vertical hops at one ground point.
    *
-   * Give the hind legs an effective spring acting as a pair. Author the rest
-   * leg length and rise above takeoff in metres. Give `distance: 0` for hops
-   * in place. The ground query, when supplied, fixes the stance point's
-   * height at preparation. Otherwise `origin.y` sets that height.
+   * The hind legs act as one effective spring. Rest leg length and rise above
+   * takeoff are in metres; `distance: 0` hops in place. A supplied ground
+   * query fixes the stance height at preparation; otherwise `origin.y` does.
    *
    * Time zero is incoming touchdown. The plan publishes touchdown, takeoff
-   * and apex events, ending on the incoming touchdown after the last flight.
-   * Each `hops` entry identifies the fixed spring contact and its bearing
-   * window. Read the body frame with `at(t)` and the spring length with
-   * `leg(t)`. Forward hops and distinct hind-leg and forelimb contacts
-   * require a traveling hop primitive and a frog rig binding.
+   * and apex events and ends on the touchdown after the last flight. Each
+   * `hops` entry names the fixed spring contact and its bearing window.
+   * `at(t)` reads the body frame and `leg(t)` the spring length. Forward hops
+   * and separate hind-leg and forelimb contacts are not modelled.
    *
    * @param props The effective spring, world support and hop settings.
    * @returns The prepared hop or the kernel's refusal and correction.
@@ -30,9 +30,6 @@ export namespace AutoMovieMotionFrog {
   export function hop(
     props: IHop,
   ): ReturnType<typeof AutoMovieEngineMotionHop.prepare> {
-    return AutoMovieEngineMotionHop.prepare({
-      ...props,
-      direction: { x: 0, y: 0, z: 1 },
-    });
+    return hopImplementation(props);
   }
 }

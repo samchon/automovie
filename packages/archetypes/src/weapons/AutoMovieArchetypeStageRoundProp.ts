@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createStageRoundPropArchetype } from "../internal/stage-prop-geometry/createStageRoundPropArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { StageTokenConstruction } from "./internal/StageTokenConstruction";
-import { stageTokenSphere } from "./internal/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Round Prop. */
 export namespace AutoMovieArchetypeStageRoundProp {
@@ -13,25 +12,19 @@ export namespace AutoMovieArchetypeStageRoundProp {
    *
    * @param params The scene id and this digital form's catalogue or sizing
    *   options.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStageRoundProp.IParams = {},
+    params: AutoMovieArchetypeStageRoundProp.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageRoundProp.Affordance,
     AutoMovieArchetypeStageRoundProp.Dimension
   > {
-    return StageTokenConstruction(
-      "roundShot",
-      params,
-      seed,
-      (builder, d, model) => stageTokenSphere(builder, d, "roundShot", model),
-    );
+    return createStageRoundPropArchetype(params, seed);
   }
 
   /**

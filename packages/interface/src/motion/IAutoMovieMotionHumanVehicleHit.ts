@@ -28,7 +28,7 @@ export namespace IAutoMovieMotionHumanVehicleHit {
     /**
      * The car's affordance at the top of its leading edge, the bonnet's front;
      * read from the car's colliders when absent, as the highest top among those
-     * reaching furthest forward (`vehicleFront`).
+     * reaching furthest forward.
      */
     edge?: string;
 

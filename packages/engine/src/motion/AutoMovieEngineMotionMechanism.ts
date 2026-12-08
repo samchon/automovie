@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieJointCoupling,
   IAutoMovieJointCouplingCrankSlider,
   IAutoMovieJointCouplingRatio,
   IAutoMovieJointCouplingTable,
@@ -7,11 +6,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
+import { mechanismBelt } from "../internal/motion-mechanism/mechanismBelt";
+import { mechanismCam } from "../internal/motion-mechanism/mechanismCam";
+import { mechanismCrankSlider } from "../internal/motion-mechanism/mechanismCrankSlider";
+import { mechanismGear } from "../internal/motion-mechanism/mechanismGear";
+import { mechanismPrepareAlong } from "../internal/motion-mechanism/mechanismPrepareAlong";
+import { mechanismPulley } from "../internal/motion-mechanism/mechanismPulley";
+import { mechanismRackPinion } from "../internal/motion-mechanism/mechanismRackPinion";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { refuseKernel } from "./internal/refuseKernel";
-import { selectMotionKnots } from "./internal/selectMotionKnots";
 
 /**
  * Gears, racks, pulleys, belts, cranks and cams that tie a prop's joints
@@ -134,37 +137,7 @@ export namespace AutoMovieEngineMotionMechanism {
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    // Jolt's gear holds w1·a + r w2·b = 0 with r = driven / driver teeth, so
-    // the driven turns -driver/driven of the driver; an internal ring's axis
-    // turns the same way (JoltPhysics 7f019b7,
-    // Jolt/Physics/Constraints/GearConstraint.h `SetRatio`,
-    // ConstraintPart/GearConstraintPart.h).
-    if (props.driver < 1)
-      return refuseKernel(
-        "teeth",
-        "driver",
-        props.driver,
-        "give at least one tooth",
-        { minimum: 1, unit: "teeth" },
-      );
-    if (props.driven < 1)
-      return refuseKernel(
-        "teeth",
-        "driven",
-        props.driven,
-        "give at least one tooth",
-        { minimum: 1, unit: "teeth" },
-      );
-    return {
-      success: true,
-      value: {
-        type: "ratio",
-        leader: props.leader,
-        ratio:
-          ((props.internal === true ? 1 : -1) * props.driver) / props.driven,
-        offset: props.offset ?? 0,
-      },
-    };
+    return mechanismGear(props);
   }
 
   /**
@@ -182,30 +155,7 @@ export namespace AutoMovieEngineMotionMechanism {
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    // Jolt's rack and pinion holds θ = r d, with r = 2π / (the rack's travel
-    // per pinion turn), which is one over the pitch radius: the rack moves
-    // R θ, θ in radians (JoltPhysics 7f019b7,
-    // Jolt/Physics/Constraints/RackAndPinionConstraint.h `SetRatio`,
-    // ConstraintPart/RackAndPinionConstraintPart.h).
-    if (props.radius <= 0)
-      return refuseKernel(
-        "radius",
-        "radius",
-        props.radius,
-        "give a positive pitch radius",
-        { minimum: 0, unit: "m" },
-      );
-    const metresPerDegree: number = (props.radius * Math.PI) / 180;
-    return {
-      success: true,
-      value: {
-        type: "ratio",
-        leader: props.leader,
-        ratio:
-          props.from === "pinion" ? metresPerDegree : 1 / metresPerDegree,
-        offset: props.offset ?? 0,
-      },
-    };
+    return mechanismRackPinion(props);
   }
 
   /**
@@ -223,26 +173,7 @@ export namespace AutoMovieEngineMotionMechanism {
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    // Jolt's pulley holds L1 + r L2 constant, so the follower's segment
-    // changes by -1/r of the leader's (JoltPhysics 7f019b7,
-    // Jolt/Physics/Constraints/PulleyConstraint.h).
-    if (props.ratio <= 0)
-      return refuseKernel(
-        "ratio",
-        "ratio",
-        props.ratio,
-        "give a positive ratio of rope parts",
-        { minimum: 0, unit: "" },
-      );
-    return {
-      success: true,
-      value: {
-        type: "ratio",
-        leader: props.leader,
-        ratio: -1 / props.ratio,
-        offset: props.offset ?? 0,
-      },
-    };
+    return mechanismPulley(props);
   }
 
   /**
@@ -260,35 +191,7 @@ export namespace AutoMovieEngineMotionMechanism {
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    // A belt moves both rims at one speed, ω1 r1 = ω2 r2: the gear relation
-    // of JoltPhysics 7f019b7, Jolt/Physics/Constraints/GearConstraint.h, with
-    // radii for teeth. An open belt turns both wheels the same way, a crossed
-    // one opposite ways.
-    if (props.driver <= 0)
-      return refuseKernel(
-        "radius",
-        "driver",
-        props.driver,
-        "give a positive radius",
-        { minimum: 0, unit: "m" },
-      );
-    if (props.driven <= 0)
-      return refuseKernel(
-        "radius",
-        "driven",
-        props.driven,
-        "give a positive radius",
-        { minimum: 0, unit: "m" },
-      );
-    return {
-      success: true,
-      value: {
-        type: "ratio",
-        leader: props.leader,
-        ratio:
-          ((props.crossed === true ? -1 : 1) * props.driver) / props.driven,
-      },
-    };
+    return mechanismBelt(props);
   }
 
   /**
@@ -309,34 +212,7 @@ export namespace AutoMovieEngineMotionMechanism {
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingCrankSlider>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    if (props.crank <= 0)
-      return refuseKernel(
-        "radius",
-        "crank",
-        props.crank,
-        "give a positive throw",
-        { minimum: 0, unit: "m" },
-      );
-    const least: number = props.crank + Math.abs(props.offset ?? 0);
-    if (props.rod <= least)
-      return refuseKernel(
-        "rod",
-        "rod",
-        props.rod,
-        "lengthen the rod past the crank and the offset together",
-        { minimum: least, unit: "m" },
-      );
-    return {
-      success: true,
-      value: {
-        type: "crankSlider",
-        leader: props.leader,
-        crank: props.crank,
-        rod: props.rod,
-        offset: props.offset ?? 0,
-        dead: props.dead ?? 0,
-      },
-    };
+    return mechanismCrankSlider(props);
   }
 
   /**
@@ -358,43 +234,7 @@ export namespace AutoMovieEngineMotionMechanism {
     lift: (degrees: number) => number,
     tolerance: number,
   ): IAutoMovieJointCouplingTable {
-    // The lift is read on a grid at the film's angle resolution over one
-    // turn, and the table keeps only the knots its linear interpolation
-    // needs to stay within the tolerance at every grid sample
-    // (Ramer-Douglas-Peucker subdivision as AutoKnots, Vitenti et al. 2024,
-    // asks, through selectMotionKnots).
-    const count: number =
-      Math.round(360 / AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE) + 1;
-    const degrees: number[] = [];
-    const values: number[] = [];
-    for (let i: number = 0; i < count; ++i) {
-      const turn: number = (360 * i) / (count - 1);
-      degrees.push(turn);
-      values.push(lift(turn));
-    }
-    const knots: number[] = selectMotionKnots(
-      count,
-      [],
-      (from: number, to: number): selectMotionKnots.ISegment => {
-        const span: number = to - from;
-        const base: number = values[from]!;
-        const rise: number = values[to]! - base;
-        return (sample: number): number => {
-          const u: number = (sample - from) / span;
-          return Math.abs(values[sample]! - (base + u * rise)) / tolerance;
-        };
-      },
-    );
-    return {
-      type: "table",
-      leader,
-      points: knots.map(
-        (knot: number): IAutoMovieJointCoupling.IPoint => ({
-          leader: degrees[knot]!,
-          follower: values[knot]!,
-        }),
-      ),
-    };
+    return mechanismCam(leader, lift, tolerance);
   }
 
   /**
@@ -414,16 +254,6 @@ export namespace AutoMovieEngineMotionMechanism {
   export function prepareAlong(
     props: IAlong,
   ): (value: number) => IAutoMovieRigidTransform {
-    // Jolt's path constraint holds the body at a path fraction; here the
-    // fraction is the leader's value scaled to metres of arc length
-    // (JoltPhysics 7f019b7, Jolt/Physics/Constraints/PathConstraint.cpp).
-    const { path, ratio }: IAlong = props;
-    const offset: number = props.offset ?? 0;
-    return (value: number): IAutoMovieRigidTransform => {
-      const sample: AutoMovieEngineMotionPath.ISample = path.at(
-        offset + ratio * value,
-      );
-      return { position: sample.point, rotation: sample.rotation };
-    };
+    return mechanismPrepareAlong(props);
   }
 }

@@ -3,6 +3,12 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
+import { createHumanBeatCues } from "../internal/performance-cues/createHumanBeatCues";
+import { createHumanDialogueCues } from "../internal/performance-cues/createHumanDialogueCues";
+import { createHumanInstantCues } from "../internal/performance-cues/createHumanInstantCues";
+import { createHumanOrderCues } from "../internal/performance-cues/createHumanOrderCues";
+import { createHumanSectionWaveCues } from "../internal/performance-cues/createHumanSectionWaveCues";
+
 /**
  * Cue tracks: the named instants for speech, music and staged actions, to sync
  * to and cut on (`AutoMovieMotionHumanPerformance.IInput.cues`).
@@ -33,43 +39,7 @@ export namespace AutoMovieMotionHumanCue {
   export function sectionWave(
     wave: IAutoMovieMotionHumanCue.ISectionWave,
   ): IAutoMovieScheduleCue[] {
-    // An untagged wave predates the tag; the type gives each form the other's
-    // fields as `never`, so `times` marks the seconds form.
-    const metres: boolean = wave.times === undefined;
-    let values: readonly number[];
-    let origin: number = 0;
-    let rate: number = 1;
-    if (wave.times !== undefined) values = wave.times;
-    else {
-      if (wave.start < 0)
-        throw new Error("A section wave needs a nonnegative origin second");
-      if (wave.speed <= 0)
-        throw new Error("A section wave needs a positive speed");
-      values = wave.distances;
-      origin = wave.start;
-      rate = wave.speed;
-    }
-    if (values.length === 0)
-      throw new Error("A section wave needs at least one section");
-
-    const track: IAutoMovieScheduleCue[] = [];
-    let previous: number = 0;
-    let previousTime: number = origin;
-    for (let index: number = 0; index < values.length; ++index) {
-      const value: number = values[index]!;
-      if (value < 0)
-        throw new Error(`Section ${index} needs a nonnegative value`);
-      if (value < previous) throw new Error(`Section ${index} is out of order`);
-
-      const t: number = metres ? origin + value / rate : value;
-      if (value > previous && t <= previousTime)
-        throw new Error(`Section ${index} needs an advancing film second`);
-
-      track.push({ name: "section", time: t });
-      previous = value;
-      previousTime = t;
-    }
-    return track;
+    return createHumanSectionWaveCues(wave);
   }
 
   /**
@@ -89,45 +59,7 @@ export namespace AutoMovieMotionHumanCue {
   export function orders(
     orders: readonly IAutoMovieMotionHumanCue.IOrder[],
   ): IAutoMovieScheduleCue[] {
-    const track: IOrdersTrackItem[] = [];
-    const sorted: IAutoMovieMotionHumanCue.IOrder[] = [...orders].sort(
-      (
-        a: IAutoMovieMotionHumanCue.IOrder,
-        b: IAutoMovieMotionHumanCue.IOrder,
-      ): number => a.time - b.time,
-    );
-    sorted.forEach(
-      (order: IAutoMovieMotionHumanCue.IOrder, i: number): void => {
-        if (order.caution !== undefined) {
-          if (order.caution <= 0)
-            throw new Error(
-              `The command ${order.word}'s preparatory word comes ${order.caution} s before it; a positive time is expected`,
-            );
-          const caution: number = order.time - order.caution;
-          if (caution < 0)
-            throw new Error(
-              `The command ${order.word}'s preparatory word would fall at ${caution.toFixed(3)} s, before the film begins`,
-            );
-          const before: IAutoMovieMotionHumanCue.IOrder | undefined =
-            sorted[i - 1];
-          if (before !== undefined && caution <= before.time)
-            throw new Error(
-              `The command ${order.word}'s preparatory word at ${caution.toFixed(3)} s falls at or before the word of execution of ${before.word} at ${before.time.toFixed(3)} s`,
-            );
-          track.push({
-            cue: { name: `${order.word}Caution`, time: caution },
-            order: 2 * i,
-          });
-        }
-        track.push({
-          cue: { name: order.word, time: order.time },
-          order: 2 * i + 1,
-        });
-      },
-    );
-    return track
-      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
-      .map((each) => each.cue);
+    return createHumanOrderCues(orders);
   }
 
   /**
@@ -144,17 +76,7 @@ export namespace AutoMovieMotionHumanCue {
     source: IAutoMovieMotionHumanCue.IInstants,
     names?: readonly string[],
   ): IAutoMovieScheduleCue[] {
-    return source.instants
-      .filter(
-        (i: IAutoMovieMotionHumanCue.IInstantsInstant): boolean =>
-          names === undefined || names.includes(i.label),
-      )
-      .map((i: IAutoMovieMotionHumanCue.IInstantsInstant, order: number) => ({
-        cue: { name: i.label, time: i.time },
-        order,
-      }))
-      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
-      .map((each) => each.cue);
+    return createHumanInstantCues(source, names);
   }
 
   /**
@@ -174,22 +96,7 @@ export namespace AutoMovieMotionHumanCue {
   export function beats(
     beats: IAutoMovieMotionHumanCue.IBeats,
   ): IAutoMovieScheduleCue[] {
-    const { bpm, count }: IAutoMovieMotionHumanCue.IBeats = beats;
-    const start: number = beats.start ?? 0;
-    const meter: number = beats.meter ?? 4;
-    if (bpm <= 0) throw new Error("A beat track needs a positive tempo");
-    if (count <= 0) throw new Error("A beat track's count must be positive");
-    if (meter <= 0) throw new Error("A beat track's meter must be positive");
-    if (count + Math.ceil(count / meter) > 2 ** 32 - 1)
-      throw new Error("A beat track's cue count exceeds array capacity");
-
-    const track: IAutoMovieScheduleCue[] = [];
-    for (let i: number = 0; i < count; ++i) {
-      const t: number = start + (i * 60) / bpm;
-      if (i % meter === 0) track.push({ name: "downbeat", time: t });
-      track.push({ name: "beat", time: t });
-    }
-    return track;
+    return createHumanBeatCues(beats);
   }
 
   /**
@@ -206,41 +113,6 @@ export namespace AutoMovieMotionHumanCue {
   export function dialogue(
     lines: readonly IAutoMovieMotionHumanCue.ILine[],
   ): IAutoMovieScheduleCue[] {
-    return lines
-      .flatMap(
-        (
-          line: IAutoMovieMotionHumanCue.ILine,
-          index: number,
-        ): IAutoMovieScheduleCue[] => {
-          if (line.end < line.start)
-            throw new Error(`Line ${index} ends before it starts`);
-          function inside(
-            name: string,
-            list: readonly number[] = [],
-          ): IAutoMovieScheduleCue[] {
-            return list.map((t: number): IAutoMovieScheduleCue => {
-              if (t < line.start || t > line.end)
-                throw new Error(
-                  `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${t} s, outside its ${line.start} to ${line.end} s`,
-                );
-              return { name, time: t };
-            });
-          }
-          return [
-            { name: "lineStart", time: line.start },
-            ...inside("accent", line.accents),
-            ...inside("phraseEnd", line.phrases),
-            { name: "lineEnd", time: line.end },
-          ];
-        },
-      )
-      .map((cue, order) => ({ cue, order }))
-      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
-      .map((each) => each.cue);
+    return createHumanDialogueCues(lines);
   }
 }
-
-/*
- * The record of `IOrdersTrackItem`'s site.
- */
-type IOrdersTrackItem = { cue: IAutoMovieScheduleCue; order: number };

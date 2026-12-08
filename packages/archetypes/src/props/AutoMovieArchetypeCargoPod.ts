@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ScenicContainerConstruction } from "./internal/ScenicContainerConstruction";
-import type { createScenicContainer } from "./internal/createScenicContainer";
+import type { ICreateScenicContainerParams as IcreateScenicContainerParams } from "../internal/container-geometry/ICreateScenicContainerParams";
+import { createCargoPodArchetype } from "../internal/container-geometry/createCargoPodArchetype";
 
 /**
  * Constructs a faceted cargo pod with a supported cap and a lower mounting
@@ -21,13 +21,13 @@ export namespace AutoMovieArchetypeCargoPod {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeCargoPod.IParams = {},
+    params: AutoMovieArchetypeCargoPod.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCargoPod.Affordance,
     AutoMovieArchetypeCargoPod.Dimension
   > {
-    return ScenicContainerConstruction.mountedPod(params, seed);
+    return createCargoPodArchetype(params, seed);
   }
 
   /* The authorable settings and local contact IDs of {@link AutoMovieArchetypeCargoPod}. */
@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeCargoPod {
 
   /** Optional scene ID and measurements admitted by the cargo-pod bands. */
   export type IParams = Pick<
-    createScenicContainer.IParams,
+    IcreateScenicContainerParams,
     "id" | "width" | "depth" | "height" | "mass"
   >;
 }

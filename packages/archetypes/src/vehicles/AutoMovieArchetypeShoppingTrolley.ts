@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createShoppingTrolleyArchetype } from "../internal/wheeled-carriages/createShoppingTrolleyArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "./internal/buildCartConstruction";
-import { buildCartTrolley } from "./internal/buildCartTrolley";
 
 /** Canonical producer and authoring contract for Shopping Trolley. */
 export namespace AutoMovieArchetypeShoppingTrolley {
@@ -13,20 +12,19 @@ export namespace AutoMovieArchetypeShoppingTrolley {
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeShoppingTrolley.IParams = {},
+    params: AutoMovieArchetypeShoppingTrolley.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeShoppingTrolley.Affordance,
     AutoMovieArchetypeShoppingTrolley.Dimension
   > {
-    return buildCartConstruction("trolley", params, seed, buildCartTrolley);
+    return createShoppingTrolleyArchetype(params, seed);
   }
 
   /**

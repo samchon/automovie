@@ -8,8 +8,8 @@
 // the compositions the bake would compute.
 import { BakeJobs } from "../src/baked/BakeJobs";
 import type { IBakeJob } from "../src/baked/IBakeJob";
-import { MotionInventory } from "../src/motions/package/MotionInventory";
-import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
+import { MotionInventory } from "@automovie/gallery/compute";
+import type { IPlaygroundComposition } from "@automovie/gallery";
 
 /** Every action a composition names, overlays and mutual actions included. */
 function named(composition: IPlaygroundComposition): Set<string> {

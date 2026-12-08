@@ -12,9 +12,9 @@ import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 /**
  * Props that fly: every launch an action publishes
  * (`IAutoMovieMotionHumanActionPlan.launches`) turns its prop into the engine's
- * flight (`projectileAt`) from the launch until the flight's first contact,
+ * flight from the launch until the flight's first contact,
  * against the people, the props that do not fly themselves and the floor, found
- * by the engine's one sweep (`projectileFirstContact`), and then into where the
+ * by the engine's one sweep, and then into where the
  * flight ends.
  *
  * A launched prop leaves from its displayed frame at the launch second (the

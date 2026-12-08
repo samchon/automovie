@@ -1,0 +1,153 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IAutoMovieCliCandidateRate } from "../../candidate/IAutoMovieCliCandidateRate";
+import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
+import { rateCandidates } from "./rateCandidates";
+
+const OPENED: string = "2026-04-01T00:00:00.000Z";
+const REVIEWED: string = "2026-04-01T03:00:00.000Z";
+
+describe("rateCandidates", () => {
+  test("separates production and commission groups in their declared order", () => {
+    const records: IAutoMovieCliCandidateRecord[] = [
+      makeRecord("assisted", { production: "assisted", requests: ["correction"] }),
+      makeRecord("film", { commission: "direct-film", pending: true }),
+      makeRecord("independent", {}),
+    ];
+    const actual: IAutoMovieCliCandidateRate[] = rateCandidates(records);
+    const expected: readonly [
+      IAutoMovieCliCandidateRecord.Production,
+      IAutoMovieCliCandidateRecord.Commission,
+      number | null,
+    ][] = [
+      ["independent", "motion-hint", 0],
+      ["independent", "direct-film", null],
+      ["assisted", "motion-hint", 1],
+    ];
+    assert.equal(actual.length, expected.length);
+    for (const [index, [production, commission, rate]] of expected.entries()) {
+      const result: IAutoMovieCliCandidateRate = actual[index]!;
+      assert.deepEqual(
+        [result.production, result.commission],
+        [production, commission],
+      );
+      assert.equal(result.records, 1);
+      assert.equal(result.correctionRate, rate);
+    }
+  });
+
+  test("returns no group for an empty ledger", () => {
+    assert.deepEqual(rateCandidates([]), []);
+  });
+
+  test("counts only decided candidates in the rate and keeps all requests and costs", () => {
+    const sample: IAutoMovieCliCandidateRecord[] = [
+      makeRecord("accepted", { cost: { amount: 10, unit: "USD" } }),
+      makeRecord("corrected", {
+        delaySeconds: 7200,
+        cost: { amount: 5, unit: "USD" },
+        requests: ["correction", "correction", "revision"],
+      }),
+      makeRecord("revised", { delaySeconds: 1800, requests: ["revision"] }),
+      makeRecord("pending", { requests: ["correction"], pending: true }),
+      makeRecord("absent", { delaySeconds: null }),
+      makeRecord("accepted-tokens", { cost: { amount: 2000, unit: "tokens" } }),
+    ];
+    const [result]: IAutoMovieCliCandidateRate[] = rateCandidates(sample);
+    assert.ok(result !== undefined);
+    const { correctionRate, ...totals }: IAutoMovieCliCandidateRate = result;
+    // Elapsed: 3600 + 7200 + 1800 + 3600 (pending) + 3600 = 19800 s; the
+    // absent candidate adds nothing. Decided: corrected, revised, 2 accepted.
+    const expected: Omit<IAutoMovieCliCandidateRate, "correctionRate"> = {
+      production: "independent",
+      commission: "motion-hint",
+      records: 6,
+      outcomes: {
+        "no-candidate": 1,
+        pending: 1,
+        corrected: 1,
+        revised: 1,
+        accepted: 2,
+      },
+      requests: { correction: 3, revision: 2 },
+      elapsedSeconds: 19_800,
+      cost: { USD: 15, tokens: 2000 },
+      unpricedCandidates: 2,
+    };
+    assert.deepEqual(totals, expected);
+    assert.equal(correctionRate, 1 / 4);
+  });
+
+  test("sums literal cost units without consulting the object prototype", () => {
+    const records: IAutoMovieCliCandidateRecord[] = [
+      makeRecord("first", { cost: { amount: 2, unit: "constructor" } }),
+      makeRecord("second", { cost: { amount: 3, unit: "constructor" } }),
+      makeRecord("third", { cost: { amount: 4, unit: "__proto__" } }),
+    ];
+    const [forward]: IAutoMovieCliCandidateRate[] = rateCandidates(records);
+    const [reverse]: IAutoMovieCliCandidateRate[] = rateCandidates(
+      [...records].reverse(),
+    );
+    assert.ok(forward && reverse);
+    const expected: IAutoMovieCliCandidateRate["cost"] = {
+      constructor: 5,
+      ["__proto__"]: 4,
+    };
+    assert.deepEqual(forward.cost, expected);
+    assert.deepEqual(reverse.cost, forward.cost);
+    forward.cost["USD"] = 10;
+    assert.equal(Object.hasOwn(reverse.cost, "USD"), false);
+  });
+});
+
+interface ICandidateFixture {
+  production?: IAutoMovieCliCandidateRecord.Production;
+  commission?: IAutoMovieCliCandidateRecord.Commission;
+  delaySeconds?: number | null;
+  requests?: readonly IAutoMovieCliCandidateRecord.RequestType[];
+  pending?: boolean;
+  cost?: IAutoMovieCliCandidateRecord.ICost;
+}
+
+function makeRecord(
+  output: string,
+  fixture: ICandidateFixture,
+): IAutoMovieCliCandidateRecord {
+  const delay: number | null =
+    fixture.delaySeconds === undefined ? 3600 : fixture.delaySeconds;
+  const presentedAt: string = new Date(
+    Date.parse(OPENED) + (delay ?? 0) * 1000,
+  ).toISOString();
+  return {
+    output,
+    production: fixture.production ?? "independent",
+    commission: fixture.commission ?? "motion-hint",
+    openedAt: OPENED,
+    candidate:
+      delay === null
+        ? null
+        : {
+            subject: output,
+            file: "media/automovie/" + output + "/videos/film.mp4",
+            sha256: "f".repeat(64),
+            revision: null,
+            presentedAt,
+            observed: { mode: "playback", scope: "whole cut at 1x" },
+            decision: "Approved for the user",
+            unresolved: [],
+            cost: fixture.cost ?? null,
+          },
+    requests: (fixture.requests ?? []).map(
+      (
+        type: IAutoMovieCliCandidateRecord.RequestType,
+      ): IAutoMovieCliCandidateRecord.IRequest => ({
+        type,
+        note: type + " at " + presentedAt,
+        at: presentedAt,
+        mark: null,
+      }),
+    ),
+    reviewedAt: delay === null || fixture.pending === true ? null : REVIEWED,
+  };
+}

@@ -4,9 +4,35 @@ import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
+import { humanArmJetAdd } from "../internal/arm/arm-jet/humanArmJetAdd";
+import { humanArmJetApply } from "../internal/arm/arm-jet/humanArmJetApply";
+import { humanArmJetC } from "../internal/arm/arm-jet/humanArmJetC";
+import { humanArmJetClamp } from "../internal/arm/arm-jet/humanArmJetClamp";
+import { humanArmJetCmul } from "../internal/arm/arm-jet/humanArmJetCmul";
+import { humanArmJetCos } from "../internal/arm/arm-jet/humanArmJetCos";
+import { humanArmJetCross } from "../internal/arm/arm-jet/humanArmJetCross";
+import { humanArmJetDiv } from "../internal/arm/arm-jet/humanArmJetDiv";
+import { humanArmJetDot } from "../internal/arm/arm-jet/humanArmJetDot";
+import { humanArmJetFirst } from "../internal/arm/arm-jet/humanArmJetFirst";
+import { humanArmJetMul } from "../internal/arm/arm-jet/humanArmJetMul";
+import { humanArmJetScale } from "../internal/arm/arm-jet/humanArmJetScale";
+import { humanArmJetSecond } from "../internal/arm/arm-jet/humanArmJetSecond";
+import { humanArmJetSeed } from "../internal/arm/arm-jet/humanArmJetSeed";
+import { humanArmJetSin } from "../internal/arm/arm-jet/humanArmJetSin";
+import { humanArmJetSmooth } from "../internal/arm/arm-jet/humanArmJetSmooth";
+import { humanArmJetSqrt } from "../internal/arm/arm-jet/humanArmJetSqrt";
+import { humanArmJetSub } from "../internal/arm/arm-jet/humanArmJetSub";
+import { humanArmJetUnit } from "../internal/arm/arm-jet/humanArmJetUnit";
+import { humanArmJetVadd } from "../internal/arm/arm-jet/humanArmJetVadd";
+import { humanArmJetValue } from "../internal/arm/arm-jet/humanArmJetValue";
+import { humanArmJetVc } from "../internal/arm/arm-jet/humanArmJetVc";
+import { humanArmJetVmul } from "../internal/arm/arm-jet/humanArmJetVmul";
+import { humanArmJetVscale } from "../internal/arm/arm-jet/humanArmJetVscale";
+import { humanArmJetVsub } from "../internal/arm/arm-jet/humanArmJetVsub";
+
 /**
- * Second-order forward-mode jets for the arm's posed path
- * (`AutoMovieHumanArmF1Pose`): a scalar jet is a value with its first and
+ * Second-order forward-mode jets for the arm's posed path: a scalar jet is a
+ * value with its first and
  * second derivatives in one parameter, `[f, f', f'']`, and every operation
  * applies the exact chain and product rules (Leibniz to second order), so a
  * law written once on jets yields its value and its analytic derivatives
@@ -17,12 +43,12 @@ import type {
 export namespace AutoMovieHumanArmJet {
   /** A constant. */
   export function c(x: number): AutoMovieScalarJet2 {
-    return [x, 0, 0];
+    return humanArmJetC(x);
   }
 
   /** The parameter itself at `x`, scaled by `slope` (its derivative in the caller's parameter). */
-  export function seed(x: number, slope: number = 1): AutoMovieScalarJet2 {
-    return [x, slope, 0];
+  export function seed(x: number, slope: number | undefined = undefined): AutoMovieScalarJet2 {
+    return humanArmJetSeed(x, slope);
   }
 
   /** Sum. */
@@ -30,7 +56,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieScalarJet2,
     b: AutoMovieScalarJet2,
   ): AutoMovieScalarJet2 {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    return humanArmJetAdd(a, b);
   }
 
   /** Difference. */
@@ -38,7 +64,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieScalarJet2,
     b: AutoMovieScalarJet2,
   ): AutoMovieScalarJet2 {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    return humanArmJetSub(a, b);
   }
 
   /** A jet times a constant. */
@@ -46,7 +72,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieScalarJet2,
     k: number,
   ): AutoMovieScalarJet2 {
-    return [a[0] * k, a[1] * k, a[2] * k];
+    return humanArmJetScale(a, k);
   }
 
   /** Product: `(fg)'' = f''g + 2f'g' + fg''`. */
@@ -54,11 +80,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieScalarJet2,
     b: AutoMovieScalarJet2,
   ): AutoMovieScalarJet2 {
-    return [
-      a[0] * b[0],
-      a[1] * b[0] + a[0] * b[1],
-      a[2] * b[0] + 2 * a[1] * b[1] + a[0] * b[2],
-    ];
+    return humanArmJetMul(a, b);
   }
 
   /** A smooth function of a jet, given the function's value and its first two derivatives at the jet's value: `[f, f1 a', f2 a'^2 + f1 a'']`. */
@@ -68,7 +90,7 @@ export namespace AutoMovieHumanArmJet {
     f1: number,
     f2: number,
   ): AutoMovieScalarJet2 {
-    return [f, f1 * a[1], f2 * a[1] * a[1] + f1 * a[2]];
+    return humanArmJetApply(a, f, f1, f2);
   }
 
   /** Quotient. */
@@ -76,44 +98,37 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieScalarJet2,
     b: AutoMovieScalarJet2,
   ): AutoMovieScalarJet2 {
-    return mul(
-      a,
-      apply(b, 1 / b[0], -1 / (b[0] * b[0]), 2 / (b[0] * b[0] * b[0])),
-    );
+    return humanArmJetDiv(a, b);
   }
 
   /** Square root. */
   export function sqrt(a: AutoMovieScalarJet2): AutoMovieScalarJet2 {
-    const r: number = Math.sqrt(a[0]);
-    return apply(a, r, 1 / (2 * r), -1 / (4 * r * a[0]));
+    return humanArmJetSqrt(a);
   }
 
   /** Sine. */
   export function sin(a: AutoMovieScalarJet2): AutoMovieScalarJet2 {
-    return apply(a, Math.sin(a[0]), Math.cos(a[0]), -Math.sin(a[0]));
+    return humanArmJetSin(a);
   }
 
   /** Cosine. */
   export function cos(a: AutoMovieScalarJet2): AutoMovieScalarJet2 {
-    return apply(a, Math.cos(a[0]), -Math.sin(a[0]), -Math.cos(a[0]));
+    return humanArmJetCos(a);
   }
 
   /** Smoothstep `t^2 (3 - 2t)` of a jet clamped to [0, 1] (constant outside). */
   export function smooth(a: AutoMovieScalarJet2): AutoMovieScalarJet2 {
-    const t: number = a[0];
-    if (t <= 0) return c(0);
-    if (t >= 1) return c(1);
-    return apply(a, t * t * (3 - 2 * t), 6 * t - 6 * t * t, 6 - 12 * t);
+    return humanArmJetSmooth(a);
   }
 
   /** A jet clamped to [0, 1] (constant outside). */
   export function clamp(a: AutoMovieScalarJet2): AutoMovieScalarJet2 {
-    return a[0] <= 0 ? c(0) : a[0] >= 1 ? c(1) : a;
+    return humanArmJetClamp(a);
   }
 
   /** A constant vector. */
   export function vc(v: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Jet2 {
-    return [c(v[0]), c(v[1]), c(v[2])];
+    return humanArmJetVc(v);
   }
 
   /** Vector sum. */
@@ -121,7 +136,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieVector3Jet2,
     b: AutoMovieVector3Jet2,
   ): AutoMovieVector3Jet2 {
-    return [add(a[0], b[0]), add(a[1], b[1]), add(a[2], b[2])];
+    return humanArmJetVadd(a, b);
   }
 
   /** Vector difference. */
@@ -129,7 +144,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieVector3Jet2,
     b: AutoMovieVector3Jet2,
   ): AutoMovieVector3Jet2 {
-    return [sub(a[0], b[0]), sub(a[1], b[1]), sub(a[2], b[2])];
+    return humanArmJetVsub(a, b);
   }
 
   /** A vector jet times a scalar jet. */
@@ -137,7 +152,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieVector3Jet2,
     s: AutoMovieScalarJet2,
   ): AutoMovieVector3Jet2 {
-    return [mul(a[0], s), mul(a[1], s), mul(a[2], s)];
+    return humanArmJetVmul(a, s);
   }
 
   /** A constant vector times a scalar jet. */
@@ -145,7 +160,7 @@ export namespace AutoMovieHumanArmJet {
     a: Readonly<AutoMovieVector3Tuple>,
     s: AutoMovieScalarJet2,
   ): AutoMovieVector3Jet2 {
-    return [scale(s, a[0]), scale(s, a[1]), scale(s, a[2])];
+    return humanArmJetCmul(a, s);
   }
 
   /** A vector jet times a constant. */
@@ -153,7 +168,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieVector3Jet2,
     k: number,
   ): AutoMovieVector3Jet2 {
-    return [scale(a[0], k), scale(a[1], k), scale(a[2], k)];
+    return humanArmJetVscale(a, k);
   }
 
   /** Dot product. */
@@ -161,7 +176,7 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieVector3Jet2,
     b: AutoMovieVector3Jet2,
   ): AutoMovieScalarJet2 {
-    return add(add(mul(a[0], b[0]), mul(a[1], b[1])), mul(a[2], b[2]));
+    return humanArmJetDot(a, b);
   }
 
   /** Cross product. */
@@ -169,30 +184,26 @@ export namespace AutoMovieHumanArmJet {
     a: AutoMovieVector3Jet2,
     b: AutoMovieVector3Jet2,
   ): AutoMovieVector3Jet2 {
-    return [
-      sub(mul(a[1], b[2]), mul(a[2], b[1])),
-      sub(mul(a[2], b[0]), mul(a[0], b[2])),
-      sub(mul(a[0], b[1]), mul(a[1], b[0])),
-    ];
+    return humanArmJetCross(a, b);
   }
 
   /** The unit vector. */
   export function unit(a: AutoMovieVector3Jet2): AutoMovieVector3Jet2 {
-    return vmul(a, div(c(1), sqrt(dot(a, a))));
+    return humanArmJetUnit(a);
   }
 
   /** The values of a vector jet. */
   export function value(a: AutoMovieVector3Jet2): AutoMovieVector3Tuple {
-    return [a[0][0], a[1][0], a[2][0]];
+    return humanArmJetValue(a);
   }
 
   /** The first derivatives of a vector jet. */
   export function first(a: AutoMovieVector3Jet2): AutoMovieVector3Tuple {
-    return [a[0][1], a[1][1], a[2][1]];
+    return humanArmJetFirst(a);
   }
 
   /** The second derivatives of a vector jet. */
   export function second(a: AutoMovieVector3Jet2): AutoMovieVector3Tuple {
-    return [a[0][2], a[1][2], a[2][2]];
+    return humanArmJetSecond(a);
   }
 }

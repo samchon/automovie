@@ -20,11 +20,11 @@ import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPro
  * - `bounce` where it declares a restitution and a friction pair (its
  *   `kineticFriction`, else its static `friction`): Newton's restitution and
  *   Coulomb's impulse limit on its velocity relative to the struck surface
- *   (`projectileContinue`), a spherical launch turning as a ball of its body's
- *   `contact.gyration` whose spin carries to the next bounce, rolling on at its
- *   rolling resistance (`contact.rolling`) once a rebound would rise less than
- *   its radius, and coming to rest where it struck when it declares no rolling
- *   resistance;
+ *   (`AutoMovieEnginePhysicalProjectile.prepareContinueFlight`), a spherical
+ *   launch turning as a ball of its body's `contact.gyration` whose spin
+ *   carries to the next bounce, rolling on at its rolling resistance
+ *   (`contact.rolling`) once a rebound would rise less than its radius, and
+ *   coming to rest where it struck when it declares no rolling resistance;
  * - `roll` along the ground where it declares a rolling resistance and no
  *   restitution to bounce with;
  * - A contact with a friction pair and a measurable radius, but no rebound
@@ -87,7 +87,7 @@ export namespace IAutoMovieMotionHumanPropOutcome {
 
   /**
    * The legs after a first contact, each swept again until the prop sticks,
-   * rests, rolls or the film ends. Input props of HumanPropOutcome.legs. The
+   * rests, rolls or the film ends. The
    * prop, the flight that struck, its meeting, the film's seconds left after
    * the launch, the sweep (flight, original-launch-relative base, optional
    * passed collider and separately the resolved bounce collider) and the

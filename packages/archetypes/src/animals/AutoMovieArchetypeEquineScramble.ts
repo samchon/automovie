@@ -1,21 +1,14 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeEquineBank } from "./AutoMovieArchetypeEquineBank";
+import { admitEquineScrambleArchetype } from "../internal/equine-body-placement/admitEquineScrambleArchetype";
+import type { IQuadrupedRidePoseGoal } from "../internal/quadruped-placement/IQuadrupedRidePoseGoal";
+import { prepareGoalEquineScrambleArchetype } from "../internal/quadruped-placement/prepareGoalEquineScrambleArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { QuadrupedRidePose } from "./quadruped/QuadrupedRidePose";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep
@@ -124,65 +117,16 @@ export namespace AutoMovieArchetypeEquineScramble {
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     reach: number,
   ): IWindow {
-    function refuse(reason: string): never {
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype,
-        axis: `legs[${index}].equineFootwork`,
-        value: null,
-        feasible: null,
-        reason,
-        fix: "Scramble a straight climb over authored footing, steeper than the face's friction holds and no steeper than the technique's bound, in bounds the fores reach, with a run-out leg at its top.",
-      });
-    }
-    if (leg.kind !== "straight" || leg.reverse || (leg.rise ?? 0) <= 0)
-      return refuse("A bank scramble needs a straight forward climb");
-    if (footing === undefined)
-      return refuse("A bank scramble needs the face as authored footing");
-    if (index === legs - 1)
-      return refuse("A bank scramble needs a run-out leg over the top edge");
-    const { friction, bound, entry, exit } = technique;
-    if (friction < 0 || technique.source.length === 0)
-      return refuse(
-        "A bank scramble states the face's friction and its source",
-      );
-    const grade: number = leg.rise! / leg.length;
-    if (grade <= friction)
-      return refuse(
-        `The face's grade ${grade} is held by its friction ${friction}: the hooves do not slip, so the horse walks up it`,
-      );
-    if (grade > AutoMovieArchetypeEquineBank.STEEPEST)
-      return refuse(
-        `The face's grade ${grade} is steeper than a scramble's ${AutoMovieArchetypeEquineBank.STEEPEST}`,
-      );
-    if (bound <= 0 || bound > leg.length)
-      return refuse("A bound covers a positive share of the face");
-    if (grade * bound > CLIMB * reach)
-      return refuse(
-        `A bound climbs ${grade * bound} m, beyond the fores' reach of ${CLIMB * reach} m`,
-      );
-    const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
-    const from: number = plan.when(span.from);
-    const to: number = plan.when(span.from + span.span);
-    if (entry <= 0 || exit <= 0 || entry + exit > to - from)
-      return refuse(
-        "A bank scramble blends in and out over positive blends within the face",
-      );
-    const count: number = Math.max(1, Math.round(span.span / bound));
-    const bounds: number[] = Array.from(
-      { length: count + 1 },
-      (_: unknown, k: number): number =>
-        plan.when(span.from + (span.span * k) / count),
+    return admitEquineScrambleArchetype(
+      archetype,
+      index,
+      leg,
+      technique,
+      legs,
+      plan,
+      footing,
+      reach,
     );
-    return {
-      from,
-      to,
-      entry,
-      exit,
-      bounds,
-      place: (t: number): IAutoMovieTransform =>
-        plan.at(t).placement,
-    };
   }
 
   /**
@@ -204,184 +148,19 @@ export namespace AutoMovieArchetypeEquineScramble {
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
-    fixedFooting: boolean = false,
+    fixedFooting: boolean | undefined = undefined,
   ): (
     t: number,
-    goal: QuadrupedRidePose.IGoal,
+    goal: IQuadrupedRidePoseGoal,
     placement: IAutoMovieTransform,
-  ) => QuadrupedRidePose.IGoal {
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    const length: number = attachment.y - neutral.y;
-    if (windows.length === 0 || footing === undefined)
-      return (_t, goal): QuadrupedRidePose.IGoal => goal;
-    const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
-    const height: number = (fore ? REACH : PUSH) * length;
-    const spans: readonly ISpan[] = windows.map(
-      (window: IWindow): ISpan => ({
-        start: window.from,
-        end: window.to,
-        window,
-        bounds: window.bounds.slice(0, -1).map((start, index) => {
-          const end: number = window.bounds[index + 1]!;
-          const middle: number = (start + end) / 2;
-          const release: number = fore
-            ? Math.max(window.from, start - (end - start) / 2)
-            : start;
-          const landing: number = fore ? middle : end;
-          const from: ReadLanding = prepareLanding(window, release);
-          const to: ReadLanding = prepareLanding(window, landing);
-          const standing: ReadLanding = fore ? to : from;
-          return {
-            start,
-            end,
-            middle,
-            swing: preparePath(from, to),
-            standing: preparePath(standing),
-          };
-        }),
-        after: AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-          window.bounds.length,
-          (index: number): number => window.bounds[index]!,
-        ),
-      }),
+  ) => IQuadrupedRidePoseGoal {
+    return prepareGoalEquineScrambleArchetype(
+      windows,
+      fore,
+      neutral,
+      attachment,
+      footing,
+      fixedFooting,
     );
-    const holding: (t: number) => ISpan | undefined =
-      AutoMovieEngineKeyframeSearch.prepareFirstContaining(spans);
-    return (
-      t: number,
-      goal: QuadrupedRidePose.IGoal,
-      placement: IAutoMovieTransform,
-    ): QuadrupedRidePose.IGoal => {
-      // A window holds the seconds strictly inside both of its ends.
-      const span: ISpan | undefined = holding(t);
-      if (span === undefined || t <= span.start) return goal;
-      const window: IWindow = span.window;
-      const amount: number = share(
-        Math.min(
-          1,
-          (t - window.from) / window.entry,
-          (window.to - t) / window.exit,
-        ),
-      );
-      const { bounds } = span;
-      const k: number = Math.min(
-        bounds.length - 1,
-        Math.max(0, span.after(t) - 1),
-      );
-      const bound: IBound = bounds[k]!;
-      const { start, end, middle }: IBound = bound;
-      // A fore stands from a bound's middle to its end and swings from its start to its middle; a hind the other way round.
-      const swinging: boolean = fore ? t < middle : t >= middle;
-      const ratio: number = swinging
-        ? (t - (fore ? start : middle)) / (end - start) / 0.5
-        : 0;
-      const path: IPath = (swinging ? bound.swing : bound.standing)();
-      const world: IAutoMovieVector3 = path.point(ratio);
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-        placement.rotation,
-      );
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(world, placement.translation),
-      );
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        path.normal(ratio),
-      );
-      const arc: number = Math.sin(Math.PI * Math.min(1, Math.max(0, ratio)));
-      const lift: number = swinging ? height * arc : 0;
-      const fold: number = swinging ? FOLD * arc : 0;
-      const x: number = goal.x ?? neutral.x;
-      return {
-        ...goal,
-        x: x + (local.x - x) * amount,
-        z: goal.z + (local.z - goal.z) * amount,
-        orientation: AutoMovieEngineQuaternion.prepareSlerp(
-          goal.orientation ?? AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineQuaternion.multiply(
-            inverse,
-            path.rotation(ratio),
-          ),
-        )(amount),
-        surface: {
-          point: local,
-          normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
-        },
-        lift: goal.lift + (lift - goal.lift) * amount,
-        fold: goal.fold + (fold - goal.fold) * amount,
-      };
-    };
-
-    function prepareLanding(window: IWindow, time: number): ReadLanding {
-      function land(): AutoMovieArchetypeQuadrupedFooting.ILanding {
-        const placed: IAutoMovieTransform = window.place(time);
-        return ground.landing(
-          AutoMovieEngineVector3.add(
-            placed.translation,
-            AutoMovieEngineQuaternion.rotateVector(placed.rotation, neutral),
-          ),
-          placed.rotation,
-        );
-      }
-      if (!fixedFooting) return land;
-      try {
-        const landing: AutoMovieArchetypeQuadrupedFooting.ILanding = land();
-        return () => landing;
-      } catch (error) {
-        // A future foothold can refuse only when its swing or stance is read.
-        return () => {
-          throw error;
-        };
-      }
-    }
-
-    function preparePath(from: ReadLanding, to?: ReadLanding): () => IPath {
-      function path(): IPath {
-        const first: AutoMovieArchetypeQuadrupedFooting.ILanding = from();
-        const last: AutoMovieArchetypeQuadrupedFooting.ILanding = to?.() ?? first;
-        return {
-          point: AutoMovieEngineVector3.prepareLerp(first.point, last.point),
-          normal: AutoMovieEngineVector3.prepareLerp(first.normal, last.normal),
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(
-            first.rotation,
-            last.rotation,
-          ),
-        };
-      }
-      if (!fixedFooting) return path;
-      try {
-        const prepared: IPath = path();
-        return () => prepared;
-      } catch (error) {
-        return () => {
-          throw error;
-        };
-      }
-    }
-  }
-
-  /*
-   * A window's span, with the search of its bounds.
-   */
-  interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
-    window: IWindow;
-    bounds: readonly IBound[];
-    after: (t: number) => number;
-  }
-
-  type ReadLanding = () => AutoMovieArchetypeQuadrupedFooting.ILanding;
-
-  interface IBound {
-    start: number;
-    end: number;
-    middle: number;
-    swing: () => IPath;
-    standing: () => IPath;
-  }
-
-  interface IPath {
-    point: (ratio: number) => IAutoMovieVector3;
-    normal: (ratio: number) => IAutoMovieVector3;
-    rotation: (ratio: number) => IAutoMovieQuaternion;
   }
 }

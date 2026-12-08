@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createBasketballHoopArchetype } from "../internal/field-and-court/createBasketballHoopArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-import { GoalBuild } from "./internal/GoalBuild";
-import { buildBasketballHoop } from "./internal/buildBasketballHoop";
 
 /** Public operations for Auto Movie Archetype Basketball Hoop. */
 export namespace AutoMovieArchetypeBasketballHoop {
@@ -20,20 +19,13 @@ export namespace AutoMovieArchetypeBasketballHoop {
    *   cannot be realized.
    */
   export function create(
-    params: AutoMovieArchetypeBasketballHoop.IParams = {},
+    params: AutoMovieArchetypeBasketballHoop.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBasketballHoop.Affordance,
     AutoMovieArchetypeBasketballHoop.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof GoalBuild.draw<AutoMovieArchetypeBasketballHoop.Affordance>
-    > = GoalBuild.draw("basketballHoop", params, seed);
-    buildBasketballHoop(builder, d);
-    return builder.build(d.mass!);
+    return createBasketballHoopArchetype(params, seed);
   }
 
   /**

@@ -1,13 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSledData } from "./internal/AutoMovieArchetypeSledData";
+import { SLED_BANDS } from "../internal/training-apparatus/SLED_BANDS";
+import { SLED_BASE } from "../internal/training-apparatus/SLED_BASE";
+import { SLED_HAND } from "../internal/training-apparatus/SLED_HAND";
+import { SLED_MODELS } from "../internal/training-apparatus/SLED_MODELS";
+import { SLED_POLE } from "../internal/training-apparatus/SLED_POLE";
+import { SLED_UNITS } from "../internal/training-apparatus/SLED_UNITS";
+import { createSledArchetype } from "../internal/training-apparatus/createSledArchetype";
 
 /** Constructs the sled archetype from its recipe. */
 export namespace AutoMovieArchetypeSled {
@@ -32,115 +32,23 @@ export namespace AutoMovieArchetypeSled {
    *   fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeSled.IParams = {},
+    params: AutoMovieArchetypeSled.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSled.Affordance,
     AutoMovieArchetypeSled.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSled.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSled.Dimension>(
-        "sled",
-        AutoMovieArchetypeSled.UNITS,
-        seed,
-        params,
-      );
-    const model: ICreateModel = draw.model<AutoMovieArchetypeSled.Model>(
-      "model",
-      params.model,
-      AutoMovieArchetypeSled.MODELS,
-    );
-    const d: Partial<Record<AutoMovieArchetypeSled.Dimension, number>> = {
-      ...draw.dimensions(AutoMovieArchetypeSled.BANDS),
-      ...model.figures,
-    };
-    const width: number = d.width!;
-    const length: number = d.length!;
-    const height: number = d.height!;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSled.Affordance,
-      AutoMovieArchetypeSled.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: `push sled ${model.name}`,
-      draw,
-    });
-    builder.box(
-      "base",
-      AutoMovieEngineVector3.create(width, AutoMovieArchetypeSled.BASE, length),
-      AutoMovieEngineVector3.create(
-        0,
-        AutoMovieArchetypeSled.BASE / 2,
-        length / 2,
-      ),
-      {
-        color: "#2c2f33",
-        density: 3,
-      },
-    );
-    for (const [id, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const) {
-      const x: number = (sign * d.spacing!) / 2;
-      builder.rod(
-        `${id}Pole`,
-        AutoMovieArchetypeSled.POLE / 2,
-        AutoMovieEngineVector3.create(
-          x,
-          AutoMovieArchetypeSled.BASE,
-          AutoMovieArchetypeSled.POLE,
-        ),
-        AutoMovieEngineVector3.create(x, height, AutoMovieArchetypeSled.POLE),
-        {
-          color: "#8a8d91",
-        },
-      );
-      builder.affordance({
-        id,
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(
-            x,
-            height - AutoMovieArchetypeSled.HAND,
-            AutoMovieArchetypeSled.POLE,
-          ),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(0, 1, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: AutoMovieArchetypeSled.POLE,
-        length: AutoMovieArchetypeSled.HAND,
-      });
-    }
-    builder.affordance({
-      id: "deck",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
-          0,
-          AutoMovieArchetypeSled.BASE,
-          length / 2,
-        ),
-      ),
-      extent: null,
-      width,
-      depth: length,
-    });
-    return builder.build(d.mass!);
+    return createSledArchetype(params, seed);
   }
 
   /** The base's thickness, metres: an estimate. */
-  export const BASE: number = 0.1;
+  export const BASE: number = SLED_BASE;
 
   /** The poles' diameter, metres: an estimate. */
-  export const POLE: number = 0.04;
+  export const POLE: number = SLED_POLE;
 
   /** A hand's breadth on the pole below its top, metres: an estimate. */
-  export const HAND: number = 0.12;
+  export const HAND: number = SLED_HAND;
 
   /**
    * The affordance ids:
@@ -164,13 +72,7 @@ export namespace AutoMovieArchetypeSled {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    spacing: "m",
-    length: "m",
-    width: "m",
-    mass: "kg",
-  };
+  > = SLED_UNITS;
 
   /**
    * Rogue's push sleds, each picked whole:
@@ -190,20 +92,7 @@ export namespace AutoMovieArchetypeSled {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    Slice: {
-      length: 27.5 * AutoMovieArchetypeUnits.INCH,
-      width: 22.75 * AutoMovieArchetypeUnits.INCH,
-      height: 37.25 * AutoMovieArchetypeUnits.INCH,
-      mass: 65 * AutoMovieArchetypeUnits.POUND,
-    },
-    "Echo Dog": {
-      length: 36.5 * AutoMovieArchetypeUnits.INCH,
-      width: 25 * AutoMovieArchetypeUnits.INCH,
-      height: 37.5 * AutoMovieArchetypeUnits.INCH,
-      mass: 87 * AutoMovieArchetypeUnits.POUND,
-    },
-  };
+  > = SLED_MODELS;
 
   /** The parameters: the sled, and the spacing fixed to a value inside its band. */
   export interface IParams extends Partial<Record<"spacing", number>> {
@@ -215,20 +104,6 @@ export namespace AutoMovieArchetypeSled {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<"spacing", IAutoMovieArchetypeBand>> = {
-    // Inside the narrowest base less a pole, so both poles stand on it.
-    spacing: AutoMovieArchetypeBand.metres(
-      0.45,
-      0.53,
-      AutoMovieArchetypeSledData.UNREAD,
-      true,
-    ),
-  };
-
-  interface ICreateModel {
-    name: AutoMovieArchetypeSled.Model | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeSled.Dimension, number>>
-    >;
-  }
+  export const BANDS: Readonly<Record<"spacing", IAutoMovieArchetypeBand>> =
+    SLED_BANDS;
 }

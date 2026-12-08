@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createHorseCartArchetype } from "../internal/wheeled-carriages/createHorseCartArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "./internal/buildCartConstruction";
-import { buildCartHorseCart } from "./internal/buildCartHorseCart";
-import { fitCartHarness } from "./internal/fitCartHarness";
 
 /** Canonical producer and authoring contract for Horse Cart. */
 export namespace AutoMovieArchetypeHorseCart {
@@ -14,26 +12,19 @@ export namespace AutoMovieArchetypeHorseCart {
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeHorseCart.IParams = {},
+    params: AutoMovieArchetypeHorseCart.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeHorseCart.Affordance,
     AutoMovieArchetypeHorseCart.Dimension
   > {
-    return buildCartConstruction(
-      "cart",
-      params,
-      seed,
-      buildCartHorseCart,
-      fitCartHarness,
-    );
+    return createHorseCartArchetype(params, seed);
   }
 
   /**

@@ -1,0 +1,43 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHandshake,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHumanTrunkBones } from "../body-kinematics/prepareHumanTrunkBones";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { prepareHumanTrunkSurfaceOf } from "../trunk-pose/prepareHumanTrunkSurfaceOf";
+
+/**
+ * The handshake's standing shoulder and sternum offsets from one actual trunk.
+ *
+ * @param body The body whose stand posture fixes the approach geometry.
+ * @param side The shaking hand.
+ * @returns World-metre offsets from the stand law's zero floor origin and
+ * heading.
+ */
+export function handshakeStance(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanHandshake.IStance {
+  const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
+    { x: 0, y: 0, z: 0 },
+    0,
+  );
+  const bones: readonly IAutoMovieResolvedBone[] = prepareHumanTrunkBones({
+    body,
+    bones: [`${side}UpperArm`, body.surfaces.regions.sternum.bone],
+  })(posture);
+  const shoulder: IAutoMovieVector3 = bones[0]!.worldPosition;
+  return {
+    height: shoulder.y,
+    sternum: prepareHumanTrunkSurfaceOf(body.surfaces.regions.sternum)(
+      bones[1]!,
+    ).point.z,
+    shoulder: shoulder.z,
+    across: Math.abs(shoulder.x),
+  };
+}

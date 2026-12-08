@@ -12,14 +12,14 @@ When sound drives a reveal or response, track when the character hears it, when 
 
 <!-- @reference [Sound Demixing Challenge 2023](https://arxiv.org/html/2308.06981v4) evaluates film stems. [AudioShake](https://www.audioshake.ai/products/dialogue-music-effects-separation) is a commercial implementation. -->
 
-When a mixed take needs a line or bed replaced, isolate the affected material and remix it. Choose a separator by the following criteria.
+When a mixed take needs a line or bed replaced, isolate the affected material and remix it. Choose a separator that:
 
-- separates dialogue, music and effects stems
+- separates dialogue, music and effects stems;
   - A voice-only tool discards the bed.
-- proven on real film mixes, where effects are the hardest stem
+- proves reliable on real film mixes, where effects are the hardest stem;
   - Synthetic mixes alone are insufficient.
 - returns stems that sum back to the original mix at its level;
-- is licensed for commercial use in its weights, not only its code;
+- licenses commercial use for its weights as well as its code;
 - supports the film's sample rate and channels.
 
 Test it on the affected take. [Listen](listening.md#listening-and-acceptance) for lost expression, residual sound and damage to the bed in the repaired mix.

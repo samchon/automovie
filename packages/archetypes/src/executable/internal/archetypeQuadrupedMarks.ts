@@ -12,16 +12,19 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedBarrel } from "../../animals/quadruped/QuadrupedBarrel";
-import { QuadrupedRestFloor } from "../../animals/quadruped/QuadrupedRestFloor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IQuadrupedBarrelBar } from "../../internal/quadruped-anatomy/IQuadrupedBarrelBar";
+import { findQuadrupedBarrel } from "../../internal/quadruped-anatomy/findQuadrupedBarrel";
+import { prepareQuadrupedRestFloor } from "../../internal/quadruped-footing/prepareQuadrupedRestFloor";
 
-/*
+/**
  * Prepare quadruped bone, attachment, sole and floor observations.
- * Parameter reference: Immutable neutral source, absent for unrelated rides.
- * Returns: Marks for one posed model, named scene anchor and optional
- * same-sample producer terminal goals. Non-quadrupeds produce none.
- * For an incomplete source or missing/non-bar posed bone.
+ *
+ * @param reference Immutable neutral source, absent for unrelated rides.
+ * @returns Marks for one posed model, named scene anchor and optional
+ *   same-sample producer terminal goals. Non-quadrupeds produce none.
+ * @throws {RangeError} For an incomplete source or a missing or non-bar posed
+ *   bone.
  */
 export function archetypeQuadrupedMarks(
   reference: AutoMovieArchetype | undefined,
@@ -133,7 +136,7 @@ export function archetypeQuadrupedMarks(
     const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
     // The rulers report exact heights at each part's horizontal centre.
     for (const part of animal.parts) {
-      const height: number = QuadrupedRestFloor.prepare(part, cells)(
+      const height: number = prepareQuadrupedRestFloor(part, cells)(
         part.transform,
       );
       const centre: IAutoMovieVector3 = part.transform!.translation;
@@ -154,7 +157,7 @@ export function archetypeQuadrupedMarks(
       const terminal: AutoMovieArchetypeQuadrupedBody.Bone =
         AutoMovieArchetypeQuadrupedBody.BONES[limb][3]!;
       const part: IAutoMovieModelPart = parts.get(terminal)!;
-      const height: number = QuadrupedRestFloor.prepare(part, cells)(
+      const height: number = prepareQuadrupedRestFloor(part, cells)(
         part.transform,
       );
       marks.push(
@@ -241,7 +244,7 @@ interface Bar {
  * undefined for a part the record publishes no barrel of.
  */
 function barrel(animal: AutoMovieArchetype, id: string): Bar | undefined {
-  const posed: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
+  const posed: IQuadrupedBarrelBar | undefined = findQuadrupedBarrel(
     animal,
     id,
   );

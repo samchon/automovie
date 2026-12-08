@@ -1,12 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSwimFinData } from "./internal/AutoMovieArchetypeSwimFinData";
+import { SWIM_FIN_BANDS } from "../internal/wearable-geometry/SWIM_FIN_BANDS";
+import { SWIM_FIN_UNITS } from "../internal/wearable-geometry/SWIM_FIN_UNITS";
+import { createSwimFinArchetype } from "../internal/wearable-geometry/createSwimFinArchetype";
 
 /** Constructs the swim fin archetype from its recipe. */
 export namespace AutoMovieArchetypeSwimFin {
@@ -26,67 +23,13 @@ export namespace AutoMovieArchetypeSwimFin {
    * @throws {AutoMovieArchetypeRefusal} For a fixed value outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeSwimFin.IParams = {},
+    params: AutoMovieArchetypeSwimFin.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSwimFin.Affordance,
     AutoMovieArchetypeSwimFin.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwimFin.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "swimFin",
-        AutoMovieArchetypeSwimFin.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeSwimFin.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeSwimFin.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSwimFin.Affordance,
-      AutoMovieArchetypeSwimFin.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "swim fin",
-      material: "rubber",
-      draw,
-    });
-    builder.box(
-      "pocket",
-      AutoMovieEngineVector3.create(0.11, 0.08, 0.28),
-      AutoMovieEngineVector3.create(0, 0.04, 0.12),
-      {
-        color: "#1f2a36",
-      },
-    );
-    builder.box(
-      "blade",
-      AutoMovieEngineVector3.create(d.width, 0.006, d.length),
-      AutoMovieEngineVector3.create(0, 0.01, 0.26 + d.length / 2),
-      {
-        color: "#2b7fd0",
-      },
-    );
-    builder.affordance({
-      id: "blade",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0.013, 0.26 + d.length / 2),
-      ),
-      extent: null,
-      width: d.width,
-      depth: d.length,
-    });
-    builder.affordance({
-      id: "wear",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0.07, 0.04),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createSwimFinArchetype(params, seed);
   }
 
   /* The swim fin's dimensions and socket. */
@@ -105,32 +48,9 @@ export namespace AutoMovieArchetypeSwimFin {
   /** Units used for the blade's two lengths and the mass of one fin. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    mass: "kg",
-  };
+  > = SWIM_FIN_UNITS;
 
   /** Staging bands for one fin's blade lengths and mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.3,
-      0.45,
-      AutoMovieArchetypeSwimFinData.STAGED,
-      true,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.18,
-      0.22,
-      AutoMovieArchetypeSwimFinData.STAGED,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.6,
-      1,
-      AutoMovieArchetypeSwimFinData.STAGED,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SWIM_FIN_BANDS;
 }

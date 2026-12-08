@@ -2,17 +2,10 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
+import { planHandToFace } from "../internal/human-gesture/planHandToFace";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */
 export namespace AutoMovieMotionHumanFace {
@@ -75,99 +68,6 @@ export namespace AutoMovieMotionHumanFace {
   export function handToFace(
     context: IAutoMovieMotionHumanActionContext<IHandToFace>,
   ): IAutoMovieMotionHumanPrepared {
-    const { contact, hand, hold }: IHandToFace = context.params;
-    const prop: string | undefined =
-      "prop" in contact ? contact.prop : undefined;
-    const side: AutoMovieHumanSide =
-      prop === undefined
-        ? AutoMovieMotionHumanEntry.free(context, {
-            side: hand ?? "right",
-            axis: "hand",
-          })
-        : AutoMovieMotionHumanEntry.held(context, {
-            prop,
-            ...(hand === undefined ? {} : { side: hand }),
-            axis: "prop",
-          });
-    const region: AutoMovieHumanoidRegion =
-      "region" in contact
-        ? contact.region
-        : contact.type === "drink"
-          ? "mouth"
-          : EARS[side];
-    const timing: ITiming = TIMING[contact.type];
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "contact" | "release" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: timing.approach, fixed: true, event: false },
-        {
-          name: "contact",
-          length: hold ?? timing.hold,
-          fixed: true,
-          event: false,
-        },
-        { name: "release", length: timing.back, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      family: "handToFace",
-      decisive: "contact",
-      interrupts: RELEASE_CUTS,
-      overlay: true,
-      parts: [
-        AutoMovieMotionHumanReach.face(context, {
-          phases,
-          start: "contact",
-          end: "release",
-          side,
-          region,
-          contact: contact.type,
-          ...(prop === undefined ? {} : { prop }),
-        }),
-      ],
-    });
+    return planHandToFace(context);
   }
 }
-
-/** Approach, contact and return lengths in seconds. */
-interface ITiming {
-  approach: number;
-  hold: number;
-  back: number;
-}
-
-const TIMING: Readonly<
-  Record<AutoMovieMotionHumanFace.IHandToFace["contact"]["type"], ITiming>
-> = {
-  touch: { approach: 0.625, hold: 1, back: 0.5 },
-  cover: { approach: 0.625, hold: 1.2, back: 0.5 },
-  wipe: { approach: 0.625, hold: 0.6, back: 0.5 },
-  drink: { approach: 1.15, hold: 1.71, back: 1.77 },
-  phone: { approach: 1, hold: 3, back: 1 },
-};
-
-const EARS: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidRegion>> = {
-  left: "earLeft",
-  right: "earRight",
-};
-
-const RELEASE_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: { start: "release", end: 1 }, blend: "smooth" },
-      { target: "walk", window: { start: "release", end: 1 }, blend: "smooth" },
-      {
-        target: "gesture",
-        window: { start: "release", end: 1 },
-        blend: "smooth",
-      },
-      {
-        target: "putDown",
-        window: { start: "release", end: 1 },
-        blend: "smooth",
-      },
-    ],
-  });

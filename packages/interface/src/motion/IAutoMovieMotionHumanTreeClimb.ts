@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanTreeClimbSit } from "./IAutoMovieMotionHumanT
 
 /**
  * Climbing a tree by its lower branches, sitting astride one, and climbing
- * down. Register `HumanTreeClimb.climbTree` to use it.
+ * down.
  *
  * The tree is a prop drawn with branches, publishing its `bole` and each
  * `branch<k>` as bars and each `seat<k>` as an astride seat. A climb grips the

@@ -1,0 +1,86 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { LIE_DOWN_STAGE } from "./LIE_DOWN_STAGE";
+import { lieDownRoutes } from "./lieDownRoutes";
+
+/**
+ * Lower to the floor and hold the chosen posture.
+ */
+export function floorLieDown(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const position: IAutoMovieMotionHumanLieDown.Position =
+    context.params.kind ?? "supine";
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "hold",
+    context.params.hold ?? 2,
+    0,
+    "s",
+  );
+  const low: boolean = context.entry.base.kind !== "standing";
+  const route: readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[] =
+    lieDownRoutes[position].filter(
+      ([posture]) => !(low && posture === "kneel"),
+    );
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      ...(context.params.manner === undefined
+        ? {}
+        : { manner: context.params.manner }),
+      phases: [
+        { name: "getDown", length: { type: "range", range: LIE_DOWN_STAGE } },
+        ...route.slice(0, -1).map(
+          ([, name]): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+            name,
+            length: { type: "range", range: LIE_DOWN_STAGE },
+          }),
+        ),
+        { name: route.at(-1)![1], length: 0 },
+        { name: "settled", length: hold, still: true },
+      ],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        {
+          target: "crawl",
+          window: { start: "settled", end: 1 },
+          blend: 0.4,
+        },
+        ...(position === "prone"
+          ? [
+              {
+                target: "getUp",
+                window: { start: "settled", end: 1 },
+                blend: "deliberate",
+              } as const,
+            ]
+          : []),
+      ],
+    }),
+    phases,
+    base: AutoMovieMotionHumanBase.lieDown(context, {
+      phases,
+      start: "getDown",
+      route: route.map(
+        ([posture, time]): IAutoMovieMotionHumanBase.IFloorStage<string> => ({
+          posture,
+          time,
+        }),
+      ),
+    }),
+    decisive: "settled",
+    parts: [],
+  });
+}

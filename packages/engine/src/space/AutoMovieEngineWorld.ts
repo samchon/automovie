@@ -15,13 +15,14 @@ import type {
 
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngineSupportTolerance";
+import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
+import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
+import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
+import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
+import { prepareSurfaceContainsPoint } from "../internal/world-surface-height/prepareSurfaceContainsPoint";
+import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
-import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
-import { readSurfaceGround } from "./internal/readSurfaceGround";
-import { prepareReadGroundHeight } from "./world/internal/prepareReadGroundHeight";
-import { prepareSurfaceContainsPoint } from "./world/internal/prepareSurfaceContainsPoint";
 
 /*
  * Largest vertical gap, in metres, between a block base and its support.
@@ -477,7 +478,7 @@ export namespace AutoMovieEngineWorld {
   export function prepareGroundSample(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null {
-    return prepareReadGroundHeight.prepareSample(surfaces);
+    return prepareReadGroundSample(surfaces);
   }
 
   /**
@@ -488,10 +489,7 @@ export namespace AutoMovieEngineWorld {
   export function prepareSurfaceHeight(
     surface: IAutoMovieWorldSurface,
   ): (point: IAutoMovieGroundQueryPoint) => number {
-    const height: (x: number, z: number) => number =
-      readSurfaceGround.prepareSurfaceGround(surface);
-    return (point: IAutoMovieGroundQueryPoint): number =>
-      height(point.x, point.z);
+    return prepareWorldSurfaceHeight(surface);
   }
 }
 

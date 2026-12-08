@@ -1,0 +1,54 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+
+
+import { prepareHumanObjectPoint } from "./prepareHumanObjectPoint";
+
+describe("prepareHumanObjectPoint", () => {
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const quarterZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+
+  test("returns undefined for missing points and resolves articulated point translations and rotated normals", () => {
+    const lidProp: IAutoMovieMotionHumanProp = {
+      subject: "chest",
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      points: {
+        latch: { point: { x: 0, y: 0.4, z: 0.2 }, normal: { x: 0, y: 1, z: 0 } },
+      },
+      affordances: [
+        {
+          id: "latch",
+          kind: "handle",
+          frame: { translation: { x: 0, y: 0.4, z: 0.2 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
+          extent: null,
+        },
+      ],
+      articulate: (travel) => ({
+        affordances: [
+          {
+            id: "latch",
+            kind: "handle",
+            frame: {
+              translation: { x: 0, y: 0.4 + (travel.open ?? 0), z: 0.2 },
+              rotation: quarterZ,
+              scale: { x: 1, y: 1, z: 1 },
+            },
+            extent: null,
+          },
+        ],
+        shapes: [],
+      }),
+    };
+
+    assert.equal(prepareHumanObjectPoint(lidProp, "missing"), undefined);
+
+    const latch = prepareHumanObjectPoint(lidProp, "latch")!;
+    assert.ok(vclose(latch.rest.point, { x: 0, y: 0.4, z: 0.2 }, 1e-12));
+    const moved = latch.articulated!({ open: 0.1 });
+    assert.ok(vclose(moved.point, { x: 0, y: 0.5, z: 0.2 }, 1e-12));
+    assert.ok(vclose(moved.normal, { x: -1, y: 0, z: 0 }, 1e-12));
+  });
+});

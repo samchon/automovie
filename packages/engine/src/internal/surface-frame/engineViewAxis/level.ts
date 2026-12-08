@@ -1,0 +1,68 @@
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
+
+import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
+import { AutoMovieEngineViewAxisJet } from "../../../geometry/AutoMovieEngineViewAxisJet";
+
+/**
+ * Level plane at each world height, its origin on a horizontal path.
+ *
+ * The origin `(x(s), s, z(s))` drifts C2 by natural cubic splines while `u =
+ * +X` and `v = +Z`.
+ */
+export function level(
+  x: readonly IAutoMovieViewAxis.IAxisKnot1[],
+  z: readonly IAutoMovieViewAxis.IAxisKnot1[],
+): IAutoMovieViewAxis.IAxis {
+  function spline(
+    knots: readonly IAutoMovieViewAxis.IAxisKnot1[],
+  ): IAutoMovieNaturalCubicSpline {
+    return AutoMovieEngineNaturalSpline.create(
+      knots.map((k: IAutoMovieViewAxis.IAxisKnot1): number => k.station),
+      knots.map((k: IAutoMovieViewAxis.IAxisKnot1): number => k.value),
+    );
+  }
+  const sx: IAutoMovieNaturalCubicSpline = spline(x);
+  const sz: IAutoMovieNaturalCubicSpline = spline(z);
+  function at(station: number): IAutoMovieLoftSectionFrame {
+    return {
+      origin: [
+        AutoMovieEngineNaturalSpline.evaluate(sx, station),
+        station,
+        AutoMovieEngineNaturalSpline.evaluate(sz, station),
+      ],
+      u: [1, 0, 0],
+      v: [0, 0, 1],
+    };
+  }
+  return {
+    at,
+    jet: (
+      station: number,
+      parameter?: IAutoMovieConstructionOutlineParameter,
+    ): IAutoMovieViewAxisJet.IJet | null => {
+      const dx: [number, number] = AutoMovieEngineNaturalSpline.derivative(
+        sx,
+        station,
+      );
+      const dz: [number, number] = AutoMovieEngineNaturalSpline.derivative(
+        sz,
+        station,
+      );
+      return AutoMovieEngineViewAxisJet.parameter(
+        AutoMovieEngineViewAxisJet.fixed(
+          at(station),
+          [dx[0], 1, dz[0]],
+          [dx[1], 0, dz[1]],
+        ),
+        parameter,
+        station,
+      );
+    },
+  };
+}

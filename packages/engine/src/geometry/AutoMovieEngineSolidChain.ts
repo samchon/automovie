@@ -1,19 +1,10 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieLoftChain,
-  IAutoMovieLoftSurfaceJet,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
-import { AutoMovieEngineLoftCapSource } from "./AutoMovieEngineLoftCapSource";
-import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
-import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
-import { AutoMovieEngineLoftJet } from "./AutoMovieEngineLoftJet";
-import { AutoMovieEngineLoftPoint } from "./AutoMovieEngineLoftPoint";
-import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
-import { AutoMovieEngineSeamStation } from "./AutoMovieEngineSeamStation";
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { solidChainFramed } from "../internal/solid-join/solidChainFramed";
+import { solidChainSurface } from "../internal/solid-join/solidChainSurface";
 
 /**
  * A lofted chain read as a solid surface: `u` its station in mm, `v` its phase
@@ -59,33 +50,7 @@ export namespace AutoMovieEngineSolidChain {
    *   regular surface admission.
    */
   export function framed(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
-    if (AutoMovieEngineLoftJet.carries(chain)) return chain;
-    const local: boolean = AutoMovieEngineLoftSection.regular(chain);
-    const exact: boolean = chain.layers.every(
-      (l: IAutoMovieLoftChain.ILayer): boolean =>
-        l.frame === undefined && (local || l.curvatures !== undefined),
-    );
-    if (exact)
-      return {
-        ...chain,
-        layers: chain.layers.map(
-          (l: IAutoMovieLoftChain.ILayer): IAutoMovieLoftChain.ILayer => ({
-            ...l,
-            frame: AutoMovieEngineLoftFrame.horizontal(l.y),
-            frameSlopes: { origin: [0, 1, 0], u: [0, 0, 0], v: [0, 0, 0] },
-            frameCurvatures: { origin: [0, 0, 0], u: [0, 0, 0], v: [0, 0, 0] },
-          }),
-        ),
-      };
-    return AutoMovieEngineSeamStation.continuous({
-      ...chain,
-      layers: chain.layers.map(
-        (l: IAutoMovieLoftChain.ILayer): IAutoMovieLoftChain.ILayer => ({
-          ...l,
-          frame: l.frame ?? AutoMovieEngineLoftFrame.horizontal(l.y),
-        }),
-      ),
-    });
+    return solidChainFramed(chain);
   }
 
   /**
@@ -101,72 +66,6 @@ export namespace AutoMovieEngineSolidChain {
   export function surface(
     chain: IAutoMovieLoftChain,
   ): IAutoMovieSolidSurface | null {
-    if (chain.solid !== undefined) {
-      const surface: IAutoMovieSolidSurface = chain.solid.surface;
-      return surface.name === chain.name &&
-        surface.orientation === chain.orientation
-        ? surface
-        : null;
-    }
-    if (!AutoMovieEngineLoftJet.carries(chain)) return null;
-
-    // The outward sign at one regular point; a smooth closed tube keeps it
-    // everywhere, since its normal never passes through zero.
-    const first: number = chain.layers[0]!.y;
-    const last: number = chain.layers[chain.layers.length - 1]!.y;
-    const domain: [number, number] = AutoMovieEngineLoftCapSource.bounds(chain);
-    const middle: number = (first + last) / 2;
-    let j: IAutoMovieLoftSurfaceJet;
-    try {
-      j = AutoMovieEngineLoftJet.at(chain, middle, 0);
-    } catch (error: unknown) {
-      if (error instanceof AutoMovieEngineLoftAdmissionError) return null;
-      throw error;
-    }
-    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
-      j.s,
-      j.t,
-    );
-    const size: number = Math.hypot(...normal);
-    if (size <= 0) return null;
-    let sign: 1 | -1;
-    if (chain.orientation !== undefined) {
-      if (chain.orientation !== 1 && chain.orientation !== -1) return null;
-      sign = chain.orientation;
-    } else {
-      const out: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-        j.p,
-        AutoMovieEngineLoftChain.axis(chain, middle),
-      );
-      const facing: number = AutoMovieEngineSolidVector.dot(normal, out);
-      if (Math.abs(facing) <= 0) return null;
-      sign = facing > 0 !== (chain.mirrored === true) ? 1 : -1;
-    }
-
-    return {
-      name: chain.name,
-      period: 2 * Math.PI,
-      domain,
-      orientation: sign,
-      point: (u: number, v: number): AutoMovieVector3Tuple => {
-        if (u < domain[0] || u > domain[1])
-          throw new AutoMovieEngineLoftAdmissionError(
-            "The requested point is outside the loft's owned original domain.",
-          );
-        return AutoMovieEngineLoftPoint.point(chain, u, v);
-      },
-      jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => {
-        if (u < domain[0] || u > domain[1])
-          throw new AutoMovieEngineLoftAdmissionError(
-            "The requested jet is outside the loft's owned original domain.",
-          );
-        const q: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
-          chain,
-          u,
-          v,
-        );
-        return { p: q.p, u: q.s, v: q.t, uu: q.ss, uv: q.st, vv: q.tt };
-      },
-    };
+    return solidChainSurface(chain);
   }
 }

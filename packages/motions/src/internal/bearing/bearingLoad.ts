@@ -1,0 +1,79 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+
+/** Measure the share of body weight assigned to the bearing contact. */
+export function bearingLoad(
+  context: IAutoMovieMotionHumanActionContext,
+  load: IAutoMovieMotionHumanBearing.ILoad,
+  time: number,
+): number {
+  const model: IAutoMovieResolveCenterOfMass.IModel = context.body.massModel;
+  if (load.type === "segments") {
+    const share: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "load.share",
+      load.share,
+      0,
+      1,
+    );
+    const mass: number = model.segments.reduce(
+      (sum: number, segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
+        load.segments.includes(segment.bone) ? sum + segment.mass : sum,
+      0,
+    );
+    if (mass === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "load.segments",
+        value: load.segments,
+        reason: "none of the named segments has mass in this body model",
+        fix: "name one or more mass-bearing segments",
+      });
+    return (mass / model.mass) * share;
+  }
+  const { body }: IAutoMovieMotionHumanActionContext = context;
+  // VRM 1.0 allows either chest bone to be absent and requires the spine.
+  const upper: AutoMovieHumanoidBone =
+    body.bones[AutoMovieEngineBoneIndex.upperChest]?.bone ??
+    body.bones[AutoMovieEngineBoneIndex.chest]?.bone ??
+    "spine";
+  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    time,
+  );
+  const bones: IAutoMovieResolvedBones = prepareResolveHumanTrunk(body, [
+    "hips",
+    upper,
+  ])(posture);
+  const trunk: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    bones[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
+    bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+  );
+  const upperMass: number = model.segments.reduce(
+    (sum: number, segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
+      segment.bone.endsWith("Leg") ||
+      segment.bone.endsWith("Foot") ||
+      segment.bone.endsWith("Toes")
+        ? sum
+        : sum + segment.mass,
+    0,
+  );
+  const share: number =
+    trunk.y > 0
+      ? ((upperMass / model.mass) * Math.hypot(trunk.x, trunk.z)) / trunk.y
+      : Infinity;
+  return AutoMovieMotionHumanRefusal.Bound.within("load", share, 0, 1);
+}

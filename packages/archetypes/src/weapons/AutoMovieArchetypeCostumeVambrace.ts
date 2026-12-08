@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createCostumeVambraceArchetype } from "../internal/costume-fittings/createCostumeVambraceArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { ArmourLimb } from "./internal/ArmourLimb";
-import { CostumeConstruction } from "./internal/CostumeConstruction";
 
 /** Public operations for Auto Movie Archetype Costume Vambrace. */
 export namespace AutoMovieArchetypeCostumeVambrace {
@@ -12,20 +11,19 @@ export namespace AutoMovieArchetypeCostumeVambrace {
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeCostumeVambrace.IParams = {},
+    params: AutoMovieArchetypeCostumeVambrace.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeVambrace.Affordance,
     AutoMovieArchetypeCostumeVambrace.Dimension
   > {
-    return CostumeConstruction("vambrace", params, seed, ArmourLimb);
+    return createCostumeVambraceArchetype(params, seed);
   }
 
   /**

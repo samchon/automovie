@@ -1,28 +1,11 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBaseSwum,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSwimImmersed,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
-import { AutoMovieMotionHumanWater } from "../perform/AutoMovieMotionHumanWater";
-
-/** Switch surface techniques after the completed stroke. */
-const BUTTERFLY_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [{ target: "swim", window: "fromRelax", blend: "smooth" }],
-  });
+import { swimmingButterfly } from "../internal/swimming/swimmingButterfly";
+import { swimmingImmersed } from "../internal/swimming/swimmingImmersed";
 
 /** Action templates for swimming on a declared water plane. */
 export namespace AutoMovieMotionHumanSwimming {
@@ -42,25 +25,7 @@ export namespace AutoMovieMotionHumanSwimming {
   export function immersed(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
   ): IAutoMovieMotionHumanPrepared {
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanWater.prepareImmersed(context);
-    const phases: IAutoMovieMotionHumanPhases<"start" | "immersed" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          {
-            name: "immersed",
-            length: context.params.duration,
-            fixed: true,
-            event: false,
-          },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [],
-      family: "swim",
-    });
+    return swimmingImmersed(context);
   }
 
   /** A butterfly bout at the measured V50 cadence. */
@@ -91,37 +56,6 @@ export namespace AutoMovieMotionHumanSwimming {
   export function butterfly(
     context: IAutoMovieMotionHumanActionContext<IButterfly>,
   ): IAutoMovieMotionHumanPrepared {
-    AutoMovieMotionHumanEntry.base(context, ["immersed"]);
-    AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "leftHand" });
-    AutoMovieMotionHumanEntry.free(context, {
-      side: "right",
-      axis: "rightHand",
-    });
-    const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
-      ...context.params,
-      stroke: "butterfly",
-    };
-    const { duration }: IAutoMovieMotionHumanBaseSwum =
-      AutoMovieMotionHumanRefusal.unwrap(
-        AutoMovieMotionHumanBase.measureSwim(context, request),
-      );
-    const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "stroke", length: duration, fixed: true, event: false },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.swim(context, {
-        ...request,
-        phases,
-        start: "start",
-        end: "end",
-      }),
-      parts: [],
-      family: "swim",
-      interrupts: BUTTERFLY_CUTS,
-    });
+    return swimmingButterfly(context);
   }
 }

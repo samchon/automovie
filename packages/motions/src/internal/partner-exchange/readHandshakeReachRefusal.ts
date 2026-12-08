@@ -1,0 +1,129 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HANDSHAKE_REACH_REFUSAL_BAND } from "./HANDSHAKE_REACH_REFUSAL_BAND";
+import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
+import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
+import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
+import type { IHandshakeReachRefusalBand } from "./IHandshakeReachRefusalBand";
+import type { IHandshakeReachRun } from "./IHandshakeReachRun";
+
+/**
+ * The refusal of a missed meeting: the bound that failed with its measured
+ * value, and the band of shoulder gaps at which this pair does shake hands,
+ * found by trying the pair at every centimetre of gap along the same line, at
+ * the same heights, from `BAND[0]` to `BAND[1]`, taking the run of meeting
+ * gaps nearest the gap the partners stand at, and bisecting each end of that
+ * run.
+ *
+ * @param a One partner's acting shoulder joint in world metres.
+ * @param b The other's.
+ * @param miss The bound the meeting missed.
+ * @param attempt The meeting of the shaking hand and the pump, tried
+ * again along the partners' line.
+ * @returns The refusal.
+ */
+export function readHandshakeReachRefusal(
+  a: IHandshakeOfferSide,
+  b: IHandshakeOfferSide,
+  miss: IHandshakeReachMiss,
+  attempt: (a: IHandshakeOfferSide, b: IHandshakeOfferSide) => IHandshakeReachAttempt,
+): IAutoMovieMotionHumanRefusal {
+  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    b.shoulder,
+    a.shoulder,
+  );
+  const level: number = Math.hypot(span.x, span.z);
+  const along: IAutoMovieVector3 =
+    level > 1e-9
+      ? { x: span.x / level, y: 0, z: span.z / level }
+      : { x: 0, y: 0, z: 1 };
+  function meets(gap: number): boolean {
+    return attempt(a, {
+      shoulder: {
+        x: a.shoulder.x + along.x * gap,
+        y: b.shoulder.y,
+        z: a.shoulder.z + along.z * gap,
+      },
+    }).success;
+  }
+  // The runs of gaps that meet, each by its first and last centimetre.
+  const runs: IHandshakeReachRun[] = [];
+  for (let cm: number = HANDSHAKE_REACH_REFUSAL_BAND[0] * 100; cm <= HANDSHAKE_REACH_REFUSAL_BAND[1] * 100; cm++)
+    if (meets(cm / 100)) {
+      const run: IHandshakeReachRun | undefined = runs.at(-1);
+      if (run !== undefined && Math.abs(run.last - (cm - 1) / 100) < 1e-9)
+        run.last = cm / 100;
+      else runs.push({ first: cm / 100, last: cm / 100 });
+    }
+  // The run nearest the gap the partners stand at, the earliest of equals.
+  function distance(run: IHandshakeReachRun): number {
+    return Math.max(run.first - miss.gap, miss.gap - run.last);
+  }
+  let nearest: IHandshakeReachRun | undefined;
+  for (const run of runs)
+    if (nearest === undefined || distance(run) < distance(nearest))
+      nearest = run;
+  const first: number | undefined = nearest?.first;
+  const last: number | undefined = nearest?.last;
+  // Each end of the run, bisected over its centimetre to the film's
+  // refinement (`AutoMovieEngineFilmTolerance.REFINEMENT`, 1 mm), the finest
+  // gap between partners the camera reads.
+  function edge(inside: number, outside: number): number {
+    return AutoMovieEngineMath.bracketedBisection(
+      (gap: number): boolean => !meets(gap),
+      outside,
+      inside,
+      Math.min(
+        Math.abs(inside - outside),
+        AutoMovieEngineFilmTolerance.REFINEMENT,
+      ),
+    );
+  }
+  const band: IHandshakeReachRefusalBand | null =
+    first === undefined || last === undefined
+      ? null
+      : {
+          minimum: edge(first, first - 0.01),
+          maximum: edge(last, last + 0.01),
+        };
+  const failed: string =
+    miss.bound === "apart"
+      ? "the two acting shoulders stand at one place"
+      : miss.bound === "chests"
+        ? `the shoulders stand ${miss.gap.toFixed(3)} m apart, nearer than the ${miss.chests.toFixed(3)} m at which the two chests touch`
+        : miss.bound === "cross"
+          ? `the shoulders stand ${miss.gap.toFixed(3)} m apart, so near that the arms pass each other`
+          : miss.bound === "far"
+            ? `the shoulders stand ${miss.gap.toFixed(3)} m apart, and with the upper arms as far forward as they come the elbows stand ${miss.elbows.toFixed(3)} m apart, beyond the two forearms' ${miss.forearms.toFixed(3)} m`
+            : `the shoulders stand ${miss.gap.toFixed(3)} m apart, and at the bottom of the pump the ${miss.partner === 0 ? "first" : "second"} partner's palm would lie ${miss.distance.toFixed(3)} m from its shoulder, beyond the ${miss.reach.toFixed(3)} m its arm reaches with the elbow flexed ${miss.flexed} degrees`;
+  return new AutoMovieMotionHumanRefusal({
+    kind: "reach",
+    axis: "partner",
+    value: miss.gap,
+    feasible:
+      band === null
+        ? null
+        : {
+            kind: "range",
+            minimum: band.minimum,
+            maximum: band.maximum,
+            unit: "m",
+          },
+    reason: `the hands cannot meet: ${failed}${band === null ? "; this pair meets at no gap" : `; this pair shakes hands with the shoulders ${band.minimum.toFixed(3)} to ${band.maximum.toFixed(3)} m apart`}`,
+    fix:
+      band === null
+        ? "pair partners whose arms can meet"
+        : miss.gap < band.minimum
+          ? `stand the partners farther apart, the shoulders at least ${band.minimum.toFixed(3)} m apart`
+          : `bring the partners nearer, the shoulders at most ${band.maximum.toFixed(3)} m apart`,
+  });
+}

@@ -1,3 +1,13 @@
+import type { IInspectorPlayheadState } from "../internal/playhead/IInspectorPlayheadState";
+import { advanceInspectorPlayhead } from "../internal/playhead/advanceInspectorPlayhead";
+import { initializeInspectorPlayhead } from "../internal/playhead/initializeInspectorPlayhead";
+import { pauseInspectorPlayhead } from "../internal/playhead/pauseInspectorPlayhead";
+import { playInspectorPlayhead } from "../internal/playhead/playInspectorPlayhead";
+import { seekInspectorPlayhead } from "../internal/playhead/seekInspectorPlayhead";
+import { setInspectorPlayheadDuration } from "../internal/playhead/setInspectorPlayheadDuration";
+import { setInspectorPlayheadRate } from "../internal/playhead/setInspectorPlayheadRate";
+import { subscribeInspectorPlayhead } from "../internal/playhead/subscribeInspectorPlayhead";
+
 /**
  * The inspector's playhead: the second shown, the subject's duration, whether
  * it plays and how fast, kept outside React.
@@ -21,28 +31,18 @@
  * ```
  */
 export class AutoMovieViewerInspectorPlayhead {
-  private snapshot_: AutoMovieViewerInspectorPlayhead.ISnapshot = {
-    seconds: 0,
-    durationSeconds: 0,
-    playing: false,
-    rate: 1,
-    jump: 0,
-  };
-  private readonly listeners_: Set<() => void> = new Set<() => void>();
+  private readonly state: IInspectorPlayheadState = initializeInspectorPlayhead();
 
   /** Call `listener` after every change, until the returned function is called. */
   public readonly subscribe: (listener: () => void) => () => void = (
     listener: () => void,
   ): (() => void) => {
-    this.listeners_.add(listener);
-    return (): void => {
-      this.listeners_.delete(listener);
-    };
+    return subscribeInspectorPlayhead(this.state, listener);
   };
 
   /** The current snapshot, the same object until something changes. */
   public readonly getSnapshot: () => AutoMovieViewerInspectorPlayhead.ISnapshot =
-    (): AutoMovieViewerInspectorPlayhead.ISnapshot => this.snapshot_;
+    (): AutoMovieViewerInspectorPlayhead.ISnapshot => this.state.snapshot;
 
   /**
    * Set the subject's duration when an instance is ready, keeping the second
@@ -51,14 +51,7 @@ export class AutoMovieViewerInspectorPlayhead {
    * It throws for a duration that is not positive.
    */
   public setDuration(durationSeconds: number): void {
-    if (durationSeconds <= 0)
-      throw new Error(
-        `Inspector duration ${durationSeconds} is not a positive number of seconds`,
-      );
-    this.change({
-      durationSeconds,
-      seconds: Math.min(this.snapshot_.seconds, durationSeconds),
-    });
+    return setInspectorPlayheadDuration(this.state, durationSeconds);
   }
 
   /**
@@ -66,21 +59,12 @@ export class AutoMovieViewerInspectorPlayhead {
    * jump.
    */
   public play(): void {
-    const {
-      seconds,
-      durationSeconds,
-    }: AutoMovieViewerInspectorPlayhead.ISnapshot = this.snapshot_;
-    if (durationSeconds === 0) return;
-    this.change(
-      seconds >= durationSeconds
-        ? { playing: true, seconds: 0, jump: this.snapshot_.jump + 1 }
-        : { playing: true },
-    );
+    return playInspectorPlayhead(this.state);
   }
 
   /** Stop playing where the playhead is. */
   public pause(): void {
-    this.change({ playing: false });
+    return pauseInspectorPlayhead(this.state);
   }
 
   /**
@@ -88,12 +72,7 @@ export class AutoMovieViewerInspectorPlayhead {
    * it. Moving to another second counts as a jump.
    */
   public seek(seconds: number): void {
-    const clamped: number = Math.min(
-      Math.max(seconds, 0),
-      this.snapshot_.durationSeconds,
-    );
-    if (clamped !== this.snapshot_.seconds)
-      this.change({ seconds: clamped, jump: this.snapshot_.jump + 1 });
+    return seekInspectorPlayhead(this.state, seconds);
   }
 
   /**
@@ -101,9 +80,7 @@ export class AutoMovieViewerInspectorPlayhead {
    * not positive.
    */
   public setRate(rate: number): void {
-    if (rate <= 0)
-      throw new Error(`Inspector rate ${rate} is not a positive number`);
-    this.change({ rate });
+    return setInspectorPlayheadRate(this.state, rate);
   }
 
   /**
@@ -111,38 +88,12 @@ export class AutoMovieViewerInspectorPlayhead {
    * stopping at the end. A paused playhead does not move.
    */
   public advance(wallSeconds: number): void {
-    const now: AutoMovieViewerInspectorPlayhead.ISnapshot = this.snapshot_;
-    if (!now.playing || wallSeconds <= 0) return;
-    const seconds: number = now.seconds + wallSeconds * now.rate;
-    this.change(
-      seconds >= now.durationSeconds
-        ? { seconds: now.durationSeconds, playing: false }
-        : { seconds },
-    );
+    return advanceInspectorPlayhead(this.state, wallSeconds);
   }
 
-  /*
-   * Replace the snapshot when a member differs, then tell every listener.
-   */
-  private change(
-    patch: Partial<AutoMovieViewerInspectorPlayhead.ISnapshot>,
-  ): void {
-    const next: AutoMovieViewerInspectorPlayhead.ISnapshot = {
-      ...this.snapshot_,
-      ...patch,
-    };
-    if (
-      next.seconds === this.snapshot_.seconds &&
-      next.durationSeconds === this.snapshot_.durationSeconds &&
-      next.playing === this.snapshot_.playing &&
-      next.rate === this.snapshot_.rate &&
-      next.jump === this.snapshot_.jump
-    )
-      return;
-    this.snapshot_ = next;
-    for (const listener of [...this.listeners_]) listener();
-  }
 }
+
+/** The playhead's state snapshot. */
 export namespace AutoMovieViewerInspectorPlayhead {
   /** One immutable state of the playhead. */
   export interface ISnapshot {

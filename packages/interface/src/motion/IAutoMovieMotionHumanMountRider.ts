@@ -2,12 +2,12 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
-/** Contracts used by HumanMountRider.hold. */
+/** The contracts of a rider's hold on a mount. */
 export namespace IAutoMovieMotionHumanMountRider {
   /**
    * A hand holding a grip, a rein or a rim: where its wrist goes, how the hand
    * turns and how its fingers close, a share of the way from where the
-   * posture's own joints hold the hand. Input grip of HumanMountRider.hold. The
+   * posture's own joints hold the hand. The
    * held point and its outward unit normal, world, the unit axis the grip runs
    * along when it has one, its radius, metres, when the object states one, and
    * the side of the axis the fingers lie on (the sign of the axis crossed with
@@ -36,8 +36,8 @@ export namespace IAutoMovieMotionHumanMountRider {
   /**
    * A hand holding a grip, a rein or a rim: where its wrist goes, how the hand
    * turns and how its fingers close, a share of the way from where the
-   * posture's own joints hold the hand. Result returned by
-   * HumanMountRider.hold. The arm's goal and the hand's finger joints.
+   * posture's own joints hold the hand.
+   * The arm's goal and the hand's finger joints.
    */
   export interface IHoldResult {
     /** World-space arm goal fitting the wrist to the grip. */

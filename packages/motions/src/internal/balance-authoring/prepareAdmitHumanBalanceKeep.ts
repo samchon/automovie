@@ -1,0 +1,48 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBalanceWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
+import { preparePlacedHumanBalanceCentre } from "./preparePlacedHumanBalanceCentre";
+
+/**
+ * Refuse a centre beyond the shift range off the support at a second.
+ */
+export function prepareAdmitHumanBalanceKeep(
+  context: IAutoMovieMotionHumanActionContext,
+  window: IAutoMovieMotionHumanBalanceWindow,
+  stance: (t: number) => IAutoMovieMotionHumanPosture,
+): (t: number) => void {
+  const placedCentre: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => [IAutoMovieVector3, IAutoMovieVector3[]] = preparePlacedHumanBalanceCentre(
+    context,
+  );
+  return (t: number): void => {
+    const [centre, base]: [IAutoMovieVector3, IAutoMovieVector3[]] =
+      placedCentre(stance(t));
+    const margin: number =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(base)(
+        centre,
+      );
+    if (margin < -HUMAN_BALANCE_RANGE)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "by",
+        value: window.by,
+        feasible: {
+          kind: "range",
+          minimum: -HUMAN_BALANCE_RANGE,
+          maximum: null,
+          unit: "metres",
+        },
+        reason: `the centre lies ${(-margin).toFixed(3)} m off the support at ${t.toFixed(3)} s, beyond the ${HUMAN_BALANCE_RANGE} m a ${window.by} shift reaches`,
+        fix: "step under the load (Step.stance) or reach less",
+      });
+  };
+}

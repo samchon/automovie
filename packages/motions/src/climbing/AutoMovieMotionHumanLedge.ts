@@ -2,19 +2,15 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
-} from "../authoring";
+import { ledgeClimbUp } from "../internal/ledge/ledgeClimbUp";
+import { ledgeDropDown } from "../internal/ledge/ledgeDropDown";
+import { ledgeHang } from "../internal/ledge/ledgeHang";
+import { ledgeMantle } from "../internal/ledge/ledgeMantle";
+import { ledgeShimmy } from "../internal/ledge/ledgeShimmy";
 import { AutoMovieMotionHumanLadderTreeClimb } from "./AutoMovieMotionHumanLadderTreeClimb";
 
 /** Action templates for a grippable ledge with reachable footholds on top. */
@@ -120,35 +116,7 @@ export namespace AutoMovieMotionHumanLedge {
   export function hang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
   ): IAutoMovieMotionHumanPrepared {
-    AutoMovieMotionHumanEntry.base(context, ["hanging"]);
-    const { grips, hold }: IHang = context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "hanging" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "hanging", length: hold, fixed: true }],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.support(context, {
-        phases,
-        contacts: [
-          { effector: GRIP.left, target: grips.left, kind: "grip" },
-          { effector: GRIP.right, target: grips.right, kind: "grip" },
-        ],
-        balance: "free",
-        ends: "hanging",
-      }),
-      parts: [],
-      family: "ledgeHang",
-      decisive: "hanging",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "ledgeShimmy", window: { start: "hanging", end: 1 } },
-          { target: "mantle", window: { start: "hanging", end: 1 } },
-          { target: "climbUp", window: { start: "hanging", end: 1 } },
-          { target: "dropDown", window: { start: "hanging", end: 1 } },
-        ],
-      }),
-    });
+    return ledgeHang(context);
   }
 
   /**
@@ -174,74 +142,7 @@ export namespace AutoMovieMotionHumanLedge {
   export function shimmy(
     context: IAutoMovieMotionHumanActionContext<IShimmy>,
   ): IAutoMovieMotionHumanPrepared {
-    AutoMovieMotionHumanEntry.base(context, ["hanging"]);
-    const {
-      grips,
-      next,
-      lead,
-      shift,
-      leadReach,
-      transfer,
-      followReach,
-      hold,
-    }: IShimmy = context.params;
-    const follow: AutoMovieHumanSide = OTHER_SIDE[lead];
-    const phases: IAutoMovieMotionHumanPhases<ShimmyInstant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "shift", length: shift, event: false, fixed: true },
-          { name: "leadRelease", length: leadReach, fixed: true },
-          { name: "leadGrip", length: transfer, fixed: true },
-          { name: "followRelease", length: followReach, fixed: true },
-          { name: "arrived", length: hold, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.support(context, {
-        phases,
-        contacts: [
-          {
-            effector: GRIP[lead],
-            target: grips[lead],
-            kind: "grip",
-            end: "leadRelease",
-          },
-          {
-            effector: GRIP[follow],
-            target: grips[follow],
-            kind: "grip",
-            end: "followRelease",
-          },
-          {
-            effector: GRIP[lead],
-            target: next[lead],
-            kind: "grip",
-            start: "leadGrip",
-          },
-          {
-            effector: GRIP[follow],
-            target: next[follow],
-            kind: "grip",
-            start: "arrived",
-          },
-        ],
-        balance: "free",
-        ends: "hanging",
-      }),
-      parts: [],
-      family: "ledgeShimmy",
-      decisive: "arrived",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "ledgeHang", window: { start: "arrived", end: 1 } },
-          { target: "ledgeShimmy", window: { start: "arrived", end: 1 } },
-          { target: "mantle", window: { start: "arrived", end: 1 } },
-          { target: "climbUp", window: { start: "arrived", end: 1 } },
-          { target: "dropDown", window: { start: "arrived", end: 1 } },
-        ],
-      }),
-    });
+    return ledgeShimmy(context);
   }
 
   /**
@@ -266,7 +167,7 @@ export namespace AutoMovieMotionHumanLedge {
   export function mantle(
     context: IAutoMovieMotionHumanActionContext<IAscent>,
   ): IAutoMovieMotionHumanPrepared {
-    return ascend(context, "mantle", "crouched");
+    return ledgeMantle(context);
   }
 
   /**
@@ -285,7 +186,7 @@ export namespace AutoMovieMotionHumanLedge {
   export function climbUp(
     context: IAutoMovieMotionHumanActionContext<IAscent>,
   ): IAutoMovieMotionHumanPrepared {
-    return ascend(context, "climbUp", "standing");
+    return ledgeClimbUp(context);
   }
 
   /**
@@ -306,111 +207,6 @@ export namespace AutoMovieMotionHumanLedge {
   export function dropDown(
     context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanLadderTreeClimb.dropFromBranch(context);
+    return ledgeDropDown(context);
   }
 }
-
-/** Author the support transfer shared by both ledge finishes. */
-function ascend(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLedge.IAscent>,
-  family: "mantle" | "climbUp",
-  ends: "crouched" | "standing",
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["hanging"]);
-  const {
-    grips,
-    feet,
-    lead,
-    pull,
-    step,
-    follow,
-    transfer,
-    settle,
-    pressPose,
-    stepPose,
-    transferPose,
-    finishPose,
-  }: AutoMovieMotionHumanLedge.IAscent = context.params;
-  const trailing: AutoMovieHumanSide = OTHER_SIDE[lead];
-  const phases: IAutoMovieMotionHumanPhases<AscentInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "pull", length: pull, event: false, fixed: true },
-        { name: "pressed", length: step, fixed: true },
-        { name: "leadFootDown", length: follow, fixed: true },
-        { name: "bothFeetDown", length: transfer, fixed: true },
-        { name: "handsFree", length: settle, fixed: true },
-      ],
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.support(context, {
-      phases,
-      contacts: [
-        {
-          effector: GRIP.left,
-          target: grips.left,
-          kind: "grip",
-          end: "handsFree",
-        },
-        {
-          effector: GRIP.right,
-          target: grips.right,
-          kind: "grip",
-          end: "handsFree",
-        },
-        {
-          effector: { type: "foot", side: lead },
-          target: feet[lead],
-          start: "leadFootDown",
-        },
-        {
-          effector: { type: "foot", side: trailing },
-          target: feet[trailing],
-          start: "bothFeetDown",
-        },
-      ],
-      keys: [
-        { time: "pressed", posture: pressPose },
-        { time: "leadFootDown", posture: stepPose },
-        { time: "bothFeetDown", posture: transferPose },
-        { time: "handsFree", posture: transferPose },
-        { time: "end", posture: finishPose, stop: true },
-      ],
-      balance: "free",
-      ends,
-    }),
-    parts: [],
-    family,
-    decisive: "bothFeetDown",
-  });
-}
-
-type ShimmyInstant =
-  | "start"
-  | "shift"
-  | "leadRelease"
-  | "leadGrip"
-  | "followRelease"
-  | "arrived"
-  | "end";
-
-type AscentInstant =
-  | "start"
-  | "pull"
-  | "pressed"
-  | "leadFootDown"
-  | "bothFeetDown"
-  | "handsFree"
-  | "end";
-
-const OTHER_SIDE: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanSide>> = {
-  left: "right",
-  right: "left",
-};
-const GRIP: Readonly<
-  Record<AutoMovieHumanSide, IAutoMovieMotionHumanBase.ISupportEffector>
-> = {
-  left: { type: "hand", side: "left", surface: "grip" },
-  right: { type: "hand", side: "right", surface: "grip" },
-};

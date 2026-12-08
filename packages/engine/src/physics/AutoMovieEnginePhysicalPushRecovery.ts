@@ -5,25 +5,33 @@
 // l.132-135, updateForDoubleSupport l.137-183, updateForSingleSupport
 // l.185-195, computePreferredSwingTimeForRecovering l.197-220,
 // checkAndUpdateFootstep l.231-281 and reset l.294-301.
-import { AutoMovieEnginePhysicalFootstepAdjustor } from "./AutoMovieEnginePhysicalFootstepAdjustor";
-import {
+import { PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD } from "../internal/physical-push-recovery/PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD";
+import { PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN } from "../internal/physical-push-recovery/PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN";
+import { PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW } from "../internal/physical-push-recovery/PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW";
+import { physicalPushRecoveryFall } from "../internal/physical-push-recovery/physicalPushRecoveryFall";
+import { physicalPushRecoveryInitial } from "../internal/physical-push-recovery/physicalPushRecoveryInitial";
+import { physicalPushRecoveryReset } from "../internal/physical-push-recovery/physicalPushRecoveryReset";
+import { physicalPushRecoverySelectSwingTime } from "../internal/physical-push-recovery/physicalPushRecoverySelectSwingTime";
+import { physicalPushRecoverySingleSupport } from "../internal/physical-push-recovery/physicalPushRecoverySingleSupport";
+import { physicalPushRecoverySwingTimes } from "../internal/physical-push-recovery/physicalPushRecoverySwingTimes";
+import { preparePhysicalPushRecoveryCheckAndUpdate } from "../internal/physical-push-recovery/preparePhysicalPushRecoveryCheckAndUpdate";
+import { preparePhysicalPushRecoveryDoubleSupport } from "../internal/physical-push-recovery/preparePhysicalPushRecoveryDoubleSupport";
+import { preparePhysicalPushRecoveryPreferredSwingTime } from "../internal/physical-push-recovery/preparePhysicalPushRecoveryPreferredSwingTime";
+import type {
   AutoMovieEnginePhysicalGlitchFilter,
 } from "./AutoMovieEnginePhysicalGlitchFilter";
-import { AutoMovieEnginePhysicalOneStepCaptureRegion } from "./AutoMovieEnginePhysicalOneStepCaptureRegion";
-import {
+import type { AutoMovieEnginePhysicalOneStepCaptureRegion } from "./AutoMovieEnginePhysicalOneStepCaptureRegion";
+import type {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
- * IHMC's push recovery from 201903, the last release whose walking controller
- * steps out of double support on a push (`WalkingHighLevelHumanoidController`
- * l.390-410, `DoubSuppToSingSuppCond4DistRecov`): the decision to step and
- * which foot swings, and the footstep's placement in the one-step capture
- * region as the swing goes. Each operation takes the module's state and returns
- * the next; none writes its input.
+ * IHMC 201903's push recovery: when to step out and where to land.
  *
- * The rule's only input that names a body is a foot's side, so a body of more
- * than two feet reuses it over its contact polygon and its feet's centroids.
+ * The last release that steps out of double support on a push decides which
+ * foot swings and places the footstep in the one-step capture region. Each
+ * operation returns the next state without writing its input. Only a foot's
+ * side names a body, so more than two feet reuse the rule.
  *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/captureRegion/PushRecoveryControlModule.java
  */
@@ -36,57 +44,41 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     /** The swing is a recovery from a fall out of double support. */
     fall: boolean;
 
-    /**
-     * The capture point is back within reach of its plan, filtered over the
-     * time of `SAFE_WINDOW` reference updates.
-     */
+    /** The capture point is back near its plan over `SAFE_WINDOW` updates. */
     safe: AutoMovieEnginePhysicalGlitchFilter.IState;
 
     /** The capture point's error from its plan exceeds `ICP_ERROR_THRESHOLD`. */
     large: boolean;
   }
 
-  /**
-   * The capture point's error from its plan past which a push is a fall, metres
-   * (l.96).
-   */
-  export const ICP_ERROR_THRESHOLD: number = 0.05;
+  /** The capture-point error past which a push is a fall, metres (l.96). */
+  export const ICP_ERROR_THRESHOLD: number = PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD;
+
+  /** Swing time left below which no footstep is replanned, seconds (l.29). */
+  export const MINIMUM_TIME_TO_REPLAN: number = PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN;
+
+  /** Reference updates the capture point must stay back for safety (l.101). */
+  export const SAFE_WINDOW: number = PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW;
 
   /**
-   * The swing time left below which a footstep is not planned again, seconds
-   * (l.29).
-   */
-  export const MINIMUM_TIME_TO_REPLAN: number = 0.1;
-
-  /**
-   * The reference controller's updates the capture point must stay back in for
-   * the robot to be safe (l.101).
-   */
-  export const SAFE_WINDOW: number = 100;
-
-  /**
-   * A new module: not recovering, not safe (l.101, l.294-301).
+   * Create a module, neither recovering nor safe (l.101, l.294-301).
    *
    * @returns The state.
    */
   export function initial(): IState {
-    return {
-      recovering: false,
-      fall: false,
-      safe: AutoMovieEnginePhysicalGlitchFilter.set(),
-      large: false,
-    };
+    return physicalPushRecoveryInitial();
   }
 
   /**
-   * The double-support update (l.137-183): with the capture point outside the
-   * support polygon and its error from the plan over the threshold, the foot
-   * whose outline's centroid is nearer it stays and the other swings; otherwise
-   * the robot counts toward safe.
+   * Prepare the double-support update (l.137-183).
+   *
+   * With the capture point outside the support and its error over the
+   * threshold, the foot nearest it stays and another swings; otherwise the
+   * robot counts toward safe.
    *
    * @param prepared This controller's period and the reference controller's,
    *   seconds, which keep the safe window's time
-   *   (`AutoMovieEnginePhysicalGlitchFilter .ticks`).
+   *   (`AutoMovieEnginePhysicalGlitchFilter.ticks`).
    * @returns From the state, the capture point and its plan, the support
    *   polygon, clockwise, and each foot's centroid, all in one horizontal
    *   frame, a biped's two feet left first, which wins a tie (l.180), the next
@@ -96,89 +88,29 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
   export function prepareDoubleSupport(
     prepared: IPeriods,
   ): (input: IDoubleSupportInput) => IDoubleSupportResult {
-    const window: number = AutoMovieEnginePhysicalGlitchFilter.ticks(
-      SAFE_WINDOW,
-      prepared.period,
-      prepared.dt,
-    );
-    return (input: IDoubleSupportInput): IDoubleSupportResult => {
-      const large: boolean =
-        Math.hypot(
-          input.desired.x - input.capture.x,
-          input.desired.y - input.capture.y,
-        ) > ICP_ERROR_THRESHOLD;
-      const inside = input.inside ??
-        AutoMovieEnginePhysicalPlanarPolygon.prepareInside(input.support);
-      const outside: boolean = !inside(input.capture);
-      if (!outside || !large)
-        return {
-          state: {
-            ...input.state,
-            large,
-            safe: AutoMovieEnginePhysicalGlitchFilter.advance({
-              state: input.state.safe,
-              value: true,
-              window,
-            }),
-          },
-        };
-
-      // The closest foot to the capture point, the first of equals, stays
-      // (l.169-182).
-      let closest: IDoubleSupportClosest | undefined;
-      for (let index: number = 0; index < input.feet.length; ++index) {
-        const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-          input.feet[index]!;
-        const distance: number = Math.hypot(
-          input.capture.x - centroid.x,
-          input.capture.y - centroid.y,
-        );
-        if (!closest || distance < closest.distance)
-          closest = { index, distance };
-      }
-      const swing: number | undefined =
-        closest === undefined || input.feet.length < 2
-          ? undefined
-          : closest.index === 0
-            ? 1
-            : 0;
-      return {
-        state: {
-          ...input.state,
-          large,
-          safe: AutoMovieEnginePhysicalGlitchFilter.set(false),
-        },
-        ...(swing !== undefined ? { swing } : {}),
-      };
-    };
+    return preparePhysicalPushRecoveryDoubleSupport(prepared);
   }
 
   /**
-   * The single-support update (l.185-195): whether the capture point's error
-   * from its plan exceeds the threshold.
+   * Update in single support by whether the error passes the threshold.
+   *
+   * After l.185-195.
    *
    * @param input The state, the capture point and its plan.
    * @returns The next state.
    */
   export function singleSupport(input: ISingleSupportInput): IState {
-    return {
-      ...input.state,
-      large:
-        Math.hypot(
-          input.desired.x - input.capture.x,
-          input.desired.y - input.capture.y,
-        ) > ICP_ERROR_THRESHOLD,
-    };
+    return physicalPushRecoverySingleSupport(input);
   }
 
   /** A recovery from double support begins (l.132-135). */
   export function fall(state: Readonly<IState>): IState {
-    return { ...state, fall: true };
+    return physicalPushRecoveryFall(state);
   }
 
   /** The module reset when its swing ends (l.294-301). */
   export function reset(state: Readonly<IState>): IState {
-    return { ...state, recovering: false, fall: false };
+    return physicalPushRecoveryReset(state);
   }
 
   /** This controller's update period and the reference controller's. */
@@ -186,17 +118,15 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     /** This controller's update period, seconds. */
     dt: number;
 
-    /**
-     * The reference controller's update period, seconds, which keeps the safe
-     * window's time.
-     */
+    /** The reference controller's period, seconds, timing the safe window. */
     period: number;
   }
 
   /**
-   * The swing time a recovery prefers (l.197-220): the time left, reduced by
-   * tenths of it while the one-step capture region is empty; the time left
-   * itself when it is within one controller update.
+   * Prepare the swing time a recovery prefers (l.197-220).
+   *
+   * The time left, reduced by tenths while the capture region is empty; the
+   * time left itself within one update.
    *
    * @param dt The controller's update period, seconds.
    * @param region The support's one-step capture region
@@ -211,30 +141,16 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
       input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
     ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
   ): (input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput) => number {
-    return (
-      input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
-    ): number => {
-      return selectSwingTime(
-        swingTimes(input.remaining, dt),
-        (remaining) => region({ ...input, remaining }),
-        (polygon) => polygon.length > 0,
-      ).time;
-    };
+    return preparePhysicalPushRecoveryPreferredSwingTime(dt, region);
   }
 
   /**
-   * The trial times in reference order, including the final value returned
-   * if every trial fails. Within a control period there are no trials.
+   * List the trial times in reference order, ending with the fallback.
+   *
+   * Within a control period there are no trials.
    */
   export function swingTimes(remaining: number, dt: number): number[] {
-    if (remaining <= dt) return [remaining];
-    const times: number[] = [];
-    const step: number = remaining / 10;
-    if (step === 0) return [remaining, remaining];
-    let time: number = remaining;
-    for (; time >= 0; time -= step) times.push(time);
-    times.push(time);
-    return times;
+    return physicalPushRecoverySwingTimes(remaining, dt);
   }
 
   /**
@@ -245,25 +161,24 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     region: (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     accepts: (region: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => boolean,
   ): ISwingTime {
-    for (let i: number = 0; i < times.length - 1; ++i) {
-      const time: number = times[i]!;
-      const polygon = region(time);
-      if (accepts(polygon)) return { time, region: polygon };
-    }
-    return { time: times.at(-1)!, region: undefined };
+    return physicalPushRecoverySelectSwingTime(times, region, accepts);
   }
 
   /** A trial time and the region it qualified on, if it qualified. */
   export interface ISwingTime {
+    /** The selected trial time, or the fallback when none qualified. */
     time: number;
+
+    /** The region `time` qualified on, or undefined for the fallback. */
     region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined;
   }
 
   /**
-   * The footstep checked against the one-step capture region and projected into
-   * it once per recovery (l.231-281): not while the capture point's error is
-   * small, which counts toward safe, nor within `MINIMUM_TIME_TO_REPLAN` of
-   * touchdown, nor again once projected.
+   * Prepare the footstep's projection into the capture region (l.231-281).
+   *
+   * Once per recovery; not while the error is small, nor within
+   * `MINIMUM_TIME_TO_REPLAN` of touchdown. All points are in the support
+   * sole's frame.
    *
    * @param periods The controller's update period and the reference
    *   controller's, seconds.
@@ -281,68 +196,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
   ): (
     foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
   ) => (input: ICheckAndUpdateInput) => ICheckAndUpdateResult {
-    const window: number = AutoMovieEnginePhysicalGlitchFilter.ticks(
-      SAFE_WINDOW,
-      periods.period,
-      periods.dt,
-    );
-    const prepareFoot =
-      AutoMovieEnginePhysicalOneStepCaptureRegion.prepareComputeAt(region);
-    const defaultTimes: readonly number[] = swingTimes(1.0, periods.dt);
-    return (foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => {
-      const at = prepareFoot(foot);
-      const support: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-        AutoMovieEnginePhysicalPlanarPolygon.centroid(foot);
-      return (input: ICheckAndUpdateInput): ICheckAndUpdateResult => {
-        const { capture, omega }: ICheckAndUpdateInput = input;
-        const remaining: number = input.remaining ?? 1.0;
-        const compute = at({ capture, omega });
-        const preferred: ISwingTime = selectSwingTime(
-          input.remaining === undefined
-            ? defaultTimes
-            : swingTimes(remaining, periods.dt),
-          compute,
-          (polygon) => polygon.length > 0,
-        );
-        const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
-          preferred.region ?? compute(preferred.time);
-        function kept(state: IState): ICheckAndUpdateResult {
-          return {
-            state,
-            position: { ...input.position },
-            adjusted: false,
-            region,
-          };
-        }
-        if (!input.state.large)
-          return kept({
-            ...input.state,
-            safe: AutoMovieEnginePhysicalGlitchFilter.advance({
-              state: input.state.safe,
-              value: true,
-              window,
-            }),
-          });
-        if (remaining < MINIMUM_TIME_TO_REPLAN) return kept({ ...input.state });
-        if (input.state.recovering) return kept({ ...input.state });
-        const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
-          AutoMovieEnginePhysicalFootstepAdjustor.prepareAdjust({
-            support,
-            region,
-          })({ position: input.position, outline: input.outline });
-        if (!adjusted.adjusted) return kept({ ...input.state });
-        return {
-          state: {
-            ...input.state,
-            safe: AutoMovieEnginePhysicalGlitchFilter.set(false),
-            recovering: true,
-          },
-          position: adjusted.position,
-          adjusted: true,
-          region,
-        };
-      };
-    };
+    return preparePhysicalPushRecoveryCheckAndUpdate(periods, region);
   }
 
   /** The result of `prepareDoubleSupport`'s update. */
@@ -350,10 +204,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     /** The module's next state. */
     state: IState;
 
-    /**
-     * The index of the foot to swing, the one other than the closest to the
-     * capture point, when the robot is falling.
-     */
+    /** The foot to swing, other than the closest, when falling. */
     swing?: number;
   }
 
@@ -374,10 +225,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     /** The polygon's prepared containment test, when the stance is fixed. */
     inside?(point: AutoMovieEnginePhysicalPlanarPolygon.IPoint): boolean;
 
-    /**
-     * Each foot's outline's centroid, a biped's two feet left first, which wins
-     * a tie.
-     */
+    /** Each foot's outline centroid; a biped's left first, winning ties. */
     feet: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
   }
 
@@ -410,10 +258,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     /** The footstep's position, in the support sole's frame. */
     position: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
-    /**
-     * The swing foot's outline placed at the footstep, in the support sole's
-     * frame.
-     */
+    /** The swing foot's outline placed at the footstep, support sole frame. */
     outline: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
   }
 
@@ -428,15 +273,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     /** Whether the footstep was moved into the capture region. */
     adjusted: boolean;
 
-    /**
-     * The one-step capture region at the preferred swing time, in the support
-     * sole's frame.
-     */
+    /** The capture region at the preferred swing time, support sole frame. */
     region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
-  }
-
-  interface IDoubleSupportClosest {
-    index: number;
-    distance: number;
   }
 }

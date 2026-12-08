@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../../internal/reference-frames/prepareHumanFramePoint";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 
 /*

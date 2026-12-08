@@ -1,11 +1,15 @@
 {
   "name": "@automovie/viewer",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "automovie viewer: the interactive display, a React inspector and an imperative mount over the render package's three.js scene (not an editor)",
   "main": "src/index.ts",
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -25,6 +29,7 @@
     }
   },
   "scripts": {
+    "test": "vitest run",
     "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
@@ -47,6 +52,7 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
+    "@automovie/engine": "workspace:^",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@types/three": "catalog:three",
@@ -59,7 +65,8 @@
     "@ttsc/lint": "catalog:samchon",
     "@wrtnlabs/evidence": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
-    "@types/node": "catalog:utils"
+    "@types/node": "catalog:utils",
+    "vitest": "catalog:vite"
   },
   "engines": {
     "node": ">=22.23.2"

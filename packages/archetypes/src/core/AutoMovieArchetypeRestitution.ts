@@ -1,3 +1,4 @@
+import { measurementRestitutionArchetype } from "../internal/physical-properties/measurementRestitutionArchetype";
 import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 
 /**
@@ -84,13 +85,6 @@ export namespace AutoMovieArchetypeRestitution {
     against: AutoMovieArchetypeMaterial.Kind,
     speed: number,
   ): IMeasurement | null {
-    return (
-      MEASUREMENTS.find(
-        (row: IMeasurement): boolean =>
-          row.material === material &&
-          row.against === against &&
-          Object.is(row.speed, speed),
-      ) ?? null
-    );
+    return measurementRestitutionArchetype(material, against, speed);
   }
 }

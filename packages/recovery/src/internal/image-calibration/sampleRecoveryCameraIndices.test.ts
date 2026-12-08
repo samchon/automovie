@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { sampleRecoveryCameraIndices } from "./sampleRecoveryCameraIndices";
+
+describe("sampleRecoveryCameraIndices", (): void => {
+  test("draws a stable unique sequence with a common prefix across sample sizes", (): void => {
+    const sequence: number[] = sampleRecoveryCameraIndices(6, 6, 2026, 17, 0);
+    const prefix: number[] = sampleRecoveryCameraIndices(6, 3, 2026, 17, 0);
+    assert.deepEqual([...sequence].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5]);
+    assert.deepEqual(prefix, sequence.slice(0, 3));
+    assert.deepEqual(sampleRecoveryCameraIndices(1, 1, 0xffffffff, 17, 2), [0]);
+  });
+
+  test("draws a repeatable subset without replacement", (): void => {
+    const drawn: number[] = sampleRecoveryCameraIndices(20, 4, 7, 1, 3);
+    assert.equal(drawn.length, 4);
+    assert.equal(new Set(drawn).size, 4);
+    assert.ok(drawn.every((index: number): boolean => index >= 0 && index < 20));
+    assert.deepEqual(sampleRecoveryCameraIndices(20, 4, 7, 1, 3), drawn, "reproducible");
+    assert.deepEqual(sampleRecoveryCameraIndices(5, 5, 7, 1, 3).sort((a, b) => a - b), [0, 1, 2, 3, 4]);
+  });
+
+  test("refuses an oversized sample, a seed beyond 32 bits and a negative trial", (): void => {
+    assert.throws(() => sampleRecoveryCameraIndices(3, 4, 1, 17, 0), /sample identity/u);
+    assert.throws(() => sampleRecoveryCameraIndices(3, 1, 0x100000000, 17, 0), /sample identity/u);
+    assert.throws(() => sampleRecoveryCameraIndices(3, 1, 1, 17, -1), /sample identity/u);
+  });
+});

@@ -1,0 +1,209 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import * as THREE from "three";
+
+import { createSkinPose } from "./createSkinPose";
+import { evaluateSkinPose } from "./evaluateSkinPose";
+import type { ISkinPose } from "./ISkinPose";
+import type { ISkinPoseMesh } from "./ISkinPoseMesh";
+import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
+
+interface IRigged {
+  pose: ISkinPose;
+  /** The second bone, 1 m above the root, that skins the second vertex. */
+  tip: THREE.Bone;
+}
+
+/** Two vertices, each fully weighted to its own bone; bone 1 starts 1 m up. */
+function rigged(method: ISkinPoseMesh["method"] = "linear"): IRigged {
+  const root: THREE.Bone = new THREE.Bone();
+  const tip: THREE.Bone = new THREE.Bone();
+  tip.position.set(0, 1, 0);
+  root.updateMatrixWorld(true);
+  tip.updateMatrixWorld(true);
+  const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0], 3));
+  geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([0, 0, 0, 0, 1, 0, 0, 0], 4));
+  geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0], 4));
+  const pose: ISkinPose = createSkinPose({
+    geometry,
+    skeleton: new THREE.Skeleton([root, tip], [new THREE.Matrix4(), new THREE.Matrix4()]),
+    morphTargetInfluences: undefined,
+    bindMatrix: new THREE.Matrix4(),
+    bindMatrixInverse: new THREE.Matrix4(),
+    method,
+  });
+  return { pose, tip };
+}
+
+describe("evaluateSkinPose", (): void => {
+  test("poses each vertex by its joints and caches the extent, radius and float32 padding", (): void => {
+    const methods: ISkinPoseMesh["method"][] = ["linear", "dual-quaternion"];
+    for (const method of methods) {
+      const { pose } = rigged(method);
+      evaluateSkinPose(pose);
+      assert.deepEqual([...pose.posed], [1, 0, 0, -1, 1, 0], method);
+      assert.deepEqual([pose.extent.min.toArray(), pose.extent.max.toArray()], [[-1, 0, 0], [1, 1, 0]]);
+      assert.equal(pose.radius, Math.hypot(1, 0.5));
+      assert.equal(pose.padding, 1 * SKIN_GPU_RELATIVE_ERROR);
+    }
+  });
+
+  test("keeps the cache under the same key and follows a moved bone once the table is checked", (): void => {
+    const { pose, tip } = rigged();
+    evaluateSkinPose(pose);
+    const posed: Float32Array = pose.posed;
+    tip.position.y = 3;
+    tip.updateMatrixWorld(true);
+    evaluateSkinPose(pose);
+    assert.equal(pose.posed[4], 1);
+    evaluateSkinPose(pose, true);
+    assert.equal(pose.posed, posed);
+    assert.equal(pose.posed[4], 3);
+  });
+
+  test("morphs through three's own query while an influence is live", (): void => {
+    const { pose } = rigged();
+    // A relative target lifts the first vertex 2 m in z; half its influence lifts it 1 m.
+    const influences: number[] = [0.5];
+    pose.mesh.geometry.morphAttributes.position = [new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 0], 3)];
+    pose.mesh.geometry.morphTargetsRelative = true;
+    pose.mesh.morphTargetInfluences = influences;
+    evaluateSkinPose(pose);
+    assert.deepEqual([...pose.posed], [1, 0, 1, -1, 1, 0]);
+    assert.equal(pose.poseMorphs.length, 1);
+    influences[0] = 0;
+    evaluateSkinPose(pose);
+    assert.deepEqual([...pose.posed], [1, 0, 0, -1, 1, 0]);
+    assert.equal(pose.poseMorphs.length, 0);
+  });
+
+  test("leaves an empty mesh with an empty extent and no padding", (): void => {
+    const { pose } = rigged();
+    for (const name of ["position", "skinIndex", "skinWeight"])
+      pose.mesh.geometry.setAttribute(name, new THREE.Float32BufferAttribute([], name === "position" ? 3 : 4));
+    evaluateSkinPose(pose);
+    assert.ok(pose.extent.isEmpty());
+    assert.deepEqual([pose.posed.length, pose.radius, pose.padding], [0, 0, 0]);
+  });
+
+  test("matches packed typed-array fast path bit-exactly against interleaved attribute fallback for linear and dual-quaternion skinning", (): void => {
+    const rawPositions: number[] = [
+      1.25, -0.5, 0.75,
+      -0.75, 2.0, -1.5,
+      0.0, -0, 3.25,
+    ];
+    const rawIndices: number[] = [
+      0, 1, 0, 0,
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+    ];
+    const rawWeights: number[] = [
+      0.75, 0.25, 0, 0,
+      0.5, 0.5, 0, 0,
+      1, 0, 0, 0,
+    ];
+
+    for (const method of ["linear", "dual-quaternion"] as const) {
+      const makeSkeleton = (): THREE.Skeleton => {
+        const root: THREE.Bone = new THREE.Bone();
+        const tip: THREE.Bone = new THREE.Bone();
+        tip.position.set(0.5, 1.25, -0.25);
+        tip.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 3);
+        root.updateMatrixWorld(true);
+        tip.updateMatrixWorld(true);
+        return new THREE.Skeleton([root, tip], [new THREE.Matrix4(), new THREE.Matrix4()]);
+      };
+
+      const packedGeom: THREE.BufferGeometry = new THREE.BufferGeometry();
+      packedGeom.setAttribute("position", new THREE.Float32BufferAttribute(rawPositions, 3));
+      packedGeom.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(rawIndices, 4));
+      packedGeom.setAttribute("skinWeight", new THREE.Float32BufferAttribute(rawWeights, 4));
+      const packedPose: ISkinPose = createSkinPose({
+        geometry: packedGeom,
+        skeleton: makeSkeleton(),
+        morphTargetInfluences: undefined,
+        bindMatrix: new THREE.Matrix4(),
+        bindMatrixInverse: new THREE.Matrix4(),
+        method,
+      });
+
+      // Interleaved attributes force readPackedSkinAttribute to return null (getter fallback path).
+      let getXReads: number = 0;
+      class CountingInterleavedPosition extends THREE.InterleavedBufferAttribute {
+        public override getX(index: number): number {
+          ++getXReads;
+          return super.getX(index);
+        }
+      }
+      const interleavedGeom: THREE.BufferGeometry = new THREE.BufferGeometry();
+      const posInterleaved: THREE.InterleavedBuffer = new THREE.InterleavedBuffer(
+        new Float32Array([
+          1.25, -0.5, 0.75, 99,
+          -0.75, 2.0, -1.5, 99,
+          0.0, -0, 3.25, 99,
+        ]),
+        4,
+      );
+      interleavedGeom.setAttribute("position", new CountingInterleavedPosition(posInterleaved, 3, 0));
+      interleavedGeom.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(rawIndices, 4));
+      interleavedGeom.setAttribute("skinWeight", new THREE.Float32BufferAttribute(rawWeights, 4));
+      const fallbackPose: ISkinPose = createSkinPose({
+        geometry: interleavedGeom,
+        skeleton: makeSkeleton(),
+        morphTargetInfluences: undefined,
+        bindMatrix: new THREE.Matrix4(),
+        bindMatrixInverse: new THREE.Matrix4(),
+        method,
+      });
+
+      evaluateSkinPose(packedPose);
+      evaluateSkinPose(fallbackPose);
+      assert.equal(getXReads, 3, `${method}: first evaluate reads each vertex once`);
+      assert.equal(packedPose.posed.length, fallbackPose.posed.length);
+      for (let i: number = 0; i < packedPose.posed.length; ++i)
+        assert.ok(
+          Object.is(packedPose.posed[i], fallbackPose.posed[i]),
+          `${method} float ${i}: ${packedPose.posed[i]} vs ${fallbackPose.posed[i]}`,
+        );
+      assert.ok(Object.is(packedPose.radius, fallbackPose.radius));
+      assert.ok(Object.is(packedPose.padding, fallbackPose.padding));
+
+      // Cache hit: repeated evaluate performs zero vertex reads and reuses exact Float32Array identity.
+      const cachedBuffer: Float32Array = fallbackPose.posed;
+      for (let repeat: number = 0; repeat < 4; ++repeat) evaluateSkinPose(fallbackPose);
+      assert.equal(getXReads, 3, `${method}: cache hits perform zero vertex reads`);
+      assert.equal(fallbackPose.posed, cachedBuffer);
+    }
+  });
+
+  test("isolates posed Float32Array storage across large, empty, and small mesh transitions without stale tail leakage", (): void => {
+    const { pose } = rigged();
+    // Start with 4 vertices.
+    pose.mesh.geometry.setAttribute("position", new THREE.Float32BufferAttribute([10, 0, 0, 20, 0, 0, 30, 0, 0, 40, 0, 0], 3));
+    pose.mesh.geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4));
+    pose.mesh.geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+    evaluateSkinPose(pose);
+    assert.equal(pose.posed.length, 12);
+    assert.equal(pose.extent.max.x, 40);
+
+    // Transition to empty (0 vertices).
+    pose.mesh.geometry.setAttribute("position", new THREE.Float32BufferAttribute([], 3));
+    pose.mesh.geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([], 4));
+    pose.mesh.geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([], 4));
+    evaluateSkinPose(pose);
+    assert.equal(pose.posed.length, 0);
+    assert.ok(pose.extent.isEmpty());
+    assert.deepEqual([pose.radius, pose.padding], [0, 0]);
+
+    // Transition to 1 vertex: buffer length, extent, radius, and padding reflect only that vertex.
+    pose.mesh.geometry.setAttribute("position", new THREE.Float32BufferAttribute([2, 0, 0], 3));
+    pose.mesh.geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([0, 0, 0, 0], 4));
+    pose.mesh.geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([1, 0, 0, 0], 4));
+    evaluateSkinPose(pose);
+    assert.deepEqual([...pose.posed], [2, 0, 0]);
+    assert.deepEqual([pose.extent.min.toArray(), pose.extent.max.toArray()], [[2, 0, 0], [2, 0, 0]]);
+    assert.equal(pose.radius, 0);
+    assert.equal(pose.padding, 2 * SKIN_GPU_RELATIVE_ERROR);
+  });
+});

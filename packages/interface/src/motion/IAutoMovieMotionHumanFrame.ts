@@ -36,24 +36,34 @@ export namespace IAutoMovieMotionHumanFrame {
    * @evidence contracts/development/design.md#minimal-and-owned-surface One contact description supplies the displayed frame check.
    */
   export interface IHandContact {
-    /** The hand and its moving surface. */
+    /** The hand that makes the contact. */
     side: AutoMovieHumanSide;
+
+    /** The hand's moving surface. */
     surface: IAutoMovieMotionHumanHand.Surface;
 
     /** The frame and offset the surface should meet. */
     goal: IAutoMovieMotionHumanEffectorGoal;
 
-    /** The contact cue, in action seconds, and its authored name. */
+    /** The contact cue, in action seconds. */
     time: number;
+
+    /** The contact cue's authored name. */
     instant: string;
 
     /** Maximum displayed distance in metres. */
     tolerance: number;
 
-    /** The name of the verification track and the refusal's source and axis. */
+    /** The name of the verification track. */
     name: string;
+
+    /** The action a refusal names as its source. */
     act: string;
+
+    /** The axis a refusal names. */
     axis: string;
+
+    /** The change a refusal proposes. */
     fix: string;
   }
 

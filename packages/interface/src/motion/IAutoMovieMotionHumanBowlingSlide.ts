@@ -5,7 +5,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * the delivery hand slides forward under load, brakes, and the trailing foot
  * steps up to a recovery plant.
  *
- * Events: `slideStarted`, `slideStopped` and `recoveryPlant`, on the action
+ * Events: slide start, slide stop and recovery plant, on the action
  * clock. A delivery overlays the arms on this lower-body base.
  */
 export namespace IAutoMovieMotionHumanBowlingSlide {

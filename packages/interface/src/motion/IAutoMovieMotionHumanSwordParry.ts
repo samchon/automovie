@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanSword } from "./IAutoMovieMotionHumanSword";
  * by its anchor. It reads the attacker's blade at the attack's decisive
  * instant, where that blade stands stopped, and puts its own blade across it
  * there: point up for a high line and down for a low one, on the defender's
- * side, the two centre lines `HumanSword.GAP` apart. The parry waits in the
+ * side, the two centre lines 5 mm apart. The parry waits in the
  * hold it was entered in for as long as puts its meeting (`stroke`) on the
  * attack's decisive instant, so a parry that starts in time meets its attack;
  * `sync` with `align: "stroke"` starts it in time. With no attack named it

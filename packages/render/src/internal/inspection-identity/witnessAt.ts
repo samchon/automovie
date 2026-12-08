@@ -1,0 +1,87 @@
+import { AutoMovieEngineCollision } from "@automovie/engine";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
+
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
+import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
+import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
+import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
+import type { IAtOutcome } from "./IAtOutcome";
+import type { ILayerState } from "./ILayerState";
+import { snapshot } from "./snapshot";
+
+/** Resolve the saved broad pair, replaying only when it needs a drawn surface. */
+export function witnessAt(
+  state: ILayerState,
+  a: string,
+  b: string,
+  budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits,
+  exact: (state: ILayerState) => ILayerState | "budget" | undefined,
+): IAtOutcome {
+  const first: IAutoMovieSceneCollision.IPart | undefined = state.parts.get(a);
+  const second: IAutoMovieSceneCollision.IPart | undefined = state.parts.get(b);
+  if (first === undefined || second === undefined || state.collected.truncated)
+    return { kind: "limit", reason: "motion-part-unavailable" };
+  if (
+    state.collected.reasons.get(a) === COLLISION_BOUND_BUDGET_REASON ||
+    state.collected.reasons.get(b) === COLLISION_BOUND_BUDGET_REASON
+  )
+    return { kind: "limit", reason: "motion-posed-vertex-limit" };
+  const result: IAutoMovieSceneCollision.IResult =
+    AutoMovieEngineCollision.measureSceneCollision({
+      parts: [first, second],
+      geometry: state.geometry,
+      seconds: state.localSeconds,
+      allowances: state.allowances,
+      maxComparisons: Math.min(budget.comparisons, 16),
+    });
+  budget.comparisons -= Object.values(result.compared).reduce(
+    (x: number, y: number): number => x + y,
+    0,
+  );
+  for (const hit of result.findings) {
+    // A drawn surface is read at the state's instant: from its snapshot when
+    // both parts' surfaces were taken at collection, else from the scene
+    // placed there again.
+    if (
+      (hit.status === "proxy" ||
+        (hit.status === "candidate" && hit.basis !== "displayed")) &&
+      !(snapshot(state, a) && snapshot(state, b))
+    ) {
+      const replay: ILayerState | "budget" | undefined = exact(state);
+      if (replay === "budget")
+        return { kind: "limit", reason: "motion-placement-limit" };
+      if (replay === undefined)
+        return { kind: "limit", reason: "motion-layer-unavailable" };
+      // Rebind IDs against the replayed graph; a seek may replace a mesh or a layer root.
+      if (replay !== state) return witnessAt(replay, a, b, budget, exact);
+    }
+    const outcome: CollisionHitResolution = resolveCollisionHit({
+      hit,
+      surfaces: state.collected.surfaces,
+      solidOf: state.solidOf,
+      allowances: state.allowances ?? [],
+      seconds: state.localSeconds,
+      give: readCollisionAllowance(state.collected, a, b),
+      budget,
+    });
+    if (outcome.success && outcome.type === "witness")
+      return {
+        kind: "witness",
+        point: outcome.point,
+        separation: outcome.separation,
+      };
+    if (!outcome.success && outcome.type === "budget")
+      return { kind: "limit", reason: "motion-surface-witness-limit" };
+    if (!outcome.success && outcome.type === "incomplete")
+      return { kind: "limit", reason: "motion-surface-witness-incomplete" };
+  }
+  return result.budgetExhausted || result.unavailablePairs.length !== 0
+    ? {
+        kind: "limit",
+        reason: result.budgetExhausted
+          ? "motion-comparison-limit"
+          : "motion-pair-unavailable",
+      }
+    : { kind: "clear" };
+}

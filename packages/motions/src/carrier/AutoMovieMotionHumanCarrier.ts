@@ -1,25 +1,15 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanCustodyPushed,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanStep,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
+import { carrierPush } from "../internal/carrier/carrierPush";
+import { carrierPushCart } from "../internal/carrier/carrierPushCart";
+import { carrierSupportTransfer } from "../internal/carrier/carrierSupportTransfer";
 
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {
@@ -44,23 +34,7 @@ export namespace AutoMovieMotionHumanCarrier {
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer>,
   ): IAutoMovieMotionHumanPrepared {
-    const { phases, base } = AutoMovieMotionHumanStep.dock(context, {
-      ...context.params,
-      cues: {
-        leadToeOff: "leadToeOff",
-        leadContact: "leadContact",
-        trailToeOff: "trailToeOff",
-        trailContact: "trailContact",
-      },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [],
-      decisive: "trailContact",
-      family: "supportTransfer",
-      interrupts: DOCK_CUTS,
-    });
+    return carrierSupportTransfer(context);
   }
 
   /** One level leg with the carrier already in its travelling attitude. */
@@ -92,10 +66,7 @@ export namespace AutoMovieMotionHumanCarrier {
   export function pushCart(
     context: IAutoMovieMotionHumanActionContext<IPushCart>,
   ): IAutoMovieMotionHumanPrepared {
-    return push({
-      ...context,
-      params: { ...context.params, direction: "push" },
-    });
+    return carrierPushCart(context);
   }
 
   /**
@@ -135,112 +106,6 @@ export namespace AutoMovieMotionHumanCarrier {
   export function push(
     context: IAutoMovieMotionHumanActionContext<IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const params: IParams = context.params;
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
-    const effort: IAutoMovieMotionHumanCustodyPushed =
-      AutoMovieMotionHumanRefusal.unwrap(
-        AutoMovieMotionHumanCustody.measurePush(context, params),
-      );
-    const walk: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-      AutoMovieMotionHumanStep.prepareLocomote(context, {
-        mode: "walk",
-        path: [params.to],
-        speed: effort.speed,
-        armSwing: 0,
-        ...(params.direction === "pull"
-          ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
-          : {}),
-      });
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "roll" | "stop" | "release" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "roll", length: walk.end, fixed: true },
-        { name: "stop", length: params.settle ?? 0, fixed: true },
-      ],
-      names: params.retain ? {} : { end: "release" },
-    });
-    const base: IAutoMovieMotionHumanPreparedPart = walk.place({
-      phases,
-      start: "roll",
-      end: "stop",
-    });
-    const carrier: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.push(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        {
-          carrier: params.carrier,
-          handles: params.handles,
-          direction: params.direction,
-          resistance: params.resistance,
-          phases,
-          start: "roll",
-          end: "stop",
-          path: [
-            {
-              time: "roll",
-              pose: context.prop(params.carrier).frame(context.offset),
-            },
-            { time: "stop", pose: params.arrival },
-          ],
-          ...(params.retain ? {} : { release: "release" }),
-        },
-      );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [carrier],
-      decisive: "stop",
-      family: "pushCarrier",
-      interrupts: params.retain ? retentiveCuts : releasedCuts,
-    });
+    return carrierPush(context);
   }
 }
-
-/** Both destination plants are available to a standing continuation. */
-const DOCK_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: { start: "trailContact", end: 1 },
-        keep: ["stanceFoot"],
-      },
-      {
-        target: "walk",
-        window: { start: "trailContact", end: 1 },
-        keep: ["stanceFoot"],
-      },
-    ],
-  });
-
-/** Leaving a stopped carrier can keep the first hand's grip. */
-const retentiveCuts: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: { start: "stop", end: 1 },
-        keep: ["grip"],
-        blend: "deliberate",
-      },
-    ],
-  });
-
-/** Standing and walking are free of the carrier once the hold ends. */
-const releasedCuts: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: { start: "release", end: 1 },
-        blend: "deliberate",
-      },
-      {
-        target: "walk",
-        window: { start: "release", end: 1 },
-        blend: "deliberate",
-      },
-    ],
-  });

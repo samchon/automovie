@@ -1,0 +1,183 @@
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
+  IAutoMovieViewHermite,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
+import { AutoMovieEngineLoftContract } from "../../../geometry/AutoMovieEngineLoftContract";
+import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { create as createViewHermite } from "../engineViewHermite/create";
+import { at as atViewParameter } from "../engineViewParameter/at";
+import { contains as containsViewParameter } from "../engineViewParameter/contains";
+import { prepare as prepareViewParameter } from "../engineViewParameter/prepare";
+
+/**
+ * Prepare an outline from copied knots with authored derivatives.
+ *
+ * A refused premise or unrepresentable interpolation returns its diagnostic.
+ */
+export function create(
+  outline: IAutoMovieViewPart.IOutline,
+  ends: Readonly<IAutoMovieViewOutline.IEnds> = {},
+): IAutoMovieViewOutline.IResult {
+  const knots: IAutoMovieViewPart.IKnot[] = outline.knots.map(
+    (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => ({
+      ...k,
+      ...(k.jet === undefined ? {} : { jet: { ...k.jet } }),
+    }),
+  );
+  const xs: number[] = [];
+  for (const knot of knots) xs.push(knot.station);
+  const gap: number = AutoMovieEngineLoftContract.splineGap(xs);
+  if (
+    knots.length < 2 ||
+    !knots.every(
+      (k: IAutoMovieViewPart.IKnot, i: number): boolean =>
+        i === 0 || (k.station > xs[i - 1]! && k.station - xs[i - 1]! >= gap),
+    )
+  )
+    return {
+      success: false,
+      contract: "outline",
+      detail: `knots ${knots.map((k: IAutoMovieViewPart.IKnot): string => `${k.site}@${k.station}=${k.value}`).join(", ")} are not at least two values by strictly increasing station`,
+    };
+  for (const end of ["bottom", "top"] as const) {
+    const tip: number | undefined = ends[end];
+    if (tip === undefined) continue;
+    const knot: IAutoMovieViewPart.IKnot =
+      end === "bottom" ? knots[0]! : knots[knots.length - 1]!;
+    if (
+      knot.station !== tip ||
+      Math.abs(knot.value) >
+        AutoMovieEngineConstructionRelativeTolerance *
+          Math.max(
+            ...knots.map((k: IAutoMovieViewPart.IKnot): number =>
+              Math.abs(k.value),
+            ),
+          )
+    )
+      return {
+        success: false,
+        contract: "pole knot",
+        detail: `its ${end} knot ${knot.site}@${knot.station}=${knot.value} is not 0 at the pole station ${tip}`,
+      };
+  }
+  if (
+    ends.bottom !== undefined &&
+    ends.top !== undefined &&
+    ends.top <= ends.bottom
+  )
+    return {
+      success: false,
+      contract: "pole knot",
+      detail: "the top pole does not stand above the bottom pole",
+    };
+  const inferred: IAutoMovieConstructionOutlineParameter | undefined =
+    ends.bottom !== undefined && ends.top !== undefined
+      ? { type: "angle", bottom: ends.bottom, top: ends.top }
+      : ends.bottom !== undefined
+        ? { type: "root", end: "bottom", pole: ends.bottom }
+        : ends.top !== undefined
+          ? { type: "root", end: "top", pole: ends.top }
+          : undefined;
+  const prepared: IAutoMovieResult<
+    IAutoMovieConstructionOutlineParameter | undefined
+  > = prepareViewParameter(outline.parameter ?? inferred);
+  if (!prepared.success)
+    return { success: false, contract: "outline", detail: prepared.reason };
+  const chosen: IAutoMovieConstructionOutlineParameter | undefined =
+    prepared.value;
+  if (inferred !== undefined && outline.parameter !== undefined) {
+    const same: boolean =
+      chosen?.type === "angle"
+        ? (ends.bottom === undefined || chosen.bottom === ends.bottom) &&
+          (ends.top === undefined || chosen.top === ends.top)
+        : chosen?.type === "root" &&
+          inferred.type === "root" &&
+          chosen.end === inferred.end &&
+          chosen.pole === inferred.pole;
+    if (!same)
+      return {
+        success: false,
+        contract: "pole parameter",
+        detail:
+          "the explicit source parameter does not match the closing part's pole parameter",
+      };
+  }
+  // A knot outside the parameter's domain has no source parameter.
+  if (
+    !xs.every((s: number): boolean =>
+      containsViewParameter(chosen, s),
+    )
+  )
+    return {
+      success: false,
+      contract: "outline",
+      detail: "source parameters do not increase through the source knots",
+    };
+  const parameters: number[] = xs.map((s: number): number =>
+    atViewParameter(chosen, s),
+  );
+  if (
+    !parameters.every(
+      (s: number, i: number): boolean => i === 0 || s > parameters[i - 1]!,
+    )
+  )
+    return {
+      success: false,
+      contract: "outline",
+      detail: "source parameters do not increase through the source knots",
+    };
+  // The slope of each interval is the operation that can overflow binary64.
+  for (let i: number = 0; i + 1 < parameters.length; i++) {
+    const h: number = parameters[i + 1]! - parameters[i]!;
+    const rise: number = knots[i + 1]!.value - knots[i]!.value;
+    if (
+      AutoMovieEngineMath.overflowsBinary64(h) ||
+      AutoMovieEngineMath.overflowsBinary64(rise) ||
+      AutoMovieEngineMath.overflowsBinary64(rise / h)
+    )
+      return {
+        success: false,
+        contract: "outline",
+        detail: `source interval ${i} has unrepresentable cubic derivative coefficients`,
+      };
+  }
+  const spline: IAutoMovieNaturalCubicSpline =
+    AutoMovieEngineNaturalSpline.create(
+      parameters,
+      knots.map((k: IAutoMovieViewPart.IKnot): number => k.value),
+    );
+
+  // Detects overflow of this code's own spline solve, not an invalid input.
+  if (spline.curvatures.some(AutoMovieEngineMath.overflowsBinary64))
+    return {
+      success: false,
+      contract: "outline",
+      detail: "source has unrepresentable natural cubic coefficients",
+    };
+  const requested: boolean =
+    outline.range !== undefined ||
+    knots.some((k: IAutoMovieViewPart.IKnot): boolean => k.jet !== undefined);
+  const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve> | undefined =
+    requested ? createViewHermite(spline, knots, outline.range) : undefined;
+  // An outline without declared jets or range has no Hermite curve to refuse.
+  if (hermite !== undefined && !hermite.success)
+    return { success: false, contract: "outline", detail: hermite.reason };
+  return {
+    success: true,
+    value: {
+      knots,
+      domain: [xs[0]!, xs[xs.length - 1]!],
+      ends: { ...ends },
+      parameter: chosen,
+      spline,
+      ...(hermite === undefined ? {} : { hermite: hermite.value }),
+    },
+  };
+}

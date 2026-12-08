@@ -2,6 +2,18 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { IAutoMovieArchetypeRecord } from "../core/IAutoMovieArchetypeRecord";
+import { EquineNodding } from "../internal/equine-body-placement/EquineNodding";
+import type { EquineFootworkTechnique } from "../internal/equine-footing/EquineFootworkTechnique";
+import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
+import { QUADRUPED_KINDS } from "../internal/quadruped-anatomy/QUADRUPED_KINDS";
+import { QUADRUPED_SPECIES } from "../internal/quadruped-anatomy/QUADRUPED_SPECIES";
+import { createQuadrupedArchetype } from "../internal/quadruped-anatomy/createQuadrupedArchetype";
+import { speciesQuadrupedArchetype } from "../internal/quadruped-anatomy/speciesQuadrupedArchetype";
+import type { IQuadrupedTimedCuesCue } from "../internal/quadruped-gait/IQuadrupedTimedCuesCue";
+import type { IQuadrupedTimedCuesCued } from "../internal/quadruped-gait/IQuadrupedTimedCuesCued";
+import type { CreateCohortQuadrupedAffordance as createCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
+import { QuadrupedRecord } from "../internal/quadruped-placement/QuadrupedRecord";
+import { rideQuadruped } from "../internal/quadruped-placement/rideQuadruped";
 import { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
 import { AutoMovieArchetypeDeer } from "./AutoMovieArchetypeDeer";
@@ -16,13 +28,6 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQuadrupedLameness";
-import { EquineFootwork } from "./equine/EquineFootwork";
-import { QuadrupedRecipe } from "./internal/QuadrupedRecipe";
-import type { QuadrupedProportions } from "./quadruped/QuadrupedProportions";
-import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
-import type { QuadrupedTimedCues } from "./quadruped/QuadrupedTimedCues";
-import type { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
-import { rideQuadruped } from "./quadruped/rideQuadruped";
 
 /**
  * Constructs the quadruped archetype from its recipe.
@@ -47,8 +52,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * population variation or complete animal dynamics.
    *
    * @param params The kind, and the kind's own parameters.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The animal.
    * @throws {AutoMovieArchetypeRefusal} For a kind that is not one of `KINDS`,
    *   and as the kind's producer refuses.
@@ -60,19 +64,7 @@ export namespace AutoMovieArchetypeQuadruped {
     AutoMovieArchetypeQuadruped.Affordance,
     AutoMovieArchetypeQuadruped.Dimension
   > {
-    params.kind;
-    if (params.kind === "dog")
-      return AutoMovieArchetypeDog.create(params, seed);
-    if (params.kind === "cat")
-      return AutoMovieArchetypeCat.create(params, seed);
-    if (params.kind === "ox") return AutoMovieArchetypeOx.create(params, seed);
-    if (params.kind === "camel")
-      return AutoMovieArchetypeCamel.create(params, seed);
-    if (params.kind === "deer")
-      return AutoMovieArchetypeDeer.create(params, seed);
-    if (params.kind === "horse")
-      return AutoMovieArchetypeHorse.create(params, seed);
-    return AutoMovieArchetypeQuadruped.PRODUCERS[params.kind](params, seed);
+    return createQuadrupedArchetype(params, seed);
   }
   /**
    * The animal species `create` builds, each by its own producer.
@@ -97,7 +89,7 @@ export namespace AutoMovieArchetypeQuadruped {
     | "deer";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = QuadrupedRecipe.KINDS;
+  export const KINDS: readonly Kind[] = QUADRUPED_KINDS;
 
   /** The four existing equids, which share the horse tack contract. */
   export const EQUIDS: readonly ("horse" | "pony" | "donkey" | "mule")[] = [
@@ -115,7 +107,7 @@ export namespace AutoMovieArchetypeQuadruped {
    */
   export type Affordance =
     | AutoMovieArchetypeEquine.Affordance
-    | createCohortQuadruped.Affordance;
+    | createCohortQuadrupedAffordance;
 
   /**
    * The free dimensions of every kind: each kind's own, as its producer lists
@@ -230,7 +222,7 @@ export namespace AutoMovieArchetypeQuadruped {
      * AutoMovieArchetypeQuadrupedBody.IBody.stance builds the declared form,
      * while pose solvers recover constructed control directions.
      */
-    stance: Readonly<QuadrupedProportions.IStance>;
+    stance: Readonly<IQuadrupedProportionsStance>;
 
     /** The gaits. */
     table: AutoMovieArchetypeQuadrupedGait.ITable;
@@ -261,7 +253,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * Equid head-carried vocabulary: neck, head, bridle, optional ear plates, the
    * optional jaw, upper lip and nostrils.
    */
-  export const BRIDLED: readonly string[] = QuadrupedRecipe.BRIDLED;
+  export const BRIDLED: readonly string[] = EquineNodding;
 
   /**
    * Each kind's species. Every equid stands at the horse's angles
@@ -275,7 +267,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * their duty factors, limb phases or transitions.
    */
   export const SPECIES: Readonly<Record<Kind, ISpecies>> =
-    QuadrupedRecipe.SPECIES;
+    QUADRUPED_SPECIES;
 
   /**
    * What a quadruped's producer publishes with it
@@ -315,7 +307,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
    */
   export function species(animal: ISpeciesAnimal): ISpecies {
-    return record(animal).species;
+    return speciesQuadrupedArchetype(animal);
   }
 
   /**
@@ -424,10 +416,10 @@ export namespace AutoMovieArchetypeQuadruped {
    * A timed path with named-gait cues over film-second intervals, as a rider's
    * aid asks for a gait.
    */
-  export type IRideCued = QuadrupedTimedCues.ICued;
+  export type IRideCued = IQuadrupedTimedCuesCued;
 
   /** One named-gait cue of a timed path. */
-  export type IRideCue = QuadrupedTimedCues.ICue;
+  export type IRideCue = IQuadrupedTimedCuesCue;
 
   /** A trajectory leg that may name its gait, its lead and an equine technique. */
   export type IRideLeg = AutoMovieArchetypeTrajectory.Leg & {
@@ -442,7 +434,7 @@ export namespace AutoMovieArchetypeQuadruped {
      * Optional film-specific hoof work, lateral figure, jump or baulk on a
      * supported individual equine route.
      */
-    equineFootwork?: EquineFootwork.Technique;
+    equineFootwork?: EquineFootworkTechnique;
   };
 
   /** A quadruped's trajectory: a trajectory whose legs may name their gait and lead. */

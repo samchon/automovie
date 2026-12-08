@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanResolve } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../body/AutoMovieMotionHumanBody";
-import { humanResolveSwivel } from "../compose/internal/humanResolveSwivel";
-import { humanResolveTable } from "../compose/internal/humanResolveTable";
+import { humanResolveSwivel } from "../internal/limb-swivel/humanResolveSwivel";
+import { humanResolveTable } from "../internal/target-grid/humanResolveTable";
 import { MotionBodies } from "./internal/MotionBodies";
 import type { humanPolygonMan } from "./internal/humanPolygonMan";
 

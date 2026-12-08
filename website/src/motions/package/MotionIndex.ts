@@ -1,7 +1,7 @@
 import { BakedManifest } from "../../baked/BakedManifest";
 import type { IBakedManifest } from "../../baked/IBakedManifest";
-import { SCENES } from "../../scenes/SCENES";
-import type { IScene } from "../../scenes/structures/IScene";
+import { SCENES } from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
 import type { IMotionCategory } from "../IMotionCategory";
 import { MOTION_CATEGORIES } from "../MOTION_CATEGORIES";
 import { MotionUsage } from "../MotionUsage";

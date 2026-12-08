@@ -42,7 +42,7 @@ export interface IAutoMovieMotionHumanPerformer {
 
   /**
    * Skill for named action families, overriding `proficiency` for those actions
-   * only. A registered row reads its own family's entry. Generic reaction
+   * only. A row reads its own family's entry. Generic reaction
    * timing, layers, random streams and every other family keep `proficiency`.
    * None when absent.
    */
@@ -60,8 +60,8 @@ export interface IAutoMovieMotionHumanPerformer {
 
   /**
    * The person's group attributes, each in [0, 1], drawn by an ensemble or
-   * given; an attribute absent reads as its neutral value, which the reader of
-   * `HUMAN_ATTRIBUTE_EFFECTS` names. Laws and layers read them from their
+   * given; an attribute absent reads as its neutral value, which the attribute effects
+   * name. Laws and layers read them from their
    * context; none changes an outcome.
    */
   attributes?: Readonly<

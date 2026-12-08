@@ -41,11 +41,11 @@ Include only commissioned [sound](../audio/film-sound.md) and [captions](caption
 
 Follow [delivery repairs](../review/delivery-review.md#repairs) for a failed cut. Hand off the candidate with:
 
-- revision, media IDs, fixed inputs, source, dependencies and rerun commands
+- revision, media IDs, fixed inputs, source, dependencies and rerun commands;
 - checks, observers and outstanding limits;
 - for a hint, shot names, frame ranges, cameras and lenses;
 - rights, attribution, generation requests and the derivatives they produced;
-- takes with content credentials and the locked cut's required disclosures
-  - Include a cue sheet if required.
+- takes with content credentials and the locked cut's required disclosures.
+  - Include a cue sheet when music rights or the release require one.
 
 For an AutoMovie render, take frame ranges from `cut` in the [verified render report](media-records.md#render-reports). For an external assembly, take them from the decoded cut's presentation times. Keep secrets out of the handoff.

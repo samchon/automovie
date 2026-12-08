@@ -37,6 +37,7 @@ export interface IAutoMovieRenderFilmResponseRenderer {
   shadowMap: IAutoMovieRenderFilmResponseRenderer.IShadowState;
 }
 
+/** The shadow-map state the response stage drives. */
 export namespace IAutoMovieRenderFilmResponseRenderer {
   /** The renderer's shadow-map policy the response stage reads and sets. */
   export interface IShadowState {

@@ -1,14 +1,19 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { QuadrupedAttachments } from "./quadruped/QuadrupedAttachments";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
-import { QuadrupedHead } from "./quadruped/QuadrupedHead";
-import type { QuadrupedProportions } from "./quadruped/QuadrupedProportions";
-import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
+import type { IQuadrupedBarrelSection } from "../internal/quadruped-anatomy/IQuadrupedBarrelSection";
+import type { IQuadrupedProportionsBodyMass } from "../internal/quadruped-anatomy/IQuadrupedProportionsBodyMass";
+import type { IQuadrupedProportionsColors } from "../internal/quadruped-anatomy/IQuadrupedProportionsColors";
+import type { IQuadrupedProportionsHead } from "../internal/quadruped-anatomy/IQuadrupedProportionsHead";
+import type { IQuadrupedProportionsLengths } from "../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
+import type { IQuadrupedProportionsNeck } from "../internal/quadruped-anatomy/IQuadrupedProportionsNeck";
+import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
+import type { IQuadrupedProportionsTail } from "../internal/quadruped-anatomy/IQuadrupedProportionsTail";
+import type { QuadrupedScapulaBone } from "../internal/quadruped-anatomy/QuadrupedScapulaBone";
+import { barrelQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/barrelQuadrupedBodyArchetype";
+import { layQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/layQuadrupedBodyArchetype";
+import { rigQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/rigQuadrupedBodyArchetype";
 
 /**
  * A four-legged animal's body as one bar per bone, built from its species'
@@ -54,7 +59,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     | "neck"
     | "head"
     | "tail"
-    | QuadrupedScapula.Bone
+    | QuadrupedScapulaBone
     | `${"leftFore" | "rightFore"}${"Humerus" | "Radius" | "Cannon" | "Pastern"}`
     | `${"leftHind" | "rightHind"}${"Femur" | "Tibia" | "Cannon" | "Pastern"}`;
 
@@ -123,14 +128,14 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * Bone lengths as fractions of withers height, from the top of each limb
      * down, and the torso's axial control span.
      */
-    lengths: Readonly<QuadrupedProportions.ILengths>;
+    lengths: Readonly<IQuadrupedProportionsLengths>;
 
     /**
      * Initial neutral directions, degrees from down toward the front. Shared
      * grounding and parent-solid construction may articulate the first two
      * links, preserving all lengths, footprint and distal directions.
      */
-    stance: Readonly<QuadrupedProportions.IStance>;
+    stance: Readonly<IQuadrupedProportionsStance>;
 
     /** The back's height as a fraction of the height at the withers. */
     back: number;
@@ -147,7 +152,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * authored total mass by solid volume, an explicit coarse uniform-density
      * approximation.
      */
-    mass?: Readonly<QuadrupedProportions.IBodyMass>;
+    mass?: Readonly<IQuadrupedProportionsBodyMass>;
 
     /**
      * The withers' ball's radius as a fraction of the height at the withers;
@@ -159,7 +164,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * The neck's root below the back and the neck bar's radius, fractions of
      * the height at the withers.
      */
-    neck: Readonly<QuadrupedProportions.INeck>;
+    neck: Readonly<IQuadrupedProportionsNeck>;
 
     /**
      * The head, fractions of the height at the withers: the poll above the back
@@ -167,7 +172,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * the head bar's radius, and the mouth's corners above and behind the
      * nose.
      */
-    head: Readonly<QuadrupedProportions.IHead>;
+    head: Readonly<IQuadrupedProportionsHead>;
 
     /**
      * The tail: its bar's radius and its tip below and behind its root,
@@ -175,7 +180,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * hindquarters' rounded end's centre, a fraction of the barrel's
      * half-depth.
      */
-    tail: Readonly<QuadrupedProportions.ITail>;
+    tail: Readonly<IQuadrupedProportionsTail>;
 
     /**
      * Each limb bone's radius, from the top down, as a fraction of the height
@@ -193,7 +198,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     track: ITrack;
 
     /** The coat's colour, and the tail's. */
-    colors: Readonly<QuadrupedProportions.IColors>;
+    colors: Readonly<IQuadrupedProportionsColors>;
 
     /**
      * Known foot contact material; absent means unknown friction, never an
@@ -286,7 +291,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * perimeter is the heart girth and its semi-axes keep the body's section
      * ratio.
      */
-    barrel: QuadrupedBarrel.ISection;
+    barrel: IQuadrupedBarrelSection;
 
     /**
      * The centre of the hindquarters' rounded rear end, a half-ellipsoid whose
@@ -314,115 +319,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     body: IBody,
     dimensions: Readonly<Partial<Record<Dimension, number>>>,
   ): IRig {
-    const h: number = dimensions.withersHeight!;
-    const barrel: QuadrupedBarrel.ISection = QuadrupedBarrel.of(
-      dimensions.girth!,
-      body.section,
-    );
-    const trunk: number = body.lengths.trunk * h;
-    const back: number = body.back * h;
-
-    /*
-     * Initial provisional chain; body connection is resolved after the torso
-     * landmarks exist.
-     */
-    function chain(limb: Limb): IAutoMovieVector3[] {
-      const fore: boolean = limb.endsWith("Fore");
-      const lengths: readonly number[] = fore
-        ? body.lengths.fore
-        : body.lengths.hind;
-      const angles: readonly number[] = fore
-        ? body.stance.fore
-        : body.stance.hind;
-      const x: number =
-        (limb.startsWith("left") ? 1 : -1) *
-        ("shoulders" in body.track
-          ? body.track.shoulders * h
-          : barrel.halfWidth - body.track.inset);
-
-      // Start at a provisional terminal centre on Y=0, then list joints from the top down.
-      // Shared neutral construction later places the real terminal cylinder's sole on ground.
-      let y: number = 0;
-      let z: number = 0;
-      const up: IAutoMovieVector3[] = [AutoMovieEngineVector3.create(x, 0, 0)];
-      for (let k: number = 3; k >= 0; k--) {
-        const angle: number = angles[k]! * AutoMovieArchetypeUnits.DEGREE;
-        y += lengths[k]! * h * Math.cos(angle);
-        z -= lengths[k]! * h * Math.sin(angle);
-        up.push(AutoMovieEngineVector3.create(x, y, z));
-      }
-      const top: number = (fore ? 1 : -1) * (trunk / 2) - z;
-      return up
-        .reverse()
-        .map(
-          (p: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.create(p.x, p.y, p.z + top),
-        );
-    }
-    const joints: Record<Limb, IAutoMovieVector3[]> = {
-      leftFore: chain("leftFore"),
-      rightFore: chain("rightFore"),
-      leftHind: chain("leftHind"),
-      rightHind: chain("rightHind"),
-    };
-    const shoulder: IAutoMovieVector3 = joints.leftFore[0]!;
-    const hip: IAutoMovieVector3 = joints.leftHind[0]!;
-    const buttock: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      hip.y,
-      shoulder.z - body.buttock * h,
-    );
-    const poll: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      back + body.head.poll.rise * h,
-      trunk / 2 + body.head.poll.ahead * h,
-    );
-    const nose: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      poll.y - body.head.nose.drop * h,
-      poll.z + body.head.nose.ahead * h,
-    );
-
-    // The hindquarters' rear end is a half-ellipsoid whose rearmost point is the point of buttock.
-    const quarters: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      buttock.y,
-      buttock.z + barrel.halfDepth,
-    );
-    const neck: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      back - body.neck.root * h,
-      trunk / 2,
-    );
-    const neckRadius: number = body.neck.radius * h;
-    return {
-      back,
-      trunk,
-      limbs: QuadrupedAttachments.conform(
-        joints,
-        QuadrupedAttachments.solids({ back, trunk, barrel, quarters }),
-        body.bones.pastern * h,
-      ),
-      buttock,
-      neck,
-      neckRadius,
-      crest: AutoMovieEngineVector3.create(0, neck.y + neckRadius, neck.z),
-      poll,
-      headRadius: body.head.radius * h,
-      nose,
-      mouth: AutoMovieEngineVector3.create(
-        0,
-        nose.y + body.head.mouth * h,
-        nose.z - body.head.mouth * h,
-      ),
-      barrel,
-      quarters,
-      dock: AutoMovieEngineVector3.create(
-        0,
-        quarters.y + body.tail.dock * barrel.halfDepth,
-        quarters.z - body.tail.dock * barrel.halfDepth,
-      ),
-    };
+    return rigQuadrupedBodyArchetype(body, dimensions);
   }
 
   /**
@@ -445,7 +342,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    */
   export interface IBarrelPart {
     /** The elliptic section, metres. */
-    section: QuadrupedBarrel.ISection;
+    section: IQuadrupedBarrelSection;
 
     /** The axis between the rounded ends' centres, metres. */
     length: number;
@@ -460,21 +357,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
   export function barrel(
     rig: Pick<IRig, "back" | "trunk" | "barrel" | "quarters">,
   ): IBarrel {
-    const parents: Readonly<
-      Record<QuadrupedAttachments.Parent, QuadrupedAttachments.IBarrel>
-    > = QuadrupedAttachments.solids(rig);
-    function part(solid: QuadrupedAttachments.IBarrel): IBarrelPart {
-      return {
-        section: { ...rig.barrel },
-        length: AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(solid.to, solid.from),
-        ),
-      };
-    }
-    return {
-      trunk: part(parents.trunk),
-      hindquarters: part(parents.hindquarters),
-    };
+    return barrelQuadrupedBodyArchetype(rig);
   }
 
   /**
@@ -494,139 +377,11 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     withers: number,
     rig: IRig,
   ): IBarrel {
-    const h: number = withers;
-    const coat: string = body.colors.coat;
-
-    // The shares as percents of the body's mass, the printed ones' rounding removed by their own sum.
-    const share: IBody["mass"] = body.mass;
-    const scale: number =
-      share === undefined
-        ? 1
-        : 100 /
-          (share.trunk +
-            share.withers +
-            share.neck +
-            share.head +
-            share.tail +
-            2 *
-              [...share.fore, ...share.hind].reduce(
-                (a: number, b: number): number => a + b,
-                0,
-              ));
-
-    // The two unchanged torso solids also define neutral limb connection; their measured or authored total share is divided by their volumes.
-    const half: number = rig.trunk / 2;
-    const parents: Readonly<
-      Record<QuadrupedAttachments.Parent, QuadrupedAttachments.IBarrel>
-    > = QuadrupedAttachments.solids(rig);
-    const rear: IAutoMovieVector3 = parents.trunk.from;
-    const quarters: IAutoMovieVector3 = parents.hindquarters.to;
-    const generated: IBarrel = barrel(rig);
-    const trunkVolume: number = QuadrupedBarrel.volume(
-      generated.trunk.section,
-      generated.trunk.length,
-    );
-    const quartersVolume: number = QuadrupedBarrel.volume(
-      generated.hindquarters.section,
-      generated.hindquarters.length,
-    );
-    function cell(
-      id: "trunk" | "hindquarters",
-      from: IAutoMovieVector3,
-      to: IAutoMovieVector3,
-      volume: number,
-    ): void {
-      builder.convex(
-        id,
-        QuadrupedBarrel.points(generated[id].section, generated[id].length),
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
-        {
-          color: coat,
-          rotation: AutoMovieEngineMath.rotationBetween(
-            { x: 0, y: 1, z: 0 },
-            AutoMovieEngineVector3.subtract(to, from),
-          ),
-          share:
-            share === undefined
-              ? undefined
-              : (scale * share.trunk * volume) / (trunkVolume + quartersVolume),
-        },
-      );
-    }
-    cell("trunk", rear, parents.trunk.to, trunkVolume);
-    cell("hindquarters", rear, quarters, quartersVolume);
-    builder.ball(
-      "withers",
-      body.withers * h,
-      AutoMovieEngineVector3.create(
-        0,
-        (1 - body.withers) * h,
-        half - body.withers * h,
-      ),
-      {
-        color: coat,
-        share: share === undefined ? undefined : scale * share.withers,
-      },
-    );
-    builder.rod("neck", rig.neckRadius, rig.neck, rig.poll, {
-      color: coat,
-      share: share === undefined ? undefined : scale * share.neck,
-    });
-    QuadrupedHead.lay(
+    return layQuadrupedBodyArchetype<Affordance, D>(
+      body,
       builder,
+      withers,
       rig,
-      h,
-      body.head,
-      coat,
-      share === undefined ? undefined : scale * share.head,
     );
-    const dock: IAutoMovieVector3 = rig.dock;
-    builder.rod(
-      "tail",
-      body.tail.radius * h,
-      dock,
-      AutoMovieEngineVector3.create(
-        0,
-        dock.y - body.tail.drop * h,
-        dock.z - body.tail.back * h,
-      ),
-      {
-        color: body.colors.tail,
-        share: share === undefined ? undefined : scale * share.tail,
-      },
-    );
-
-    const boneRadii: readonly number[] = [
-      body.bones.upperLimb,
-      body.bones.lowerLimb,
-      body.bones.cannon,
-      body.bones.pastern,
-    ];
-
-    // The limbs: one bar per bone, from each joint to the next.
-    for (const limb of LIMBS) {
-      const joints: readonly IAutoMovieVector3[] = rig.limbs[limb];
-      const shares: readonly number[] | undefined = limb.endsWith("Fore")
-        ? share?.fore
-        : share?.hind;
-      if (limb === "leftFore" || limb === "rightFore")
-        builder.rod(
-          QuadrupedScapula.BONES[limb],
-          body.bones.upperLimb * h,
-          QuadrupedScapula.bar(joints[0]!, h).from,
-          QuadrupedScapula.bar(joints[0]!, h).to,
-          { color: coat, round: false, share: 0 },
-        );
-      BONES[limb].forEach((bone: Bone, k: number): void => {
-        builder.rod(bone, boneRadii[k]! * h, joints[k]!, joints[k + 1]!, {
-          color: coat,
-          round: false,
-          share: shares === undefined ? undefined : scale * shares[k]!,
-          // The digit ends in the foot.
-          ...(k === 3 ? { surface: body.foot } : {}),
-        });
-      });
-    }
-    return generated;
   }
 }

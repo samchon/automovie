@@ -1,3 +1,5 @@
+import { QUANTITY_MAX_CONTRIBUTORS } from "../internal/quantity-takeoff/QUANTITY_MAX_CONTRIBUTORS";
+
 /**
  * How many owners one quantity finding may name.
  *
@@ -7,4 +9,4 @@
  * nobody reads it. What the bound leaves out is counted and summed, never
  * dropped, so the named owners and the total always reconcile.
  */
-export const AutoMovieEngineQuantityMaxContributors: number = 8;
+export const AutoMovieEngineQuantityMaxContributors: number = QUANTITY_MAX_CONTRIBUTORS;

@@ -14,10 +14,11 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { handshake } from "../../handling/internal/handshake";
-import { handshakeStance } from "../../handling/internal/handshakeStance";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { HANDSHAKE_FREQUENCY } from "../../internal/partner-exchange/HANDSHAKE_FREQUENCY";
+import { handshakeStance } from "../../internal/partner-exchange/handshakeStance";
+import { readHandshakeGap } from "../../internal/partner-exchange/readHandshakeGap";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -66,7 +67,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
 
     // The partners stand where their offering arms meet.
     const D: number =
-      handshake.gap(a, b) +
+      readHandshakeGap(a, b) +
       handshakeStance(a, "right").sternum +
       handshakeStance(b, "right").sternum;
     const name = `handling-handshake-${first}-${second}`;
@@ -121,7 +122,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
     }
     const clasp: number = at("clasp");
     const release: number = at("release");
-    const pump: number = 1 / handshake.FREQUENCY;
+    const pump: number = 1 / HANDSHAKE_FREQUENCY;
     // Each partner's readers, held where the person is first known.
     const holdA: IHold = prepareHold(performance, "a", a);
     const holdB: IHold = prepareHold(performance, "b", b);
@@ -303,7 +304,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
 interface IHold {
   bones: ReturnType<IAutoMovieMotionHumanPerformance.IView["bones"]>;
   pose: ReturnType<IAutoMovieMotionHumanPerformance.IView["pose"]>;
-  palm: ReturnType<typeof HumanHand.prepareFrame>;
+  palm: ReturnType<typeof humanHandPrepareFrame>;
   sternum: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3;
 }
 
@@ -330,7 +331,7 @@ function prepareHold(
   return {
     bones: performance.bones(subject),
     pose: performance.pose(subject),
-    palm: HumanHand.prepareFrame(body, "right", "palm", "flat"),
+    palm: humanHandPrepareFrame(body, "right", "palm", "flat"),
     sternum: (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
       place(bones[index]!).point,
   };

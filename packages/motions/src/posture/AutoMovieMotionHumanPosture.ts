@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareDisplayHumanPosture } from "./internal/prepareDisplayHumanPosture";
-import { prepareHumanColliderDistanceBody } from "./internal/prepareHumanColliderDistanceBody";
-import { prepareHumanColliderPlacement } from "./internal/prepareHumanColliderPlacement";
+import { prepareDisplayHumanPosture } from "../internal/body-kinematics/prepareDisplayHumanPosture";
+import { prepareHumanColliderDistanceBody } from "../internal/collider-distance/prepareHumanColliderDistanceBody";
+import { prepareHumanColliderPlacement } from "../internal/collider-placement/prepareHumanColliderPlacement";
 
 /**
  * Read the pose a posture shows on a body, outside a performance.
@@ -27,27 +27,17 @@ export namespace AutoMovieMotionHumanPosture {
    * fitted again on the clamped pose, so a planted foot or hand stays on its
    * contact.
    *
-   * Use it to read where a key posture puts the body's bones and colliders as
-   * the viewer will show them. `AutoMovieMotionHumanPose.prepareResolve` gives the
-   * pose before the clamp and the planted refit; prefer it only where the
-   * clamp must not apply, such as when measuring how far a goal leaves the
-   * range.
-   *
-   * Inputs: `body`, the performer's body (`AutoMovieMotionHumanBody.create`);
-   * `base`, a pose whose joints stand for the bones the posture neither sets
-   * nor solves, clinical zero when absent (its root is ignored); then
-   * `posture`, the posture, its limb goals with `planted: true` refitted last.
-   *
-   * Result: a fresh pose with every rig bone and the root. Each joint lies in
-   * the body's range of motion. A limb goal beyond its limb's reach is fitted
+   * `AutoMovieMotionHumanPose.prepareResolve` gives the pose before the clamp
+   * and planted refit; prefer it only where the clamp must not apply, such as
+   * measuring how far a goal leaves the range. A goal beyond reach is fitted
    * as near as the limb reaches, so read the result back where the reach
-   * matters. It throws no refusal; skill and seed change nothing here.
+   * matters. Returns a fresh pose with every rig bone and the root. No
+   * refusal; skill and seed change nothing.
    *
-   * Source: the goals by the closed-form two-bone fit on each goal's bend
-   * hint (Tolani, Goswami and Badler 2000), then the range clamp, then the
-   * planted limbs' fit after the clamp, the order ozz-animation's foot IK
-   * sample applies (ozz-animation 744eb9d,
-   * `samples/foot_ik/sample_foot_ik.cc`).
+   * Source: the closed-form two-bone fit on each goal's bend hint (Tolani,
+   * Goswami and Badler 2000), then the range clamp, then the planted limbs'
+   * fit, the order of ozz-animation 744eb9d's
+   * `samples/foot_ik/sample_foot_ik.cc`.
    *
    * @example
    *   const landing = AutoMovieMotionHumanPosture.prepareDisplay(body)({
@@ -59,7 +49,8 @@ export namespace AutoMovieMotionHumanPosture {
    *   });
    *
    * @param body The performer's body.
-   * @param base The pose for unset bones; clinical zero when absent.
+   * @param base The pose for bones the posture neither sets nor solves;
+   *   clinical zero when absent, its root ignored.
    * @returns The reader of the displayed pose at a posture.
    */
   export function prepareDisplay(

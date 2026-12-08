@@ -1,12 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeJumpPitData } from "./internal/AutoMovieArchetypeJumpPitData";
+import { JUMP_PIT_RULES_SOURCE } from "../internal/track-apparatus/JUMP_PIT_RULES_SOURCE";
+import { createJumpPitArchetype } from "../internal/track-apparatus/createJumpPitArchetype";
 
 /** Constructs the jump pit archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpPit {
@@ -27,86 +24,13 @@ export namespace AutoMovieArchetypeJumpPit {
    * @throws {AutoMovieArchetypeRefusal} For a fixed figure outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeJumpPit.IParams = {},
+    params: AutoMovieArchetypeJumpPit.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeJumpPit.Affordance,
     AutoMovieArchetypeJumpPit.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpPit.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpPit.Dimension>(
-        "jumpPit",
-        AutoMovieArchetypeJumpPit.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeJumpPit.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeJumpPit.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeJumpPit.Affordance,
-      AutoMovieArchetypeJumpPit.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "soft",
-      id: params.id,
-      name: "long jump pit",
-      draw,
-    });
-
-    // The board: its far edge the take-off line at the origin.
-    builder.box(
-      "board",
-      AutoMovieEngineVector3.create(
-        d.boardLength,
-        AutoMovieArchetypeJumpPit.BOARD_DEPTH,
-        d.boardWidth,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        -AutoMovieArchetypeJumpPit.BOARD_DEPTH / 2,
-        -d.boardWidth / 2,
-      ),
-      { color: "#f2f2ee" },
-    );
-    builder.affordance({
-      id: "board",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, -d.boardWidth / 2),
-      ),
-      extent: null,
-      width: d.boardLength,
-      depth: d.boardWidth,
-    });
-
-    // The sand: from `gap` beyond the line to `reach`.
-    const length: number = d.reach - d.gap;
-    const centre: number = d.gap + length / 2;
-    builder.box(
-      "sand",
-      AutoMovieEngineVector3.create(
-        d.width,
-        AutoMovieArchetypeJumpPit.SAND_DEPTH,
-        length,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        -AutoMovieArchetypeJumpPit.SAND_DEPTH / 2,
-        centre,
-      ),
-      { color: "#d8c08a" },
-    );
-    builder.affordance({
-      id: "sand",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, centre),
-      ),
-      extent: null,
-      width: d.width,
-      depth: length,
-    });
-    return builder.build(d.mass);
+    return createJumpPitArchetype(params, seed);
   }
 
   /** The board's depth below its top, metres: TR29.2's 0.10 m. */
@@ -169,29 +93,16 @@ export namespace AutoMovieArchetypeJumpPit {
     boardLength: AutoMovieArchetypeBand.metres(
       1.21,
       1.22,
-      AutoMovieArchetypeJumpPitData.RULES,
+      JUMP_PIT_RULES_SOURCE,
     ),
     boardWidth: AutoMovieArchetypeBand.metres(
       0.198,
       0.202,
-      AutoMovieArchetypeJumpPitData.RULES,
+      JUMP_PIT_RULES_SOURCE,
     ),
-    gap: AutoMovieArchetypeBand.metres(
-      1,
-      3,
-      AutoMovieArchetypeJumpPitData.RULES,
-    ),
-    reach: AutoMovieArchetypeBand.metres(
-      10,
-      11,
-      AutoMovieArchetypeJumpPitData.RULES,
-      true,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      2.75,
-      3,
-      AutoMovieArchetypeJumpPitData.RULES,
-    ),
+    gap: AutoMovieArchetypeBand.metres(1, 3, JUMP_PIT_RULES_SOURCE),
+    reach: AutoMovieArchetypeBand.metres(10, 11, JUMP_PIT_RULES_SOURCE, true),
+    width: AutoMovieArchetypeBand.metres(2.75, 3, JUMP_PIT_RULES_SOURCE),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10,

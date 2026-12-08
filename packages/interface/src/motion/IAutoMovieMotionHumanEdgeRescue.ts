@@ -3,8 +3,7 @@
  * the grip; the other, braced prone at the lip, catches the falling wrist in a
  * mutual grip and hauls them up and over onto the top, both ending kneeling
  * above the edge. A missed catch lets the faller fall on to the ground. Both
- * roles perform the `edgeRescue` law with the same scene;
- * `HumanEdgeRescue.edgeRescue` casts them.
+ * roles perform the `edgeRescue` law with the same scene.
  *
  * The ledge's frame has `+X` along the edge, `+Y` up and `+Z` out over the
  * drop. A partner heavier than the rescuer's braced supports can hold over the

@@ -1,13 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BoardDimensions } from "./internal/BoardDimensions";
+import { BOARD_BANDS } from "../internal/mounted-fixtures/BOARD_BANDS";
+import { BOARD_SIZES } from "../internal/mounted-fixtures/BOARD_SIZES";
+import { BOARD_UNITS } from "../internal/mounted-fixtures/BOARD_UNITS";
+import { createBoardArchetype } from "../internal/mounted-fixtures/createBoardArchetype";
 
 /**
  * Creates a deterministic board fixture and exposes its construction
@@ -41,88 +38,7 @@ export namespace AutoMovieArchetypeBoard {
     AutoMovieArchetypeBoard.Affordance,
     AutoMovieArchetypeBoard.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoard.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoard.Dimension>(
-        "board",
-        AutoMovieArchetypeBoard.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeBoard.Kind = params.kind;
-    const size: ICreateSize = draw.model<AutoMovieArchetypeBoard.Size>(
-      "size",
-      params.size,
-      AutoMovieArchetypeBoard.SIZES[kind],
-    );
-    const d: Partial<Record<AutoMovieArchetypeBoard.Dimension, number>> = {
-      ...draw.dimensions(
-        AutoMovieArchetypeBoard.BANDS[kind],
-        AutoMovieArchetypeBoard.BANDS,
-      ),
-      ...size.figures,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeBoard.Affordance,
-      AutoMovieArchetypeBoard.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "wood",
-      id: params.id,
-      name: `${NAMES[kind]} ${size.name}`,
-      draw,
-    });
-    const height: number = d.height!;
-    const width: number = d.width!;
-    const depth: number = d.depth!;
-    const bottom: number = d.mount ?? 0;
-    builder.box(
-      "board",
-      AutoMovieEngineVector3.create(width, height, depth),
-      AutoMovieEngineVector3.create(0, bottom + height / 2, depth / 2),
-      {
-        color:
-          kind === "whiteboard"
-            ? "#f7f7f7"
-            : kind === "blackboard"
-              ? "#2f4f3f"
-              : "#b98a5a",
-      },
-    );
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, bottom + height / 2, depth),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width,
-      depth: height,
-    });
-    if (kind !== "noticeBoard") {
-      const tray: number = d.tray!;
-      builder.box(
-        "tray",
-        AutoMovieEngineVector3.create(width, ESTIMATES.lip, tray),
-        AutoMovieEngineVector3.create(0, bottom, tray / 2),
-        {
-          color: "#b9bec4",
-        },
-      );
-      builder.affordance({
-        id: "tray",
-        kind: "ledge",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, bottom + ESTIMATES.lip / 2, tray),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        length: width,
-      });
-    }
-    return builder.build(d.mass!);
+    return createBoardArchetype(params, seed);
   }
 
   /**
@@ -203,41 +119,7 @@ export namespace AutoMovieArchetypeBoard {
         Record<IKindSizes[K], Readonly<Partial<Record<Dimension, number>>>>
       >
     >;
-  }> = {
-    whiteboard: BoardDimensions.sized([
-      "24x36-7/16",
-      "36-7/16x48-15/32",
-      "36-7/16x60-15/32",
-      "48-15/32x48-15/32",
-      "48-15/32x60-15/32",
-      "48-15/32x72-1/2",
-      "48-15/32x87-29/32",
-      "48-15/32x96-17/32",
-      "48-15/32x120-19/32",
-      "48-15/32x144-19/32",
-      "48-15/32x192-19/32",
-    ]),
-    blackboard: BoardDimensions.sized([
-      "2x3ft",
-      "2x4ft",
-      "3x4ft",
-      "4x4ft",
-      "4x5ft",
-      "4x6ft",
-      "4x8ft",
-      "4x10ft",
-      "4x12ft",
-      "4x14ft",
-      "4x16ft",
-    ]),
-    noticeBoard: BoardDimensions.sized([
-      "3x5ft",
-      "4x4ft",
-      "4x5ft",
-      "4x6ft",
-      "4x8ft",
-    ]),
-  };
+  }> = BOARD_SIZES;
 
   /**
    * The free dimensions, metres unless stated:
@@ -259,14 +141,7 @@ export namespace AutoMovieArchetypeBoard {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    depth: "m",
-    tray: "m",
-    mount: "m",
-    mass: "kg",
-  };
+  > = BOARD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -293,89 +168,5 @@ export namespace AutoMovieArchetypeBoard {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    whiteboard: {
-      depth: AutoMovieArchetypeBand.metres(
-        (5 / 8) * AutoMovieArchetypeUnits.INCH,
-        (5 / 8) * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.GHENT_M1,
-      ),
-      tray: AutoMovieArchetypeBand.metres(
-        (3 + 1 / 8) * AutoMovieArchetypeUnits.INCH,
-        (3 + 1 / 8) * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.GHENT_M1,
-      ),
-      mount: AutoMovieArchetypeBand.metres(
-        915 * AutoMovieArchetypeUnits.MILLIMETRE,
-        915 * AutoMovieArchetypeUnits.MILLIMETRE,
-        BoardDimensions.LETHBRIDGE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        5,
-        40,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    blackboard: {
-      depth: AutoMovieArchetypeBand.metres(
-        0.5 * AutoMovieArchetypeUnits.INCH,
-        0.5 * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.CLARIDGE,
-      ),
-      tray: AutoMovieArchetypeBand.metres(
-        1 * AutoMovieArchetypeUnits.INCH,
-        1 * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.CLARIDGE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        5,
-        60,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    noticeBoard: {
-      depth: AutoMovieArchetypeBand.metres(
-        (11 / 16) * AutoMovieArchetypeUnits.INCH,
-        (11 / 16) * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.GHENT_059,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        4,
-        15,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
-
-  interface ICreateSize {
-    name: AutoMovieArchetypeBoard.Size | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeBoard.Dimension, number>>
-    >;
-  }
-}
-
-/*
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `lip`, a tray's lip height.
- */
-const ESTIMATES: Readonly<IEstimates> = { lip: 0.02 };
-
-/*
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeBoard.Kind, string>> = {
-  whiteboard: "whiteboard",
-  blackboard: "blackboard",
-  noticeBoard: "notice board",
-};
-
-interface IEstimates {
-  lip: number;
+  > = BOARD_BANDS;
 }

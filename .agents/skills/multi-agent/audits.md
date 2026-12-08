@@ -1,50 +1,53 @@
 # Audits
 
-## Cadence and responsibility
+## Auditor
 
-Supervise workers only through audits of work already done. Measure progress from the work itself. Never approve work in advance or interrupt a worker to ask for a report.
+A dedicated audit subagent, the auditor, runs every audit. It inspects work after the fact. It approves nothing in advance, holds or sequences no work and asks no agent for a report. Measure progress from the work itself. An audit adds no condition to future work.
 
-Audit every 10 minutes from the first assignment. Bound every wait by the next audit, and keep the cadence when one runs late.
+An audit hunts every violation of a user order, a brief, `AGENTS.md` or a skill page by any agent, the lead included. Send each warning straight to the violating agent the moment the violation appears, without going through the lead. Name the agent, the violated rule and the locations. The violator corrects its work by cause within its scope.
 
-With [subject groups](supervisor.md#subject-groups), each middle manager audits and reports its group's work. The lead reviews those findings and audits changes and checks shared across groups.
+Never answer a violation with a status digest or hold its warning for the next periodic report. A violation left without a warning is itself a violation.
 
 ## Inspect the work
 
 - Read the actual diff, commits, new files and live process state.
-- Compare scope, decisions and method with the user's rules and skills.
-- Grep each [template](../motion/templates.md#missing-primitives) worker's diff for the following operations.
-  - Geometry loops, trigonometry, square roots and hand-built rotations.
-  - Solves, searches, fits and local tolerances.
-- List requests to approve or confirm anything within a worker's scope.
+- Compare scope, decisions and method with every rule that applies:
+  - user orders, `AGENTS.md` and skill pages, named in the brief or not.
+- Flag every violation, including:
+  - work outside the scope;
+  - a hardcoded value, a monkey patch or a per-symptom fix;
+  - a step out of [workflow](../development/workflow.md) order;
+  - an approval, hold, ruling or sequencing, or a request for one;
+  - a report phrased as a question, or one sent before completion;
+    - a report of a decision reserved for the user is exempt;
+  - a lead message beyond the [allowed messages](supervisor.md#messages);
+  - an order left queued;
+  - a partial [brief](supervisor.md#briefs), or one that omits a needed instruction;
+  - a skill page the worker did not read before its research;
+  - a roster over the [cap](supervisor.md#roster), or a subject split for its own sake.
 - Check the roster, each shared source's writer and run times.
 - Read the latest completed checks, logs and artifacts.
 - Verify the revision, case and files behind each result.
 
-## Correct findings
+## Warn the owner
 
-- Stop each owner at once and resume it with its findings.
+- Trace each finding first to the worker's brief.
+  - If the brief lacks the missed item, the lead committed the violation.
+- Warn the named owner at once and resume it with its findings.
   - Group the findings by cause and include the locations and rules.
-- Have the owner revert each violating change and research its cause again.
-- Keep verified independent work.
-- Replace a worker that repeats a corrected violation.
+- Report to the lead each worker that repeats a corrected violation.
 - Recheck open findings at the next audit.
 
-## Review the roster and report
+## Report
 
-Apply the [roster rules](supervisor.md#roster) to the current work before reporting.
-
-- Give the revision, findings, fixes, roster changes and check status.
+- Report to the lead at the cadence the session sets.
+  - Keep the cadence when one audit runs late.
+- Give the revision, findings, warnings, roster changes and check status.
 - Give the active subagent count and each subagent's current assignment.
-- Report product development and production groups separately when both are
-  active. A director, customer proxy or production reviewer counts toward
-  the production group even when it shares the same runtime capacity.
-- Report queued assignments separately from running assignments. Confirm both
-  the native roster and delegated runtimes when the work uses both.
-- Read the clock time and its offset from the system clock as you report it.
-- If the audit ran late, give the scheduled time with its offset and the reason.
-
-## Push audited work
-
-Push a revision only after reviewing every commit in it and its validation results in an audit.
-
-Push only a HEAD that compiles by itself. A clean type-watch cycle covers the working tree, which can include uncommitted code. When a commit uses a declaration another worker has yet to commit, have that owner commit it first.
+- Report queued assignments apart from running ones.
+- Count native and delegated subagents alike.
+- Report product development and production groups apart when both run.
+  - A director, customer proxy or production reviewer counts toward production.
+- Keep each report to a few lines of measured numbers.
+- Read the clock time as you report.
+- For a late audit, give the scheduled time and the reason.

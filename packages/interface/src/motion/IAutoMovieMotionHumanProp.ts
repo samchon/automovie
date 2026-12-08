@@ -40,11 +40,8 @@ export interface IAutoMovieMotionHumanProp {
    * vehicle on its trajectory, a horse at its gait, a lift. While set, the prop is
    * where this says and no grip carries it; what bears on it (a rider's seat, a
    * hand on its wheel) is carried with it.
-   *
-   * @param t Film seconds.
-   * @returns The frame.
    */
-  motion?(t: number): IAutoMovieRigidTransform;
+  motion?: IAutoMovieMotionHumanProp.IMotion;
 
   /**
    * A named point in the world at a film second, for a prop whose parts move
@@ -63,11 +60,12 @@ export interface IAutoMovieMotionHumanProp {
    * @returns The reader of a film second and of the travel of the prop's
    *   articulations at that second, as the performance holds them
    *   (`AutoMovieMotionHumanPerformance.state`: its tracks and the drives acts
-   *   write), or as a planner reads them (`IAutoMovieMotionHumanPropReader.state`):
-   *   the point and its outward unit normal, world metres; undefined for a
-   *   point that only moves with the prop's frame. An articulation absent from
-   *   the travel keeps the travel the prop's own movement gives it, so an empty
-   *   record reads the part as the prop alone moves it.
+   *   write), or as a planner reads them
+   *   (`IAutoMovieMotionHumanPropReader.state`): the point and its outward unit
+   *   normal, world metres; undefined for a point that only moves with the
+   *   prop's frame. An articulation absent from the travel keeps the travel the
+   *   prop's own movement gives it, so an empty record reads the part as the
+   *   prop alone moves it.
    */
   point?(
     id: string,
@@ -220,8 +218,32 @@ export interface IAutoMovieMotionHumanProp {
   tethers?: readonly IAutoMovieMotionHumanTether[];
 }
 
-/** Contracts used by HumanWorn.frame, ball, ladderProp, wearable. */
+/** The contracts of a staged prop. */
 export namespace IAutoMovieMotionHumanProp {
+  /**
+   * A self-moving prop's world frame by film second.
+   *
+   * A motion may also declare its constant linear velocity, as a Godot
+   * `StaticBody3D` declares `constant_linear_velocity`. `Base.ropeTranslation`
+   * declares it, and `Base.climb` carries a rope course with a declared
+   * velocity. A motion without one stays opaque.
+   */
+  export interface IMotion {
+    /**
+     * The prop's frame.
+     *
+     * @param t Film seconds.
+     * @returns The frame.
+     */
+    (t: number): IAutoMovieRigidTransform;
+
+    /**
+     * The constant world velocity of a rigid translation, metres per second.
+     * Absent for any other motion.
+     */
+    readonly velocity?: IAutoMovieVector3;
+  }
+
   /** A grid cloth, model cord or sewn panel solved with a performer's display. */
   export type ISoftDomain = IAutoMovieSoftBodyDomain | IIndexedSoftCloth;
 
@@ -351,6 +373,7 @@ export namespace IAutoMovieMotionHumanProp {
 
   /** An articulation provider and its own narrow projection, when supplied. */
   export interface IArticulate {
+    /** Pose the articulation at the travel `state` of its named joints. */
     (state: Readonly<Record<string, number>>): IPosed;
 
     /** A contact projection that belongs to this provider. */

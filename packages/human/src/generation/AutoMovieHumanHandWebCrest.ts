@@ -1,5 +1,7 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { IAutoMovieHumanHandWebCrest } from "@automovie/interface";
+
+import { HUMAN_HAND_WEB_CREST_PALMAR_SHARE } from "../internal/hand/hand-web-crest/HUMAN_HAND_WEB_CREST_PALMAR_SHARE";
+import { humanHandWebCrestPair } from "../internal/hand/hand-web-crest/humanHandWebCrestPair";
 
 /**
  * A hand web's two crests: the dorsal crest, where neighbouring fingers part
@@ -14,14 +16,14 @@ import type { IAutoMovieHumanHandWebCrest } from "@automovie/interface";
  * half the pinches' chord past their middle); the palmar crest is the same
  * point moved along the hand to {@link PALMAR_SHARE} of the proximal phalanx
  * from the knuckle, keeping its place across and through the hand. Each
- * crest is the top side of its own web patch (`AutoMovieHumanWebPatch`).
+ * crest is the top side of its own web patch.
  *
  * {@link PALMAR_SHARE} is a CONVENTION (Gray's "the middle of the proximal
  * phalanges"), to be read on the references' palmar web margins.
  */
 export namespace AutoMovieHumanHandWebCrest {
   /** Where the palmar web stands along the proximal phalanx from the knuckle: Gray 1918, conventional. */
-  export const PALMAR_SHARE: number = 0.5;
+  export const PALMAR_SHARE = HUMAN_HAND_WEB_CREST_PALMAR_SHARE;
 
   /**
    * The web's two crests.
@@ -31,18 +33,6 @@ export namespace AutoMovieHumanHandWebCrest {
   export function pair(
     input: IAutoMovieHumanHandWebCrest.IInput,
   ): IAutoMovieHumanHandWebCrest.IPair {
-    const at: number = AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(input.dorsal, input.mcp),
-      input.along,
-    );
-    const move: number = PALMAR_SHARE * input.phalanx - at;
-
-    return {
-      dorsal: input.dorsal,
-      palmar: AutoMovieEngineSolidVector.add(
-        input.dorsal,
-        AutoMovieEngineSolidVector.scale(input.along, move),
-      ),
-    };
+    return humanHandWebCrestPair(input);
   }
 }

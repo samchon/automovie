@@ -1,0 +1,142 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
+import type { IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
+import type { IJumpLandingLanding } from "./IJumpLandingLanding";
+import type { IJumpStateState } from "./IJumpStateState";
+import { jumpAbsorptionMissed } from "./jumpAbsorptionMissed";
+import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
+import { prepareJumpPath } from "./prepareJumpPath";
+import { prepareJumpState } from "./prepareJumpState";
+
+/**
+ * Fit a rotating floor landing's absorption to its planted soles.
+ *
+ * The incoming downward speed can drive the knee and ankle through more flexion
+ * than a flat sole allows. Test the authored trajectory and find a shallower
+ * supported endpoint when needed. If the incoming speed makes even the shallow
+ * trajectory dip too far, test stronger braking at impact with the same incoming
+ * velocity, duration and footprint frame.
+ * Parameter body: The jumping body used for ground fitting.
+ * Parameter landing: The unchanged footprints and nominal world-root endpoints.
+ * Parameter velocity: The ballistic world velocity at touchdown, metres per second.
+ * Parameter end: The absorption phase's end, seconds since touchdown.
+ * Parameter demand: The current lowered posture's reader at a time since
+ * touchdown, of a candidate world root.
+ * Returns: The tested absorption endpoint and its initial vertical
+ * acceleration.
+ */
+export function prepareFitJumpAbsorption(
+  body: IAutoMovieMotionHumanBody,
+  landing: IJumpLandingLanding,
+  velocity: IAutoMovieVector3,
+  end: number,
+  demand: (
+    t: number,
+  ) => (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture,
+): IFitJumpAbsorptionPath {
+  const limit: number = HUMAN_MOTION_AUDIT_LIMITS.jump;
+  const { absorbed, stood }: IJumpLandingLanding = landing;
+  const span: number = stood.y - absorbed.y;
+  const authored: IFitJumpAbsorptionPath = { root: absorbed, acceleration: 0 };
+  if (span <= 0 || end <= 0) return authored;
+  const state: ReturnType<typeof prepareJumpState> = prepareJumpState(body);
+  const ground: ReturnType<typeof prepareJumpGroundPosture> =
+    prepareJumpGroundPosture(body, "landing");
+  const bones: IHumanPoseBones = preparePoseBones(body, [
+    "leftFoot",
+    "leftToes",
+    "rightFoot",
+    "rightToes",
+  ]);
+  const leftSockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "left");
+  const rightSockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "right");
+  const leftTargets: IAutoMovieVector3[] = HUMAN_FOOT_SOCKETS.map(
+    (point): IAutoMovieVector3 =>
+      prepareHumanFootPoint(body, "left", point)()(landing.feet.left),
+  );
+  const rightTargets: IAutoMovieVector3[] = HUMAN_FOOT_SOCKETS.map(
+    (point): IAutoMovieVector3 =>
+      prepareHumanFootPoint(body, "right", point)()(landing.feet.right),
+  );
+  const times: number[] = AutoMovieMotionHumanSignature.times(0, end).filter(
+    (t: number): boolean => t < end,
+  );
+  times.push(end);
+  const demands: ((
+    root: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanPosture)[] = times.map(demand);
+
+  /**
+   * Maximum sampled sole residual minus the existing metre budget, of one
+   * acceleration, at a depth.
+   */
+  function prepareExcess(acceleration: number): (depth: number) => number {
+    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const braked: IAutoMovieVector3 = { x: 0, y: acceleration, z: 0 };
+    return (depth: number): number => {
+      const path: (t: number) => IAutoMovieVector3 = prepareJumpPath(
+        landing.touched,
+        velocity,
+        { ...absorbed, y: stood.y - depth },
+        still,
+        end,
+        braked,
+      );
+      let miss: number = 0;
+      for (let k: number = 0; k < times.length; ++k) {
+        const posed: IJumpStateState = state(
+          ground(demands[k]!(path(times[k]!))),
+        );
+        const placed: ReturnType<typeof bones> = bones(posed.pose);
+        miss = jumpAbsorptionMissed(miss, leftSockets(placed), leftTargets);
+        miss = jumpAbsorptionMissed(
+          miss,
+          rightSockets(placed),
+          rightTargets,
+        );
+      }
+      return miss - limit;
+    };
+  }
+  /**
+   * At one acceleration, return the deepest verified endpoint in the bracket.
+   */
+  function fit(acceleration: number): IFitJumpAbsorptionPath | undefined {
+    const excess: (depth: number) => number = prepareExcess(acceleration);
+    const deep: number = excess(span);
+    if (deep <= 0) return { root: absorbed, acceleration };
+    const shallow: number = excess(0);
+    if (shallow > 0) return undefined;
+
+    const depth: number = AutoMovieEngineMath.bracketedCrossing({
+      f: excess,
+      past: (value: number): boolean => value > 0,
+      low: 0,
+      high: span,
+      known: { low: shallow, high: deep },
+      tolerance: limit,
+    }).low;
+    return { root: { ...absorbed, y: stood.y - depth }, acceleration };
+  }
+  const preferred: IFitJumpAbsorptionPath | undefined = fit(0);
+  if (preferred !== undefined || velocity.y >= 0) return preferred ?? authored;
+
+  // A quintic's acceleration weight at mid-absorption is one tenth of
+  // its velocity weight times the duration. Early braking offsets two
+  // fifths of the incoming vertical motion there with the same onset speed.
+  return fit((-4 * velocity.y) / end) ?? authored;
+}

@@ -3,7 +3,13 @@ import type {
   IAutoMovieRasterImage,
 } from "@automovie/interface";
 
-import { AutoMovieRenderPicture } from "./AutoMovieRenderPicture";
+import type { IRasterSheet } from "../internal/raster-processing/IRasterSheet";
+import { addRasterSheetFrame } from "../internal/raster-processing/addRasterSheetFrame";
+import { countRasterSheetLines } from "../internal/raster-processing/countRasterSheetLines";
+import { createRasterSheet } from "../internal/raster-processing/createRasterSheet";
+import { finishRasterSheet } from "../internal/raster-processing/finishRasterSheet";
+import { measureRasterSheetCaption } from "../internal/raster-processing/measureRasterSheetCaption";
+import { wrapRasterSheetCaption } from "../internal/raster-processing/wrapRasterSheetCaption";
 
 /**
  * A contact sheet of pictures, filled one picture at a time: each picture is
@@ -34,50 +40,8 @@ import { AutoMovieRenderPicture } from "./AutoMovieRenderPicture";
  * ```
  */
 export class AutoMovieRenderRasterSheet {
-  /*
-   * The sheet pixels, opaque RGBA.
-   */
-  private readonly sheet: IAutoMovieRasterImage;
-
-  /*
-   * Cells filled so far.
-   */
-  private count: number;
-
-  /*
-   * Number of cells.
-   */
-  private readonly capacity: number;
-
-  /*
-   * Cells per row.
-   */
-  private readonly columns: number;
-
-  /*
-   * Cell width in pixels.
-   */
-  private readonly cellWidth: number;
-
-  /*
-   * Cell height in pixels, the picture alone.
-   */
-  private readonly cellHeight: number;
-
-  /*
-   * Height in pixels of the caption strip under each cell.
-   */
-  private readonly strip: number;
-
-  /*
-   * Lines of caption the strip holds.
-   */
-  private readonly lines: number;
-
-  /*
-   * How a picture is reduced into its cell.
-   */
-  private readonly reduction: IAutoMovieCaptureBudget["reduction"];
+  /** The sheet pixels and its fill state. */
+  private readonly sheet_: IRasterSheet;
 
   /**
    * Height in pixels of the caption strip a sheet writes under a cell of the
@@ -86,7 +50,7 @@ export class AutoMovieRenderRasterSheet {
    * between lines and two of margin above and below.
    */
   public static caption(cellHeight: number, lines: number = 1): number {
-    return (6 * lines + 3) * AutoMovieRenderRasterSheet.scale(cellHeight);
+    return measureRasterSheetCaption(cellHeight, lines);
   }
 
   /**
@@ -99,32 +63,7 @@ export class AutoMovieRenderRasterSheet {
     cellWidth: number,
     cellHeight: number,
   ): string[] {
-    const scale: number = AutoMovieRenderRasterSheet.scale(cellHeight);
-    const room: number = Math.max(
-      1,
-      Math.floor((cellWidth - 3 * scale) / (4 * scale)),
-    );
-    const lines: string[] = [];
-    let line: string = "";
-    for (const word of caption
-      .split(" ")
-      .filter((part: string): boolean => part !== "")) {
-      for (let rest: string = word; rest !== ""; ) {
-        const joined: string = line === "" ? rest : `${line} ${rest}`;
-        if (joined.length <= room) {
-          line = joined;
-          rest = "";
-        } else if (line !== "") {
-          lines.push(line);
-          line = "";
-        } else {
-          lines.push(rest.slice(0, room));
-          rest = rest.slice(room);
-        }
-      }
-    }
-    if (line !== "" || lines.length === 0) lines.push(line);
-    return lines;
+    return wrapRasterSheetCaption(caption, cellWidth, cellHeight);
   }
 
   /**
@@ -136,21 +75,7 @@ export class AutoMovieRenderRasterSheet {
     cellWidth: number,
     cellHeight: number,
   ): number {
-    let most: number = 1;
-    for (const caption of captions)
-      most = Math.max(
-        most,
-        AutoMovieRenderRasterSheet.wrap(caption, cellWidth, cellHeight).length,
-      );
-    return most;
-  }
-
-  /*
-   * The caption's font scale for a cell height: one font pixel per 90 cell
-   * pixels, at least one.
-   */
-  private static scale(cellHeight: number): number {
-    return Math.max(1, Math.round(cellHeight / 90));
+    return countRasterSheetLines(captions, cellWidth, cellHeight);
   }
 
   /**
@@ -174,35 +99,14 @@ export class AutoMovieRenderRasterSheet {
     reduction: IAutoMovieCaptureBudget["reduction"] = "area",
     lines: number = 1,
   ) {
-    this.capacity = capacity;
-    this.columns = columns;
-    this.cellWidth = cellWidth;
-    this.cellHeight = cellHeight;
-    this.reduction = reduction;
-    this.lines = lines;
-    this.strip = AutoMovieRenderRasterSheet.caption(cellHeight, lines);
-    if (
-      ![capacity, columns, cellWidth, cellHeight, lines].every(
-        (value: number): boolean => value > 0,
-      )
-    )
-      throw new Error(
-        "Sheet capacity, columns, cell size and caption lines must be positive integers",
-      );
-    const used: number = Math.min(columns, capacity);
-    const width: number = used * cellWidth;
-    const height: number =
-      Math.ceil(capacity / used) * (cellHeight + this.strip);
-    if (width * height > 64_000_000)
-      throw new Error("Sheet exceeds 64 megapixels");
-    this.sheet = {
-      width,
-      height,
-      pixels: new Uint8ClampedArray(width * height * 4),
-    };
-    for (let offset: number = 3; offset < this.sheet.pixels.length; offset += 4)
-      this.sheet.pixels[offset] = 255;
-    this.count = 0;
+    this.sheet_ = createRasterSheet(
+      capacity,
+      columns,
+      cellWidth,
+      cellHeight,
+      reduction,
+      lines,
+    );
   }
 
   /**
@@ -210,101 +114,7 @@ export class AutoMovieRenderRasterSheet {
    * under it.
    */
   public add(frame: IAutoMovieRasterImage, caption: string): void {
-    if (this.count >= this.capacity) throw new Error("The sheet is full");
-    const left: number = (this.count % this.columns) * this.cellWidth;
-    const top: number =
-      Math.floor(this.count / this.columns) * (this.cellHeight + this.strip);
-    const cell: IAutoMovieRasterImage = {
-      width: this.cellWidth,
-      height: this.cellHeight,
-      pixels: new Uint8ClampedArray(this.cellWidth * this.cellHeight * 4),
-    };
-    for (let y: number = 0; y < this.cellHeight; y++) {
-      const y0: number = Math.floor((y * frame.height) / this.cellHeight);
-      const y1: number = Math.max(
-        y0 + 1,
-        Math.floor(((y + 1) * frame.height) / this.cellHeight),
-      );
-      for (let x: number = 0; x < this.cellWidth; x++) {
-        const target: number = (y * this.cellWidth + x) * 4;
-        cell.pixels[target + 3] = 255;
-
-        // Nearest: the source pixel under the cell pixel's centre.
-        if (this.reduction === "nearest") {
-          const source: number =
-            (Math.floor(((y + 0.5) * frame.height) / this.cellHeight) *
-              frame.width +
-              Math.floor(((x + 0.5) * frame.width) / this.cellWidth)) *
-            4;
-          cell.pixels[target] = frame.pixels[source]!;
-          cell.pixels[target + 1] = frame.pixels[source + 1]!;
-          cell.pixels[target + 2] = frame.pixels[source + 2]!;
-          continue;
-        }
-
-        // Area: the mean of the source pixels the cell pixel covers.
-        const x0: number = Math.floor((x * frame.width) / this.cellWidth);
-        const x1: number = Math.max(
-          x0 + 1,
-          Math.floor(((x + 1) * frame.width) / this.cellWidth),
-        );
-        let r: number = 0;
-        let g: number = 0;
-        let b: number = 0;
-        for (let sy: number = y0; sy < y1; sy++)
-          for (let sx: number = x0; sx < x1; sx++) {
-            const source: number = (sy * frame.width + sx) * 4;
-            r += frame.pixels[source]!;
-            g += frame.pixels[source + 1]!;
-            b += frame.pixels[source + 2]!;
-          }
-        const n: number = (y1 - y0) * (x1 - x0);
-        cell.pixels[target] = r / n;
-        cell.pixels[target + 1] = g / n;
-        cell.pixels[target + 2] = b / n;
-      }
-    }
-
-    // The caption in a dark strip under the cell, wrapped at the cell's width, one stamp per line.
-    const strip: IAutoMovieRasterImage = {
-      width: this.cellWidth,
-      height: this.strip,
-      pixels: new Uint8ClampedArray(this.cellWidth * this.strip * 4),
-    };
-    for (let offset: number = 0; offset < strip.pixels.length; offset += 4)
-      strip.pixels.set([16, 16, 16, 255], offset);
-    // Each line is stamped on a band of its own and only its glyph rows are copied, so a line's box never paints over the glyphs of the line above it.
-    const scale: number = AutoMovieRenderRasterSheet.scale(this.cellHeight);
-    const row: number = this.cellWidth * 4;
-    const band: IAutoMovieRasterImage = {
-      width: this.cellWidth,
-      height: 9 * scale,
-      pixels: new Uint8ClampedArray(row * 9 * scale),
-    };
-    AutoMovieRenderRasterSheet.wrap(caption, this.cellWidth, this.cellHeight)
-      .slice(0, this.lines)
-      .forEach((line: string, index: number): void => {
-        for (let offset: number = 0; offset < band.pixels.length; offset += 4)
-          band.pixels.set([16, 16, 16, 255], offset);
-        AutoMovieRenderPicture.stampRasterLabel(band, line, scale);
-        strip.pixels.set(
-          band.pixels.subarray(2 * scale * row, 7 * scale * row),
-          (index * 6 + 2) * scale * row,
-        );
-      });
-    for (const [picture, offset] of [
-      [cell, 0],
-      [strip, this.cellHeight],
-    ] as const)
-      for (let y: number = 0; y < picture.height; y++)
-        this.sheet.pixels.set(
-          picture.pixels.subarray(
-            y * this.cellWidth * 4,
-            (y + 1) * this.cellWidth * 4,
-          ),
-          ((top + offset + y) * this.sheet.width + left) * 4,
-        );
-    this.count++;
+    addRasterSheetFrame(this.sheet_, frame, caption);
   }
 
   /**
@@ -318,20 +128,6 @@ export class AutoMovieRenderRasterSheet {
    * when no picture was added.
    */
   public finish(): IAutoMovieRasterImage {
-    if (this.count === 0) throw new Error("The sheet has no frames");
-    if (this.count === this.capacity) return this.sheet;
-    const width: number = Math.min(this.columns, this.count) * this.cellWidth;
-    const height: number =
-      Math.ceil(this.count / this.columns) * (this.cellHeight + this.strip);
-    const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
-    for (let y: number = 0; y < height; y++)
-      pixels.set(
-        this.sheet.pixels.subarray(
-          y * this.sheet.width * 4,
-          (y * this.sheet.width + width) * 4,
-        ),
-        y * width * 4,
-      );
-    return { width, height, pixels };
+    return finishRasterSheet(this.sheet_);
   }
 }

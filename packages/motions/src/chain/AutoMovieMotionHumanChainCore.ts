@@ -1,16 +1,16 @@
-import {
-  AutoMovieEngineChain,
-  AutoMovieEngineComposition,
-} from "@automovie/engine";
+import { AutoMovieEngineChain } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanActionKey,
   IAutoMovieComposition,
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { HumanHitTrack } from "../perform/internal/HumanHitTrack";
+import { createHumanActionIntent } from "../internal/human-action-chain/createHumanActionIntent";
+import { cutHumanActionChain } from "../internal/human-action-chain/cutHumanActionChain";
+import { emptyHumanActionChain } from "../internal/human-action-chain/emptyHumanActionChain";
+import { overlayHumanActionChain } from "../internal/human-action-chain/overlayHumanActionChain";
+import { syncHumanActionChain } from "../internal/human-action-chain/syncHumanActionChain";
 
 /**
  * A person's chain of action intents. `play` takes the template function and
@@ -58,15 +58,10 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
   public play<P extends object>(
     playing: IAutoMovieMotionHumanPlaying<P>,
   ): this {
-    const subject: string = this.subject;
-    const capability: AutoMovieMotionHumanActionKey = playing.name;
-    const anchor: string | undefined = playing.anchor;
-    const intent: IAutoMovieIntent = {
-      subject,
-      capability,
-      parameters: { playing },
-      ...(anchor === undefined ? {} : { anchor }),
-    };
+    const intent: IAutoMovieIntent = createHumanActionIntent(
+      this.subject,
+      playing,
+    );
     return this.next(intent);
   }
 
@@ -81,22 +76,8 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    *   (cut it before syncing it).
    */
   public until(until: IAutoMovieIntent.IUntil): this {
-    const parts: readonly IAutoMovieComposition[] =
-      this.node.type === "sequence" ? this.node.parts : [this.node];
-    const last: IAutoMovieComposition | undefined = parts.at(-1);
-    if (last?.type === "at")
-      throw new Error(
-        "until cuts an action before it is synced; cut it first, then sync it",
-      );
-    if (last === undefined || last.type !== "intent")
-      throw new Error("until cuts an action; append one first");
-    return this.derive({
-      type: "sequence",
-      parts: [
-        ...parts.slice(0, -1),
-        { type: "intent", intent: { ...last.intent, until } },
-      ],
-    });
+    const node: IAutoMovieComposition = cutHumanActionChain(this.node, until);
+    return this.derive(node);
   }
 
   /**
@@ -125,63 +106,8 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    *   (an action meets one instant).
    */
   public sync(sync: IAutoMovieMotionHumanChainCore.ISync): this {
-    const parts: readonly IAutoMovieComposition[] =
-      this.node.type === "sequence" ? this.node.parts : [this.node];
-    const last: IAutoMovieComposition | undefined = parts.at(-1);
-    if (last?.type === "at")
-      throw new Error(
-        `sync times an action once, and the last one is already synced to ${last.anchor}`,
-      );
-    if (last === undefined || last.type === "sequence")
-      throw new Error("sync times an action; append one first");
-
-    // A drawn latency rides on the synced action's own parameters, as `over`
-    // does, and the action is aligned by its start when it names no instant,
-    // so the performance's alignment hook places it and adds the draw.
-    function latency(node: IAutoMovieComposition): IAutoMovieComposition {
-      return node.type === "intent"
-        ? {
-            type: "intent",
-            intent: {
-              ...node.intent,
-              parameters: { ...node.intent.parameters, latency: sync.latency },
-            },
-          }
-        : node.type === "parallel"
-          ? {
-              type: "parallel",
-              parts: [latency(node.parts[0]!), ...node.parts.slice(1)],
-            }
-          : node;
-    }
-    const align: string | undefined =
-      sync.align ?? (sync.latency === undefined ? undefined : "start");
-
-    // A hit is an instant of the struck subject's hit track.
-    const of: string | undefined =
-      sync.hit === undefined ? sync.of : HumanHitTrack.name(sync.hit);
-    if (of === undefined)
-      throw new Error("sync names an instant: give `of` or `hit`");
-    const event: string | undefined =
-      sync.hit === undefined ? sync.event : HumanHitTrack.EVENT;
-    const index: number | undefined =
-      sync.hit === undefined ? sync.index : (sync.hit.index ?? 0);
-    return this.derive({
-      type: "sequence",
-      parts: [
-        ...parts.slice(0, -1),
-        AutoMovieEngineComposition.at(
-          of,
-          sync.latency === undefined ? last : latency(last),
-          sync.offset ?? 0,
-          {
-            ...(event === undefined ? {} : { event }),
-            ...(index === undefined ? {} : { index }),
-            ...(align === undefined ? {} : { align }),
-          },
-        ),
-      ],
-    });
+    const node: IAutoMovieComposition = syncHumanActionChain(this.node, sync);
+    return this.derive(node);
   }
 
   /**
@@ -205,56 +131,10 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    *   (put the overlays on it before syncing it).
    */
   public over(build: (overlay: this) => AutoMovieMotionHumanChainCore): this {
-    const parts: readonly IAutoMovieComposition[] =
-      this.node.type === "sequence" ? this.node.parts : [this.node];
-    const last: IAutoMovieComposition | undefined = parts.at(-1);
-    const carried: boolean =
-      last !== undefined &&
-      last.type === "parallel" &&
-      last.parts[0]?.type === "intent" &&
-      last.parts[0].intent.subject === this.subject;
-    if (last?.type === "at")
-      throw new Error(
-        "over rides an action before it is synced; put the overlays on it first, then sync it",
-      );
-    if (last === undefined || !(last.type === "intent" || carried))
-      throw new Error("over rides an action; append one first");
-
-    // Every intent of the overlaid chain is marked, so the performance plans
-    // it on the carrier instead of after it.
-    function mark(node: IAutoMovieComposition): IAutoMovieComposition {
-      switch (node.type) {
-        case "intent":
-          return {
-            type: "intent",
-            intent: {
-              ...node.intent,
-              parameters: { ...node.intent.parameters, over: true },
-            },
-          };
-        case "sequence":
-        case "parallel":
-          return { type: node.type, parts: node.parts.map(mark) };
-        case "at":
-          return { ...node, part: mark(node.part) };
-      }
-    }
-    const overlay: IAutoMovieComposition = mark(
-      build(this.derive({ type: "sequence", parts: [] })).node,
+    const node: IAutoMovieComposition = overlayHumanActionChain(this, () =>
+      build(this.derive(emptyHumanActionChain())).node,
     );
-    return this.derive({
-      type: "sequence",
-      parts: [
-        ...parts.slice(0, -1),
-        {
-          type: "parallel",
-          parts:
-            last.type === "parallel"
-              ? [...last.parts, overlay]
-              : [last, overlay],
-        },
-      ],
-    });
+    return this.derive(node);
   }
 
   /**
@@ -264,11 +144,9 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * @returns The chain.
    */
   protected override derive(node: IAutoMovieComposition): this {
-    const make: new (subject: string, node: IAutoMovieComposition) => this =
-      this.constructor as new (
-        subject: string,
-        node: IAutoMovieComposition,
-      ) => this;
-    return new make(this.subject, node);
+    return new (this.constructor as new (
+      subject: string,
+      node: IAutoMovieComposition,
+    ) => this)(this.subject, node);
   }
 }

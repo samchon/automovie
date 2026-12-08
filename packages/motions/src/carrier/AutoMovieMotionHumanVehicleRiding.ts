@@ -3,20 +3,18 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanFoot,
-  AutoMovieMotionHumanGrip,
-  AutoMovieMotionHumanPhases,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
+import { vehicleRidingKitesurf } from "../internal/vehicle-riding/vehicleRidingKitesurf";
+import { vehicleRidingRideElephant } from "../internal/vehicle-riding/vehicleRidingRideElephant";
+import { vehicleRidingRideMechanicalBull } from "../internal/vehicle-riding/vehicleRidingRideMechanicalBull";
+import { vehicleRidingRideMotorcycle } from "../internal/vehicle-riding/vehicleRidingRideMotorcycle";
+import { vehicleRidingRideScooter } from "../internal/vehicle-riding/vehicleRidingRideScooter";
+import { vehicleRidingRollerSkate } from "../internal/vehicle-riding/vehicleRidingRollerSkate";
+import { vehicleRidingUnicycle } from "../internal/vehicle-riding/vehicleRidingUnicycle";
+import { vehicleRidingWaterSki } from "../internal/vehicle-riding/vehicleRidingWaterSki";
+import { vehicleRidingWindsurf } from "../internal/vehicle-riding/vehicleRidingWindsurf";
 
 /** Riding and gliding actions on authored carrier and runner motion. */
 export namespace AutoMovieMotionHumanVehicleRiding {
@@ -118,60 +116,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function rollerSkate(
     context: IAutoMovieMotionHumanActionContext<IRollerSkate>,
   ): IAutoMovieMotionHumanPrepared {
-    const { leftPush, rightPush, coast, crouch, ...route }: IRollerSkate = context.params;
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "leftPush",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "leftPush",
-            leftPush,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-        {
-          name: "rightPush",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "rightPush",
-            rightPush,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-        {
-          name: "coast",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "coast",
-            coast,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.glide(context, {
-        phases,
-        on: {
-          type: "runner",
-          ...route,
-          start: "start",
-          end: "end",
-          strokes: [
-            { side: "left", start: "leftPush", end: "rightPush" },
-            { side: "right", start: "rightPush", end: "coast" },
-          ],
-        },
-        ...(crouch === undefined ? {} : { crouch }),
-      }),
-      parts: [],
-      decisive: "leftPush",
-    });
+    return vehicleRidingRollerSkate(context);
   }
 
   /**
@@ -185,36 +130,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function unicycle(
     context: IAutoMovieMotionHumanActionContext<IUnicycle>,
   ): IAutoMovieMotionHumanPrepared {
-    const { duration, pedals, ...seat }: IUnicycle = context.params;
-    AutoMovieMotionHumanEntry.base(context, ["seated"]);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "pedal",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "duration",
-            duration,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.ride(context, {
-        ...seat,
-        phases,
-        posture: "seat",
-      });
-    const riding: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base]);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: plants(riding, phases, pedals, "ball"),
-      decisive: "pedal",
-    });
+    return vehicleRidingUnicycle(context);
   }
 
   /**
@@ -228,7 +144,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function windsurf(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
   ): IAutoMovieMotionHumanPrepared {
-    return waterGlide(context, "boomHeld");
+    return vehicleRidingWindsurf(context);
   }
 
   /**
@@ -242,7 +158,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function kitesurf(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
   ): IAutoMovieMotionHumanPrepared {
-    return waterGlide(context, "barHeld");
+    return vehicleRidingKitesurf(context);
   }
 
   /**
@@ -256,7 +172,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function waterSki(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
   ): IAutoMovieMotionHumanPrepared {
-    return waterGlide(context, "towHeld");
+    return vehicleRidingWaterSki(context);
   }
 
   /**
@@ -269,32 +185,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function rideElephant(
     context: IAutoMovieMotionHumanActionContext<ISeatRide>,
   ): IAutoMovieMotionHumanPrepared {
-    const { duration, ...seat }: ISeatRide = context.params;
-    AutoMovieMotionHumanEntry.base(context, ["seated"]);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "riding",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "duration",
-            duration,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.ride(context, {
-        ...seat,
-        phases,
-        posture: "astride",
-      }),
-      parts: [],
-      decisive: "riding",
-    });
+    return vehicleRidingRideElephant(context);
   }
 
   /**
@@ -309,33 +200,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function rideMechanicalBull(
     context: IAutoMovieMotionHumanActionContext<IMechanicalBull>,
   ): IAutoMovieMotionHumanPrepared {
-    const { duration, approach, handle, hand, ...seat }: IMechanicalBull = context.params;
-    AutoMovieMotionHumanEntry.base(context, ["seated"]);
-    AutoMovieMotionHumanEntry.free(context, { side: hand, axis: "hand" });
-    const phases = approachClock(context, approach, duration, "handleHeld");
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.ride(context, {
-        ...seat,
-        phases,
-        posture: "astride",
-      });
-    const riding: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base]);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanGrip.on(riding, {
-          phases,
-          target: handle,
-          side: hand,
-          time: "handleHeld",
-          take: false,
-          beneath: base,
-        }),
-      ],
-      decisive: "handleHeld",
-    });
+    return vehicleRidingRideMechanicalBull(context);
   }
 
   /**
@@ -351,7 +216,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function rideMotorcycle(
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
   ): IAutoMovieMotionHumanPrepared {
-    return handlebarRide(context, "astride");
+    return vehicleRidingRideMotorcycle(context);
   }
 
   /**
@@ -365,168 +230,6 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function rideScooter(
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
   ): IAutoMovieMotionHumanPrepared {
-    return handlebarRide(context, "seat");
-  }
-
-  /** Place the approach and retained contact on the action clock. */
-  function approachClock<Cue extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    approach: number,
-    duration: number,
-    cue: Cue,
-  ): IAutoMovieMotionHumanPhases<"start" | "end" | "approach" | Cue> {
-    return AutoMovieMotionHumanPhases.sequence<"approach" | Cue>(context, {
-      phases: [
-        {
-          name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "approach",
-            approach,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-        {
-          name: cue,
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "duration",
-            duration,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-      ],
-    });
-  }
-
-  /** Fit both feet to their own live material sites for the full action. */
-  function plants<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    phases: IAutoMovieMotionHumanPhases<Instant | "start" | "end">,
-    feet: IAutoMovieMotionHumanBase.IFeet,
-    point: "sole" | "ball",
-  ): readonly IAutoMovieMotionHumanPreparedPart[] {
-    return [
-      AutoMovieMotionHumanFoot.plant(context, {
-        phases,
-        side: "left",
-        target: feet.left,
-        point,
-        start: "start",
-        end: "end",
-        track: "live",
-      }),
-      AutoMovieMotionHumanFoot.plant(context, {
-        phases,
-        side: "right",
-        target: feet.right,
-        point,
-        start: "start",
-        end: "end",
-        track: "live",
-      }),
-    ];
-  }
-
-  /** Take two distinct sites with no custody of the steering or tow prop. */
-  function gripPair<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    phases: IAutoMovieMotionHumanPhases<Instant>,
-    grips: IAutoMovieMotionHumanBase.IFeet,
-    time: Instant,
-    beneath: IAutoMovieMotionHumanPreparedPart,
-  ): readonly IAutoMovieMotionHumanPreparedPart[] {
-    return [
-      AutoMovieMotionHumanGrip.on(context, {
-        phases,
-        target: grips.left,
-        side: "left",
-        time,
-        take: false,
-        beneath,
-      }),
-      AutoMovieMotionHumanGrip.on(context, {
-        phases,
-        target: grips.right,
-        side: "right",
-        time,
-        take: false,
-        beneath,
-      }),
-    ];
-  }
-
-  /** Use the same deck law for the three supplied sources of pull. */
-  function waterGlide(
-    context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-    cue: "boomHeld" | "barHeld" | "towHeld",
-  ): IAutoMovieMotionHumanPrepared {
-    const { approach, duration, feet, grips, pull, crouch }: IWaterGlide = context.params;
-    AutoMovieMotionHumanEntry.free(context, {
-      side: "left",
-      axis: "grips.left",
-    });
-    AutoMovieMotionHumanEntry.free(context, {
-      side: "right",
-      axis: "grips.right",
-    });
-    const phases = approachClock(context, approach, duration, cue);
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.glide(context, {
-        phases,
-        on: { type: "deck", feet, pull },
-        ...(crouch === undefined ? {} : { crouch }),
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: gripPair(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        phases,
-        grips,
-        cue,
-        base,
-      ),
-      decisive: cue,
-    });
-  }
-
-  /** Compose the vehicle's bank, two footrests and two handgrips. */
-  function handlebarRide(
-    context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
-    posture: "astride" | "seat",
-  ): IAutoMovieMotionHumanPrepared {
-    const { approach, duration, site, feet, grips }: IHandlebarRide = context.params;
-    AutoMovieMotionHumanEntry.base(context, ["seated"]);
-    AutoMovieMotionHumanEntry.free(context, {
-      side: "left",
-      axis: "grips.left",
-    });
-    AutoMovieMotionHumanEntry.free(context, {
-      side: "right",
-      axis: "grips.right",
-    });
-    const phases = approachClock(context, approach, duration, "barsHeld");
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.ride(context, {
-        phases,
-        site,
-        posture,
-        share: 0,
-        ...(posture === "astride" ? { feet } : {}),
-      });
-    const riding: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base]);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        ...(posture === "seat" ? plants(riding, phases, feet, "sole") : []),
-        ...gripPair(riding, phases, grips, "barsHeld", base),
-      ],
-      decisive: "barsHeld",
-    });
+    return vehicleRidingRideScooter(context);
   }
 }

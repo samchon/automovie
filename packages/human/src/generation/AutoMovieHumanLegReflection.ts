@@ -1,4 +1,3 @@
-import { AutoMovieEngineSplineCurve } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
@@ -6,7 +5,8 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
+import { humanLegReflectionPlaced } from "../internal/leg/leg-reflection/humanLegReflectionPlaced";
+import { humanLegReflectionSided } from "../internal/leg/leg-reflection/humanLegReflectionSided";
 
 /**
  * The right leg as the left's reflection (rule J6).
@@ -29,11 +29,7 @@ export namespace AutoMovieHumanLegReflection {
     f: IAutoMovieHumanLegAxis.IFrame,
     sign: 1 | -1,
   ): IAutoMovieLoftSectionFrame {
-    return {
-      origin: [f.origin[0], f.origin[1], sign * f.origin[2]],
-      u: [f.u[0], f.u[1], sign * f.u[2]],
-      v: [sign * f.v[0], sign * f.v[1], f.v[2]],
-    };
+    return humanLegReflectionPlaced(f, sign);
   }
 
   /**
@@ -47,27 +43,6 @@ export namespace AutoMovieHumanLegReflection {
     local: readonly AutoMovieVector3Tuple[],
     sign: 1 | -1,
   ): IAutoMovieHumanLegReflection.ISidedResult {
-    function read(m: number): AutoMovieVector3Tuple {
-      return local[
-        sign === 1
-          ? m
-          : (AutoMovieHumanLegSampling.ORDER - m) %
-            AutoMovieHumanLegSampling.ORDER
-      ]!;
-    }
-    const samples: AutoMovieVector3Tuple[] = local.map(
-      (_: AutoMovieVector3Tuple, m: number): AutoMovieVector3Tuple => read(m),
-    );
-    return {
-      coefficients: AutoMovieEngineSplineCurve.interpolate(
-        samples.map((p: AutoMovieVector3Tuple): [number, number] => [
-          p[0],
-          sign * p[1],
-        ]),
-      ),
-      lift: AutoMovieEngineSplineCurve.interpolate(
-        samples.map((p: AutoMovieVector3Tuple): [number, number] => [p[2], 0]),
-      ).slice(0, AutoMovieHumanLegSampling.ORDER),
-    };
+    return humanLegReflectionSided(local, sign);
   }
 }

@@ -1,8 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { PONY_RECIPE_ARCHETYPE } from "../internal/quadruped-anatomy/PONY_RECIPE_ARCHETYPE";
+import { PONY_RECIPE_BANDS } from "../internal/quadruped-anatomy/PONY_RECIPE_BANDS";
+import { PONY_RECIPE_MEASURES } from "../internal/quadruped-anatomy/PONY_RECIPE_MEASURES";
+import { createPonyArchetype } from "../internal/quadruped-anatomy/createPonyArchetype";
+import { profilePonyRecipe } from "../internal/quadruped-anatomy/profilePonyRecipe";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { PonyRecipe } from "./internal/PonyRecipe";
 
 /** Public operations for Auto Movie Archetype Pony. */
 export namespace AutoMovieArchetypePony {
@@ -37,36 +40,17 @@ export namespace AutoMovieArchetypePony {
    *   refused).
    */
   export function create(
-    params: AutoMovieArchetypePony.IParams = {},
+    params: AutoMovieArchetypePony.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-        PonyRecipe.ARCHETYPE,
-        AutoMovieArchetypeEquine.UNITS,
-        seed,
-        params,
-      );
-    const breed: AutoMovieArchetypeDrawSession.IModel<
-      AutoMovieArchetypePony.Breed,
-      AutoMovieArchetypeEquine.Dimension
-    > = draw.model<AutoMovieArchetypePony.Breed>(
-      "breed",
-      params.breed,
-      PonyRecipe.MEASURES,
-    );
-    return AutoMovieArchetypeEquine.equid(
-      PonyRecipe.profile(breed.name!, breed.figures),
-      params,
-      draw,
-    );
+    return createPonyArchetype(params, seed);
   }
 
   /** The producer's name. */
-  export const ARCHETYPE: string = PonyRecipe.ARCHETYPE;
+  export const ARCHETYPE: string = PONY_RECIPE_ARCHETYPE;
 
   /**
    * The breeds: the Shetland, the Welsh Mountain Pony (Section A), the Welsh
@@ -88,7 +72,7 @@ export namespace AutoMovieArchetypePony {
       Breed,
       Readonly<Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>>
     >
-  > = PonyRecipe.MEASURES;
+  > = PONY_RECIPE_MEASURES;
 
   /**
    * The parameters: the breed, the tack, and any free dimension fixed to a
@@ -106,7 +90,7 @@ export namespace AutoMovieArchetypePony {
    */
   export const BANDS: Readonly<
     Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
-  > = PonyRecipe.BANDS;
+  > = PONY_RECIPE_BANDS;
 
   /**
    * A pony breed's profile: its name, bands, read figures and body, the horse's
@@ -122,12 +106,12 @@ export namespace AutoMovieArchetypePony {
       Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>
     >,
   ): AutoMovieArchetypeEquine.IProfile {
-    return PonyRecipe.profile(breed, figures);
+    return profilePonyRecipe(breed, figures);
   }
 
   /*
    * A breed's height at the withers and heart girth, metres.
-   * Parameter breed: The breed's measures.
-   * Returns: The figures.
+   * @param breed The breed's measures.
+   * @returns The figures.
    */
 }

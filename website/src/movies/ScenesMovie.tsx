@@ -11,9 +11,8 @@ import {
 } from "react";
 
 import { SceneCard } from "../components/scenes/SceneCard";
-import { SCENES } from "../scenes/SCENES";
+import { SCENES, IScene } from "@automovie/gallery";
 import { SceneFacts } from "../scenes/SceneFacts";
-import { IScene } from "../scenes/structures/IScene";
 
 /** The address's query: the setting shown and the words searched. */
 interface IFilter {

@@ -2,8 +2,8 @@ import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 
 /**
  * One cycle of a performed member's poses for the population layer to play: the
- * poses at even phases of one period, as a motion law displayed them
- * (`HumanPopulation.cycle` in the motions package), so a background member
+ * poses at even phases of one period, as a motion law displayed them (sampled
+ * by the population layer of the motions package), so a background member
  * plays the march the foreground members march instead of a generic gait.
  */
 export interface IAutoMovieFormationPoseTake {

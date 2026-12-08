@@ -9,8 +9,8 @@ import { CopyCommand } from "../components/landing/CopyCommand";
 import { EvidenceGraph } from "../components/landing/EvidenceGraph";
 import { Reveal } from "../components/landing/Reveal";
 import { ScriptStage } from "../components/landing/ScriptStage";
-import { SCENES } from "../scenes/SCENES";
-import type { IScene } from "../scenes/structures/IScene";
+import { SCENES } from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
 import { LANDING_FILM } from "./LANDING_FILM";
 import { LANDING_RAIL } from "./LANDING_RAIL";
 

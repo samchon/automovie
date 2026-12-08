@@ -1,0 +1,159 @@
+import { AutoMovieEngineMotionRetargeting } from "@automovie/engine";
+import type {
+  IAutoMovieRetargetContactProps,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { retargetValidationFixture } from "../../../../test/src/support/engine/retargetValidationFixture";
+
+const { motion, skeleton } = retargetValidationFixture;
+
+/**
+ * Retargeting admits only motion already valid in its declared source rig.
+ *
+ * Scenarios:
+ *
+ * 1. A source-valid clip reaches target conversion with successful validation and
+ *    the requested target identity.
+ * 2. A pose accepted by the target's wider ROM is still refused when it exceeds
+ *    the source rig's authored ROM.
+ * 3. A clip with a reversed source clock is refused at its source-motion path
+ *    before conversion can relabel it as target motion.
+ * 4. Enabled contacts reject negative tolerance and reversed or out-of-clip hand
+ *    windows by their own paths; disabled contacts ignore unused policy and
+ *    zero tolerance/single-frame windows remain valid.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Calls public retarget admission and checks returned motion identity or null plus field-located source ROM, clock and contact-policy errors; invalid tolerance/window values cannot silently remove stance.
+ * @evidence contracts/development/testing.md#independent-expectations Source flexion bound 30 admits20 and refuses60 despite target bound180; duration1 admits inclusive [0,1] contact bounds and zero tolerance, while reversed/outside/nonfinite values have no valid source-clock meaning.
+ * @evidence contracts/development/common.md#meaningful-documentation An admissible source converts, while source range and clock defects refuse before target fitting. Enabled contact rules also exercise invalid tolerances, ground and intervals.
+ */
+export function test_engine_retarget_source_validation(): void {
+  const source: IAutoMovieSkeleton = skeleton("source-rig", 30);
+  const target: IAutoMovieSkeleton = skeleton("target-rig", 180);
+
+  const accepted: ReturnType<
+    typeof AutoMovieEngineMotionRetargeting.retargetHumanoidMotion
+  > = AutoMovieEngineMotionRetargeting.retargetHumanoidMotion({
+    motion: motion(20),
+    source,
+    target,
+    contacts: { enabled: false },
+  });
+  TestValidator.equals(
+    "source-valid motion reaches target conversion",
+    {
+      validation: accepted.validation,
+      target: accepted.motion?.skeleton,
+    },
+    { validation: { success: true }, target: "target-rig" },
+  );
+
+  const sourceRomFailure: ReturnType<
+    typeof AutoMovieEngineMotionRetargeting.retargetHumanoidMotion
+  > = AutoMovieEngineMotionRetargeting.retargetHumanoidMotion({
+    motion: motion(60),
+    source,
+    target,
+    contacts: { enabled: false },
+  });
+  TestValidator.equals(
+    "source ROM failure is not laundered through a wider target ROM",
+    {
+      refused: sourceRomFailure.motion === null,
+      located: hasViolation(
+        sourceRomFailure.validation,
+        "rom",
+        "$input.motion.keyframes[0].pose.joints[0].flexion",
+      ),
+    },
+    { refused: true, located: true },
+  );
+
+  const sourceClockFailure: ReturnType<
+    typeof AutoMovieEngineMotionRetargeting.retargetHumanoidMotion
+  > = AutoMovieEngineMotionRetargeting.retargetHumanoidMotion({
+    motion: motion(20, [0.75, 0.5]),
+    source,
+    target,
+    contacts: { enabled: false },
+  });
+  TestValidator.equals(
+    "source temporal failure remains located on the source clip",
+    {
+      refused: sourceClockFailure.motion === null,
+      located: hasViolation(
+        sourceClockFailure.validation,
+        "temporal",
+        "$input.motion.keyframes[1].time",
+      ),
+    },
+    { refused: true, located: true },
+  );
+  const hand: NonNullable<IAutoMovieRetargetContactProps["hands"]>[number] = {
+    hand: "leftHand",
+    upper: "leftUpperArm",
+    lower: "leftLowerArm",
+    start: 0,
+    end: 1,
+  };
+  const cases: {
+    contacts: IAutoMovieRetargetContactProps;
+    path: string;
+    kind: "range" | "temporal";
+  }[] = [
+    {
+      contacts: { tolerance: -0.01 },
+      path: "$input.contacts.tolerance",
+      kind: "range",
+    },
+    ...[-0.01, 1.01].map((start: number): (typeof cases)[number] => ({
+      contacts: { hands: [{ ...hand, start }] },
+      path: "$input.contacts.hands[0].start",
+      kind: "range",
+    })),
+    ...[-0.01, 1.01].map((end: number): (typeof cases)[number] => ({
+      contacts: { hands: [{ ...hand, end }] },
+      path: "$input.contacts.hands[0].end",
+      kind: "range",
+    })),
+    {
+      contacts: { hands: [{ ...hand, start: 0.8, end: 0.2 }] },
+      path: "$input.contacts.hands[0].end",
+      kind: "temporal",
+    },
+  ];
+  for (const entry of cases) {
+    const result: ReturnType<
+      typeof AutoMovieEngineMotionRetargeting.retargetHumanoidMotion
+    > = AutoMovieEngineMotionRetargeting.retargetHumanoidMotion({
+      motion: motion(20),
+      source,
+      target,
+      contacts: entry.contacts,
+    });
+    TestValidator.equals(
+      `contact policy refuses ${entry.path}`,
+      {
+        nullMotion: result.motion === null,
+        located: hasViolation(result.validation, entry.kind, entry.path),
+      },
+      { nullMotion: true, located: true },
+    );
+  }
+  for (const contacts of [
+    { enabled: false, tolerance: -1, hands: [{ ...hand, start: -1 }] },
+    { tolerance: 0, groundY: 0, hands: [{ ...hand, start: 1, end: 1 }] },
+  ])
+    TestValidator.predicate(
+      "unused disabled policy and inclusive zero-tolerance boundary remain valid",
+      (): boolean =>
+        AutoMovieEngineMotionRetargeting.retargetHumanoidMotion({
+          motion: motion(20),
+          source,
+          target,
+          contacts,
+        }).motion !== null,
+    );
+}

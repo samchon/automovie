@@ -8,15 +8,17 @@ import type { IAutoMovieHumanToePose } from "./IAutoMovieHumanToePose";
 export interface IAutoMovieHumanFootPose {
   /**
    * Subtalar inversion (sole turned inward) 5, eversion 5 (recalled, Greene and
-   * Heckman 1994 hindfoot). Schema constraints: Minimum: -5; Maximum: 5;
-   * retained by Human's schema refinement.
+   * Heckman 1994 hindfoot).
+   *
+   * Accepted range [-5, 5].
    */
   subtalarInversion?: number;
 
   /**
    * Transverse tarsal forefoot supination 35, pronation 15 (recalled, Greene
-   * and Heckman 1994 forefoot). Schema constraints: Minimum: -15; Maximum: 35;
-   * retained by Human's schema refinement.
+   * and Heckman 1994 forefoot).
+   *
+   * Accepted range [-15, 35].
    */
   midfootSupination?: number;
 

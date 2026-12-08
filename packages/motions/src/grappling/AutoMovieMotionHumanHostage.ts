@@ -1,28 +1,19 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDisarm,
   IAutoMovieMotionHumanHostageHold,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanMeeting } from "../authoring/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
+import { hostageDisarm } from "../internal/hostage/hostageDisarm";
+import { hostageHeld } from "../internal/hostage/hostageHeld";
+import { hostageHold } from "../internal/hostage/hostageHold";
+import { hostageYieldWeapon } from "../internal/hostage/hostageYieldWeapon";
 
 /**
  * Hostage action templates: a weapon taken from a partner and given up, and a
  * hostage held from behind and walked backward. Each prepares its motion once
- * as data; its descriptor is its row in `AutoMovieMotionHumanHostageTable`.
+ * as data.
  */
 export namespace AutoMovieMotionHumanHostage {
   /**
@@ -52,75 +43,7 @@ export namespace AutoMovieMotionHumanHostage {
   export function disarm(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { partner, prop, kind, armed, hand, lever } = context.params;
-    const side: AutoMovieHumanSide = hand ?? "right";
-    const wrist: IAutoMovieMotionFrameTargetSite = {
-      type: "site",
-      entity: partner,
-      site: armed === "left" ? "wristLeft" : "wristRight",
-    };
-    const other: IAutoMovieMotionFrameTargetSite =
-      kind === "handgun"
-        ? { type: "site", entity: prop, site: "slide" }
-        : {
-            type: "site",
-            entity: partner,
-            site: armed === "left" ? "forearmLeft" : "forearmRight",
-          };
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "gripped" | "taken" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: {
-            type: "transport",
-            reach: AutoMovieMotionHumanFrame.prepareDistance(context, {
-              from: { type: "link", link: `${side}Hand` },
-              to: wrist,
-            })(0),
-          },
-          event: false,
-        },
-        { name: "gripped", length: lever ?? 0.5, fixed: true },
-        { name: "taken", length: 0.4 },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      // Once the weapon is taken, the defender may leave for anything.
-      interrupts: {
-        any: [
-          { window: { start: "taken", end: 1 }, kind: "inertialize", entry: 0 },
-        ],
-      },
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanGrip.on(context, {
-          phases,
-          side,
-          target: wrist,
-          time: "gripped",
-          release: "taken",
-        }),
-        AutoMovieMotionHumanGrip.on(context, {
-          phases,
-          side: side === "left" ? "right" : "left",
-          target: other,
-          time: "gripped",
-          release: "taken",
-          back: "end",
-        }),
-        AutoMovieMotionHumanCustody.seize(context, {
-          phases,
-          prop,
-          from: partner,
-          hand: side,
-          time: "taken",
-        }),
-      ],
-      decisive: "taken",
-    });
+    return hostageDisarm(context);
   }
 
   /**
@@ -146,61 +69,7 @@ export namespace AutoMovieMotionHumanHostage {
   export function yieldWeapon(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IYield>,
   ): IAutoMovieMotionHumanPrepared {
-    const { partner, of, prop, armed } = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "waiting" | "gripped" | "opening" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "waiting",
-          length: {
-            type: "at",
-            time: AutoMovieMotionHumanMeeting.wait(context, {
-              partner: of,
-              event: "gripped",
-              delay: 0,
-            }),
-          },
-          still: true,
-          event: false,
-        },
-        {
-          name: "gripped",
-          length: {
-            type: "at",
-            time: AutoMovieMotionHumanMeeting.wait(context, {
-              partner: of,
-              event: "taken",
-              delay: 0,
-            }),
-          },
-        },
-        { name: "opening", length: 0.4, event: false },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: {},
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanPose.add(context, {
-          phases,
-          start: "gripped",
-          end: "end",
-          angles:
-            armed === "left"
-              ? { leftLowerArm: [0, 0, 70] }
-              : { rightLowerArm: [0, 0, -70] },
-        }),
-        AutoMovieMotionHumanCustody.cede(context, {
-          phases,
-          prop,
-          to: partner,
-          time: "opening",
-        }),
-      ],
-      decisive: "released",
-    });
+    return hostageYieldWeapon(context);
   }
 
   /**
@@ -227,113 +96,7 @@ export namespace AutoMovieMotionHumanHostage {
   export function hold(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { partner, arm, weapon, back, speed, duration } = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "reach" | "held" | "loosed" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "reach",
-          length: {
-            type: "transport",
-            reach: AutoMovieMotionHumanFrame.prepareDistance(context, {
-              from: {
-                type: "link",
-                link: weapon?.hand === "left" ? "rightHand" : "leftHand",
-              },
-              to: { type: "site", entity: partner, site: "sternum" },
-            })(0),
-          },
-          event: false,
-        },
-        { name: "held", length: duration ?? 3, still: true, fixed: true },
-        { name: "loosed", length: 0.5 },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      // Once the arms let go, the holder may leave for anything.
-      interrupts: {
-        any: [
-          { window: { start: "loosed", end: 1 }, kind: "inertialize", entry: 0 },
-        ],
-      },
-      phases,
-      base:
-        back === undefined || back === 0
-          ? AutoMovieMotionHumanBase.entered(context, { phases })
-          : AutoMovieMotionHumanStep.locomote(context, {
-              phases,
-              mode: "backpedal",
-              path: [
-                AutoMovieMotionHumanFrame.prepareAt(context, {
-                  target: {
-                    type: "offset",
-                    of: { type: "root" },
-                    transform: {
-                      position: { x: 0, y: 0, z: -back },
-                      rotation: { x: 0, y: 0, z: 0, w: 1 },
-                    },
-                  },
-                })(0).position,
-              ],
-              ...(speed !== undefined ? { speed } : {}),
-              start: "held",
-              end: "loosed",
-            }),
-      parts: [
-        AutoMovieMotionHumanMeeting.link(context, {
-          phases,
-          partner,
-          holds: [
-            {
-              effector: {
-                type: "forearm",
-                side: weapon?.hand === "left" ? "right" : "left",
-              },
-              on: {
-                type: "site",
-                entity: partner,
-                site: arm === "neck" ? "throat" : "sternum",
-              },
-              kind: "bear",
-            },
-          ],
-          role: "lead",
-          start: "held",
-          end: "loosed",
-        }),
-        ...(weapon === undefined
-          ? []
-          : [
-              AutoMovieMotionHumanReach.arm(context, {
-                phases,
-                side: weapon.hand ?? "right",
-                stages: [
-                  {
-                    type: "goal",
-                    goal: {
-                      effector: {
-                        type: "held",
-                        prop: weapon.prop,
-                        site: weapon.point,
-                      },
-                      target: {
-                        type: "site",
-                        entity: partner,
-                        site: weapon.region ?? "templeRight",
-                      },
-                      track: "live",
-                    },
-                    start: "held",
-                    end: "loosed",
-                  },
-                ],
-                back: "end",
-              }),
-            ]),
-      ],
-      decisive: "held",
-    });
+    return hostageHold(context);
   }
 
   /**
@@ -357,51 +120,6 @@ export namespace AutoMovieMotionHumanHostage {
   export function held(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IHeld>,
   ): IAutoMovieMotionHumanPrepared {
-    const { partner, of } = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "waiting" | "held" | "loosed" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "waiting",
-          length: {
-            type: "at",
-            time: AutoMovieMotionHumanMeeting.wait(context, {
-              partner: of,
-              event: "held",
-              delay: 0,
-            }),
-          },
-          still: true,
-          event: false,
-        },
-        {
-          name: "held",
-          length: {
-            type: "at",
-            time: AutoMovieMotionHumanMeeting.wait(context, {
-              partner: of,
-              event: "loosed",
-              delay: 0,
-            }),
-          },
-        },
-        { name: "loosed", length: 0.5 },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: {},
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanStep.follow(context, {
-          phases,
-          partner,
-          start: "held",
-          end: "loosed",
-        }),
-      ],
-      decisive: "held",
-    });
+    return hostageHeld(context);
   }
 }

@@ -52,6 +52,7 @@ export interface IAutoMovieSoftBodyObserver {
   ): void;
 }
 
+/** The capsule impulses a soft-body observer receives. */
 export namespace IAutoMovieSoftBodyObserver {
   /** Normal impulse transferred to one resolved capsule in a completed step. */
   export interface ICapsuleImpulse {

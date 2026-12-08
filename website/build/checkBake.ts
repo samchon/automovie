@@ -20,8 +20,7 @@ import {
   writeBakeResult,
 } from "./bakeResults";
 import { type IBakeWorkerFailure, runBakeWorkers } from "./bakeWorkerPool";
-import { checkSceneTakes } from "./checkSceneTakes";
-import { sceneChecks } from "./sceneChecks";
+import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 
 const FIXTURE: string = `
 let left = false;
@@ -168,7 +167,7 @@ async function checkBakeWorkers(): Promise<void> {
  * 1. A duplicate staged write is refused. The first take's bytes are still
  *    recovered for the matching key.
  * 2. A different key, a truncated file and a changed byte are unavailable.
- * 3. An authored refusal is recovered with its message.
+ * 3. An authored refusal is recovered with its kind and message.
  * 4. A scene checks' verdict is recovered only for its key, intact, and never read
  *    as a result or a result as a verdict.
  */
@@ -210,6 +209,7 @@ function checkBakeResultIdentity(): void {
     );
     assert.deepEqual(readBakeResult(refusal, "this-input"), {
       type: "refusal",
+      kind: "range",
       message: "outside range",
     });
 

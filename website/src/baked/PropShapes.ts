@@ -1,8 +1,8 @@
 import { AutoMovieRenderSceneLayout } from "@automovie/render";
 import * as THREE from "three";
 
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { SceneArchetype } from "@automovie/gallery";
+import type { IPlaygroundComposition } from "@automovie/gallery";
 
 /**
  * The outline material of a composition's props: each placed archetype as

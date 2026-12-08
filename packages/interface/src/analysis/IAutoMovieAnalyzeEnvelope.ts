@@ -7,8 +7,9 @@ import type { IAutoMovieEnvelopeRequest } from "./IAutoMovieEnvelopeRequest";
  */
 export namespace IAutoMovieAnalyzeEnvelope {
   /**
-   * One borrowed envelope study for `analyzeEnvelope`. `resolveEnvelopeRequest`
-   * admits the request before arithmetic; malformed requests throw.
+   * One borrowed envelope study for `AutoMovieEngineAnalysis.envelope`.
+   * `resolveEnvelopeRequest` admits the request before arithmetic; malformed
+   * requests throw.
    *
    * Series resistance is Rsi+sum(thickness/conductivity)+Rse, U=1/R, and
    * interior surface temperature is Ti-U_Rsi_(Ti-Te). Fabric and bridge losses

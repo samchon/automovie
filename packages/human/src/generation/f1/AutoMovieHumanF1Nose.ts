@@ -25,7 +25,9 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
   name: "nose",
   centres: [AutoMovieHumanF1Joints.noseRoot, AutoMovieHumanF1Joints.noseTip],
   halves: [],
-  up: AutoMovieHumanF1Placement.direction("nose.up"),
+  get up() {
+    return AutoMovieHumanF1Placement.direction("nose.up");
+  },
   layout: AutoMovieHumanConicSection.bilateral(1),
   knots: [5.5, 8.5, 13.5, 16.5, 24.5, 27.5],
   values: [
@@ -56,12 +58,44 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
 
   // Reliefs: heights in mm of a uniform cubic B-spline net over a window of the wall's chart, moved along `axis`; they carry the skin that lies inside the tape wall.
   reliefs: [
-    { name:"nose.floor", stations:{ start:8.5, end:25 }, phases:{ start:2.0416,end:4.2416 }, axis:AutoMovieHumanF1Placement.direction("nose.floor.axis"), rows:15, columns:17, heights:AutoMovieHumanConicRelief.mirrored(15, 17, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.69, 2.09, 1.12, -0.21, -0.59, -0.59, 0, 0, 0, 2.73, 3.3, 1.45, -0.8, -1.22, -1.1, 0, 0, 0, 2.94, 3.24, 0.91, -1.33, -1.35, -1.07, 0, 0, 0, 2.48, 2.8, 1.06, -0.61, -0.68, -0.52, 0, 0, 0, 1.85, 2.56, 1.72, 0.24, -0.35, -0.34, 0, 0, 0, 1.47, 2.5, 2.08, 0.3, -0.47, -0.38, 0, 0, 0, 1.24, 2.27, 1.99, 0.13, -0.41, -0.23, 0, 0, 0, 0.84, 1.26, 0.93, -0.14, -0.2, -0.05, 0, 0, 0, 0.39, 0.27, 0.04, -0.13, -0.01, 0.04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) },
+    {
+      name: "nose.floor",
+      stations: { start: 8.5, end: 25 },
+      phases: { start: 2.0416, end: 4.2416 },
+      get axis() {
+        return AutoMovieHumanF1Placement.direction("nose.floor.axis");
+      },
+      rows: 15,
+      columns: 17,
+      heights: AutoMovieHumanConicRelief.mirrored(
+        15,
+        17,
+        [
+          0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0, 0, 0, 1.69, 2.09, 1.12, -0.21, -0.59, -0.59,
+          0, 0, 0, 2.73, 3.3, 1.45, -0.8, -1.22, -1.1,
+          0, 0, 0, 2.94, 3.24, 0.91, -1.33, -1.35, -1.07,
+          0, 0, 0, 2.48, 2.8, 1.06, -0.61, -0.68, -0.52,
+          0, 0, 0, 1.85, 2.56, 1.72, 0.24, -0.35, -0.34,
+          0, 0, 0, 1.47, 2.5, 2.08, 0.3, -0.47, -0.38,
+          0, 0, 0, 1.24, 2.27, 1.99, 0.13, -0.41, -0.23,
+          0, 0, 0, 0.84, 1.26, 0.93, -0.14, -0.2, -0.05,
+          0, 0, 0, 0.39, 0.27, 0.04, -0.13, -0.01, 0.04,
+          0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ],
+      ),
+    },
     {
       name: "nose.under",
       stations: { start: 22.5, end: 27.5 },
       phases: { start: 2.0416, end: 4.2416 },
-      axis: AutoMovieHumanF1Placement.direction("nose.under.axis"),
+      get axis() {
+        return AutoMovieHumanF1Placement.direction("nose.under.axis");
+      },
       rows: 16,
       columns: 21,
       heights: AutoMovieHumanConicRelief.mirrored(
@@ -91,8 +125,12 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
       name: "nose.side",
       stations: { start: 3, end: 27.5 },
       phases: { start: -2.3916, end: 2.3916 },
-      axis: AutoMovieHumanF1Placement.direction("nose.side.axis"),
-      turn: AutoMovieHumanF1Placement.direction("nose.side.turn"),
+      get axis() {
+        return AutoMovieHumanF1Placement.direction("nose.side.axis");
+      },
+      get turn() {
+        return AutoMovieHumanF1Placement.direction("nose.side.turn");
+      },
       rows: 29,
       columns: 49,
       heights: AutoMovieHumanConicRelief.mirrored(

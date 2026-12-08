@@ -175,8 +175,7 @@ export interface IAutoMovieMotionHumanActionLaw<P = object> {
 }
 
 /**
- * Contracts used by AutoMovieMotionHumanActionRow.of, styled,
- * StrikingHeld.follows.
+ * The contracts of an action law.
  */
 export namespace IAutoMovieMotionHumanActionLaw {
   /** A grip an earlier action is choosing, as the action asked would hold it. */

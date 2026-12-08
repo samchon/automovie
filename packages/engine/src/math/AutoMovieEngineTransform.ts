@@ -4,7 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
+import {
+  identity as identityTransform,
+  of as ofTransform,
+} from "../internal/rigid-transforms/transform";
 
 /**
  * The one constructor of {@link IAutoMovieTransform} records: a translation, a
@@ -19,7 +22,7 @@ import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 export namespace AutoMovieEngineTransform {
   /** Create a transform with zero translation, identity rotation and unit scale. */
   export function identity(): IAutoMovieTransform {
-    return of({ x: 0, y: 0, z: 0 }, AutoMovieEngineQuaternion.identity());
+    return identityTransform();
   }
 
   /**
@@ -32,8 +35,8 @@ export namespace AutoMovieEngineTransform {
   export function of(
     translation: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-    scale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
+    scale: IAutoMovieVector3 | undefined = undefined,
   ): IAutoMovieTransform {
-    return { translation, rotation, scale };
+    return ofTransform(translation, rotation, scale);
   }
 }

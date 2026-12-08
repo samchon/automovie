@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import { prepareStandFeet } from "./prepareStandFeet";
+
+describe("prepareStandFeet", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  // The average man standing quiet at the origin, facing +Z.
+  const context: IAutoMovieMotionHumanActionContext<object> = motionActionContext(body, {});
+  const feet = prepareStandFeet(body)(context.entry, 0);
+
+  test("settles both planted ankles level, at the entry feet's height", () => {
+    assert.ok(Math.abs(feet.flat.left.y - feet.flat.right.y) < 1e-9);
+    assert.ok(Math.abs(feet.flat.left.y - context.entry.feet.left.ankle.y) < 1e-3);
+  });
+});

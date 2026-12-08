@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createAshtrayArchetype } from "../internal/container-geometry/createAshtrayArchetype";
 import { type AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-import { VesselConstruction } from "./internal/VesselConstruction";
 
 /** Constructs a glass ashtray with a supported inner floor and underside pinch. */
 export namespace AutoMovieArchetypeAshtray {
@@ -18,13 +18,13 @@ export namespace AutoMovieArchetypeAshtray {
    * @throws {AutoMovieArchetypeRefusal} If the model is unavailable.
    */
   export function create(
-    params: AutoMovieArchetypeAshtray.IParams = {},
+    params: AutoMovieArchetypeAshtray.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeAshtray.Affordance,
     AutoMovieArchetypeAshtray.Dimension
   > {
-    return VesselConstruction.ashtray(params, seed);
+    return createAshtrayArchetype(params, seed);
   }
 
   /** Recorded glass ashtray labels `nachtmann` and `harris`. */

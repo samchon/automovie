@@ -10,24 +10,31 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
+import { prepareArchetypeContactReader } from "../internal/articulated-placement/prepareArchetypeContactReader";
+import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
+import { readModelArticulationTravel } from "../internal/articulated-placement/readModelArticulationTravel";
+import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
+import { resolveModelSpanState } from "../internal/articulated-placement/resolveModelSpanState";
+import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
+import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
+import { createArchetypeBody } from "../internal/model-assembly/createArchetypeBody";
+import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
+import { prepareArchetypeShapeReader } from "../internal/path-clearance/prepareArchetypeShapeReader";
+import { breakArchetypeModel } from "../internal/physical-properties/breakArchetypeModel";
+import { readArchetypeMoment } from "../internal/physical-properties/readArchetypeMoment";
+import { resolveModelPartFriction } from "../internal/physical-properties/resolveModelPartFriction";
+import type { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeDrawSession } from "./AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
+import type { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
-import { ArchetypeBody } from "./internal/ArchetypeBody";
-import { ArchetypeShapes } from "./internal/ArchetypeShapes";
-import { archetypeAffordance } from "./internal/archetypeAffordance";
-import { preparePoseArchetype } from "./internal/preparePoseArchetype";
-import { reposeArchetype } from "./internal/reposeArchetype";
 
 /**
  * What a producer returns: a model of one thing people hold, use, sit on, ride
@@ -119,7 +126,7 @@ export class AutoMovieArchetype<
   readonly #rest: AutoMovieArchetype.IProps<Id, Dimension, Physical>;
 
   /** Local shape data shared by this model's articulation states. */
-  readonly #readShapes: ArchetypeShapes.Reader | undefined;
+  readonly #readShapes: ArchetypeShapesReader | undefined;
 
   /** The rest model's fixed articulation inputs. */
   readonly #pose: ReturnType<typeof preparePoseArchetype<Id>>;
@@ -128,7 +135,7 @@ export class AutoMovieArchetype<
   readonly #shapes: (() => IAutoMoviePhysicalShape[]) | undefined;
 
   /** Local shape data for a subclass that creates a new articulation state. */
-  protected get preparedShapes(): ArchetypeShapes.Reader | undefined {
+  protected get preparedShapes(): ArchetypeShapesReader | undefined {
     return this.#readShapes;
   }
 
@@ -158,24 +165,21 @@ export class AutoMovieArchetype<
   public constructor(
     props: AutoMovieArchetype.IProps<Id, Dimension, Physical>,
     state: Partial<Record<Id, number>> = {},
-    readShapes?: ArchetypeShapes.Reader,
+    readShapes?: ArchetypeShapesReader,
     pose?: ReturnType<typeof preparePoseArchetype<Id>>,
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);
-    const posed = this.#pose(AutoMovieArchetypeArticulation.travels(state));
+    const posed = this.#pose(travelsArticulationArchetype(state));
     this.id = props.id;
     this.name = props.name;
     this.parts = posed.parts;
     this.#travels = posed.travels;
-    this.body = ArchetypeBody<Physical>(props);
+    this.body = createArchetypeBody<Physical>(props);
     this.affordances = posed.affordances;
     this.materials = props.materials;
     this.acoustic = props.acoustic;
     this.#rest = props;
-    this.#readShapes =
-      props.properties === null
-        ? undefined
-        : (readShapes ?? ArchetypeShapes.prepare(props.parts, props.cells));
+    this.#readShapes = prepareArchetypeShapeReader(props, readShapes);
     this.#shapes = this.#readShapes?.(
       this.parts,
       props.parts,
@@ -277,17 +281,7 @@ export class AutoMovieArchetype<
    *   archetype, listing those it has.
    */
   public travel(id: Id): number {
-    const travel: number | undefined = this.#travels.get(id);
-    if (travel !== undefined) return travel;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "articulation",
-      archetype: this.#rest.archetype,
-      axis: "articulation",
-      value: id,
-      feasible: { kind: "alternatives", values: [...this.#travels.keys()] },
-      reason: `"${id}" is not an articulation of this model`,
-      fix: "name one of the model's articulations",
-    });
+    return readModelArticulationTravel(this.#rest.archetype, this.#travels, id);
   }
 
   /**
@@ -300,30 +294,13 @@ export class AutoMovieArchetype<
    *   listing those it has.
    */
   public span(id: string): AutoMovieArchetypeSpan.IState {
-    const found: AutoMovieArchetypeSpan.ISpan | undefined =
-      this.#rest.spans.find(
-        (s: AutoMovieArchetypeSpan.ISpan): boolean => s.id === id,
-      );
-    if (found === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: this.#rest.archetype,
-        axis: "span",
-        value: id,
-        feasible: {
-          kind: "alternatives",
-          values: this.#rest.spans.map(
-            (s: AutoMovieArchetypeSpan.ISpan): string => s.id,
-          ),
-        },
-        reason: `${this.name ?? this.id} has no span "${id}"`,
-        fix: "name one of the spans this archetype declares",
-      });
-    return AutoMovieArchetypeSpan.state(
+    return resolveModelSpanState(
       this.#rest.archetype,
-      found,
+      this.name ?? this.id,
+      this.#rest.spans,
       this.parts,
       this.affordances,
+      id,
     );
   }
 
@@ -418,6 +395,9 @@ export class AutoMovieArchetype<
     return model.#pose.project;
   }
 
+  /**
+   * Accept the built-in projection for base archetypes that use the original articulation reader.
+   */
   static #usesDefaultArticulation(model: object): boolean {
     return (
       #rest in model &&
@@ -438,60 +418,12 @@ export class AutoMovieArchetype<
       ) => IAutoMovieAffordance | undefined)
     | undefined {
     if (!AutoMovieArchetype.#usesDefaultArticulation(this)) return undefined;
-    const spans: readonly AutoMovieArchetypeSpan.ISpan[] = this.#rest.spans;
-    const spanGuard =
-      spans.length === 0
-        ? undefined
-        : {
-            anchors: new Map<string, IAutoMovieTransform>(),
-            held: new Set<string>(),
-          };
-    const project = this.#pose.project;
-    if (spanGuard !== undefined) {
-      // Read the admitted pose from independent inputs; followers are resolved
-      // again by the same travel rules.
-      const inputs: Map<string, number> = new Map();
-      for (const contact of this.#rest.affordances) {
-        const travel: number = this.#travels.get(contact.id) ?? 0;
-        if (contact.follows === undefined && travel !== 0)
-          inputs.set(contact.id, travel);
-      }
-      const admitted: AutoMovieArchetypeArticulation.IProjection =
-        project(inputs);
-      for (const span of spans)
-        for (const end of [span.from, span.to]) {
-          if (end.type === "part") return undefined;
-          if (end.overhang !== undefined) spanGuard.held.add(end.affordance);
-          if (!spanGuard.anchors.has(end.affordance))
-            spanGuard.anchors.set(
-              end.affordance,
-              admitted.frame(end.affordance)!,
-            );
-        }
-    }
-    const contacts: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-      this.#rest.affordances.map(
-        (contact: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
-          contact.id,
-          contact,
-        ],
-      ),
+    return prepareArchetypeContactReader(
+      this.#rest.spans,
+      this.#rest.affordances,
+      this.#travels,
+      this.#pose.project,
     );
-    return (
-      id: string,
-      state: Readonly<Partial<Record<string, number>>>,
-    ): IAutoMovieAffordance | undefined => {
-      const contact: IAutoMovieAffordance | undefined = contacts.get(id);
-      if (contact === undefined || spanGuard?.held.has(id)) return undefined;
-      const pose: AutoMovieArchetypeArticulation.IProjection = project(
-        AutoMovieArchetypeArticulation.travels(state),
-      );
-      if (spanGuard !== undefined)
-        for (const [anchor, admitted] of spanGuard.anchors)
-          if (!sameCarrierFrame(admitted, pose.frame(anchor)!))
-            return undefined;
-      return { ...contact, frame: pose.frame(id)! };
-    };
   }
 
   /**
@@ -549,19 +481,13 @@ export class AutoMovieArchetype<
     part: string,
     against: AutoMovieArchetypeFriction.Material,
   ): AutoMovieArchetypeFriction.ICoefficients {
-    const material: AutoMovieArchetypeFriction.Material | null =
-      this.surface(part);
-    if (material === null)
-      throw AutoMovieArchetypeFriction.undeclared(
-        this.#rest.archetype,
-        this.name ?? this.id,
-        part,
-        this.#rest.surfaces,
-      );
-    return AutoMovieArchetypeMaterial.friction(
-      material,
-      against,
+    return resolveModelPartFriction(
+      this.surface(part),
       this.#rest.archetype,
+      this.name ?? this.id,
+      part,
+      this.#rest.surfaces,
+      against,
     );
   }
 
@@ -589,11 +515,7 @@ export class AutoMovieArchetype<
     through: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): number {
-    const properties: AutoMovieArchetypeMass.IProperties | null =
-      this.#rest.properties;
-    if (properties === null)
-      throw AutoMovieArchetypeMass.visualOnly(this.archetype);
-    return AutoMovieArchetypeMass.about(properties, through, direction);
+    return readArchetypeMoment(this, this.#rest.properties, through, direction);
   }
 
   /**
@@ -609,27 +531,7 @@ export class AutoMovieArchetype<
   public broken(
     hit: AutoMovieArchetypeFracture.IHit,
   ): AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null {
-    const properties: AutoMovieArchetypeMass.IProperties | null =
-      this.#rest.properties;
-    if (properties === null) return null;
-    const split: AutoMovieArchetypeFracture.IBroken<Id, Dimension> | null =
-      AutoMovieArchetypeFracture.split({ ...this.#rest, properties }, hit);
-    if (split === null) return null;
-    return {
-      remainder:
-        split.remainder === null
-          ? null
-          : new AutoMovieArchetype<Id, Dimension>(split.remainder),
-      fragments: split.fragments.map(
-        (
-          f: AutoMovieArchetypeFracture.IFragment<Dimension, Id>,
-        ): AutoMovieArchetypeFracture.IPiece<Dimension, Id> => ({
-          id: f.id,
-          archetype: new AutoMovieArchetype<Id, Dimension>(f.props),
-          velocity: f.velocity,
-        }),
-      ),
-    };
+    return breakArchetypeModel(this.#rest, hit);
   }
 }
 
@@ -660,23 +562,4 @@ export namespace AutoMovieArchetype {
      */
     cells: AutoMovieArchetypeConvexCell.Table;
   }
-}
-
-/* Compare the anchor origin and the rigid frame a held span reads. */
-function sameCarrierFrame(
-  left: IAutoMovieTransform,
-  right: IAutoMovieTransform,
-): boolean {
-  return (
-    Object.is(left.translation.x, right.translation.x) &&
-    Object.is(left.translation.y, right.translation.y) &&
-    Object.is(left.translation.z, right.translation.z) &&
-    Object.is(left.rotation.x, right.rotation.x) &&
-    Object.is(left.rotation.y, right.rotation.y) &&
-    Object.is(left.rotation.z, right.rotation.z) &&
-    Object.is(left.rotation.w, right.rotation.w) &&
-    Object.is(left.scale.x, right.scale.x) &&
-    Object.is(left.scale.y, right.scale.y) &&
-    Object.is(left.scale.z, right.scale.z)
-  );
 }

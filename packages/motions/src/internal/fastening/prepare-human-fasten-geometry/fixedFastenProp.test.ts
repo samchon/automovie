@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
+import { fixedFastenProp } from "./fixedFastenProp";
+
+const FIXED: IAutoMovieMotionHumanProp = {
+  subject: "cabinet",
+  frame: ORIGIN,
+  points: {},
+  fixed: true,
+};
+
+function context(prop: IAutoMovieMotionHumanProp): {
+  context: IAutoMovieMotionHumanActionContext;
+  reader: IAutoMovieMotionHumanPropReader;
+} {
+  const reader: IAutoMovieMotionHumanPropReader = {
+    prop,
+    frame: (): IAutoMovieRigidTransform => prop.frame,
+  };
+  return {
+    reader,
+    context: {
+      prop: (subject: string): IAutoMovieMotionHumanPropReader => {
+        assert.equal(subject, prop.subject);
+        return reader;
+      },
+    } as IAutoMovieMotionHumanActionContext,
+  };
+}
+
+describe("fixedFastenProp", () => {
+  test("reads a fixed rigid prop's own reader", () => {
+    const { context: at, reader } = context(FIXED);
+    assert.equal(fixedFastenProp(at, "cabinet", "fastener.pull"), reader);
+  });
+
+  test("refuses a prop that is not fixed or that moves, is worn, mounted or soft", () => {
+    for (const prop of [
+      { ...FIXED, fixed: undefined },
+      { ...FIXED, fixed: false },
+      { ...FIXED, motion: (): IAutoMovieRigidTransform => ORIGIN },
+      { ...FIXED, worn: {} as IAutoMovieMotionHumanProp.IWorn },
+      { ...FIXED, mounted: {} as IAutoMovieMotionHumanProp.IMounted },
+      { ...FIXED, soft: {} as IAutoMovieMotionHumanProp.ISoftDomain },
+    ] satisfies IAutoMovieMotionHumanProp[])
+      assert.throws(
+        (): unknown => fixedFastenProp(context(prop).context, "cabinet", "fastener.button"),
+        (error: unknown): boolean =>
+          error instanceof AutoMovieMotionHumanRefusal &&
+          error.kind === "affordance" &&
+          error.axis === "fastener.button" &&
+          error.value === "cabinet",
+      );
+  });
+});

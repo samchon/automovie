@@ -100,7 +100,7 @@ export interface IAutoMovieMotionHumanWalkParams {
   station?: IAutoMovieMotionHumanFormation.IStation;
 
   /**
-   * A beat track to keep step to (`walkCadence`): each heel strike answers a
+   * A beat track to keep step to: each heel strike answers a
    * beat, by the walker's drawn asynchrony and phase correction, when the
    * walker locks to it; no beat when absent.
    */

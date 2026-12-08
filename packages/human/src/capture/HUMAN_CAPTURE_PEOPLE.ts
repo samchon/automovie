@@ -2,9 +2,9 @@ import type { IAutoMovieHumanF1 } from "@automovie/interface";
 
 import { AutoMovieHumanEmptyProbes } from "../generation/AutoMovieHumanEmptyProbes";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
-import { AutoMovieHumanF1EmptyProbes } from "../generation/f1/AutoMovieHumanF1EmptyProbes";
+import { HUMAN_F1_EMPTY_PROBES } from "../internal/native-body/HUMAN_F1_EMPTY_PROBES";
 
-/*
+/**
  * Every person the package defines, as the capture subjects offer them: the
  * person's authored families, how its surface is generated, and the poses it
  * can be drawn in.
@@ -25,7 +25,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
     create: (): IAutoMovieHumanF1.IPiece[] => AutoMovieHumanF1.create(),
     poses: ["reference"],
     probes: (): AutoMovieHumanEmptyProbes.IProbe[] =>
-      AutoMovieHumanEmptyProbes.list(AutoMovieHumanF1EmptyProbes),
+      AutoMovieHumanEmptyProbes.list(HUMAN_F1_EMPTY_PROBES),
   },
 };
 

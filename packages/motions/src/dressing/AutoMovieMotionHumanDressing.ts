@@ -1,18 +1,12 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFasten,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { prepareFastenAction } from "../internal/fastening/prepareFastenAction";
+import { prepareSeparatingZipAction } from "../internal/fastening/prepareSeparatingZipAction";
 
 /** Action templates for dressing. */
 export namespace AutoMovieMotionHumanDressing {
@@ -68,51 +62,7 @@ export namespace AutoMovieMotionHumanDressing {
   export function fasten(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
   ): IAutoMovieMotionHumanPrepared {
-    const { fastener, direction, steady, duration } = context.params;
-    const side: AutoMovieHumanSide = context.params.hand ?? "right";
-    const pinched: IAutoMovieMotionFrameTargetSite =
-      fastener.type === "zip" ? fastener.pull[0] : fastener.button;
-    const reach: number = AutoMovieMotionHumanFrame.prepareDistance(context, {
-      from: { type: "link", link: `${side}Hand` },
-      to: pinched,
-    })(0);
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "stroke" | "relax" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: { type: "aimed", reach, target: 0 },
-          event: false,
-        },
-        { name: "stroke", length: duration },
-        { name: "relax", length: { type: "transport", reach } },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      family: "fasten",
-      interrupts: {
-        any: [
-          { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
-        ],
-      },
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanHand.fasten(context, {
-          phases,
-          side,
-          fastener,
-          ...(direction === undefined ? {} : { direction }),
-          ...(steady === undefined ? {} : { steady }),
-          start: "start",
-          time: "stroke",
-          holdEnd: "relax",
-          end: "end",
-        }),
-      ],
-      decisive: "fastened",
-    });
+    return prepareFastenAction(context);
   }
 
   /** The fixed zipper's geometry, direction and authored phase lengths. */
@@ -151,40 +101,6 @@ export namespace AutoMovieMotionHumanDressing {
   export function separatingZip(
     context: IAutoMovieMotionHumanActionContext<ISeparatingZip>,
   ): IAutoMovieMotionHumanPrepared {
-    const { approach, firstStroke, secondStroke, settle, ...zip }: ISeparatingZip =
-      context.params;
-    const decisive: string = zip.direction === "close"
-      ? "zipClosed"
-      : "pinRemoved";
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approach, fixed: true, event: false },
-        { name: "first", length: firstStroke, fixed: true, event: false },
-        { name: "transfer", length: secondStroke, fixed: true, event: false },
-        { name: "finish", length: settle, fixed: true, event: false },
-      ],
-      names: { end: "relax" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      family: "fasten",
-      interrupts: {
-        any: [
-          { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
-        ],
-      },
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanHand.separatingZip(context, {
-          ...zip,
-          phases,
-          start: "start",
-          first: "first",
-          transfer: "transfer",
-          finish: "finish",
-        }),
-      ],
-      decisive,
-    });
+    return prepareSeparatingZipAction(context);
   }
 }

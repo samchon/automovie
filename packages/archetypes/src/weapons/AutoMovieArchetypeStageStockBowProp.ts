@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createStageStockBowPropArchetype } from "../internal/stage-prop-geometry/createStageStockBowPropArchetype";
 import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
-import { StageBowConstruction } from "./internal/StageBowConstruction";
-import { buildCrossbow } from "./internal/buildCrossbow";
 
 /** Public operations for Auto Movie Archetype Stage Stock Bow Prop. */
 export namespace AutoMovieArchetypeStageStockBowProp {
@@ -13,20 +12,19 @@ export namespace AutoMovieArchetypeStageStockBowProp {
    *
    * @param params The scene identity and optional dimensions for the display
    *   silhouette.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStageStockBowProp.IParams = {},
+    params: AutoMovieArchetypeStageStockBowProp.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageStockBowProp.Affordance,
     AutoMovieArchetypeStageStockBowProp.Dimension
   > {
-    return StageBowConstruction("crossbow", params, seed, buildCrossbow);
+    return createStageStockBowPropArchetype(params, seed);
   }
 
   /**

@@ -11,16 +11,18 @@ import type { IAutoMovieHumanSubcutaneousFat } from "./IAutoMovieHumanSubcutaneo
  */
 export interface IAutoMovieHumanComposition {
   /**
-   * Whole-body fat mass over body mass, percent. Schema constraints: Minimum:
-   * 2; Maximum: 75; retained by Human's schema refinement.
+   * Whole-body fat mass over body mass, percent.
+   *
+   * Accepted range [2, 75].
    */
   bodyFatPercentage: number;
 
   /**
    * Appendicular lean mass index: lean mass of the arms and legs over stature
    * squared, kilograms per square metre. NHANES means are 6.81 for women and
-   * 8.87 for men at age 20 (Kelly et al. 2009). Schema constraints: Minimum: 2;
-   * Maximum: 16; retained by Human's schema refinement.
+   * 8.87 for men at age 20 (Kelly et al. 2009).
+   *
+   * Accepted range [2, 16].
    */
   appendicularLeanMassIndex: number;
 

@@ -46,6 +46,7 @@ export namespace IAutoMovieMotionHumanArmTrajectory {
    * plan plays them (`IPlayed`).
    */
   export interface Played {
+    /** Read the arm and finger state at action second `t`. */
     (t: number): IPlayed;
 
     /** The admitted goal movement this trajectory was laid on. */

@@ -1,6 +1,6 @@
 # Settings index population obligations
 
-The complete index answers each question once, against all sections and the settings files; individual sections cannot establish whole-index coverage.
+The complete index answers each question once, against all sections and the settings files. Individual sections cannot establish whole-index coverage.
 
 ## Canonical navigation
 

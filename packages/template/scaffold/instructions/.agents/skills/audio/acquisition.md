@@ -6,7 +6,7 @@ Before wiring audio, check the installed format and mixing contracts and the del
 
 ## Source choice
 
-Start with the user's recordings or provider. [Research](../story/planning/research.md) reference sounds as needed. Compare libraries, hosted and local generation by language, performance, privacy, cost and time. Reuse connectors and CLI tools.
+Start with the user's recordings or provider. [Research](../story/planning/research.md) reference sounds that affect a cue or source choice. Compare libraries, hosted and local generation by language, performance, privacy, cost and time. Reuse connectors and CLI tools.
 
 Check [all rights layers](../production/media-records.md#records) for commercial use, adaptation, attribution and release. Check synchronization and raw-file distribution separately. For recorded music, clear composition synchronization and recording master use.
 

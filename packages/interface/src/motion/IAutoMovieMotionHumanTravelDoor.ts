@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 /**
  * Going through a doorway: travel that lines up with a named opening of one of
  * the performance's obstacles, passes through its middle and comes out beyond
- * it. Register `HumanTravelDoor.passThrough` to use it.
+ * it.
  *
  * The upright gait squares up on the opening's line and uses the ordinary
  * walk's clearance. Ducking, squeezing and a prone crawl fit the posed body

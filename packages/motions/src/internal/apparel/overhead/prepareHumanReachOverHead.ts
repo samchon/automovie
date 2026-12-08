@@ -1,0 +1,93 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPlaceOverHead,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../../part-composition/joinHumanParts";
+import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
+import type { IOverHeadRoute } from "./IOverHeadRoute";
+import { removeHelmet } from "./prepare-human-reach-over-head/removeHelmet";
+import { prepareHumanOverHeadRoute as prepareRoute } from "./prepareHumanOverHeadRoute";
+import { prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";
+
+/** Prepare shell removal or the appropriate overhead placement. */
+export function prepareHumanReachOverHead<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanReach.IOverHead<Instant> | IAutoMovieMotionHumanPlaceOverHead.IReach<Instant>,
+): IAutoMovieMotionHumanPreparedPart {
+  if ("type" in props) return prepareHumanReachNeckLoop(context, props);
+  if (props.direction === "off") return removeHelmet(context, props);
+  const lifted: number = props.phases.time(props.times.lifted);
+  const placed: number = props.phases.time(props.times.placed);
+  const release: number = props.phases.time(props.times.release);
+  if (lifted <= 0 || placed <= lifted || release < placed || release > props.phases.end)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "times",
+      value: [lifted, placed, release],
+      reason: "the shell must lift, descend, then release within the action",
+      fix: "order lifted, placed and release, with time for the lift and descent",
+    });
+  const route: IOverHeadRoute = prepareRoute(context, props);
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "lift", length: lifted, fixed: true, event: false },
+      { name: "lifted", length: placed - lifted, fixed: true, event: false },
+      { name: "placed", length: release - placed, fixed: true, event: false },
+      {
+        name: "release",
+        length: props.phases.end - release,
+        fixed: true,
+        event: false,
+      },
+    ],
+  });
+  const bearing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+    context,
+    {
+      phases,
+      prop: props.prop,
+      frame: { type: "world", transform: ORIGIN },
+      holders: [
+        { side: route.side, site: route.hold.id, end: "release" },
+        {
+          side: route.other,
+          site: route.brace.id,
+          ...(route.bothHeld ? {} : { start: "lifted" }),
+          end: "release",
+        },
+      ],
+      path: [
+        { time: "start", pose: route.entry },
+        { time: "lifted", pose: route.lifted },
+        { time: "placed", pose: route.placed },
+      ],
+    },
+  );
+  return joinHumanParts([
+    ...(route.bothHeld ? [] : [prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing)]),
+    bearing,
+    prepareHumanPart({
+      events: [
+        { name: "lifted", time: lifted },
+        { name: "placed", time: placed },
+        { name: "release", time: release },
+      ],
+      wears: [
+        {
+          prop: props.prop,
+          bone: "head",
+          start: release / props.phases.end,
+          ...(props.partner === undefined ? {} : { wearer: props.partner }),
+        },
+      ],
+    }),
+  ]);
+}

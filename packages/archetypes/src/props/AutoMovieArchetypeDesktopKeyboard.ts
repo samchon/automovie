@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { KeyboardHardware } from "./internal/KeyboardHardware";
+import { createDesktopKeyboardArchetype } from "../internal/handheld-electronics/createDesktopKeyboardArchetype";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
 export namespace AutoMovieArchetypeDesktopKeyboard {
@@ -15,15 +15,13 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    *   inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeDesktopKeyboard.IParams = {},
+    params: AutoMovieArchetypeDesktopKeyboard.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeDesktopKeyboard.Affordance,
     AutoMovieArchetypeDesktopKeyboard.Dimension
   > {
-    const { builder, d }: ReturnType<typeof KeyboardHardware.draw<never>> =
-      KeyboardHardware.draw<never>("keyboard", params, seed);
-    return builder.build(d.mass);
+    return createDesktopKeyboardArchetype(params, seed);
   }
 
   /* The parameters and contact identifiers of {@link AutoMovieArchetypeDesktopKeyboard}. */

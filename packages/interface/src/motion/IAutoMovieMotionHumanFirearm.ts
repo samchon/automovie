@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 /** The parameter and preset types of the family's methods. */
 export namespace IAutoMovieMotionHumanFirearm {
   /**
-   * The parameters of `drawFirearm`: the pick up without the handle, the lift
-   * and the use that the draw fixes.
+   * The parameters of drawing a firearm: the pick up without the handle, the
+   * lift and the use that the draw fixes.
    */
   export type IDrawFirearm = Omit<
     IAutoMovieMotionHumanPickUp.IParams,

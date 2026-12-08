@@ -1,13 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSkateboardData } from "./internal/AutoMovieArchetypeSkateboardData";
+import { SKATEBOARD_BANDS } from "../internal/sport-implements/SKATEBOARD_BANDS";
+import { SKATEBOARD_MODELS } from "../internal/sport-implements/SKATEBOARD_MODELS";
+import { SKATEBOARD_UNITS } from "../internal/sport-implements/SKATEBOARD_UNITS";
+import { createSkateboardArchetype } from "../internal/sport-implements/createSkateboardArchetype";
 
 /** Constructs the skateboard archetype from its recipe. */
 export namespace AutoMovieArchetypeSkateboard {
@@ -32,155 +29,13 @@ export namespace AutoMovieArchetypeSkateboard {
    *   list, or a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeSkateboard.IParams = {},
+    params: AutoMovieArchetypeSkateboard.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSkateboard.Affordance,
     AutoMovieArchetypeSkateboard.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSkateboard.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSkateboard.Dimension>(
-        "skateboard",
-        AutoMovieArchetypeSkateboard.UNITS,
-        seed,
-        params,
-      );
-    const model: ICreateModel = draw.model<AutoMovieArchetypeSkateboard.Model>(
-      "model",
-      params.model,
-      AutoMovieArchetypeSkateboard.MODELS,
-    );
-    const d: Record<AutoMovieArchetypeSkateboard.Dimension, number> = {
-      ...draw.dimensions(AutoMovieArchetypeSkateboard.BANDS),
-      width: model.figures.width!,
-      length: model.figures.length!,
-      wheelbase: model.figures.wheelbase!,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSkateboard.Affordance,
-      AutoMovieArchetypeSkateboard.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "wood",
-      id: params.id,
-      name: `skateboard ${model.name}`,
-      draw,
-    });
-    const width: number = d.width;
-    const length: number = d.length;
-    const base: number = d.wheelbase / 2;
-    const radius: number = d.wheel / 2;
-    const under: number = radius + d.truck;
-    const top: number = under + d.thickness;
-    builder.box(
-      "deck",
-      AutoMovieEngineVector3.create(width, d.thickness, length),
-      AutoMovieEngineVector3.create(0, under + d.thickness / 2, 0),
-      {
-        color: "#c8a77a",
-      },
-    );
-    for (const [end, sign] of [
-      ["front", -1],
-      ["back", 1],
-    ] as const) {
-      const z: number = sign * base;
-      builder.box(
-        `truck-${end}`,
-        AutoMovieEngineVector3.create(
-          width - 2 * ESTIMATES.wheel,
-          d.truck,
-          ESTIMATES.baseplate,
-        ),
-        AutoMovieEngineVector3.create(0, radius + d.truck / 2, z),
-        { color: "#9aa1a8" },
-      );
-      for (const [side, x] of [
-        ["left", 1],
-        ["right", -1],
-      ] as const) {
-        builder.rod(
-          `wheel-${end}-${side}`,
-          radius,
-          AutoMovieEngineVector3.create(
-            x * (width / 2 - ESTIMATES.wheel),
-            radius,
-            z,
-          ),
-          AutoMovieEngineVector3.create(x * (width / 2), radius, z),
-          { color: "#f2efe6" },
-        );
-        builder.affordance({
-          id: `wheel-${end}-${side}`,
-          kind: "ledge",
-          frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieEngineVector3.create(
-              x * (width / 2 - ESTIMATES.wheel / 2),
-              0,
-              z,
-            ),
-          ),
-          extent: null,
-          length: ESTIMATES.wheel,
-        });
-      }
-      builder.affordance({
-        id: end === "front" ? "frontStance" : "rearStance",
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, top, z),
-        ),
-        extent: null,
-        width,
-        depth: ESTIMATES.baseplate,
-      });
-    }
-    builder.affordance({
-      id: "deck",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, top, 0),
-      ),
-      extent: null,
-      width,
-      depth: length,
-    });
-    for (const [id, sign] of [
-      ["nose", -1],
-      ["tail", 1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "ledge",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, top, (sign * length) / 2),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(sign, 0, 0),
-        ),
-        extent: null,
-        length: width,
-      });
-    builder.affordance({
-      id: "tailStrike",
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, under, length / 2),
-      ),
-      extent: null,
-      length: width,
-    });
-    // Leave a half-wheel diameter between the ball of the foot and the rear edge.
-    builder.affordance({
-      id: "tailStance",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, top, length / 2 - radius),
-      ),
-      extent: null,
-      width,
-      depth: 2 * radius,
-    });
-    return builder.build(d.mass);
+    return createSkateboardArchetype(params, seed);
   }
 
   /**
@@ -200,18 +55,7 @@ export namespace AutoMovieArchetypeSkateboard {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "7.75x31.75": {
-      width: 7.75 * AutoMovieArchetypeUnits.INCH,
-      length: 31.75 * AutoMovieArchetypeUnits.INCH,
-      wheelbase: 14 * AutoMovieArchetypeUnits.INCH,
-    },
-    "8.5x33.5": {
-      width: 8.5 * AutoMovieArchetypeUnits.INCH,
-      length: 33.5 * AutoMovieArchetypeUnits.INCH,
-      wheelbase: 15 * AutoMovieArchetypeUnits.INCH,
-    },
-  };
+  > = SKATEBOARD_MODELS;
 
   /**
    * The affordance ids:
@@ -266,15 +110,7 @@ export namespace AutoMovieArchetypeSkateboard {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    length: "m",
-    wheelbase: "m",
-    thickness: "m",
-    truck: "m",
-    wheel: "m",
-    mass: "kg",
-  };
+  > = SKATEBOARD_UNITS;
 
   /** The free dimensions, each drawn from its band. */
   export type Free = Exclude<Dimension, "width" | "length" | "wheelbase">;
@@ -292,50 +128,6 @@ export namespace AutoMovieArchetypeSkateboard {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Free, IAutoMovieArchetypeBand>> = {
-    thickness: AutoMovieArchetypeBand.metres(
-      (7 / 16) * AutoMovieArchetypeUnits.INCH,
-      (7 / 16) * AutoMovieArchetypeUnits.INCH,
-      `${AutoMovieArchetypeSkateboardData.POWELL}: seven plies, each 1/16 in by ${AutoMovieArchetypeSkateboardData.VENEER}`,
-    ),
-    truck: AutoMovieArchetypeBand.metres(
-      55 * AutoMovieArchetypeUnits.MILLIMETRE,
-      55 * AutoMovieArchetypeUnits.MILLIMETRE,
-      AutoMovieArchetypeSkateboardData.TRUCK,
-    ),
-    wheel: AutoMovieArchetypeBand.metres(
-      52 * AutoMovieArchetypeUnits.MILLIMETRE,
-      52 * AutoMovieArchetypeUnits.MILLIMETRE,
-      AutoMovieArchetypeSkateboardData.WHEEL,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3,
-      4,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
-
-  interface ICreateModel {
-    name: AutoMovieArchetypeSkateboard.Model | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeSkateboard.Dimension, number>>
-    >;
-  }
-}
-
-/*
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `wheel`, a wheel's width; `baseplate`, a truck's
- * block along the deck.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  wheel: 0.032,
-  baseplate: 0.08,
-};
-
-interface IEstimates {
-  wheel: number;
-  baseplate: number;
+  export const BANDS: Readonly<Record<Free, IAutoMovieArchetypeBand>> =
+    SKATEBOARD_BANDS;
 }

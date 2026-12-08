@@ -24,7 +24,7 @@ import type { IAutoMovieSubjectContribution } from "./IAutoMovieSubjectContribut
  * The base class declares these obligations and enforces none of them at
  * runtime: construction checks, determinism of `design` and the contents of
  * `render` are each subclass's to keep. Authored sources and
- * `AutoMovieSubjectGroup` are its subclasses; nothing else in the engine
+ * `AutoMovieEngineSubjectGroup` are its subclasses; nothing else in the engine
  * extends it.
  */
 export interface IAutoMovieSubject<TDesign> {
@@ -47,8 +47,8 @@ export interface IAutoMovieSubject<TDesign> {
    * The context carries the builder-owned facts a source cannot infer, so a
    * subject reads its model groups, world, and formation or instance-set
    * runtimes from there rather than restating them. The returned arrays are
-   * read by `mergeSubjectContributions`, which copies their elements
-   * into new arrays rather than keeping the subject's arrays.
+   * read by `AutoMovieEngineSubjects.mergeContributions`, which copies their
+   * elements into new arrays rather than keeping the subject's arrays.
    */
   render(context: IAutoMovieShotBuildContext): IAutoMovieSubjectContribution;
 }

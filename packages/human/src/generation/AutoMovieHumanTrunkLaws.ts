@@ -1,15 +1,10 @@
 import type {
-  IAutoMovieHumanBackProfile,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanReferenceOutlineTypes,
   IAutoMovieHumanTrunkLaws,
   IAutoMovieHumanTrunkViewLaws,
 } from "@automovie/interface";
 
-import { AutoMovieHumanBackProfile } from "./AutoMovieHumanBackProfile";
-import { AutoMovieHumanChestWall } from "./AutoMovieHumanChestWall";
-import { AutoMovieHumanLumbarSection } from "./AutoMovieHumanLumbarSection";
-import { AutoMovieHumanReferenceOutlines } from "./AutoMovieHumanReferenceOutlines";
+import { humanTrunkLawsOf } from "../internal/trunk/trunk-laws/humanTrunkLawsOf";
 
 /**
  * The trunk's laws bound for a person (#3047), in calibration millimetres:
@@ -51,44 +46,6 @@ export namespace AutoMovieHumanTrunkLaws {
     crotch: number,
     pending: IAutoMovieHumanTrunkLaws.IPending,
   ): IAutoMovieHumanTrunkViewLaws.ILaws {
-    const profile: IAutoMovieHumanBackProfile.IProfile =
-      AutoMovieHumanBackProfile.of(measures);
-    const top: number = measures.cervicaleHeight * scale;
-    const stature: number = measures.stature * scale;
-    function scaled(b: {
-      breadth: number;
-      depth: number;
-    }): IAutoMovieHumanTrunkViewLaws.IBox {
-      return {
-        breadth: b.breadth * scale,
-        depth: b.depth * scale,
-      };
-    }
-    return {
-      chest: pending.chest,
-      backStations: AutoMovieHumanReferenceOutlines.TRUNK.rows.map(
-        (
-          row: IAutoMovieHumanReferenceOutlineTypes.IRow,
-        ): { site: string; y: number } => ({
-          site: `back.shape.${row.share}`,
-          y: crotch + row.share * (top - crotch),
-        }),
-      ),
-      back: (y: number): number =>
-        pending.cervicale +
-        (y >= top
-          ? profile.at(y / scale)[0] * scale
-          : AutoMovieHumanReferenceOutlines.at(
-              AutoMovieHumanReferenceOutlines.TRUNK,
-              "back",
-              (y - crotch) / (top - crotch),
-            ) * stature),
-      lumbar: (girth: number): IAutoMovieHumanTrunkViewLaws.IBox =>
-        scaled(AutoMovieHumanLumbarSection.box(measures, girth / scale)),
-      chestWall: (girth: number): IAutoMovieHumanTrunkViewLaws.IBox =>
-        scaled(AutoMovieHumanChestWall.box(measures, girth / scale)),
-      perineum: pending.perineum,
-      upper: pending.upper,
-    };
+    return humanTrunkLawsOf(measures, scale, crotch, pending);
   }
 }

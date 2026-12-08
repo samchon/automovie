@@ -1,15 +1,17 @@
 {
   "name": "@automovie/motions",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "automovie human motion vocabulary: body-scaled, seeded and interruptible action laws an LLM author drives through a fluent chain",
   "main": "src/index.ts",
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "!lib/executable",
     "!src/executable",
-    "!lib/testing",
-    "!src/testing",
+    "!lib/internal/test",
+    "!src/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -27,6 +29,7 @@
     }
   },
   "scripts": {
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence",
@@ -49,6 +52,7 @@
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
+    "@automovie/archetypes": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/render": "workspace:^",
@@ -67,6 +71,7 @@
     "rimraf": "catalog:utils",
     "three": "catalog:three",
     "ttsc": "catalog:samchon",
-    "typescript": "catalog:typescript"
+    "typescript": "catalog:typescript",
+    "vitest": "catalog:vite"
   }
 }

@@ -23,7 +23,7 @@ import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMov
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { prepareGeometryGround } from "./prepareGeometryGround";
 
-/*
+/**
  * Measure one materialized formation at shot-local seconds: representative
  * ground contacts, bounds, route clearance and analytic chunk/hero visibility
  * and LOD; inconsistent participating shots throw.

@@ -1,3 +1,8 @@
+import {
+  compareCodeUnits as compareCodeUnitsInternal,
+} from "../internal/text-order/compareCodeUnits";
+import { withArticle as withArticleInternal } from "../internal/text-phrasing/withArticle";
+
 /** Deterministic text helpers shared by Engine operations. */
 export namespace AutoMovieEngineText {
   /**
@@ -8,7 +13,7 @@ export namespace AutoMovieEngineText {
    * locale are caller choices.
    */
   export function compareCodeUnits(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
+    return compareCodeUnitsInternal(a, b);
   }
 
   /**
@@ -19,11 +24,6 @@ export namespace AutoMovieEngineText {
    * the space.
    */
   export function withArticle(value: string): string {
-    return `${VOWEL_LETTERS.has((value[0] ?? "").toLowerCase()) ? "an" : "a"} ${value}`;
+    return withArticleInternal(value);
   }
-
-  /*
-   * The letters that take `an` in front of a name of this project's coining.
-   */
-  const VOWEL_LETTERS: ReadonlySet<string> = new Set(["a", "e", "i", "o", "u"]);
 }

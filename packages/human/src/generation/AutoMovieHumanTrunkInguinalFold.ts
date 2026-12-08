@@ -1,6 +1,10 @@
 import type { IAutoMovieHumanTrunkInguinalFold } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkSolve } from "./AutoMovieHumanTrunkSolve";
+import { HUMAN_TRUNK_INGUINAL_FOLD_DECAY } from "../internal/trunk/trunk-inguinal-fold/HUMAN_TRUNK_INGUINAL_FOLD_DECAY";
+import { HUMAN_TRUNK_INGUINAL_FOLD_PULL } from "../internal/trunk/trunk-inguinal-fold/HUMAN_TRUNK_INGUINAL_FOLD_PULL";
+import { HUMAN_TRUNK_INGUINAL_FOLD_SAMPLES } from "../internal/trunk/trunk-inguinal-fold/HUMAN_TRUNK_INGUINAL_FOLD_SAMPLES";
+import { humanTrunkInguinalFoldAt } from "../internal/trunk/trunk-inguinal-fold/humanTrunkInguinalFoldAt";
+import { humanTrunkInguinalFoldSoftness } from "../internal/trunk/trunk-inguinal-fold/humanTrunkInguinalFoldSoftness";
 
 /**
  * The inguinal fold: where the thighs part from the trunk's midline, the
@@ -22,7 +26,7 @@ export namespace AutoMovieHumanTrunkInguinalFold {
    * midline's pull reads 1.07, 0.88, 0.70, 0.45 and 0.32 at 0, 5, 10, 20 and
    * 30 mm above the ring (generalization.md, Trunk). Fitted, flagged.
    */
-  export const PULL: number = 1.07;
+  export const PULL = HUMAN_TRUNK_INGUINAL_FOLD_PULL;
 
   /**
    * Decay length of the pull across the body and up it, mm: the front stands
@@ -30,10 +34,10 @@ export namespace AutoMovieHumanTrunkInguinalFold {
    * (f1), a length of 29 mm; 27 mm gives the measured 0.70 at 10 mm. Fitted,
    * flagged.
    */
-  export const DECAY: number = 27;
+  export const DECAY = HUMAN_TRUNK_INGUINAL_FOLD_DECAY;
 
   /** The fold's softness in sampling pitches: a band about two and a half samples wide, so each ring and each row carries it whole. Conventional. */
-  export const SAMPLES: number = 1.25;
+  export const SAMPLES = HUMAN_TRUNK_INGUINAL_FOLD_SAMPLES;
 
   /**
    * The fold's softness.
@@ -43,7 +47,7 @@ export namespace AutoMovieHumanTrunkInguinalFold {
    * @returns The softness, mm.
    */
   export function softness(pitch: number, gap: number): number {
-    return SAMPLES * Math.max(pitch, gap);
+    return humanTrunkInguinalFoldSoftness(pitch, gap);
   }
 
   /**
@@ -61,22 +65,6 @@ export namespace AutoMovieHumanTrunkInguinalFold {
     soft: number,
     cut: IAutoMovieHumanTrunkInguinalFold.AtCut,
   ): IAutoMovieHumanTrunkInguinalFold.AtResult {
-    const up: number = Math.max(0, rise);
-    const window: (z: number) => number =
-      AutoMovieHumanTrunkSolve.prepareWindow(cut[0], cut[1]);
-
-    return AutoMovieHumanTrunkSolve.jet((z: number): number => {
-      // The flat core's edge runs out at 45 degrees as the height rises.
-      const away: number = Math.hypot(z, soft) - soft - up;
-      const across: number = (Math.hypot(away, soft) + away) / 2;
-
-      return (
-        PULL *
-        depth *
-        Math.exp(-up / DECAY) *
-        Math.exp(-across / DECAY) *
-        window(z)
-      );
-    });
+    return humanTrunkInguinalFoldAt(rise, depth, soft, cut);
   }
 }

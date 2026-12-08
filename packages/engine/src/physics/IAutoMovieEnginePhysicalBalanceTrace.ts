@@ -4,12 +4,11 @@ import type {
 } from "@automovie/interface";
 
 /**
- * One observation the balance controller records while it advances, for tests
- * and diagnostics to read (`advancePhysicalBalance`, `trackPhysicalRoot`): a
- * phase's event, or the assessment, a swing or the root's stance demand at a
- * substep. World metres, seconds and newtons; a horizontal point keeps its x
- * and z. It is recorded only into a trace the caller passes; it never feeds
- * back into the controller.
+ * One balance-controller observation for tests and diagnostics.
+ *
+ * A phase's event, or a substep's assessment, swing or root stance demand,
+ * in world metres, seconds and newtons; horizontal points keep X and Z. It
+ * goes only into a trace the caller passes and never feeds back.
  */
 export type IAutoMovieEnginePhysicalBalanceTrace =
   | IAutoMovieEnginePhysicalBalanceTrace.ICancelled
@@ -27,7 +26,7 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     z: number;
   }
 
-  /** Steps under way ended as authored motion took an endpoint back (`physicalBalanceHandoff`). */
+  /** Steps under way ended as authored motion took an endpoint back. */
   export interface ICancelled {
     /** The kind. */
     kind: "cancelled";
@@ -37,7 +36,7 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     bones: string[];
   }
 
-  /** The plan's assessment at a substep (`physicalBalancePlan`). */
+  /** The plan's assessment at a substep. */
   export interface IAssess {
     /** The kind. */
     kind: "assess";
@@ -76,7 +75,7 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     viable: boolean;
   }
 
-  /** A lifted limb's swing at a substep (`physicalBalanceSwing`). */
+  /** A lifted limb's swing at a substep. */
   export interface ISwing {
     /** The kind. */
     kind: "swing";
@@ -104,7 +103,7 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     force: IAutoMovieVector3;
   }
 
-  /** The stance's demand on the supports at a substep (`trackPhysicalRoot`). */
+  /** The stance's demand on the supports at a substep. */
   export interface IRoot {
     /** The kind. */
     kind: "root";

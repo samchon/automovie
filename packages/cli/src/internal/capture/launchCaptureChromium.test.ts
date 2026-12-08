@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import type { IAutoMovieCliChromium } from "../../capture/IAutoMovieCliChromium";
+import type { IAutoMovieCliChromiumLaunchOptions } from "../../capture/IAutoMovieCliChromiumLaunchOptions";
+import { launchCaptureChromium } from "./launchCaptureChromium";
+
+describe("launchCaptureChromium", () => {
+  test("launches headless and reports the browser version", async () => {
+    const browser: IAutoMovieCliChromium.IBrowser = {
+      version: (): string => "151.0.7922.34",
+      newPage: (): never => assert.fail("launching should not open a page"),
+      close: async (): Promise<void> => {},
+    };
+    const launched: AutoMovieCliCaptureTypes.ChromiumLaunch =
+      await launchCaptureChromium({
+        backend: "software",
+        env: {},
+        chromium: {
+          launch: async (
+            options: IAutoMovieCliChromiumLaunchOptions,
+          ): Promise<IAutoMovieCliChromium.IBrowser> => {
+            assert.deepEqual(options, {
+              headless: true,
+              args: ["--use-gl=angle", "--use-angle=swiftshader"],
+            });
+            return browser;
+          },
+        },
+      });
+    assert.equal(launched.browser, browser);
+    assert.equal(launched.backend, "swiftshader; Chromium 151.0.7922.34");
+  });
+
+  test("explains a missing executable separately from other launch errors", async () => {
+    const cases: readonly [Error, RegExp, boolean][] = [
+      [
+        new Error("browserType.launch: Executable doesn't exist at C:/chrome"),
+        /npx playwright-core install chromium-headless-shell.*CHROME_PATH/u,
+        true,
+      ],
+      [
+        new Error("Target page, context or browser has been closed"),
+        /did not start for the swiftshader backend/u,
+        false,
+      ],
+    ];
+    for (const [cause, message, installationHint] of cases)
+      await assert.rejects(
+        launchCaptureChromium({
+          backend: "software",
+          env: {},
+          chromium: {
+            launch: async (): Promise<never> => {
+              throw cause;
+            },
+          },
+        }),
+        (error: unknown): boolean =>
+          error instanceof Error &&
+          error.cause === cause &&
+          message.test(error.message) &&
+          error.message.includes("playwright-core install") === installationHint,
+      );
+  });
+});

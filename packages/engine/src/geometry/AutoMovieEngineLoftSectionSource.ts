@@ -1,14 +1,11 @@
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionSource,
-  IAutoMovieLoftSectionSourceBinding,
   IAutoMovieLoftSectionSourceFamily,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
+import * as implementation from "../internal/loft/engineLoftSectionSource";
 
 /** Explicit original scalar ownership and numeric binding snapshots. */
 export namespace AutoMovieEngineLoftSectionSource {
@@ -20,16 +17,7 @@ export namespace AutoMovieEngineLoftSectionSource {
     chain: IAutoMovieLoftChain,
     data: IAutoMovieLoftViewSource.ISource,
   ): IAutoMovieLoftChain {
-    const rows: IAutoMovieLoftSectionSourceBinding[] = chain.layers.map(
-      (
-        layer: IAutoMovieLoftChain.ILayer,
-      ): IAutoMovieLoftSectionSourceBinding => {
-        const jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
-          AutoMovieEngineLoftViewRead.jets(data, layer.y);
-        return remember(layer, !jets.success ? jets.reason : null);
-      },
-    );
-    return { ...chain, nativeSource: { kind: "view", data, rows } };
+    return implementation.retain(chain, data);
   }
 
   /**
@@ -41,35 +29,7 @@ export namespace AutoMovieEngineLoftSectionSource {
     lo: number,
     hi: number,
   ): IAutoMovieLoftSectionSource.ISource | null {
-    const source: IAutoMovieLoftSectionSource.ISource | undefined =
-      chain.nativeSource;
-    for (const index of [lo, hi])
-      endpoint(chain.layers[index]!, 2 * chain.order);
-    if (source === undefined) return null;
-    if (
-      source === null ||
-      source.kind !== "view" ||
-      source.data === null ||
-      source.data?.kind !== "view" ||
-      chain.basis !== "spline" ||
-      chain.rule !== "polar"
-    )
-      throw new Error(
-        `The present native source of ${chain.name} is malformed or has a changed basis/rule.`,
-      );
-    for (const index of [lo, hi]) {
-      const layer: IAutoMovieLoftChain.ILayer = chain.layers[index]!;
-      if (layer.sectionSource !== undefined) continue;
-      const binding: IAutoMovieLoftSectionSourceBinding | null = find(
-        source.rows,
-        layer.y,
-      );
-      if (binding === null || !fits(layer, binding, 2 * chain.order))
-        throw new Error(
-          `Native compatibility rows of ${chain.name} at ${layer.y} were rewritten without re-expressing their source.`,
-        );
-    }
-    return source;
+    return implementation.validate(chain, lo, hi);
   }
 
   /** Read a changed endpoint's explicit family or its genuine absence. */
@@ -77,20 +37,7 @@ export namespace AutoMovieEngineLoftSectionSource {
     layer: IAutoMovieLoftChain.ILayer,
     expectedWidth?: number,
   ): IAutoMovieLoftSectionSource.IEndpoint | null {
-    const source: IAutoMovieLoftSectionSource.IEndpoint | undefined =
-      layer.sectionSource;
-    if (source === undefined) return null;
-    if (
-      source === null ||
-      source.kind !== "endpoint" ||
-      !fits(layer, source.binding, expectedWidth) ||
-      !same(source.field, source.snapshot) ||
-      !family(source.field)
-    )
-      throw new Error(
-        `The present native boundary at station ${layer.y} is stale or malformed.`,
-      );
-    return source;
+    return implementation.endpoint(layer, expectedWidth);
   }
 
   /** Attach actual oriented endpoint data to a newly transformed layer. */
@@ -98,16 +45,7 @@ export namespace AutoMovieEngineLoftSectionSource {
     layer: IAutoMovieLoftChain.ILayer,
     field: IAutoMovieLoftSectionSourceFamily,
   ): IAutoMovieLoftSectionSource.IEndpoint {
-    if (!family(field))
-      throw new Error(
-        "A native boundary needs an actual complete generating family.",
-      );
-    return {
-      kind: "endpoint",
-      field: structuredClone(field),
-      snapshot: structuredClone(field),
-      binding: remember(layer, null),
-    };
+    return implementation.bind(layer, field);
   }
 
   /**
@@ -115,155 +53,6 @@ export namespace AutoMovieEngineLoftSectionSource {
    * boundaries.
    */
   export function regular(chain: IAutoMovieLoftChain): boolean {
-    const source: IAutoMovieLoftSectionSource.ISource | undefined =
-      chain.nativeSource;
-    if (source === undefined) return true;
-    if (source === null || source.kind !== "view")
-      throw new Error("The present native availability record is malformed.");
-    return chain.layers.every(
-      (layer: IAutoMovieLoftChain.ILayer, index: number): boolean =>
-        layer.sectionSource !== undefined ||
-        (source.rows[index]?.station === layer.y
-          ? source.rows[index]!.unavailable === null
-          : find(source.rows, layer.y)?.unavailable === null),
-    );
+    return implementation.regular(chain);
   }
-}
-
-/*
- * Snapshot actual compatibility values; no missing physical jet is invented
- * here.
- */
-function remember(
-  layer: IAutoMovieLoftChain.ILayer,
-  unavailable: string | null,
-): IAutoMovieLoftSectionSourceBinding {
-  return {
-    station: layer.y,
-    value: [...layer.coefficients],
-    slope: [...layer.slopes],
-    curvature: layer.curvatures === undefined ? null : [...layer.curvatures],
-    unavailable,
-  };
-}
-
-/*
- * Compare ordinary rows in their original getter order; every row must share
- * the same output width.
- */
-function fits(
-  layer: IAutoMovieLoftChain.ILayer,
-  binding: IAutoMovieLoftSectionSourceBinding,
-  expectedWidth?: number,
-): boolean {
-  if (binding.station !== layer.y) return false;
-  const value: number[] = layer.coefficients;
-  const valueSnapshot: unknown = binding.value;
-  if (
-    value.length === 0 ||
-    value.length % 2 !== 0 ||
-    (expectedWidth !== undefined && value.length !== expectedWidth) ||
-    !same(value, valueSnapshot, true)
-  )
-    return false;
-  const slope: number[] = layer.slopes;
-  const slopeSnapshot: unknown = binding.slope;
-  if (slope.length !== value.length || !same(slope, slopeSnapshot, true))
-    return false;
-  const curvature: number[] | null = layer.curvatures ?? null;
-  const curvatureSnapshot: unknown = binding.curvature;
-  return curvature === null
-    ? curvatureSnapshot === null
-    : curvature.length === value.length &&
-        same(curvature, curvatureSnapshot, true);
-}
-
-/*
- * Ordered original bindings permit clipping without changing source evaluation.
- */
-function find(
-  rows: readonly IAutoMovieLoftSectionSourceBinding[],
-  station: number,
-): IAutoMovieLoftSectionSourceBinding | null {
-  let low: number = 0;
-  let high: number = rows.length;
-  while (low < high) {
-    const middle: number = (low + high) >> 1;
-    if (rows[middle]!.station < station) low = middle + 1;
-    else high = middle;
-  }
-  return rows[low]?.station === station ? rows[low]! : null;
-}
-
-/*
- * Whole phase functions require either eight native source2 inputs or complete
- * basis2 rows.
- */
-function family(value: IAutoMovieLoftSectionSourceFamily): boolean {
-  if (value.kind === "basis")
-    return (
-      value.order > 0 &&
-      value.rows.length === 3 &&
-      value.rows.every(
-        (row: readonly number[]): boolean => row.length === 2 * value.order,
-      )
-    );
-  return (
-    value.kind === "native" &&
-    value.inputs !== null &&
-    value.inputs.extents.length === 4 &&
-    value.inputs.shoulders.length === 4 &&
-    [...value.inputs.extents, ...value.inputs.shoulders].every(
-      (jet: readonly number[], q: number): boolean =>
-        jet.length === 3 && jet[0]! > 0 && (q < 4 || jet[0]! < 1),
-    )
-  );
-}
-
-/*
- * Numeric rows and nested family tuples compare dense own entries in left/right
- * order. Matching array identity never skips admission. Optional undefined
- * record fields retain their existing absent-field meaning; unavailable
- * curvature remains null. First mismatch stops before later getters, while
- * reached getter failures propagate.
- */
-function same(a: unknown, b: unknown, numeric: boolean = false): boolean {
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
-      return false;
-    for (let q: number = 0; q < a.length; q++) {
-      const left: unknown = a[q];
-      const right: unknown = b[q];
-      if (typeof left === "number") {
-        if (left !== right) return false;
-      } else if (
-        numeric ||
-        !Array.isArray(left) ||
-        !Array.isArray(right) ||
-        !same(left, right)
-      )
-        return false;
-    }
-    return true;
-  }
-  if (a === b && (a === null || typeof a !== "object")) return true;
-  if (
-    a === null ||
-    b === null ||
-    typeof a !== "object" ||
-    typeof b !== "object"
-  )
-    return false;
-  const left: Record<string, unknown> = a as Record<string, unknown>;
-  const right: Record<string, unknown> = b as Record<string, unknown>;
-  const keys: string[] = Object.keys(left).filter(
-    (key: string): boolean => left[key] !== undefined,
-  );
-  return (
-    keys.length ===
-      Object.keys(right).filter(
-        (key: string): boolean => right[key] !== undefined,
-      ).length &&
-    keys.every((key: string): boolean => same(left[key], right[key]))
-  );
 }

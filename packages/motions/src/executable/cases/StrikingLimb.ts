@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
-import { humanWeaponGirthLegRadii } from "../../compose/internal/humanWeaponGirthLegRadii";
-import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
+import { prepareHumanCollidersDistanceToSegment } from "../../internal/collider-distance/prepareHumanCollidersDistanceToSegment";
+import { humanWeaponGirthArmRadii } from "../../internal/weapon-contact/humanWeaponGirthArmRadii";
+import { humanWeaponGirthLegRadii } from "../../internal/weapon-contact/humanWeaponGirthLegRadii";
 
 /*
  * A striking limb as the capture audits it, measured on the displayed bones and

@@ -52,7 +52,7 @@ export namespace IAutoMovieMotionHumanHeldUse {
    * puts the tool at each second, so it meets the tool as the tool arrives and
    * leaves it as it goes. The turn about the handle is chosen once, the one the
    * arm reaches best with the tool at its use, and the arm is held to that
-   * solution. Input props of HumanHeldUse.second. The act's context and clock,
+   * solution. The act's context and clock,
    * the holding hand and its goal, the tool, the other handle, the tool's pose
    * at its use and the weight.
    */

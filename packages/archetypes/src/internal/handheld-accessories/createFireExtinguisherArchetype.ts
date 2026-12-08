@@ -1,0 +1,166 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeFireExtinguisher } from "../../props/AutoMovieArchetypeFireExtinguisher";
+import { FIRE_EXTINGUISHER_SIZE } from "./FIRE_EXTINGUISHER_SIZE";
+
+/** A stored-pressure fire extinguisher standing on its base. */
+export function createFireExtinguisherArchetype(
+  params: AutoMovieArchetypeFireExtinguisher.IParams = {},
+): AutoMovieArchetype<
+  AutoMovieArchetypeFireExtinguisher.Affordance,
+  AutoMovieArchetypeFireExtinguisher.Dimension
+> {
+  const r: number = FIRE_EXTINGUISHER_SIZE.diameter / 2;
+  const body: number = FIRE_EXTINGUISHER_SIZE.height - 0.08;
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireExtinguisher.Dimension> =
+    new AutoMovieArchetypeDrawSession(
+      "fireExtinguisher",
+      { height: "m", diameter: "m", mass: "kg" },
+      undefined,
+    );
+  draw.derive("height", FIRE_EXTINGUISHER_SIZE.height);
+  draw.derive("diameter", FIRE_EXTINGUISHER_SIZE.diameter);
+  draw.derive("mass", FIRE_EXTINGUISHER_SIZE.mass);
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeFireExtinguisher.Affordance,
+    AutoMovieArchetypeFireExtinguisher.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    id: params.id ?? "extinguisher",
+    name: "fire extinguisher",
+    material: "steel",
+    draw,
+  });
+  // The valve's depth along `Z`, and the handle's run behind it: its middle
+  // and its length.
+  const valve: number = 0.04;
+  const handleAt: number = -0.035;
+  const handleLength: number = 0.11;
+  // The hand closes on the handle's free run, from the valve's back face to
+  // the handle's end, clear of the valve and the pin's ring before it.
+  const back: number = -valve / 2;
+  const end: number = handleAt - handleLength / 2;
+  builder.rod(
+    "cylinder",
+    r,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, body, 0),
+    { color: "#b3201b" },
+  );
+  builder.box(
+    "valve",
+    AutoMovieEngineVector3.create(0.03, 0.04, valve),
+    AutoMovieEngineVector3.create(0, body + 0.02, 0),
+    {
+      color: "#3a3a3a",
+    },
+  );
+  builder.box(
+    "handle",
+    AutoMovieEngineVector3.create(0.025, 0.012, handleLength),
+    AutoMovieEngineVector3.create(0, body + 0.045, handleAt),
+    {
+      color: "#2a2a2a",
+    },
+  );
+  builder.box(
+    "lever",
+    AutoMovieEngineVector3.create(0.025, 0.01, 0.11),
+    AutoMovieEngineVector3.create(0, body + 0.07, -0.035),
+    {
+      color: "#2a2a2a",
+    },
+  );
+  builder.rod(
+    "pin",
+    0.003,
+    AutoMovieEngineVector3.create(-0.02, body + 0.055, 0.01),
+    AutoMovieEngineVector3.create(0.02, body + 0.055, 0.01),
+    { color: "#c9ccd0" },
+  );
+  builder.rod(
+    "horn",
+    0.01,
+    AutoMovieEngineVector3.create(0, body + 0.04, 0.02),
+    AutoMovieEngineVector3.create(0, body + 0.03, 0.09),
+    {
+      color: "#2a2a2a",
+    },
+  );
+  builder.affordance({
+    id: "handle",
+    kind: "handle",
+    symmetry: "none",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, body + 0.039, (back + end) / 2),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+    ),
+    extent: null,
+    grip: "power",
+    aperture: 0.03,
+    length: back - end,
+  });
+  builder.affordance({
+    id: "lever",
+    kind: "hinge",
+    extent: null,
+    travel: FIRE_EXTINGUISHER_SIZE.lever,
+    parts: ["lever"],
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, body + 0.07, 0.015),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+    ),
+  });
+  builder.affordance({
+    id: "leverTip",
+    kind: "button",
+    rides: "lever",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, body + 0.075, -0.08),
+    ),
+    extent: null,
+  });
+  builder.affordance({
+    id: "pin",
+    kind: "slider",
+    extent: null,
+    travel: FIRE_EXTINGUISHER_SIZE.pin,
+    parts: ["pin"],
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0.02, body + 0.055, 0.01),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+  });
+  builder.affordance({
+    id: "ring",
+    kind: "handle",
+    symmetry: "round",
+    rides: "pin",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0.035, body + 0.055, 0.01),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+    extent: null,
+    grip: "precision",
+    aperture: 0.025,
+    length: 0.025,
+  });
+  builder.affordance({
+    id: "nozzle",
+    kind: "socket",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, body + 0.03, 0.09),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+    extent: null,
+  });
+  return builder.build(FIRE_EXTINGUISHER_SIZE.mass);
+}

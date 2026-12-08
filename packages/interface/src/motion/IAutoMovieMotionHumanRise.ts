@@ -37,7 +37,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * seat); the edging takes `0.4 + 1.5 d` seconds for `d` metres (provisional).
  *
  * Then each foot standing ahead of its knee is drawn back, one at a time over
- * `DRAW` seconds with a `LIFT` clearance, until the ankle stands behind the
+ * 0.5 seconds with a 0.03-metre clearance (both provisional), until the ankle stands behind the
  * knee with the shank 12 degrees forward of vertical, inside the 10 to 15
  * degrees of a prepared sit-to-stand (moving the feet behind the knees reduces
  * the trunk lean the rise needs; Shepherd and Koh 1996, Scand J Rehabil Med
@@ -94,8 +94,7 @@ export namespace IAutoMovieMotionHumanRise {
 
   /**
    * The legs of a rise: each foot's goal on its raised placement, planted, with
-   * the toes bent back flat on the floor. Input props of
-   * AutoMovieMotionHumanRise.legs. The body, the flat stance, the window in
+   * the toes bent back flat on the floor. The input props are the body, the flat stance, the window in
    * seconds since the action's start and the heels' raise in degrees at a
    * second.
    */

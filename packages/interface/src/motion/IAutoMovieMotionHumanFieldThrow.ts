@@ -25,8 +25,7 @@ export namespace IAutoMovieMotionHumanFieldThrow {
     implement: string;
 
     /**
-     * Scene id of the throwing circle or the javelin runway
-     * (`createThrowingCircle`).
+     * Scene id of the throwing circle or the javelin runway.
      */
     area: string;
 

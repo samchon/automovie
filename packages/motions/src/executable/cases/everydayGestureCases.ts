@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { GESTURE_STROKE_RHYTHM } from "../../internal/human-gesture/GESTURE_STROKE_RHYTHM";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayGestureVerdicts } from "./everydayGestureVerdicts";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
@@ -62,14 +62,14 @@ export function everydayGestureCases(
     "slump",
   ];
   // The body's surface readers, prepared once for every gesture.
-  const tipPoint: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "right", "indexTip", "point");
-  const tipFlat: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "right", "indexTip", "flat");
-  const palmLeft: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "left", "palm");
-  const palmRight: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "right", "palm");
+  const tipPoint: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "right", "indexTip", "point");
+  const tipFlat: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "right", "indexTip", "flat");
+  const palmLeft: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "left", "palm");
+  const palmRight: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "right", "palm");
   function prepareRegion(
     region: IAutoMovieHumanoidSurfaces.IFrame,
   ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
@@ -182,7 +182,7 @@ export function everydayGestureCases(
         body,
         s,
         e,
-        gestureStrokeTables.RHYTHM[kind].cycles,
+        GESTURE_STROKE_RHYTHM[kind].cycles,
       ),
     );
     if (kind === "clap")

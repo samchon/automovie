@@ -1,8 +1,21 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import {
+  AutoMovieEngineCurveMath64,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
+
+import { HUMAN_SKELETON_CHAIN_PHASES } from "../internal/kinematics/skeleton-chain/HUMAN_SKELETON_CHAIN_PHASES";
+import { HUMAN_SKELETON_CHAIN_RING } from "../internal/kinematics/skeleton-chain/HUMAN_SKELETON_CHAIN_RING";
+import { humanSkeletonChainAxis } from "../internal/kinematics/skeleton-chain/humanSkeletonChainAxis";
+import { humanSkeletonChainEnd } from "../internal/kinematics/skeleton-chain/humanSkeletonChainEnd";
+import { humanSkeletonChainGirth } from "../internal/kinematics/skeleton-chain/humanSkeletonChainGirth";
+import { humanSkeletonChainLevel } from "../internal/kinematics/skeleton-chain/humanSkeletonChainLevel";
+import { humanSkeletonChainMean } from "../internal/kinematics/skeleton-chain/humanSkeletonChainMean";
+import { humanSkeletonChainStart } from "../internal/kinematics/skeleton-chain/humanSkeletonChainStart";
+import { humanSkeletonChainStop } from "../internal/kinematics/skeleton-chain/humanSkeletonChainStop";
 
 /**
  * How the skeleton reads the chains it stands in: a chain's first and last
@@ -12,22 +25,19 @@ import type {
  */
 export namespace AutoMovieHumanSkeletonChain {
   /** Phases sampling a section for perimeters and extremities. */
-  export const PHASES: number[] = Array.from(
-    { length: 96 },
-    (_: unknown, i: number): number => (2 * Math.PI * i) / 96,
-  );
+  export const PHASES = HUMAN_SKELETON_CHAIN_PHASES;
 
   /** Samples of a ring's arc. */
-  export const RING: number = 512;
+  export const RING = HUMAN_SKELETON_CHAIN_RING;
 
   /** First station of a chain. */
   export function start(chain: IAutoMovieLoftChain): number {
-    return chain.layers[0]!.y;
+    return humanSkeletonChainStart(chain);
   }
 
   /** Last station of a chain. */
   export function stop(chain: IAutoMovieLoftChain): number {
-    return chain.layers[chain.layers.length - 1]!.y;
+    return humanSkeletonChainStop(chain);
   }
 
   /** Axis point at a station, clamped into the chain. */
@@ -35,10 +45,7 @@ export namespace AutoMovieHumanSkeletonChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineLoftChain.axis(
-      chain,
-      Math.min(stop(chain), Math.max(start(chain), s)),
-    );
+    return humanSkeletonChainAxis(chain, s);
   }
 
   /** Axis point at a chain end. */
@@ -46,36 +53,22 @@ export namespace AutoMovieHumanSkeletonChain {
     chain: IAutoMovieLoftChain,
     which: "top" | "bottom",
   ): AutoMovieVector3Tuple {
-    return axis(chain, which === "top" ? stop(chain) : start(chain));
+    return humanSkeletonChainEnd(chain, which);
   }
 
   /** Girth radius, perimeter / 2pi, of the section at a station clamped into the chain. */
   export function girth(chain: IAutoMovieLoftChain, s: number): number {
-    const ring: AutoMovieVector3Tuple[] = AutoMovieEngineLoftChain.ring(
-      chain,
-      Math.min(stop(chain), Math.max(start(chain), s)),
-      PHASES,
-    );
-    let perimeter: number = 0;
-    ring.forEach((p: AutoMovieVector3Tuple, i: number): void => {
-      perimeter += distance(ring[(i + 1) % ring.length]!, p);
-    });
-    return perimeter / (2 * Math.PI);
+    return humanSkeletonChainGirth(chain, s);
   }
 
   /** Mean height of a ring. */
   export function level(ring: AutoMovieVector3Tuple[]): number {
-    return mean(ring, 1);
+    return humanSkeletonChainLevel(ring);
   }
 
   /** Mean of one coordinate of points. */
   export function mean(points: AutoMovieVector3Tuple[], c: number): number {
-    return (
-      points.reduce(
-        (s: number, p: AutoMovieVector3Tuple): number => s + p[c]!,
-        0,
-      ) / points.length
-    );
+    return humanSkeletonChainMean(points, c);
   }
 
   /** Euclidean distance. */
@@ -83,7 +76,7 @@ export namespace AutoMovieHumanSkeletonChain {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    return AutoMovieEngineSolidVector.distance(a, b);
   }
 
   /** Linear interpolation a + (b - a) t. */
@@ -92,10 +85,6 @@ export namespace AutoMovieHumanSkeletonChain {
     b: AutoMovieVector3Tuple,
     t: number,
   ): AutoMovieVector3Tuple {
-    return [
-      a[0] + (b[0] - a[0]) * t,
-      a[1] + (b[1] - a[1]) * t,
-      a[2] + (b[2] - a[2]) * t,
-    ];
+    return AutoMovieEngineCurveMath64.mix(a, b, t);
   }
 }

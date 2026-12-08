@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createVendingMachineArchetype } from "../internal/cabinet-and-appliance/createVendingMachineArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
-import { ServiceCabinet } from "./internal/ServiceCabinet";
 
 /** Public operations for Auto Movie Archetype Vending Machine. */
 export namespace AutoMovieArchetypeVendingMachine {
@@ -14,28 +14,19 @@ export namespace AutoMovieArchetypeVendingMachine {
    *
    * @param params The scene identifier, measured model and inside-band
    *   dimension overrides.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeVendingMachine.IParams = {},
+    params: AutoMovieArchetypeVendingMachine.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeVendingMachine.Affordance,
     AutoMovieArchetypeVendingMachine.Dimension
   > {
-    const cabinet: ServiceCabinet.ICabinet<AutoMovieArchetypeVendingMachine.Affordance> =
-      ServiceCabinet.begin(
-        "vendingMachine",
-        "vending machine",
-        "#b3202a",
-        params,
-        seed,
-      );
-    ServiceCabinet.faces(cabinet);
-    return cabinet.builder.build(cabinet.mass);
+    return createVendingMachineArchetype(params, seed);
   }
 
   /**

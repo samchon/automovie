@@ -5,7 +5,8 @@ import type {
   IAutoMovieConstructionProfileSource,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
+import { admitConstructionProfileTopology } from "../internal/construction-profile/admitConstructionProfileTopology";
+import { periodConstructionProfileTopology } from "../internal/construction-profile/periodConstructionProfileTopology";
 
 /**
  * Admit explicit original end roles and exact periodic source-chart capability.
@@ -29,25 +30,7 @@ export namespace AutoMovieEngineConstructionProfileTopology {
     definition: IAutoMovieConstructionProfile,
     source: IAutoMovieConstructionProfileSource,
   ): void {
-    for (const loop of definition.loops) {
-      if (
-        loop.pole !== undefined &&
-        loop.pole !== "bottom" &&
-        loop.pole !== "top" &&
-        loop.pole !== "both"
-      )
-        throw new AutoMovieEngineLoftAdmissionError(
-          `Original loop ${loop.id} has an unsupported collapsed-end role.`,
-        );
-      for (const piece of loop.pieces) {
-        const curve: IAutoMovieConstructionProfileSource.ICurve | undefined =
-          source.curves.get(piece.source);
-        if (curve?.period !== undefined && curve.period <= 0)
-          throw new AutoMovieEngineLoftAdmissionError(
-            `Original piece ${piece.id} has no positive declared period.`,
-          );
-      }
-    }
+    return admitConstructionProfileTopology(definition, source);
   }
 
   /**
@@ -59,10 +42,6 @@ export namespace AutoMovieEngineConstructionProfileTopology {
     piece: IAutoMovieConstructionProfilePiece,
     curve: IAutoMovieConstructionProfileSource.ICurve,
   ): number | undefined {
-    return loop.pieces.length === 1 &&
-      curve.period !== undefined &&
-      piece.clock[1] === piece.clock[0] + curve.period
-      ? 1
-      : undefined;
+    return periodConstructionProfileTopology(loop, piece, curve);
   }
 }

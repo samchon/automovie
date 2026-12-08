@@ -13,14 +13,16 @@ import type {
   IAutoMovieResolveProductionVideoProfileProps,
 } from "@automovie/interface";
 
-import { assertProductionAacProfile } from "./internal/assertProductionAacProfile";
-import { assertProductionPngPicture } from "./internal/assertProductionPngPicture";
-import { assertProductionVideoProfile } from "./internal/assertProductionVideoProfile";
-import { auditDecodedFrames } from "./internal/auditDecodedFrames";
-import { auditDeliveryContent } from "./internal/auditDeliveryContent";
-import { auditEncodedPresentation } from "./internal/auditEncodedPresentation";
-import { resolveProductionPngProfile } from "./internal/resolveProductionPngProfile";
-import { resolveProductionVideoProfile } from "./internal/resolveProductionVideoProfile";
+import { auditDecodedFrames } from "../internal/delivery-verification/auditDecodedFrames";
+import { auditDeliveryContent } from "../internal/delivery-verification/auditDeliveryContent";
+import { auditEncodedPresentation } from "../internal/delivery-verification/auditEncodedPresentation";
+import { isBlockingInspectionFinding } from "../internal/delivery-verification/isBlockingInspectionFinding";
+import { isUnresolvedRequiredCoverage } from "../internal/delivery-verification/isUnresolvedRequiredCoverage";
+import { assertProductionAacProfile } from "../internal/encoded-media/assertProductionAacProfile";
+import { assertProductionPngPicture } from "../internal/encoded-media/assertProductionPngPicture";
+import { assertProductionVideoProfile } from "../internal/encoded-media/assertProductionVideoProfile";
+import { resolveProductionPngProfile } from "../internal/encoded-media/resolveProductionPngProfile";
+import { resolveProductionVideoProfile } from "../internal/encoded-media/resolveProductionVideoProfile";
 
 /** Render-owned delivery profile and content-audit operations. */
 export class AutoMovieRenderDelivery {
@@ -33,7 +35,7 @@ export class AutoMovieRenderDelivery {
   public static isBlockingInspectionFinding(
     finding: IAutoMovieInspectionDiagnostics.IFinding,
   ): boolean {
-    return finding.confidence === "confirmed" && finding.category === "error";
+    return isBlockingInspectionFinding(finding);
   }
 
   /**
@@ -47,21 +49,15 @@ export class AutoMovieRenderDelivery {
   public static isUnresolvedRequiredCoverage(
     coverage: IAutoMovieInspectionDiagnostics.ICoverage,
   ): boolean {
-    return (
-      coverage.required &&
-      !coverage.success &&
-      (coverage.type === "deferred" || coverage.type === "unsupported")
-    );
+    return isUnresolvedRequiredCoverage(coverage);
   }
 
   /**
-   * Admit a decoder's framemd5 listing against a commissioned half-open frame
-   * clock: exactly one stream-zero time base, exactly `expectedFrames` video
-   * rows, and frame `i` presenting precisely `[i / fps, (i + 1) / fps)` in that
-   * time base, checked on the exact native tick grid. Adjacent identical images
-   * are reported as holds, never rejected. Malformed rows, gaps, overlaps,
-   * reordering, excess frames and a nonzero start are refused. This proves
-   * presentation continuity of decoded bytes, not motion or quality.
+   * Verify an FFmpeg framemd5 listing against the exact presentation grid.
+   *
+   * Require one stream-zero time base and the commissioned frame count.
+   * Each frame must cover `[i / fps, (i + 1) / fps)` in native ticks.
+   * Report adjacent equal hashes as holds.
    *
    * @param text Complete FFmpeg framemd5 output.
    * @param expectedFrames Commissioned frame count, a positive safe integer.
