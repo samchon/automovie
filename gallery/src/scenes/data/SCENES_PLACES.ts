@@ -161,10 +161,10 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("comeHere", {}, { anchor: "door-beckon" }),
         act("openDoor", { door: "door", handle: "push", duration: 1.5 }),
-        act("handsOnHips", { hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("bea", "m1", 1.2, -1.5, 0, [
-        act("checkPhone"),
+        act("handToFace", { kind: "read" }),
         act("look", {
           recruit: "head",
           cue: "seen",
@@ -201,10 +201,7 @@ export const SCENES_PLACES: readonly IScene[] = [
     "dressing",
     [
       person("cyd", "f2", 0, 0, 0, [
-        act("bend", {
-          target: { kind: "prop", subject: "bag", point: "handle" },
-          strategy: "squat",
-        }),
+        act("crouch", { depth: "full", hold: 0.4 }),
         act("pickUp", {
           prop: "hat",
           handle: "hold",
@@ -228,7 +225,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("kneel", { kind: "one", hold: 0.6 }),
         act("selfAction", { kind: "shoulderRoll" }),
-        act("handsOnHips", { hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1 }),
         act("gesture", { kind: "squareShoulders" }),
       ]),
     ],
@@ -277,7 +274,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("gesture", { kind: "cheer" }),
         act("gesture", { kind: "clap", count: 4 }),
-        act("handsOnHips", { hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
         act("gesture", { kind: "wave", count: 2 }),
       ]),
       person("eve", "m1", 0.5, 0, 0, [
