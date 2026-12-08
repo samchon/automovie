@@ -49,14 +49,14 @@ export const SCENES_HANDLING: readonly IScene[] = [
     "low-table-scramble",
     [
       person("ath", "m1", 0, -3, 0, [
-        act("selfShoulderRoll", { count: 1 }),
+        act("selfAction", { kind: "shoulderRoll", count: 1 }),
         act("run", { to: to(0, 0.04), pace: "jog", face: 0 }),
         act("scramble", {
           on: { kind: "prop", subject: "table", point: "front" },
         }),
-        act("selfFistPump", { count: 2 }),
+        act("selfAction", { kind: "fistPump", count: 2 }),
         act("jump", { to: to(0, 1.7), apex: 0.25 }),
-        act("selfVictory"),
+        act("selfAction", { kind: "victory" }),
       ]),
     ],
     [object("table", "createTable", "coffee", 0, 0.65, 180)],
@@ -74,13 +74,13 @@ export const SCENES_HANDLING: readonly IScene[] = [
     "typing-at-the-counter",
     [
       person("rec", "f1", 0, 0, 0, [
-        act("type", { prop: "keyboard", text: "good morning" }),
+        act("typeText", { keyboard: "keyboard", text: "good morning" }),
         act("look", { target: point(0.3, 1.6, 1.6), cue: "seen", duration: 1 }),
         act("gestureNod", { count: 1 }),
-        act("type", { prop: "keyboard", text: "checking in mr lee" }),
+        act("typeText", { keyboard: "keyboard", text: "checking in mr lee" }),
         act("look", { target: point(0.3, 1.6, 1.6), duration: 0.8 }),
         act("gestureNod", { count: 1 }),
-        act("type", { prop: "keyboard", text: "room twelve" }),
+        act("typeText", { keyboard: "keyboard", text: "room twelve" }),
         act("okSign"),
       ]),
     ],
@@ -115,9 +115,10 @@ export const SCENES_HANDLING: readonly IScene[] = [
       person("gst", "f1", 0, 0, 0, [
         act("pickUp", { prop: "mug", handle: "handle", hand: "right" }),
 
-        // Both grips belong to the real mug. The regrasp row reads the
+        // Both grips belong to the real mug. The regrip reads the
         // body's round grip after pickUp has established the handle hold.
-        act("regrip", {
+        act("regrasp", {
+          kind: "regrip",
           prop: "mug",
           hand: "right",
           to: "body",
@@ -129,10 +130,11 @@ export const SCENES_HANDLING: readonly IScene[] = [
           cue: "seen",
           duration: 1.1,
         }),
-        act("handOnHip", { hand: "left" }),
+        act("rest", { left: "hip", hold: 0.8 }),
         act("gestureNod", { count: 1 }),
         act("walk", { to: to(0, 0), face: 0 }),
-        act("regrip", {
+        act("regrasp", {
+          kind: "regrip",
           prop: "mug",
           hand: "right",
           to: "handle",
@@ -157,21 +159,22 @@ export const SCENES_HANDLING: readonly IScene[] = [
       person("attendant", "f1", 0, 0, 0, [
         act("look", { target: point(1.4, 1.6, 2.5), cue: "seen", duration: 1 }),
         act("gestureBeckon", { hand: "left" }),
-        act("openGate", {
+        act("operate", {
           kind: {
             kind: "button",
             at: { kind: "prop", subject: "control", point: "press" },
             travel: BUTTON_TRAVEL,
           },
         }),
-        act("pointAt", {
-          target: { ...point(1, 1, 0.35), normal: { x: -1, y: 0, z: 0 } },
+        act("gesture", {
+          kind: "point",
+          target: point(1, 1, 0.35),
           hand: "left",
         }),
         act("gestureNod", { count: 1 }),
         act("gestureStopPalm", { hand: "left", hold: 0.4 }),
         act("gestureBeckon", { hand: "left" }),
-        act("openGate", {
+        act("operate", {
           kind: {
             kind: "button",
             at: { kind: "prop", subject: "control", point: "press" },
@@ -208,7 +211,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
       person("partner", "f1", 0, 2, 0, [
         act("look", { target: point(0, 1.5, 0), cue: "signal", duration: 1 }),
         act("gestureNod", { count: 1 }),
-        act("seize", { prop: "sample" }),
+        act("pickUp", { prop: "sample", handle: "grip", hand: "right" }),
         act("look", { target: point(-0.18, 1.05, 2.3), duration: 1 }),
         act("gestureWave", { hand: "left", count: 1 }),
         act("thumbsUp", { hand: "left" }),
@@ -221,7 +224,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
           {
             over: [
               act(
-                "loose",
+                "release",
                 { prop: "sample", hand: "right" },
                 { anchor: "dt-drop" },
               ),
@@ -236,7 +239,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("thumbsUp"),
 
         // A test exposure before the drop.
-        act("pressRelease", {
+        act("operate", {
           kind: {
             kind: "button",
             at: { kind: "prop", subject: "shutter", point: "press" },
@@ -252,7 +255,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         // from the wait's own end, so a longer wait would leave him idle.
         act("stand", { hold: 1.8 }),
         act(
-          "pressRelease",
+          "operate",
           {
             kind: {
               kind: "button",
@@ -295,17 +298,19 @@ export const SCENES_HANDLING: readonly IScene[] = [
     [
       person("volunteer", "f1", 0, 0, 0, [
         act("pickUp", { prop: "bottle", handle: "body" }),
-        act("hurlBottle", {
+        act("throwObject", {
+          style: "overarm",
           prop: "bottle",
           target: { kind: "prop", subject: "basket", point: "inside" },
         }),
         act("pickUp", { prop: "bottle2", handle: "body", hand: "left" }),
-        act("hurlBottle", {
+        act("throwObject", {
+          style: "overarm",
           prop: "bottle2",
           hand: "left",
           target: { kind: "prop", subject: "basket", point: "inside" },
         }),
-        act("selfFistPump", { count: 1 }),
+        act("selfAction", { kind: "fistPump", count: 1 }),
       ]),
     ],
     [
