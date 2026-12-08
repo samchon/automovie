@@ -88,15 +88,16 @@ export interface IAutoMovieMotionHumanWalkParams {
   limp?: IAutoMovieMotionHumanWalkGait.ILimp;
 
   /**
-   * The step width, the feet's side-to-side distance, in hip heights in
-   * (0, 0.4]; the gait's own 0.1 when absent. An unsteady walker, such as a
-   * drunk one, walks wider.
+   * The step width, the feet's side-to-side distance, in hip heights, at
+   * least 0 (0 walks the feet on one line); the gait's own 0.1 when absent. An
+   * unsteady walker, such as a drunk one, walks wider.
    */
   width?: number;
 
   /**
    * The multiple of a walk's own step-to-step variation in time the walk
-   * keeps, in [0, 4]; 1 when absent. An unsteady walker varies more.
+   * keeps, at least 0; 1 when absent. Each step still stays within the most a
+   * step's time may stretch. An unsteady walker varies more.
    */
   unevenness?: number;
 

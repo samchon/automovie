@@ -5,19 +5,20 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanGait,
-  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { WALK_TEMPO_HOLD } from "../internal/walk-tempo/WALK_TEMPO_HOLD";
 
 const TO: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
 
@@ -81,11 +82,12 @@ function refused(axis: string, value: number, run: () => unknown): void {
  * 3. Played straight ahead, a walk of width 0.2 sets the ankles at its
  *    interior heel strikes 0.2 hip heights apart across the walk on average,
  *    within 0.03 m, and the default walk 0.1.
- * 4. A limp share of 0.25, a width of 0.45 and an unevenness of 4.5 are each
- *    refused on their axis, beside admitted 0.2, 0.4 and 4.
+ * 4. A limp share of 0 or past the clock's hold, a width below 0 and a
+ *    negative unevenness are each refused on their axis, beside an admitted
+ *    share at the hold, width 0 and unevenness 0.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names each option, the shares and the hold they are measured against.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public `Step.prepareWalk` and reads its heel strikes and refusals, and plays `Gait.walk` to read the displayed ankles.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public `Step.prepareWalk` and reads its heel strikes and refusals, and prepares `Gait.walk` once to read its own displayed ankles through `AutoMovieMotionHumanEvaluator`, without a whole take.
  * @evidence contracts/development/testing.md#independent-expectations The limp ratios are 1 minus and plus the share (Perry and Burnfield's antalgic gait), unevenness scales the same seeded deviation linearly, and the width is the stated share of the body's hip height.
  */
 describe("AutoMovieMotionHumanStep.prepareWalk unsteady options", () => {
@@ -133,27 +135,16 @@ describe("AutoMovieMotionHumanStep.prepareWalk unsteady options", () => {
 
   test("a wide walk sets the feet its width apart", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    // One prepared walk, read on its own clock: no whole take.
     function apart(params: IAutoMovieMotionHumanWalkParams): number {
-      const performance: AutoMovieMotionHumanPerformance =
-        new AutoMovieMotionHumanPerformance({
-          seed: "wide",
-          performers: [
-            { subject: "w", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } },
-          ],
-          composition: AutoMovieMotionHumanChain.subject("w").play({
-            name: "walk",
-            template: AutoMovieMotionHumanGait.walk,
-            params,
-          }).node,
-        });
-      const segment = performance.segments("w")[0]!;
-      const bonesAt = performance
-        .preparePerformer("w")
-        .prepareBones(["leftFoot", "rightFoot"]);
-      const gaps: number[] = strikes(segment.motion)
+      const context = motionActionContext(body, params, { seed: "wide" });
+      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanGait.walk(context);
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+      const display = motionActionContext.prepareDisplay(body);
+      const gaps: number[] = strikes(motion)
         .slice(1, -1)
         .map(({ time }): number => {
-          const bones = bonesAt(segment.offset + time);
+          const bones = display(read(time, [], undefined, context.entry.posture)).bones;
           return Math.abs(
             bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.x -
               bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.x,
@@ -173,11 +164,16 @@ describe("AutoMovieMotionHumanStep.prepareWalk unsteady options", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const go = (params: Omit<IAutoMovieMotionHumanWalkParams, "to">) =>
       walk(body, { to: TO, ...params });
-    refused("limp.share", 0.25, () => go({ limp: { side: "right", share: 0.25 } }));
-    go({ limp: { side: "right", share: 0.2 } });
-    refused("width", 0.45, () => go({ width: 0.45 }));
-    go({ width: 0.4 });
-    refused("unevenness", 4.5, () => go({ unevenness: 4.5 }));
-    go({ unevenness: 4 });
+    // A limp share past the clock's hold would be clamped unseen.
+    refused("limp.share", WALK_TEMPO_HOLD + 0.05, () =>
+      go({ limp: { side: "right", share: WALK_TEMPO_HOLD + 0.05 } }));
+    refused("limp.share", 0, () => go({ limp: { side: "right", share: 0 } }));
+    go({ limp: { side: "right", share: WALK_TEMPO_HOLD } });
+    // A width below 0 swaps the feet's sides; 0 walks them on one line.
+    refused("width", -0.05, () => go({ width: -0.05 }));
+    go({ width: 0 });
+    // A negative multiple of the drawn variation has no meaning.
+    refused("unevenness", -0.5, () => go({ unevenness: -0.5 }));
+    go({ unevenness: 0 });
   });
 });
