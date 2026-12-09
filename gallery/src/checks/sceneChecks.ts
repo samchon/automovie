@@ -1,8 +1,4 @@
 import { SCENES } from "../scenes/SCENES";
-import { SCENES_ASSISTANCE } from "../scenes/data/SCENES_ASSISTANCE";
-import { SCENES_HOUSEHOLD } from "../scenes/data/SCENES_HOUSEHOLD";
-import { SCENES_VEHICLES } from "../scenes/data/SCENES_VEHICLES";
-import { SCENES_WARDROBE } from "../scenes/data/SCENES_WARDROBE";
 import type { IScene } from "../scenes/structures/IScene";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
@@ -23,37 +19,17 @@ import { checkVictoryLap } from "./checkVictoryLap";
  */
 export namespace sceneChecks {
   /**
-   * The scenes whose every take must play: the families these takes added and
-   * the scenes they repaired or restored, but those marked `refusedUntil`,
-   * which `MARKED` sets aside.
+   * The scenes whose every take must play: every scene with a composition but
+   * those marked `refusedUntil`, which `MARKED` sets aside.
+   *
+   * A take changes only a scene's seed, bodies and skill, and a page plans
+   * any of them on demand, so a take no check plays is first played by a
+   * visitor.
    */
-  export const PLAYED: readonly string[] = [
-    ...[
-      ...SCENES_ASSISTANCE,
-      ...SCENES_WARDROBE,
-      ...SCENES_HOUSEHOLD,
-      ...SCENES_VEHICLES,
-    ].map((scene: IScene): string => scene.id),
-    "office",
-    "fall-and-rise",
-    "farewell",
-    "tourists",
-    "charades",
-    "driving-a-screw",
-    "walk-and-talk",
-    "snap-and-flinch",
-    "schoolyard-games",
-    "toasts",
-    "victory-lap",
-    "victory-lap-low-five",
-  ].filter((id: string): boolean =>
-    SCENES.some(
-      (scene: IScene): boolean =>
-        scene.id === id &&
-        scene.composition !== null &&
-        scene.refusedUntil === undefined,
-    ),
-  );
+  export const PLAYED: readonly string[] = SCENES.filter(
+    (scene: IScene): boolean =>
+      scene.composition !== null && scene.refusedUntil === undefined,
+  ).map((scene: IScene): string => scene.id);
 
   /**
    * One named check that throws on failure. It reads played takes in their own
@@ -109,8 +85,9 @@ export namespace sceneChecks {
 
   /**
    * The scenes marked `refusedUntil`, set aside until the open issue their mark
-   * names lands a missing command. Neither `scenes` nor the bake plays them;
-   * `scenes` checks only that each mark still names an open issue.
+   * names lands a missing command. Neither `scenes` nor the bake plays them,
+   * and a named check's reading of one waits with it; `scenes` checks only
+   * that each mark still names an open issue.
    */
   export const MARKED: readonly string[] = SCENES.filter(
     (scene: IScene): boolean => scene.refusedUntil !== undefined,

@@ -37,7 +37,8 @@ concurrency:
 jobs:
   website:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    # The step backstops below sum to about 110 minutes with setup.
+    timeout-minutes: 120
     defaults:
       run:
         shell: pwsh
@@ -122,15 +123,17 @@ jobs:
       - name: Smoke test
         run: pnpm --filter @automovie/website smoke --backend software
 
-      # Plays every take of the everyday, work and passenger scenes in Node and
-      # checks their displayed contacts. A first take the bake already played
-      # and judged from the same inputs is read from the bake's verdict; any
-      # other take plays here. It needs no build, so it reports even when the
-      # build or the smoke test fails.
+      # Plays every take of every composed scene not set aside in Node and
+      # checks the displayed contacts the named checks pin. A first take the
+      # bake already played and judged from the same inputs is read from the
+      # bake's verdict; every other take of each scene plays here. The
+      # queue's budget ends five minutes inside the step, so its report still
+      # prints. It needs no build, so it reports even when the build or the
+      # smoke test fails.
       - name: Scene checks
         if: ${{ !cancelled() }}
-        timeout-minutes: 10
-        run: pnpm --filter @automovie/website scenes
+        timeout-minutes: 40
+        run: pnpm --filter @automovie/website scenes --budget 2100
         env:
           # Reads each refusedUntil mark's issue without the anonymous limit.
           GITHUB_TOKEN: ${{ github.token }}

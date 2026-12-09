@@ -1,9 +1,10 @@
-// Check the planned scenes the everyday, work and passenger takes publish.
+// Check every take of every composed scene a page publishes.
 //
-//   pnpm run scenes [--jobs <n>]
+//   pnpm run scenes [--jobs <n>] [--budget <seconds>]
 //
-// Plays every take of those scenes in Node the way the take worker does, then
-// reads their displayed contacts, props and refusals: the office switch and
+// Plays every take of every scene with a composition, but those set aside, in
+// Node the way the take worker does, then reads the displayed contacts, props
+// and refusals the named checks pin: the office switch and
 // lamp, Fall and Rise's recovery and hip hold, Farewell's kisses and hand
 // meetings, the Tourists camera, the screwdriver's tip, the low five, the
 // vehicles' seats, controls and treads, and the playground's cue tracks. No
@@ -23,9 +24,10 @@
 // Any take without such a verdict plays here.
 //
 // A scene marked `refusedUntil` is set aside until its issue lands the missing
-// command it needs, so none of its takes plays here or in the bake. Its mark
-// must still name an open issue of the repository: a closed issue or a pull
-// request files nothing, so it sets nothing aside.
+// command it needs, so none of its takes plays here or in the bake, and a
+// named check's reading of it waits with it. Its mark must still name an open
+// issue of the repository: a closed issue or a pull request files nothing, so
+// it sets nothing aside, and lifting it plays the scene and its readings again.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -159,6 +161,12 @@ async function main(): Promise<void> {
   const asked: string = at === -1 ? "" : (process.argv[at + 1] ?? "");
   if (at !== -1 && /^[1-9][0-9]*$/.test(asked) === false)
     throw new Error("--jobs requires a whole number of workers");
+  // `--budget <seconds>` bounds the queue, so it ends inside the step that
+  // runs it and the failures below still print; eight minutes by default.
+  const limit: number = process.argv.indexOf("--budget");
+  const budget: string = limit === -1 ? "480" : (process.argv[limit + 1] ?? "");
+  if (/^[1-9][0-9]*$/.test(budget) === false)
+    throw new Error("--budget requires a whole number of seconds");
   const started: number = performance.now();
   const takes: ISceneJob.ITake[] = checkSceneTakes
     .list(sceneChecks.PLAYED)
@@ -170,11 +178,15 @@ async function main(): Promise<void> {
         take,
       }),
     );
-  // A reading of a take no job plays would pass without running.
+  // A reading of a take no job plays would pass without running, unless its
+  // scene is set aside, where it waits for the mark to lift.
+  const marked: Set<string> = new Set(sceneChecks.MARKED);
+  let waiting: number = 0;
   for (const { name, readers } of sceneChecks.CHECKS)
     for (const { scene, takes: read } of readers)
       for (const index of read)
-        if (
+        if (marked.has(scene)) ++waiting;
+        else if (
           takes.some(
             ({ take }: ISceneJob.ITake): boolean =>
               take.id === scene && take.index === index,
@@ -222,7 +234,7 @@ async function main(): Promise<void> {
     ...remaining,
   ];
   console.log(
-    `${takes.length} takes: ${judged} judged by the bake, ${remaining.length} to play; ${scenes.length} marked scenes set aside`,
+    `${takes.length} takes: ${judged} judged by the bake, ${remaining.length} to play; ${scenes.length} marked scenes and ${waiting} readings of them set aside`,
   );
   const notes: string = fs.mkdtempSync(path.join(os.tmpdir(), "scene-checks-"));
   const failures: IBakeWorkerFailure[] = await runBakeWorkers({
@@ -232,11 +244,9 @@ async function main(): Promise<void> {
     startupTimeout: 2 * 60_000,
     // The slowest job played locally, one take of Victory Lap with a low five
     // and its readings, took about 90 s; five minutes leave room for a slower
-    // runner. The queue ends two
-    // minutes inside the CI step's ten-minute limit, which also loads this
-    // program, so the failures below still print.
+    // runner.
     takeTimeout: 5 * 60_000,
-    totalTimeout: 8 * 60_000,
+    totalTimeout: Number(budget) * 1_000,
     accept: (job: ISceneJob): "baked" | "refused" => {
       const file: string = note(notes, job.key);
       if (fs.existsSync(file) === false) return "baked";
