@@ -1,27 +1,39 @@
 # .wiki
 
-Campaign knowledge base for the `campaign/performance` branch. Contents are frozen at 2026-12-10 ~02:04 KST as of code close-out head 76254a6cbd. Although `.wiki/` stays in `.gitignore`, it is temporarily force-committed on `campaign/performance` for cross-machine handover; run `git rm -r .wiki` before merging PR #5016.
+Live knowledge base of the `campaign/performance` campaign (PR #5016). `.gitignore` ignores `.wiki/`, but this branch force-tracks it for cross-machine handover: stage a new page with `git add -f`, and remove the folder with `git rm -r .wiki` as the campaign's last commit before PR #5016 merges.
 
-Every worker keeps its dossiers here current: correct or delete stale facts the moment they are discovered, and write new findings at the first moment they are verified. Write under the [prompting documentation rules](../.agents/skills/prompting/documentation.md).
+Every worker keeps its pages current: correct or delete a stale fact the moment it is disproved, and write a finding when it is verified. Write under the [prompting documentation rules](../.agents/skills/prompting/documentation.md). A stale fact in another owner's page goes to that owner as a Cross-owner request.
 
-## Tree
+## Pages and owners
 
-| Folder | Holds |
-| --- | --- |
-| `issues/` | `dossier.md`: verdict, owner and dependencies per GitHub issue; resolved-awaiting-merge table with evidence commits; cross-owner requests |
-| `oss/` | Reusable open-source findings: rigging standards, solver speed, precompute sampling, render readback and clone identity, scaffold-cli |
-| `performance/` | Measurements: motion baseline and per-owner rows, render findings and GPU inventory, scaffold-cli startup numbers |
-| `optimization/` | Motion solver optimization dossiers: `plan.md`, `solve-structure.md`, `fail-fast.md`, `rebaseline.md` |
-| `visual/` | Capture inventory and per-round visual findings: archetypes, combat scope, entity archetypes, everyday exercise, polygon man |
-| `architecture/` | Package maps and shared state: machine lock, motion-core and render maps, type-watch |
-| `scaffold/` | Scaffold and CLI completeness audit, capability gaps |
-| `ci/` | CI red inventory, causes, fixes and verification state |
+| Page | Holds | Owner |
+| --- | --- | --- |
+| `issues/dossier.md` | Verdict, owner and dependencies of every issue; resolved-awaiting-merge table; cross-owner requests | triage-wiki; each request line belongs to its writer and its path owner |
+| `architecture/machine-lock.md` | Heavy-run slots on the shared machine | shared; each worker edits only its own lines |
+| `architecture/type-watch.md` | Shared ttsc watch and its protocol | tests-ci |
+| `architecture/motion-core.md` | Motion-core map, solvers, causes found | motion-core |
+| `architecture/render.md` | Per-frame draw path | render-perf |
+| `ci/inventory.md` | CI reds, causes, fixes, campaign-only CI | tests-ci |
+| `optimization/plan.md`, `solve-structure.md`, `fail-fast.md`, `rebaseline.md` | Motion solver optimization plan and measurements | motion-core |
+| `oss/solver-speed.md`, `oss/precompute-sampling.md` | Open-source solver and prepare-then-sample studies | motion-core |
+| `oss/render-readback-and-clone-identity.md` | Readback and clone-identity sources | render-perf |
+| `oss/rigging-standards.md` | Rigging standard of #5055 | motion-visual |
+| `oss/scaffold-cli.md` | Sources reused by the CLI and template | scaffold-cli |
+| `performance/motion-baseline.md` | Pre-campaign motion test times | motion-core |
+| `performance/motion-combat-rows.md` | Cost of the combat rows | motion-combat |
+| `performance/motion-everyday-round1.md` | Cost of the everyday exercise rows | motion-everyday |
+| `performance/render-findings.md`, `render-gpu-inventory.md` | Render causes, applied changes, GPU inventory | render-perf |
+| `performance/scaffold-cli-startup.md` | CLI startup and host costs | scaffold-cli |
+| `scaffold/audit.md` | Scaffold and CLI completeness audit | scaffold-cli |
+| `visual/inventory.md`, `polygon-man.md`, `archetype-findings.md`, `entity-archetypes.md` | Capture inventory, polygon man, archetype findings | motion-visual |
+| `visual/combat-scope.md` | Combat scope, rounds and captures | motion-combat |
+| `visual/everyday-exercise-round1.md` | Everyday exercise round | motion-everyday |
 
 ## Standing rules for every writer
 
-- Type errors are read from `/type.watch.log` (the shared `pnpm test:types:watch`). Never run `ttsc` directly.
-- No scratch, log or temporary files anywhere in the checkout. `.wiki` and the gitignored capture folders are the only stores.
-- One writer per source file. Commit only your own paths with `git commit --only -- <paths>`.
-- Full test suites run only in CI. Locally run only the affected cases, once per development round, batched.
-- CI is the verification engine: develop the whole scope, commit and push one batch, review the diff while CI runs, then fix from the CI results. Campaign-only CI jobs may be added through a request to `tests-ci` and are removed before merge.
-- A request to another owner goes under `## Cross-owner requests` in `issues/dossier.md`; delete it when done. A verified gap with no issue goes there as a request to `triage-wiki`.
+- Read type errors from `type.watch.log` at the checkout root, written by the shared `pnpm test:types:watch`. Never run `ttsc`.
+- Write no scratch, log or temporary file anywhere in the checkout. `.wiki/` and the gitignored capture folders are the only stores.
+- Commit only your own paths with `git commit --only -- <paths>`, and push directly.
+- Run full test suites only in CI. Locally run only the affected cases, once per development round, batched, under a `machine-lock.md` slot.
+- Develop the whole scope, push one batch, review the diff while CI runs, then fix from the CI results. Request a campaign-only CI job from tests-ci; every such job is removed before merge (#5033).
+- Put a request to another owner under `## Cross-owner requests` in `issues/dossier.md`; the path owner does it and deletes the line. A verified gap with no issue goes there as a request to triage-wiki, which files it and adds its row.
