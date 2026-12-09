@@ -8,7 +8,6 @@ import type { Frame } from "./Frame";
 import type { IWorkingSeatRideFixed } from "./IWorkingSeatRideFixed";
 import type { IWorkingSeatRidePlanPlan } from "./IWorkingSeatRidePlanPlan";
 import type { IWorkingSeatRidePlanWritten } from "./IWorkingSeatRidePlanWritten";
-import type { IWorkingSeatRideSample } from "./IWorkingSeatRideSample";
 import type { WorkingSeatRideDesign } from "./WorkingSeatRideDesign";
 import { prepareWorkingSeatRideSelect } from "./prepareWorkingSeatRideSelect";
 
@@ -32,13 +31,14 @@ export function prepareWorkingSeatRidePlan(
   frame: Frame,
   fixedStart: number | undefined,
 ): IWorkingSeatRidePlanPlan {
-  const select: (written: IWorkingSeatRidePlanWritten) => IWorkingSeatRideSample =
-    prepareWorkingSeatRideSelect(body, design);
+  const select: (
+    written: IWorkingSeatRidePlanWritten,
+  ) => IWorkingSeatRidePlanWritten = prepareWorkingSeatRideSelect(body, design);
   const fixed: IWorkingSeatRideFixed | undefined =
     fixedStart === undefined
       ? undefined
       : { start: fixedStart, sample: select(frame(fixedStart)) };
-  const sample = (t: number): IWorkingSeatRideSample =>
+  const sample = (t: number): IWorkingSeatRidePlanWritten =>
     fixed !== undefined && t >= fixed.start ? fixed.sample : select(frame(t));
   return {
     end: plan.end,
@@ -48,7 +48,7 @@ export function prepareWorkingSeatRidePlan(
     base: plan.base,
     posture: (t: number): IAutoMovieMotionHumanPosture => sample(t).posture,
     postureWithFrame: (t: number): IWorkingSeatRidePlanWritten => {
-      const read: IWorkingSeatRideSample = sample(t);
+      const read: IWorkingSeatRidePlanWritten = sample(t);
       return { posture: read.posture, frame: read.frame };
     },
   };
