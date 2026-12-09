@@ -32,7 +32,10 @@ import type * as Render from "@automovie/render";
 import type * as THREE from "three";
 
 import type { StagedCrowdScenario } from "./StagedCrowdScenario";
-import type { ownerCounters as IOwnerCounters } from "./ownerCounters.cts";
+import type {
+  ICollisionSyncFrame,
+  ownerCounters as IOwnerCounters,
+} from "./ownerCounters.cts";
 import type { presentation as IPresentationTools } from "./presentation.cts";
 
 const assert: typeof import("node:assert/strict") = require(
@@ -50,6 +53,7 @@ const { parseArgs }: typeof import("node:util") = require("node:util");
 // Run from the repository root with PowerShell.
 // pnpm --filter @automovie/test exec node (Join-Path $PWD 'test/src/benchmarks/motion/run.cts') --workload humans --actors '1,10,50,100,300' --seed 307
 // Use --workload staged-crowd --actors '12,100,300' --density dense --browser for the animated formation.
+// Use --workload collision-sync --actors '10,20' for the film host's persistent collision world per frame.
 // The test workspace supplies esbuild. Sources retain their normal paths and
 // the compiler keeps every output in memory.
 const benchmarkRoot = path.resolve(__dirname, "../../../..");
@@ -211,6 +215,22 @@ interface IInstancedTracksSource {
   engine: typeof Engine;
   render: typeof Render;
   createHumanPolygonFixture: () => PolygonFixtureSkeleton;
+}
+
+interface ICollisionSyncSource {
+  render: typeof Render;
+  THREE: typeof THREE;
+  canonical: {
+    prepare(
+      params: IAutoMovieHumanParameters,
+      options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
+    ): IAutoMovieHumanCanonicalBody.IBody;
+    prepareDisplay(body: IAutoMovieHumanCanonicalBody.IBody): IAutoMovieHumanCanonicalBody.IDisplay;
+    REFLECTION: readonly number[];
+  };
+  person: { params: IAutoMovieHumanParameters; mass: number };
+  /** The persistent collision world's work since the last read, from the collision-sync probe. */
+  collisionFrame: () => ICollisionSyncFrame;
 }
 
 interface IPackedDisplayTrack {
@@ -1726,6 +1746,145 @@ function measureStrikeContacts(count: number, seed: number, engine: typeof Engin
   }
 }
 
+/**
+ * Time the persistent collision world of a film subject's capture inspection.
+ *
+ * `count` polygon men, each built with the body's contact profile so its
+ * jointed body is bound, stand 2 m apart beside a clone of each mirrored below
+ * the floor as its reflection. Every actor and its reflection sway 0.3 m along
+ * x on their own phase, so every proxy moves on every frame. The film subject
+ * inspects each placed frame in `capture` mode with no `inspectionLayers`,
+ * the persistent-world path of the film host's inspection (#4981).
+ */
+async function measureCollisionSync(count: number, seed: number, source: ICollisionSyncSource): Promise<void> {
+  const workload = "collision-sync";
+  const frameCount = 40;
+  const filmFps = 30;
+  const spacing = 2;
+  const swing = 0.3;
+  const inputHash = hash(
+    JSON.stringify({ workload, count, seed, frameCount, filmFps, spacing, swing, person: source.person }),
+  );
+  print("start", { workload, count, inputHash });
+  const { THREE, render, canonical } = source;
+  const body = canonical.prepare(source.person.params, { mass: source.person.mass, id: "m-average" });
+  const display = canonical.prepareDisplay(body);
+  const rest = display.bones.map((bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
+    bone: bone.bone,
+    position: [...bone.position],
+    rotation: [0, 0, 0, 1],
+  }));
+  const columns = Math.ceil(Math.sqrt(count));
+  const duration = (frameCount - 1) / filmFps;
+  // Golden-ratio phases offset by the seed, so neighbours never sway together.
+  const phases = Array.from(
+    { length: count },
+    (_, index: number): number => 2 * Math.PI * (((index + 1) * 0.6180339887498949 + seed / 0x100000000) % 1),
+  );
+  const film: Render.IAutoMovieRenderFilm = {
+    durationSeconds: duration,
+    fps: filmFps,
+    create: async (): Promise<Render.IAutoMovieRenderFilmProduction> => {
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 200);
+      camera.position.set(0, 1.5, columns * spacing + 4);
+      camera.lookAt(0, 1, 0);
+      const drawings: Render.AutoMovieRenderHumanPolygon.IDrawing[] = [];
+      const placed: { actor: THREE.Object3D; reflection: THREE.Object3D; x: number; z: number; phase: number }[] = [];
+      for (let index = 0; index < count; ++index) {
+        const drawing = render.AutoMovieRenderHumanPolygon.build({ bones: display.bones, posed: rest }, { profile: body.profile });
+        drawings.push(drawing);
+        const figure = new THREE.Group();
+        figure.matrixAutoUpdate = false;
+        figure.matrix.fromArray([...canonical.REFLECTION]);
+        figure.add(drawing.object);
+        const actor = new THREE.Group();
+        actor.name = `actor-${index}`;
+        actor.add(figure);
+        const reflection = new THREE.Group();
+        reflection.name = `reflection-${index}`;
+        reflection.scale.set(1, -1, 1);
+        reflection.add(figure.clone());
+        scene.add(actor, reflection);
+        placed.push({
+          actor,
+          reflection,
+          x: ((index % columns) - (columns - 1) / 2) * spacing,
+          z: (Math.floor(index / columns) - (columns - 1) / 2) * spacing,
+          phase: phases[index]!,
+        });
+      }
+      return {
+        scene,
+        camera,
+        seek: (seconds: number): void => {
+          for (const { actor, reflection, x, z, phase } of placed) {
+            const sway = x + swing * Math.sin((2 * Math.PI * seconds) / duration + phase);
+            actor.position.set(sway, 0, z);
+            reflection.position.set(sway, 0, z);
+          }
+          scene.updateMatrixWorld(true);
+        },
+        dispose: (): void => {
+          for (const drawing of drawings) drawing.dispose();
+          scene.clear();
+        },
+      };
+    },
+  };
+  const mounted = await render.AutoMovieRenderFilm.subject(workload, film).create();
+  try {
+    const inspect = mounted.inspectPlaced;
+    assert(inspect !== undefined, "The film subject inspects its placed scene");
+    source.collisionFrame();
+    const rows: (ICollisionSyncFrame & { inspectMs: number })[] = [];
+    for (let frame = 0; frame < frameCount; ++frame) {
+      const seconds = frame / filmFps;
+      await mounted.seek(seconds);
+      const before = performance.now();
+      const diagnostics = inspect({
+        time: { filmTime: seconds, outputFrame: frame },
+        scene: mounted.scene,
+        camera: mounted.camera,
+        width: mounted.width,
+        height: mounted.height,
+        mode: "capture",
+      });
+      const inspectMs = performance.now() - before;
+      const world = source.collisionFrame();
+      assert.equal(world.observes, 1, `frame ${frame} reads the persistent world once`);
+      rows.push({ ...world, inspectMs });
+      print("frame", { workload, count, frame, inspectMs, ...world, findings: diagnostics.findings.length });
+    }
+    // The first frame builds the world cold; the incremental path is the rest.
+    const incremental = rows.slice(1);
+    const percentile = (values: number[], fraction: number): number => {
+      const sorted = [...values].sort((a, b) => a - b);
+      return sorted[Math.ceil(sorted.length * fraction) - 1]!;
+    };
+    const summary = (pick: (row: ICollisionSyncFrame & { inspectMs: number }) => number) => {
+      const values = incremental.map(pick);
+      return { p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: Math.max(...values) };
+    };
+    print("result", {
+      workload,
+      count,
+      inputHash,
+      frames: rows.length,
+      coldCreateMs: rows[0]!.createMs,
+      rebuilds: incremental.reduce((sum, row) => sum + row.creates, 0),
+      syncMs: summary((row) => row.syncMs),
+      observeMs: summary((row) => row.observeMs),
+      inspectMs: summary((row) => row.inspectMs),
+      dirtyProxies: summary((row) => row.dirtyProxies),
+      livePairs: summary((row) => row.livePairs),
+      proxies: rows[rows.length - 1]!.proxies,
+    });
+  } finally {
+    mounted.dispose();
+  }
+}
+
 function measureXpbdSettle(count: number, seed: number, engine: typeof Engine): void {
   const workload = "xpbd-settle";
   const settleSteps = 120;
@@ -2302,7 +2461,7 @@ async function main(): Promise<void> {
   });
   const { workload, density, representation, "group-material": groupMaterial, "presentation-trace": trace } = values;
   assert(
-    ["humans", "formations", "instanced-tracks", "packed-display", "strike-contacts", "xpbd-settle", "contact", "office", "office-40", "staged-crowd", ...Object.keys(testFixtures), ...Object.keys(galleryScenes)].includes(
+    ["humans", "formations", "instanced-tracks", "packed-display", "strike-contacts", "xpbd-settle", "collision-sync", "contact", "office", "office-40", "staged-crowd", ...Object.keys(testFixtures), ...Object.keys(galleryScenes)].includes(
       workload,
     ),
     `Unknown workload ${workload}`,
@@ -2342,12 +2501,14 @@ async function main(): Promise<void> {
     /^\d+$/.test(values.seed) && Number.isSafeInteger(seed) && seed <= 0xffffffff,
     "Expected an unsigned 32-bit seed",
   );
-  const populations = workload === "formations" || workload === "staged-crowd" || workload === "instanced-tracks" || workload === "packed-display" || workload === "strike-contacts" || workload === "xpbd-settle";
+  const populations = workload === "formations" || workload === "staged-crowd" || workload === "instanced-tracks" || workload === "packed-display" || workload === "strike-contacts" || workload === "xpbd-settle" || workload === "collision-sync";
   const defaultActors = workload === "strike-contacts"
     ? "2,8,100,300"
     : workload === "xpbd-settle"
       ? "12,48"
-      : populations
+      : workload === "collision-sync"
+        ? "10,20"
+        : populations
         ? "12,100,300"
         : "1,10,50,100,300";
   const counts = (values.actors ?? defaultActors).split(",").map((count) => {
@@ -2381,10 +2542,12 @@ async function main(): Promise<void> {
     return;
   }
   assert(
-    !values["owner-counts"] || ["office", "office-40", "monkey", "selective-set-down"].includes(workload),
+    !values["owner-counts"] || ["office", "office-40", "monkey", "selective-set-down", "collision-sync"].includes(workload),
     "No owner probes are defined for this workload",
   );
-  const diagnostics: IOwnerCounters | undefined = values["owner-counts"]
+  // The collision-sync workload's measurement is its probe of the film host's
+  // persistent collision world, so it always loads it.
+  const diagnostics: IOwnerCounters | undefined = values["owner-counts"] || workload === "collision-sync"
     ? require("./ownerCounters.cts").prepareOwnerCounters(workload)
     : undefined;
   const profileEnabled = values.profile || process.env.AUTOMOVIE_TEST_PROFILE === "1";
@@ -2401,14 +2564,15 @@ async function main(): Promise<void> {
       workload,
       seed,
       counts,
-      diagnostics?.source,
+      diagnostics,
     );
   } finally {
     if (diagnostics !== undefined) print("owner-counts", { workload, ...diagnostics.result() });
   }
 }
 
-async function runWorkload(values: IWorkloadOptions, workload: string, seed: number, counts: readonly number[], observe?: SourceProbe): Promise<void> {
+async function runWorkload(values: IWorkloadOptions, workload: string, seed: number, counts: readonly number[], diagnostics?: IOwnerCounters): Promise<void> {
+  const observe: SourceProbe | undefined = diagnostics?.source;
   const load = measure(() => {
     const benchmark = loadSources(observe);
     const engine: typeof Engine = fromRoot("./packages/engine/src/index.ts");
@@ -2442,6 +2606,23 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
     }
     if (workload === "xpbd-settle") {
       return { kind: "xpbd-settle" as const, engine };
+    }
+    if (workload === "collision-sync") {
+      assert(diagnostics !== undefined, "The collision-sync workload reads its probe");
+      const canonical = fromRoot("./packages/human/src/skeleton/AutoMovieHumanCanonicalBody.ts") as {
+        AutoMovieHumanCanonicalBody: ICollisionSyncSource["canonical"];
+      };
+      const peopleModule = benchmark("../../internal/people/MOTION_HUMAN_PEOPLE.ts") as {
+        MOTION_HUMAN_PEOPLE: Record<string, ICollisionSyncSource["person"]>;
+      };
+      return {
+        kind: "collision-sync" as const,
+        render: fromRoot("./packages/render/src/index.ts") as typeof Render,
+        THREE: fromRunner("three") as typeof THREE,
+        canonical: canonical.AutoMovieHumanCanonicalBody,
+        person: peopleModule.MOTION_HUMAN_PEOPLE["m-average"]!,
+        collisionFrame: diagnostics.collisionFrame,
+      };
     }
     if (workload === "packed-display") {
       const motions: typeof Motions = fromRoot("./packages/motions/src/index.ts");
@@ -2553,6 +2734,8 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
       for (const count of counts) measureStrikeContacts(count, seed, source.engine);
     } else if (source.kind === "xpbd-settle") {
       for (const count of counts) measureXpbdSettle(count, seed, source.engine);
+    } else if (source.kind === "collision-sync") {
+      for (const count of counts) await measureCollisionSync(count, seed, source);
     } else if (source.kind === "test") {
       await measureTestFixture(source.workload, source);
     } else if (source.kind === "office-control") {
