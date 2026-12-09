@@ -76,3 +76,50 @@ test("emits an upright seat disc at both ends of the Blackler stool and NKBA bar
     assert.ok(Math.abs(Math.max(...across) - Math.min(...across) - diameter) <= 1e-9, `${kind}: ${diameter} m wide`);
   }
 });
+
+test("seats a backless bench like a bench, with no back to lean on or grip", (): void => {
+  // ADA 903.5 height and 903.3 depth bands, NKBA's 610 mm per place, no 903.4 back.
+  const bench = createSeat({ kind: "backlessBench", places: 3 }, 31);
+  assert.equal(bench.dimensions.backHeight, undefined);
+  assert.ok(bench.shapes().every((shape): boolean => shape.id !== "back"));
+  for (const id of ["back", "grip"] as const)
+    assert.throws((): unknown => bench.affordance(id));
+  assert.ok(Math.abs((bench.affordance("seat").width ?? NaN) - 3 * 0.61) <= 1e-12);
+  assert.ok(Math.abs((bench.affordance("lie").width ?? NaN) - 3 * 0.61) <= 1e-12);
+  const height: number = bench.affordance("seat").frame.translation.y;
+  assert.ok(height >= 0.43 && height <= 0.485);
+  assert.throws((): unknown => createSeat({ kind: "backlessBench", backHeight: 0.455 }), {
+    name: "AutoMovieArchetypeRefusal",
+    axis: "backHeight",
+  });
+});
+
+test("breaks a breakaway chair's legs and back off at its authored energy and keeps the seat", (): void => {
+  const chair = createSeat({ kind: "dining", fractureEnergy: 40 }, 31);
+  const momentum = { x: 0, y: -4, z: 0 };
+  assert.equal(chair.broken({ energy: 39.9, momentum }), null);
+  const pieces = chair.broken({ energy: 40, momentum });
+  assert.ok(pieces !== null);
+  assert.deepEqual(
+    pieces.fragments.map((piece): string => piece.id),
+    ["leg-front-left", "leg-front-right", "leg-back-left", "leg-back-right", "back"],
+  );
+  assert.deepEqual(pieces.remainder?.parts.map((part): string => part.id), ["seat"]);
+  assert.equal(createSeat({ kind: "dining" }, 31).broken({ energy: 1e6, momentum }), null);
+});
+
+test("refuses a breakaway calibration that is not positive or a seat with no legs to break", (): void => {
+  for (const fractureEnergy of [0, -1, Infinity, NaN])
+    assert.throws((): unknown => createSeat({ kind: "stool", fractureEnergy }), {
+      name: "AutoMovieArchetypeRefusal",
+      axis: "fractureEnergy",
+    });
+  assert.throws((): unknown => createSeat({ kind: "office", fractureEnergy: 40 }), {
+    name: "AutoMovieArchetypeRefusal",
+    axis: "fractureEnergy",
+  });
+  assert.throws((): unknown => createSeat({ kind: "sofa", fractureEnergy: 40 }), {
+    name: "AutoMovieArchetypeRefusal",
+    axis: "fractureEnergy",
+  });
+});

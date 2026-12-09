@@ -4,6 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
@@ -17,6 +18,33 @@ export function createSeat(
   AutoMovieArchetypeSeat.Affordance,
   AutoMovieArchetypeSeat.Dimension
 > {
+  const fracture: number | undefined = params.fractureEnergy;
+  if (
+    fracture !== undefined &&
+    !(Number.isFinite(fracture) && fracture > 0)
+  )
+    throw new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: "seat",
+      axis: "fractureEnergy",
+      value: fracture,
+      feasible: null,
+      reason: "a breakaway seat's authored fracture calibration must be finite and positive",
+      fix: "supply a measured or explicitly authored positive energy in joules, or leave it unknown",
+    });
+  if (
+    fracture !== undefined &&
+    (params.kind === "office" || params.kind === "sofa")
+  )
+    throw new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: "seat",
+      axis: "fractureEnergy",
+      value: fracture,
+      feasible: null,
+      reason: `a ${NAMES[params.kind]} stands on no legs that break away`,
+      fix: "break a seat that stands on legs, or leave the calibration out",
+    });
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension>(
       "seat",
@@ -25,7 +53,8 @@ export function createSeat(
       params,
     );
   const kind: AutoMovieArchetypeSeat.Kind = params.kind;
-  const shared: boolean = kind === "bench" || kind === "sofa";
+  const shared: boolean =
+    kind === "bench" || kind === "backlessBench" || kind === "sofa";
   const layouts: readonly number[] = shared ? [1, 2, 3, 4] : [1];
   const requested: number = params.places ?? (shared ? 2 : 1);
   const places: number | undefined = layouts.find(
@@ -135,12 +164,7 @@ export function createSeat(
   else {
     const x: number = width / 2 - LEG * (round ? 3 : 1);
     const z: number = (round ? width : depth) / 2 - LEG * (round ? 3 : 1);
-    for (const [name, sx, sz] of [
-      ["leg-front-left", 1, 1],
-      ["leg-front-right", -1, 1],
-      ["leg-back-left", 1, -1],
-      ["leg-back-right", -1, -1],
-    ] as const)
+    for (const [name, sx, sz] of LEGS)
       builder.rod(
         name,
         LEG,
@@ -283,8 +307,57 @@ export function createSeat(
       width,
       depth,
     });
-  return builder.build(d.mass! * places);
+  if (fracture === undefined) return builder.build(d.mass! * places);
+
+  // A breakaway seat: each leg, the back with its contacts, each arm with its
+  // pad and a bar stool's footrest with its halves leave as their own
+  // fragments; the seat stays.
+  builder.fracture([
+    ...LEGS.map(
+      ([leg]: ISeatLeg): AutoMovieArchetypeFracture.ISet => ({
+        id: leg,
+        parts: [leg],
+      }),
+    ),
+    ...(back === undefined
+      ? []
+      : [{ id: "back", parts: ["back"], affordances: ["back", "grip"] }]),
+    ...(arm === undefined
+      ? []
+      : (["left", "right"] as const).map(
+          (side: "left" | "right"): AutoMovieArchetypeFracture.ISet => ({
+            id: `arm-${side}`,
+            parts: [`arm-${side}`],
+            affordances: [`${side}Arm`],
+          }),
+        )),
+    ...(kind === "barStool"
+      ? [
+          {
+            id: "footrest",
+            parts: ["footrest"],
+            affordances: ["footrest", "leftFootrest", "rightFootrest"],
+          },
+        ]
+      : []),
+  ]);
+  return builder.build(d.mass! * places, { outcome: { fracture } });
 }
+
+/**
+ * A leg's part id and the signs of its corner across and along the seat.
+ */
+type ISeatLeg = readonly [id: string, across: 1 | -1, along: 1 | -1];
+
+/**
+ * The legs of every seat that stands on legs, in the order they are built.
+ */
+const LEGS: readonly ISeatLeg[] = [
+  ["leg-front-left", 1, 1],
+  ["leg-front-right", -1, 1],
+  ["leg-back-left", 1, -1],
+  ["leg-back-right", -1, -1],
+];
 
 /**
  * The readable name of each kind.
@@ -296,6 +369,7 @@ const NAMES: Readonly<Record<AutoMovieArchetypeSeat.Kind, string>> = {
   stool: "stool",
   barStool: "bar stool",
   bench: "bench",
+  backlessBench: "backless bench",
   sofa: "sofa",
 };
 

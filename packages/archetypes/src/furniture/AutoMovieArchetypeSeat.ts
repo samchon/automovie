@@ -11,8 +11,8 @@ export namespace AutoMovieArchetypeSeat {
    * Creates a seat with the contacts supported by its chosen furniture kind.
    *
    * The origin is on the floor under the seat's centre. The `seat` frame is at
-   * the top of the front edge and faces `+Z`. A bench or sofa has one shared
-   * contact that defaults to two places. For zero-based place `k` of `n`, use
+   * the top of the front edge and faces `+Z`. A bench, backless bench or sofa
+   * has one shared contact that defaults to two places. For zero-based place `k` of `n`, use
    * `site("seat", (k + 0.5) / n)`. The sites run from the sitter's right to
    * left. A stool's contact uses the square around its round seat. Its stable
    * central site is `site("seat")`.
@@ -26,8 +26,9 @@ export namespace AutoMovieArchetypeSeat {
    * @param seed Finite numeric seed for omitted dimension draws. Omit it to use
    *   each applicable band's midpoint.
    * @returns A generated seat with its local contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For an invalid place count or a fixed
-   *   dimension unsupported by the kind or band.
+   * @throws {AutoMovieArchetypeRefusal} For an invalid place count, a fixed
+   *   dimension unsupported by the kind or band, or a fracture calibration that
+   *   is not positive or given to a kind with no legs.
    */
   export function create(
     params: AutoMovieArchetypeSeat.IParams,
@@ -48,7 +49,8 @@ export namespace AutoMovieArchetypeSeat {
    * - `armchair`: an armchair.
    * - `stool`: a stool.
    * - `barStool`: a bar stool.
-   * - `bench`: a bench.
+   * - `bench`: a bench with a back support.
+   * - `backlessBench`: a bench with no back, sat on from either long side.
    * - `sofa`: a sofa.
    */
   export type Kind =
@@ -58,6 +60,7 @@ export namespace AutoMovieArchetypeSeat {
     | "stool"
     | "barStool"
     | "bench"
+    | "backlessBench"
     | "sofa";
 
   /** Lists the kinds accepted by the factory at runtime. */
@@ -67,7 +70,8 @@ export namespace AutoMovieArchetypeSeat {
    * The affordance ids:
    *
    * - `seat`: where a person sits; every kind.
-   * - `back`: the backrest's front face, leaned on; kinds with a back.
+   * - `back`: the backrest's front face, leaned on; kinds with a back (every
+   *   kind but the stools and the backless bench).
    * - `grip`: the top of the backrest, taken from behind to pull the seat out or
    *   to steady oneself; kinds with a back.
    * - `leftArm`, `rightArm`: the armrest pads, on the sitter's left (`+X`) and
@@ -76,7 +80,8 @@ export namespace AutoMovieArchetypeSeat {
    * - `leftFootrest`, `rightFootrest`: each half of that bar, on the sitter's
    *   left (`+X`) and right, the one each foot rests on; the bar stool's seat
    *   names them as its footrests.
-   * - `lie`: the whole sitting surface as a place to lie; the bench and the sofa.
+   * - `lie`: the whole sitting surface as a place to lie; the benches and the
+   *   sofa.
    */
   export type Affordance =
     | "seat"
@@ -122,7 +127,7 @@ export namespace AutoMovieArchetypeSeat {
   /** A one-place seat; `places` can only be 1. */
   export interface ISingleParams extends ISharedParams {
     /** Any one-place furniture kind: every kind but a bench or sofa. */
-    kind: Exclude<Kind, "bench" | "sofa">;
+    kind: Exclude<Kind, "bench" | "backlessBench" | "sofa">;
 
     /** The one place it seats; 1 when absent. */
     places?: 1;
@@ -131,7 +136,7 @@ export namespace AutoMovieArchetypeSeat {
   /** A bench or sofa with one to four places. */
   export interface ISharedSeatParams extends ISharedParams {
     /** A bench or sofa, whose one shared contact seats several. */
-    kind: "bench" | "sofa";
+    kind: "bench" | "backlessBench" | "sofa";
   }
 
   /** The applicable dimension bands and sources for each kind. */
@@ -155,5 +160,15 @@ export namespace AutoMovieArchetypeSeat {
      * Other kinds seat one.
      */
     places?: number;
+
+    /**
+     * A breakaway seat's scene-specific fracture calibration, in joules: a hit
+     * at or above it breaks each leg, the back, the arms and a bar stool's
+     * footrest off as their own fragments, with the contacts on them, and the
+     * seat stays (`AutoMovieArchetype.fracture`). Finite and positive; only a
+     * kind standing on legs breaks, not an office chair or a sofa. Absent, the
+     * seat does not break.
+     */
+    fractureEnergy?: number;
   }
 }
