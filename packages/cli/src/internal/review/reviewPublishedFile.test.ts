@@ -94,34 +94,6 @@ describe("reviewPublishedFile", () => {
     }
   }
 
-  test("takes untagged direct options in the command line's mode and refuses a time without a file", async () => {
-    await withFilm(async ({ root, publish }) => {
-      const legacy: AutoMovieCliReviewTypes.ReviewFileProps["options"] = {
-        file: "film.mp4",
-        mark: null,
-        requested: { from: 0.18, to: null },
-        note: "Legacy direct file mark",
-        reviewer: null,
-        decision: null,
-        viewed: null,
-        out: "legacy",
-      };
-      await assert.rejects(
-        reviewPublishedFile({ options: { ...legacy, file: null }, root, env: {} }),
-        /needs --at or --from and --to, and --note/u,
-      );
-      await publish("original");
-      const mark: IAutoMovieCliReviewObservation = await reviewPublishedFile({ options: legacy, root, env: {} });
-      assert.deepEqual([mark.note, mark.requested], [legacy.note, legacy.requested]);
-      const untagged: IAutoMovieCliReviewObservation = await reviewPublishedFile({
-        options: { ...legacy, type: undefined, out: "legacy-untagged" },
-        root,
-        env: {},
-      });
-      assert.deepEqual(untagged.requested, legacy.requested);
-    });
-  });
-
   test("records the decoded frame and second cut occurrence of a point apart from the requested time", async () => {
     await withFilm(async ({ root, publish, review }) => {
       await publish("original");

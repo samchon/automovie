@@ -8,10 +8,9 @@ import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 
 /** Read packaged catalog settings and apply them to the requested workspace. */
 export function renderScaffoldWorkspace(
-  input: IAutoMovieTemplateWorkspaceRequest.Input,
+  workspace: IAutoMovieTemplateWorkspaceRequest.Input,
   packageRoot: string = SCAFFOLD_PACKAGE_ROOT,
 ): string {
-  const workspace: IAutoMovieTemplateWorkspaceRequest.Mode = readRequest(input);
   const settings: IScaffoldSettings = JSON.parse(
     fs.readFileSync(
       path.join(packageRoot, "generated", "pnpm-workspace.json"),
@@ -42,19 +41,6 @@ export function renderScaffoldWorkspace(
     catalogs,
     (directories, name) => linkedSibling(workspace.directory, directories, name),
   );
-}
-
-/*
- * Name the requested mode. The older bare kind string creates new settings,
- * and an untagged request completes catalogs.
- */
-function readRequest(
-  input: IAutoMovieTemplateWorkspaceRequest.Input,
-): IAutoMovieTemplateWorkspaceRequest.Mode {
-  if (input === "production" || input === "workspace")
-    return { type: "create", kind: input };
-  if (input.type === "create") return input;
-  return { type: "complete", directory: input.directory, source: input.source };
 }
 
 /*

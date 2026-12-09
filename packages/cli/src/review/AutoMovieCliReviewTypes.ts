@@ -110,21 +110,6 @@ export namespace AutoMovieCliReviewTypes {
   /** One admitted file review operation. */
   export type FileOperation = ICreateMark | IRebindMark | IReplayMark;
 
-  /**
-   * File review options without a mode, accepted as legacy input.
-   *
-   * Direct callers passed these before operations were named; name the
-   * operation with a {@link FileOperation} instead.
-   *
-   * `AutoMovieCliReview.reviewFile` replays a mark without a requested time,
-   * rebinds a mark given a file and time, and creates a mark from a file, time
-   * and note. Other untagged combinations name no mode and are refused.
-   */
-  export interface ILegacyFileOptions extends FileOptions {
-    /** Absent, so the mode is derived from the other fields. */
-    type?: never;
-  }
-
   /** The admitted Inspector or file review option shape. */
   export type Options = IInspectorOperation | FileOperation;
 
@@ -142,11 +127,8 @@ export namespace AutoMovieCliReviewTypes {
 
   /** Inputs for creating, rebinding or replaying a file review mark. */
   export interface ReviewFileProps {
-    /**
-     * A named file review operation, used as given, or older untagged options,
-     * which take the mode the command line gives the same fields.
-     */
-    options: FileOperation | ILegacyFileOptions;
+    /** The file review operation, used as given. */
+    options: FileOperation;
 
     /** The production root for user paths and project-installed packages. */
     root: string;

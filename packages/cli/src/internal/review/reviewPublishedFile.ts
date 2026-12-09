@@ -17,7 +17,6 @@ import { hashFile } from "../file/hashFile";
 import { readErrorCode } from "../file/readErrorCode";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { captureReviewPick } from "./captureReviewPick";
-import { readReviewFileOperation } from "./readReviewFileOperation";
 import { readReviewObservation } from "./readReviewObservation";
 import { record } from "./record";
 import { sameReviewFile } from "./sameReviewFile";
@@ -26,9 +25,7 @@ import { sameReviewFile } from "./sameReviewFile";
 export async function reviewPublishedFile(
   props: AutoMovieCliReviewTypes.ReviewFileProps,
 ): Promise<IAutoMovieCliReviewObservation> {
-  const { root } = props;
-  const options: AutoMovieCliReviewTypes.FileOperation =
-    readReviewFileOperation(props.options);
+  const { root, options } = props;
   const out: string = path.resolve(
     root,
     options.out ?? path.join("media", "automovie", "review", randomUUID()),
