@@ -1,13 +1,12 @@
 import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovieCliProductionPageTypes";
 
 /**
- * The bundling options every AutoMovie page build applies over the
- * production's own Vite configuration: `automovie build` for the production's
- * page and the capture host's draw page. Vite merges an inline configuration
- * over the config file member by member (vite 5.4 `resolveConfig`,
- * `mergeConfig(loadResult.config, config)`), so these replace only `target` and
- * `commonjsOptions.strictRequires` and keep every other choice the production
- * makes.
+ * The bundling options `automovie build` applies over the production's own
+ * Vite configuration when it bundles the production's page. Vite merges an
+ * inline configuration over the config file member by member (vite 5.4
+ * `resolveConfig`, `mergeConfig(loadResult.config, config)`), so these replace
+ * only `target` and `commonjsOptions.strictRequires` and keep every other
+ * choice the production makes.
  *
  * The published SDK packages are CommonJS with require cycles. Rollup's
  * CommonJS plugin hoists a required module's body unless it wraps the module,

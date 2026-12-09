@@ -32,26 +32,28 @@ describe("writeProductionModulePage", () => {
     });
   }
 
-  test("writes the page and its script, importing the module relative to the page folder", () => {
+  test("writes this run's page and script into the kind's folder, importing the module relative to it", () => {
     withRoot((root: string): void => {
       const page: AutoMovieCliProductionPageTypes.WrittenPage = write(root);
       assert.equal(
-        path.dirname(page.folder),
-        path.join(root, "node_modules", ".cache", "automovie"),
+        page.folder,
+        path.join(root, "node_modules", ".cache", "automovie", "draw"),
       );
-      assert.match(path.basename(page.folder), /^draw-\d+-\d+$/u);
+      const name: string = page.entry.replace(/\.html$/u, "");
+      assert.match(name, /^draw-\d+-\d+$/u);
       assert.equal(
-        fs.readFileSync(path.join(page.folder, "index.html"), "utf8"),
-        '<!doctype html>\n<html><head><meta charset="utf-8" /><title>draw</title></head><body><main></main><script type="module" src="./main.js"></script></body></html>\n',
+        fs.readFileSync(path.join(page.folder, page.entry), "utf8"),
+        `<!doctype html>\n<html><head><meta charset="utf-8" /><title>draw</title></head><body><main></main><script type="module" src="./${name}.js"></script></body></html>\n`,
       );
       assert.equal(
-        fs.readFileSync(path.join(page.folder, "main.js"), "utf8"),
+        fs.readFileSync(path.join(page.folder, `${name}.js`), "utf8"),
         'import "../../../../src/index.ts";\n',
       );
       assert.equal(page.configFile, false);
       assert.equal(page.publicDir, false);
+      fs.writeFileSync(path.join(page.folder, "kept.txt"), "");
       page.remove();
-      assert.equal(fs.existsSync(page.folder), false);
+      assert.deepEqual(fs.readdirSync(page.folder), ["kept.txt"]);
     });
   });
 

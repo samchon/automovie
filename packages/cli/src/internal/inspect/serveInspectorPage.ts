@@ -27,7 +27,7 @@ export async function serveInspectorPage(
       });
     await server.listen();
     return {
-      url: `http://127.0.0.1:${port}/`,
+      url: `http://127.0.0.1:${port}/${page.entry}`,
       close: async (): Promise<void> => {
         await server.close();
         page.remove();

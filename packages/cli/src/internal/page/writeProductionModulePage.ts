@@ -3,7 +3,16 @@ import * as path from "node:path";
 
 import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovieCliProductionPageTypes";
 
-/** Write an executable subject page and its cleanup handle. */
+/**
+ * Write an executable subject page and its cleanup handle.
+ *
+ * Every run of one page kind shares one folder, the root Vite serves it from.
+ * Vite's dependency optimizer keys its on-disk cache by the root among other
+ * settings (`getConfigHash` in vite 7.3), so a folder per run would pre-bundle
+ * the SDK again each time. The run's own HTML and script carry the process id
+ * and time in their names, so concurrent runs never overwrite each other's
+ * page.
+ */
 export function writeProductionModulePage(
   props: AutoMovieCliProductionPageTypes.WriteProps,
 ): AutoMovieCliProductionPageTypes.WrittenPage {
@@ -16,31 +25,39 @@ export function writeProductionModulePage(
     "node_modules",
     ".cache",
     "automovie",
-    `${props.kind}-${process.pid}-${Date.now()}`,
+    props.kind,
   );
   fs.mkdirSync(folder, { recursive: true });
+  const name: string = `${props.kind}-${process.pid}-${Date.now()}`;
+  const entry: string = `${name}.html`;
+  const html: string = path.join(folder, entry);
+  const script: string = path.join(folder, `${name}.js`);
   const relative: string = path
     .relative(folder, module)
     .split(path.sep)
     .join("/");
   fs.writeFileSync(
-    path.join(folder, "index.html"),
-    `<!doctype html>\n<html><head><meta charset="utf-8" /><title>${props.title}</title></head><body>${props.body}<script type="module" src="./main.js"></script></body></html>\n`,
+    html,
+    `<!doctype html>\n<html><head><meta charset="utf-8" /><title>${props.title}</title></head><body>${props.body}<script type="module" src="./${name}.js"></script></body></html>\n`,
   );
   fs.writeFileSync(
-    path.join(folder, "main.js"),
+    script,
     props.script(relative.startsWith(".") ? relative : `./${relative}`),
   );
 
   const config: string | undefined = VITE_CONFIG_FILES.map(
-    (name: string): string => path.join(props.root, name),
+    (file: string): string => path.join(props.root, file),
   ).find((file: string): boolean => fs.existsSync(file));
   const publicDir: string = path.join(props.root, "public");
   return {
     folder,
+    entry,
     configFile: config ?? false,
     publicDir: fs.existsSync(publicDir) ? publicDir : false,
-    remove: (): void => fs.rmSync(folder, { recursive: true, force: true }),
+    remove: (): void => {
+      fs.rmSync(html, { force: true });
+      fs.rmSync(script, { force: true });
+    },
   };
 }
 

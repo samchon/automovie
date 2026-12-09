@@ -102,8 +102,7 @@ export namespace AutoMovieCliCaptureHost {
   /** Host operations outside the draw-session protocol. */
   export type Stage =
     | "capture-command"
-    | "vite-build"
-    | "vite-preview"
+    | "vite-serve"
     | "chromium-launch"
     | "source-digest"
     | "browser-new-page"
