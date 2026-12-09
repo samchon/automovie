@@ -87,13 +87,16 @@ export namespace AutoMovieMotionHumanFirearm {
       "s",
     );
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "raise", length: 0.7, event: false },
-          { name: "presented", length: hold, fixed: true },
-        ],
-      });
+      phases: [
+        { name: "raise", length: 0.7, event: false },
+        { name: "presented", length: hold, fixed: true },
+      ],
+    });
     return wield(context, phases, "presented", [
-      { time: "presented", pose: FIREARM_POSES[context.params.carriage ?? "aim"] },
+      {
+        time: "presented",
+        pose: FIREARM_POSES[context.params.carriage ?? "aim"],
+      },
     ]);
   }
 
@@ -117,12 +120,12 @@ export namespace AutoMovieMotionHumanFirearm {
     context: IAutoMovieMotionHumanActionContext<IFire>,
   ): IAutoMovieMotionHumanPrepared {
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "press", length: 0.1, event: false },
-          { name: "break", length: 0.07 },
-          { name: "risen", length: 0.25 },
-        ],
-      });
+      phases: [
+        { name: "press", length: 0.1, event: false },
+        { name: "break", length: 0.07 },
+        { name: "risen", length: 0.25 },
+      ],
+    });
     return wield(context, phases, "break", [
       { time: "break", pose: FIREARM_POSES.aim },
       { time: "risen", pose: FIREARM_POSES.recoil },

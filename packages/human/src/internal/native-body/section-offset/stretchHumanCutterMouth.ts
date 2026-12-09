@@ -16,8 +16,7 @@ export function stretchHumanCutterMouth(
   mouthStationMm: number,
   spreadMm: number,
 ): IAutoMovieHumanConicLoft.IFamily {
-  if (spreadMm < 0)
-    throw new Error("cutter mouth spread must be non-negative");
+  if (spreadMm < 0) throw new Error("cutter mouth spread must be non-negative");
   function moved(s: number): number {
     return s > mouthStationMm ? s + spreadMm : s;
   }

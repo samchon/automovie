@@ -18,7 +18,10 @@ export function humanFaceCentresWedge(
   if (!(mouth.half > 0))
     throw new Error("labial dividing wedge requires positive mouth half-width");
   function phase(point: AutoMovieVector3Tuple): [number, number, number] {
-    const q: AutoMovieVector3Tuple = humanSegmentFrameToLocal(mouth.frame, point);
+    const q: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
+      mouth.frame,
+      point,
+    );
     return [Math.atan2(q[1], q[0]), Math.hypot(q[0], q[1]), q[2]];
   }
   const low: number = phase(sublabiale)[0];

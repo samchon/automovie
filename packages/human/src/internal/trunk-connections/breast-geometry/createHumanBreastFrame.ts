@@ -35,10 +35,6 @@ export function createHumanBreastFrame(
   const nz: number = -input.tangent[0] / tangentNorm;
   const cosTilt: number = Math.cos(params.downwardTiltRad);
   const sinTilt: number = Math.sin(params.downwardTiltRad);
-  const axis: AutoMovieVector3Tuple = [
-    nx * cosTilt,
-    -sinTilt,
-    nz * cosTilt,
-  ];
+  const axis: AutoMovieVector3Tuple = [nx * cosTilt, -sinTilt, nz * cosTilt];
   return humanTrunkFeatureFrameCreate(input.apex, axis);
 }

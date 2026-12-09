@@ -18,9 +18,7 @@ export function humanEyeLawRadius(
 ): number {
   const globe: number = globeRadiusMm ?? params.defaultGlobeRadiusMm;
   const lid: number = lidThicknessMm ?? params.defaultUpperLidThicknessMm;
-  if (!(globe > 0))
-    throw new Error("eye law: globe radius must be positive");
-  if (lid < 0)
-    throw new Error("eye law: lid thickness must be non-negative");
+  if (!(globe > 0)) throw new Error("eye law: globe radius must be positive");
+  if (lid < 0) throw new Error("eye law: lid thickness must be non-negative");
   return globe + lid;
 }

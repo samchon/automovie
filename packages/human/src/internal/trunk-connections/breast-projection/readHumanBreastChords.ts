@@ -47,9 +47,8 @@ export function readHumanBreastChords(
     "angle",
   );
   return phases.success
-    ? skin.map(
-        (p: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple =>
-          AutoMovieEngineSolidVector.sub(ring(phases.value[k]!), p),
+    ? skin.map((p: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple =>
+        AutoMovieEngineSolidVector.sub(ring(phases.value[k]!), p),
       )
     : null;
 }

@@ -20,7 +20,9 @@ function f1StationOf(point: AutoMovieVector3Tuple): number {
   );
 }
 
-const hipStationMm: number = f1StationOf(humanF1PlacementFrame("pelvis").origin);
+const hipStationMm: number = f1StationOf(
+  humanF1PlacementFrame("pelvis").origin,
+);
 const suprasternaleStationMm: number = f1StationOf(
   humanF1PlacementFrame("thorax").origin,
 );

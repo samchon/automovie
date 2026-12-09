@@ -108,7 +108,10 @@ export function buildHumanSegmentFrames(
     "head",
     "thorax",
     "Origin the bitragion midpoint (Farkas 1994), tragion read at the tragus's crest. Axes parallel to the thorax's: the Frankfort plane needs orbitale, which the skin does not show, so the Frankfort plane is not measured.",
-    humanSegmentFrameParallel([landmarks.tragion[0], landmarks.tragion[1], 0], thorax),
+    humanSegmentFrameParallel(
+      [landmarks.tragion[0], landmarks.tragion[1], 0],
+      thorax,
+    ),
   );
   add(
     "ear",

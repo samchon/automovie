@@ -37,10 +37,14 @@ export function prepareClaspedHandshake(
         { name: "responder", subject: responder, side },
       ],
     });
-  const mine: string = initiator === context.subject ? "initiator" : "responder";
+  const mine: string = initiator === context.subject
+    ? "initiator"
+    : "responder";
   const theirs: string = mine === "initiator" ? "responder" : "initiator";
   const frame: IAutoMovieRigidTransform = meeting.frames[mine]!;
-  const other: IAutoMovieMotionHumanPerformerReader = context.performer(partner);
+  const other: IAutoMovieMotionHumanPerformerReader = context.performer(
+    partner,
+  );
   const placed: IAutoMovieMotionHumanPosture | undefined = other.posture?.(
     context.offset,
   );
@@ -61,8 +65,16 @@ export function prepareClaspedHandshake(
     subject,
     body,
     posture,
-    palm: AutoMovieEngineQuaternion.rotateVector(at.rotation, { x: 0, y: 1, z: 0 }),
-    fingers: AutoMovieEngineQuaternion.rotateVector(at.rotation, { x: 0, y: 0, z: 1 }),
+    palm: AutoMovieEngineQuaternion.rotateVector(at.rotation, {
+      x: 0,
+      y: 1,
+      z: 0,
+    }),
+    fingers: AutoMovieEngineQuaternion.rotateVector(at.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    }),
   });
   const amplitude: number | undefined = meeting.amplitude;
   const clasped: IAutoMovieMotionHumanMeeting.IClasped =

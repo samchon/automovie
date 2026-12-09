@@ -8,7 +8,9 @@ type Part = IAutoMovieMotionHumanSupport.Part;
 
 /** A part bearing where it bore, or set down anew when it steps. */
 function bear(part: Part, step?: boolean): Contact {
-  return step === true ? { part, kind: "bear", step: true } : { part, kind: "bear" };
+  return step === true
+    ? { part, kind: "bear", step: true }
+    : { part, kind: "bear" };
 }
 
 const HANDS: readonly Contact[] = [bear("leftHand"), bear("rightHand")];
@@ -36,64 +38,176 @@ export const MAT_ROWS = {
   mountainClimber: {
     family: "front",
     cycle: [
-      { name: "left", contacts: [...HANDS, FEET[1]!], free: ["leftFoot"], prefer: MAT_POSES.climbLeft, seconds: 0.4, top: true },
-      { name: "leftBack", contacts: FRONT, prefer: MAT_POSES.plank, seconds: 0.4 },
-      { name: "right", contacts: [...HANDS, FEET[0]!], free: ["rightFoot"], prefer: MAT_POSES.climbRight, seconds: 0.4, top: true },
-      { name: "rightBack", contacts: FRONT, prefer: MAT_POSES.plank, seconds: 0.4 },
+      {
+        name: "left",
+        contacts: [...HANDS, FEET[1]!],
+        free: ["leftFoot"],
+        prefer: MAT_POSES.climbLeft,
+        seconds: 0.4,
+        top: true,
+      },
+      {
+        name: "leftBack",
+        contacts: FRONT,
+        prefer: MAT_POSES.plank,
+        seconds: 0.4,
+      },
+      {
+        name: "right",
+        contacts: [...HANDS, FEET[0]!],
+        free: ["rightFoot"],
+        prefer: MAT_POSES.climbRight,
+        seconds: 0.4,
+        top: true,
+      },
+      {
+        name: "rightBack",
+        contacts: FRONT,
+        prefer: MAT_POSES.plank,
+        seconds: 0.4,
+      },
     ],
   },
   crunch: {
     family: "supine",
     cycle: [
-      { name: "curl", contacts: [SEAT, ...FEET], free: ["back"], prefer: MAT_POSES.curled, top: true },
+      {
+        name: "curl",
+        contacts: [SEAT, ...FEET],
+        free: ["back"],
+        prefer: MAT_POSES.curled,
+        top: true,
+      },
       { name: "lower", contacts: HOOKED, prefer: MAT_POSES.hook },
     ],
   },
   sitUp: {
     family: "supine",
     cycle: [
-      { name: "up", contacts: [SEAT, ...FEET], free: ["back"], prefer: MAT_POSES.sitUp, seconds: 1.2, top: true },
+      {
+        name: "up",
+        contacts: [SEAT, ...FEET],
+        free: ["back"],
+        prefer: MAT_POSES.sitUp,
+        seconds: 1.2,
+        top: true,
+      },
       { name: "down", contacts: HOOKED, prefer: MAT_POSES.hook, seconds: 1.2 },
     ],
   },
   bicycleCrunch: {
     family: "supine",
     cycle: [
-      { name: "left", contacts: [SEAT], free: ["back", "leftFoot", "rightFoot"], prefer: MAT_POSES.bicycleLeft, top: true },
-      { name: "right", contacts: [SEAT], prefer: MAT_POSES.bicycleRight, top: true },
+      {
+        name: "left",
+        contacts: [SEAT],
+        free: ["back", "leftFoot", "rightFoot"],
+        prefer: MAT_POSES.bicycleLeft,
+        top: true,
+      },
+      {
+        name: "right",
+        contacts: [SEAT],
+        prefer: MAT_POSES.bicycleRight,
+        top: true,
+      },
     ],
     close: true,
   },
   lyingLegRaise: {
     family: "supine",
     cycle: [
-      { name: "raise", contacts: [BACK, SEAT], free: ["leftFoot", "rightFoot"], prefer: MAT_POSES.legsUp, seconds: 1.2, top: true },
-      { name: "lower", contacts: [BACK, SEAT], prefer: MAT_POSES.long, seconds: 1.2 },
+      {
+        name: "raise",
+        contacts: [BACK, SEAT],
+        free: ["leftFoot", "rightFoot"],
+        prefer: MAT_POSES.legsUp,
+        seconds: 1.2,
+        top: true,
+      },
+      {
+        name: "lower",
+        contacts: [BACK, SEAT],
+        prefer: MAT_POSES.long,
+        seconds: 1.2,
+      },
     ],
     close: true,
   },
   gluteBridge: {
     family: "supine",
     cycle: [
-      { name: "bridge", contacts: [BACK, ...FEET], free: ["seat"], prefer: MAT_POSES.bridged, top: true },
+      {
+        name: "bridge",
+        contacts: [BACK, ...FEET],
+        free: ["seat"],
+        prefer: MAT_POSES.bridged,
+        top: true,
+      },
       { name: "lower", contacts: HOOKED, prefer: MAT_POSES.hook },
     ],
   },
   russianTwist: {
     family: "seated",
     cycle: [
-      { name: "left", contacts: [SEAT, ...FEET], prefer: MAT_POSES.twistLeft, seconds: 0.6, top: true },
-      { name: "right", contacts: [SEAT, ...FEET], prefer: MAT_POSES.twistRight, seconds: 0.6, top: true },
+      {
+        name: "left",
+        contacts: [SEAT, ...FEET],
+        prefer: MAT_POSES.twistLeft,
+        seconds: 0.6,
+        top: true,
+      },
+      {
+        name: "right",
+        contacts: [SEAT, ...FEET],
+        prefer: MAT_POSES.twistRight,
+        seconds: 0.6,
+        top: true,
+      },
     ],
     close: true,
   },
   birdDog: {
     family: "quadruped",
     cycle: [
-      { name: "reachRight", contacts: [bear("leftHand"), bear("rightKnee")], free: ["rightHand", "leftKnee"], prefer: MAT_POSES.birdDogRight, seconds: 1.2, top: true },
-      { name: "returnRight", contacts: [bear("leftHand"), bear("rightHand", true), bear("leftKnee", true), bear("rightKnee")], prefer: MAT_POSES.quadruped, seconds: 1.2 },
-      { name: "reachLeft", contacts: [bear("rightHand"), bear("leftKnee")], free: ["leftHand", "rightKnee"], prefer: MAT_POSES.birdDogLeft, seconds: 1.2, top: true },
-      { name: "returnLeft", contacts: [bear("leftHand", true), bear("rightHand"), bear("leftKnee"), bear("rightKnee", true)], prefer: MAT_POSES.quadruped, seconds: 1.2 },
+      {
+        name: "reachRight",
+        contacts: [bear("leftHand"), bear("rightKnee")],
+        free: ["rightHand", "leftKnee"],
+        prefer: MAT_POSES.birdDogRight,
+        seconds: 1.2,
+        top: true,
+      },
+      {
+        name: "returnRight",
+        contacts: [
+          bear("leftHand"),
+          bear("rightHand", true),
+          bear("leftKnee", true),
+          bear("rightKnee"),
+        ],
+        prefer: MAT_POSES.quadruped,
+        seconds: 1.2,
+      },
+      {
+        name: "reachLeft",
+        contacts: [bear("rightHand"), bear("leftKnee")],
+        free: ["leftHand", "rightKnee"],
+        prefer: MAT_POSES.birdDogLeft,
+        seconds: 1.2,
+        top: true,
+      },
+      {
+        name: "returnLeft",
+        contacts: [
+          bear("leftHand", true),
+          bear("rightHand"),
+          bear("leftKnee"),
+          bear("rightKnee", true),
+        ],
+        prefer: MAT_POSES.quadruped,
+        seconds: 1.2,
+      },
     ],
   },
 } satisfies Readonly<Record<string, IMatRow>>;

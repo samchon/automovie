@@ -48,8 +48,8 @@ export function retractHumanSectionExtremes(
   for (let k: number = 0; k < family.knots.length; ++k)
     for (let q: number = 0; q < 4; ++q) {
       function field(extreme: number): number {
-        return pairs[extreme]! + (q % 2);
-      }
+      return pairs[extreme]! + (q % 2);
+    }
       const sign: number = q < 2 ? 1 : -1;
       const own: number = family.values[field(q)]![k]!;
       const lead: number = Math.min(

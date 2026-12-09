@@ -1,7 +1,5 @@
 import type { IHumanTipDomeStart } from "./IHumanTipDomeStart";
 
-const DEFAULT_HALVINGS: number = 60;
-
 /**
  * Solve the half-ellipsoid dome start station `from in [least, pole)` satisfying
  * `pole - from = share * reach(from)`.
@@ -49,3 +47,5 @@ export function humanTipDomeStart(
   }
   return { from: (low + high) / 2, held: false };
 }
+
+const DEFAULT_HALVINGS: number = 60;

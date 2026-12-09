@@ -23,8 +23,7 @@ export function solveHumanElbowOffsetOnRun(
   turnLocal: AutoMovieVector3Tuple,
   targetLength: number,
 ): AutoMovieVector3Tuple {
-  if (!(targetLength > 0))
-    throw new Error("upper arm length must be positive");
+  if (!(targetLength > 0)) throw new Error("upper arm length must be positive");
   const run: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
     referenceOffset,
     turnLocal,

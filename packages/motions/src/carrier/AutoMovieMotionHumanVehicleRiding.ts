@@ -264,11 +264,16 @@ export namespace AutoMovieMotionHumanVehicleRiding {
       base,
       parts: [],
       interrupts: {
-        any: [
-          { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
-        ],
+        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
       },
-      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"],
+      yields: [
+        "head",
+        "leftHand",
+        "rightHand",
+        "leftArm",
+        "rightArm",
+        "trunkTurn",
+      ],
     });
   }
 }

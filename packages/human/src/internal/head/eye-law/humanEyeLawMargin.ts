@@ -2,9 +2,6 @@ import { HUMAN_EYE_LAW_PUBLISHED_PARAMS } from "./HUMAN_EYE_LAW_PUBLISHED_PARAMS
 import type { IHumanEyeLawInput } from "./IHumanEyeLawInput";
 import type { IHumanEyeLawParams } from "./IHumanEyeLawParams";
 
-const UPPER_SAMPLE_COUNT: number = 13;
-const LOWER_SAMPLE_COUNT: number = 11;
-
 /**
  * Evaluate the palpebral margin radial distance from the pupil centre at
  * bearing `degrees` (0 nasal, 90 superior, 180 temporal, 270 inferior), mm.
@@ -56,6 +53,9 @@ export function humanEyeLawMargin(
     "eye law: no margin profile is published at " + degrees + " degrees",
   );
 }
+const UPPER_SAMPLE_COUNT: number = 13;
+
+const LOWER_SAMPLE_COUNT: number = 11;
 
 function readRatio(
   profile: readonly number[],

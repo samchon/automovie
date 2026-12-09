@@ -88,10 +88,7 @@ export function applyHumanCapsuleBind(
       ),
     );
     const theta: number = Math.acos(
-      Math.max(
-        -1,
-        Math.min(1, (turn[0][0] + turn[1][1] + turn[2][2] - 1) / 2),
-      ),
+      Math.max(-1, Math.min(1, (turn[0][0] + turn[1][1] + turn[2][2] - 1) / 2)),
     );
     const own: boolean[] = Array.from(
       { length: count },

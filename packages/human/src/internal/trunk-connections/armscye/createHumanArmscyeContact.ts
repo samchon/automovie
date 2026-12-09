@@ -15,17 +15,6 @@ import type { IHumanArmscyeParams } from "./IHumanArmscyeParams";
 import type { IHumanArmscyeRule } from "./IHumanArmscyeRule";
 import { fairHumanPeriodicStations } from "./fairHumanPeriodicStations";
 
-interface IPolarSample {
-  readonly clock: number;
-  readonly share: number;
-  readonly j: number;
-}
-
-interface IClockSample {
-  readonly share: number;
-  readonly j: number;
-}
-
 /**
  * Generate the closed star-shaped contact loop where an arm loft meets a
  * straight-axis level-section trunk loft, parameterized by injectable search
@@ -285,12 +274,10 @@ export function createHumanArmscyeContact(
     0,
   );
   const way: number = turn > 0 ? 1 : -1;
-  const back: number = polar.filter(
-    (p: IPolarSample, j: number): boolean => {
-      const d: number = p.clock - polar[(j + phases - 1) % phases]!.clock;
-      return way * Math.atan2(Math.sin(d), Math.cos(d)) <= 0;
-    },
-  ).length;
+  const back: number = polar.filter((p: IPolarSample, j: number): boolean => {
+    const d: number = p.clock - polar[(j + phases - 1) % phases]!.clock;
+    return way * Math.atan2(Math.sin(d), Math.cos(d)) <= 0;
+  }).length;
   if (Math.abs(Math.abs(turn) - 2 * Math.PI) > 1e-6 || back > 0)
     throw new Error(
       "armscye: the loop is not star-shaped about its centre on the trunk's chart (" +
@@ -356,4 +343,15 @@ export function createHumanArmscyeContact(
     gap,
     stations,
   };
+}
+
+interface IPolarSample {
+  readonly clock: number;
+  readonly share: number;
+  readonly j: number;
+}
+
+interface IClockSample {
+  readonly share: number;
+  readonly j: number;
 }

@@ -41,10 +41,10 @@ import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSe
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { buildHumanF1NativeRoots } from "../../root-attachment/f1-native-roots/buildHumanF1NativeRoots";
 import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
+import { scaleHumanCrotchProfile } from "../../trunk-connections/crotch-split/scaleHumanCrotchProfile";
 import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
 import { humanF1TrunkLengthPreimage } from "../../trunk/f1-trunk-length/humanF1TrunkLengthPreimage";
 import { humanF1TrunkLengthReliefs } from "../../trunk/f1-trunk-length/humanF1TrunkLengthReliefs";
-import { scaleHumanCrotchProfile } from "../../trunk-connections/crotch-split/scaleHumanCrotchProfile";
 import { humanF1NativePathCreate } from "../f1-native-path/humanF1NativePathCreate";
 import { humanF1NativePathTrunk } from "../f1-native-path/humanF1NativePathTrunk";
 import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";

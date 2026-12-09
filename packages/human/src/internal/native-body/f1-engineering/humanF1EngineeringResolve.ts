@@ -20,5 +20,11 @@ export function humanF1EngineeringResolve(
   tolerance: number,
   params: IHumanEngineeringParams = HUMAN_F1_ENGINEERING_PARAMS,
 ): IAutoMovieHumanF1Engineering.IResolvedCase[] {
-  return resolveHumanEngineeringCases(base, baseline, measure, tolerance, params);
+  return resolveHumanEngineeringCases(
+    base,
+    baseline,
+    measure,
+    tolerance,
+    params,
+  );
 }

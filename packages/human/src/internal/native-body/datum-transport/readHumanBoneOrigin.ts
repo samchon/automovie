@@ -11,7 +11,9 @@ export function readHumanBoneOrigin(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   segmentName: string,
 ): AutoMovieVector3Tuple {
-  const frame: IAutoMovieHumanSegmentFrame | undefined = frames.get(segmentName);
+  const frame: IAutoMovieHumanSegmentFrame | undefined = frames.get(
+    segmentName,
+  );
   if (frame === undefined)
     throw new Error("bone origin requires segment frame " + segmentName);
   return frame.origin;

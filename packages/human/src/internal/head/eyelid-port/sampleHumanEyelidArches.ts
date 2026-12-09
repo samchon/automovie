@@ -49,23 +49,11 @@ export function sampleHumanEyelidArches(
   const dLat: number = Math.min(lateralFillet, span * 0.25);
   const latArc: IConicArc | null =
     dLat > 0
-      ? buildCanthalConic(
-          z1,
-          z1 - dLat,
-          lowerSpline,
-          upperSpline,
-          1,
-        )
+      ? buildCanthalConic(z1, z1 - dLat, lowerSpline, upperSpline, 1)
       : null;
   const medArc: IConicArc | null =
     dMed > 0
-      ? buildCanthalConic(
-          z0,
-          z0 + dMed,
-          upperSpline,
-          lowerSpline,
-          -1,
-        )
+      ? buildCanthalConic(z0, z0 + dMed, upperSpline, lowerSpline, -1)
       : null;
 
   const pts: AutoMovieVector2Tuple[] = [];

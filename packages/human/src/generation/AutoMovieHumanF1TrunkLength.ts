@@ -5,6 +5,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
+import type { IHumanTrunkLengthParams } from "../internal/trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import { HUMAN_F1_TRUNK_LENGTH_ANCHORS } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_ANCHORS";
 import { HUMAN_F1_TRUNK_LENGTH_BITRAGION } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_BITRAGION";
 import { HUMAN_F1_TRUNK_LENGTH_END } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_END";
@@ -19,7 +20,6 @@ import { humanF1TrunkLengthMap } from "../internal/trunk/f1-trunk-length/humanF1
 import { humanF1TrunkLengthOffset } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthOffset";
 import { humanF1TrunkLengthPreimage } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthPreimage";
 import { humanF1TrunkLengthReliefs } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthReliefs";
-import type { IHumanTrunkLengthParams } from "../internal/trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "./f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 

@@ -7,9 +7,9 @@ import { humanF1JointsHand } from "../../kinematics/f1-joints/humanF1JointsHand"
 import { humanF1JointsHandEnd } from "../../kinematics/f1-joints/humanF1JointsHandEnd";
 import { humanF1JointsLowerarm } from "../../kinematics/f1-joints/humanF1JointsLowerarm";
 import { humanF1JointsMiddle1 } from "../../kinematics/f1-joints/humanF1JointsMiddle1";
-import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 import type { IHumanCurvatureMatchParams } from "../../limbs/curvature-match/IHumanCurvatureMatchParams";
 import { humanCurvatureMatchSpec } from "../../limbs/curvature-match/humanCurvatureMatchSpec";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
  * Pure F1 proximal-arm curvature-matching station window preset (`ESTIMATE`).

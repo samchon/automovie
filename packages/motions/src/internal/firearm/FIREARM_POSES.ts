@@ -27,7 +27,12 @@ export const FIREARM_POSES: Readonly<
   },
   highReady: {
     position: { x: 0, y: 0.3, z: -0.25 },
-    rotation: { x: -Math.sin(Math.PI / 8), y: 0, z: 0, w: Math.cos(Math.PI / 8) },
+    rotation: {
+      x: -Math.sin(Math.PI / 8),
+      y: 0,
+      z: 0,
+      w: Math.cos(Math.PI / 8),
+    },
   },
   lowReady: {
     position: { x: 0, y: 0.25, z: -0.6 },

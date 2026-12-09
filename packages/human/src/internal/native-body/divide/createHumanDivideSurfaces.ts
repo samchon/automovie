@@ -228,10 +228,7 @@ function plane(
 ): (p: AutoMovieHumanF1Divide.V) => number {
   const n: AutoMovieHumanF1Divide.V = unit(normal);
   return (p: AutoMovieHumanF1Divide.V): number =>
-    AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(p, point),
-      n,
-    );
+    AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, point), n);
 }
 
 function toward(

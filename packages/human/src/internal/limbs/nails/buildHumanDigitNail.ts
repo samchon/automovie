@@ -88,7 +88,10 @@ export function buildHumanDigitNail(
       centres[k + 1]![2] - centres[k]![2],
     );
   }
-  const first: number = Math.max(from, joint - params.skinSampling.beforeJointMm);
+  const first: number = Math.max(
+    from,
+    joint - params.skinSampling.beforeJointMm,
+  );
   const count: number = Math.ceil(to - first) + 1;
   const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
     family,

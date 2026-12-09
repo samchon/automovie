@@ -18,35 +18,6 @@ const ELLIPSE: number = Math.SQRT2 - 1;
 /** Golden-section contraction ratio `(sqrt(5) - 1) / 2` (`Derived`). */
 const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
 
-function mix(
-  a: AutoMovieVector3Tuple,
-  p: number,
-  b: AutoMovieVector3Tuple,
-  q: number,
-): AutoMovieVector3Tuple {
-  return [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q];
-}
-
-/** One transverse cross-section of the nail plate in its crown-centred chart. */
-interface ISection {
-  /** Plate edge offset from the median line, mm. */
-  edge: number;
-  /** Plate side extreme offset from the median line, mm. */
-  side: number;
-  /** Vertical drop of the side extreme below the crown, mm. */
-  drop: number;
-  /** Rational quadratic middle weight `w` of the upper face conic. */
-  weight: number;
-  /** Vertical drop of the plate edge below the crown (sagitta), mm. */
-  sagitta: number;
-  /** Axial twist angle of this section about the plate path, rad. */
-  turn: number;
-  /** Signed recession of the plate edge under the mean skin edge height, mm. */
-  under: number;
-  /** Half breadth of the digit skin at this station, mm. */
-  reach: number;
-}
-
 /**
  * Construct a complete biometric nail unit (rigid dorsal plate conic loft,
  * nail-bed relief net, close-up free-edge step strip, anatomical nail frame,
@@ -1038,6 +1009,35 @@ export function buildHumanNail(
       levelling,
     },
   };
+}
+
+function mix(
+  a: AutoMovieVector3Tuple,
+  p: number,
+  b: AutoMovieVector3Tuple,
+  q: number,
+): AutoMovieVector3Tuple {
+  return [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q];
+}
+
+/** One transverse cross-section of the nail plate in its crown-centred chart. */
+interface ISection {
+  /** Plate edge offset from the median line, mm. */
+  edge: number;
+  /** Plate side extreme offset from the median line, mm. */
+  side: number;
+  /** Vertical drop of the side extreme below the crown, mm. */
+  drop: number;
+  /** Rational quadratic middle weight `w` of the upper face conic. */
+  weight: number;
+  /** Vertical drop of the plate edge below the crown (sagitta), mm. */
+  sagitta: number;
+  /** Axial twist angle of this section about the plate path, rad. */
+  turn: number;
+  /** Signed recession of the plate edge under the mean skin edge height, mm. */
+  under: number;
+  /** Half breadth of the digit skin at this station, mm. */
+  reach: number;
 }
 
 /** Solve a 3x3 linear system by Cramer's rule; returns null if singular. */
