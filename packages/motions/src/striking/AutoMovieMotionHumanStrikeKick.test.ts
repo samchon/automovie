@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -8,9 +11,12 @@ import type {
   IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanGuard,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStrike,
@@ -19,6 +25,45 @@ import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 
+/** The leg segments, each from its bone's joint to the next one down. */
+const SEGMENTS = ["UpperLeg", "LowerLeg", "Foot"] as const;
+
+/** The joint each leg segment ends at. */
+const NEXT: Record<(typeof SEGMENTS)[number], "LowerLeg" | "Foot" | "Toes"> = {
+  UpperLeg: "LowerLeg",
+  LowerLeg: "Foot",
+  Foot: "Toes",
+};
+
+/** A bone's world joint. */
+function joint(bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+  const { x, y, z } = bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  return { x, y, z };
+}
+
+/** The distance from a point to the segment between two others. */
+function toSegment(p: IAutoMovieVector3, a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  const ab: IAutoMovieVector3 = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+  const ap: IAutoMovieVector3 = { x: p.x - a.x, y: p.y - a.y, z: p.z - a.z };
+  const along: number = Math.min(
+    1,
+    Math.max(0, (ap.x * ab.x + ap.y * ab.y + ap.z * ab.z) / (ab.x * ab.x + ab.y * ab.y + ab.z * ab.z)),
+  );
+  return Math.hypot(ap.x - along * ab.x, ap.y - along * ab.y, ap.z - along * ab.z);
+}
+
+/** The leg segment of either side nearest a point. */
+function nearest(bones: IAutoMovieResolvedBones, p: IAutoMovieVector3): AutoMovieHumanoidBone {
+  const segments: { bone: AutoMovieHumanoidBone; distance: number }[] = (["left", "right"] as const).flatMap(
+    (side: AutoMovieHumanSide) =>
+      SEGMENTS.map((segment: (typeof SEGMENTS)[number]) => ({
+        bone: `${side}${segment}` as const,
+        distance: toSegment(p, joint(bones, `${side}${segment}`), joint(bones, `${side}${NEXT[segment]}`)),
+      })),
+  );
+  return segments.reduce((a, b) => (b.distance < a.distance ? b : a)).bone;
+}
+
 describe("AutoMovieMotionHumanStrike.kick", () => {
   /**
    * Plan a round kick and a push kick at a mark on a bag at waist height.
@@ -26,7 +71,12 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
    * Scenarios:
    *
    * 1. A round kick with no leg strikes with the rear leg's lower shin, a push
-   *    kick with no leg with the lead foot; each publishes `launch`,
+   *    kick with no leg with the lead foot: at `impact` that segment is the
+   *    leg segment nearest the mark. A kick landing on a bag offers no weapon
+   *    to the performance, which `AutoMovieMotionHumanWeapon.strike` offers
+   *    for a `stop` alone. The round kick's support foot turns on its ball,
+   *    its ankle raised above its plant by more than the film's site
+   *    tolerance at `impact` and back within it by the end. Each publishes `launch`,
    *    `chamber`, `impact` and `recovered` in that order, decides at
    *    `impact`, and keeps the chamber at 0.66 of the delivery (Gavagan and
    *    Sayers 2017: 0.074 s preparation plus 14 % of the 1.02 s execution,
@@ -39,11 +89,9 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the striking bones, the event order, the chamber share, the accuracy outcomes and the refusal axis.
    * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry and its plan is read.
-   * @evidence contracts/development/testing.md#independent-expectations The sides come from the public stance reader and the chamber share from the cited execution times.
+   * @evidence contracts/development/testing.md#independent-expectations The sides come from the public stance reader, the striking segment from the displayed joints at `impact`, and the chamber share from the cited execution times.
    */
-  // Skipped until #4994: the plan publishes no weapon although `Weapon.strike`
-  // (motion-core) offers the leg's capsules.
-  test.skip("plans the round and push kicks on their striking legs, honours the accuracy and refuses a late feint", async () => {
+  test("plans the round and push kicks on their striking legs, honours the accuracy and refuses a late feint", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     // A bag standing ahead with a mark at waist height (0.55 of stature).
     const bag: IAutoMovieMotionHumanProp = {
@@ -56,6 +104,8 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
         },
       },
     };
+    // The mark in the world: the bag's place plus the mark's height.
+    const mark: IAutoMovieVector3 = { x: 0, y: 0.55 * body.measure.stature, z: 0.8 };
     const at: IAutoMovieMotionHumanKick.IParams["at"] = { kind: "prop", subject: "bag", point: "mark" };
     const round: IAutoMovieMotionHumanKick.IParams = { technique: "round", at };
     const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams> =
@@ -83,11 +133,29 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
       const share: number =
         (time("chamber") - time("launch")) / (time("impact") - time("launch"));
       assert.ok(Math.abs(share - chamber) < 1e-6, `${technique}: chamber at ${share} of the delivery`);
-      assert.deepStrictEqual(
-        motion.weapons.map((weapon) => weapon.bone),
-        [bone],
-        `${technique} strikes with ${bone}`,
-      );
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
+      const display = motionActionContext.prepareDisplay(context.body);
+      const bones: IAutoMovieResolvedBones = display(
+        read(time("impact"), [], undefined, context.entry.posture),
+      ).bones;
+      assert.equal(nearest(bones, mark), bone, `${technique} strikes with ${bone}`);
+      assert.deepStrictEqual(motion.weapons, [], `${technique} lands on the bag and offers no weapon`);
+      if (technique === "round") {
+        // The support foot turns on its ball with the heel raised through the
+        // delivery, and sets the heel down again by the end.
+        const support = `${stance.lead}Foot` as const;
+        const ankle = (t: number): number =>
+          joint(display(read(t, [], undefined, context.entry.posture)).bones, support).y;
+        const planted: number = ankle(0);
+        assert.ok(
+          joint(bones, support).y - planted > AutoMovieEngineFilmTolerance.SITE,
+          `the support heel is raised at impact: the ankle ${(joint(bones, support).y - planted).toFixed(4)} m above its plant`,
+        );
+        assert.ok(
+          Math.abs(ankle(motion.end) - planted) <= AutoMovieEngineFilmTolerance.SITE,
+          `the support heel is down by the end: the ankle ${(ankle(motion.end) - planted).toFixed(4)} m off its plant`,
+        );
+      }
     }
     const names = (params: IAutoMovieMotionHumanKick.IParams): string[] =>
       AutoMovieMotionHumanStrike.kick({ ...context, params }).events.map(
