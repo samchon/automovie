@@ -3,6 +3,7 @@ import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
@@ -62,15 +63,6 @@ export function buildCostumeConstruction(
     ...draw.dimensions(ARMOUR_BANDS[kind], ARMOUR_BANDS),
     ...model.figures,
   };
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeArmour.Affordance,
-    AutoMovieArchetypeArmour.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: kind,
-    material: "steel",
-    draw,
-  });
   const steel: ICostumeConstructionSteel = {
     color: "#8f979e",
     surface: "steel",
@@ -98,32 +90,96 @@ export function buildCostumeConstruction(
       fix: "supply fitting dimensions compatible with the selected piece's actual positive wall and cavity",
     });
   }
-  for (const cell of cells)
-    builder.convex(
-      cell.id,
-      cell.prepared ?? cell.points,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      {
+  // Each cell is admitted once, shared by the piece and the segment holding it.
+  const admitted: readonly {
+    cell: IArmourProfileCell;
+    convex: AutoMovieArchetypeConvexCell.ICell;
+  }[] = cells.map((cell: IArmourProfileCell) => ({
+    cell,
+    convex: cell.prepared ?? AutoMovieArchetypeConvexCell.of(cell.points),
+  }));
+  const id: string = params.id ?? draw.archetype;
+  const volume: number = admitted.reduce(
+    (sum: number, { convex }): number => sum + convex.volume,
+    0,
+  );
+  // A piece riding several bones splits into a model per bone, each the
+  // piece's steel by its cells' share of the volume.
+  const bones: readonly (AutoMovieArchetypeArmour.SegmentBone | undefined)[] = [
+    ...new Set(admitted.map(({ cell }) => cell.bone)),
+  ];
+  const segments: readonly AutoMovieArchetypeArmour.ISegment[] =
+    bones.length === 1
+      ? []
+      : bones.map(
+          (
+            bone: AutoMovieArchetypeArmour.SegmentBone | undefined,
+          ): AutoMovieArchetypeArmour.ISegment => {
+            const held: typeof admitted = admitted.filter(
+              ({ cell }): boolean => cell.bone === bone,
+            );
+            const share: number = held.reduce(
+              (sum: number, { convex }): number => sum + convex.volume,
+              0,
+            );
+            return {
+              bone: bone ?? null,
+              model: construct(
+                bone === undefined ? id : `${id}-${bone}`,
+                held,
+                (d.mass! * share) / volume,
+                undefined,
+              ),
+            };
+          },
+        );
+  return construct(id, admitted, d.mass!, {
+    kind: "armour",
+    fitted: m ?? null,
+    height: profile.outer.y,
+    segments,
+  });
+
+  /** One model of the given cells, its `wear` socket at the origin. */
+  function construct(
+    named: string,
+    held: typeof admitted,
+    mass: number,
+    record: AutoMovieArchetypeArmour.IRecord | undefined,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeArmour.Affordance,
+    AutoMovieArchetypeArmour.Dimension
+  > {
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeArmour.Affordance,
+      AutoMovieArchetypeArmour.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      id: named,
+      name: kind,
+      material: "steel",
+      draw,
+    });
+    for (const { cell, convex } of held)
+      builder.convex(cell.id, convex, AutoMovieEngineVector3.create(0, 0, 0), {
         ...(kind === "mail"
           ? { color: "#6f757b", surface: "steel" as const }
           : steel),
         ...(cell.rotation === undefined ? {} : { rotation: cell.rotation }),
-      },
-    );
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
-    ),
-    extent: null,
-  });
+      });
+    builder.affordance({
+      id: "wear",
+      kind: "socket",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
+      extent: null,
+    });
+    if (record !== undefined) builder.publish(record);
 
-  builder.publish({ kind: "armour", fitted: m ?? null, height: profile.outer.y });
-
-  // Plate publishes provisional glance metadata; current flight/melee outcomes do not consume it. Mail declares none.
-  return builder.build(d.mass!, {
-    rests: "steel",
-    ...(kind === "mail" ? {} : { outcome: { glance: ARMOUR_GLANCE } }),
-  });
+    // Plate publishes provisional glance metadata; current flight/melee outcomes do not consume it. Mail declares none.
+    return builder.build(mass, {
+      rests: "steel",
+      ...(kind === "mail" ? {} : { outcome: { glance: ARMOUR_GLANCE } }),
+    });
+  }
 }

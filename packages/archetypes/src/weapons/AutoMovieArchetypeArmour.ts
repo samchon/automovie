@@ -187,6 +187,33 @@ export namespace AutoMovieArchetypeArmour {
      * unfitted piece's record height.
      */
     height: number;
+
+    /**
+     * The piece split by the bones it rides when worn, each part its own
+     * model: a gauntlet's cuff and back of the hand on the hand, its fingers
+     * and its thumb on their own bones. Empty for a piece worn whole on one
+     * bone.
+     */
+    segments: readonly ISegment[];
+  }
+
+  /**
+   * A bone a part of a piece rides apart from the piece's own when worn, on
+   * the piece's side: a mitten's fingers, which close together, on the middle
+   * finger's proximal phalanx, its thumb on the thumb's.
+   */
+  export type SegmentBone = "MiddleProximal" | "ThumbProximal";
+
+  /** A part of a piece that rides its own bone when worn (`IRecord.segments`). */
+  export interface ISegment {
+    /** The bone it rides on the piece's side; `null` for the piece's own bone. */
+    bone: SegmentBone | null;
+
+    /**
+     * Its model: the piece's parts that ride that bone, in the piece's frame,
+     * with the piece's `wear` socket and their share of its mass.
+     */
+    model: AutoMovieArchetype<Affordance, Dimension>;
   }
 
   /** A source model and its bone-relative placement for scene composition. */
@@ -212,13 +239,16 @@ export namespace AutoMovieArchetypeArmour {
    * outside the body's breadth/depth. Its wall is the recorded mass's
    * equivalent volume over that torso under the existing structural-steel
    * density, not a measurement of wire, weave or historical alloy. A gauntlet's
-   * forearm radius sizes its cuff; its rigid mitten/thumb regions are coarse
-   * authored envelopes, not a measured hand. The selected armet23232 retains
-   * its missing visor and arm-defense35850 excludes its separate elbow
-   * reinforce. Coarse opening fractions distinguish the kinds without claiming
-   * calibrated artifact profiles. Each piece stays on one bone, +Y up, +Z
-   * front; wear is its origin. Brim depth and plate metadata retain their
-   * existing contracts.
+   * forearm radius sizes its cuff at its wrist end; its back of the hand,
+   * mitten fingers and thumb are coarse authored envelopes, not a measured
+   * hand, the fingers parting from the back at ANSUR II's palm share of the
+   * hand's length, the thumb on the `+Z` side as a hand lies at rest. The
+   * selected armet23232 retains its missing visor and arm-defense35850
+   * excludes its separate elbow reinforce. Coarse opening fractions distinguish
+   * the kinds without claiming calibrated artifact profiles. Each piece rides
+   * one bone, +Y up the segment, +Z front, except a gauntlet's fingers and
+   * thumb, which ride their own (`IRecord.segments`); wear is its origin. Brim
+   * depth and plate metadata retain their existing contracts.
    *
    * @param params The kind, the read piece, the body's measure, and any
    *   dimension the author fixes.
@@ -250,7 +280,9 @@ export namespace AutoMovieArchetypeArmour {
    *   down the limb (elbow and wrist, knee and ankle), `+Y` toward the upper
    *   joint;
    * - A gauntlet centres half the measured hand length from the wrist toward the
-   *   middle finger's base, `+Y` toward the wrist;
+   *   middle finger's base, `+Y` toward the wrist; its fingers and its thumb,
+   *   each its own model (`IRecord.segments`), ride the middle finger's and the
+   *   thumb's proximal bones, so they close with the hand;
    * - A helmet centres midway between the head joint and the vertex at stature;
    * - A cuirass or mail shirt hangs from the shoulder height, its centre half its
    *   shell's height below it, over the chest joint.

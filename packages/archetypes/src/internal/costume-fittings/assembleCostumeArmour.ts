@@ -1,4 +1,6 @@
 import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -31,7 +33,9 @@ import { segmentCostumeArmour } from "./segmentCostumeArmour";
  *   down the limb (elbow and wrist, knee and ankle), `+Y` toward the upper
  *   joint;
  * - A gauntlet centres half the measured hand length from the wrist toward the
- *   middle finger's base, `+Y` toward the wrist;
+ *   middle finger's base, `+Y` toward the wrist; its fingers and its thumb,
+ *   each its own model (`IRecord.segments`), ride the middle finger's and the
+ *   thumb's proximal bones, so they close with the hand;
  * - A helmet centres midway between the head joint and the vertex at stature;
  * - A cuirass or mail shirt hangs from the shoulder height, its centre half its
  *   shell's height below it, over the chest joint.
@@ -59,7 +63,7 @@ export function assembleCostumeArmour(
     throw refuseCostumeArmour("pieces", "empty", "supply at least one costume piece");
 
   const ids: Set<string> = new Set();
-  return entries.map(([name, model]): IAssembleCostumeArmourPiece => {
+  return entries.flatMap(([name, model]): IAssembleCostumeArmourPiece[] => {
     // Object.entries widens the record's Slot keys to strings; each is a slot.
     const bone: AssembleCostumeArmourSlot = COSTUME_ARMOUR_SLOTS.find(
       (slot: AssembleCostumeArmourSlot): boolean => slot === name,
@@ -73,14 +77,6 @@ export function assembleCostumeArmour(
         bone,
         "supply a generated costume piece for this bone",
       );
-    if (ids.has(model.id) || model.id === params.subject)
-      throw refuseCostumeArmour(
-        "id",
-        model.id,
-        "give every piece and its performer a distinct scene id",
-      );
-    ids.add(model.id);
-
     const record: AutoMovieArchetypeArmour.IRecord = fittedCostumeArmour(
       kind,
       model,
@@ -88,19 +84,37 @@ export function assembleCostumeArmour(
     );
     const wear: IAutoMovieAffordance = model.affordance("wear");
     const covered: IAutoMovieTransform = segmentCostumeArmour(bone, params.body, record);
-    const slotFrame: IAutoMovieTransform = restFrameCostumeArmour(params.body, bone);
-    return {
-      model,
-      worn: {
-        subject: params.subject,
-        bone,
-        offset: rigidCostumeArmour(
-          AutoMovieArchetypeFrame.compose(
-            AutoMovieArchetypeFrame.compose(invertCostumeArmour(slotFrame), covered),
-            invertCostumeArmour(wear.frame),
-          ),
-        ),
+    // A piece split by bones is worn as its segments, each on its own bone.
+    const segments: readonly AutoMovieArchetypeArmour.ISegment[] =
+      record.segments.length === 0 ? [{ bone: null, model }] : record.segments;
+    return segments.map(
+      (segment: AutoMovieArchetypeArmour.ISegment): IAssembleCostumeArmourPiece => {
+        const id: string = segment.model.id;
+        if (ids.has(id) || id === params.subject)
+          throw refuseCostumeArmour(
+            "id",
+            id,
+            "give every piece and its performer a distinct scene id",
+          );
+        ids.add(id);
+        const side: AutoMovieHumanSide = bone.startsWith("left") ? "left" : "right";
+        const rides: AutoMovieHumanoidBone =
+          segment.bone === null ? bone : `${side}${segment.bone}`;
+        const frame: IAutoMovieTransform = restFrameCostumeArmour(params.body, rides);
+        return {
+          model: segment.model,
+          worn: {
+            subject: params.subject,
+            bone: rides,
+            offset: rigidCostumeArmour(
+              AutoMovieArchetypeFrame.compose(
+                AutoMovieArchetypeFrame.compose(invertCostumeArmour(frame), covered),
+                invertCostumeArmour(wear.frame),
+              ),
+            ),
+          },
+        };
       },
-    };
+    );
   });
 }

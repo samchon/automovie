@@ -118,7 +118,9 @@ describe("createArmourArchetype", (): void => {
           }
         } else if (kind === "gauntlet") {
           assert.ok(piece.parts.some(({ id }) => id.startsWith("thumb")), `${label} thumb`);
-          assert.ok(!(clear({ x: 0, y: height / 3, z: 0 }, { x: 0, y: height, z: 0 }) > EPSILON), `${label} mitten tip`);
+          // The cuff is up the arm, +Y; the mitten closes at the fingertips, -Y.
+          assert.ok(!(clear({ x: 0, y: -height / 3, z: 0 }, { x: 0, y: -height, z: 0 }) > EPSILON), `${label} mitten tip`);
+          assert.ok(clear({ x: 0, y: height / 3, z: 0 }, { x: 0, y: height, z: 0 }) > EPSILON, `${label} open cuff`);
         } else assert.ok(clear({ x: 0, y: -height, z: 0 }, { x: 0, y: height, z: 0 }) > EPSILON, `${label} limb course`);
       }
   });
