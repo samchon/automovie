@@ -3,7 +3,9 @@
 # packed packages at the merge base with master and at head, cold and warm. In a
 # production generated from head's packed packages it times capture, render and
 # the dev preview page, and counts the engine and interface builds its test
-# loads (#5026).
+# loads (#5026). It then runs the commands no other job runs: a workspace's
+# `create --workspace`, `add` and member build, and the production's
+# `inspect`, `review` against it and `check --json`.
 name: campaign-cli-startup
 on:
   pull_request:
@@ -21,7 +23,7 @@ jobs:
   cli-startup:
     if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'campaign/performance' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -161,12 +163,14 @@ jobs:
             (cd "$directory" && pnpm pack --silent --out "$archive")
             overrides+=$'\n'"  \"$name\": \"file:$archive\""
           done
+          printf '%s\n' "$overrides" > "$RUNNER_TEMP/overrides.yaml"
           pnpm run automovie create "$production"
           printf '\n%s\n' "$overrides" >> "$production/pnpm-workspace.yaml"
           cd "$production"
           pnpm install --no-frozen-lockfile
           pnpm run build
-      - run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell
+      # review records the inspector page through Playwright's own ffmpeg.
+      - run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell ffmpeg
 
       - name: Time capture and render in the production
         continue-on-error: true
@@ -257,6 +261,68 @@ jobs:
             done
           } | tee "$RUNNER_TEMP/cli-startup/module-builds.md" >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+      # Each command's exit status and wall time go to production.md and its
+      # output to its own log in the artifact; a failed command does not stop
+      # the next, which scaffold-cli reads.
+      - name: Run the workspace, inspect, review and check commands
+        continue-on-error: true
+        run: |
+          logs="$RUNNER_TEMP/cli-startup"
+          workspace="$RUNNER_TEMP/workspace"
+          production="$RUNNER_TEMP/production"
+          clock() { date +%s%N; }
+          rows=()
+          failed=0
+          # run <label> <log> <directory> <seconds> <command...>
+          run() {
+            local label=$1 log=$2 directory=$3 limit=$4
+            shift 4
+            local start status=0
+            start=$(clock)
+            (cd "$directory" && timeout "$limit" "$@") > "$logs/$log" 2>&1 || status=$?
+            rows+=("| $label | $status | $(( ($(clock) - start) / 1000000 )) |")
+            [ "$status" = 0 ] || failed=1
+          }
+
+          run "create --workspace" workspace-create.log "$GITHUB_WORKSPACE" 300 pnpm run automovie create --workspace "$workspace"
+          printf '\n' >> "$workspace/pnpm-workspace.yaml"
+          cat "$RUNNER_TEMP/overrides.yaml" >> "$workspace/pnpm-workspace.yaml"
+          run "workspace pnpm install" workspace-install.log "$workspace" 900 pnpm install --no-frozen-lockfile
+          run "add shorts/demo" workspace-add.log "$workspace" 300 pnpm exec automovie add shorts/demo
+          run "member pnpm install" workspace-member-install.log "$workspace" 900 pnpm install --no-frozen-lockfile
+          run "pnpm --filter demo run build" workspace-member-build.log "$workspace" 900 pnpm --filter demo run build
+
+          # inspect serves until stopped; its first stdout line names the address.
+          cd "$production"
+          start=$(clock)
+          setsid pnpm exec automovie inspect --module src/subjects.ts --port 5198 > "$logs/inspect.log" 2>&1 &
+          server=$!
+          address=""
+          for _ in $(seq 360); do
+            address=$(sed -n 's/^inspect [^ ]*: //p' "$logs/inspect.log" | head -n 1)
+            [ -n "$address" ] && break
+            kill -0 "$server" 2>/dev/null || break
+            sleep 0.5
+          done
+          if [ -n "$address" ]; then
+            rows+=("| inspect --module src/subjects.ts, to its address | 0 | $(( ($(clock) - start) / 1000000 )) |")
+            run "review --url <inspect address> --seconds 2" review.log "$production" 300 pnpm exec automovie review --url "$address" --seconds 2 --out "$logs/review"
+          else
+            rows+=("| inspect --module src/subjects.ts, to its address | no address, see inspect.log | $(( ($(clock) - start) / 1000000 )) |")
+            rows+=("| review --url <inspect address> --seconds 2 | not run | |")
+            failed=1
+          fi
+          kill -- "-$server" 2>/dev/null || true
+          run "check --json" check.json "$production" 600 pnpm exec automovie check --json
+
+          {
+            echo
+            echo "| command | exit status | wall ms |"
+            echo "| --- | --- | ---: |"
+            printf '%s\n' "${rows[@]}"
+          } | tee -a "$logs/production.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
