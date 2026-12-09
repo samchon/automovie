@@ -32,11 +32,12 @@ describe("everyday historical standing brace plan", () => {
    *
    * Scenarios:
    * 1. One foot bears while the other steps back. Both bear from the set cue.
-   * 2. The front ankle holds and the rear ankle moves back by 30% of leg length.
+   * 2. The front ankle holds and the rear ankle moves back by the performer's
+   *    drawn stagger, about 30 % of leg length.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names the brace's swing support, stride and set cue.
    * @evidence contracts/development/testing.md#behavioral-verification Reads contact windows and displayed ankles from the public brace.
-   * @evidence contracts/development/testing.md#independent-expectations The front plant fixes its ankle and the authored stagger sets the rear ankle displacement at set.
+   * @evidence contracts/development/testing.md#independent-expectations The front plant fixes its ankle and the performer's drawn stagger, in leg lengths, sets the rear ankle displacement at set.
    */
   test("Verify that the historical impact brace establishes a grounded stagger", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -96,9 +97,13 @@ describe("everyday historical standing brace plan", () => {
         tolerance,
       ),
     );
+    // The stagger is this performer's own draw, in leg lengths.
+    const stagger: number | undefined = braced.variations.find(({ key }) => key === "brace.stagger")?.value;
+    assert.ok(stagger !== undefined, "the brace reports its drawn stagger");
     const backward: number = from[rearIndex]!.worldPosition.z - to[rearIndex]!.worldPosition.z;
     assert.ok(
-      nclose(backward, 0.3 * (body.measure.thigh + body.measure.shank), tolerance),
+      nclose(backward, stagger * (body.measure.thigh + body.measure.shank), tolerance),
+      `the rear foot steps back ${backward} m for a stagger of ${stagger} leg lengths`,
     );
   });
 });

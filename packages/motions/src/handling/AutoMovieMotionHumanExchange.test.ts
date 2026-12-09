@@ -64,6 +64,7 @@ import {
 import {
   captureRefusal,
 } from "../internal/test/motions/captureRefusal";
+import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
 
 /*
  * The pump frequency of a greeting handshake, hertz (Tagne et al. 2016),
@@ -520,6 +521,8 @@ describe("handling handshake offer entry", () => {
         { partner: "offerer", outcome: "refuse" },
         {
           subject: "refuser",
+          // The refuser takes the offerer's hand, read from the offerer.
+          partners: [{ subject: "offerer", body, plan: syntheticHumanPlan({ duration: 1 }) }],
           offset,
           posture: standing.entry.posture,
           pose: standing.entry.pose,
@@ -718,6 +721,8 @@ describe("handling receive kept offer", () => {
           {
             offset: 2,
             subject: "a",
+            // Each role reads the other's dominant hand.
+            partners: [{ subject: "b", body, plan: syntheticHumanPlan({ duration: 1 }) }],
             holds: { right: "mug" },
             props: [mug],
             meeting: () => met,
@@ -730,6 +735,7 @@ describe("handling receive kept offer", () => {
           {
             offset: 2,
             subject: "b",
+            partners: [{ subject: "a", body, plan: syntheticHumanPlan({ duration: 1 }) }],
             props: [mug],
             meeting: () => met,
           },

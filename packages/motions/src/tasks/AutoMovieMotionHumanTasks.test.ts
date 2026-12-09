@@ -41,6 +41,8 @@ import {
  *
  * Scenarios:
  * 1. Painting, hoeing, bandaging, sewing and knitting direct the held tips.
+ *    The feet keep their entry plants, and the hand that entered with the
+ *    tool grips it through the act and holds it past the end.
  * 2. Brick placement releases after the bedding dwell. Two performers on
  *    one carry each retain their grip and publish one shared load track.
  * 3. An underbody reach preserves a lying base. The first-aid plans can
@@ -212,10 +214,21 @@ describe("tasks work craft plans", () => {
         row.plan.tracks.some((track) =>
           track.type === "limb" && track.limb === "rightArm" &&
           nclose(track.start, 0, 1e-12) && nclose(track.end, row.plan.end, 1e-12)), `${row.name} traces the held tool in the intended frame for the full slot`);
-      assert.ok(row.plan.contacts.length === 2 &&
-        row.plan.contacts.every(({ start, end, kind }) =>
-          nclose(start, 0, 1e-12) && nclose(end, 1, 1e-12) && kind === "plant") &&
-        row.plan.holds.length === 0 && row.plan.launches.length === 0, `${row.name} preserves entry supports and adds no custody changes`);
+      // The feet keep their entry plants, and the hand that entered holding
+      // the tool keeps its grip through the act and holds it past the end.
+      const whole = ({ start, end }: { start: number; end: number }): boolean =>
+        nclose(start, 0, 1e-12) && nclose(end, 1, 1e-12);
+      const held = (side: "left" | "right", prop: string): boolean =>
+        context.entry.holds[side] === prop;
+      const plants = row.plan.contacts.filter(({ kind }) => kind === "plant");
+      const grips = row.plan.contacts.filter(({ kind }) => kind !== "plant");
+      assert.ok(plants.length === 2 && plants.every(whole) &&
+        grips.length > 0 && grips.every((grip) =>
+          grip.kind === "grip" && whole(grip) && grip.support.kind === "prop" &&
+          (grip.part === "leftHand" || grip.part === "rightHand") &&
+          held(grip.part === "leftHand" ? "left" : "right", grip.support.subject)) &&
+        row.plan.holds.every(({ side, prop, start }) => held(side, prop) && nclose(start, 0, 1e-12)) &&
+        row.plan.launches.length === 0, `${row.name} preserves entry supports, keeps the entering tool in hand and adds no custody changes`);
       assert.deepEqual(row.plan.defaults.some(({ key }) => key === "contact.touch"), row.digits, `${row.name} selects the keyed digit part only for textile work`);
     }
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
