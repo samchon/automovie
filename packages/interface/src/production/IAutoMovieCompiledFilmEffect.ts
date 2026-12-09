@@ -5,9 +5,9 @@ import type { IAutoMovieProductionFrameRate } from "./IAutoMovieProductionFrameR
  * Compiler-owned film-global effect runtime consumed by preview and capture.
  *
  * The inner effect is the existing bounded deterministic stream. This wrapper
- * fixes its authority, full-rate clock, and builder identities so a persisted
- * runtime cannot be replayed against a different edit or on a proxy-local frame
- * clock.
+ * fixes its authority, full-rate clock, and compile-time identities so a
+ * persisted runtime cannot be replayed against a different edit or on a
+ * proxy-local frame clock.
  */
 export interface IAutoMovieCompiledFilmEffect {
   /** Film-effect runtime format. */
@@ -22,10 +22,10 @@ export interface IAutoMovieCompiledFilmEffect {
   /** Current production identity. */
   production: string;
 
-  /** Current builder-owned film identity. */
+  /** Current film identity. */
   film: string;
 
-  /** Current aggregate builder input. */
+  /** Current aggregate compile input. */
   compileFingerprint: string;
 
   /** Current normalized edit identity. */
