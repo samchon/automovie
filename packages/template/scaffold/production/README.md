@@ -11,7 +11,7 @@ pnpm install
 pnpm run dev
 ```
 
-In a workspace, run `pnpm install` at the workspace root instead. `dev` opens a page that plays your films. Tell your agent the film you want; it asks what you want to decide before it writes.
+In a workspace, run `pnpm install` at the workspace root instead, and open the workspace root in your coding agent. `dev` opens a page that plays your films. Tell your agent the film you want; it asks what you want to decide before it writes.
 
 ## Where to look
 

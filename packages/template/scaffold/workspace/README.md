@@ -12,7 +12,7 @@ pnpm automovie add shorts/my-film
 pnpm install
 ```
 
-Use `series/<name>` for a long film. Each film is a folder under `movies/shorts/` or `movies/series/`. Open that folder in your coding agent and follow its README.
+Use `series/<name>` for a long film. Each film is a folder under `movies/shorts/` or `movies/series/`, and its own commands, such as `pnpm run dev`, run there. Open this root folder in your coding agent, so it reads the shared `AGENTS.md`, and tell it the film you want.
 
 ## Where things are
 
