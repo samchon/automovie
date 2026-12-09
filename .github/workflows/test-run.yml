@@ -10,6 +10,7 @@ on:
       - "packages/*/tsconfig.json"
       - "packages/*/vitest.config.ts"
       - "packages/*/package.json"
+      - "packages/template/scaffold/**"
       - "gallery/src/**/*.ts"
       - "gallery/src/**/*.tsx"
       - "gallery/vitest.config.ts"
@@ -34,9 +35,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.head_ref != 'campaign/performance' }}
 
 jobs:
-  # The build and test-build workflows check types and lints. This job only
-  # runs the workspace unit suites. It keeps the job name `test`,
-  # the check the master ruleset requires.
+  # The build and test-build workflows check types and lints. This job runs
+  # the workspace unit suites and the scenario that checks the installed
+  # instructions. It keeps the job name `test`, the check the master ruleset
+  # requires.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -51,3 +53,8 @@ jobs:
         run: pnpm test:unit
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+      # #5064: the instructions a production installs cite SDK names that
+      # must resolve to public declarations. It runs after a unit failure too.
+      - name: Check the SDK names the installed instructions cite
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @automovie/test start --include test_integration_template_instructions
