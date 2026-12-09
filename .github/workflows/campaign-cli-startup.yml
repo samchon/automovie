@@ -1,4 +1,4 @@
-# campaign-only (remove before merging PR #5016): scaffold-cli's startup
+# campaign-only (remove before merging PR #5016, tracked in #5033): scaffold-cli's startup
 # measurement for #5019 and #4982's host side. It times the built CLI at the
 # merge base with master and at head, cold and warm, and times capture and
 # render in a production generated from head's packed packages.

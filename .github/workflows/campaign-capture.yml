@@ -1,4 +1,4 @@
-# campaign-only (remove before merging PR #5016): motion-visual's capture batch
+# campaign-only (remove before merging PR #5016, tracked in #5033): motion-visual's capture batch
 # for #4861 and #4991 and the round's visual review. The local machine is too
 # loaded to run it, so every campaign push draws it here and uploads the
 # verdicts, the stills and each case's printed build, heap and draw cost.

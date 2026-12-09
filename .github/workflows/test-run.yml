@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # campaign-only (remove before merging PR #5016): the campaign branch's
+  # campaign-only (remove before merging PR #5016, tracked in #5033): the campaign branch's
   # many workers push every few minutes, so a cancelled run never finishes;
   # its run completes and only the newest pending push waits behind it.
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.head_ref != 'campaign/performance' }}
