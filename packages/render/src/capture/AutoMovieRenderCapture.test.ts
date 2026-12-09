@@ -348,6 +348,8 @@ describe("plan request keys", (): void => {
     parts: [["parts", "hero"]],
     hide: [["hide", "prop"]],
     shade: [["shade", "faces"]],
+    depth: [["depth", "relative"]],
+    pose: [["pose", "bone-segments"]],
     surface: [["surface", "0"]],
     marks: [["marks", "curve/**"]],
     sliver: [["sliver", "6"]],

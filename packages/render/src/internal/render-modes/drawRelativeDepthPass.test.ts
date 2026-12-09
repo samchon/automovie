@@ -120,6 +120,9 @@ describe("drawRelativeDepthPass", (): void => {
     // Renderer state returns to what it was.
     assert.equal(renderer.autoClear, true);
     assert.deepEqual(renderer.viewport.toArray(), [0, 0, 640, 360]);
+    // Subsequent mip levels carry min in R and max in G; the reducer reads both.
+    assert.match(scratch.reduceMaterial!.fragmentShader, /\.rg\b/u);
+    assert.match(scratch.reduceMaterial!.fragmentShader, /max\(hi,\s*s\.g\)/u);
   });
 
   test("rebuilds its targets when the raster size changes", (): void => {

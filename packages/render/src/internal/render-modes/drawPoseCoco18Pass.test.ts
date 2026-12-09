@@ -11,6 +11,7 @@ import { POSE_COCO18_LIMBS } from "./POSE_COCO18_LIMBS";
 function fakeRenderer(): {
   renders: [object, object][];
   target: THREE.WebGLRenderTarget | null;
+  viewport: THREE.Vector4;
 } & Parameters<typeof drawPoseCoco18Pass>[1] {
   const state = {
     autoClear: true,
@@ -35,8 +36,14 @@ function fakeRenderer(): {
     getActiveCubeFace: (): number => 0,
     getActiveMipmapLevel: (): number => 0,
     getViewport: (v: THREE.Vector4): THREE.Vector4 => v.copy(state.viewport),
-    setViewport: (v: THREE.Vector4): void => {
-      state.viewport.copy(v);
+    setViewport: (
+      v: THREE.Vector4 | number,
+      y?: number,
+      w?: number,
+      h?: number,
+    ): void => {
+      if (v instanceof THREE.Vector4) state.viewport.copy(v);
+      else state.viewport.set(v, y ?? 0, w ?? 0, h ?? 0);
     },
     getScissor: (v: THREE.Vector4): THREE.Vector4 => v.copy(state.scissor),
     setScissor: (v: THREE.Vector4): void => {
@@ -119,6 +126,37 @@ describe("drawPoseCoco18Pass", (): void => {
       drawn <=
         POSE_COCO18_LIMBS.length * 48 * 3 + 18 * 24 * 3 + 2 * (20 * 6 + 21 * 24 * 3),
     );
+    assert.deepEqual(renderer.viewport.toArray(), [0, 0, 640, 360]);
+  });
+
+  test("writes into the grown attributes when capacity expands", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    for (let i = 0; i < 12; i++) {
+      const copy: THREE.Scene = rig();
+      scene.add(...copy.children);
+    }
+    scene.updateMatrixWorld(true);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      50,
+      16 / 9,
+      0.1,
+      100,
+    );
+    camera.position.set(0, 1.2, 5);
+    camera.lookAt(0, 1.2, 0);
+    camera.updateMatrixWorld(true);
+    const renderer = fakeRenderer();
+    const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    drawPoseCoco18Pass(scratch, renderer, scene, camera, 640, 360);
+    // 12 poses require more than INITIAL_CAPACITY (65,536) vertices, so grow() ran.
+    assert.ok(scratch.xy!.count > 1 << 16);
+    assert.ok(scratch.geometry!.drawRange.count > 0);
+    // Grown attributes must hold the written clip-space vertices, not zeros.
+    const xy: Float32Array = scratch.xy!.array as Float32Array;
+    let nonZero: number = 0;
+    for (let i = 0; i < scratch.geometry!.drawRange.count * 2; i++)
+      if (xy[i] !== 0) nonZero++;
+    assert.ok(nonZero > 0);
   });
 
   test("emits nothing for a scene without skinned skeletons", (): void => {

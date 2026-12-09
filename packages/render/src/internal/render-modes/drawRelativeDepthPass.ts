@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import type { IPrimaryFailure } from "./IPrimaryFailure";
@@ -214,10 +215,10 @@ void main() {
     for (int dx = 0; dx < 2; dx++) {
       ivec2 p = base + ivec2(dx, dy);
       if (p.x < sourceWidth && p.y < sourceHeight) {
-        float v = texelFetch(source, p, 0).r;
-        if (v > 0.0) {
-          lo = min(lo, v);
-          hi = max(hi, v);
+        vec2 s = texelFetch(source, p, 0).rg;
+        if (s.g > 0.0) {
+          lo = min(lo, s.r);
+          hi = max(hi, s.g);
         }
       }
     }
@@ -241,8 +242,14 @@ void main() {
   fragColor = vec4(vec3(t), 1.0);
 }`;
 
-type IRelativeDepthRenderer = IAutoMovieRenderFramebufferRenderer &
+type IRelativeDepthRenderer = Omit<
+  IAutoMovieRenderFramebufferRenderer,
+  "getContext"
+> &
   Pick<
     THREE.WebGLRenderer,
     "autoClear" | "toneMapping" | "toneMappingExposure" | "render"
-  >;
+  > & {
+    getContext(): IAutoMovieRenderFramebufferContext &
+      Pick<WebGLRenderingContext, "getExtension">;
+  };

@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { createAlbedoMaterial } from "../material-textures/createAlbedoMaterial";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";

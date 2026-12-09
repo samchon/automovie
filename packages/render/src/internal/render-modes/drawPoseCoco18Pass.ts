@@ -101,6 +101,11 @@ export function drawPoseCoco18Pass(
     renderer.autoClear = true;
     renderer.render(scene, camera);
 
+    const poses: IPoseCoco18Pose[] = collectPoseCoco18Skeletons(scene).map(
+      derivePoseCoco18Pose,
+    );
+    // Capacity before writing: a triangle beyond capacity cannot be appended.
+    grow(scratch, poses.length * VERTICES_PER_POSE);
     const builder: IBuilder = {
       xy: scratch.xy.array as Float32Array,
       rgb: scratch.rgb.array as Float32Array,
@@ -113,11 +118,6 @@ export function drawPoseCoco18Pass(
       ),
       ndc: new THREE.Vector4(),
     };
-    const poses: IPoseCoco18Pose[] = collectPoseCoco18Skeletons(scene).map(
-      derivePoseCoco18Pose,
-    );
-    // Capacity before writing: a triangle beyond capacity cannot be appended.
-    grow(scratch, poses.length * VERTICES_PER_POSE);
     for (const pose of poses)
       for (const [limb, [a, b]] of POSE_COCO18_LIMBS.entries()) {
         const pa: IPixel | null = project(pose.body[a] ?? null, builder);

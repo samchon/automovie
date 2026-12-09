@@ -422,10 +422,8 @@ export function mountInspectorScene(
             if (composited) overInspectorTransition(now.transition, camera);
             else if (shaded) shown();
             else if (now.compositor !== null) {
-              if (shadeDraw === undefined) {
-                shadeDraw = AutoMovieRenderInspection.prepareShadeDraw();
-                held.push((): void => shadeDraw!.dispose());
-              }
+              // The pipeline is mount-scoped; `dispose` releases it.
+              shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw();
               shadeDraw.draw({
                 renderer: now.compositor,
                 webgl: true,
@@ -682,6 +680,7 @@ export function mountInspectorScene(
         (): void => now.inspection.restore(),
         (): void => disposeInspectorTransition(now.transition),
         (): void => disposeInspectorBeauty(now.beauty),
+        (): void => shadeDraw?.dispose(),
         (): void => now.renderer.dispose(),
         (): void => now.instance.dispose(),
         (): void => disposeInspectorDiagnosticLog(diagnosticLog),
