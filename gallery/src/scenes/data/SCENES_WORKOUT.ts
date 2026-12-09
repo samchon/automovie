@@ -136,7 +136,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           count: 3,
           on: { prop: "box", affordance: "surface" },
         }),
-        act("highKnees", {
+        act("exercise", {
+          kind: "highKnees",
           count: 4,
           tempo: {
             eccentricDuration: 0.35,
@@ -159,7 +160,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           count: 2,
           on: { prop: "bench", affordance: "edge" },
         }),
-        act("lunges", {
+        act("exercise", {
+          kind: "lunge",
           count: 2,
           tempo: {
             eccentricDuration: 1.5,
@@ -214,7 +216,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("selfAction", { kind: "neckRoll", count: 3 }),
       ]),
       person("oz", "m2", 2.4, 0, 0, [
-        act("highKnees", {
+        act("exercise", {
+          kind: "highKnees",
           count: 4,
           tempo: {
             eccentricDuration: 0.35,
@@ -224,7 +227,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }),
         act("burpee", { count: 4 }),
         act("rest", { left: "hip", right: "hip", hold: 1.2 }),
-        act("highKnees", {
+        act("exercise", {
+          kind: "highKnees",
           count: 4,
           tempo: {
             eccentricDuration: 0.35,
@@ -331,7 +335,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
       person("val", "f2", -0.8, 0, 0, [
         act("jumpRope", { count: 16 }),
-        act("highKnees", {
+        act("exercise", {
+          kind: "highKnees",
           count: 4,
           tempo: {
             eccentricDuration: 0.35,

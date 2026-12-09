@@ -31,12 +31,10 @@ export const MISSING_COMMANDS = {
   approachCart: 4975,
 
   // Exercise and stretch.
-  highKnees: 4924,
   buttKicks: 4924,
   aSkip: 4924,
   jumpRope: 4924,
   burpee: 4924,
-  lunges: 4925,
   splitSquat: 4925,
   wallSit: 4925,
   stepUp: 4925,
