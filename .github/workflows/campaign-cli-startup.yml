@@ -1,8 +1,9 @@
 # campaign-only (remove before merging PR #5016, tracked in #5033): scaffold-cli's startup
 # measurement for #5019 and #4982's host side. It times the CLI installed from
-# packed packages at the merge base with master and at head, cold and warm, and
-# times capture and render in a production generated from head's packed
-# packages.
+# packed packages at the merge base with master and at head, cold and warm. In a
+# production generated from head's packed packages it times capture, render and
+# the dev preview page, and counts the engine and interface builds its test
+# loads (#5026).
 name: campaign-cli-startup
 on:
   pull_request:
@@ -183,6 +184,49 @@ jobs:
           pnpm exec automovie render --module src/subjects.ts --backend software --out "$RUNNER_TEMP/render"
           render=$(( ($(clock) - start) / 1000000 ))
           elapsed=$(node -p "require(process.argv[1]).progress.elapsedMilliseconds" "$RUNNER_TEMP/render/render-report.json")
+          cp "$RUNNER_TEMP/render/render-report.json" "$RUNNER_TEMP/cli-startup/"
+          # The page the production README previews films on: Vite serves
+          # index.html, whose src/main.ts mounts the Viewer inspector. The
+          # browser launches as `--backend software` does
+          # (planCaptureChromiumLaunch.ts).
+          preview_start=$(( $(clock) / 1000000 ))
+          setsid pnpm run dev --port 5199 --strictPort > "$RUNNER_TEMP/cli-startup/dev-server.log" 2>&1 &
+          server=$!
+          preview_status=0
+          PREVIEW_START_MS=$preview_start node - <<'EOF' 2>&1 | tee "$RUNNER_TEMP/cli-startup/preview.log" || preview_status=$?
+          const { chromium } = require("playwright-core");
+          const start = Number(process.env.PREVIEW_START_MS);
+          const url = "http://localhost:5199/";
+          (async () => {
+            for (;;) {
+              const status = await fetch(url).then((response) => response.status, () => 0);
+              if (status === 200) break;
+              if (Date.now() - start > 120_000) throw new Error(`${url} answered no 200 within 120 s`);
+              await new Promise((resolve) => setTimeout(resolve, 500));
+            }
+            const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader"] });
+            try {
+              const page = await browser.newPage();
+              const errors = [];
+              page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+              page.on("console", (message) => {
+                if (message.type() === "error") errors.push(`console: ${message.text()}`);
+              });
+              await page.goto(`${url}?subject=starter`);
+              await page.waitForSelector("#root canvas", { timeout: 120_000 });
+              const canvas = Date.now() - start;
+              if (errors.length !== 0) throw new Error(errors.join("\n"));
+              console.log(`canvas ${canvas}`);
+            } finally {
+              await browser.close();
+            }
+          })().catch((error) => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          EOF
+          kill -- "-$server" 2>/dev/null || true
+          preview=$(sed -n 's/^canvas //p' "$RUNNER_TEMP/cli-startup/preview.log")
           {
             echo
             echo "| production command | wall ms |"
@@ -190,8 +234,29 @@ jobs:
             echo "| capture --subject starter --at 1 | $capture |"
             echo "| render | $render |"
             echo "| render-report progress.elapsedMilliseconds | $elapsed |"
+            echo "| dev, ?subject=starter to #root canvas | ${preview:-failed, see preview.log} |"
           } | tee "$RUNNER_TEMP/cli-startup/production.md" >> "$GITHUB_STEP_SUMMARY"
-          cp "$RUNNER_TEMP/render/render-report.json" "$RUNNER_TEMP/cli-startup/"
+          exit "$preview_status"
+
+      # #5026: a production's modules share one engine and one interface
+      # instance only when no CommonJS build of either loads beside its ES build.
+      - name: Count the SDK builds a production test loads
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/production
+        run: |
+          log="$RUNNER_TEMP/cli-startup/test-module.log"
+          status=0
+          NODE_DEBUG=module pnpm exec automovie test 2> "$log" || status=$?
+          count() { grep -cF -- "$1" "$log" || true; }
+          {
+            echo
+            echo "| package | lines naming lib/index.js (expected 0) | lines naming lib/index.mjs |"
+            echo "| --- | ---: | ---: |"
+            for package in engine interface; do
+              echo "| @automovie/$package | $(count "@automovie/$package/lib/index.js") | $(count "@automovie/$package/lib/index.mjs") |"
+            done
+          } | tee "$RUNNER_TEMP/cli-startup/module-builds.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
