@@ -36,7 +36,6 @@ import { compactFormationPasses } from "../internal/shot-contract/compactFormati
 import { createShotContractSubjectReader } from "../internal/shot-contract/createShotContractSubjectReader";
 import { errorText } from "../internal/shot-contract/errorText";
 import { fromViolations } from "../internal/shot-contract/fromViolations";
-import { heroesMaterialized } from "../internal/shot-contract/heroesMaterialized";
 import { prepareEvaluateShotPredicate } from "../internal/shot-contract/prepareEvaluateShotPredicate";
 import { prepareRealizeShotCameraOutcome } from "../internal/shot-contract/prepareRealizeShotCameraOutcome";
 import { resumeOpeningSnapshot } from "../internal/shot-contract/resumeOpeningSnapshot";
@@ -210,7 +209,6 @@ export namespace AutoMovieEngineShotContract {
               export: props.shot.id,
             },
           },
-          production: null,
           frameFormat: props.runtime.frameFormat,
           world: props.runtime.world ?? null,
           formations: props.runtime.formationDesigns ?? new Map(),
@@ -223,7 +221,6 @@ export namespace AutoMovieEngineShotContract {
             formationMotions: [...(props.runtime.formationMotions ?? [])],
           },
           skeleton: props.runtime.skeleton,
-          collisions: props.runtime.collisions ?? [],
         },
       );
       if (measured.diagnostics.length !== 0)
@@ -312,10 +309,8 @@ export namespace AutoMovieEngineShotContract {
    * sample passes only when every required subject resolves, its box intersects
    * the clipped view frustum of the cropped raster, and the box's depth range
    * satisfies the camera's depth-precision constraint. A formation participant
-   * must materialize its designed count in contiguous chunks, and, once a
-   * production is supplied, every promoted hero node exactly; an actor
-   * participant must be a performed scene node; every builder-reported slot
-   * collision fails.
+   * must materialize its designed count in contiguous chunks; an actor
+   * participant must be a performed scene node.
    *
    * A reference that cannot be resolved, such as an absent node, rig, bone,
    * motion, landmark or formation, makes the predicate or camera subject that
@@ -325,9 +320,9 @@ export namespace AutoMovieEngineShotContract {
    *
    * @param props The contract, the compiled artifacts, and the design context.
    * @returns The realization record, and one `contract-realization-failed`
-   *   diagnostic per slot collision, failing state, mismatched sample list,
-   *   failing event, camera sample, formation and actor, in that order; an
-   *   empty list means the contract is realized.
+   *   diagnostic per failing state, mismatched sample list, failing event,
+   *   camera sample, formation and actor, in that order; an empty list means
+   *   the contract is realized.
    */
   export function realizeShotContract(
     props: IAutoMovieRealizeShotContractProps,
@@ -345,12 +340,6 @@ export namespace AutoMovieEngineShotContract {
         message: `${field} ${expectation}. Correct the actual scene, motion, camera, or source event sample; contract prose and echoed ids are not evidence.`,
       });
     }
-    for (const node of props.collisions)
-      fail(
-        `formation slot "${node}"`,
-        "collides with a coding-agent scene node; ordinary formation slots are builder-owned",
-      );
-
     function gradeState(
       state: IAutoMovieShotContract["opening"][number],
       time: number,
@@ -456,7 +445,7 @@ export namespace AutoMovieEngineShotContract {
       cameras: props.compiled.scene.cameras,
       camera: props.compiled.shot.camera,
       cameraMotion: props.compiled.shot.cameraMotion,
-      frameFormat: props.production?.frameFormat ?? props.frameFormat,
+      frameFormat: props.frameFormat,
     };
     const readCamera: (t: number) => ICameraOutcome = prepareRealizeShotCameraOutcome(
       cameraInput,
@@ -483,17 +472,11 @@ export namespace AutoMovieEngineShotContract {
           const passed: boolean =
             design !== undefined &&
             formation !== undefined &&
-            compactFormationPasses(design, formation) &&
-            // The source pass runs before the builder adds or corrects promoted
-            // hero nodes, then the builder grades again with the production;
-            // requiring heroes here would make that materialization unreachable
-            // for every formation with an override.
-            (props.production === null ||
-              heroesMaterialized(reader, design, formation));
+            compactFormationPasses(design, formation);
           if (passed === false)
             fail(
               `formation "${participant.id}"`,
-              `must materialize one compact ${design?.count ?? 0}-slot runtime with matching anonymous/hero count and contiguous chunks${props.production === null ? "" : ", plus exact promoted hero nodes"}`,
+              `must materialize one compact ${design?.count ?? 0}-slot runtime with matching anonymous/hero count and contiguous chunks`,
             );
           return [
             {

@@ -83,13 +83,6 @@ export function readInstanceSlot(
     throw new RangeError(
       `Instance set "${instanceSet.id}" slot ${slot} has an empty palette.`,
     );
-  const legacy: boolean =
-    instanceSet.prototypes === undefined &&
-    instanceSet.layout.kind !== "lattice" &&
-    instanceSet.layout.kind !== "explicit" &&
-    instanceSet.variation.scale3 === undefined &&
-    instanceSet.variation.rotationDeg === undefined &&
-    instanceSet.variation.visibleProbability === undefined;
   const selected: Pick<
     IAutoMovieCompiledInstancePrototype,
     "id" | "model" | "weight"
@@ -107,7 +100,6 @@ export function readInstanceSlot(
     palette,
     traits: { ...traits, ...explicit?.traits },
   };
-  if (legacy) return base;
   const scale3: IAutoMovieVector3 =
     explicit?.scale ??
     (instanceSet.variation.scale3 === undefined

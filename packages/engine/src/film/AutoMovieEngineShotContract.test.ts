@@ -329,7 +329,6 @@ describe("AutoMovieEngineShotContract.realizeShotContract", (): void => {
     ];
     const result = AutoMovieEngineShotContract.realizeShotContract({
       contract,
-      production: null,
       frameFormat: { width: 640, height: 360 },
       world: null,
       formations: new Map(),
@@ -378,7 +377,6 @@ describe("AutoMovieEngineShotContract.realizeShotContract", (): void => {
           cameraMotion: null,
         },
       },
-      collisions: [],
     });
     assert.ok(result.realization.opening[0]!.passed, "offset opening, including the held override");
     assert.deepEqual(result.realization.closing[0]!.predicates.map(({ passed }) => passed), [true, true, false, false], "midpoint binds the first result and unavailable clips fail separately");

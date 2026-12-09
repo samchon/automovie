@@ -17,10 +17,8 @@ export namespace IAutoMovieRealizeShotContract {
    * sample passes only when every required subject resolves, its box intersects
    * the clipped view frustum of the cropped raster, and the box's depth range
    * satisfies the camera's depth-precision constraint. A formation participant
-   * must materialize its designed count in contiguous chunks, and, once a
-   * production is supplied, every promoted hero node exactly; an actor
-   * participant must be a performed scene node; every builder-reported slot
-   * collision fails.
+   * must materialize its designed count in contiguous chunks; an actor
+   * participant must be a performed scene node.
    *
    * A reference that cannot be resolved, such as an absent node, rig, bone,
    * motion, landmark or formation, makes the predicate or camera subject that
@@ -36,8 +34,8 @@ export namespace IAutoMovieRealizeShotContract {
      */
     realization: IAutoMovieCompiledContractRealization;
     /**
-     * New mutable compile-error list, ordered by slot collisions, states,
-     * sample-list mismatch, events, camera samples, formations and actors.
+     * New mutable compile-error list, ordered by states, sample-list mismatch,
+     * events, camera samples, formations and actors.
      * Empty means this realization pass found no refusal.
      */
     diagnostics: IAutoMovieDiagnostic[];

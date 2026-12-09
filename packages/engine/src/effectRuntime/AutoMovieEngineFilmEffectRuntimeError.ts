@@ -7,9 +7,7 @@ import type { AutoMovieFilmEffectRuntimeErrorCode } from "@automovie/interface";
  * Thrown by the engine's film-effect materialization, identity, frame-rate,
  * interval, sampling and population checks, and by the render job planner for a
  * stale runtime, so a caller can classify the failure by `code` without parsing
- * `message`. The production builder does not read the code: it reports any
- * failure while materializing effects as a `film-effect-cue-invalid` diagnostic
- * carrying the message.
+ * `message`.
  */
 export class AutoMovieEngineFilmEffectRuntimeError extends Error {
   /**

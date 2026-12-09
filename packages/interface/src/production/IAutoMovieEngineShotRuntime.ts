@@ -147,12 +147,6 @@ export interface IAutoMovieEngineShotRuntime {
   models?: readonly IAutoMovieModel[];
 
   /**
-   * Ids of formation slots that collided with an authored scene node while the
-   * builder materialized this shot; each one fails the contract realization.
-   */
-  collisions?: readonly string[];
-
-  /**
    * Whether a staged node has an actor context in the host's registry.
    *
    * `performShot` reports a bone target on a staged node without a context as

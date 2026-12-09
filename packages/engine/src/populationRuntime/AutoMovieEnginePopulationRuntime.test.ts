@@ -859,9 +859,10 @@ describe("AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet", (): 
    * Scenarios:
    *
    * 1. One member past a chunk makes two chunks with exact bounds and centroids.
-   * 2. Without a prototype table the record names none and takes its radius and the
-   *    tiers the set declares for its base group, keeping a declared hero tier
-   *    that a formation would drop, because an instance set has no heroes.
+   * 2. Without a prototype table the record carries the base `default` alone and
+   *    takes its radius and the tiers the set declares for its base group,
+   *    keeping a declared hero tier that a formation would drop, because an
+   *    instance set has no heroes.
    * 3. A table of tall 2 and short 1 compiles with the default first at weight one;
    *    the default keeps the set's tiers, a prototype declaring no tiers draws
    *    through one near tier of its group, a prototype declaring tiers keeps its
@@ -931,11 +932,17 @@ describe("AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet", (): 
         totalCentroid: true,
       }, "one member past a chunk compiles to two exact chunks");
 
-    // 2. No table.
+    // 2. No table: the record carries the base `default` alone, so every
+    // slot's `prototype` resolves, and keeps its declared base tiers and radius.
     assert.deepEqual(namedFacts([
         [
           "noTable",
-          (): boolean => Object.hasOwn(compiled, "prototypes") === false,
+          (): boolean =>
+            compiled.prototypes !== undefined &&
+            compiled.prototypes.length === 1 &&
+            compiled.prototypes[0]!.id === "default" &&
+            compiled.prototypes[0]!.model === "tree" &&
+            compiled.prototypes[0]!.weight === 1,
         ],
         [
           "tiers",
@@ -948,7 +955,7 @@ describe("AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet", (): 
               .join(",") === "hero,near",
         ],
         ["radius", (): boolean => nclose(compiled.projectionRadius, 1.5, 0)],
-      ]), { noTable: true, tiers: true, radius: true }, "a set without a table keeps its declared base tiers and radius");
+      ]), { noTable: true, tiers: true, radius: true }, "a set without a table carries the base default alone and keeps its declared base tiers and radius");
 
     // 3. Table.
     const tabled: IAutoMovieCompiledInstanceSet =

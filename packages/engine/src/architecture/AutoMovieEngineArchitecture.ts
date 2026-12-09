@@ -799,9 +799,7 @@ export namespace AutoMovieEngineArchitecture {
    * document, candidate) once. A citation whose document does not resolve skips
    * candidate checks, while rationale blank checks still report findings.
    * Findings use `$input.evidence[i]` paths and nothing throws. Two references
-   * sharing an id are merged into one candidate set here rather than refused;
-   * the production builder reports that collision as
-   * `design-reference-duplicate`.
+   * sharing an id are merged into one candidate set here rather than refused.
    *
    * @param props.references Observed documents the citations may point at.
    * @param props.evidence Authored citations to judge.
