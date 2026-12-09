@@ -13,9 +13,9 @@ Each row names the route the shipped instructions give a production, and what th
 | Object without archetype | `entities.md#objects`, `3d-modeling/coarse-forms.md` | coarse form; crafting, diffusion, sources for detail | covered |
 | Creature or craft without archetype | `entities.md#everything-else` → `motion/laws/declaring.md` | `@automovie/motions` laws take any `IAutoMovieEntity<Link>`: Quadruped, Bird, Flock (birds, school, swarm), Fish, Snake, Squid, Jellyfish, Crab, Frog, Invertebrate, Vehicle, Aircraft, Rotorcraft, Spacecraft, Sail, Rail, Traffic | gap closed: the shipped text named no law; now names them |
 | Fog, haze | `entities.md#atmosphere-effects-and-cloth` | `IAutoMovieStage.fog`, `fogVisibility`, `medium` | gap closed: unmentioned before |
-| Smoke, dust, mist, spray, rain, snow, sparks, debris | same | `IAutoMovieEffectRecipe` (fog, smoke, dust, spray; ballistic gravity, floor, stains) → `AutoMovieEngineEffect.materializeCompiledEffects` → declared per shot in `IAutoMovieRenderFilmProduction.shotEffects`, which the film host builds, samples and hides (render-perf, #5027) | shipped text rewritten for #5027's host; committed after that host lands |
+| Smoke, dust, mist, spray, rain, snow, sparks, debris | same | `IAutoMovieEffectRecipe` (fog, smoke, dust, spray; ballistic gravity, floor, stains) → `AutoMovieEngineEffect.materializeCompiledEffects` → declared per shot in `IAutoMovieRenderFilmProduction.shotEffects`, which the film host builds, samples and hides (render-perf's b861043771, #5027) | covered: b519688ee3 routes the shipped text to it |
 | Water surface | same | `AutoMovieMotionWave`; pool water archetype | gap closed in instructions |
-| Simulated water in a building's pool, basin or channel | same | `IAutoMovieFluidDomain` and `IAutoMovieWaterFeature` admitted by `AutoMovieEngineFluid.validateWaterFeatures`, declared in the same `shotEffects` | routed by the same #5027 edit |
+| Simulated water in a building's pool, basin or channel | same | `IAutoMovieFluidDomain` and `IAutoMovieWaterFeature` admitted by `AutoMovieEngineFluid.validateWaterFeatures`, declared in the same `shotEffects` | covered by the same b519688ee3 |
 | Cloth, flag, sail | same | `AutoMovieMotionCloth`, `AutoMovieMotionSail`; `AutoMovieEngineSoftBody` under physical feedback | gap closed in instructions |
 | Breaking object | same | `AutoMovieArchetypeFracture`, `AutoMovieEngineConvexFracture` | gap closed in instructions |
 | Fire | `entities.md#flames-screens-and-lettering` | flame cue bound to its practical light | covered |
@@ -28,7 +28,7 @@ Archetype geometry is thin for birds, fish, insects, reptiles, aircraft and vege
 
 ## Defects found and fixed in this round
 
-Issues, filed 2026-12-09: #5019 lazy commands and compile cache (71b264b2fd); #5020 aggregated errors and #5021 command help (f92434713a); #5022 compatibility forms (30bce9e5a5, `instanceSets` open); #5023 one-pass note stripping and #5024 production `.gitignore` (30bce9e5a5); #5025 shipped routing to effects and entity laws (48b19d33e8); #5026 engine loaded twice (every dual package flipped, `interface` in 94fcfc46c0; acceptance pending). OSS sources: `.wiki/oss/scaffold-cli.md`.
+Issues, filed 2026-12-09: #5019 lazy commands and compile cache (71b264b2fd); #5020 aggregated errors and #5021 command help (f92434713a); #5022 compatibility forms (30bce9e5a5, `instanceSets` open); #5023 one-pass note stripping and #5024 production `.gitignore` (30bce9e5a5); #5025 shipped routing to effects and entity laws (48b19d33e8; film-host effects and water b519688ee3); #5026 engine loaded twice (every dual package flipped, `interface` in 94fcfc46c0; acceptance pending). OSS sources: `.wiki/oss/scaffold-cli.md`.
 
 | Defect | Cause | Fix |
 | --- | --- | --- |
