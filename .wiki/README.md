@@ -33,6 +33,7 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 
 - Read open-source sources first from the local corpus `D:/github/contributions` (57 repositories, among them three.js, trajopt, toppra, ruckig, Clarabel.rs, mujoco, dm_control, drake, pinocchio, bullet3, fcl, JoltPhysics, ozz-animation, godot, glTF, vrm-specification, mpfb2 and makehuman). The handover's `d:/github/samchon/contributions` does not exist.
 - Read type errors from `type.watch.log` at the checkout root, written by the shared `pnpm test:types:watch`. Never run `ttsc`.
+- Link a page or a repository file by its path relative to the linking page (`../performance/motion-baseline.md`, `../../packages/motions/src/...`), never by a machine path such as `D:/github/...`, which breaks in any other checkout.
 - Write no scratch, log or temporary file anywhere in the checkout. `.wiki/` and the gitignored capture folders are the only stores.
 - Commit only your own paths with `git commit --only -- <paths>`. Push with `git push origin campaign/performance` only after the current head's `test-run` finishes ([pull-request skill](../.agents/skills/pull-request/SKILL.md)); until then commit the next batch locally.
 - Run full test suites only in CI. Locally run only the affected cases, once per development round, batched, under a `machine-lock.md` slot.
