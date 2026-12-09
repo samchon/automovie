@@ -268,6 +268,8 @@ export type * from "./IAutoMovieProductionCheckDelivery";
 export type * from "./IAutoMovieProductionCheckMeasurement";
 export type * from "./IAutoMovieProductionCheckReview";
 export type * from "./IAutoMovieProductionDeliverable";
+export type * from "./IAutoMovieProductionDeliverableGuidePass";
+export type * from "./IAutoMovieProductionDeliverablePresentation";
 export type * from "./IAutoMovieProductionDesign";
 export type * from "./IAutoMovieProductionDialogueLine";
 export type * from "./IAutoMovieProductionFilmEffectSample";
