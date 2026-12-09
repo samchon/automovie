@@ -33,7 +33,7 @@ Authoritative triage of every open issue of `samchon/automovie` for the `campaig
 - A scene mark ties the gallery to an issue. `gallery/src/motions/package/MISSING_COMMANDS.ts`, each scene's `refusedUntil` and each planned scene's `needs` name an open issue, and `SceneStatus` fails when a mark sets nothing aside. The owner of a template removes that template's `MISSING_COMMANDS` entries and its scenes' marks in the commit that lands it, by a targeted edit of those lines only. This is the only edit of `gallery/**` allowed outside tests-ci.
 - Old pre-#4752 issues (#3708-#4003) cite `lexicon/` modules and `pnpm test:esbuild --include test_*` scenarios that no longer exist. Each was merged into the concrete filing that covers its activity, or closed when no gallery scene or open issue consumes the activity. A restated acceptance for an accepted old issue uses Vitest owner tests and `pnpm --dir packages/motions node:capture`.
 
-CI state of master and of PR #5016's heads is `tests-ci`'s record, `.wiki/ci/inventory.md`.
+CI state of PR #5016's heads is `tests-ci`'s record, `.wiki/ci/inventory.md`; master's is #5005's row.
 
 ## Accepted issues by owner
 
@@ -198,10 +198,10 @@ CI state of master and of PR #5016's heads is `tests-ci`'s record, `.wiki/ci/inv
 
 | Issue | Title | Depends on | Note |
 | --- | --- | --- | --- |
-| #4882 | fix(gallery): re-author scene records that name removed actions and make a missing template fail | none | gallery scene records: stale marks and missing-template waits; CI SceneStatus tests fail on HEAD |
+| #4882 | fix(gallery): re-author scene records that name removed actions and make a missing template fail | none | gallery scene records: stale marks and missing-template waits; `SceneStatus.test.ts` passes in `test-run` 48362972654 (d32d4c1691); 2ced99e076 (`Refs #4882`) names a missing command's issue; the gallery's binding of motions internals is in Cross-owner requests |
 | #4883 | test: audit every suite for vacuous passes that hide removed or broken subjects | none | vacuous-pass audit across suites |
 | #4994 | Fix the unit tests campaign #4847 left skipped | each skip site's cause owner (see Cross-owner requests) | remove every skip by fixing its cause |
-| #5005 | ci: verify master after #4860's admin merge and fix every red check | none | master is red: website, e2e, test-run; causes in `.wiki/ci/inventory.md` |
+| #5005 | ci: verify master after #4860's admin merge and fix every red check | none | only `website` runs on a master push, and its last run 48300550476 (53e802b57e) failed; `build`, `test-build`, `test-run` and `e2e` run on pull requests only, so PR #5016's green head verifies master's code; per-head reds and causes are in `.wiki/ci/inventory.md` |
 | #5008 | website: check every composed scene within the one scenes job, without shards | none | every composed scene judged in the one scenes job |
 | #5009 | test: audit package suites for duplicate, zero-value and whole-take unit tests | none | duplicate, zero-value and whole-take unit tests |
 | #5017 | fix(gallery): clear the website bake's worker failures and its timeout (talking-hands, knights, shoulder-greeting) | #4882, #5005 | new: website bake worker failures (talking-hands, knights) and timeout (shoulder-greeting); 76254a6cbd (`Refs #5017`) closed out motion-core checkpoint regressions from 9378ae0087 |
