@@ -19,7 +19,7 @@ jobs:
   capture:
     if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'campaign/performance' }}
     runs-on: ubuntu-latest
-    # The step backstops below sum to 330 minutes with setup.
+    # The step backstops below sum to 285 minutes; the margin covers setup.
     timeout-minutes: 360
     defaults:
       run:
