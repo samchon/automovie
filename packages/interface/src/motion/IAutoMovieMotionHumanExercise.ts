@@ -27,7 +27,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *   the hips there, and steps back.
  * - High knees: one knee rises per repetition, alternating, the ankle under a
  *   thigh raised to the horizontal ahead of the hip, the hips carried over the
- *   standing foot and the opposite arm swung forward.
+ *   standing foot and the opposite arm swung forward. With no pause on top,
+ *   the act stands one more concentric span on both feet after the last knee.
  * - Jumping jack: the feet jump apart to 1.5 half shoulder widths each side of
  *   the midline (provisional) with the arms raised overhead, and back; a hop of
  *   4 cm (provisional) lifts the body in each jump, the feet free while they

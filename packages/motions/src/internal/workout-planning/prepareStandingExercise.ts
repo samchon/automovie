@@ -62,6 +62,12 @@ export function prepareStandingExercise(
       enter: { name: "enter", length: 0 },
       count,
       steps: varyStandingWorkoutSteps(params.kind, row.steps),
+      // A row with no pause on top lands its last foot as its last
+      // repetition ends, so the act stands one more concentric span on both
+      // feet and ends borne.
+      ...(pace.top > 0
+        ? {}
+        : { release: { name: "settle", length: tempo.concentricDuration, still: true } }),
       end: "relax",
       ...(params.manner === undefined ? {} : { manner: params.manner }),
     });

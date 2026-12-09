@@ -156,6 +156,7 @@ describe("prepareStandingExercise", () => {
  * 2. The lunge's lead foot leaves and lands twice a repetition while the
  *    trailing foot bears throughout; high knees lift alternate feet, the
  *    first on `side`; the jumping jack's feet both leave twice a repetition.
+ *    A foot that leaves its place as the act opens has no support there.
  * 3. Each kind keeps its own pace when no tempo is given.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names each kind's cues, the feet's support windows and the default paces.
@@ -193,27 +194,31 @@ describe("AutoMovieMotionHumanWorkout.exercise kinds", () => {
   });
 
   test("lifts each kind's feet in its own pattern", () => {
-    // The lunge's lead foot stands on its entry place around two outings and
-    // on its footprint during each; the trailing foot bears throughout.
+    // The lunge's lead foot leaves as the act opens, bears on its footprint
+    // during each outing and on its entry place over each top pause; the
+    // trailing foot bears throughout.
     const lunge: IAutoMovieMotionHumanPrepared = plan({ kind: "lunge", count: 2, side: "left" });
     assert.equal(windows(lunge, "rightFoot"), 1);
-    assert.equal(windows(lunge, "leftFoot"), 5);
-    // High knees lift the right foot on repetitions 1 and 3 and the left on 2
-    // and 4, so each foot bears around two lifts.
+    assert.equal(windows(lunge, "leftFoot"), 4);
+    // High knees lift the right knee as the act opens and on repetition 3,
+    // the left on 2 and 4: the right foot bears between its lifts and after
+    // them, the left before, between and after its lifts, through the settle
+    // on both feet that ends the act.
     const knees: IAutoMovieMotionHumanPrepared = plan({ kind: "highKnees", count: 4 });
-    assert.equal(windows(knees, "rightFoot"), 3);
+    assert.equal(windows(knees, "rightFoot"), 2);
     assert.equal(windows(knees, "leftFoot"), 3);
-    const first: number = Math.min(
-      ...knees.contacts.filter((c) => c.part === "rightFoot").map((c) => c.end),
-    );
+    for (const foot of ["leftFoot", "rightFoot"])
+      assert.ok(knees.contacts.some((c) => c.part === foot && Math.abs(c.end - 1) < 1e-9), `${foot} bears at the end`);
     assert.ok(
-      knees.contacts.some((c) => c.part === "leftFoot" && c.end > first),
-      "the left foot still bears when the right first lifts",
+      knees.contacts.some((c) => c.part === "leftFoot" && c.start === 0) &&
+        !knees.contacts.some((c) => c.part === "rightFoot" && c.start === 0),
+      "the right knee rises first while the left foot bears",
     );
-    // A jumping jack's feet both stand together and apart in turn.
+    // A jumping jack's feet leave together as the act opens, then stand
+    // apart and together in turn.
     const jacks: IAutoMovieMotionHumanPrepared = plan({ kind: "jumpingJack", count: 2 });
     for (const foot of ["leftFoot", "rightFoot"])
-      assert.equal(windows(jacks, foot), 5, foot);
+      assert.equal(windows(jacks, foot), 4, foot);
   });
 
   test("keeps each kind's own pace when no tempo is given", () => {
