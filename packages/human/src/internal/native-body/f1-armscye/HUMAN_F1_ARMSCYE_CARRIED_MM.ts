@@ -1,2 +1,5 @@
-/** How far before its first knot the arm's face is carried so the contact lies on it, mm: past the deepest crossing by 16 mm. */
-export const HUMAN_F1_ARMSCYE_CARRIED_MM: number = 22;
+import { HUMAN_F1_ARMSCYE_PARAMS } from "../../../generation/f1/HUMAN_F1_ARMSCYE_PARAMS";
+
+/** Arm proximal carry length sourced from `HUMAN_F1_ARMSCYE_PARAMS`. */
+export const HUMAN_F1_ARMSCYE_CARRIED_MM: number =
+  HUMAN_F1_ARMSCYE_PARAMS.carriedMm;

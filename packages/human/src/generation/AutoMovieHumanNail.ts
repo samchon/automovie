@@ -7,6 +7,7 @@ import { humanNailCreate } from "../internal/digit/nail/humanNailCreate";
 import { humanNailOwns } from "../internal/digit/nail/humanNailOwns";
 import { humanNailSink } from "../internal/digit/nail/humanNailSink";
 import { humanNailStep } from "../internal/digit/nail/humanNailStep";
+import type { IHumanNailSolverParams } from "../internal/limbs/nails/IHumanNailSolverParams";
 
 /**
  * A nail on a digit's distal segment: one law for every finger and toe.
@@ -122,6 +123,7 @@ export namespace AutoMovieHumanNail {
     proportions: IAutoMovieHumanNail.IProportions,
     margin: number,
     spread: number,
+    solver?: IHumanNailSolverParams,
   ): IAutoMovieHumanNail.INail {
     return humanNailCreate(
       name,
@@ -131,6 +133,7 @@ export namespace AutoMovieHumanNail {
       proportions,
       margin,
       spread,
+      solver,
     );
   }
 }

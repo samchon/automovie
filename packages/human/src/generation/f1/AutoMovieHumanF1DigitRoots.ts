@@ -1,24 +1,23 @@
-import type { AutoMovieHumanRootMerge } from "../AutoMovieHumanRootMerge";
+import type { IHumanDigitRootSetParams } from "../../internal/limbs/digit-roots/IHumanDigitRootSetParams";
 
 /**
- * Where each of f1's digits starts inside its limb and how wide it blends with
- * it (`AutoMovieHumanRootMerge`), in the order they are merged.
+ * Pure F1 experimental specimen digit-root attachment preset (`ESTIMATE`) for
+ * merging hand fingers and foot toes onto their closed limb domes
+ * (`AutoMovieHumanRootMerge`).
  *
- * A station stands beside the digit's metacarpophalangeal or
- * metatarsophalangeal joint, the first centre of its path. A reach under 1
- * lets that side of the digit dive under the limb's skin; a digit at the limb's
- * edge (index, little, big toe) keeps its outer side within 5 % so the edge
- * runs straight into it. The chords are in the digit's own phases: a finger's
- * back is `-v` (the sixth of eight), a toe's is `+u` (the first). They are wide
- * over the knuckle, where the two surfaces run on, and at most half the gap to
- * the neighbour in a web. A digit that lies along its limb names where its
- * sides stand against the limb's skin (`places`). ESTIMATE: each is set on
- * matched renders beside the reference, within what the two surfaces'
- * curvatures admit.
+ * Provenance and maturity:
+ * - Stations stand beside each digit's MCP or MTP joint in reference-pose mm;
+ *   reach shares under 1 let diving sides cross cleanly under the limb skin,
+ *   while border digits (index, pinky, big toe) stay within 5 % of 1.
+ * - Phase-indexed blend chords are wide over dorsal knuckles and bounded by
+ *   half the interdigital web gap between neighbours.
+ * - Optional `places` register nearly tangential rays (thumb metacarpal,
+ *   fifth toe) at explicit signed clearances against the parent limb skin.
+ * - Single-specimen `ESTIMATE` calibrated on matched F1 renders and 10 %
+ *   anthropometric sweeps; provisional until derived from realized web gaps
+ *   and surface curvature radii.
  */
-export const AutoMovieHumanF1DigitRoots: Readonly<
-  Record<"arm" | "leg", readonly IDigitRoot[]>
-> = {
+export const AutoMovieHumanF1DigitRoots: IHumanDigitRootSetParams = {
   arm: [
     {
       digit: "finger.thumb",
@@ -91,18 +90,3 @@ export const AutoMovieHumanF1DigitRoots: Readonly<
     },
   ],
 };
-
-/** One digit's root. */
-interface IDigitRoot {
-  /** The digit's family. */
-  digit: string;
-
-  /** The digit's end inside its limb, stations at the reference pose, mm. */
-  root: AutoMovieHumanRootMerge.IRoot;
-
-  /** The blend's chords round the digit, mm. */
-  chords: readonly number[];
-
-  /** Where the sides that lie along the limb stand against its skin. */
-  places?: readonly AutoMovieHumanRootMerge.IPlace[];
-}

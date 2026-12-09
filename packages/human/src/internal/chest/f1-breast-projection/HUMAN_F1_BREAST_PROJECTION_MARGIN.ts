@@ -1,5 +1,5 @@
-/**
- * How far outside the port loop the trunk's move fades, as a share of the
- * loop's own radius at each clock: 28 mm along the station.
- */
-export const HUMAN_F1_BREAST_PROJECTION_MARGIN: number = 0.5;
+import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../../generation/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
+
+/** Outer radial fade share sourced from `HUMAN_F1_BREAST_PROJECTION_PARAMS`. */
+export const HUMAN_F1_BREAST_PROJECTION_MARGIN: number =
+  HUMAN_F1_BREAST_PROJECTION_PARAMS.margin;

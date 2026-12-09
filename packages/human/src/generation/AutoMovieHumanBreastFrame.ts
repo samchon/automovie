@@ -5,6 +5,7 @@ import type {
 
 import { HUMAN_BREAST_FRAME_TILT } from "../internal/chest/breast-frame/HUMAN_BREAST_FRAME_TILT";
 import { humanBreastFrameCreate } from "../internal/chest/breast-frame/humanBreastFrameCreate";
+import type { IHumanBreastFrameParams } from "../internal/trunk-connections/breast-geometry/IHumanBreastFrameParams";
 
 /**
  * The breast's own frame: its centre is the bust point on the chest wall, not
@@ -33,7 +34,8 @@ export namespace AutoMovieHumanBreastFrame {
    */
   export function create(
     input: IAutoMovieHumanBreastFrame.IInput,
+    params?: IHumanBreastFrameParams,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    return humanBreastFrameCreate(input);
+    return humanBreastFrameCreate(input, params);
   }
 }

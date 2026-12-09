@@ -4,6 +4,7 @@ import { HUMAN_ARM_F1_LINES_FOREARM } from "../internal/arm/arm-f1-lines/HUMAN_A
 import { HUMAN_ARM_F1_LINES_HAND } from "../internal/arm/arm-f1-lines/HUMAN_ARM_F1_LINES_HAND";
 import { HUMAN_ARM_F1_LINES_HUMERUS } from "../internal/arm/arm-f1-lines/HUMAN_ARM_F1_LINES_HUMERUS";
 import { humanArmF1LinesSleeve } from "../internal/arm/arm-f1-lines/humanArmF1LinesSleeve";
+import type { IHumanContourSleeveParams } from "../internal/limbs/contour-sleeve/IHumanContourSleeveParams";
 
 /**
  * F1's arm lines: the control points of the arm's sparse 2D view curves for the
@@ -54,8 +55,9 @@ export namespace AutoMovieHumanArmF1Lines {
     shoulder: IAutoMovieHumanArmF1Lines.IFixedRing,
     rows: readonly IAutoMovieHumanArmF1Lines.IFixedRing[],
     wrist: IAutoMovieHumanArmF1Lines.IFixedRing,
+    params?: IHumanContourSleeveParams,
   ): IAutoMovieHumanArmF1Lines.IFixedMesh {
-    return humanArmF1LinesSleeve(shoulder, rows, wrist);
+    return humanArmF1LinesSleeve(shoulder, rows, wrist, params);
   }
 
   /** The upper arm from GH. */

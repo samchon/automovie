@@ -795,7 +795,7 @@ function heroInput(count: number, seed: number): IPlaygroundComposition {
       const z = 4 * Math.floor(index / 20);
       return {
         subject: `walker-${index}`,
-        body: index % 2 === 0 ? "f1" : "m1",
+        body: index % 2 === 0 ? "f2" : "m1",
         x,
         z,
         yaw: 0,

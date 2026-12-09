@@ -10,6 +10,7 @@ import { HUMAN_NAIL_PLATE_WIDTH_SHARE } from "../internal/digit/nail-plate/HUMAN
 import { humanNailPlateAcross } from "../internal/digit/nail-plate/humanNailPlateAcross";
 import { humanNailPlatePoint } from "../internal/digit/nail-plate/humanNailPlatePoint";
 import { humanNailPlateSize } from "../internal/digit/nail-plate/humanNailPlateSize";
+import type { IHumanNailPlateParams } from "../internal/limbs/nails/IHumanNailPlateParams";
 
 /**
  * The nail plate: a thin curved plate on the dorsal side of the distal
@@ -63,8 +64,9 @@ export namespace AutoMovieHumanNailPlate {
    */
   export function size(
     input: IAutoMovieHumanNailPlate.IInput,
+    params?: IHumanNailPlateParams,
   ): IAutoMovieHumanNailPlate.ISize {
-    return humanNailPlateSize(input);
+    return humanNailPlateSize(input, params);
   }
 
   /**

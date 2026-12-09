@@ -22,7 +22,7 @@ export function humanHandConstructionFixedContour(
             loop: (typeof section.loops)[number],
           ): IAutoMovieContourLoft64.ISection["loops"][number] => {
             if (loop.winding !== 1 && loop.winding !== -1)
-              throw new Error("A fixed F1 loop has no declared winding");
+              throw new Error("A fixed contour loop has no declared winding");
             return {
               ...loop,
               winding: loop.winding,
@@ -42,7 +42,7 @@ export function humanHandConstructionFixedContour(
           event.kind !== "maximum"
         )
           throw new Error(
-            "A fixed F1 contour event has an unknown incidence",
+            "A fixed contour event has an unknown incidence",
           );
         return {
           ...event,

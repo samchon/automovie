@@ -1,4 +1,4 @@
-import { humanTipDomeStart } from "../internal/conic/tip-dome/humanTipDomeStart";
+import { humanTipDomeStart } from "../internal/limbs/tip-dome/humanTipDomeStart";
 
 /**
  * Where a closed end's dome begins: the station at which the stretch left before the pole is a stated share of the section's own reach

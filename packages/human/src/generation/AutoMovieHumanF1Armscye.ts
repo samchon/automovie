@@ -12,7 +12,9 @@ import { HUMAN_F1_ARMSCYE_NEAR_MM } from "../internal/native-body/f1-armscye/HUM
 import { HUMAN_F1_ARMSCYE_RING_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_RING_MM";
 import { humanF1ArmscyeCreate } from "../internal/native-body/f1-armscye/humanF1ArmscyeCreate";
 import { humanF1ArmscyeSurface } from "../internal/native-body/f1-armscye/humanF1ArmscyeSurface";
+import type { IHumanArmscyeParams } from "../internal/trunk-connections/armscye/IHumanArmscyeParams";
 import type { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
+import { HUMAN_F1_ARMSCYE_PARAMS } from "./f1/HUMAN_F1_ARMSCYE_PARAMS";
 
 /**
  * The armscye's loop, generated for the person from the two fields that meet there: where the arm's wall, carried inward of its first
@@ -144,8 +146,13 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains the surface's own closure only.
    * @evidence contracts/development/common.md#meaningful-documentation States frames and units.
    */
-  export function surface(thorax: IAutoMovieHumanSegmentFrame, shoulder: Readonly<AutoMovieVector3Tuple>, elbow: Readonly<AutoMovieVector3Tuple>): AutoMovieHumanLandmarkSurface.ISurface {
-    return humanF1ArmscyeSurface(thorax, shoulder, elbow);
+  export function surface(
+    thorax: IAutoMovieHumanSegmentFrame,
+    shoulder: Readonly<AutoMovieVector3Tuple>,
+    elbow: Readonly<AutoMovieVector3Tuple>,
+    params: Pick<IHumanArmscyeParams, "landmarksThoraxMm"> = HUMAN_F1_ARMSCYE_PARAMS,
+  ): AutoMovieHumanLandmarkSurface.ISurface {
+    return humanF1ArmscyeSurface(thorax, shoulder, elbow, params);
   }
 
   /**
@@ -164,7 +171,13 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; the readers die with the call.
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
-  export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule: IRule | undefined = undefined): IContact {
-    return humanF1ArmscyeCreate(trunk, arm, count, rule);
+  export function create(
+    trunk: IAutoMovieViewPart,
+    arm: IAutoMovieViewPart,
+    count: number,
+    rule: IRule | undefined = undefined,
+    params: IHumanArmscyeParams = HUMAN_F1_ARMSCYE_PARAMS,
+  ): IContact {
+    return humanF1ArmscyeCreate(trunk, arm, count, rule, params);
   }
 }

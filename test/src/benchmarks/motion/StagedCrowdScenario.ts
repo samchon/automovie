@@ -51,7 +51,7 @@ type Region = NonNullable<IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoM
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
-const BODY_IDS = ["f1", "m1", "f2", "m2"] as const;
+const BODY_IDS = ["f2", "m1", "m2"] as const;
 
 /** Staged crowd benchmark scenario builders and contact refusal verifier. */
 export namespace StagedCrowdScenario {
@@ -108,7 +108,12 @@ export namespace StagedCrowdScenario {
     );
     const background = count - motion.performers.length - groupCount * groupSize;
     const formations = BODY_IDS.map((body, index) =>
-      formation(body, index, Math.floor((background + 3 - index) / 4), seed),
+      formation(
+        body,
+        index,
+        Math.floor((background + BODY_IDS.length - 1 - index) / BODY_IDS.length),
+        seed,
+      ),
     );
     return {
       count,

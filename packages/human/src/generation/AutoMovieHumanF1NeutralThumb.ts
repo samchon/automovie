@@ -5,6 +5,7 @@ import type {
 
 import { HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE } from "../internal/digit/f1-neutral-thumb/HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE";
 import { humanF1NeutralThumbRotation } from "../internal/digit/f1-neutral-thumb/humanF1NeutralThumbRotation";
+import type { IHumanNeutralThumbParams } from "../internal/limbs/neutral-thumb/IHumanNeutralThumbParams";
 
 /**
  * F1's thumb carpometacarpal neutral, on its own continuous skins.
@@ -51,7 +52,8 @@ export namespace AutoMovieHumanF1NeutralThumb {
   export function rotation(
     placed: IAutoMovieHumanF1.IAssembly,
     layer: number,
+    params?: IHumanNeutralThumbParams,
   ): AutoMovieMatrix3Tuple {
-    return humanF1NeutralThumbRotation(placed, layer);
+    return humanF1NeutralThumbRotation(placed, layer, params);
   }
 }

@@ -1,41 +1,53 @@
 import type { IHumanEyeConstructionParams } from "./eye-construction/IHumanEyeConstructionParams";
+import { HUMAN_FACE_PRIORS_PUBLISHED } from "./face-priors/HUMAN_FACE_PRIORS_PUBLISHED";
 
 /**
  * Specimen parameter preset for F1's eye globe seating, orbital pocket gap,
- * and bilateral palpebral-fissure port outlines.
+ * anatomical tarsal margin shelf, and bilateral palpebral-fissure ciliary
+ * outline.
  *
- * Basis and provisional status: these values are single-specimen F1-calibrated
- * parameters (`Own` / `ESTIMATE` in `f1-rules.md`), isolated here as pure data
- * injected into the general eye-construction and eyelid-port builders. Both the
- * seating offsets (`apexRecessionMm`, `equatorRecessionMm`,
- * `posteriorRecessionMm`, `visibleCapAdvanceMm`, `capBlendMm`) and the frontal
- * arch tables (`hostArches`, `pocketArches`, `rimCentreMm`) are immature
- * starting points to be superseded by anatomy-driven orbital and eyelid laws.
+ * Basis and provisional status:
+ * - Globe seating offsets (`globeDiameterMm`, `apexRecessionMm`,
+ *   `equatorRecessionMm`, `posteriorRecessionMm`, `visibleCapAdvanceMm`,
+ *   `capBlendMm`, `conjunctivalGapMm`) and frontal ciliary arch table
+ *   (`hostArches`, `rimCentreMm`) are single-specimen F1-calibrated values
+ *   (`Own` / `ESTIMATE` in `f1-rules.md`), isolated here as pure data injected
+ *   into the general eye-construction and eyelid-port builders.
+ * - `marginShelf.upperMarginThicknessMm` (1.95 mm) and `lowerMarginThicknessMm`
+ *   (1.87 mm) come from published ocular biometry (`Source`: Hykin & Bron 1992
+ *   via Zhu et al. 2022); the radial recess offsets, conic canthal fillet
+ *   setbacks, and band-profile squareness are `ESTIMATE` parameters deriving
+ *   the posterior conjunctival rail directly from `hostArches`.
  */
 export const HUMAN_F1_EYE_PARAMS: IHumanEyeConstructionParams = {
-  // Transverse bounding extent of F1's positive-side globe in the head frame, mm.
+  // Own: transverse bounding extent of F1's positive-side globe in the head frame, mm.
   globeDiameterMm: 29.955,
-  // F1's corneal apex, equator, and posterior pole recessions behind the scaled biometric profile, mm.
+  // Own: F1's corneal apex, equator, and posterior pole recessions behind the scaled biometric profile, mm.
   apexRecessionMm: 0.237,
   equatorRecessionMm: 1.2,
   posteriorRecessionMm: 1.41,
-  // Limbal blend span in biometric units before scaling to `globeDiameterMm`, mm.
+  // ESTIMATE: limbal blend span in biometric units before scaling to `globeDiameterMm`, mm.
   limbalWidthMm: 3.75,
-  // Visible anterior cap advance over the buried globe and its ease-in blend span, mm.
+  // Own / ESTIMATE: visible anterior cap advance over the buried globe and its ease-in blend span, mm.
   visibleCapAdvanceMm: 0.76,
   capBlendMm: 5,
-  // Tear-film and conjunctival-sac radial clearance between globe and pocket wall, mm.
+  // ESTIMATE: tear-film and conjunctival-sac radial clearance between globe and pocket wall, mm.
   conjunctivalGapMm: 0.2,
   eyelidPort: {
     referenceCanthalSpanMm: 33.00157785415647,
     rimCentreMm: [-2.2, 1.5],
-    columns: 160,
-    rows: 20,
+    // ESTIMATE: 192 columns (~0.3 mm circumferential spacing) resolves sharp 0.25-0.35 mm conic canthal corners cleanly.
+    columns: 192,
+    rows: 24,
     railScanMm: 0.2,
-    // F1 +Z palpebral-fissure host loop (`trunk`) in head frontal coordinates
+    // Own: F1 +Z anterior ciliary border (`trunk` cut) in head frontal coordinates
     // relative to `eye.origin` ([dZ, dY] mm; dZ > 0 lateral, dY > 0 up).
+    // Conic canthal fillets (`medialTipFilletMm: 0.22`, `lateralTipFilletMm: 0.15`, ESTIMATE)
+    // sharpen the lateral commissure while retaining a subtle medial caruncle rounding.
     hostArches: {
-      tipFilletMm: 0.7,
+      tipFilletMm: 0.2,
+      medialTipFilletMm: 0.22,
+      lateralTipFilletMm: 0.15,
       upper: [
         [-10.95, -4.15],
         [-10.6, -3.05],
@@ -73,46 +85,15 @@ export const HUMAN_F1_EYE_PARAMS: IHumanEyeConstructionParams = {
         [14.27, -0.75],
       ],
     },
-    // F1 +Z conjunctival-fornix rail on `eye.pocket`, enclosing `hostArches`
-    // in the frontal plane so the eyelid band rolls smoothly onto the globe.
-    pocketArches: {
-      tipFilletMm: 0.7,
-      upper: [
-        [-11.45, -4.15],
-        [-11.05, -2.75],
-        [-10.48, -1.5],
-        [-9.75, -0.55],
-        [-8.65, 0.25],
-        [-7.03, 1.25],
-        [-5.03, 2.38],
-        [-2.53, 3.22],
-        [-0.03, 3.58],
-        [2.97, 3.58],
-        [5.97, 3.35],
-        [8.97, 3.05],
-        [11.47, 2.4],
-        [13.05, 1.62],
-        [14.15, 0.5],
-        [14.68, -0.75],
-      ],
-      lower: [
-        [-11.45, -4.15],
-        [-11.0, -5.25],
-        [-10.48, -5.98],
-        [-9.8, -6.48],
-        [-8.65, -6.88],
-        [-7.03, -7.25],
-        [-5.03, -7.65],
-        [-2.53, -8.02],
-        [-0.03, -8.2],
-        [2.97, -8.02],
-        [5.97, -7.48],
-        [8.97, -6.45],
-        [11.47, -4.95],
-        [13.1, -3.55],
-        [14.18, -2.1],
-        [14.68, -0.75],
-      ],
+    // Derived posterior conjunctival rail + ~2 mm anatomical tarsal margin shelf.
+    marginShelf: {
+      upperMarginThicknessMm: HUMAN_FACE_PRIORS_PUBLISHED.lidMarginUpperMm,
+      lowerMarginThicknessMm: HUMAN_FACE_PRIORS_PUBLISHED.lidMarginLowerMm,
+      upperRecessMm: 0.5,
+      lowerRecessMm: 0.62,
+      canthalRecessMm: 0.14,
+      shelfSquareness: 0.24,
+      canthalFadeRad: 0.45,
     },
   },
 };

@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanNeckPrior,
   IAutoMovieHumanNeckSource,
 } from "@automovie/interface";
 
@@ -40,8 +41,9 @@ export namespace AutoMovieHumanNeckSource {
   export function of(
     inputs: Pick<IAutoMovieHumanHeadInputs, "neck" | "neckBase" | "sex">,
     scale: number,
+    prior?: IAutoMovieHumanNeckPrior.IPrior,
   ): IAutoMovieHumanNeckSource.IOutput {
-    return humanNeckSourceOf(inputs, scale);
+    return humanNeckSourceOf(inputs, scale, prior);
   }
 
   /**
