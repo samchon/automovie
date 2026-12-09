@@ -67,3 +67,4 @@ export * from "./AutoMovieArchetypeQuadrupedMotion";
 export * from "./AutoMovieArchetypeQuadrupedRest";
 export * from "./AutoMovieArchetypeQuadrupedRestPlan";
 export * from "./AutoMovieArchetypeQuadrupedSkeleton";
+export * from "./AutoMovieArchetypeSnake";

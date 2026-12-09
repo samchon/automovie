@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBird } from "@automovie/archetypes";
+import { AutoMovieArchetypeBird, AutoMovieArchetypeSnake } from "@automovie/archetypes";
 import { AutoMovieEngineEntity } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
+import { AutoMovieMotionSnake } from "../../entity/AutoMovieMotionSnake";
 
 /**
  * Pin that the bird flight law drives the stock bird archetype's own hinges.
@@ -74,4 +75,42 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
       Math.abs((pause.travels[`${side}Wrist`] ?? 0) - 60) <= 1e-9,
       `${side} wrist tucked in the pause: ${pause.travels[`${side}Wrist`]}`,
     );
+});
+
+/**
+ * Pin that the serpentine law prepares on the stock snake archetype's links.
+ *
+ * The links are the lowered rig's chain, head to tail: the head's link to the
+ * first hinge, then each hinge to the next, then the last to the tail tip. The
+ * law admits them and gives a frame to every link. Driving the hinges from
+ * those frames waits on a binder the chain laws lack (dossier, #5028).
+ */
+test("the serpentine law prepares its wave on the stock snake archetype's own links", (): void => {
+  const snake = AutoMovieArchetypeSnake.create();
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(snake);
+  const rest = AutoMovieEngineEntity.prepare(entity).pose({
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    links: {},
+    travels: {},
+  }).links;
+  const joints: number[] = [
+    0,
+    ...Array.from(
+      { length: AutoMovieArchetypeSnake.SEGMENTS - 1 },
+      (_, i): number => rest[`segment${i + 1}`]!.position.z,
+    ),
+    -snake.dimensions.length,
+  ];
+  const links: number[] = joints
+    .slice(1)
+    .map((z: number, i: number): number => joints[i]! - z);
+  assert.equal(links.length, AutoMovieArchetypeSnake.SEGMENTS);
+  const wave = AutoMovieMotionSnake.serpentine({
+    links,
+    wavelength: snake.dimensions.length / 1.5,
+    frequency: 1,
+    winding: 40,
+  });
+  if (!wave.success) assert.fail(JSON.stringify(wave));
+  assert.equal(wave.value.at(0.3).length, AutoMovieArchetypeSnake.SEGMENTS);
 });

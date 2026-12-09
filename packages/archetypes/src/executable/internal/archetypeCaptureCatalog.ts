@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
 import { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
@@ -320,6 +321,15 @@ export function archetypeCaptureCatalog(): Readonly<
         rightShoulder: 40,
         leftWrist: 60,
         rightWrist: 60,
+      }),
+    }),
+    // The snake straight, and bent 30 degrees at every third joint.
+    snake: createStillArchetypeCaptureSubject({
+      snake: AutoMovieArchetypeSnake.create(),
+      "snake-bent": AutoMovieArchetypeSnake.create().articulate({
+        segment3: 30,
+        segment6: -30,
+        segment9: 30,
       }),
     }),
     "balance-beam": createStillArchetypeCaptureSubject({
