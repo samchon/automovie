@@ -26,11 +26,13 @@ Identify other subjects with the simplest [coarse form](../3d-modeling/coarse-fo
 
 ## Atmosphere, effects and cloth
 
-<!-- @reference `IAutoMovieStage`, `IAutoMovieEffectRecipe`, `IAutoMovieWorldEffectZone` and `IAutoMovieShotEffectCue` in `@automovie/interface`; `AutoMovieEngineEffect.materializeCompiledEffects` in `@automovie/engine`; `AutoMovieRenderEffect.buildInstancedEffect` in `@automovie/render`; `AutoMovieMotionWave`, `AutoMovieMotionCloth` and `AutoMovieMotionSail` in `@automovie/motions`; `AutoMovieArchetypeFracture` in `@automovie/archetypes`. -->
+<!-- @reference `IAutoMovieStage`, `IAutoMovieEffectRecipe`, `IAutoMovieWorldEffectZone`, `IAutoMovieShotEffectCue`, `IAutoMovieFluidDomain` and `IAutoMovieWaterFeature` in `@automovie/interface`; `AutoMovieEngineEffect.materializeCompiledEffects` and `AutoMovieEngineFluid.validateWaterFeatures` in `@automovie/engine`; `IAutoMovieRenderFilmProduction.shotEffects` in `@automovie/render`; `AutoMovieMotionWave`, `AutoMovieMotionCloth` and `AutoMovieMotionSail` in `@automovie/motions`; `AutoMovieArchetypeFracture` in `@automovie/archetypes`. -->
 
 Set a set's fog or haze on its stage.
 
-Stage smoke, dust, mist and spray as effect recipes placed in effect zones and switched on per shot by effect cues. Materialize them with `AutoMovieEngineEffect.materializeCompiledEffects`, add each `AutoMovieRenderEffect.buildInstancedEffect` mesh to the film's scene and update it at every placement. Approximate falling or thrown particles, such as rain, snow, sparks or debris, with a recipe's ballistic motion.
+Stage smoke, dust, mist and spray as effect recipes placed in effect zones and switched on per shot by effect cues. Materialize each shot's effects with `AutoMovieEngineEffect.materializeCompiledEffects` and declare them under the shot's id in the film's `shotEffects`. The host builds, samples and hides them, so the film adds no effect mesh and updates none in `seek`. Approximate falling or thrown particles, such as rain, snow, sparks or debris, with a recipe's ballistic motion.
+
+Fill a building's pool, basin or channel with simulated water as a fluid domain and a water feature that binds it to the space it fills. Admit them with `AutoMovieEngineFluid.validateWaterFeatures` and declare both in the same shot's `shotEffects`, with the shot's material library when a feature names a material.
 
 Move a water surface with `AutoMovieMotionWave`. Hang a pinned cloth, flag or sail with `AutoMovieMotionCloth` or `AutoMovieMotionSail`. Break an object into pieces with `AutoMovieArchetypeFracture`.
 
