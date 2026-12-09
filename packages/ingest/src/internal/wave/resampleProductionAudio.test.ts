@@ -95,9 +95,9 @@ test("rounds a very short decimated source down to zero output frames", (): void
   );
 });
 
-test("matches the 2x polyphase fast path bit-exactly against the general resampling path across the reach boundary", (): void => {
-  // With ZERO_CROSSINGS = 32 and ROLLOFF = 0.9, reach = ceil(32 / 0.9) = 36, so
-  // 2 * reach = 72 is the exact seam where source.length > 72 selects the 2x polyphase fast path.
+test("keeps outputs bit-exact when a trailing zero sample lies beyond the filter's reach", (): void => {
+  // With ZERO_CROSSINGS = 32 and ROLLOFF = 0.9, reach = ceil(32 / 0.9) = 36:
+  // a source of 72 or 73 samples leaves every shared output's support unchanged.
   const generalSource: Float32Array = new Float32Array(72);
   const fastSource: Float32Array = new Float32Array(73);
   for (let i: number = 0; i < 36; ++i) {
