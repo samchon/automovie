@@ -172,7 +172,7 @@ CI state of PR #5016's heads is `tests-ci`'s record, `.wiki/ci/inventory.md`; ma
 | #5043 | fix(archetypes): deform equine breathing with morph targets or a breathing joint instead of rebuilding the trunk hull | none | efaa72db72 (`Close #5043`) swells the breath through the trunk's scale |
 | #5044 | fix(archetypes): carry rear equine harness and pack breeching on hindquarters instead of trunk | none | 048c7d7a67 (`Close #5044`) carries rear harness and pack breeching on the hindquarters |
 | #5045 | feat(archetypes): add jaw, ear and lip joints to the quadruped rig | none | joints parented to `head` |
-| #5046 | fix(archetypes): skin the costume mail shirt to the wearer's skeleton instead of binding T-pose sleeves rigidly to chest | none | rig standard of #5055 |
+| #5046 | fix(archetypes): skin the costume mail shirt to the wearer's skeleton instead of binding T-pose sleeves rigidly to chest | none | rig standard of #5055 ; 9158d8ac53 (`Close #5046`) takes the issue's rigid alternative: the mail walls the torso only and leaves arm openings |
 | #5047 | fix(archetypes): articulate costume gauntlet fingers instead of binding a rigid mitten to the hand bone | none | rig standard of #5055 |
 | #5048 | fix(archetypes): fit or validate costume armour shell dimensions against the wearer's body in assembleCostumeArmour | none | f6adc10a9d (`Close #5048`) refuses costume pieces not fitted to their wearer, checked against `params.body.measure` |
 | #5049 | fix(archetypes): solve slack equine traces with a length-preserving catenary instead of a fixed-sag parabola | none | uses engine `AutoMovieEngineMotionCatenary` |
@@ -356,7 +356,7 @@ No head of PR #5016 has passed every workflow yet. On d11c6a7bab, `build` (48357
 | #5020, #5021 | f92434713a (no `Close` line) | landed; reopened 2026-12-10 after an early manual close |
 | #5023, #5024 | 30bce9e5a5 (no `Close` line) | landed; reopened 2026-12-10 after an early manual close |
 | #5025 | 48b19d33e8, then b519688ee3 (`Close #5025`) | landed; reopened 2026-12-10 after an early manual close |
-| #5026 | c39a0df988 (engine), 74670dcd0a (render, viewer), 53be09d1be (ingest), 94fcfc46c0 (`Refs #5026`, interface); no `Close` line | landed; acceptance: `NODE_DEBUG=module` in the e2e production lists no engine `lib/index.js`, and `e2e` passes |
+| #5026 | c39a0df988 (engine), 74670dcd0a (render, viewer), 53be09d1be (ingest), 94fcfc46c0 (`Refs #5026`, interface), 828323cba3 (the Node range their ES default needs); no `Close` line | landed; acceptance: `NODE_DEBUG=module` in the e2e production lists no engine `lib/index.js`, and `e2e` passes |
 | #5029 | c5ce96788f carries head tack on the head; 199dbcba28 (`Close #5029`) | landed |
 | #5030 | 813fd80b0a and 006b88142e (`Refs #5030`), f8f2bf1805 (`Close #5030`) | landed; the render and cli suites passed in `test-run` 48368579387 (006b88142e, before f8f2bf1805) and must pass again on the green head |
 | #5032 | 73c9ef218c (`Close #5032`) | landed |
@@ -368,12 +368,13 @@ No head of PR #5016 has passed every workflow yet. On d11c6a7bab, `build` (48357
 | #5041 | c39a0df988 (no `Close` line) | landed; acceptance: `AutoMovieEngineShotContract.test.ts` passes in the green head's `test-run` and `build` passes |
 | #5043 | efaa72db72 (`Close #5043`) | landed |
 | #5044 | 048c7d7a67 (`Close #5044`) | landed |
+| #5046 | 9158d8ac53 (`Close #5046`) | landed; the issue admits its rigid alternative, a sleeveless shell on the chest |
 | #5048 | f6adc10a9d (`Close #5048`) | landed |
 | #5049 | 40d4a2b7fa (`Close #5049`) | landed |
 | #5053 | f1aad31e82 (`Close #5053`); 5a9aa0f102 (`Refs #5053`) | landed; f1aad31e82 broke `createBowArchetype.test.ts` (`test-run` 48353118776 and 48362972654), which held each limb tip on an arc about the grip; 5a9aa0f102 measures each tip about its own hinge, so the green head's `test-run` verifies both |
 | #5054 | 43d7fd2d42 (`Close #5054`), d32d4c1691 (`Refs #5054`, its TS12028 fix) | landed |
 
-Every `Close #` line in `git log origin/master..f6adc10a9d` maps to a row above. A `Refs #n` line marks progress on an issue that stays open; `git log origin/master..HEAD --grep "Refs #n"` lists them, and a row names only the commits its state rests on. 76254a6cbd (`Refs #5003, #5004, #5017`) reverts the unfinished #5003 heel-roll JSDoc and test of 9378ae0087; 0daf6c0a24 (`Refs #4947`) reverts unbound frontStance gallery wiring. Commits with neither line:
+Every `Close #` line in `git log origin/master..9158d8ac53` maps to a row above. A `Refs #n` line marks progress on an issue that stays open; `git log origin/master..HEAD --grep "Refs #n"` lists them, and a row names only the commits its state rests on. 76254a6cbd (`Refs #5003, #5004, #5017`) reverts the unfinished #5003 heel-roll JSDoc and test of 9378ae0087; 0daf6c0a24 (`Refs #4947`) reverts unbound frontStance gallery wiring. Commits with neither line:
 
 - Campaign records and workflows: ccfb9d6cc1 (opens the campaign), d11c6a7bab (the `.wiki` handover), 6932b542f1, 7e411164e8 and 47d4e71ab2 (this dossier and the README), 02f7691708 (the `campaign-*.yml` jobs, deleted before the merge), f68e1f2b9d (a campaign run finishes) and 6730845bcf (the website's unit suites).
 - Skill edits: dfe9e38eea, 5258aa6bcc and df5755ece0.
