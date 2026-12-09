@@ -1,0 +1,19 @@
+# GPU inventory (render-perf, user order 8)
+
+Every product computation checked for GPU execution. Status: **on GPU** (already runs there), **applied** (moved or improved this campaign), **rejected** (with reason) or **open** (needs measurement or another owner). Determinism is a product contract: a GPU path must keep reproducible bytes or stay display-only.
+
+| # | Computation | Where | Status | Reason or evidence |
+| --- | --- | --- | --- | --- |
+| 1 | Supersample 2x2 area filter, Y flip, straight-alpha conversion of drawn frames | `draw-session/downsampleDrawCanvas` | on GPU | Exact integer GLSL3 shader, bit-equal to CPU `packDrawPixels` |
+| 2 | Frame readback transport | `draw-session/readDrawTargetPixels`, `waitDrawFence` | applied | Pooled PBO, idle elapsed-scaled fence probe, overlapped with metadata ([findings F3](render-findings.md)) |
+| 3 | Cross-frame readback/upload pipelining | draw host protocol | open | Needs `scaffold-cli`'s capture host to issue frame N+1 before collecting N (cross-owner request) |
+| 4 | Formation crowd animation | `formation-instancing/bakeFormationCycle` | on GPU | Float texture of part transforms, sampled per instance in the vertex shader |
+| 5 | Individually performed actors | `instanced-polygon/*` (#4776, closed) | on GPU | Prepared tracks in data textures, nlerp in the vertex shader |
+| 6 | Skinning | `scene/AutoMovieRenderDualQuaternionSkinning`, `skeletal-pose` | on GPU | Shader skinning for display; CPU skinning only on demand for collision and raycast |
+| 7 | Film passes: depth, normal, mask, pose overlays, response, indirect, glare, occlusion | `film-compositing/*`, `render-modes/*` | on GPU | Render passes and shaders |
+| 8 | Collision inspection: broadphase, narrowphase, CCD | `collision-inspection/*` | rejected | Admission verdicts must be bit-exact. WebGL guarantees no IEEE float semantics across drivers, and each frame would pay a readback. About 1,000 proxies per frame suit a CPU dynamic AABB tree, as Bullet and Jolt do. |
+| 9 | Skinned collision envelopes | `PosedSkinnedMesh.readBoundingSphere` | rejected | Already a joint-sphere bound, O(joints), with vertex work only on fallback |
+| 10 | PNG encoding, CRC, zlib of stills | `raster-processing/encodeRasterPng` | rejected | Deflate is serial; video already streams raw frames to FFmpeg |
+| 11 | Raster hashing and comparison | `raster-processing/hashRasterImage`, `compareRasters` | rejected | Verification must read the CPU bytes that ship |
+| 12 | Contact-sheet assembly and label stamping | `raster-processing/createRasterSheet`, `addRasterSheetFrame`, `stampRasterLabel` | open | Per-pixel CPU copies. Unmeasured; a GPU blit is possible only where the page, not the node host, assembles the sheet |
+| 13 | Motion evaluation, IK, laws | `engine`, `motions` (`motion-core`) | rejected for authoring | Prepared motion must be reproducible bit for bit; display-side sampling is already on GPU (rows 4, 5). No GPU request from `motion-core` is on record as of 2026-12-09. |

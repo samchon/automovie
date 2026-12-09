@@ -1,0 +1,71 @@
+# Scaffold and CLI completeness audit
+
+Owner: `scaffold-cli`. Scope: `packages/template/**`, `packages/cli/**`. Started 2026-12-09.
+
+## Can a production approximate any filmable subject
+
+Each row names the route the shipped instructions give a production, and what the product supplies behind it.
+
+| Subject | Shipped route | Product capability | Verdict |
+| --- | --- | --- | --- |
+| Person | `development/entities.md#people`: polygon man | `@automovie/human`, `@automovie/motions` human laws | covered |
+| Provided object | `entities.md#objects`: archetype from facts and seed | `@automovie/archetypes`: about 450 archetype modules over animals (equine-heavy), architecture, furniture, gym, music, nature, props, sport, vehicles, weapons | covered |
+| Object without archetype | `entities.md#objects`, `3d-modeling/coarse-forms.md` | coarse form; crafting, diffusion, sources for detail | covered |
+| Creature or craft without archetype | `entities.md#everything-else` → `motion/laws/declaring.md` | `@automovie/motions` laws take any `IAutoMovieEntity<Link>`: Quadruped, Bird, Flock (birds, school, swarm), Fish, Snake, Squid, Jellyfish, Crab, Frog, Invertebrate, Vehicle, Aircraft, Rotorcraft, Spacecraft, Sail, Rail, Traffic | gap closed: the shipped text named no law; now names them |
+| Fog, haze | `entities.md#atmosphere-effects-and-cloth` | `IAutoMovieStage.fog`, `fogVisibility`, `medium` | gap closed: unmentioned before |
+| Smoke, dust, mist, spray, rain, snow, sparks, debris | same | `IAutoMovieEffectRecipe` (fog, smoke, dust, spray; ballistic gravity, floor, stains) → `AutoMovieEngineEffect.materializeCompiledEffects` → `AutoMovieRenderEffect.buildInstancedEffect` mesh the film adds to its scene and updates in `seek` | gap closed in instructions; no film-level host (filed) |
+| Water surface | same | `AutoMovieMotionWave`; pool water archetype | gap closed in instructions |
+| Flowing liquid domain | not routed | `AutoMovieEngineFluid` exists, but its own JSDoc says per-frame shot rendering does not call the lowering and viewer pair | filed to `render-perf`; not routed until drawn |
+| Cloth, flag, sail | same | `AutoMovieMotionCloth`, `AutoMovieMotionSail`; `AutoMovieEngineSoftBody` under physical feedback | gap closed in instructions |
+| Breaking object | same | `AutoMovieArchetypeFracture`, `AutoMovieEngineConvexFracture` | gap closed in instructions |
+| Fire | `entities.md#flames-screens-and-lettering` | flame cue bound to its practical light | covered |
+| Explosion | `entities.md#atmosphere-effects-and-cloth`: compose | flame cue + smoke and debris recipes + fracture | covered by composition |
+| Screens, text, signs | `entities.md#flames-screens-and-lettering` | surface graphics, font sources | covered |
+| Crowds | `entities.md#people` group capability | formations, instance sets | covered |
+| Unstaged subject in a diffusion hint | `3d-modeling/SKILL.md#default-form` | generation prompt | covered |
+
+Archetype geometry is thin for birds, fish, insects, reptiles, aircraft and vegetation beyond `Tree` and `Rock`. A coarse form plus the matching law covers them; enrichment is filed to `motion-visual`.
+
+## Defects found and fixed in this round
+
+Issues, filed 2026-12-09: #5019 lazy commands and compile cache (71b264b2fd); #5020 aggregated errors and #5021 command help (f92434713a); #5022 compatibility forms (30bce9e5a5, `instanceSets` open); #5023 one-pass note stripping and #5024 production `.gitignore` (30bce9e5a5); #5025 shipped routing to effects and entity laws (48b19d33e8); #5026 engine loaded twice (open). OSS sources: `.wiki/oss/scaffold-cli.md`.
+
+| Defect | Cause | Fix |
+| --- | --- | --- |
+| Every CLI command, `--help` included, loaded the whole engine (9,053 source modules) and every host | `runCliCommand` imported every command runner statically into the CommonJS entry | Load each command's modules when it runs, as Vite 7.3.8 `dist/node/cli.js` does (`await import("./chunks/server.js")` inside the action) |
+| Each CLI run recompiled every SDK module | No V8 code cache | `module.enableCompileCache()` in `bin.ts` before any command loads, as TypeScript 5.9 `lib/tsc.js` lines 3-5 do |
+| A failed render printed only the wrapper of an `AggregateError` and dropped the reasons (publish failure, close failure) | `describeCliError` walked `cause` only | List `AggregateError.errors` under their holder with their own causes |
+| `automovie <command> --help` failed as an unknown option or an argument error | Help was read only as the first token | A help flag alone after a known command prints the usage |
+| `AutoMovieTemplateScaffold.renderWorkspace` accepted an untagged request and a bare kind string; `AutoMovieCliReview.reviewFile` accepted untagged options | Kept compatibility forms, which the convention forbids since AutoMovie is unreleased | Removed `IAutoMovieTemplateWorkspaceRequest.ILegacy`, the bare string, `Mode`; removed `AutoMovieCliReviewTypes.ILegacyFileOptions` and `readReviewFileOperation` |
+| `removeMarkdownReferences` protected fenced notes by swapping them for NUL tokens and restoring them with one string replace per note | Regex over the whole text could not see fences | One pass over the lines with CommonMark fence tracking |
+| A production's `.gitignore` listed `.wiki/`, this repository's campaign store, and Python caches no shipped workflow makes | Copied from the repository | Removed |
+| `create` assembled every scaffold file before refusing a non-empty target | Order | Refuse first |
+
+## Decisions
+
+- `--force` keeps stale shipped instruction files that a newer scaffold no longer ships. Pruning `.agents/**` could delete skills a production wrote under the shipped `prompting` skill; left as is.
+- Per-call-site `await import("@automovie/engine")` in `review` and `capture --retained` stay: `review --url` needs no engine, so the deferral is real, not a compensation.
+- `check`'s PNG pixel-digest path for capture rows without `fileSha256` stays while `IAutoMovieCaptureRecordDrawnCell.fileSha256` is optional in `interface`; filed.
+
+## Open
+
+- #4982 (host side): `campaign-cli-startup` times capture and render in a production generated from head's packed packages on every campaign push (tests-ci, 2026-12-09); numbers in `.wiki/performance/scaffold-cli-startup.md`. `one-step` and `night-margin` live in automovie-examples, which CI does not check out.
+- #3534 (shipped text): no change. The shipped `$capture.md` says to keep each sheet within the reading model's documented image limits, which stays true after render-perf bounded sheets by visual-token area (c061e3c2bf).
+
+## Round 2 (2026-12-09)
+
+| Finding | Cause | Action |
+| --- | --- | --- |
+| #5026 engine loaded twice | Dual package hazard: `engine`, `interface`, `render`, `viewer` export `import -> .mjs`, `default -> .js`; CommonJS-only `motions` and `archetypes` require the `.js` engine while a production imports the `.mjs` one | Cross-owner request to the package owners: point `default` at `lib/index.mjs` (Node's current guidance, nodejs/node#63582). No CLI change; `.wiki/performance/scaffold-cli-startup.md` |
+| #5034 ingest resampler re-interpolated the kernel for every tap except at an exact doubling | Doubling special-cased instead of the rational polyphase form | 84082353d4: one polyphase path, rows shared per remainder; 44.1 to 48 kHz 471 -> 98 ms on 20 s, bit-identical on sampled pairs |
+| #5035 258 of 274 `AutoMovieDiagnosticCode` members have no emitter or reader | Production builder retired in 4e998b5636 (#2775), codes and doc claims left | edeaef908a (pushed) prunes the union to the 16 emitted codes; doc claims in engine, interface architecture and cinematics requested from their owners ; 7459ebe6b4 rewords the builder claims in eleven live production contracts (materialization digests, grounding, subject boxes, cues, bounds, contributions, shot runtime); 69e456c27c rewords the compiled film-effect identity contract; timeline-family claims wait on #5042 |
+| #5036 compiled instance sets, slots and guide-pass deliverables keep a second "legacy" shape | Fields added later, short form kept | 09467eb043 rewords the frame-rate and dry-path docs; engine full shape, interface required fields and consumer fallbacks sequenced in a cross-owner request |
+| #5037 eleven production contracts used by nothing (media-probe union members, sound-evidence and WebVTT cue types, `IAutoMovieSubject`, `IAutoMovieSubjectGroup`) | Producers left with #2775 or were rewritten on the engine class | 1fd9aa1e45 removes them; found by a liveness closure over all 4,568 interface types (live when named outside `interface` or referenced by a live type), which leaves no other dead type in `production` or `service` |
+| #5038 `review --pick`, `--module`, `--props` missing from `--help` | Options added to the review reader without a usage edit | 17217553a7 documents them; `CLI_USAGE.test.ts` holds the usage to `REVIEW_OPTIONS` |
+| #5039 every capture and render ran a full `vite build` of the draw page (about 25-29 s on CI; one-cell capture 35 s) and `inspect` re-bundled dependencies each run | Build path chosen to match `automovie build`; per-run page roots defeat Vite's root-keyed dependency cache | bf0af0b92f serves the draw page from Vite's dev server (HMR and watch off) with a stable per-kind root and `cacheDir`; per-run entry files |
+| #5040 render ES build imported a CommonJS-only ingest, which required the CommonJS interface and engine beside render's ES imports of them | Ingest built with `ttsc` only while its neighbors also run the shared rolldown config | 01728717a0 runs `config/rolldown.config.ts` in ingest and exports `lib/index.mjs` under `import`; 53be09d1be points `default` at the ES build as render and viewer's 74670dcd0a does (`Refs #5026`); engine's and interface's `default` stay with #5026's owners |
+| #5041 `realizeShotContract` keeps a `production` mode every caller passes as null, with a promoted-hero branch and `heroesMaterialized` behind it | Retired production builder's caller mode left in place | Cross-owner request: motion-core removes the branch and the field in one commit (scaffold-cli grants the interface edit) |
+| #5042 the shipped soundtrack skill routes event foley to a sound plan, but a film's mix has `events: []` and the event producer needs a film timeline nothing writes | Film path replaced the builder without an event route; timeline consumers stayed | 83593744ff routes event sound to adopted cues; 828f217925 describes the live sound plan (`mixFilmSound` derives it from the sound list); film-level event lowering and removal of the timeline-only entry points requested from render-perf and motion-core |
+| Not changed: `check` reading a capture record without a scoped receipt when its `revision` matches the checkout | A git-revision currentness proof for records a plain `capture` wrote, not a migration form | Kept |
+| Not changed: a production installs two FFmpegs (`postinstall` Playwright `ffmpeg`, devDependency `ffmpeg-static`) | `review` records through Playwright's `recordVideo`, which runs Playwright's build; capture and render encode with `ffmpeg-static` | Kept; each has a consumer |
+| Not changed: `IAutoMovieProductionWaveSourceFormatLegacy` | "Legacy" is Microsoft's name for the `WAVEFORMATEX` header, a current file format | Kept |
