@@ -42,7 +42,8 @@ import { planMotionCaptureProps } from "./internal/planMotionCaptureProps";
  * grammar; `--verdicts` prints the verdicts without drawing; `--video` also
  * renders each case's whole clock through the same page into
  * `media/video/<case>/film.mp4` with FFmpeg from `FFMPEG_PATH` or
- * `ffmpeg-static`; `--backend gpu` draws on the GPU instead of SwiftShader.
+ * `ffmpeg-static`; `--backend software` draws with SwiftShader on the CPU
+ * instead of the GPU.
  * Every other option is a key of the capture request grammar, such as
  * `--marks`, `--label`, `--passes`, `--round` or `--compare`; `subject` and
  * `at` are the case's. Without `--marks`, every mark of the case is drawn.
@@ -74,9 +75,9 @@ export async function motionCapture(): Promise<void> {
     text === null ? null : new RegExp(text))(take("only"));
   const verdicts: boolean = take("verdicts") !== null;
   const video: boolean = take("video") !== null;
-  const backend: string = take("backend") ?? "software";
-  if (backend !== "software" && backend !== "gpu")
-    throw new Error(`--backend "${backend}" is not software or gpu`);
+  const backend: string = take("backend") ?? "gpu";
+  if (backend !== "gpu" && backend !== "software")
+    throw new Error(`--backend "${backend}" is not gpu or software`);
   const views: string = (take("views") ?? Object.keys(VIEWS).join(","))
     .split(",")
     .map((view: string): string => VIEWS[view.trim()] ?? view.trim())

@@ -1,22 +1,25 @@
 // Take screenshots of pages with a headless browser, for looking at the site.
 //
 //   pnpm run shots [--width 1440] [--height 900] [--dark] [--wait 4000]
-//     [--full] [--scroll] [--reduced] [--expect <css>]... name=url [name=url ...]
+//     [--full] [--scroll] [--reduced] [--expect <css>]... [--backend gpu|software]
+//     name=url [name=url ...]
 //
 // Each page is opened headless, left `--wait` milliseconds after its load
 // event so the 3D view has drawn, and saved as `.shots/<name>.png`, which git
 // ignores. Console errors, failed requests and `--expect` selectors that
 // match nothing are printed per page, and the process exits 1 when any page
 // had one. `--scroll` scrolls each page to its end and back first, so what
-// a page reveals on scrolling is drawn in a `--full` screenshot.
+// a page reveals on scrolling is drawn in a `--full` screenshot. The browser
+// draws on the GPU unless `--backend software` asks for SwiftShader.
 import fs from "node:fs";
 import path from "node:path";
+import type { Browser, BrowserContext, Page } from "playwright-core";
+
 import {
-  type Browser,
-  type BrowserContext,
-  type Page,
-  chromium,
-} from "playwright-core";
+  type BrowserBackend,
+  launchBrowser,
+  readBrowserBackend,
+} from "./launchBrowser";
 
 /** What the command line asks for. */
 interface IOptions {
@@ -43,6 +46,9 @@ interface IOptions {
 
   /** Selectors each page must match at least once. */
   expect: string[];
+
+  /** How the browser draws WebGL. */
+  backend: BrowserBackend;
 }
 
 const options: IOptions = {
@@ -54,6 +60,7 @@ const options: IOptions = {
   scroll: false,
   reduced: false,
   expect: [],
+  backend: "gpu",
 };
 const pages: { name: string; url: string }[] = [];
 const argv: string[] = process.argv.slice(2);
@@ -67,6 +74,8 @@ for (let i: number = 0; i < argv.length; i++) {
   else if (arg === "--height") options.height = Number(argv[++i]);
   else if (arg === "--wait") options.wait = Number(argv[++i]);
   else if (arg === "--expect") options.expect.push(argv[++i]!);
+  else if (arg === "--backend")
+    options.backend = readBrowserBackend(argv[++i] ?? "");
   else {
     const at: number = arg.indexOf("=");
     pages.push({ name: arg.slice(0, at), url: arg.slice(at + 1) });
@@ -76,12 +85,7 @@ for (let i: number = 0; i < argv.length; i++) {
 async function main(): Promise<void> {
   const out: string = path.resolve(__dirname, "..", ".shots");
   fs.mkdirSync(out, { recursive: true });
-  const browser: Browser = await chromium.launch({
-    headless: true,
-
-    // A software WebGL backend, so the 3D views draw without a GPU.
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  const browser: Browser = await launchBrowser(options.backend);
   let failed: boolean = false;
   try {
     for (const { name, url } of pages) {

@@ -2,14 +2,14 @@ import type { AutoMovieCliCaptureBackend } from "../../capture/AutoMovieCliCaptu
 
 /**
  * Read the browser drawing backend shared by capture and render, which default
- * to software drawing.
+ * to the GPU.
  */
 export function readPageBackend(
   value: string | undefined,
   host: "Capture" | "Render",
 ): AutoMovieCliCaptureBackend {
-  const backend: string = value ?? "software";
-  if (backend !== "software" && backend !== "gpu")
-    throw new Error(`${host} --backend "${backend}" is not software or gpu`);
+  const backend: string = value ?? "gpu";
+  if (backend !== "gpu" && backend !== "software")
+    throw new Error(`${host} --backend "${backend}" is not gpu or software`);
   return backend;
 }

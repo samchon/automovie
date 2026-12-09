@@ -119,6 +119,27 @@ describe("readCaptureHostOptions", () => {
     }
   });
 
+  test("draws on the GPU unless software rendering is asked for", () => {
+    for (const [raw, backend] of [
+      [undefined, "gpu"],
+      ["gpu", "gpu"],
+      ["software", "software"],
+    ] as const) {
+      const input: Map<string, string> = new Map([["module", "src/scene.ts"]]);
+      if (raw !== undefined) input.set("backend", raw);
+      const options = readCaptureHostOptions(input);
+      assert.equal(options.backend, backend);
+      assert.deepEqual([...options.request], []);
+    }
+    assert.throws(
+      () =>
+        readCaptureHostOptions(
+          new Map([["module", "src/scene.ts"], ["backend", "cpu"]]),
+        ),
+      /Capture --backend "cpu" is not gpu or software/u,
+    );
+  });
+
   test("keeps resume a valueless drawn-capture switch outside the Render request", () => {
     const input = AutoMovieRenderCapture.readArguments([
       "--module", "src/take.ts", "--resume", "--subject", "exit",

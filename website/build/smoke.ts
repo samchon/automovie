@@ -1,6 +1,6 @@
 // Open the built site in a headless browser and check that its pages run.
 //
-//   pnpm run smoke [--shots] [--only <case pattern>]
+//   pnpm run smoke [--shots] [--only <case pattern>] [--backend gpu|software]
 //
 // The type check cannot see what only the browser bundle
 // does, such as a package source the bundler compiled wrongly. This serves
@@ -12,7 +12,8 @@
 // motion's page play their baked takes. Each page's time to show what it
 // must is logged, and with `--shots` each page is saved once checked as
 // `.shots/smoke-<n>.png`, which git ignores. `pnpm run bake` must have run
-// before the build.
+// before the build. The browser draws on the GPU unless `--backend software`
+// asks for SwiftShader, as CI does on its GPU-less runner.
 import { compressToEncodedURIComponent } from "lz-string";
 import fs from "node:fs";
 import type http from "node:http";
@@ -24,7 +25,6 @@ import {
   type Locator,
   type Page,
   type Request,
-  chromium,
 } from "playwright-core";
 
 import { SCENES, SCENE_FPS, SceneTake } from "@automovie/gallery";
@@ -38,6 +38,11 @@ import { BakedManifest } from "../src/baked/BakedManifest";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";
 import { MotionIndex } from "../src/motions/package/MotionIndex";
 import { archetypeSmokeCases } from "./catalogue/archetypeSmokeCases";
+import {
+  type BrowserBackend,
+  launchBrowser,
+  readBrowserBackend,
+} from "./launchBrowser";
 import { serveExport } from "./serveExport";
 
 /** One page to open and what it must show. */
@@ -156,6 +161,12 @@ if (ONLY_AT !== -1 && process.argv[ONLY_AT + 1] === undefined)
   throw new Error("--only requires a case pattern");
 const ONLY: RegExp | null =
   ONLY_AT === -1 ? null : new RegExp(process.argv[ONLY_AT + 1]!);
+
+/** How the browser draws WebGL: `--backend`, the GPU by default. */
+const BACKEND_AT: number = process.argv.indexOf("--backend");
+const BACKEND: BrowserBackend = readBrowserBackend(
+  BACKEND_AT === -1 ? undefined : (process.argv[BACKEND_AT + 1] ?? ""),
+);
 
 /**
  * The longest a take may take to compute and draw in the headless browser,
@@ -480,12 +491,7 @@ async function main(): Promise<void> {
         );
   if (selected.length === 0) throw new Error("No smoke case matches --only");
   const served: { server: http.Server; address: string } = await serveExport(0);
-  const browser: Browser = await chromium.launch({
-    headless: true,
-
-    // A software WebGL backend, so the 3D views draw without a GPU.
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  const browser: Browser = await launchBrowser(BACKEND);
   const failures: string[] = [];
   try {
     for (const each of selected) {

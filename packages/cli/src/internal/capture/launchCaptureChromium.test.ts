@@ -7,30 +7,45 @@ import type { IAutoMovieCliChromiumLaunchOptions } from "../../capture/IAutoMovi
 import { launchCaptureChromium } from "./launchCaptureChromium";
 
 describe("launchCaptureChromium", () => {
-  test("launches headless and reports the browser version", async () => {
+  test("launches headless on the requested backend and reports the browser version", async () => {
     const browser: IAutoMovieCliChromium.IBrowser = {
       version: (): string => "151.0.7922.34",
       newPage: (): never => assert.fail("launching should not open a page"),
       close: async (): Promise<void> => {},
     };
-    const launched: AutoMovieCliCaptureTypes.ChromiumLaunch =
-      await launchCaptureChromium({
-        backend: "software",
-        env: {},
-        chromium: {
-          launch: async (
-            options: IAutoMovieCliChromiumLaunchOptions,
-          ): Promise<IAutoMovieCliChromium.IBrowser> => {
-            assert.deepEqual(options, {
-              headless: true,
-              args: ["--use-gl=angle", "--use-angle=swiftshader"],
-            });
-            return browser;
+    const cases: readonly [
+      AutoMovieCliCaptureTypes.LaunchChromiumProps["backend"],
+      string[],
+      string,
+    ][] = [
+      [
+        "gpu",
+        ["--use-gl=angle", "--use-angle=default", "--ignore-gpu-blocklist"],
+        "gpu; Chromium 151.0.7922.34",
+      ],
+      [
+        "software",
+        ["--use-gl=angle", "--use-angle=swiftshader"],
+        "swiftshader; Chromium 151.0.7922.34",
+      ],
+    ];
+    for (const [backend, args, identity] of cases) {
+      const launched: AutoMovieCliCaptureTypes.ChromiumLaunch =
+        await launchCaptureChromium({
+          backend,
+          env: {},
+          chromium: {
+            launch: async (
+              options: IAutoMovieCliChromiumLaunchOptions,
+            ): Promise<IAutoMovieCliChromium.IBrowser> => {
+              assert.deepEqual(options, { headless: true, args });
+              return browser;
+            },
           },
-        },
-      });
-    assert.equal(launched.browser, browser);
-    assert.equal(launched.backend, "swiftshader; Chromium 151.0.7922.34");
+        });
+      assert.equal(launched.browser, browser);
+      assert.equal(launched.backend, identity);
+    }
   });
 
   test("explains a missing executable separately from other launch errors", async () => {

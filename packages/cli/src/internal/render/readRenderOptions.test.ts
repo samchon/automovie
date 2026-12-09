@@ -6,12 +6,12 @@ import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTyp
 import { readRenderOptions } from "./readRenderOptions";
 
 describe("readRenderOptions", () => {
-  test("uses software rendering and the normal scene when given only a module", () => {
+  test("uses the GPU and the normal scene when given only a module", () => {
     const expected: AutoMovieCliRenderTypes.Options = {
       module: "scene.ts",
       props: null,
       out: null,
-      backend: "software",
+      backend: "gpu",
       timeout: 120_000,
       background: "scene",
       checkpoint: null,
@@ -31,7 +31,7 @@ describe("readRenderOptions", () => {
       ["at", "1"],
       ["props", "case.json"],
       ["out", "media/out"],
-      ["backend", "gpu"],
+      ["backend", "software"],
       ["timeout-ms", "600000"],
       ["background", "transparent"],
       ["checkpoint-dir", "media/cache"],
@@ -41,7 +41,7 @@ describe("readRenderOptions", () => {
       module: "scene.ts",
       props: "case.json",
       out: "media/out",
-      backend: "gpu",
+      backend: "software",
       timeout: 600_000,
       background: "transparent",
       checkpoint: { directory: "media/cache", identity },

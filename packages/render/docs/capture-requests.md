@@ -56,7 +56,7 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `--pick` | `u:v` points a `review` mark at `--at` asks the current source what lies under |
 | `--file` | Encoded video for `capture` or file `review` |
 | `--out` | Destination for capture, render or review records and media |
-| `--backend` | Software rendering by default or `gpu` for capture and render |
+| `--backend` | `gpu` by default or `software` (SwiftShader on the CPU) for capture and render |
 | `--timeout-ms` | Per-call browser timeout for capture and render, 120000 ms by default |
 | `--port` | Inspector server port |
 | `--background` | `scene` by default or `transparent` for a straight-alpha render without audio |
