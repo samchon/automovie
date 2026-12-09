@@ -25,7 +25,7 @@ Each row names the route the shipped instructions give a production, and what th
 | Crowds | `entities.md#people` group capability | formations, instance sets | covered |
 | Unstaged subject in a diffusion hint | `3d-modeling/SKILL.md#default-form` | generation prompt | covered |
 
-Archetype geometry is thin for birds, fish, insects, reptiles, aircraft and vegetation beyond `Tree` and `Rock`. A coarse form plus the matching law covers them; enrichment is filed to `motion-visual`.
+#5028 (motion-visual) added bird, snake, fish, aircraft, helicopter, bee, daisy, bunchgrass and boxwood archetypes, so these subjects take the "Provided object" route; a kind with no archetype still takes a coarse form plus the law of its kind.
 
 ## Defects found and fixed in this round
 
@@ -72,3 +72,14 @@ Issues, filed 2026-12-09: #5019 lazy commands and compile cache (71b264b2fd); #5
 | Not changed: `check` reading a capture record without a scoped receipt when its `revision` matches the checkout | A git-revision currentness proof for records a plain `capture` wrote, not a migration form | Kept |
 | Not changed: a production installs two FFmpegs (`postinstall` Playwright `ffmpeg`, devDependency `ffmpeg-static`) | `review` records through Playwright's `recordVideo`, which runs Playwright's build; capture and render encode with `ffmpeg-static` | Kept; each has a consumer |
 | Not changed: `IAutoMovieProductionWaveSourceFormatLegacy` | "Legacy" is Microsoft's name for the `WAVEFORMATEX` header, a current file format | Kept |
+
+## Round 3 (2026-12-10)
+
+| Finding | Cause | Action |
+| --- | --- | --- |
+| #5063 every workspace build spent about 35 of 45.5 CI minutes in the ES build's `ttsc()` pass (engine 1,144 s, interface 556 s) | `config/rolldown.config.ts` ran `@ttsc/unplugin` before Rolldown; it replays the whole project's proofs per file and returns every file unchanged | ec56e95302 drops the pass; `config/` had no routed owner, and scaffold-cli took the file because it serves #5026, #5040 and #5058; tests-ci removes `@ttsc/unplugin` from `config/package.json`, the catalog and the lockfile ([startup page](../performance/scaffold-cli-startup.md#workspace-build-cost-5063)) |
+| #5036 a guide-pass deliverable could omit its pass | Optional field kept for records written before it | 008e5f23b8 splits `IAutoMovieProductionDeliverable` into a guide-pass and a presentation variant; the slot and compiled-set fields become required once motion-core commits `readInstanceSlot.ts`, its fixture and its test |
+| #5022 `instanceSets` still optional | The engine suite's `noInstanceSetsKey` case calls the inventory without the field | The required field lands after motion-core removes that case (cross-owner request) |
+| #5062 the MP4 probe reports width, height, frame count and rate twice | Compatibility projections kept beside the coded and sample-clock records | The interface, parser and render profile check change in one commit, after render-perf grants its two files |
+| Shipped instructions cite 109 SDK names and 63 `Owner.member` references; every one resolves at a1512109d3, but no check holds them to the code (#5032's cause) | The link test covers Markdown links only | Requested from tests-ci as an integration scenario: template has no dependency on the SDK packages |
+| Not changed: `createProductionCheckInputScope` called a capture record proved current by its Git revision a "legacy capture" | Wording | a93d6254cc rewords it; the form stays (round 2 decision) |
