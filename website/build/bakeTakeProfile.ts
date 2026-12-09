@@ -56,6 +56,8 @@ parentPort.on("message", (message) => {
   if (take !== null) {
     clearTimeout(take.start);
     clearTimeout(take.stop);
+    // The take ended in time, so its profile is discarded; a stop that fails
+    // has nothing to report either.
     if (take.profiling) void post("Profiler.stop").catch(() => {});
     take = null;
   }
