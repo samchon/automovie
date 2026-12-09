@@ -98,7 +98,6 @@ export const MISSING_COMMANDS = {
   // Dance.
   spin: 4922,
   underarmTurn: 4922,
-  sway: 4923,
 
   // Fight and combat.
   stageSlap: 4936,

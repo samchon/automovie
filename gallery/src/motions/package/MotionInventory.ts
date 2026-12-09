@@ -19,6 +19,7 @@ import {
   AutoMovieMotionHumanSport,
   AutoMovieMotionHumanStrike,
   AutoMovieMotionHumanTouch,
+  AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
 import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
@@ -835,6 +836,7 @@ export namespace MotionInventory {
     action("swim", "falter", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "falter" }),
     action("athletics", "sprintStart", AutoMovieMotionHumanSport.athletics, "AutoMovieMotionHumanSport.athletics"),
     action("martialArt", "karatePunches", martialArtTemplate, "martialArt.template", { kind: "chokuZuki" }),
+    action("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
     action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_AIR_QUOTES),
     action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COME_HERE),
     action("emblem", "countFive", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_FIVE),

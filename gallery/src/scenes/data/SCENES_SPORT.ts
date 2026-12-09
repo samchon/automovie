@@ -233,7 +233,6 @@ export const SCENES_SPORT: readonly IScene[] = [
     camera: { view: "three-quarter" },
     needs: [],
     featured: 4,
-    refusedUntil: 4923,
   },
   {
     id: "court-drills",

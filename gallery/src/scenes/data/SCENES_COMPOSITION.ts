@@ -103,8 +103,6 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
   scene(
     {
       id: "night-out",
-      // The drunk sway has no public template until #4923.
-      refusedUntil: 4923,
       title: "Night out",
       summary:
         "Outside a bar one drunk staggers, a friend limps after, and another argues with a stranger.",
@@ -190,7 +188,8 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           { sync: { of: "no-point", event: "strokeEnd" } },
         ),
         act("halt"),
-        act("sway"),
+        // A slow, wide sway over the planted feet: a staging choice.
+        act("sway", { bpm: 60, count: 4, excursion: 0.06 }),
         act("gesture", { kind: "wave" }),
       ]),
     ],
