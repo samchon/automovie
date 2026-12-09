@@ -621,8 +621,9 @@ describe("sport defender facing placement", () => {
       assert.ok(nclose(slide.entryTime, baseline.end, 1e-9), "the approach ends at the same placed entry");
       const arrival = take.posture(SUBJECT)(slide.end);
       const headingError: number = arrival.yaw - yaw;
-      assert.ok(Math.hypot(arrival.root.x - LATERAL.x, arrival.root.z - LATERAL.z) < 0.02 &&
-          Math.abs(headingError - 360 * Math.round(headingError / 360)) < 10, "the walk reaches the authored point and faces the requested direction");
+      const miss: number = Math.hypot(arrival.root.x - LATERAL.x, arrival.root.z - LATERAL.z);
+      const turn: number = Math.abs(headingError - 360 * Math.round(headingError / 360));
+      assert.ok(miss < 0.02 && turn < 10, `the walk reaches the authored point and faces the requested direction (${JSON.stringify(facing)}: ${miss} m off, ${turn} degrees off)`);
       checkJoin(take, slide.entryTime);
       const entry: number = slide.entryTime - 1e-4;
       const expected: IAutoMovieResolvedBones = before(entry);
