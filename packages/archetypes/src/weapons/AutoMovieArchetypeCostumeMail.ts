@@ -7,8 +7,9 @@ export namespace AutoMovieArchetypeCostumeMail {
   /**
    * Worn mail costume.
    *
-   * A torso-mounted costume shirt with a cavity, sleeve openings and existing
-   * wear frame.
+   * A torso-mounted costume shirt with a cavity, arm openings and existing wear
+   * frame; it covers the torso only, since one rigid shell on the chest cannot
+   * move sleeves with the arms.
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.

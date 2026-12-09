@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { ARMOUR_PROFILE_TORSO } from "../costume-fittings/ARMOUR_PROFILE_TORSO";
 import { ARMOUR_RECORDS } from "../test/archetypes/ARMOUR_RECORDS";
 import { armourActual } from "../test/archetypes/armourActual";
 import { armourJointObservation } from "../test/archetypes/armourJointObservation";
@@ -107,7 +108,11 @@ describe("createArmourArchetype", (): void => {
           assert.ok(clear({ x: 0, y: -height, z: 0 }, { x: 0, y: height, z: 0 }) > EPSILON, `${label} neck to hem`);
           assert.ok(clear({ x: -width, y: height / 3, z: 0 }, { x: width, y: height / 3, z: 0 }) > EPSILON, `${label} arm openings`);
           if (kind === "mail") {
-            assert.ok(piece.parts.some(({ id }) => id.startsWith("sleeve")), `${label} sleeves`);
+            // One rigid shell on the chest covers the torso only, its breadth a share of the record's spread.
+            const reach: number = Math.max(
+              ...shapes.flatMap((shape) => (shape.kind === "hull" ? shape.points.map((p) => Math.abs(p.x)) : [])),
+            );
+            assert.ok(Math.abs(reach - (width * ARMOUR_PROFILE_TORSO.breadthShare) / 2) <= EPSILON, `${label} torso only`);
             // A uniform-wall proxy at the steel preset, not measured historical wire.
             assert.ok(Math.abs(volume * AutoMovieArchetypeDensity.STEEL - grams / 1000) <= EPSILON, `${label} museum mass`);
           }

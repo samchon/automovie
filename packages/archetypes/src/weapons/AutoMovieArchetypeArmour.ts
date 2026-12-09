@@ -206,9 +206,11 @@ export namespace AutoMovieArchetypeArmour {
    * retain their exact measure, plate and provisional helmet pad. Unfitted
    * elliptical walls use the plate band as a minimum normal gauge; their
    * varying gauge preserves shared inner edges and the record envelope. This
-   * coarse construction does not claim a uniform historical plate gauge. Fitted
-   * mail places its wall outside the body's breadth/depth. Its wall is the
-   * recorded mass's equivalent volume under the existing structural-steel
+   * coarse construction does not claim a uniform historical plate gauge. A mail
+   * shirt covers its torso only, leaving arm openings: one rigid shell on the
+   * chest cannot move sleeves with the arms. Fitted mail places its wall
+   * outside the body's breadth/depth. Its wall is the recorded mass's
+   * equivalent volume over that torso under the existing structural-steel
    * density, not a measurement of wire, weave or historical alloy. A gauntlet's
    * forearm radius sizes its cuff; its rigid mitten/thumb regions are coarse
    * authored envelopes, not a measured hand. The selected armet23232 retains
