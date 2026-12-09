@@ -32,6 +32,7 @@ import type { IBakeJob } from "../src/baked/IBakeJob";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";
 import { PropShapes } from "../src/baked/PropShapes";
 import { bakeCache } from "./bakeCache";
+import { bakeTakeProfile } from "./bakeTakeProfile";
 import {
   readBakeCheck,
   readBakeResult,
@@ -88,8 +89,14 @@ interface IKeyed {
   check: IChildJob.ICheck | null;
 }
 
-/* A worker acknowledges each phase before performing its synchronous work. */
-function child(staged: string): void {
+/*
+ * A worker acknowledges each phase before performing its synchronous work. A
+ * take that overruns the take budget prints its profile before the pool kills
+ * the worker.
+ */
+function child(staged: string, takeTimeout: number): void {
+  const watch: (id: string, budget: number) => () => void =
+    bakeTakeProfile.open();
   function send(message: BakeWorkerMessage): Promise<void> {
     return new Promise((resolve, reject) => {
       process.send!(message, (error: Error | null) => {
@@ -108,8 +115,10 @@ function child(staged: string): void {
   });
 
   async function compute(job: IChildJob): Promise<void> {
+    let cancel: (() => void) | undefined;
     try {
       await send({ type: "stage", key: job.key, stage: "computing" });
+      cancel = watch(job.id, takeTimeout);
       let performance: AutoMovieMotionHumanPerformance | undefined;
       const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
         job.composition,
@@ -172,6 +181,8 @@ function child(staged: string): void {
             ? (error.stack ?? error.message)
             : `a non-Error ${typeof error} was thrown: ${String(error).split("\n", 1)[0]}`,
       });
+    } finally {
+      cancel?.();
     }
   }
 }
@@ -192,7 +203,7 @@ function wholeOption(
 
 async function main(): Promise<void> {
   const argv: string[] = process.argv.slice(2);
-  if (argv[0] === "--child") return child(argv[1]!);
+  if (argv[0] === "--child") return child(argv[1]!, Number(argv[2]));
   const selection: number = argv.indexOf("--only");
   if (selection !== -1 && argv[selection + 1] === undefined)
     throw new Error("--only requires a take pattern");
@@ -280,7 +291,7 @@ async function main(): Promise<void> {
     const staged: string = fs.mkdtempSync(path.join(CACHE, "working-"));
     let baked: number = 0;
     const failures = await runBakeWorkers({
-      args: [__filename, "--child", staged],
+      args: [__filename, "--child", staged, String(takeTimeout)],
       jobs: [...missing.values()],
       parallel,
       startupTimeout: 5 * 60_000,
