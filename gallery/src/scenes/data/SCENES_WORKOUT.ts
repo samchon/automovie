@@ -124,7 +124,10 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     [
       person("hap", "m1", -2.4, 0, 0, [
         act("splitSquat", { count: 2 }),
-        act("wallSit", { hold: 1.5, on: { prop: "wall", affordance: "face" } }),
+        act("wallSit", {
+          hold: 1.5,
+          on: { kind: "prop", subject: "wall", point: "face" },
+        }),
         act("drillDrill", { kind: "quadStretch", hold: 0.5 }),
       ]),
       person("ike", "f2", -0.8, 0, 0, [
@@ -134,7 +137,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("jem", "m2", 0.8, 0, 0, [
         act("stepUp", {
           count: 3,
-          on: { prop: "box", affordance: "surface" },
+          on: { kind: "prop", subject: "box", point: "surface" },
         }),
         act("exercise", {
           kind: "highKnees",
@@ -206,10 +209,12 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           variant: "incline",
           on: { kind: "prop", subject: "bench", point: "surface" },
         }),
+        // A decline set steps back into the floor plank and lifts its toes
+        // onto the second bench, 1 m behind where Mo stands.
         act("pushUp", {
           count: 1,
           variant: "decline",
-          on: { kind: "prop", subject: "bench", point: "surface" },
+          on: { kind: "prop", subject: "backBench", point: "surface" },
         }),
         act("drillDrill", { kind: "shoulderStretch", hold: 0.3 }),
       ]),
@@ -241,7 +246,10 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }),
       ]),
     ],
-    [object("bench", "createBench", "flat", -0.8, 1.1, 90)],
+    [
+      object("bench", "createBench", "flat", -0.8, 1.1, 90),
+      object("backBench", "createBench", "flat", -0.8, -1, 90),
+    ],
   ),
   scene(
     {
