@@ -19,5 +19,7 @@ In that pass `@ttsc/lint` could not load `packages/ingest/lint.config.ts`: `ttsx
 
 The check-serve pool grows 1.1 to 1.7 GB per tsconfig; `test/` alone takes about 5 GB. Free RAM fell to 0.23 GB at 23:22 on 2026-12-09 when private `ttsc` runs stacked beside the watch.
 
+A pass can die of memory. The 03:21:24 pass of 2026-12-10 logged `watch error on ..\packages\interface\src: ttsc: failed to list compiler inputs: fatal error: runtime: cannot allocate memory` and a Go runtime stack (log last written 03:52:38). Its fourteen `plugin.exe` children held about 6.7 GB, and the machine had 1.6 GB of commit left. Such a pass gives no verdict on any edit: read the next pass that completes.
+
 - Take a slot in `machine-lock.md` before any heavy run: workspace builds, capture sweeps, multi-package vitest runs, benchmarks.
 - Start no heavy run while a pass is active.
