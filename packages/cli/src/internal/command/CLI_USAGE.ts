@@ -4,14 +4,16 @@ export const CLI_USAGE: string = `automovie: scaffold an automovie project, and 
 Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
   pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]
-  automovie capture --module <file> [--props <json>] [--backend gpu|software] [--out <dir>] [--resume] [<request>]
+  automovie capture --module <file> [--props <json>] [--backend gpu|software] [--out <dir>] [--resume]
+                    [--world-root <role>=<path>] [<request>]
   automovie capture --file <video> [--out <dir>] [<request>]
   automovie capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>
                     (--projection-key <key> | --video-sha256 <hex> --stream <n>) [--view <v>] [--pass <p>] [--limit <n>]
   automovie capture --review-rate <n>[/<d>] --review-frames <first>:<last> [--decisive <a>:<b>,...]
   automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
-  automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend gpu|software]
+  automovie render --module <file> [--subject <name>] [--passes <passes>] [--props <json>] [--out <dir>]
+                   [--backend gpu|software] [--background scene|transparent]
   automovie review --url <inspector address> --seconds <s> [--out <dir>]
   automovie review --file <video> (--at <s> | --from <s> --to <s>) --note <text>
                    [--pick <u>:<v>,... --module <file> [--props <json>]] [--out <dir>]
@@ -80,6 +82,12 @@ Options:
                   preparation or draw call (default 120000 ms).
   --resume        capture --module: reuse the stills an interrupted capture of
                   the same plan and source proved; draw the rest.
+  --world-root    capture --module: <role>=<path>, the inspection path of a
+                  root node whose first name is its entity; the record seals
+                  it under the role, such as hero, to compare it across takes.
+  --background    render: scene (the default) draws the film; transparent
+                  draws the beauty layer alone with straight alpha, without
+                  --passes.
   --checkpoint-dir       render: retain and verify native draw frames here.
   --checkpoint-identity  render: paired lowercase SHA-256 of the exact inputs.
   --out           capture: the folder; default media/capture/<subject>.
@@ -95,7 +103,9 @@ Options:
   <request>       capture, inspect: --subject, --at, --from, --to, --rate, --events,
                   --views, --passes, --marks, --label, --round, --compare and
                   every other key of the capture request grammar; render takes
-                  --subject alone, the subject rendered, default the only one.
+                  --subject, the subject rendered (default the only one), and
+                  --passes, the control channels drawn beside the film at
+                  every frame.
   -h, --help      Show this help, alone or as the only token after a command.
   -v, --version   Print the version as a standalone request.
 `;
