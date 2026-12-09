@@ -57,7 +57,7 @@ export interface IAutoMovieFormationDesign {
   /**
    * Unique intended formation behaviors for source/review coordination.
    *
-   * These labels are not a builder permission boundary and do not prove that
+   * These labels are not a permission boundary and do not prove that
    * source implemented or avoided a motion.
    */
   capabilities: AutoMovieFormationCapability[];

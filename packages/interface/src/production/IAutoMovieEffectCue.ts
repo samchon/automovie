@@ -8,7 +8,7 @@ export interface IAutoMovieEffectCue {
   /** Stable cue id. */
   id: string;
 
-  /** Supported builder-owned recipe family. */
+  /** Supported recipe family. */
   recipe: "world-zone";
 
   /** Existing world effect-zone id. */
