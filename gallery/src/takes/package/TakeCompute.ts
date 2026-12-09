@@ -391,7 +391,12 @@ export namespace TakeCompute {
     const missing = error instanceof PlaygroundChain.MissingAction;
     return {
       kind: missing ? "dependency" : "error",
-      message: error instanceof Error ? error.message : String(error),
+      // A thrown non-Error value carries no message; its first line, such as
+      // a function source, names it.
+      message:
+        error instanceof Error
+          ? error.message
+          : `a non-Error ${typeof error} was thrown: ${String(error).split("\n", 1)[0]}`,
       performer: "",
       act: missing ? error.action : "",
       instance: 0,

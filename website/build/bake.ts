@@ -23,8 +23,8 @@ import zlib from "node:zlib";
 
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
-import { BakedTake, SCENE_FPS } from "@automovie/gallery";
-import type { ITake } from "@automovie/gallery";
+import { BakedTake, SCENE_FPS, SCENES } from "@automovie/gallery";
+import type { IScene, ITake } from "@automovie/gallery";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
 import { FigurePoster } from "../src/baked/FigurePoster";
@@ -274,7 +274,6 @@ async function main(): Promise<void> {
   if (missing.size !== 0) {
     const staged: string = fs.mkdtempSync(path.join(CACHE, "working-"));
     let baked: number = 0;
-    let refused: number = 0;
     const failures = await runBakeWorkers({
       args: [__filename, "--child", staged],
       jobs: [...missing.values()],
@@ -296,19 +295,18 @@ async function main(): Promise<void> {
         }
         fs.renameSync(file, bakeCache.resultPath(RESULTS, key));
         if (result.type === "take") ++baked;
-        else ++refused;
         return result.type === "take" ? "baked" : "refused";
       },
     }).finally(() => fs.rmSync(staged, { recursive: true, force: true }));
     if (failures.length !== 0) {
       // The refusals the finished takes gave still print, so one run names
       // every take the gallery cannot publish.
-      reportRefusals(keyed, false);
+      const refusals: IRefusals = reportRefusals(keyed, false);
       const timedOut: number = failures.filter(
         (failure) => failure.type === "timeout",
       ).length;
       throw new Error(
-        `Gallery unchanged: ${baked} new takes, ${refused} authored refusals, ${failures.length - timedOut} worker failures, ${timedOut} timeouts, ${verified.size} reused results.`,
+        `Gallery unchanged: ${baked} new takes, ${describeRefusals(refusals)}, ${failures.length - timedOut} worker failures, ${timedOut} timeouts, ${verified.size} reused results.`,
       );
     }
   }
@@ -326,11 +324,14 @@ async function main(): Promise<void> {
  * @param complete Whether every job has a verified result, as a bake that
  *   publishes needs; otherwise a job without one, such as a failed take,
  *   prints nothing here.
- * @returns How many scenes refused.
+ * @returns How many scenes and motion trials refused.
  * @throws Error When `complete` and a job has no verified result.
  */
-function reportRefusals(keyed: readonly IKeyed[], complete: boolean): number {
-  let sceneRefusals: number = 0;
+function reportRefusals(
+  keyed: readonly IKeyed[],
+  complete: boolean,
+): IRefusals {
+  const refusals: IRefusals = { scenes: 0, trials: 0 };
   for (const { job, key } of keyed) {
     const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
     if (result === null && complete)
@@ -338,9 +339,36 @@ function reportRefusals(keyed: readonly IKeyed[], complete: boolean): number {
     if (result === null || result.type !== "refusal") continue;
     if (BakeJobs.needsScene(job, result.kind)) continue;
     console.log(`  refused ${job.kind} ${job.id}: ${result.message}`);
-    if (job.kind === "scene") ++sceneRefusals;
+    if (job.kind === "scene") ++refusals.scenes;
+    else ++refusals.trials;
   }
-  return sceneRefusals;
+  return refusals;
+}
+
+/** The refusals among a bake's verified results. */
+interface IRefusals {
+  /**
+   * Refused scene takes. Only a scene that plays is baked, so each is
+   * unexpected.
+   */
+  scenes: number;
+
+  /** Refused standalone motion trials, which publish as refusals. */
+  trials: number;
+}
+
+/**
+ * Describe the refusals beside the scenes set aside on purpose. A scene with
+ * `refusedUntil` is never baked, so it is the only authored refusal.
+ *
+ * @param refusals The refusals among the baked jobs.
+ * @returns The report's refusal clause.
+ */
+function describeRefusals(refusals: IRefusals): string {
+  const authored: number = SCENES.filter(
+    (scene: IScene): boolean => scene.refusedUntil !== undefined,
+  ).length;
+  return `${authored} scenes set aside with refusedUntil, ${refusals.scenes} unexpected scene refusals, ${refusals.trials} motion trial refusals`;
 }
 
 /* Resolve refusals before replacing output. The manifest is written last. */
@@ -349,10 +377,11 @@ function publish(
   catalog: readonly IBakeJob[],
   partial: boolean,
 ): void {
-  const sceneRefusals: number = reportRefusals(keyed, true);
-  if (sceneRefusals !== 0)
+  const refusals: IRefusals = reportRefusals(keyed, true);
+  console.log(describeRefusals(refusals));
+  if (refusals.scenes !== 0)
     throw new Error(
-      `${sceneRefusals} scenes refused. Verified results retained; gallery unchanged.`,
+      `${refusals.scenes} scenes refused unexpectedly. Verified results retained; gallery unchanged.`,
     );
 
   const manifestPath: string = path.join(OUT, "manifest.json");
