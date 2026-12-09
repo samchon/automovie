@@ -16,6 +16,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";
+import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
+import { COSTUME_ARMOUR_PIECES } from "./COSTUME_ARMOUR_PIECES";
+import { COSTUME_ARMOUR_SLOTS } from "./COSTUME_ARMOUR_SLOTS";
 import type { IAssembleCostumeArmourParams } from "./IAssembleCostumeArmourParams";
 import type { IAssembleCostumeArmourPiece } from "./IAssembleCostumeArmourPiece";
 import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
@@ -105,9 +110,9 @@ function refusedAxis(params: IAssembleCostumeArmourParams): string | null {
 
 describe("assembleCostumeArmour", (): void => {
   const helmet: ReturnType<typeof createCostumeHelmetArchetype> =
-    createCostumeHelmetArchetype({ kind: "openHelmet", id: "helmet" });
+    createCostumeHelmetArchetype({ kind: "openHelmet", id: "helmet", measure: MEASURE });
   const cuirass: ReturnType<typeof createCostumeCuirassArchetype> =
-    createCostumeCuirassArchetype({ id: "cuirass" });
+    createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE });
 
   test("binds each piece so its wear socket rides onto the covered segment's centre", (): void => {
     const pieces: readonly IAssembleCostumeArmourPiece[] = assembleCostumeArmour({
@@ -115,11 +120,10 @@ describe("assembleCostumeArmour", (): void => {
       body: wearer(),
       pieces: { head: helmet, chest: cuirass },
     });
-    const height: number | undefined = cuirass.dimensions.height;
-    assert.ok(height !== undefined);
+    // A fitted cuirass's shell spans the wearer's waist to shoulders.
     const centres: Readonly<Record<string, IAutoMovieVector3>> = {
       head: { x: 0, y: (1.55 + 1.75) / 2, z: 0.01 },
-      chest: { x: 0.01, y: 1.45 - height / 2, z: 0.02 },
+      chest: { x: 0.01, y: (1.45 + 1.05) / 2, z: 0.02 },
     };
     // The slot bones' world rest rotations, chained from the root.
     const slots: Readonly<Record<string, IAutoMovieQuaternion>> = {
@@ -186,10 +190,44 @@ describe("assembleCostumeArmour", (): void => {
         body,
         pieces: {
           head: helmet,
-          chest: createCostumeCuirassArchetype({ id: "helmet" }),
+          chest: createCostumeCuirassArchetype({ id: "helmet", measure: MEASURE }),
         },
       }),
       "id",
     );
+  });
+
+  test("refuses in every slot a catalogue-sized piece and one fitted to another value of any measurement its kind reads", (): void => {
+    const body: IAssembleCostumeArmourWearer = wearer();
+    for (const slot of COSTUME_ARMOUR_SLOTS)
+      for (const kind of COSTUME_ARMOUR_PIECES[slot]) {
+        const catalogue: AssembleCostumeArmourModel = AutoMovieArchetypeArmour.create({
+          kind,
+          id: `${slot}-${kind}`,
+        });
+        assert.equal(
+          refusedAxis({ subject: "knight", body, pieces: { [slot]: catalogue } }),
+          "measure",
+          `${slot} ${kind} catalogue-sized`,
+        );
+        for (const field of ARMOUR_MEASURE_FIELDS[kind]) {
+          const other: IAutoMovieBodyMeasure = { ...MEASURE, [field]: MEASURE[field] * 1.05 };
+          assert.equal(
+            refusedAxis({
+              subject: "knight",
+              body,
+              pieces: {
+                [slot]: AutoMovieArchetypeArmour.create({
+                  kind,
+                  id: `${slot}-${kind}`,
+                  measure: other,
+                }),
+              },
+            }),
+            `measure.${field}`,
+            `${slot} ${kind} fitted to another ${field}`,
+          );
+        }
+      }
   });
 });

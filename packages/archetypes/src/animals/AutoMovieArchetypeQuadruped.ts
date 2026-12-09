@@ -299,8 +299,9 @@ export namespace AutoMovieArchetypeQuadruped {
     species: ISpecies;
 
     /**
-     * The barrel its trunk and hindquarters are generated from. A posed sample
-     * carries its current barrel: a breath swells the trunk's section.
+     * The barrel its trunk and hindquarters are generated from, at rest. A
+     * posed sample keeps it: a breath swells the trunk through its part's
+     * frame scale instead.
      */
     barrel: AutoMovieArchetypeQuadrupedBody.IBarrel;
   }

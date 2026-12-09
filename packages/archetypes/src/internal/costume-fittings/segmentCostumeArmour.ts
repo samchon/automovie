@@ -5,12 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { UP } from "../world-axes/UP";
-import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
 import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
 import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
 import { frameAtCostumeArmour } from "./frameAtCostumeArmour";
-import { refuseCostumeArmour } from "./refuseCostumeArmour";
 import { restAtCostumeArmour } from "./restAtCostumeArmour";
 
 /**
@@ -20,7 +19,7 @@ import { restAtCostumeArmour } from "./restAtCostumeArmour";
 export function segmentCostumeArmour(
   slot: AssembleCostumeArmourSlot,
   body: IAssembleCostumeArmourWearer,
-  model: AssembleCostumeArmourModel,
+  record: AutoMovieArchetypeArmour.IRecord,
 ): IAutoMovieTransform {
   if (slot === "head") {
     const joint: IAutoMovieVector3 = restAtCostumeArmour(body, "head");
@@ -35,11 +34,12 @@ export function segmentCostumeArmour(
   }
   if (slot === "chest") {
     const joint: IAutoMovieVector3 = restAtCostumeArmour(body, "chest");
-    const height: number | undefined = model.dimensions.height;
-    if (height === undefined || height <= 0)
-      throw refuseCostumeArmour("height", model.id, "use a trunk piece with its height");
     return frameAtCostumeArmour(
-      { x: joint.x, y: body.measure.shoulderHeight - height / 2, z: joint.z },
+      {
+        x: joint.x,
+        y: body.measure.shoulderHeight - record.height / 2,
+        z: joint.z,
+      },
       UP,
     );
   }

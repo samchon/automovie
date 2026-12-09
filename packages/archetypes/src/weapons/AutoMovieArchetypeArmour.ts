@@ -160,8 +160,33 @@ export namespace AutoMovieArchetypeArmour {
     /** The performer's body, read at its rest to find each covered segment. */
     body: IAssemblyWearer;
 
-    /** At most one independent and anatomically corresponding model per bone. */
+    /**
+     * At most one independent and anatomically corresponding model per bone,
+     * each fitted to `body.measure`.
+     */
     pieces: Readonly<Partial<Record<IAssemblySlot, IAssemblyModel>>>;
+  }
+
+  /**
+   * The record a piece publishes with it (`AutoMovieArchetype.record`): the
+   * body it was fitted to and its shell's height.
+   */
+  export interface IRecord {
+    /** The record's kind. */
+    kind: "armour";
+
+    /**
+     * The body measure the piece was fitted to (`IKindParams.measure`), or
+     * `null` for a catalogue-sized piece.
+     */
+    fitted: Readonly<Partial<IAutoMovieBodyMeasure>> | null;
+
+    /**
+     * The shell's height along its `+Y`, metres, centred on `wear`: a fitted
+     * cuirass's from the waist to the shoulders, a mail shirt's length, an
+     * unfitted piece's record height.
+     */
+    height: number;
   }
 
   /** A source model and its bone-relative placement for scene composition. */
@@ -198,7 +223,7 @@ export namespace AutoMovieArchetypeArmour {
    * @param seed The seed that picks the read piece left free and draws every
    *   dimension left free inside its band; absent, the first piece and the
    *   middle of each band.
-   * @returns The piece.
+   * @returns The piece, with its record (`IRecord`).
    * @throws {AutoMovieArchetypeRefusal} For an unsupported piece/dimension,
    *   invalid used body measures, inverted cuirass heights or a mail
    *   mass/coverage that cannot contain a positive wall and cavity.
@@ -225,15 +250,19 @@ export namespace AutoMovieArchetypeArmour {
    * - A gauntlet centres half the measured hand length from the wrist toward the
    *   middle finger's base, `+Y` toward the wrist;
    * - A helmet centres midway between the head joint and the vertex at stature;
-   * - A cuirass or mail shirt hangs from the shoulder height, its centre half the
-   *   piece's own height below it, over the chest joint.
+   * - A cuirass or mail shirt hangs from the shoulder height, its centre half its
+   *   shell's height below it, over the chest joint.
+   *
+   * Every piece must be fitted to the wearer: created with `measure` holding
+   * the wearer's own values for the measurements its kind reads, so its shell
+   * neither clips into nor floats off the body.
    *
    * @param params The performer id and body, and up to one distinct costume
    *   model per slot.
    * @returns The models and their initial worn bindings for the scene.
    * @throws {AutoMovieArchetypeRefusal} For an empty subject or selection, an
-   *   incompatible slot, a repeated scene ID, missing rest data, or absent
-   *   trunk height.
+   *   incompatible slot, a repeated scene ID, a catalogue-sized piece or one
+   *   fitted to another body, or missing rest data.
    */
   export function assembleCostumeArmour(
     params: AutoMovieArchetypeArmour.IAssemblyParams,
@@ -357,5 +386,12 @@ export namespace AutoMovieArchetypeArmour {
     side: "left" | "right" | undefined = undefined,
   ): AutoMovieHumanoidBone {
     return boneArmourArchetype(kind, side);
+  }
+}
+
+declare module "../core/IAutoMovieArchetypeRecords" {
+  /** An armour piece publishes the body it was fitted to and its shell's height. */
+  interface IAutoMovieArchetypeRecords {
+    armour: AutoMovieArchetypeArmour.IRecord;
   }
 }

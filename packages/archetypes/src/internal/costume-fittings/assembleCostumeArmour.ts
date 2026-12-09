@@ -11,6 +11,7 @@ import { COSTUME_ARMOUR_PIECES } from "./COSTUME_ARMOUR_PIECES";
 import { COSTUME_ARMOUR_SLOTS } from "./COSTUME_ARMOUR_SLOTS";
 import type { IAssembleCostumeArmourParams } from "./IAssembleCostumeArmourParams";
 import type { IAssembleCostumeArmourPiece } from "./IAssembleCostumeArmourPiece";
+import { fittedCostumeArmour } from "./fittedCostumeArmour";
 import { invertCostumeArmour } from "./invertCostumeArmour";
 import { refuseCostumeArmour } from "./refuseCostumeArmour";
 import { restFrameCostumeArmour } from "./restFrameCostumeArmour";
@@ -32,15 +33,15 @@ import { segmentCostumeArmour } from "./segmentCostumeArmour";
  * - A gauntlet centres half the measured hand length from the wrist toward the
  *   middle finger's base, `+Y` toward the wrist;
  * - A helmet centres midway between the head joint and the vertex at stature;
- * - A cuirass or mail shirt hangs from the shoulder height, its centre half the
- *   piece's own height below it, over the chest joint.
+ * - A cuirass or mail shirt hangs from the shoulder height, its centre half its
+ *   shell's height below it, over the chest joint.
  *
  * @param params The performer id and body, and up to one distinct costume
  *   model per slot.
  * @returns The models and their initial worn bindings for the scene.
  * @throws {AutoMovieArchetypeRefusal} For a mismatched slot, reused model id,
- *   missing piece, a body without the slot's joints or a trunk piece without
- *   its height.
+ *   missing piece, a piece not fitted to the wearer's measure or a body
+ *   without the slot's joints.
  */
 export function assembleCostumeArmour(
   params: IAssembleCostumeArmourParams,
@@ -63,12 +64,10 @@ export function assembleCostumeArmour(
     const bone: AssembleCostumeArmourSlot = COSTUME_ARMOUR_SLOTS.find(
       (slot: AssembleCostumeArmourSlot): boolean => slot === name,
     )!;
-    if (
-      model.archetype !== "armour" ||
-      !COSTUME_ARMOUR_PIECES[bone].some(
-        (kind: AutoMovieArchetypeArmour.Kind): boolean => kind === model.name,
-      )
-    )
+    const kind: AutoMovieArchetypeArmour.Kind | undefined = COSTUME_ARMOUR_PIECES[
+      bone
+    ].find((piece: AutoMovieArchetypeArmour.Kind): boolean => piece === model.name);
+    if (model.archetype !== "armour" || kind === undefined)
       throw refuseCostumeArmour(
         "slot",
         bone,
@@ -82,8 +81,13 @@ export function assembleCostumeArmour(
       );
     ids.add(model.id);
 
+    const record: AutoMovieArchetypeArmour.IRecord = fittedCostumeArmour(
+      kind,
+      model,
+      params.body.measure,
+    );
     const wear: IAutoMovieAffordance = model.affordance("wear");
-    const covered: IAutoMovieTransform = segmentCostumeArmour(bone, params.body, model);
+    const covered: IAutoMovieTransform = segmentCostumeArmour(bone, params.body, record);
     const slotFrame: IAutoMovieTransform = restFrameCostumeArmour(params.body, bone);
     return {
       model,

@@ -119,6 +119,8 @@ export function buildCostumeConstruction(
     extent: null,
   });
 
+  builder.publish({ kind: "armour", fitted: m ?? null, height: profile.outer.y });
+
   // Plate publishes provisional glance metadata; current flight/melee outcomes do not consume it. Mail declares none.
   return builder.build(d.mass!, {
     rests: "steel",
