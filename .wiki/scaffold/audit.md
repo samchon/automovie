@@ -17,6 +17,7 @@ Each row names the route the shipped instructions give a production, and what th
 | Water surface | same | `AutoMovieMotionWave`; pool water archetype | gap closed in instructions |
 | Simulated water in a building's pool, basin or channel | same | `IAutoMovieFluidDomain` and `IAutoMovieWaterFeature` admitted by `AutoMovieEngineFluid.validateWaterFeatures`, declared in the same `shotEffects` | covered by the same b519688ee3 |
 | Cloth, flag, sail | same | `AutoMovieMotionCloth`, `AutoMovieMotionSail`; `AutoMovieEngineSoftBody` under physical feedback | gap closed in instructions |
+| Plants in wind; a leaf or sheet of paper blown | same | `AutoMovieMotionProp.vegetationPose`, `vegetationSiblingPose`, `flutterInWind` on one `IAutoMovieWind` per shot | gap closed: fc6a6c9a8b names them (the text named no wind before) |
 | Breaking object | same | `AutoMovieArchetypeFracture`, `AutoMovieEngineConvexFracture` | gap closed in instructions |
 | Fire | `entities.md#flames-screens-and-lettering` | flame cue bound to its practical light | covered |
 | Explosion | `entities.md#atmosphere-effects-and-cloth`: compose | flame cue + smoke and debris recipes + fracture | covered by composition |
