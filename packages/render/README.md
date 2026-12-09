@@ -24,6 +24,20 @@ const starter: IAutoMovieRenderFilm = AutoMovieRenderFilm.empty({
 export const subjects = AutoMovieRenderFilm.subjects({ starter });
 ```
 
+## Guide passes
+
+Each pass a production hands to a control adapter is drawn with the convention below, which its control record also states. Compare it with the convention your adapter's own annotator uses on the hint frame before relying on the pass.
+
+| Pass | Convention |
+| --- | --- |
+| `depth` | Linear camera-space depth, `clamp(1 - viewZ / 20 m, 0, 1)`: white at the camera, black at 20 m or beyond. It is not normalized per frame and not inverse depth, which MiDaS and Depth Anything annotators produce. |
+| `normal` | Camera-space normals from three's `MeshNormalMaterial` |
+| `outline` | Inverted-hull edges 0.02 m wide |
+| `mask` | Semantic palette, whose digest and entries the record lists, or positional colours when the scene carries no palette |
+| `pose` | Humanoid bone segments, not OpenPose COCO-18 joints: no nose, eyes, ears or hand points, and shoulders at the clavicles |
+| `albedo` | Base colour without lighting |
+| `graphics` | Straight-alpha overlay graphics |
+
 ## Learn more
 
 [Rendering directly](https://automovie.dev/docs/video/rendering/) explains the render and its checks. The [API documents](https://automovie.dev/api/modules/_automovie_render.html) list every export.
