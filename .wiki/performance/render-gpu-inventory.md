@@ -6,7 +6,7 @@ Every product computation checked for GPU execution. Status: **on GPU** (already
 | --- | --- | --- | --- | --- |
 | 1 | Supersample 2x2 area filter, Y flip, straight-alpha conversion of drawn frames | `draw-session/downsampleDrawCanvas` | on GPU | Exact integer GLSL3 shader, bit-equal to CPU `packDrawPixels` |
 | 2 | Frame readback transport | `draw-session/readDrawTargetPixels`, `waitDrawFence` | applied | Pooled PBO, idle elapsed-scaled fence probe, overlapped with metadata ([findings F3](render-findings.md)) |
-| 3 | Cross-frame readback/upload pipelining | draw host protocol | open | Needs `scaffold-cli`'s capture host to issue frame N+1 before collecting N (cross-owner request) |
+| 3 | Cross-frame readback/upload pipelining | draw host protocol | open | Render's own: its draw loop issues frame N+1 before collecting N; the CLI's transport already keeps concurrent transfers apart (#4982) |
 | 4 | Formation crowd animation | `formation-instancing/bakeFormationCycle` | on GPU | Float texture of part transforms, sampled per instance in the vertex shader |
 | 5 | Individually performed actors | `instanced-polygon/*` (#4776, closed) | on GPU | Prepared tracks in data textures, nlerp in the vertex shader |
 | 6 | Skinning | `scene/AutoMovieRenderDualQuaternionSkinning`, `skeletal-pose` | on GPU | Shader skinning for display; CPU skinning only on demand for collision and raycast |

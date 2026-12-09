@@ -32,7 +32,7 @@ Verified causes in `packages/render/**` and `packages/viewer/**`, what was appli
   - `waitDrawFence` probes from idle timer tasks. Each delay is 25 % of the time already waited, at least 1 ms, so a probe lands at most 25 % after completion with `O(log T)` probes, and no core spins. An earlier `MessageChannel` re-post loop was withdrawn on audit because it kept a core busy.
   - `downsampleDrawCanvas` queues the copy and fence synchronously. `readDrawResultParts` assembles metadata first and awaits the bytes last.
 - Determinism: the bytes are those of the same `readPixels` from the same target, so output is unchanged. Unit-tested with a fake context: order, pooling, replacement on resize, disposal and failed-fence rejection.
-- Not applied: the cross-frame ring that overlaps frame N's readback and upload with frame N+1's placement. The host's protocol draws and collects one frame per `page.evaluate`, so the ring needs `scaffold-cli`'s capture host to issue N+1 before collecting N. See the cross-owner request.
+- Not applied yet: the cross-frame ring that overlaps frame N's readback and upload with frame N+1's placement. Both ends of the per-frame protocol are render's: `drawSessionCall` issues one `page.evaluate` per frame and waits on it, and the page's `draw`/`drawToEndpoint` come from `installAutoMovieDraw`. The CLI's frame transport keeps each upload under its own transfer id until `take` or `discard`, so two frames may be in flight with no CLI change.
 
 ## F4. Capture sheets exceed the reader's visual-token cap (#3534)
 
@@ -69,4 +69,4 @@ State on 2026-12-10 02:02 +09:00:
 - Cause, as scaffold-cli measured: `render` and `viewer` published `import: ./lib/index.mjs` beside `default: ./lib/index.js`. A production's `import` and a CommonJS consumer's `require` (the CLI's `loadProductionDependency`, CommonJS SDK packages) loaded both builds, each with its own three. The CLI prints `[THREE_CJS_DEPRECATED]`.
 - Applied in `74670dcd0a`: `default: ./lib/index.mjs` for both packages, which `require(esm)` loads on Node >=22.23.2. Neither source tree has top-level await.
 - Unverified locally: packaging applies only to packed output. CI's e2e production build and `campaign-cli-startup` are the check; scaffold-cli records the startup delta.
-- Open: `recovery`'s ES build waits for a shared lockfile regeneration (dossier, #5026 line).
+- Open: `recovery`'s ES build is #5058; render-perf granted tests-ci the manifest edit, which lands with the lockfile.
