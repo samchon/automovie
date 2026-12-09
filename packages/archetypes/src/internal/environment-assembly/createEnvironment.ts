@@ -312,9 +312,7 @@ export function createEnvironment(
         routes: [...(merged.routes ?? [])],
         effectRecipes: [...(merged.effectRecipes ?? [])],
         effectZones: [...(merged.effectZones ?? [])],
-        ...(merged.instanceSets !== undefined
-          ? { instanceSets: [...merged.instanceSets] }
-          : {}),
+        instanceSets: [...(merged.instanceSets ?? [])],
       },
     },
     anchors: Object.fromEntries(anchors),
