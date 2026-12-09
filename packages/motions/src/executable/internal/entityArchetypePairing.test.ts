@@ -1,4 +1,8 @@
-import { AutoMovieArchetypeBird, AutoMovieArchetypeSnake } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBird,
+  AutoMovieArchetypeFish,
+  AutoMovieArchetypeSnake,
+} from "@automovie/archetypes";
 import { AutoMovieEngineEntity } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
@@ -9,6 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
+import { AutoMovieMotionFish } from "../../entity/AutoMovieMotionFish";
 import { AutoMovieMotionSnake } from "../../entity/AutoMovieMotionSnake";
 
 /**
@@ -88,22 +93,11 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
 test("the serpentine law prepares its wave on the stock snake archetype's own links", (): void => {
   const snake = AutoMovieArchetypeSnake.create();
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(snake);
-  const rest = AutoMovieEngineEntity.prepare(entity).pose({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    links: {},
-    travels: {},
-  }).links;
-  const joints: number[] = [
-    0,
-    ...Array.from(
-      { length: AutoMovieArchetypeSnake.SEGMENTS - 1 },
-      (_, i): number => rest[`segment${i + 1}`]!.position.z,
-    ),
-    -snake.dimensions.length,
-  ];
-  const links: number[] = joints
-    .slice(1)
-    .map((z: number, i: number): number => joints[i]! - z);
+  const links: number[] = chainLinks(
+    entity,
+    AutoMovieArchetypeSnake.SEGMENTS,
+    snake.dimensions.length,
+  );
   assert.equal(links.length, AutoMovieArchetypeSnake.SEGMENTS);
   const wave = AutoMovieMotionSnake.serpentine({
     links,
@@ -114,3 +108,53 @@ test("the serpentine law prepares its wave on the stock snake archetype's own li
   if (!wave.success) assert.fail(JSON.stringify(wave));
   assert.equal(wave.value.at(0.3).length, AutoMovieArchetypeSnake.SEGMENTS);
 });
+
+/**
+ * Pin that the body-and-tail law prepares on the stock fish archetype's links.
+ *
+ * The links are the lowered rig's chain, the last running to the caudal fin's
+ * tip. A subcarangiform envelope, zero at the head and growing toward the
+ * tail, admits on them and gives a frame to every link.
+ */
+test("the body-and-tail law prepares its wave on the stock fish archetype's own links", (): void => {
+  const fish = AutoMovieArchetypeFish.create();
+  const length: number = fish.dimensions.length;
+  const links: number[] = chainLinks(
+    AutoMovieEngineEntity.fromModel(fish),
+    AutoMovieArchetypeFish.SEGMENTS,
+    length,
+  );
+  assert.equal(links.length, AutoMovieArchetypeFish.SEGMENTS);
+  const wave = AutoMovieMotionFish.bodyTail({
+    links,
+    wavelength: length,
+    frequency: 3,
+    amplitude: (distance: number): number => 0.1 * length * (distance / length) ** 2,
+  });
+  if (!wave.success) assert.fail(JSON.stringify(wave));
+  assert.equal(wave.value.at(0.1).length, AutoMovieArchetypeFish.SEGMENTS);
+});
+
+/**
+ * A chain body's link lengths, head to tail, from its lowered rig at rest: the
+ * head's link to the first hinge, each hinge to the next, the last to the tail
+ * tip `length` behind the snout.
+ *
+ * @param entity The lowered archetype.
+ * @param count Its links.
+ * @param length Snout to tail tip, metres.
+ * @returns The links' lengths.
+ */
+function chainLinks(entity: IAutoMovieEntity, count: number, length: number): number[] {
+  const rest = AutoMovieEngineEntity.prepare(entity).pose({
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    links: {},
+    travels: {},
+  }).links;
+  const joints: number[] = [
+    0,
+    ...Array.from({ length: count - 1 }, (_, i): number => rest[`segment${i + 1}`]!.position.z),
+    -length,
+  ];
+  return joints.slice(1).map((z: number, i: number): number => joints[i]! - z);
+}

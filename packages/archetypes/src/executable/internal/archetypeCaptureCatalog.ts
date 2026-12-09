@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { AutoMovieArchetypeFish } from "../../animals/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
@@ -330,6 +331,16 @@ export function archetypeCaptureCatalog(): Readonly<
         segment3: 30,
         segment6: -30,
         segment9: 30,
+      }),
+    }),
+    // The fish straight, and curled toward a C-start.
+    fish: createStillArchetypeCaptureSubject({
+      fish: AutoMovieArchetypeFish.create(),
+      "fish-curled": AutoMovieArchetypeFish.create().articulate({
+        segment2: 20,
+        segment3: 30,
+        segment4: 30,
+        segment5: 20,
       }),
     }),
     "balance-beam": createStillArchetypeCaptureSubject({

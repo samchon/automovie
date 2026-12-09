@@ -39,6 +39,7 @@ export * from "./AutoMovieArchetypeEquineStanceCue";
 export * from "./AutoMovieArchetypeEquineTeam";
 export * from "./AutoMovieArchetypeEquineTeamPlan";
 export * from "./AutoMovieArchetypeEquineTie";
+export * from "./AutoMovieArchetypeFish";
 export * from "./AutoMovieArchetypeFoal";
 export * from "./AutoMovieArchetypeGroomingBrush";
 export * from "./AutoMovieArchetypeHalter";
