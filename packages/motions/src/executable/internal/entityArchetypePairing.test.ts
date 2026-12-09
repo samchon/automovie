@@ -1,6 +1,8 @@
 import {
+  AutoMovieArchetypeAircraft,
   AutoMovieArchetypeBird,
   AutoMovieArchetypeFish,
+  AutoMovieArchetypeHelicopter,
   AutoMovieArchetypeSnake,
 } from "@automovie/archetypes";
 import { AutoMovieEngineEntity } from "@automovie/engine";
@@ -12,8 +14,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieMotionAircraft } from "../../entity/AutoMovieMotionAircraft";
 import { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
 import { AutoMovieMotionFish } from "../../entity/AutoMovieMotionFish";
+import { AutoMovieMotionRotorcraft } from "../../entity/AutoMovieMotionRotorcraft";
 import { AutoMovieMotionSnake } from "../../entity/AutoMovieMotionSnake";
 
 /**
@@ -133,6 +137,125 @@ test("the body-and-tail law prepares its wave on the stock fish archetype's own 
   });
   if (!wave.success) assert.fail(JSON.stringify(wave));
   assert.equal(wave.value.at(0.1).length, AutoMovieArchetypeFish.SEGMENTS);
+});
+
+/**
+ * Pin that the fixed-wing flight law flies the stock aircraft archetype.
+ *
+ * The archetype's origin is on the ground under its main wheels, so a
+ * takeoff from a runway at `Y = 0` rolls with the wheels on it until
+ * rotation. The law moves the root only; the propeller's crank stays at rest.
+ * The ground run follows the POH's distance: a 172S at maximum weight lifts
+ * off 960 ft from brake release, about 1.3 m/s^2 to a 55 KIAS rotation.
+ */
+test("the fixed-wing flight law rolls and lifts the stock aircraft archetype off the runway", (): void => {
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(
+    AutoMovieArchetypeAircraft.create(),
+  );
+  const result = AutoMovieMotionAircraft.flight({
+    entity,
+    course: {
+      start: {
+        position: { x: 0, y: 0, z: 0 },
+        heading: 0,
+        climb: 0,
+        speed: 0,
+        time: 4,
+      },
+      acceleration: 1.4,
+      deceleration: 1.4,
+      legs: [
+        {
+          type: "takeoff",
+          rotate: 28,
+          pitch: 8,
+          duration: 2,
+          climb: 10,
+          speed: 32,
+          height: 15,
+        },
+      ],
+    },
+  });
+  if (!result.success) assert.fail(`${result.type}: ${result.fix}`);
+  const plan: IAutoMovieMotionEntityPlan<string> = result.value;
+  assert.deepEqual(
+    plan.instants.map(({ name }) => name),
+    ["leg1Start", "rotate", "liftoff"],
+  );
+  // 28 m/s from rest at 1.4 m/s^2 is a 20 s roll on the runway.
+  const rotate: number = plan.instants[1]!.time;
+  assert.ok(Math.abs(rotate - 24) <= 1e-9, `${rotate}`);
+  const rolling: IAutoMovieMotionPose<string> = plan.pose(rotate - 1);
+  assert.ok(Math.abs(rolling.root.position.y) <= 1e-9, `${rolling.root.position.y}`);
+  assert.ok(plan.pose(plan.end).root.position.y > 10);
+  assert.deepEqual(plan.pose(plan.end).travels, {});
+});
+
+/**
+ * Pin that the autorotation law turns the stock helicopter archetype's rotor.
+ *
+ * The archetype's origin is on the ground under its mast and its main rotor
+ * is a continuous crank about the body's `+Y`, the link the law binds. The
+ * descent's keys run from a 5 m entry to touchdown on the ground at `Y = 0`,
+ * where the skids rest; the rotor accumulates signed travel throughout.
+ */
+test("the autorotation law lands the stock helicopter archetype on its skids, turning its main rotor", (): void => {
+  const helicopter = AutoMovieArchetypeHelicopter.create();
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(helicopter);
+  const result = AutoMovieMotionRotorcraft.autorotate({
+    entity,
+    rotor: "mainRotor",
+    descent: {
+      position: { x: 0, y: 5, z: 2 },
+      velocity: { x: 2, y: -1, z: 0 },
+      time: 12,
+      ground: 0,
+      heading: 90,
+      pitch: 0,
+      speed: 3,
+      spin: "clockwise",
+      flare: 2,
+      sink: 1,
+      keys: [
+        {
+          time: 14,
+          position: { x: 4, y: 2, z: 2 },
+          velocity: { x: 2, y: -2, z: 0 },
+          pitch: -20,
+          speed: 5,
+        },
+        {
+          time: 15,
+          position: { x: 5.5, y: 0.5, z: 2 },
+          velocity: { x: 1, y: -1, z: 0 },
+          pitch: -8,
+          speed: 7,
+        },
+        {
+          time: 16,
+          position: { x: 6, y: 0, z: 2 },
+          velocity: { x: 0, y: -0.25, z: 0 },
+          pitch: 0,
+          speed: 1,
+        },
+      ],
+    },
+  });
+  if (!result.success) assert.fail(`${result.type}: ${result.fix}`);
+  const plan: IAutoMovieMotionEntityPlan<string> = result.value;
+  const touchdown: IAutoMovieMotionPose<string> = plan.pose(16);
+  assert.ok(Math.abs(touchdown.root.position.y) <= 1e-10, `${touchdown.root.position.y}`);
+  // Clockwise seen from above: the travel about +Y runs negative.
+  assert.ok((touchdown.travels.mainRotor ?? 0) < -360, `${touchdown.travels.mainRotor}`);
+  // The posed hub stays on the mast, at the drawn hub's height over the skids.
+  const hub = AutoMovieEngineEntity.prepare(entity).pose(touchdown).links.mainRotor!;
+  const drawn = helicopter.affordance("mainRotor").frame.translation;
+  assert.ok(
+    Math.abs(hub.position.y - drawn.y) <= 1e-9 &&
+      Math.abs(hub.position.x - touchdown.root.position.x) <= 1e-9,
+    JSON.stringify(hub.position),
+  );
 });
 
 /**

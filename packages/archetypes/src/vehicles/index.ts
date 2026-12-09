@@ -1,3 +1,4 @@
+export * from "./AutoMovieArchetypeAircraft";
 export * from "./AutoMovieArchetypeBicycle";
 export * from "./AutoMovieArchetypeBoat";
 export * from "./AutoMovieArchetypeCanoe";
@@ -10,6 +11,7 @@ export * from "./AutoMovieArchetypeDeck";
 export * from "./AutoMovieArchetypeDinghy";
 export * from "./AutoMovieArchetypeDoubleScull";
 export * from "./AutoMovieArchetypeDragged";
+export * from "./AutoMovieArchetypeHelicopter";
 export * from "./AutoMovieArchetypeHorseCart";
 export * from "./AutoMovieArchetypeKayak";
 export * from "./AutoMovieArchetypeKayakPaddle";

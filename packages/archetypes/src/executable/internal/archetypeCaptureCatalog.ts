@@ -58,11 +58,13 @@ import { AutoMovieArchetypeSkateboard } from "../../sport/AutoMovieArchetypeSkat
 import { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
 import { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
 import { AutoMovieArchetypeSurfboard } from "../../sport/AutoMovieArchetypeSurfboard";
+import { AutoMovieArchetypeAircraft } from "../../vehicles/AutoMovieArchetypeAircraft";
 import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
 import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeDeck } from "../../vehicles/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeHelicopter } from "../../vehicles/AutoMovieArchetypeHelicopter";
 import { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
 import { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
@@ -341,6 +343,21 @@ export function archetypeCaptureCatalog(): Readonly<
         segment3: 30,
         segment4: 30,
         segment5: 20,
+      }),
+    }),
+    // The aircraft at rest, and its propeller a quarter turn round.
+    aircraft: createStillArchetypeCaptureSubject({
+      aircraft: AutoMovieArchetypeAircraft.create(),
+      "aircraft-turned": AutoMovieArchetypeAircraft.create().articulate({
+        propeller: 90,
+      }),
+    }),
+    // The helicopter at rest, and both rotors turned 45 degrees.
+    helicopter: createStillArchetypeCaptureSubject({
+      helicopter: AutoMovieArchetypeHelicopter.create(),
+      "helicopter-turned": AutoMovieArchetypeHelicopter.create().articulate({
+        mainRotor: 45,
+        tailRotor: 45,
       }),
     }),
     "balance-beam": createStillArchetypeCaptureSubject({
