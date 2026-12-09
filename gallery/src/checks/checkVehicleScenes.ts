@@ -60,6 +60,21 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
   ["rightHandle", "gripRight"],
 ];
 
+/** The bicycle ride, whose stopped transfers frame the ride. */
+const BICYCLE: IScene = SCENES_VEHICLES.find(
+  ({ id }: IScene): boolean => id === "a-bicycle-ride",
+)!;
+
+/**
+ * Every take's place among a scene's takes.
+ *
+ * @param takes The scene's takes.
+ * @returns Their places.
+ */
+function every(takes: readonly IScene.ITake[]): number[] {
+  return takes.map((_: IScene.ITake, index: number): number => index);
+}
+
 /**
  * Check the published vehicle stages against the actual carried seats, grips,
  * treads and wheels on the displayed models.
@@ -71,10 +86,12 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  *    depth, each authored foot rest bears the ball of its foot and each
  *    authored grip holds its hand.
  * 2. Through the trolley push both wrists stay on their handle rods.
- * 3. The vehicle travels and stands still for its last 0.3 s. The car's driver
- *    door is open at 4.6 s and shut at the end; the bicycle ride begins and
- *    ends with a stopped transfer. The rider's arms clear the legs through grip
- *    acquisition, pedalling and the stopped handover.
+ * 3. The vehicle travels and stands still for its last 0.3 s, and each of its
+ *    articulations, such as the car's doors, shows every key the composition
+ *    places at a film second at that second and its last key at the end. The
+ *    bicycle ride begins and ends with a stopped transfer, and the rider's arms
+ *    clear the legs through grip acquisition, pedalling and the stopped
+ *    handover.
  * 4. A bicycle trajectory that starts during the transfer refuses.
  *
  * Scenarios 1 to 3 read each take as `scenes` already plays it, or as the
@@ -82,23 +99,26 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  */
 export namespace checkVehicleScenes {
   /** The played takes scenarios 1 to 3 read: every take of each scene. */
-  export const READERS: readonly checkSceneTakes.IReader[] =
-    SCENES_VEHICLES.map(
+  export const READERS: readonly checkSceneTakes.IReader[] = [
+    ...SCENES_VEHICLES.map(
       ({ id, takes }: IScene): checkSceneTakes.IReader => ({
         scene: id,
-        takes: takes.map((_: IScene.ITake, index: number): number => index),
+        takes: every(takes),
         read,
       }),
-    );
+    ),
+    {
+      scene: BICYCLE.id,
+      takes: every(BICYCLE.takes),
+      read: readBicycle,
+    },
+  ];
 
   /** Scenario 4. */
   export function probe(): void {
-    const bicycle: IScene = SCENES_VEHICLES.find(
-      ({ id }: IScene): boolean => id === "a-bicycle-ride",
-    )!;
     const impossible: IPlaygroundComposition = SceneTake.apply(
-      bicycle.composition!,
-      bicycle.takes[0]!,
+      BICYCLE.composition!,
+      BICYCLE.takes[0]!,
     );
     impossible.objects![0]!.trajectory!.at = 0.1;
     assert.throws(
@@ -129,18 +149,13 @@ function read(played: checkSceneTakes.IPlayed): void {
       ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "pushCart",
     );
     assert(ride !== undefined || push !== undefined, id);
-    if (ride !== undefined) {
+    if (ride !== undefined)
       checkRide(performance, model, object.subject, actor, ride, id);
-      if (id === "a-bicycle-ride") {
-        const dismount = motion.at(-1);
-        assert(dismount?.name === "bikeTransfer", id + " stopped dismount");
-        checkBicycleClearance(performance, actor, ride, dismount);
-      }
-    }
     if (push !== undefined)
       checkPush(performance, model, object.subject, actor, push);
   }
   checkTravel(performance, object.subject, id);
+  checkJoints(performance, object, id);
 }
 
 /** Observe both arm-to-leg directions as the rider takes and leaves the grips. */
@@ -357,11 +372,50 @@ function checkTravel(
     stopped,
     label,
   );
-  if (label === "car-trip") {
-    assert.equal(performance.state(subject)(4.6).driverDoor, 45);
-    assert.equal(performance.state(subject)(performance.end).driverDoor, 0);
-  } else if (label === "a-bicycle-ride") {
-    assert.equal(performance.segments("rider")[0]?.name, "bikeTransfer");
-    assert.equal(performance.segments("rider").at(-1)?.name, "bikeTransfer");
+}
+
+/**
+ * The vehicle's articulations, such as the car's doors, show each key the
+ * composition places at a film second at that second, and the last key at the
+ * end.
+ */
+function checkJoints(
+  performance: IAutoMovieMotionHumanPerformance.IView,
+  object: IPlaygroundComposition.IObject,
+  label: string,
+): void {
+  const state: (t: number) => Record<string, number> = performance.state(
+    object.subject,
+  );
+  for (const [joint, keys] of Object.entries(object.joints ?? {})) {
+    for (const { seconds, value } of keys)
+      if (typeof seconds === "number")
+        assert.equal(state(seconds)[joint], value, `${label} ${joint} at ${seconds} s`);
+    assert.equal(
+      state(performance.end)[joint],
+      keys.at(-1)!.value,
+      `${label} ${joint} at the end`,
+    );
+  }
+}
+
+/**
+ * The bicycle ride begins and ends with a stopped transfer, and its rider's
+ * arms clear the legs through grip acquisition, pedalling and the handover.
+ */
+function readBicycle(played: checkSceneTakes.IPlayed): void {
+  const label: string = played.take.label;
+  const performance: AutoMovieMotionHumanPerformance = played.performance;
+  for (const actor of performance.performers) {
+    const motion: readonly IAutoMovieMotionHumanSegment[] =
+      performance.segments(actor.subject);
+    assert.equal(motion[0]?.name, "bikeTransfer", `${label} stopped mount`);
+    assert.equal(motion.at(-1)?.name, "bikeTransfer", `${label} stopped dismount`);
+    const ride: IAutoMovieMotionHumanSegment | undefined = motion.find(
+      ({ name }: IAutoMovieMotionHumanSegment): boolean =>
+        name === "rideSeated",
+    );
+    assert(ride !== undefined, `${label} ride`);
+    checkBicycleClearance(performance, actor, ride, motion.at(-1)!);
   }
 }
