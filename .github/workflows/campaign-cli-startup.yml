@@ -1,0 +1,149 @@
+# campaign-only (remove before merging PR #5016): scaffold-cli's startup
+# measurement for #5019 and #4982's host side. It times the built CLI at the
+# merge base with master and at head, cold and warm, and times capture and
+# render in a production generated from head's packed packages.
+name: campaign-cli-startup
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A run completes; only the newest pending push waits behind it.
+  cancel-in-progress: false
+
+jobs:
+  cli-startup:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'campaign/performance' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: mkdir -p "$RUNNER_TEMP/cli-startup"
+
+      # Head builds every package, since the production installs them packed;
+      # the base builds the CLI and the template with their workspace deps.
+      - name: Build head
+        run: pnpm install && pnpm run build
+      - name: Build the merge base
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$(git merge-base origin/master HEAD)"
+          cd "$RUNNER_TEMP/base"
+          pnpm install
+          pnpm --filter "automovie..." --filter "@automovie/template..." run build
+
+      # Each command runs 10 times with a fresh NODE_COMPILE_CACHE (cold) and
+      # 10 times sharing one a first untimed run filled (warm).
+      - name: Time the CLI commands
+        continue-on-error: true
+        run: |
+          node - <<'EOF' | tee "$RUNNER_TEMP/cli-startup/commands.md"
+          const { spawnSync } = require("node:child_process");
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const temp = process.env.RUNNER_TEMP;
+          const sides = [
+            ["base", path.join(temp, "base")],
+            ["head", process.env.GITHUB_WORKSPACE],
+          ];
+          const commands = [["--version"], ["--help"], ["create"]];
+          const fresh = (prefix) => fs.mkdtempSync(path.join(temp, prefix));
+          console.log("| command | cache | side | median ms | p90 ms |");
+          console.log("| --- | --- | --- | ---: | ---: |");
+          for (const command of commands)
+            for (const mode of ["cold", "warm"])
+              for (const [side, root] of sides) {
+                const bin = path.join(root, "packages", "cli", "lib", "bin.js");
+                const shared = fresh("cache-");
+                const run = (cache) => {
+                  const args =
+                    command[0] === "create"
+                      ? ["create", path.join(fresh("create-"), "p")]
+                      : command;
+                  const start = process.hrtime.bigint();
+                  const result = spawnSync(process.execPath, [bin, ...args], {
+                    env: { ...process.env, NODE_COMPILE_CACHE: cache },
+                    stdio: ["ignore", "ignore", "inherit"],
+                  });
+                  if (result.status !== 0)
+                    throw new Error(`${side} ${args.join(" ")} exited ${result.status}`);
+                  return Number(process.hrtime.bigint() - start) / 1e6;
+                };
+                if (mode === "warm") run(shared);
+                const times = Array.from({ length: 10 }, () =>
+                  run(mode === "cold" ? fresh("cache-") : shared),
+                ).sort((a, b) => a - b);
+                const median = (times[4] + times[5]) / 2;
+                console.log(
+                  `| ${command[0]} | ${mode} | ${side} | ${median.toFixed(1)} | ${times[8].toFixed(1)} |`,
+                );
+              }
+          EOF
+          cat "$RUNNER_TEMP/cli-startup/commands.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # The production is generated as experimental/e2e-template.ts generates
+      # it: head's public packages packed, the scaffold created by the
+      # checkout's CLI, and every AutoMovie dependency bound to the archives.
+      - name: Generate a production
+        run: |
+          tarballs="$RUNNER_TEMP/tarballs"
+          production="$RUNNER_TEMP/production"
+          mkdir -p "$tarballs"
+          overrides="overrides:"
+          for directory in packages/*/; do
+            manifest="$directory/package.json"
+            [ -f "$manifest" ] || continue
+            [ "$(node -p "require('./$manifest').private === true")" = true ] && continue
+            name="$(node -p "require('./$manifest').name")"
+            archive="$tarballs/$(echo "$name" | sed 's#^@##; s#/#-#').tgz"
+            (cd "$directory" && pnpm pack --silent --out "$archive")
+            overrides+=$'\n'"  \"$name\": \"file:$archive\""
+          done
+          pnpm run automovie create "$production"
+          printf '\n%s\n' "$overrides" >> "$production/pnpm-workspace.yaml"
+          cd "$production"
+          pnpm install --no-frozen-lockfile
+          pnpm run build
+      - run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell
+
+      - name: Time capture and render in the production
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/production
+        run: |
+          set -o pipefail
+          clock() { date +%s%N; }
+          start=$(clock)
+          pnpm exec automovie capture --module src/subjects.ts --subject starter --at 1 --backend software
+          capture=$(( ($(clock) - start) / 1000000 ))
+          start=$(clock)
+          pnpm exec automovie render --module src/subjects.ts --backend software --out "$RUNNER_TEMP/render"
+          render=$(( ($(clock) - start) / 1000000 ))
+          elapsed=$(node -p "require(process.argv[1]).progress.elapsedMilliseconds" "$RUNNER_TEMP/render/render-report.json")
+          {
+            echo
+            echo "| production command | wall ms |"
+            echo "| --- | ---: |"
+            echo "| capture --subject starter --at 1 | $capture |"
+            echo "| render | $render |"
+            echo "| render-report progress.elapsedMilliseconds | $elapsed |"
+          } | tee "$RUNNER_TEMP/cli-startup/production.md" >> "$GITHUB_STEP_SUMMARY"
+          cp "$RUNNER_TEMP/render/render-report.json" "$RUNNER_TEMP/cli-startup/"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: cli-startup
+          path: ${{ runner.temp }}/cli-startup

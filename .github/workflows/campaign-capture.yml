@@ -1,0 +1,104 @@
+# campaign-only (remove before merging PR #5016): motion-visual's capture batch
+# for #4861 and #4991 and the round's visual review. The local machine is too
+# loaded to run it, so every campaign push draws it here and uploads the
+# verdicts, the stills and each case's printed build, heap and draw cost.
+name: campaign-capture
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A run completes; only the newest pending push waits behind it.
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'campaign/performance' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install
+      - run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell
+      - run: echo "LOGS=$RUNNER_TEMP/capture-logs" >> "$GITHUB_ENV" && mkdir -p "$RUNNER_TEMP/capture-logs"
+
+      # #4861 passes when this ends without a heap abort on the default heap;
+      # #4991 when every stairs flight reports its own verdict or refusal.
+      # Failing verdicts are the batch's data, so the steps never fail the job;
+      # each exit code goes to the summary.
+      - name: Verdicts of every case
+        id: verdicts
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cases="$(pnpm -s --dir packages/motions node:capture --list | paste -sd, -)"
+          pnpm --dir packages/motions node:capture -- --case "$cases" --verdicts 2>&1 | tee "$LOGS/verdicts.log"
+
+      - name: Draw the gallery and bodies
+        id: gallery
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          pnpm --dir packages/motions node:capture -- --case gallery,bodies --views front,side,threeQuarter --backend software 2>&1 | tee "$LOGS/gallery.log"
+
+      - name: Draw the walking, crouch, seat, floor and kick cases
+        id: batch
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          pnpm --dir packages/motions node:capture -- --case walk,run,crouch,everyday-seat,floor,striking-kicks --only '^(walk|run)-[a-z]+-m-average$|^crouch|^everyday-seat|^floor|^striking' --views 'right@focus=human.polygon@follow,front@focus=human.polygon@follow,three-quarter@focus=human.polygon@follow' --backend software 2>&1 | tee "$LOGS/batch.log"
+
+      - name: Draw the rest animals and seats
+        id: archetypes
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          status=0
+          for subject in rest-dog rest-horse seats; do
+            pnpm --dir packages/archetypes capture --subject "$subject" --backend software 2>&1 | tee "$LOGS/archetypes-$subject.log" || status=$?
+          done
+          exit "$status"
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "| Step | Outcome |"
+            echo "| --- | --- |"
+            echo "| verdicts | ${{ steps.verdicts.outcome }} |"
+            echo "| gallery, bodies | ${{ steps.gallery.outcome }} |"
+            echo "| walk, run, crouch, seat, floor, kicks | ${{ steps.batch.outcome }} |"
+            echo "| rest-dog, rest-horse, seats | ${{ steps.archetypes.outcome }} |"
+            echo
+            echo "Heap aborts in the logs: $(grep -l 'heap out of memory' "$LOGS"/*.log | xargs -r -n1 basename | paste -sd' ' - || true)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: capture-logs
+          path: ${{ runner.temp }}/capture-logs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: capture-media
+          path: |
+            packages/motions/media/capture/
+            packages/archetypes/media/capture/
+          if-no-files-found: warn
