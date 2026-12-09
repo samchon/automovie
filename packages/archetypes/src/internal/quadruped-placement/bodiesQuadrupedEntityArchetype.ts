@@ -17,8 +17,8 @@ import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 
 /**
  * The links' bodies: each bar's link carries its own bar and the accessories
- * that ride it (`QuadrupedCarriage`), the nodding tack on the head and the
- * rest on the trunk; its mass is the sum of its parts' masses as the producer
+ * that ride it (`QuadrupedCarriage`), the nodding tack (head- or
+ * neck-carried) on the head and the rest on the trunk; its mass is the sum of its parts' masses as the producer
  * distributed the animal's mass (`AutoMovieArchetype.masses`), so the links
  * weigh the whole animal, and its centre is theirs, weighted by those masses,
  * in the link's frame.
@@ -56,7 +56,7 @@ export function bodiesQuadrupedEntityArchetype<
   ).parts.entries())
     if (bone !== undefined)
       carried
-        .get(bone === "neck" ? "head" : "trunk")!
+        .get(bone === "neck" || bone === "head" ? "head" : "trunk")!
         .push(animal.parts[place]!.id);
   const masses: Readonly<Record<string, number>> = animal.masses;
   const result: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = [];

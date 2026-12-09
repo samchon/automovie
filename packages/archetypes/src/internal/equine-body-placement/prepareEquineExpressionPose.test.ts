@@ -23,20 +23,22 @@ describe("prepareEquineExpressionPose", (): void => {
     .filter((id: string): boolean => id === "leftEar" || id === "bridle" || id === "headstall");
   const contact: IAutoMovieAffordance | undefined = horse.affordances[0];
   assert.ok(contact !== undefined);
-  const prepared = prepareEquineExpressionPose(horse, nodding, [contact.id], rest);
+  // The ears ride the head; the other nodding tack rides the neck.
+  const headed: string[] = nodding.filter((id: string): boolean => id === "leftEar");
+  const prepared = prepareEquineExpressionPose(horse, { nodding, headed, noddingContacts: [contact.id] }, rest);
 
   test("reads the trunk's and the head's rest rotations", (): void => {
     assert.deepEqual(prepared.trunk, rest[QUADRUPED_SKELETON_INDEX.trunk]?.rotation);
     assert.deepEqual(prepared.head, rest[QUADRUPED_SKELETON_INDEX.head]?.rotation);
   });
 
-  test("carries a bone part on its own bone, a nodding part on the head and the rest on the trunk", (): void => {
+  test("carries a bone part on its own bone, headed tack on the head, other nodding tack on the neck and the rest on the trunk", (): void => {
     assert.equal(prepared.parts.length, horse.parts.length);
     for (const [place, part] of horse.parts.entries()) {
       const carrier = prepared.parts[place]?.carrier;
       const bone = QUADRUPED_SKELETON_BONES.find((each): boolean => each === part.id);
       if (bone !== undefined) assert.equal(carrier, bone, part.id);
-      else assert.equal(carrier, nodding.includes(part.id) ? "head" : "trunk", part.id);
+      else assert.equal(carrier, headed.includes(part.id) ? "head" : nodding.includes(part.id) ? "neck" : "trunk", part.id);
     }
   });
 

@@ -242,6 +242,15 @@ export namespace AutoMovieArchetypeQuadruped {
     nodding: readonly string[];
 
     /**
+     * The nodding part ids the head itself carries, such as ears, horns,
+     * antlers and a bridle: where the head turns on the neck (a rest's fold,
+     * an expression, attention), they turn with the head, and the other
+     * nodding accessories, such as a collar, a lead or a yoke, stay on the
+     * neck. Every id must also be nodding; none when absent.
+     */
+    headed?: readonly string[];
+
+    /**
      * The contact ids the common neck nod carries; they need not exist on every
      * animal. A contact left out keeps the trunk's carriage, as an equid's held
      * reins do.

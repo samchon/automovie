@@ -89,8 +89,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
   const prepared: IEquineExpressionPosePrepared =
     prepareEquineExpressionPose(
       animal,
-      species.nodding,
-      species.noddingContacts ?? [],
+      species,
       rest,
     );
   const head: IAutoMovieModelPart = partEquineModel(animal, "head");

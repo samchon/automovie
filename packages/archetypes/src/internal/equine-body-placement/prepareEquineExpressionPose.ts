@@ -4,19 +4,23 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
+import type { IQuadrupedCarriageOfResult } from "../quadruped-placement/IQuadrupedCarriageOfResult";
+import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import type { IEquineExpressionPosePart } from "./IEquineExpressionPosePart";
 import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
 
 /**
  * Resolve the source's rest frames and the carrier of each part and contact
- * to their places.
+ * to their places: a bone part on its own bone, every other part and contact
+ * on the carrier `ofQuadrupedCarriage` binds it to, so head-carried tack turns
+ * with the head, a collar or lead stays on the neck and the rest on the trunk.
  * @param animal The source animal, whose parts and affordances every
  * sample keeps in order.
- * @param nodding The ids of the parts that turn with the head.
- * @param noddingContacts The ids of the contacts that turn with the neck.
+ * @param species The species' nodding, headed and nodding-contact selectors.
  * @param rest The source's own bone frames at rest.
  * @returns The prepared source.
  */
@@ -25,33 +29,40 @@ export function prepareEquineExpressionPose(
     readonly parts: readonly IAutoMovieModelPart[];
     readonly affordances: readonly IAutoMovieAffordance[];
   },
-  nodding: readonly string[],
-  noddingContacts: readonly string[],
+  species: Pick<
+    AutoMovieArchetypeQuadruped.ISpecies,
+    "nodding" | "headed" | "noddingContacts"
+  >,
   rest: readonly (IAutoMovieTransform | undefined)[],
 ): IEquineExpressionPosePrepared {
+  const carriage: IQuadrupedCarriageOfResult = ofQuadrupedCarriage(
+    animal,
+    species,
+  );
   return {
     trunk: rest[QUADRUPED_SKELETON_INDEX.trunk]!.rotation,
     head: rest[QUADRUPED_SKELETON_INDEX.head]!.rotation,
-    parts: animal.parts.map((part: IAutoMovieModelPart): IEquineExpressionPosePart => {
-      const own: AutoMovieArchetypeQuadrupedBody.Bone | undefined = QUADRUPED_SKELETON_BONES.find(
-        (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
-          bone === part.id,
-      );
-      const role: IEquineExpressionPosePart["role"] =
-        part.id === "leftEar" ||
-        part.id === "rightEar" ||
-        part.id === "jaw" ||
-        part.id === "lip"
-          ? part.id
-          : undefined;
-      return {
-        carrier: own ?? (nodding.includes(part.id) ? "head" : "trunk"),
-        ...(role === undefined ? {} : { role }),
-      };
-    }),
-    contacts: animal.affordances.map(
-      (contact: IAutoMovieAffordance): AutoMovieArchetypeQuadrupedBody.Bone =>
-        noddingContacts.includes(contact.id) ? "neck" : "trunk",
+    parts: animal.parts.map(
+      (part: IAutoMovieModelPart, place: number): IEquineExpressionPosePart => {
+        const role: IEquineExpressionPosePart["role"] =
+          part.id === "leftEar" ||
+          part.id === "rightEar" ||
+          part.id === "jaw" ||
+          part.id === "lip"
+            ? part.id
+            : undefined;
+        const own: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
+          QUADRUPED_SKELETON_BONES.find(
+            (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
+              bone === part.id,
+          );
+        return {
+          // The carriage leaves exactly the bone parts without a carrier.
+          carrier: own ?? carriage.parts[place]!,
+          ...(role === undefined ? {} : { role }),
+        };
+      },
     ),
+    contacts: carriage.contacts,
   };
 }

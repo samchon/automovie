@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
+import { EquineHeaded } from "../equine-body-placement/EquineHeaded";
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
 import { idsAnnularFitting } from "../equine-equipment/idsAnnularFitting";
 import { CAMEL_GAIT_TABLE } from "../quadruped-gait/CAMEL_GAIT_TABLE";
@@ -28,7 +29,8 @@ import { buildOxBody } from "./buildOxBody";
  * related to body mass. For the donkey and the mule the table is provisional:
  * no study gives their duty factors, limb phases or transitions (the searches
  * are in the sources record). Every equid nods the equid head-carried
- * vocabulary, `EquineNodding`.
+ * vocabulary, `EquineNodding`, all of it on the head but the neck
+ * (`EquineHeaded`).
  */
 export const QUADRUPED_SPECIES: Readonly<
   Record<
@@ -42,6 +44,7 @@ export const QUADRUPED_SPECIES: Readonly<
     table: EQUINE_GAIT_TABLE,
     foot: "hoof",
     nodding: EquineNodding,
+    headed: EquineHeaded,
     noddingContacts: [],
   },
   pony: {
@@ -50,6 +53,7 @@ export const QUADRUPED_SPECIES: Readonly<
     table: EQUINE_GAIT_TABLE,
     foot: "hoof",
     nodding: EquineNodding,
+    headed: EquineHeaded,
     noddingContacts: [],
   },
   donkey: {
@@ -58,6 +62,7 @@ export const QUADRUPED_SPECIES: Readonly<
     table: EQUINE_GAIT_TABLE,
     foot: "hoof",
     nodding: EquineNodding,
+    headed: EquineHeaded,
     noddingContacts: [],
   },
   mule: {
@@ -66,6 +71,7 @@ export const QUADRUPED_SPECIES: Readonly<
     table: EQUINE_GAIT_TABLE,
     foot: "hoof",
     nodding: EquineNodding,
+    headed: EquineHeaded,
     noddingContacts: [],
   },
   dog: {
@@ -83,6 +89,7 @@ export const QUADRUPED_SPECIES: Readonly<
       ...idsAnnularFitting("collar"),
       "lead",
     ],
+    headed: ["leftEar", "rightEar"],
     noddingContacts: ["lead"],
   },
   cat: {
@@ -91,6 +98,7 @@ export const QUADRUPED_SPECIES: Readonly<
     table: CAT_GAIT_TABLE,
     foot: "paw",
     nodding: ["neck", "head", "leftEar", "rightEar"],
+    headed: ["leftEar", "rightEar"],
   },
   ox: {
     archetype: "ox",
@@ -114,6 +122,7 @@ export const QUADRUPED_SPECIES: Readonly<
       "yoke-hitch-upright--1",
       "yoke-hitch-upright-1",
     ],
+    headed: ["leftEar", "rightEar", "leftHorn", "rightHorn"],
     // The roper's head and horns targets ride the head with the nod; the heel target between the hocks keeps trunk carriage.
     noddingContacts: ["lead", "hitch", "head", "horns"],
   },
@@ -141,6 +150,14 @@ export const QUADRUPED_SPECIES: Readonly<
       "rightAntlerTine2",
       ...idsAnnularFitting("collar"),
       "lead",
+    ],
+    headed: [
+      "leftAntler",
+      "rightAntler",
+      "leftAntlerTine1",
+      "leftAntlerTine2",
+      "rightAntlerTine1",
+      "rightAntlerTine2",
     ],
     noddingContacts: ["lead"],
   },

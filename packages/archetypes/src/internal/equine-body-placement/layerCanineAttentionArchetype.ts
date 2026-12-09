@@ -77,8 +77,7 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
   const prepared: IEquineExpressionPosePrepared =
     prepareEquineExpressionPose(
       dog,
-      species.nodding,
-      species.noddingContacts ?? [],
+      species,
       rest,
     );
   const pose: ReturnType<typeof preparePoseEquineExpressionPose> =

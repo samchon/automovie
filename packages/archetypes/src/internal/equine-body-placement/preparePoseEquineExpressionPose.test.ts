@@ -16,7 +16,7 @@ describe("preparePoseEquineExpressionPose", (): void => {
   const species = speciesQuadrupedArchetype(horse);
   const framesOf = prepareQuadrupedFrames(horse, QUADRUPED_SKELETON_BONES);
   const rest: readonly IAutoMovieTransform[] = framesOf(horse);
-  const prepared = prepareEquineExpressionPose(horse, species.nodding, species.noddingContacts ?? [], rest);
+  const prepared = prepareEquineExpressionPose(horse, species, rest);
   const pose = preparePoseEquineExpressionPose(prepared);
   const sample = {
     archetype: horse,

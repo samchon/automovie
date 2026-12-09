@@ -71,15 +71,6 @@ export function archetypeCaptureRest(): Readonly<
       fore: { thirdDegrees: -120, fourthDegrees: -50 },
       hind: { thirdDegrees: -95, fourthDegrees: 80 },
     },
-    parts: dogCarriers.parts.map(
-      (
-        carrier: AutoMovieArchetypeQuadrupedBody.Bone | undefined,
-        place: number,
-      ): AutoMovieArchetypeQuadrupedBody.Bone | undefined =>
-        dog.parts[place]!.id === "leftEar" || dog.parts[place]!.id === "rightEar"
-          ? "head"
-          : carrier,
-    ),
   });
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({
