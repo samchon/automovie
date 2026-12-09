@@ -1,41 +1,23 @@
 # Type watch
 
-Type errors are read from `/type.watch.log`, written by the shared ttsc watch. Nobody runs `ttsc`.
+Type errors are read from the repo-root `type.watch.log`, written by the one shared `pnpm test:types:watch` that the supervisor starts. Nobody runs `ttsc` in any form: no CLI call, no `--noEmit` build, no second watch, no `ttsx` prebuild that compiles types. CI is the gate.
 
-## Defect
+## Reading the log
 
-The watch does not start a new pass when a file changes. Evidence: both instances log `project-input watch unavailable on ..`, no watch-error line follows, and touching a file produced no pass.
+- The watch logs `rebuilding at <time>` when a pass starts, then each tsconfig's errors under a `ttsc: <path>\tsconfig.json` line.
+- Read errors only from a pass that started after your edit.
+- A pass reads each tsconfig's files when it reaches that tsconfig, so in a shared checkout it can report another worker's half-made edit. Before routing an error, check it against `git grep <name> HEAD`: the first pass's 8 engine errors (`IAutoMovieFlexedAbduction`, `prepareAbductionRange`, under `packages/motions` and `packages/recovery`) name symbols that no file at 006b88142e uses.
+- The 0.39.5 watch builds the `@ttsc/lint` plugin with its `evidence` contributor, so lint diagnostics are expected in the log too; until a pass shows one, treat CI `build` and `test-build` as the lint gate.
 
-A dedicated subagent fixes this in the ttsc repository.
+## ttsc 0.39.5 (since e7f057f7e9)
 
-## Protocol until the fix
+The watch running since 2026-12-10 02:20 uses ttsc 0.39.5. Its first pass spent its first minutes building the `typia` and `@ttsc/lint` source plugins (a cold Go cache), and its log has no `project-input watch unavailable` line, which ttsc 0.39.4 printed when a file change started no new pass. Whether 0.39.5 starts a new pass on a file change is unverified until a second `rebuilding at` line follows an edit made after the first pass ends; at 03:05 the first pass was still running.
 
-- A pass completes once per watch restart and takes about 13 minutes. The supervisor restarts the watch at checkpoints and announces each restart.
-- A worker verifies its edit with a targeted vitest run and the latest completed pass. CI is the gate.
-- Read `type.watch.log` for errors only from a pass that started after your edit.
+In that pass `@ttsc/lint` could not load `packages/ingest/lint.config.ts`: `ttsx: dependency build of config/tsconfig.json did not report authoritative emit provenance`. The archetypes, motions and recovery tsconfigs loaded the same `createLintConfig()` from `@automovie/config`, so the log carries no lint result for `packages/ingest`; CI is its lint gate.
 
 ## Memory
 
-The check-serve pool grows 1.1 to 1.7 GB per tsconfig; `test/` alone takes about 5 GB. Free RAM fell to 0.23 GB at 23:22 on 2026-12-09.
+The check-serve pool grows 1.1 to 1.7 GB per tsconfig; `test/` alone takes about 5 GB. Free RAM fell to 0.23 GB at 23:22 on 2026-12-09 when private `ttsc` runs stacked beside the watch.
 
-- Start no heavy run while a rebuild pass is active: workspace builds, capture sweeps, multi-package vitest runs, benchmarks.
-- Take a slot in `machine-lock.md` before any heavy run.
-
-## No private type checks (user order, 2026-12-09)
-
-A worker never runs `ttsc` in any form: no CLI call, no `--noEmit` build, no other side channel that compiles types. Type signals come only from the shared watch log and CI.
-
-- A private invocation spawns its own check-serve pool of about 1.1 to 1.7 GB per tsconfig. That is how free RAM reached 0.23 GB.
-- `ttsx` and its `runtimeDependencyPrebuild` cost the same memory as `ttsc`. Take a slot in `machine-lock.md` first, and never run it during an active pass.
-
-## Checkpoint cycle (supervisor protocol)
-
-The watch runs in cycles so that memory is free for heavy work between passes:
-
-1. The supervisor restarts the watch and announces it.
-2. The pass completes (about 13 minutes) and the log is current.
-3. The supervisor kills the watch. This frees about 13 to 17 GB.
-4. Heavy work (workspace builds, capture sweeps, multi-package vitest, benchmarks) runs in that window, under a `machine-lock.md` slot.
-5. The supervisor announces the next restart, and the cycle repeats.
-
-Evidence for ending the watch after a pass: the check-serve pool never shrinks once a pass finishes. An idle watch held 13.5 GB, so keeping it alive between passes costs memory and gives no signal, because it starts no pass on a file change (see Defect).
+- Take a slot in `machine-lock.md` before any heavy run: workspace builds, capture sweeps, multi-package vitest runs, benchmarks.
+- Start no heavy run while a pass is active.
