@@ -1,10 +1,13 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
 import type { IMatRow } from "../internal/exercise-floor/IMatRow";
+import { MAT_PUSH_UP_ROWS } from "../internal/exercise-floor/MAT_PUSH_UP_ROWS";
 import { MAT_ROWS } from "../internal/exercise-floor/MAT_ROWS";
 import type { MatFamily } from "../internal/exercise-floor/MatFamily";
 import { matStances } from "../internal/exercise-floor/matStances";
@@ -24,8 +27,10 @@ import { AutoMovieMotionHumanTerrain } from "../terrain/AutoMovieMotionHumanTerr
  * in the exercise's own support, as after a set that stayed down, it starts
  * there; entered lying or sitting for the other, it props on the hands
  * (`propped`) and lies or sits. Unless `stay` is set it comes up to the
- * crouch (`crouched`) and stands at `stood`, the palms let go. Moves take a
- * provisional second.
+ * crouch (`crouched`) and stands at `stood`, the palms let go. A push-up on a
+ * raised surface rests in the front support with its palms or its toes on
+ * that surface, entered from standing and left by standing up. Moves take a
+ * provisional second, each one the performer's own trial of it.
  */
 export namespace AutoMovieMotionHumanMat {
   /** A set of repetitions. */
@@ -40,15 +45,45 @@ export namespace AutoMovieMotionHumanMat {
     stay?: boolean;
   }
 
+  /**
+   * The push-up's variant: `standard`, the hands under the shoulders; `wide`,
+   * the hands set wide; `pike`, the hips raised to a right angle so the head
+   * lowers between the hands; `incline`, the palms on a raised surface ahead;
+   * `decline`, the toes on a raised surface behind.
+   */
+  export type PushUpVariant = "standard" | "wide" | "pike" | "incline" | "decline";
+
   /** A set of push-ups. */
   export interface IPushUp {
     /** Positive whole repetitions. */
     count: number;
 
+    /** The variant; `standard` when absent. */
+    variant?: PushUpVariant;
+
     /**
-     * Stay in the straight-arm front support at the end, for a plank or
-     * another set to follow; step in and stand when absent.
+     * The raised surface an `incline` set's palms or a `decline` set's toes
+     * bear on, such as a bench's top; required by those two variants and
+     * refused by the others.
      */
+    on?: IAutoMovieMotionTarget;
+
+    /**
+     * Stay in the push-up's support at the end, for a plank or another set to
+     * follow; step in and stand when absent.
+     */
+    stay?: boolean;
+  }
+
+  /** A held straight-arm side plank. */
+  export interface ISidePlank {
+    /** Seconds held still on the one arm, greater than zero. */
+    hold: number;
+
+    /** The hand that bears; `right` when absent. */
+    side?: AutoMovieHumanSide;
+
+    /** Stay in the front support at the end; step in and stand when absent. */
     stay?: boolean;
   }
 
@@ -62,29 +97,96 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /**
-   * Do a set of push-ups on the floor.
+   * Do a set of push-ups in one of their variants.
    *
-   * In the front support each repetition lowers the chest to `bottom<i>` and
-   * presses back to `top<i>`, one-based, a provisional second each.
+   * In the variant's support each repetition lowers the chest to `bottom<i>`
+   * and presses back to `top<i>`, one-based, a provisional second each. The
+   * `wide` hands are set with the upper arms abducted 25° and the elbows
+   * flare to 55° at the bottom (after the wide base of Cogley et al. 2005).
+   * The `pike` set first raises the hips to a right angle at `piked`, lowers
+   * the head between the hands, and returns to the front support at
+   * `rested`. An `incline` set bends from standing onto its palms on `on`
+   * (`palms`) and steps the feet back; it ends stepping in under them
+   * (`upright`) and standing. A `decline` set crouches, steps the feet back
+   * one by one onto `on` behind and ends stepping them down to the floor by
+   * the palms. The support planner fits every key to the surfaces, so the
+   * body's line follows the surface's height; the keyed angles are
+   * provisional, after ACSM's Guidelines, 11th ed.
    *
    * Scenarios:
    * 1. A member drops from standing, does two push-ups and stands.
    * 2. A set that stays down hands over to a plank.
+   * 3. A member does incline push-ups with the palms on a bench ahead.
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `count` when it is
-   *   not a positive whole number, and as {@link AutoMovieMotionHumanTerrain.support}
-   *   when a stance cannot be reached.
+   *   not a positive whole number, on `on` when an `incline` or `decline`
+   *   set lacks it or another variant names it, and as
+   *   {@link AutoMovieMotionHumanTerrain.support} when a stance cannot be
+   *   reached.
    * @mechanics delegated
    */
   export function pushUp(
     context: IAutoMovieMotionHumanActionContext<IPushUp>,
   ): IAutoMovieMotionHumanPrepared {
-    return set(context, MAT_ROWS.pushUp, {
-      count: context.params.count,
-      stay: context.params.stay,
-    });
+    const { count, stay, on } = context.params;
+    const variant: PushUpVariant = context.params.variant ?? "standard";
+    const surface: boolean = variant === "incline" || variant === "decline";
+    if (surface !== (on !== undefined))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "on",
+        value: on ?? null,
+        reason: surface
+          ? `an ${variant} push-up bears on a raised surface`
+          : `a ${variant} push-up bears on the floor alone`,
+        fix: surface
+          ? "name the surface the set bears on"
+          : "omit on, or choose the incline or decline variant",
+      });
+    return set(
+      context,
+      MAT_ROWS[MAT_PUSH_UP_ROWS[variant]],
+      { count, ...(stay === undefined ? {} : { stay }) },
+      on,
+    );
+  }
+
+  /**
+   * Hold a straight-arm side plank on one hand.
+   *
+   * The body goes into the front support, turns a quarter onto the bearing
+   * arm at `sided`, the free hand lifted to rest along the trunk and the feet
+   * set down stacked, holds still until `held`, and comes back down onto both
+   * palms at `plank`. The pose rolls the plank's straight body line onto its
+   * side (provisional, after ACSM's Guidelines, 11th ed.).
+   *
+   * Scenarios:
+   * 1. A member holds a side plank on each arm between core exercises.
+   *
+   * @param context The standing or floor entry and the hold.
+   * @returns The prepared side plank on the support planner's clock.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` when it is not
+   *   above zero, and as {@link AutoMovieMotionHumanTerrain.support} when a
+   *   stance cannot be reached.
+   * @mechanics delegated
+   */
+  export function sidePlank(
+    context: IAutoMovieMotionHumanActionContext<ISidePlank>,
+  ): IAutoMovieMotionHumanPrepared {
+    const hold: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "hold",
+      context.params.hold,
+      0,
+      "s",
+    );
+    return planned(
+      context,
+      "front",
+      context.params.stay,
+      matStances.side(context.params.side ?? "right", hold),
+    );
   }
 
   /**
@@ -290,6 +392,7 @@ export namespace AutoMovieMotionHumanMat {
     context: IAutoMovieMotionHumanActionContext<Params>,
     row: IMatRow,
     params: ISet,
+    on?: IAutoMovieMotionTarget,
   ): IAutoMovieMotionHumanPrepared {
     const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
       "count",
@@ -300,10 +403,17 @@ export namespace AutoMovieMotionHumanMat {
         ? 0
         : AutoMovieMotionHumanRefusal.Bound.least("hold", params.hold, 0, "s");
     const rest = matStances.rest(row.family);
-    return planned(context, row.family, params.stay, [
-      ...matStances.repeat(count, row.cycle, hold),
-      ...(row.close === true ? [{ contacts: rest.contacts, prefer: rest.prefer, duration: 1, event: "rested" }] : []),
-    ]);
+    return planned(
+      context,
+      row.family,
+      params.stay,
+      [
+        ...(row.open === undefined ? [] : [matStances.once(row.open)]),
+        ...matStances.repeat(count, row.cycle, hold),
+        ...(row.close === true ? [{ contacts: rest.contacts, prefer: rest.prefer, duration: 1, event: "rested" }] : []),
+      ],
+      on,
+    );
   }
 
   /** Wrap the exercise's stances in the entry and exit its family needs. */
@@ -312,6 +422,7 @@ export namespace AutoMovieMotionHumanMat {
     family: MatFamily,
     stay: boolean | undefined,
     work: readonly IAutoMovieMotionHumanSupport.IStance[],
+    on?: IAutoMovieMotionTarget,
   ): IAutoMovieMotionHumanPrepared {
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [
       ...matStances.enter(context.entry, family),
@@ -320,7 +431,7 @@ export namespace AutoMovieMotionHumanMat {
     ];
     return AutoMovieMotionHumanTerrain.support({
       ...context,
-      params: { stances },
+      params: { stances, ...(on === undefined ? {} : { on }) },
     });
   }
 }

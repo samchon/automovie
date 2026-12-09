@@ -196,22 +196,37 @@ export namespace AutoMovieMotionHumanWorkout {
   /**
    * Repeat a standing bodyweight exercise from quiet standing.
    *
-   * A squat lowers over both planted feet to the depth's thighs, 60, 45 or 0
-   * degrees above the horizontal, the shanks leaning 15, 25 or 35 degrees
-   * and the trunk pitching 15, 25 or 40, the arms rising ahead. Each
-   * repetition emits `eccentricStart<n>`, `bottom<n>`, `concentricStart<n>`
-   * and `top<n>`, takes the tempo's eccentric, pause and concentric seconds
-   * (2, 0, 1 when absent) and pauses 0.3 s on top. Each moving span is its
-   * own trial of the performer's timing, a novice's less regular than an
-   * elite's. A cut at `relax` into standing, walking, a workout or another
-   * exercise keeps both feet. The angles and seconds are provisional (ACSM's
-   * Guidelines, 11th ed.).
+   * - `squat`: lowers over both planted feet to the depth's thighs, 60, 45 or
+   *   0 degrees above the horizontal, the shanks leaning 15, 25 or 35 degrees
+   *   and the trunk pitching 15, 25 or 40, the arms rising ahead.
+   * - `lunge`: the `side` foot (right when absent) swings a thigh and a shank
+   *   ahead and lands at `plant<n>`; from `lower<n>` the hips come down until
+   *   the lead thigh is level and the trailing knee hangs under its hip on
+   *   the trailing foot's ball; the hips rise to `push<n>` and from
+   *   `recover<n>` the foot swings back beside the other.
+   * - `highKnees`: one knee rises per repetition until its thigh is level,
+   *   alternating from `side`, the arms swinging opposite with bent elbows,
+   *   the hips kept over the standing foot.
+   * - `jumpingJack`: the feet jump apart to 1.5 half shoulder widths from the
+   *   midline with the arms swept overhead and jump back together, each
+   *   flight lifting the body 4 cm at `apexOut<n>` or `apexIn<n>`.
+   *
+   * Each repetition emits `eccentricStart<n>`, `bottom<n>`,
+   * `concentricStart<n>` and `top<n>`, takes the tempo's eccentric, pause and
+   * concentric seconds and pauses on top: 2-0-1 and 0.3 s for the squat and
+   * the lunge, 0.35-0-0.35 and none for high knees, and for the jumping jack
+   * 0.18 s flights, the flight of a 4 cm hop, 0.3 s apart and 0.3 s
+   * together. Each moving span is its own trial of the performer's timing,
+   * a novice's less regular than an elite's. A cut at `relax` into standing,
+   * walking, a workout or another exercise keeps both feet. The angles and
+   * seconds are provisional (ACSM's Guidelines, 11th ed.).
    *
    * @param context The standing entry and the exercise.
-   * @returns The prepared repetitions with their cues and both feet's support.
+   * @returns The prepared repetitions with their cues and the feet's
+   *   supports.
    * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding or
-   *   unplanted entry; `parameter` on an invalid count, a negative tempo
-   *   span, or a kind other than the squat, which waits for its law (#4885).
+   *   unplanted entry; `parameter` on a count that is not a positive whole
+   *   number or a negative tempo span; and the support fit's refusals.
    * @mechanics delegated
    */
   export function exercise(

@@ -9,8 +9,12 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * Every repetition has four spans: `eccentricStart` (lowering, or opening),
  * `bottom` (the pause at the bottom), `concentricStart` (rising, or closing)
  * and `top` (the pause on top), numbered from 1, so the counts are exact and
- * the tempo is the declared eccentric, pause and concentric seconds (2, 0, 1
- * when absent, the common 2-0-1 tempo; provisional).
+ * the tempo is the declared eccentric, pause and concentric seconds. Each kind
+ * has its own pace when `tempo` is absent (provisional): the squat and the
+ * lunge the common 2-0-1 tempo with 0.3 s on top; high knees 0.35 s up and
+ * 0.35 s down with no pause; the jumping jack 0.18 s flights, the flight of
+ * its 4 cm hop, with 0.3 s apart and 0.3 s together. The take's seed and the
+ * performer's skill scatter each repetition's seconds.
  *
  * - Squat lowers and moves the hips back over planted feet. The quarter, half
  *   and parallel depths place the thighs 60, 45 and 0 degrees above horizontal.
@@ -23,7 +27,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *   the hips there, and steps back.
  * - High knees: one knee rises per repetition, alternating, the ankle under a
  *   thigh raised to the horizontal ahead of the hip, the hips carried over the
- *   standing foot.
+ *   standing foot and the opposite arm swung forward.
  * - Jumping jack: the feet jump apart to 1.5 half shoulder widths each side of
  *   the midline (provisional) with the arms raised overhead, and back; a hop of
  *   4 cm (provisional) lifts the body in each jump, the feet free while they
@@ -32,9 +36,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * Events: the numbered repetition instants. A cut at a repetition's `top` into
  * standing or another exercise is legal.
  *
- * Not drafted: floor exercises (push-up, plank, sit-up, glute bridge, mountain
- * climber, burpee), loaded lifts, machines and skipping rope; they need hand
- * and back supports on the floor.
+ * Floor exercises (push-ups, planks, sit-ups, bridges) are the exercise mat's
+ * templates. Not drafted: the burpee, loaded lifts, machines and skipping rope.
  */
 export namespace IAutoMovieMotionHumanExercise {
   /**
@@ -68,8 +71,8 @@ export namespace IAutoMovieMotionHumanExercise {
 
     /**
      * Whole-number repetitions, at least one; 3 when absent. A repetition takes
-     * the `tempo` seconds plus 0.3 s at the top (`exercise`): 3.3 s at the
-     * default tempo, so 3 repetitions take 9.9 s.
+     * the `tempo` seconds plus the kind's pause on top: 3.3 s for a squat at
+     * its own pace, so 3 squats take about 9.9 s.
      */
     count?: number;
 
@@ -77,10 +80,9 @@ export namespace IAutoMovieMotionHumanExercise {
     depth?: IAutoMovieMotionHumanExercise.Depth;
 
     /**
-     * The eccentric lowering, bottom pause and concentric rise in seconds;
-     * `{ eccentricDuration: 2, bottomPauseDuration: 0, concentricDuration: 1 }`
-     * when absent. `manner.pace` scales the three; the 0.3 s at the top is
-     * fixed.
+     * The eccentric lowering, bottom pause and concentric rise in seconds; the
+     * kind's own pace when absent. `manner.pace` scales the three; the kind's
+     * pause on top is its own.
      */
     tempo?: ITempo;
 

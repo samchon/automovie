@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -309,5 +310,98 @@ describe("exercise mat floor rows", () => {
     const { context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1, hold: -1 });
     const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanMat.crunch(context));
     assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "hold"]);
+  });
+});
+
+/** A raised surface 0.45 m high, `z` metres ahead of the performer, facing up. */
+function bench(z: number): IAutoMovieMotionTarget {
+  return {
+    kind: "point",
+    at: { x: 0, y: 0.45, z },
+    frame: "performer",
+    normal: { x: 0, y: 1, z: 0 },
+  };
+}
+
+/**
+ * Pin the push-up variants' and the side plank's cue sequences.
+ *
+ * Scenarios:
+ *
+ * 1. A wide set and a pike set from standing go down at `palms` and `plank`
+ *    and stand at `stood`; the pike set first raises its hips at `piked`,
+ *    lowers and presses each repetition, and comes back to the front
+ *    support at `rested` before standing.
+ * 2. An incline set bends onto its palms on the surface ahead at `palms`,
+ *    steps back at `stepBack` and `plank`, and ends stepping in at
+ *    `upright` and standing; a decline set crouches at `palms`, steps the
+ *    feet back onto the surface behind and ends standing.
+ * 3. A side plank goes into the front support, turns onto the bearing hand
+ *    at `sided`, holds to `held` for its authored seconds, comes back down
+ *    at `plank` and stands; the free hand bears again from `plank`.
+ * 4. An incline or decline set without `on`, a floor variant with `on`, and
+ *    a zero side-plank hold refuse on their parameters.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the cue order each variant publishes and the refusals on its surface and hold.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public pushUp and sidePlank templates from a standing entry and reads only the published cues, contacts and refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The cue orders follow from the stances each variant names in its documentation; the hold spans the authored seconds since the planner moves into a stance over its stated duration.
+ */
+describe("exercise mat template plan variants", () => {
+  test("Each push-up variant publishes its descent, repetitions and rise in order", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const cases: readonly [AutoMovieMotionHumanMat.IPushUp, readonly string[]][] = [
+      [{ count: 2, variant: "wide" }, ["palms", "plank", "bottom1", "top1", "bottom2", "top2", "stood"]],
+      [{ count: 1, variant: "pike" }, ["palms", "plank", "piked", "bottom1", "top1", "rested", "stood"]],
+      [{ count: 1, variant: "incline", on: bench(0.9) }, ["palms", "stepBack", "plank", "bottom1", "top1", "stepIn", "upright", "stood"]],
+      [{ count: 1, variant: "decline", on: bench(-1.2) }, ["palms", "stepBack", "plank", "bottom1", "top1", "stepIn", "crouched", "stood"]],
+    ];
+    for (const [params, cues] of cases) {
+      const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(
+        motionActionContext(body, params),
+      );
+      const times: number[] = cues.map((name: string): number => at(set, name));
+      for (const [index, name] of cues.entries())
+        assert.ok(times[index]! >= 0, `${params.variant} publishes ${name}`);
+      for (let i: number = 1; i < times.length; i++)
+        assert.ok(times[i]! > times[i - 1]!, `${params.variant}: ${cues[i]} follows ${cues[i - 1]}`);
+    }
+  });
+
+  test("A side plank turns onto one hand, holds its seconds and comes back down", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    for (const side of ["left", "right"] as const) {
+      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.sidePlank(
+        motionActionContext(body, { hold: 2, side }),
+      );
+      const cues: number[] = ["plank", "sided", "held", "stood"].map((name) => at(plan, name));
+      assert.ok(cues.every((t: number, i: number) => t >= 0 && (i === 0 || t > cues[i - 1]!)), `${side}: ${cues.join(", ")}`);
+      // The planner moves into the held stance over the authored hold.
+      assert.ok(at(plan, "held") - at(plan, "sided") >= 2 - SECONDS, `${side} holds two seconds`);
+      const free: "leftHand" | "rightHand" = side === "left" ? "rightHand" : "leftHand";
+      assert.ok(
+        plan.contacts.some(({ part, start }) => part === free && start > 0),
+        `the ${free} bears again after the hold`,
+      );
+    }
+  });
+
+  test("Surfaces and holds refuse where the variant does not take them", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const cases: readonly [AutoMovieMotionHumanMat.IPushUp, string][] = [
+      [{ count: 1, variant: "incline" }, "on"],
+      [{ count: 1, variant: "decline" }, "on"],
+      [{ count: 1, variant: "wide", on: bench(0.9) }, "on"],
+      [{ count: 1, on: bench(0.9) }, "on"],
+    ];
+    for (const [params, axis] of cases) {
+      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        AutoMovieMotionHumanMat.pushUp(motionActionContext(body, params)),
+      );
+      assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${params.variant ?? "standard"} refuses on ${axis}`);
+    }
+    const hold = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanMat.sidePlank(motionActionContext(body, { hold: 0 })),
+    );
+    assert.deepStrictEqual([hold?.kind, hold?.axis], ["parameter", "hold"], "a zero side-plank hold refuses");
   });
 });

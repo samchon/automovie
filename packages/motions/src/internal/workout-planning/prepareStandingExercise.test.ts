@@ -9,6 +9,7 @@ import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 
+import { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -118,9 +119,10 @@ describe("prepareStandingExercise", () => {
     assert.equal(at(squat({}, "s1"), "bottom1"), at(squat({}, "s1"), "bottom1"));
   });
 
-  test("refuses a kind its law does not plan, and a negative tempo span", () => {
+  test("refuses a count that is not a positive whole number, and a negative tempo span", () => {
     for (const [params, axis] of [
-      [{ kind: "lunge" }, "kind"],
+      [{ kind: "lunge", count: 1.5 }, "count"],
+      [{ kind: "highKnees", count: 0 }, "count"],
       [
         {
           kind: "squat",
@@ -139,5 +141,90 @@ describe("prepareStandingExercise", () => {
           error.kind === "parameter" &&
           error.axis === axis,
       );
+  });
+});
+
+/**
+ * Pin the lunge's, high knees' and the jumping jack's plans through the public
+ * exercise template.
+ *
+ * Scenarios:
+ *
+ * 1. Each kind publishes its repetition's cues in order, the lunge with its
+ *    `plant`, `lower`, `push` and `recover` and the jumping jack with its
+ *    flights' `apexOut` and `apexIn`.
+ * 2. The lunge's lead foot leaves and lands twice a repetition while the
+ *    trailing foot bears throughout; high knees lift alternate feet, the
+ *    first on `side`; the jumping jack's feet both leave twice a repetition.
+ * 3. Each kind keeps its own pace when no tempo is given.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names each kind's cues, the feet's support windows and the default paces.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionHumanWorkout.exercise from a standing entry and reads only the published cues and contact windows.
+ * @evidence contracts/development/testing.md#independent-expectations The window counts follow from the feet each kind lifts per repetition, and the paces from the kinds' documented spans within two 10 % spreads of the performer's timing.
+ */
+describe("AutoMovieMotionHumanWorkout.exercise kinds", () => {
+  function plan(
+    params: IAutoMovieMotionHumanExercise.IParams,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanWorkout.exercise(
+      motionActionContext<IAutoMovieMotionHumanExercise.IParams>(body, params, { seed: "unit" }),
+    );
+  }
+  function windows(prepared: IAutoMovieMotionHumanPrepared, part: string): number {
+    return prepared.contacts.filter((contact) => contact.part === part).length;
+  }
+
+  test("publishes each kind's repetition cues in order", () => {
+    const orders: readonly [IAutoMovieMotionHumanExercise.Kind, readonly string[]][] = [
+      ["lunge", ["eccentricStart", "plant", "lower", "bottom", "concentricStart", "push", "recover", "top"]],
+      ["highKnees", ["eccentricStart", "bottom", "concentricStart", "top"]],
+      ["jumpingJack", ["eccentricStart", "apexOut", "bottom", "concentricStart", "apexIn", "top"]],
+    ];
+    for (const [kind, cues] of orders) {
+      const prepared: IAutoMovieMotionHumanPrepared = plan({ kind, count: 2 });
+      let previous: number = -Infinity;
+      for (const n of [1, 2])
+        for (const cue of cues) {
+          const time: number = at(prepared, `${cue}${n}`);
+          assert.ok(time >= previous, `${kind} ${cue}${n} at ${time} after ${previous}`);
+          previous = time;
+        }
+    }
+  });
+
+  test("lifts each kind's feet in its own pattern", () => {
+    // The lunge's lead foot stands on its entry place around two outings and
+    // on its footprint during each; the trailing foot bears throughout.
+    const lunge: IAutoMovieMotionHumanPrepared = plan({ kind: "lunge", count: 2, side: "left" });
+    assert.equal(windows(lunge, "rightFoot"), 1);
+    assert.equal(windows(lunge, "leftFoot"), 5);
+    // High knees lift the right foot on repetitions 1 and 3 and the left on 2
+    // and 4, so each foot bears around two lifts.
+    const knees: IAutoMovieMotionHumanPrepared = plan({ kind: "highKnees", count: 4 });
+    assert.equal(windows(knees, "rightFoot"), 3);
+    assert.equal(windows(knees, "leftFoot"), 3);
+    const first: number = Math.min(
+      ...knees.contacts.filter((c) => c.part === "rightFoot").map((c) => c.end),
+    );
+    assert.ok(
+      knees.contacts.some((c) => c.part === "leftFoot" && c.end > first),
+      "the left foot still bears when the right first lifts",
+    );
+    // A jumping jack's feet both stand together and apart in turn.
+    const jacks: IAutoMovieMotionHumanPrepared = plan({ kind: "jumpingJack", count: 2 });
+    for (const foot of ["leftFoot", "rightFoot"])
+      assert.equal(windows(jacks, foot), 5, foot);
+  });
+
+  test("keeps each kind's own pace when no tempo is given", () => {
+    const paces: readonly [IAutoMovieMotionHumanExercise.Kind, number][] = [
+      ["highKnees", 0.35],
+      ["jumpingJack", 0.18],
+    ];
+    for (const [kind, seconds] of paces) {
+      const prepared: IAutoMovieMotionHumanPrepared = plan({ kind, count: 1 });
+      const span: number = at(prepared, "bottom1") - at(prepared, "eccentricStart1");
+      assert.ok(Math.abs(span - seconds) <= 0.2 * seconds + 1e-9, `${kind} rises in ${span} s`);
+    }
   });
 });
