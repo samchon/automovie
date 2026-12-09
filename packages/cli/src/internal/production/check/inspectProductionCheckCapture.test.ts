@@ -12,6 +12,7 @@ import {
   AutoMovieRenderPicture,
 } from "@automovie/render";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -46,15 +47,6 @@ describe("inspectProductionCheckCapture", () => {
   // Two frames per second: output frame 1 is drawn at half a second.
   const first = { filmTime: 0, outputFrame: 0 };
   const last = { filmTime: 0.5, outputFrame: 1 };
-  const firstRow = {
-    view: "front",
-    pass: "beauty",
-    success: true,
-    file: "one.png",
-    hash: AutoMovieRenderPicture.hashRasterImage(picture),
-    time: { seconds: 0, frame: 0 },
-  };
-  const lastRow = { ...firstRow, file: "two.png", time: { seconds: 0.5, frame: 1 } };
   const checked = {
     scope: "shot/0",
     first,
@@ -62,26 +54,49 @@ describe("inspectProductionCheckCapture", () => {
     samples: 1,
     coverage: { check: "support", key: "foot", success: true, required: true },
   };
-  const single = {
-    revision,
-    state: "complete",
-    subject: { name: "walk" },
-    rows: [firstRow],
-    diagnostics: { episodes: [], coverage: [checked] },
-  };
-  const adjacent = {
-    ...single,
-    rows: [firstRow, lastRow],
-    diagnostics: { episodes: [], coverage: [{ ...checked, last, samples: 2 }] },
-  };
 
-  async function withStills(run: (root: string) => Promise<void>): Promise<void> {
+  /** A one-still record and a two-frame record, with the first row. */
+  interface IRecords {
+    firstRow: Record<string, unknown>;
+    single: Record<string, unknown>;
+    adjacent: Record<string, unknown>;
+  }
+
+  /** Records over the two retained stills, whose bytes have `fileSha256`. */
+  function records(fileSha256: string): IRecords {
+    const firstRow = {
+      view: "front",
+      pass: "beauty",
+      success: true,
+      file: "one.png",
+      fileSha256,
+      time: { seconds: 0, frame: 0 },
+    };
+    const lastRow = { ...firstRow, file: "two.png", time: { seconds: 0.5, frame: 1 } };
+    const single = {
+      revision,
+      state: "complete",
+      subject: { name: "walk" },
+      rows: [firstRow],
+      diagnostics: { episodes: [], coverage: [checked] },
+    };
+    const adjacent = {
+      ...single,
+      rows: [firstRow, lastRow],
+      diagnostics: { episodes: [], coverage: [{ ...checked, last, samples: 2 }] },
+    };
+    return { firstRow, single, adjacent };
+  }
+
+  async function withStills(
+    run: (root: string, recorded: IRecords) => Promise<void>,
+  ): Promise<void> {
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-check-capture-"));
     try {
       const png: Uint8Array = await AutoMovieRenderPicture.encodeRasterPng(picture);
       await fs.writeFile(path.join(root, "one.png"), png);
       await fs.writeFile(path.join(root, "two.png"), png);
-      await run(root);
+      await run(root, records(createHash("sha256").update(png).digest("hex")));
     } finally {
       await fs.rm(root, { recursive: true });
     }
@@ -95,8 +110,8 @@ describe("inspectProductionCheckCapture", () => {
     return (await inspectProductionCheckCapture(check, record, root)).state;
   }
 
-  test("passes a still only through its own view and pass and its retained pixels", async () => {
-    await withStills(async (root: string): Promise<void> => {
+  test("passes a still only through its own view and pass and its retained bytes", async () => {
+    await withStills(async (root: string, { firstRow, single }: IRecords): Promise<void> => {
       assert.deepEqual(await inspectProductionCheckCapture(still, single, root), {
         state: "passed",
         message: "1 requested samples checked.",
@@ -124,7 +139,7 @@ describe("inspectProductionCheckCapture", () => {
   });
 
   test("needs checked coverage for every frame of an interval and no uncovered comparison error", async () => {
-    await withStills(async (root: string): Promise<void> => {
+    await withStills(async (root: string, { single, adjacent }: IRecords): Promise<void> => {
       const incomplete = await inspectProductionCheckCapture(interval, single, root);
       assert.deepEqual(
         [incomplete.state, incomplete.message],

@@ -10,7 +10,6 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { hashFile } from "../../file/hashFile";
-import { loadProductionDependency } from "../imports/loadProductionDependency";
 
 /**
  * Read one source-owned diagnostic from a capture's selected camera and pass. A
@@ -107,14 +106,6 @@ export async function inspectProductionCheckCapture(
   const directory: string = path.resolve(root, path.dirname(check.record));
   let from: number = Infinity;
   let to: number = -Infinity;
-  let render: Promise<typeof import("@automovie/render")> | undefined;
-  async function hashPixels(bytes: Uint8Array): Promise<string> {
-    const { AutoMovieRenderPicture }: typeof import("@automovie/render") =
-      await (render ??= loadRender(root));
-    return AutoMovieRenderPicture.hashRasterImage(
-      await AutoMovieRenderPicture.decodeRasterPng(bytes),
-    );
-  }
   for (const row of rows) {
     if (!row.success) continue;
     const { frame, seconds } = row.time;
@@ -137,7 +128,7 @@ export async function inspectProductionCheckCapture(
         (range: IAutoMovieInspectionDiagnostics.ICoverageRange): boolean =>
           range.coverage.success,
       ) &&
-      (await retainsStill(row, directory, hashMedia, hashPixels))
+      (await retainsStill(row, directory, hashMedia))
     ) {
       observed.add(frame ?? seconds);
       from = Math.min(from, seconds);
@@ -227,54 +218,26 @@ function touchesUncovered(
 }
 
 /**
- * Availability of an existing still. Keep permission and other read failures
- * visible.
+ * Whether the still a row names exists with the bytes its file digest records.
+ * Keep permission and other read failures visible.
  */
 async function retainsStill(
   row: IAutoMovieCaptureRecordDrawnCell,
   directory: string,
   hashMedia: (file: string) => Promise<string>,
-  hashPixels: (bytes: Uint8Array) => Promise<string>,
 ): Promise<boolean> {
   if (!row.file.endsWith(".png") || row.file !== path.basename(row.file))
     return false;
   const file: string = path.join(directory, row.file);
-  let bytes: Buffer;
   try {
     if (!(await fs.stat(file)).isFile()) return false;
     // A recorded digest only matches the actual hash, so its spelling needs no
     // separate test.
-    if (row.fileSha256 !== undefined)
-      return (await hashMedia(file)) === row.fileSha256;
-    if (row.hash === undefined) return false;
-    bytes = await fs.readFile(file);
+    return (await hashMedia(file)) === row.fileSha256;
   } catch (error) {
     const code: string | undefined = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT" || code === "ENOTDIR" || code === "EISDIR")
       return false;
     throw error;
   }
-
-  try {
-    return (await hashPixels(bytes)) === row.hash;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Load optional Render support for a legacy PNG pixel digest.
- */
-function loadRender(root: string): Promise<typeof import("@automovie/render")> {
-  return import("@automovie/render").catch(
-    (error: unknown): typeof import("@automovie/render") => {
-      const code: string | undefined = (error as NodeJS.ErrnoException).code;
-      if (code !== "ERR_MODULE_NOT_FOUND" && code !== "MODULE_NOT_FOUND")
-        throw error;
-      return loadProductionDependency(
-        root,
-        "@automovie/render",
-      ) as typeof import("@automovie/render");
-    },
-  );
 }

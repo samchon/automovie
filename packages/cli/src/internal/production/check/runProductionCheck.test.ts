@@ -458,7 +458,7 @@ describe("runProductionCheck", () => {
             pass: "beauty",
             success: true,
             file: "one.png",
-            hash: AutoMovieRenderPicture.hashRasterImage(picture),
+            fileSha256: createHash("sha256").update(png).digest("hex"),
             time: { seconds: 0, frame: 0 },
           },
         ],
