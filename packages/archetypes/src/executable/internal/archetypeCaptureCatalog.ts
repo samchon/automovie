@@ -32,7 +32,10 @@ import { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoode
 import { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
 import { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
 import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
 import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
 import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
@@ -344,6 +347,31 @@ export function archetypeCaptureCatalog(): Readonly<
         segment3: 30,
         segment4: 30,
         segment5: 20,
+      }),
+    }),
+    // The daisy upright, and its stem bent 30 degrees toward +Z.
+    flower: createStillArchetypeCaptureSubject({
+      flower: AutoMovieArchetypeFlower.create(),
+      "flower-bent": AutoMovieArchetypeFlower.create().articulate({ stem: 30 }),
+    }),
+    // The bluestem clump, and its culms bent 30 degrees toward +Z.
+    grass: createStillArchetypeCaptureSubject({
+      grass: AutoMovieArchetypeGrass.create(),
+      "grass-bent": AutoMovieArchetypeGrass.create().articulate({
+        culm0: 30,
+        culm1: 30,
+        culm2: 30,
+        culm3: 30,
+        culm4: 30,
+      }),
+    }),
+    // The boxwood, and its stems bent 10 degrees toward +Z.
+    shrub: createStillArchetypeCaptureSubject({
+      shrub: AutoMovieArchetypeShrub.create(),
+      "shrub-bent": AutoMovieArchetypeShrub.create().articulate({
+        stem0: 10,
+        stem1: 10,
+        stem2: 10,
       }),
     }),
     // The honey bee at mid-stroke, and with its wings folded back.

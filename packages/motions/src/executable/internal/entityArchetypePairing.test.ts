@@ -2,11 +2,12 @@ import {
   AutoMovieArchetypeAircraft,
   AutoMovieArchetypeBird,
   AutoMovieArchetypeFish,
+  AutoMovieArchetypeFlower,
   AutoMovieArchetypeHelicopter,
   AutoMovieArchetypeInsect,
   AutoMovieArchetypeSnake,
 } from "@automovie/archetypes";
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -19,6 +20,7 @@ import { AutoMovieMotionAircraft } from "../../entity/AutoMovieMotionAircraft";
 import { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
 import { AutoMovieMotionFish } from "../../entity/AutoMovieMotionFish";
 import { AutoMovieMotionFlock } from "../../entity/AutoMovieMotionFlock";
+import { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
 import { AutoMovieMotionFlock } from "../../entity/AutoMovieMotionFlock";
 import { AutoMovieMotionRotorcraft } from "../../entity/AutoMovieMotionRotorcraft";
 import { AutoMovieMotionSnake } from "../../entity/AutoMovieMotionSnake";
@@ -308,6 +310,50 @@ test("the swarm carries stock honey bee archetypes on its member frames", (): vo
         assert.ok(Math.abs(offset - distance) <= 1e-9, `${id} at ${t} s: ${offset}`);
       }
     }
+});
+
+/**
+ * Pin that the vegetation law bends the stock flower's stem about its hinge.
+ *
+ * The branch is the daisy's stem as its hinge draws it: the base at the
+ * hinge, the direction its +X, the length to the bloom and the radius as
+ * drawn. A wind along the
+ * plant's +Z bends it about the world axis its hinge turns about, and leans
+ * its tip downwind. The material is the law's own test branch's, since no
+ * source read gives a daisy stem's; `vegetationPose`, which would drive the
+ * hinge itself, cannot yet admit a lowered archetype (dossier, #5028).
+ */
+test("the vegetation law bends the stock flower's stem about the axis its hinge turns on", (): void => {
+  const flower = AutoMovieArchetypeFlower.create();
+  const stem = flower.affordance("stem").frame;
+  const along = AutoMovieEngineQuaternion.rotateVector(stem.rotation, { x: 1, y: 0, z: 0 });
+  const hinge = AutoMovieEngineQuaternion.rotateVector(stem.rotation, { x: 0, y: 1, z: 0 });
+  const bloom: number = flower.dimensions.bloom ?? Number.NaN;
+  const height: number = flower.dimensions.height ?? Number.NaN;
+  const drawn = flower.parts.find(({ id }) => id === "stem")!.geometry;
+  const radius: number =
+    drawn.type === "primitive" && drawn.shape.type === "cylinder" ? drawn.shape.radius : Number.NaN;
+  const result = AutoMovieMotionProp.vegetation({
+    branch: {
+      base: stem.translation,
+      direction: along,
+      length: height - (bloom / 2) * Math.SQRT1_2,
+      radius,
+      tip: radius,
+      stiffness: 1e7,
+      density: 600,
+      leaves: 0,
+      damping: 0.2,
+    },
+    wind: { mean: { x: 0, y: 0, z: 3 } },
+  });
+  if (!result.success) assert.fail(`${result.type}: ${result.axis}`);
+  const bend = result.value(4);
+  const alignment: number = Math.abs(
+    bend.axis.x * hinge.x + bend.axis.y * hinge.y + bend.axis.z * hinge.z,
+  );
+  assert.ok(alignment > 1 - 1e-9, `${alignment}`);
+  assert.ok(bend.tip.z > 0, `${bend.tip.z}`);
 });
 
 /**
