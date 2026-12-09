@@ -312,13 +312,14 @@ describe("exercise beat footwork plan figures", () => {
    * Scenarios:
    * 1. Step-touch reverses direction after two beats and the other foot leads.
    * 2. A left-leading box alternates feet through six beats of an uneven score,
-   *    including the second departure at 0.875 s.
+   *    including the second departure at 0.65 s, 80 % of the 0.75 s interval
+   *    before its beat.
    * 3. Both figures land on every score cue without moving the exit before the
    *    final landing.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name both figures, the timing sources and the contact and cut behavior.
    * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares each figure from one standing body and its beat inputs. The plan exposes contact windows, event times and the cut.
-   * @evidence contracts/development/testing.md#independent-expectations Each row states its expected beat clock and foot order. The preceding half-beat determines departure independently of the plan.
+   * @evidence contracts/development/testing.md#independent-expectations Each row states its expected beat clock and foot order. A foot departs 80 % of the preceding beat interval before its beat, the walking step's swing share the template documents, independently of the plan.
    */
   test("Pin each solo figure's departures, footfalls and settling cut", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -359,11 +360,11 @@ describe("exercise beat footwork plan figures", () => {
       assert.deepStrictEqual(plan.interrupts.stand?.[0]?.window.start, "relax", `${params.kind} cut starts at relax`);
       assert.ok(nclose(plan.end, end, EPSILON), `${params.kind} settles for the last interval`);
       for (const [index, seconds] of beats.entries()) {
-        const departure: number = ((beats[index - 1] ?? 0) + seconds) / 2;
+        const departure: number = seconds - 0.8 * (seconds - (beats[index - 1] ?? 0));
         const foot: IAutoMovieMotionHumanPreparedContact["part"] = `${feet[index]!}Foot`;
         assert.ok(plan.contacts.some(({ part, end: until, kind }) =>
             part === foot && kind === "plant" && nclose(until * end, departure, EPSILON),
-          ), `${params.kind} foot ${index + 1} leaves on the preceding half-beat`);
+          ), `${params.kind} foot ${index + 1} leaves 80 % of the preceding interval before its beat`);
         const names: readonly string[] = [
           `beat${index + 1}`,
           `footfall${index + 1}`,
@@ -383,13 +384,14 @@ describe("exercise beat footwork plan figures", () => {
    * Scenarios:
    * 1. A bounce at 120 bpm with a 60 mm excursion lowers the hips 60 mm on
    *    each half-second beat and raises them back to standing height at each
-   *    lead-in between beats, the hips never travelling over the floor.
+   *    lead-in, 80 % of a beat before its beat, the hips never travelling
+   *    over the floor.
    * 2. Each foot bears one plant from entry to the end.
    * 3. An excursion of zero is refused on `excursion`.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the bounce's hip travel, its timing, the planted feet and the refused excursion.
    * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares the bounce from its authored excursion and the evaluator reads its displayed hips.
-   * @evidence contracts/development/testing.md#independent-expectations The expected depth and beat seconds follow from the tempo and the authored excursion, not from the plan.
+   * @evidence contracts/development/testing.md#independent-expectations The expected depth and beat seconds follow from the tempo, the documented lead-in of a walking step's swing share and the authored excursion, not from the plan.
    */
   test("Pin the hips of the planted bounce on its beats", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -420,7 +422,8 @@ describe("exercise beat footwork plan figures", () => {
           )}`);
     for (const [index, beat] of beats.entries()) {
       const down: IAutoMovieMotionHumanPosture["root"] = hips(beat);
-      const up: IAutoMovieMotionHumanPosture["root"] = hips(beat - 0.25);
+      // Each lead-in opens 80 % of the half-second beat before its beat.
+      const up: IAutoMovieMotionHumanPosture["root"] = hips(beat - 0.8 * 0.5);
       assert.ok(nclose(up.y, entry.root.y, TOLERANCE) &&
           nclose(up.x, entry.root.x, TOLERANCE) &&
           nclose(up.z, entry.root.z, TOLERANCE), `the bounce stands upright at lead-in ${index + 1}: hips ${JSON.stringify(up)} against ${JSON.stringify(entry.root)}`);
@@ -435,10 +438,85 @@ describe("exercise beat footwork plan figures", () => {
     );
     assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "excursion"], "a bounce of no excursion");
   });
+
+  /**
+   * Pin the hips of the planted sway on its beats.
+   *
+   * Scenarios:
+   * 1. A sway at 120 bpm from the right with a 50 mm excursion carries the
+   *    hips 50 mm toward the right ankle on beats 1 and 3 and toward the left
+   *    on beats 2 and 4, along the line between the ankles, and centres them
+   *    by the end.
+   * 2. Each foot bears one plant from entry to the end.
+   * 3. An excursion of zero, or past one ankle, is refused on `excursion`.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the sway's hip travel, its sides and timing, the planted feet and the refused excursions.
+   * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares the sway from its authored excursion and the evaluator reads its displayed hips.
+   * @evidence contracts/development/testing.md#independent-expectations The expected shifts follow from the entry's ankles, the tempo and the authored excursion, not from the plan.
+   */
+  test("Pin the hips of the planted sway on its beats", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const TOLERANCE: number = 0.002;
+    const EXCURSION: number = 0.05;
+    const beats: readonly number[] = [0.5, 1, 1.5, 2];
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDance> =
+      motionActionContext<AutoMovieMotionHumanWorkout.IDance>(
+        body,
+        { kind: "sway", count: beats.length, excursion: EXCURSION, side: "right" },
+        { tempo: 2 },
+      );
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(context);
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    function shift(t: number): { x: number; z: number } {
+      const root: IAutoMovieMotionHumanPosture["root"] = read(t, [], undefined, entry).root;
+      return { x: root.x - entry.root.x, z: root.z - entry.root.z };
+    }
+    for (const foot of ["leftFoot", "rightFoot"] as const)
+      assert.ok(plan.contacts.filter(({ part }) => part === foot).length === 1 &&
+          plan.contacts.some(({ part, kind: contact, start, end }) =>
+            part === foot && contact === "plant" && nclose(start, 0) && nclose(end, 1),
+          ), `the sway keeps the ${foot} planted throughout`);
+    // The unit line from the left ankle to the right.
+    const { left, right } = context.entry.feet;
+    const span: number = Math.hypot(right.ankle.x - left.ankle.x, right.ankle.z - left.ankle.z);
+    const toRight = { x: (right.ankle.x - left.ankle.x) / span, z: (right.ankle.z - left.ankle.z) / span };
+    for (const [index, beat] of beats.entries()) {
+      const sign: number = index % 2 === 0 ? 1 : -1;
+      const moved = shift(beat);
+      assert.ok(nclose(moved.x, sign * EXCURSION * toRight.x, TOLERANCE) &&
+          nclose(moved.z, sign * EXCURSION * toRight.z, TOLERANCE), `sway beat ${index + 1} carries the hips ${EXCURSION} m toward the ${sign > 0 ? "right" : "left"} foot: ${JSON.stringify(moved)}`);
+    }
+    const centred = shift(plan.end);
+    assert.ok(nclose(centred.x, 0, TOLERANCE) && nclose(centred.z, 0, TOLERANCE), `the sway centres the hips by the end: ${JSON.stringify(centred)}`);
+    for (const excursion of [0, span])
+      assert.deepEqual(
+        (() => {
+          const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+            AutoMovieMotionHumanRefusal,
+            () => AutoMovieMotionHumanWorkout.dance({ ...context, params: { kind: "sway", count: beats.length, excursion } }),
+          );
+          return [refused?.kind, refused?.axis];
+        })(),
+        ["parameter", "excursion"],
+        `a sway of ${excursion} m refuses`,
+      );
+  });
 });
 
 describe("exercise workout template plan standing", () => {
   const { IDENTITY, time } = workoutTemplatePlanFixtures;
+
+  /**
+   * Whether a drawn second lies within reach of its nominal: each moving leg
+   * of a standing row is its own trial, at most two spreads of a novice's
+   * 10 % repetition scatter from its seconds (`varyStandingWorkoutSteps`),
+   * and the holds are kept, so a cue strays at most a fifth of its nominal.
+   */
+  function near(actual: number, nominal: number): boolean {
+    return Math.abs(actual - nominal) <= 0.2 * nominal + 1e-9;
+  }
 
   /** One repetition's first arrival, release and ending in local seconds. */
   const ROWS: readonly (readonly [
@@ -484,7 +562,8 @@ describe("exercise workout template plan standing", () => {
    * Scenarios:
    *
    * 1. Every row has its own first arrival and the expected release and end
-   *    seconds for one repetition. The single-leg rows bear on the left foot.
+   *    seconds for one repetition, each within the repetition's timing
+   *    scatter. The single-leg rows bear on the left foot.
    * 2. Two curls number their own cues and retain the right-hand load.
    *    Reading the first flexion after the second replays the same key.
    * 3. A chest stretch keeps a fixed hold when the action tempo changes.
@@ -501,10 +580,10 @@ describe("exercise workout template plan standing", () => {
         AutoMovieMotionHumanWorkout.workout(
           motionActionContext(body, { kind, count: 1 }),
         );
-      assert.ok(nclose(time(plan, arrival), when) &&
-          nclose(time(plan, "release"), release) &&
-          nclose(time(plan, "relax"), end) &&
-          nclose(plan.end, end), `${kind} authored seconds`);
+      assert.ok(near(time(plan, arrival), when) &&
+          near(time(plan, "release"), release) &&
+          near(time(plan, "relax"), end) &&
+          nclose(plan.end, time(plan, "relax")), `${kind} authored seconds: ${time(plan, arrival)}, ${time(plan, "release")}, ${plan.end}`);
       assert.deepStrictEqual(plan.contacts.filter(({ kind }) => kind === "plant").map(
           ({ part }) => part,
         ), kind === "arabesque" || kind === "legSwings" || kind === "thighTrap"
@@ -527,7 +606,7 @@ describe("exercise workout template plan standing", () => {
     for (const [cue, seconds] of [
       ["extension1", 1.45], ["catch1", 1.75], ["rack1", 2.75], ["start1", 4.25],
     ] as const)
-      assert.ok(nclose(time(clean, cue), seconds), `${cue} at its original stage`);
+      assert.ok(near(time(clean, cue), seconds), `${cue} at its original stage`);
     assert.deepStrictEqual(clean.holds, [], "the clean names no held equipment");
 
     const mountain: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.mountainPose(
@@ -574,10 +653,10 @@ describe("exercise workout template plan standing", () => {
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, curl);
     const first: IAutoMovieMotionHumanPosture =
-      read(1.7, [], ["rightArm"], curlContext.entry.posture);
-    read(3.8, [], ["rightArm"], curlContext.entry.posture);
+      read(time(curl, "top1"), [], ["rightArm"], curlContext.entry.posture);
+    read(time(curl, "top2"), [], ["rightArm"], curlContext.entry.posture);
     const replay: IAutoMovieMotionHumanPosture =
-      read(1.7, [], ["rightArm"], curlContext.entry.posture);
+      read(time(curl, "top1"), [], ["rightArm"], curlContext.entry.posture);
     assert.ok(nclose(first.joints.rightLowerArm?.[0] ?? -1, 140) &&
         nclose(replay.joints.rightLowerArm?.[0] ?? -1, 140), "the first curl replays its authored 140 degree elbow flexion");
     const stretch: IAutoMovieMotionHumanPrepared =
@@ -592,8 +671,8 @@ describe("exercise workout template plan standing", () => {
           },
         ),
       );
-    assert.ok(nclose(time(stretch, "reachEnd1"), 3) &&
-        nclose(stretch.end, 5) &&
+    assert.ok(near(time(stretch, "reachEnd1"), 3) &&
+        nclose(stretch.end - time(stretch, "reachEnd1"), 2) &&
         !stretch.events.some(({ name }) => name === "release"), "tempo doubles entry time and leaves the hold at two seconds");
 
     for (const [params, kind, axis] of [

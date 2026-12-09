@@ -122,7 +122,7 @@ export namespace AutoMovieMotionHumanWorkout {
 
   /**
    * The straight, solo figures of a beat-locked dance: a floor pattern the
-   * feet walk, or the hips bouncing over planted feet.
+   * feet walk, or the hips bouncing or swaying over planted feet.
    */
   export type IDance = IDanceSteps | IDancePlanted;
 
@@ -135,15 +135,22 @@ export namespace AutoMovieMotionHumanWorkout {
     kind: "stepTouch" | "boxStep";
   }
 
-  /** The hips dropping on each beat over both feet planted. */
+  /** The hips moving on each beat over both feet planted. */
   export interface IDancePlanted extends Pick<
     IAutoMovieMotionHumanDance.IParams,
     "bpm" | "count" | "lock" | "side"
   > {
-    /** The figure: the hips dropping into the knees. */
-    kind: "bounce";
+    /**
+     * The figure: the hips dropping into the knees (`bounce`), or travelling
+     * over each foot in turn (`sway`).
+     */
+    kind: "bounce" | "sway";
 
-    /** Metres the hips drop on each beat, positive. */
+    /**
+     * Metres the hips drop on each beat, or travel from the feet's centre
+     * toward each foot; positive, and for a sway no more than half the
+     * stance's width.
+     */
     excursion: number;
   }
 
@@ -160,14 +167,18 @@ export namespace AutoMovieMotionHumanWorkout {
    * The last beat opens a settled hold one beat long and admits cuts to
    * standing, walking or another dance. The figure starts on `side`, else
    * the dancer's dominant foot; the beat fixes the timing, and the
-   * manner's extent scales a stepping figure's swing-foot lift.
+   * manner's extent scales a stepping figure's swing-foot lift. In `sway`
+   * both feet stay planted too: the hips travel the `excursion` toward one
+   * foot on each beat, alternating from `side`, leaving the middle through
+   * the first beat and centring again by the end.
    *
    * @param context The standing entry, figure and tempo or score.
    * @returns The prepared figure with one beat cue per beat, and one footfall
    *   cue per landing of a stepping figure.
    * @throws {AutoMovieMotionHumanRefusal} For an invalid beat clock, an
    *   unplanted entry foot or an infeasible footfall; `parameter` on
-   *   `excursion` for a bounce's excursion that is not positive.
+   *   `excursion` for a planted figure's excursion that is not positive, or
+   *   a sway's past one ankle.
    * @mechanics delegated
    */
   export function dance(
@@ -206,7 +217,8 @@ export namespace AutoMovieMotionHumanWorkout {
    *   `recover<n>` the foot swings back beside the other.
    * - `highKnees`: one knee rises per repetition until its thigh is level,
    *   alternating from `side`, the arms swinging opposite with bent elbows,
-   *   the hips kept over the standing foot.
+   *   the hips kept over the standing foot; after the last knee the act
+   *   stands one more concentric span on both feet, from `settle`.
    * - `jumpingJack`: the feet jump apart to 1.5 half shoulder widths from the
    *   midline with the arms swept overhead and jump back together, each
    *   flight lifting the body 4 cm at `apexOut<n>` or `apexIn<n>`.

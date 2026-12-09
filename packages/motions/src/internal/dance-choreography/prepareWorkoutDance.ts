@@ -50,7 +50,7 @@ export function prepareWorkoutDance(
     });
   // The figure's feet over the whole act.
   function base(
-    feet: Pick<IAutoMovieMotionHumanBase.IFootwork<string>, "steps" | "sink">,
+    feet: Pick<IAutoMovieMotionHumanBase.IFootwork<string>, "steps" | "sink" | "weight">,
   ): IAutoMovieMotionHumanPrepared {
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
@@ -66,45 +66,84 @@ export function prepareWorkoutDance(
       decisive: "beat1",
     });
   }
-  // The bounce is the one figure of a single kind, so testing it narrows the
-  // figures both ways.
-  if (params.kind !== "bounce")
-    return base(
-      AutoMovieMotionHumanFoot.pattern(context, {
-        lead: side,
-        // Forward offsets in figure steps, converted to the pattern's
-        // shoulder widths.
-        pattern: forwardInSteps(context, WORKOUT_DANCE[params.kind]),
-        windows,
-        // The beat fixes the timing; the manner's extent lifts the swing.
-        clearance: 0.04 * motionManner(context, params.manner).extent,
-      }),
-    );
-  // The bounce drops the hips alone, by the authored excursion.
-  const excursion: number = params.excursion;
-  if (excursion <= 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "excursion",
-      value: excursion,
-      feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
-      reason: `a ${params.kind} moves the hips by a positive distance on each beat`,
-      fix: "give the metres the hips travel on each beat",
-    });
-  return base(
-    {
+  // The planted figures move the hips alone, by the authored excursion.
+  function planted(
+    figure: AutoMovieMotionHumanWorkout.IDancePlanted,
+  ): IAutoMovieMotionHumanPrepared {
+    const excursion: number = figure.excursion;
+    // An absent or non-finite excursion refuses with a nonpositive one.
+    if (!(excursion > 0) || !Number.isFinite(excursion))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "excursion",
+        value: excursion,
+        feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
+        reason: `a ${figure.kind} moves the hips by a positive distance on each beat`,
+        fix: "give the metres the hips travel on each beat",
+      });
+    if (figure.kind === "bounce")
+      return base({
+        steps: [],
+        sink: [
+          ...windows.flatMap(
+            ({ leave, time }): IAutoMovieMotionHumanBase.ISink<string>[] => [
+              { time: leave, depth: 0 },
+              { time, depth: excursion },
+            ],
+          ),
+          { time: "end", depth: 0 },
+        ],
+      });
+    // The sway carries the hips over alternate feet, at each side on a beat
+    // and first toward `side`, as a share of the way from the feet's centre
+    // to the ankle the excursion reaches, and centres them again at the end.
+    const { left, right } = context.entry.feet;
+    const reach: number =
+      Math.hypot(right.ankle.x - left.ankle.x, right.ankle.z - left.ankle.z) / 2;
+    if (excursion > reach)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "excursion",
+        value: excursion,
+        feasible: { kind: "range", minimum: 0, maximum: reach, unit: "m" },
+        reason: "a sway carries the hips no further than over one ankle, half the stance's width",
+        fix: `give at most ${reach.toFixed(3)} m, or stand with the feet wider`,
+      });
+    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    return base({
       steps: [],
-      sink: [
-        ...windows.flatMap(
-          ({ leave, time }): IAutoMovieMotionHumanBase.ISink<string>[] => [
-            { time: leave, depth: 0 },
-            { time, depth: excursion },
-          ],
+      weight: [
+        ...windows.map(
+          ({ time }, index: number): IAutoMovieMotionHumanBase.IWeight<string> => ({
+            time,
+            side: index % 2 === 0 ? side : other,
+            share: excursion / reach,
+          }),
         ),
-        { time: "end", depth: 0 },
+        { time: "end", side, share: 0 },
       ],
-    },
-  );
+    });
+  }
+  // A switch narrows each figure by all of its kinds at once.
+  switch (params.kind) {
+    case "stepTouch":
+    case "boxStep":
+      // The stepping figures walk a floor pattern.
+      return base(
+        AutoMovieMotionHumanFoot.pattern(context, {
+          lead: side,
+          // Forward offsets in figure steps, converted to the pattern's
+          // shoulder widths.
+          pattern: forwardInSteps(context, WORKOUT_DANCE[params.kind]),
+          windows,
+          // The beat fixes the timing; the manner's extent lifts the swing.
+          clearance: 0.04 * motionManner(context, params.manner).extent,
+        }),
+      );
+    case "bounce":
+    case "sway":
+      return planted(params);
+  }
 }
 
 /** Scale a pattern's forward offsets from figure steps to shoulder widths. */

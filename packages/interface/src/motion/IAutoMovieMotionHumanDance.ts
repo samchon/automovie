@@ -14,13 +14,13 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * default for a solo dance without `waltz`. Seeded anticipation changes when
  * the dancer moves while the beat events retain their times.
  *
- * - Bounce: the knees give on every beat, the hips lowest on the beat by 1 % of
- *   the stature (provisional; vertical bounce follows the rhythm, Burger et al.
+ * - Bounce: the knees give on every beat, the hips lowest on the beat by the
+ *   authored excursion (vertical bounce follows the rhythm, Burger et al.
  *   2013), the feet planted.
  * - Sway: the hips travel side to side over two beats, at each side on a beat, by
- *   half the feet's spacing, the feet planted. They leave the middle for the
- *   first side through the first beat and return to it after the last, and ride
- *   the arc that keeps both legs at their standing length.
+ *   the authored excursion toward that foot, the feet planted. They leave the
+ *   middle for the first side through the first beat and return to it by the
+ *   end, and ride the arc that keeps both legs at their standing length.
  * - Step-touch: on odd beats one foot steps a shoulder width to its side, on even
  *   beats the other closes beside it; the direction turns every two beats. Each
  *   foot travels over the half beat before its footfall, so the footfall lands
