@@ -46,6 +46,7 @@ export * from "./AutoMovieArchetypeHalter";
 export * from "./AutoMovieArchetypeHobble";
 export * from "./AutoMovieArchetypeHorse";
 export * from "./AutoMovieArchetypeHorseRide";
+export * from "./AutoMovieArchetypeInsect";
 export * from "./AutoMovieArchetypeLungeWhip";
 export * from "./AutoMovieArchetypeMule";
 export * from "./AutoMovieArchetypeOx";

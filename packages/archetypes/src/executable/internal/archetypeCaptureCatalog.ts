@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 import { AutoMovieArchetypeFish } from "../../animals/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeInsect } from "../../animals/AutoMovieArchetypeInsect";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
 import { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
@@ -343,6 +344,14 @@ export function archetypeCaptureCatalog(): Readonly<
         segment3: 30,
         segment4: 30,
         segment5: 20,
+      }),
+    }),
+    // The honey bee at mid-stroke, and with its wings folded back.
+    insect: createStillArchetypeCaptureSubject({
+      insect: AutoMovieArchetypeInsect.create(),
+      "insect-folded": AutoMovieArchetypeInsect.create().articulate({
+        leftWing: 90,
+        rightWing: 90,
       }),
     }),
     // The aircraft at rest, and its propeller a quarter turn round.
