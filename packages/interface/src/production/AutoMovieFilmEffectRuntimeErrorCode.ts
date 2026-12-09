@@ -11,9 +11,7 @@
  * names an absent world zone.
  *
  * These values classify the engine's AutoMovieEngineFilmEffectRuntimeError without
- * parsing its message. Production building reports materialization failures
- * under its separate `film-effect-cue-invalid` diagnostic code, so consumers
- * must not assume that diagnostic preserves this finer classification.
+ * parsing its message.
  */
 export type AutoMovieFilmEffectRuntimeErrorCode =
   | "film-effect-input-invalid"
