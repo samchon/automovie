@@ -27,10 +27,14 @@
  *   `wheel` by its Ackermann angle (`AutoMovieArchetypeCar.ackermann`), so the
  *   inner wheel of a turn steers more than the outer; a `wheel` articulation
  *   because a road wheel steers to either side of straight, which a `knob`'s
- *   range from 0 does not allow.
+ *   range from 0 does not allow; each rides its wheel's suspension.
+ * - `frontLeftSuspension`, `frontRightSuspension`, `rearLeftSuspension`,
+ *   `rearRightSuspension`: each road wheel's vertical suspension travel on the
+ *   chassis, a slider running up along its frame's `+X`, bounded by its bump
+ *   and droop travel; a positive travel lifts the wheel toward the chassis.
  * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: each road
  *   wheel's roll about its axle, a positive travel rolling it forward, the
- *   front pair riding their steering.
+ *   front pair riding their steering, the rear pair their suspension.
  * - `rightSteeringGrip`: the steering wheel's right rim, carried by the wheel's
  *   turn.
  * - `driverLeftRest`, `passengerLeftRest`, `passengerRightRest`: named sole
@@ -78,6 +82,10 @@ export type CarAffordance =
   | "wheel"
   | "frontLeftWheel"
   | "frontRightWheel"
+  | "frontLeftSuspension"
+  | "frontRightSuspension"
+  | "rearLeftSuspension"
+  | "rearRightSuspension"
   | "frontLeftSpin"
   | "frontRightSpin"
   | "rearLeftSpin"
