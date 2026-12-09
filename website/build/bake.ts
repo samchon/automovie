@@ -165,7 +165,12 @@ function child(staged: string): void {
       await send({
         type: "failed",
         key: job.key,
-        message: error instanceof Error ? error.message : String(error),
+        // The stack names where a failure outside the take's own computation,
+        // such as its encoding or its verdict, was thrown.
+        message:
+          error instanceof Error
+            ? (error.stack ?? error.message)
+            : `a non-Error ${typeof error} was thrown: ${String(error).split("\n", 1)[0]}`,
       });
     }
   }
