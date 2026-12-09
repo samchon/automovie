@@ -132,7 +132,6 @@ export const SCENES_GYM: readonly IScene[] = [
       setting: "gym",
       roles: { gi: "member", ha: "member", io: "member", ju: "member" },
       needs: [],
-      refusedUntil: 4928,
     },
     "core",
     [
@@ -146,7 +145,7 @@ export const SCENES_GYM: readonly IScene[] = [
       ]),
       person("io", "f2", 0.5, 0, 0, [
         act("russianTwist", { count: 6, hold: 0.2, stay: true }),
-        act("sidePlank", { count: 1, hold: 1.5 }),
+        act("sidePlank", { hold: 1.5 }),
       ]),
       person("ju", "m2", 1.5, 0, 0, [
         act("gluteBridge", { count: 2, hold: 0.3, stay: true }),

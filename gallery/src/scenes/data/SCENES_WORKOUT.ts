@@ -190,28 +190,31 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { lia: "member", mo: "member", nat: "member", oz: "member" },
       needs: [],
-      refusedUntil: 4927,
+      // Oz's burpees have no public template until #4924.
+      refusedUntil: 4924,
     },
     "push-up-ladder",
     [
       person("lia", "f1", -2.4, 0, 0, [
         act("pushUp", { count: 2 }),
-        act("widePushUp", { count: 1 }),
+        act("pushUp", { count: 1, variant: "wide" }),
         act("selfAction", { kind: "shoulderRoll" }),
       ]),
       person("mo", "m1", -0.8, 0, 0, [
-        act("inclinePushUp", {
+        act("pushUp", {
           count: 2,
-          on: { prop: "bench", affordance: "surface" },
+          variant: "incline",
+          on: { kind: "prop", subject: "bench", point: "surface" },
         }),
-        act("declinePushUp", {
+        act("pushUp", {
           count: 1,
-          on: { prop: "bench", affordance: "surface" },
+          variant: "decline",
+          on: { kind: "prop", subject: "bench", point: "surface" },
         }),
         act("drillDrill", { kind: "shoulderStretch", hold: 0.3 }),
       ]),
       person("nat", "f2", 0.8, 0, 0, [
-        act("pikePushUp", { count: 1 }),
+        act("pushUp", { count: 1, variant: "pike" }),
         act("plank", { hold: 2 }),
         act("selfAction", { kind: "neckRoll", count: 3 }),
       ]),

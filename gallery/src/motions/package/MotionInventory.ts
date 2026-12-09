@@ -560,6 +560,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanMat: {
       pushUp: "pushUp",
+      sidePlank: "sidePlank",
       plank: "plank",
       mountainClimber: "mountainClimber",
       crunch: "crunch",
