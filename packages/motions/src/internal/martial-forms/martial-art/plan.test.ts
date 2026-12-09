@@ -18,7 +18,7 @@ describe("martial-art plan", async () => {
     // prepare=0.6, hold=1.0, retract=0.6 -> 2.2 s.
     assert.ok(nclose(horse.end, 2.2, 1e-9));
     // The sink is this performer's draw in the novice-to-elite band.
-    const share: number = readMartialArtQuantity(context, "horseSink");
+    const share: number = readMartialArtQuantity(context, "horseSink").value;
     const mid = horse.posture(1.1);
     assert.ok(
       nclose(
@@ -35,7 +35,7 @@ describe("martial-art plan", async () => {
     const context = motionActionContext(body, { kind: "chokuZuki" as const, count: 2 });
     const zuki = plan(context);
     // prepare=0.6 + (2*2 + 1) punches of this performer's drawn time + retract=0.6.
-    const punch: number = readMartialArtQuantity(context, "punch");
+    const punch: number = readMartialArtQuantity(context, "punch").value;
     assert.ok(nclose(zuki.end, 0.6 + 5 * punch + 0.6, 1e-9));
 
     assert.throws(

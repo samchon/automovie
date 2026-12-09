@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 
@@ -18,6 +19,10 @@ import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
  * kind and the stroke's count and direction, so the reach, the arm's path,
  * the stroke's timing at the performer's skill and every refusal are the
  * touch's.
+ *
+ * Each strikes with the hand the author names, else the performer's dominant
+ * hand (`AutoMovieMotionHumanDominance.hand`), as a fighter strikes with the
+ * strong hand, not the touch's least-strained one.
  *
  * A strike on a person aims where the performer's seeded strike offset
  * (`AutoMovieMotionHumanVariation.strike`) lays it within the struck region,
@@ -138,12 +143,18 @@ export namespace AutoMovieMotionHumanStageFight {
     });
   }
 
-  /** Plan the row on the touch law. */
+  /** Plan the row on the touch law with the named or dominant hand. */
   function strike(
     context: IAutoMovieMotionHumanActionContext<object>,
     params: IAutoMovieMotionHumanTouch.IParams,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanTouch.touch({ ...context, params });
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...params,
+        hand: AutoMovieMotionHumanDominance.hand(context, params.hand),
+      },
+    });
   }
 
   /**

@@ -35,6 +35,10 @@ export function repeatHumanPhases<Value>(
       }),
     ),
   ).flat();
+  // A phase form of the end settles after the return, so a stepped return
+  // ends bearing on both feet; a bare name closes right after it.
+  const end: IAutoMovieMotionHumanPhases.IPhase<string> =
+    typeof props.end === "string" ? { name: props.end, length: 0 } : props.end;
   const phases: IAutoMovieMotionHumanPhases<string> = prepareAuthoredHumanPhaseSequence(context, {
     ...(props.manner === undefined ? {} : { manner: props.manner }),
     phases: [
@@ -46,7 +50,7 @@ export function repeatHumanPhases<Value>(
         ],
       ),
       ...(props.release === undefined ? [] : [props.release]),
-      { name: props.end, length: 0 },
+      end,
     ],
   });
   const keys: IAutoMovieMotionHumanPhases.IRepeatedKey<Value>[] = [];
@@ -60,8 +64,8 @@ export function repeatHumanPhases<Value>(
   for (const [index, step] of cycle.entries()) {
     key(step.arrive, step.key);
     if (step.hold !== 0)
-      key(cycle[index + 1]?.leave ?? props.release?.name ?? props.end, step.key);
+      key(cycle[index + 1]?.leave ?? props.release?.name ?? end.name, step.key);
   }
-  if (props.last !== undefined) key(props.end, props.last);
+  if (props.last !== undefined) key(end.name, props.last);
   return { phases, keys };
 }

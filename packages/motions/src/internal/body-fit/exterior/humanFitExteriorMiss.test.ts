@@ -18,8 +18,8 @@ import { humanFitExteriorPrepare } from "./humanFitExteriorPrepare";
 const RADIUS: number = 1 / 8;
 /** The positions' rounding through the rigid transforms, metres. */
 const ROUNDOFF: number = 1e-12;
-/** SCO's 0.0001 mm constraint accuracy, metres. */
-const REQUIRED_CONTACT_PRECISION: number = 1e-7;
+/** sco's constraint tolerance, metres: trajopt's 1e-4 m (0.1 mm in the fit's millimetre rows). */
+const REQUIRED_CONTACT_PRECISION: number = 1e-4;
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** An equal-radius sphere, whose signed distance is known in closed form. */

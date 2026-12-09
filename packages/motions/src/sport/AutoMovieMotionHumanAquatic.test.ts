@@ -61,7 +61,20 @@ describe("sport aquatic surface plan", () => {
     { kind, period, cycles = kind === "falter" ? 1 : 3, beats }: IRow,
     tempo: number,
   ): void {
-    const seconds: number = period * tempo;
+    // A crawl or tread cycle is drawn for the swimmer and the take (Kapus et
+    // al. 2008: no stroke-rate split by level, so the mean is fixed and the
+    // scatter is the skill's); read this plan's draw from its reported
+    // variations. The paddle rows keep their fixed cycle.
+    const drawn: number | undefined =
+      kind === "frontCrawl" || kind === "treadWater"
+        ? plan.variations?.find(
+            (use) =>
+              use.key ===
+              `swim.${kind === "frontCrawl" ? "crawl" : "tread"}.period`,
+          )?.value
+        : undefined;
+    assert.ok(drawn === undefined || Math.abs(drawn - period) < 3 * 0.06 * period, `${kind} drawn period ${drawn} within the scatter of ${period}`);
+    const seconds: number = (drawn ?? period) * tempo;
     const end: number = cycles * seconds;
     const expected: IAutoMovieMotionEvent[] = [{ name: "relax", time: end }];
     for (let cycle: number = 0; cycle < cycles; ++cycle) {
@@ -262,6 +275,74 @@ describe("sport aquatic surface plan", () => {
         ),
       );
     }
+  });
+});
+
+/**
+ * Each swimmer's crawl cadence is their own, varied by the take and spread by
+ * skill (#4875).
+ *
+ * Scenarios:
+ *
+ * 1. The same seed and skill replay the same cycle period.
+ * 2. Another take seed draws another period.
+ * 3. Over the same six seeds a novice's period varies more, relative to its
+ *    mean, than an elite's: the drawn scatter is 6 % against 2 %, the stroke
+ *    rate itself even across levels (Kapus et al. 2008; Matsuda et al. 2014).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the drawn period, the replay, and the seed and skill dependence.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares the public surface row on seeded contexts and reads the plan's reported variations.
+ * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation, independent of the nominal values.
+ */
+describe("swim variation", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+
+  /** The drawn crawl cycle period, seconds before tempo. */
+  function period(seed: string, p: number): number {
+    const plan: IAutoMovieMotionHumanPrepared =
+      AutoMovieMotionHumanAquatic.surfaceInPlace({
+        ...motionActionContext<AutoMovieMotionHumanAquatic.ISurfaceInPlace>(
+          body,
+          { kind: "frontCrawl", water: 0.8, cycles: 1 },
+          {
+            seed,
+            posture: {
+              root: { x: 1, y: 0.8, z: -2 },
+              yaw: 25,
+              pitch: 0,
+              roll: 0,
+              limbs: {},
+              joints: body.relaxed,
+            },
+            base: { kind: "immersed" },
+            supports: [],
+          },
+        ),
+        skill: motionActionContext.skill(p, seed),
+      });
+    const use = plan.variations?.find((use) => use.key === "swim.crawl.period");
+    assert.ok(use !== undefined, "the crawl period is drawn and reported");
+    return use.value;
+  }
+
+  test("replays the same period for the same seed and skill", () => {
+    assert.equal(period("take", 2 / 3), period("take", 2 / 3));
+  });
+
+  test("draws another period under another take seed", () => {
+    assert.notEqual(period("take-a", 2 / 3), period("take-b", 2 / 3));
+  });
+
+  test("scatters a novice's period more than an elite's", () => {
+    const spread = (p: number): number => {
+      const values: number[] = Array.from({ length: 6 }, (_, i: number): number => period(`spread-${i}`, p));
+      const mean: number = values.reduce((sum: number, v: number): number => sum + v, 0) / values.length;
+      const variance: number = values.reduce((sum: number, v: number): number => sum + (v - mean) ** 2, 0) / values.length;
+      return Math.sqrt(variance) / mean;
+    };
+    const novice: number = spread(0);
+    const elite: number = spread(1);
+    assert.ok(novice > elite, `novice ${novice} elite ${elite}`);
   });
 });
 

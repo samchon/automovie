@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 
 /**
@@ -15,8 +16,20 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
  * Parameter instants: The instants, seconds, ascending, the first and last the
  * grid's ends.
  * Returns: The grid's instants, ascending.
+ * Throws: A `parameter` refusal on `instants[i]` for an instant that is not
+ * a finite number, which no grid of frames can reach (#5017).
  */
 export function readHumanArmFrameGrid(...instants: readonly number[]): number[] {
+  instants.forEach((t: number, i: number): void => {
+    if (!Number.isFinite(t))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `instants[${i}]`,
+        value: t,
+        reason: `the arm's frame grid reads a non-finite instant (${t}) at position ${i}`,
+        fix: "time every span of the arm's plan in finite seconds",
+      });
+  });
   const times: number[] = [instants[0]!];
   for (const end of instants) {
     const start: number = times[times.length - 1]!;

@@ -37,6 +37,28 @@ test("numbers each repeat's phases and keys each arrival and the end of its hold
   ]);
 });
 
+test("settles after the return when the end is a phase, so a stepped return ends bearing", () => {
+  const { phases, keys } = repeatHumanPhases(context, {
+    enter: { name: "in", length: 0.5 },
+    steps: [{ leave: "down", arrive: "low", seconds: 1, key: 1 }],
+    count: 1,
+    release: { name: "release", length: 0.5 },
+    end: { name: "relax", length: 0.4, still: true },
+    last: 0,
+  });
+  // in 0.5 s, down1 1 s, low1 instantaneous, release 0.5 s, then the settle:
+  // relax opens as the release ends and the sequence closes 0.4 s later.
+  assert.deepEqual(
+    ["in", "down1", "low1", "release", "relax"].map(phases.time),
+    [0, 0.5, 1.5, 1.5, 2],
+  );
+  assert.equal(phases.end, 2.4);
+  assert.deepEqual(keys, [
+    { time: "low1", value: 1 },
+    { time: "relax", value: 0 },
+  ]);
+});
+
 test("holds an instantaneous step for the repeat's hold", () => {
   const { phases, keys } = repeatHumanPhases(context, {
     enter: { name: "in", length: 1 },

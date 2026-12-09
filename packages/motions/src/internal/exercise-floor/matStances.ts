@@ -34,16 +34,6 @@ const HANDS_DOWN: readonly Contact[] = [
   bear("rightHand", true),
 ];
 const FEET: readonly Contact[] = [bear("leftFoot"), bear("rightFoot")];
-/**
- * Both feet set down anew: the second foot steps back beside the first and
- * the first settles with it, so the support's solve lays them where the
- * straight body reaches from the palms, not where the tucked leg's hips let
- * the first foot reach.
- */
-const FEET_DOWN: readonly Contact[] = [
-  bear("leftFoot", true),
-  bear("rightFoot", true),
-];
 const FRONT: readonly Contact[] = [...HANDS, ...FEET];
 
 /** A part set down anew on the action's surface, on its own side of it. */
@@ -241,7 +231,7 @@ export namespace matStances {
    * the palms laid on the surface ahead from a bent stand (`palms`), or the
    * front support taken on the floor (`floorPlank`) and the feet lifted one
    * by one onto the surface behind (`footUp`, `plank`). The front support's
-   * second step sets both feet down anew, so they lie where the straight
+   * feet are each set down anew (`rejoin`), so they lie where the straight
    * body reaches from the palms.
    */
   function down(target: MatFamily): Stance[] {
@@ -258,7 +248,7 @@ export namespace matStances {
             [...HANDS, bear("leftFoot", true), FEET[1]!],
             MAT_POSES.inclinePlank,
           ),
-          stance("plank", [...HANDS, ...FEET_DOWN], MAT_POSES.inclinePlank),
+          ...rejoin(MAT_POSES.inclinePlank, false),
         ];
       case "decline":
         // Back into the front support on the floor, then each foot lifted
@@ -289,7 +279,7 @@ export namespace matStances {
             [...HANDS, bear("leftFoot", true), FEET[1]!],
             MAT_POSES.halfPlankLeft,
           ),
-          stance("plank", [...HANDS, ...FEET_DOWN], MAT_POSES.plank),
+          ...rejoin(MAT_POSES.plank, true),
         ];
       case "quadruped":
         return [
@@ -316,6 +306,39 @@ export namespace matStances {
           ...settle(target),
         ];
     }
+  }
+
+  /**
+   * Re-lay both feet where the straight body reaches from the palms. Each
+   * foot steps on its own (`footSet`, then `plank`): both stepping together
+   * in one stance would swing together, a hop on the palms. A pinned foot
+   * holds the pelvis a little off the straight line through the other foot's
+   * step, so neither step alone lands exactly true; `settled` then re-lays
+   * both at once, each moving only millimetres — a settle, not a swing — and
+   * the unpinned solve lays them exactly. The incline entry skips the settle:
+   * its feet bear on the floor alone, no fixed surface measures them, and the
+   * exact plank leaves its stepped-in exit too far to hold.
+   *
+   * @param prefer The family plank's posture.
+   * @param exact Whether to close with the both-feet settle.
+   */
+  function rejoin(
+    prefer: IAutoMovieMotionHumanLieDown.IPose,
+    exact: boolean,
+  ): Stance[] {
+    return [
+      stance("footSet", [...HANDS, FEET[0]!, bear("rightFoot", true)], prefer),
+      stance("plank", [...HANDS, bear("leftFoot", true), FEET[1]!], prefer),
+      ...(exact
+        ? [
+            stance(
+              "settled",
+              [...HANDS, bear("leftFoot", true), bear("rightFoot", true)],
+              prefer,
+            ),
+          ]
+        : []),
+    ];
   }
 
   /** From the propped seat into the supine or seated rest. */

@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -113,13 +114,20 @@ export function plan(
       rotation: context.entry.feet.right.rotation,
     },
   };
-  // This practitioner's timing and size of the form in this take.
-  const punch: number = readMartialArtQuantity(context, "punch");
-  const push: number = readMartialArtQuantity(context, "taiChiPush");
-  const step: number =
-    p.kind === "taiChiPush"
-      ? readMartialArtQuantity(context, "taiChiStep")
-      : 0.6;
+  // This practitioner's timing and size of the form in this take, each draw
+  // reported in the plan's `variations`.
+  const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
+  const draw = (key: Parameters<typeof readMartialArtQuantity>[1]): number => {
+    const quantity: IAutoMovieMotionHumanVariation.IQuantified =
+      readMartialArtQuantity(context, key);
+    uses.push(quantity.use);
+    return quantity.value;
+  };
+  // Each quantity is drawn only in the kind that spends it, so the reported
+  // `variations` name draws the motion actually used.
+  const punch: number = p.kind === "chokuZuki" ? draw("punch") : 0.6;
+  const push: number = p.kind === "taiChiPush" ? draw("taiChiPush") : 0.6;
+  const step: number = p.kind === "taiChiPush" ? draw("taiChiStep") : 0.6;
   const middle: number =
     p.kind === "chokuZuki" ? count * 2 * punch + punch : hold;
   const clock: IAutoMovieMotionClock = motionMannerTime(
@@ -227,13 +235,12 @@ export function plan(
     const out: number = Math.max(
       0,
       2 *
-        readMartialArtQuantity(context, "horseWidth") *
+        draw("horseWidth") *
         m.shoulderHalfWidth *
         modifiers.extent -
         apart,
     );
-    const sink: number =
-      readMartialArtQuantity(context, "horseSink") * m.thigh * modifiers.extent;
+    const sink: number = draw("horseSink") * m.thigh * modifiers.extent;
     primitives.push(
       stepped(
         "left",
@@ -361,7 +368,7 @@ export function plan(
   }
   if (p.kind === "taiChiPush") {
     const stride: number =
-      readMartialArtQuantity(context, "taiChiStride") * m.stature * modifiers.extent;
+      draw("taiChiStride") * m.stature * modifiers.extent;
     const arm: number = m.upperArm + m.forearm;
     const near: number = TAI_CHI_READY_REACH * arm;
     const far: number = HUMAN_TARGET_GRID_DISTANCES.far * arm;
@@ -521,9 +528,12 @@ export function plan(
       );
     }
   }
-  return composeMotionHumanAction({
-    base: humanBaseStill(clock.end, entry, contacts),
-    clock,
-    primitives,
-  });
+  return {
+    ...composeMotionHumanAction({
+      base: humanBaseStill(clock.end, entry, contacts),
+      clock,
+      primitives,
+    }),
+    variations: uses,
+  };
 }

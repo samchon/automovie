@@ -23,11 +23,19 @@ import { AutoMovieMotionHumanGrappling } from "./AutoMovieMotionHumanGrappling";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
-/** `a`'s clinch on `b`, who stands 0.55 m ahead facing it. */
+/**
+ * `a`'s clinch on `b`, who stands 0.55 m ahead facing it, or with `behind` a
+ * chest's depth ahead facing away (no nearer than a foot's length, so the feet
+ * do not overlap).
+ */
 function clinch(
   body: IAutoMovieMotionHumanBody,
   params: Omit<IAutoMovieMotionHumanClinch.IParams, "partner">,
-  options: { level?: IAutoMovieProficiency.Level; hand?: AutoMovieHumanSide } = {},
+  options: {
+    level?: IAutoMovieProficiency.Level;
+    hand?: AutoMovieHumanSide;
+    behind?: boolean;
+  } = {},
 ): IAutoMovieMotionHumanSegment {
   return new AutoMovieMotionHumanPerformance({
     seed: "clinch",
@@ -43,8 +51,15 @@ function clinch(
       {
         subject: "b",
         body,
-        at: { x: 0, y: 0, z: 0.55 },
-        yaw: 180,
+        at: {
+          x: 0,
+          y: 0,
+          z:
+            options.behind === true
+              ? Math.max(body.measure.chestDepth, body.measure.footLength)
+              : 0.55,
+        },
+        yaw: options.behind === true ? 0 : 180,
         proficiency: { type: "level", level: "trained" },
       },
     ],
@@ -99,6 +114,32 @@ describe("AutoMovieMotionHumanGrappling.clinch", () => {
     }
   });
 
+  test("locks the head from behind with the dominant arm around the neck", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    for (const hand of ["left", "right"] as const) {
+      const segment: IAutoMovieMotionHumanSegment = clinch(
+        body,
+        { grip: "headlock" },
+        { hand, behind: true },
+      );
+      const held = (part: string): string | undefined => {
+        const contact = segment.motion.contacts.find(
+          (contact) => contact.kind === "grip" && contact.part === part,
+        );
+        return contact?.support?.kind === "person" && "region" in contact.support
+          ? contact.support.region
+          : undefined;
+      };
+      const other: AutoMovieHumanSide = hand === "right" ? "left" : "right";
+      assert.equal(
+        held(`${hand}Hand`),
+        hand === "right" ? "neckLeft" : "neckRight",
+        `${hand}-handed headlock: the arm around the neck`,
+      );
+      assert.equal(held(`${other}Hand`), "headBack", `${hand}-handed headlock: the cupping palm`);
+    }
+  });
+
   test("reaches the grip sooner at elite skill than at novice", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const novice: number = at(clinch(body, { grip: "plum" }, { level: "novice" }), "ready");
@@ -107,15 +148,24 @@ describe("AutoMovieMotionHumanGrappling.clinch", () => {
   });
 });
 
-/** `a`'s entry before `b`, who stands 0.45 m ahead facing it. */
+/** `a`'s entry before `b`, who stands 0.55 m ahead facing it, or at its back when `behind`. */
 async function facing<P extends object>(
   params: P,
+  behind: boolean = false,
 ): Promise<IAutoMovieMotionHumanActionContext<P>> {
   const body: IAutoMovieMotionHumanBody = await BODY;
+  // Behind, the partner's back stands a chest's depth ahead, and no nearer
+  // than a foot's length so the feet do not overlap.
   const partner = motionActionContext(body, {}, {
     subject: "b",
-    at: { x: 0, y: 0, z: 0.45 },
-    yaw: 180,
+    at: {
+      x: 0,
+      y: 0,
+      z: behind
+        ? Math.max(body.measure.chestDepth, body.measure.footLength)
+        : 0.55,
+    },
+    yaw: behind ? 0 : 180,
   });
   return motionActionContext(body, params, {
     seed: "grappling-rows",
@@ -152,7 +202,7 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * 1. A grab plans as one squeeze of the palm on the upper arm.
  * 2. A choke plans as both palms' squeeze on the neck's two sides.
  * 3. A hair pull plans as one squeeze of the fingertips on the crown.
- * 4. A headlock plans as the clinch's plum on the partner.
+ * 4. A headlock plans as the clinch's headlock grip on the partner.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
  * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
@@ -184,10 +234,10 @@ describe("AutoMovieMotionHumanGrappling rows", () => {
       ),
       "hairPull",
     );
-    const lock = await facing({ partner: "b" });
+    const lock = await facing({ partner: "b" }, true);
     assert.deepEqual(
       shape(AutoMovieMotionHumanGrappling.headlock(lock)),
-      shape(AutoMovieMotionHumanGrappling.clinch({ ...lock, params: { partner: "b", grip: "plum" } })),
+      shape(AutoMovieMotionHumanGrappling.clinch({ ...lock, params: { partner: "b", grip: "headlock" } })),
       "headlock",
     );
   });

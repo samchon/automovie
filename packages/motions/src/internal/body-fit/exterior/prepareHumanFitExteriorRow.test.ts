@@ -19,8 +19,8 @@ import { prepareHumanFitExteriorRow } from "./prepareHumanFitExteriorRow";
 const RADIUS: number = 1 / 8;
 /** The positions' rounding through the rigid transforms, metres. */
 const ROUNDOFF: number = 1e-12;
-/** SCO's 0.0001 mm constraint accuracy, metres. */
-const REQUIRED_CONTACT_PRECISION: number = 1e-7;
+/** sco's constraint tolerance, metres: trajopt's 1e-4 m (0.1 mm in the fit's millimetre rows). */
+const REQUIRED_CONTACT_PRECISION: number = 1e-4;
 /** The midpoint of the accepted contact interval, millimetres. */
 const HELD_GOAL_MM: number = (REQUIRED_CONTACT_PRECISION * 1000) / 2;
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -91,7 +91,7 @@ describe("prepareHumanFitExteriorRow", () => {
       { bones: REMOTE.bones, distance: REQUIRED_CONTACT_PRECISION },
     )(OFFSET_PLACED)(OFFSET_PLACED);
     const marked: IAutoMovieMotionHumanQuadraticProgram.IRow = row(angular, interior.find((pair) => pair.subject === "other")!);
-    assert.ok(nclose(marked.l, 0.0001, ROUNDOFF));
+    assert.ok(nclose(marked.l, 0.1, ROUNDOFF));
     assert.equal(marked.u, Infinity);
     const unchanged: IAutoMovieMotionHumanQuadraticProgram.IRow = row(angular, interior.find((pair) => pair.held === true)!);
     assert.ok(nclose(unchanged.l, -31.25 + HELD_GOAL_MM, ROUNDOFF));

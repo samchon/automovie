@@ -32,7 +32,7 @@ export function checkPlaygroundCues(): void {
         z: 0,
         yaw: 0,
         proficiency: "trained",
-        actions: [{ name: "stand", params: { seconds: 8 } }],
+        actions: [{ name: "stand", params: { hold: 8 } }],
       } as IPlaygroundComposition.IPerformer,
     ],
     mutuals: [],

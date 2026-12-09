@@ -243,13 +243,13 @@ describe("AutoMovieMotionHumanReaction rows", () => {
       "wince",
     );
 
-    const step = await facing({ length: 0.3 });
+    const step = await facing({ length: 0.15 });
     assert.deepEqual(
       shape(AutoMovieMotionHumanReaction.dodge(step)),
       shape(
         AutoMovieMotionHumanStrike.step({
           ...step,
-          params: { length: 0.3, direction: "right", steps: 1 },
+          params: { length: 0.15, direction: "right", steps: 1 },
         }),
       ),
       "dodge",

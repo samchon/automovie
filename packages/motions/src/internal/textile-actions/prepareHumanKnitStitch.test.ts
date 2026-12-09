@@ -6,9 +6,7 @@ import { heldToolContext } from "../test/motions/heldToolContext";
 import { prepareHumanKnitStitch } from "./prepareHumanKnitStitch";
 
 describe("prepareHumanKnitStitch", () => {
-  // Skipped until #4995: the shared held-tool fixture spreads the hands so the
-  // resting needle lies 2.3 mm past the working arm's reach.
-  test.skip("keeps the working needle and the resting needle in their hands through the stitch", async () => {
+  test("keeps the working needle and the resting needle in their hands through the stitch", async () => {
     const fixture: heldToolContext.IFixture = await heldToolContext();
     const params: AutoMovieMotionHumanTasks.IKnitStitch = {
       needle: "tool",

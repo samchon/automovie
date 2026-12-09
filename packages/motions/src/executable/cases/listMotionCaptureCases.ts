@@ -75,6 +75,8 @@ export function listMotionCaptureCases(): readonly string[] {
     "climb-sweep",
     "grapple",
     "grapple-sweep",
+    "stage-fight",
+    "stage-fight-sweep",
     "ball",
     "ball-sweep",
     "tool",

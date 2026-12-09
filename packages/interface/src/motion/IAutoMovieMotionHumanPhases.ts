@@ -265,8 +265,13 @@ export namespace IAutoMovieMotionHumanPhases {
     /** Optional return movement after the entire sequence. */
     release?: IPhase<string>;
 
-    /** Final instant. */
-    end: string;
+    /**
+     * Final instant. As a phase, its length is a settle after the return —
+     * mark it `still` — so a foot that lands as the release ends bears on
+     * the instants the settle leaves; as a bare name the sequence closes
+     * right after the return.
+     */
+    end: string | IPhase<string>;
 
     /** The value reached at the final instant after the return, if any. */
     last?: Value;

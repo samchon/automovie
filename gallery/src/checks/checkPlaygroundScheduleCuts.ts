@@ -37,10 +37,11 @@ const CANONICAL: readonly IAutoMovieIntent.IUntil[] = [
 ];
 
 /**
- * Check that old links across all saved versions decode to tagged cuts, encode
- * writes the tagged form, invalid combinations are refused, and displayed
- * scene code calls the SDK with tagged cuts. Check required action parameters
- * before the decoded action reaches its typed template.
+ * Check that old links across all saved versions decode to tagged cuts and a
+ * stand's saved `seconds` to its hold, encode writes the tagged form, invalid
+ * combinations are refused, and displayed scene code calls the SDK with tagged
+ * cuts. Check required action parameters before the decoded action reaches its
+ * typed template.
  */
 export function checkPlaygroundScheduleCuts(): void {
   for (const version of [1, 2, 3] as const)
@@ -51,7 +52,8 @@ export function checkPlaygroundScheduleCuts(): void {
       assert.deepEqual(action.until, CANONICAL[index]);
       assert.equal(decoded.seed, "cut-seed");
       assert.equal(decoded.version, version);
-      assert.equal(action.params.marker, "preserved");
+      // A saved stand's `seconds` is read as its hold.
+      assert.deepEqual(action.params, { marker: "preserved", hold: 2 });
       assert.deepEqual(
         PlaygroundAddress.decode(hash(saved(version, CANONICAL[index])))!
           .performers[0]!.actions[0]!.until,
@@ -66,6 +68,7 @@ export function checkPlaygroundScheduleCuts(): void {
 
       if (index === 0) {
         assert.deepEqual(action.over?.[0]?.until, CANONICAL[1]);
+        assert.deepEqual(action.over?.[0]?.params, { hold: 1 });
       }
     }
 

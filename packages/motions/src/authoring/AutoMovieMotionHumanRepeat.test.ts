@@ -768,7 +768,7 @@ describe("repeat meeting", () => {
     }
   }
 
-  test("A meeting stroke (a handshake's pump): each role's contact frame moved along world up by the amplitude times the swing, on one clock every role shares", async () => {
+  test("A meeting stroke (a handshake's pump): each role's contact frame centred on the joined contact by the amplitude's sine along world up, on one clock every role shares", async () => {
     const body = await humanFixtureBody("m-average");
     const contextOf = (
       subject: string,
@@ -834,12 +834,13 @@ describe("repeat meeting", () => {
         stroked.hold.read(context.entry.posture, t).point,
         origin,
       );
-    const jerk = (u: number): number => u * u * u * (10 - 15 * u + 6 * u * u);
-    const swing = (t: number): number => {
+    // The centred pump (`IOpenPalmPump`): a sine on the equal cycles, at rest
+    // on the clasp at every cycle bound, its extremes at each quarter.
+    const centred = (t: number): number => {
       if (t <= AT || t >= UNTIL) return 0;
       const period: number = (UNTIL - AT) / COUNT;
       const share: number = ((t - AT) % period) / period;
-      return share < 0.5 ? jerk(2 * share) : jerk(2 - 2 * share);
+      return Math.sin(2 * Math.PI * share);
     };
     const times: number[] = [0.5, 1, 1.13, 1.25, 1.61, 2, 2.37, 2.75, 3, 3.4];
 
@@ -858,13 +859,16 @@ describe("repeat meeting", () => {
     assert.ok(times.every((t: number): boolean =>
         vclose(
           lift(a, giver, shared.frames.giver!.position, t),
-          { x: 0, y: AMPLITUDE * swing(t), z: 0 },
+          { x: 0, y: AMPLITUDE * centred(t), z: 0 },
           1e-12,
         ),
       ) &&
-        [1.25, 1.75, 2.25, 2.75].every((t: number): boolean =>
+        [1.125, 1.625, 2.125, 2.625].every((t: number): boolean =>
           nclose(lift(a, giver, shared.frames.giver!.position, t).y, AMPLITUDE, 1e-12),
-        ), "the lift is the amplitude times the swing of equal cycles, along up");
+        ) &&
+        [1.375, 1.875, 2.375, 2.875].every((t: number): boolean =>
+          nclose(lift(a, giver, shared.frames.giver!.position, t).y, -AMPLITUDE, 1e-12),
+        ), "the lift is the amplitude's centred sine on equal cycles, along up");
 
     // 3. Events at the turns.
     assert.ok(a.events.length === COUNT &&

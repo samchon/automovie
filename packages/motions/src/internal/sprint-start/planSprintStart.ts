@@ -67,8 +67,9 @@ import { sprintStartSet } from "./sprintStartSet";
  * The crouch takes the runner's own seconds, a novice's longer and less
  * regular than an elite's (`SPRINT_START_CROUCH_SECONDS`): the front foot steps back to its block
  * over the first half, the rear foot over the second, while the hips travel and
- * the trunk pitches down. With an authored drive, the hands leave at the gun,
- * the rear foot leaves next, and the front foot pushes to block exit. Slawinski
+ * the trunk pitches down. With an authored drive, the hands leave one
+ * reaction after the gun (`AutoMovieMotionHumanVariation.reaction`, heard:
+ * the runner's own, drawn by the take), the rear foot leaves next, and the front foot pushes to block exit. Slawinski
  * et al. (2010, PMID 19935105) separate these phases; this pass stages the hip
  * acceleration and rear-foot recovery while the front foot still bears. The
  * drive's shape shares are provisional. The first airborne stride belongs to
@@ -80,8 +81,8 @@ import { sprintStartSet } from "./sprintStartSet";
  * the front foot. The front knee then keeps within its measured spread (90 +/-
  * 8) and the centre of mass follows from the plates.
  *
- * Events: `onYourMarks`, `set`, `gun`, and when driving, `rearBlockOff` and
- * `blockExit`. The knee-down marks posture is a separate phase.
+ * Events: `onYourMarks`, `set`, `gun`, and when driving, `release`,
+ * `rearBlockOff` and `blockExit`. The knee-down marks posture is a separate phase.
  */
 export function planSprintStart(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
@@ -112,32 +113,45 @@ export function planSprintStart(
     AutoMovieMotionHumanVariation.quantity(context, {
       range: SPRINT_START_CROUCH_SECONDS,
     });
+  // The runner answers the gun it hears after its own reaction; a runner
+  // holding the set does not answer it.
+  const reaction: IAutoMovieMotionHumanVariation.IReacted | undefined =
+    p.drive === undefined
+      ? undefined
+      : AutoMovieMotionHumanVariation.reaction(context, {
+          sense: "heard",
+          stimulus: "gun",
+        });
   const clock: IAutoMovieMotionClock = athleticsClock(
     crouch.value,
     hold,
     p.drive,
+    reaction?.delay ?? 0,
     modifiers,
   );
-  const gun: number = clock.time("gun");
   const end: number = clock.end;
-  const rearOff: number = gun + (end - gun) / 2;
+  const release: number =
+    p.drive === undefined ? end : clock.time("release");
+  const rearOff: number =
+    p.drive === undefined ? end : clock.time("rearBlockOff");
   const bears: (t: number) => number = prepareHumanFootRelaxLoad(rearOff);
   const drive: (t: number) => number =
     p.drive === undefined
       ? (): number => 0
       : (t: number): number =>
-          Math.max(0, Math.min(1, (t - gun) / (end - gun)));
+          Math.max(0, Math.min(1, (t - release) / (end - release)));
   const ready: number = clock.time("ready");
   const into: (t: number) => number = prepareMotionClock(
     clock,
     "start",
     "ready",
   ).progress;
-  // The hands release the track at the gun and open into the drive.
+  // The hands release the track one reaction after the gun and open into
+  // the drive.
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: clock.time("start"),
     ready: clock.time("ready"),
-    relax: p.drive === undefined ? end : gun,
+    relax: release,
     end: clock.time("end"),
   };
   const hipsRest: IAutoMovieVector3 =
@@ -350,14 +364,14 @@ export function planSprintStart(
         part: "leftHand",
         kind: "plant",
         start: clock.time("ready") / clock.end,
-        end: p.drive === undefined ? 1 : gun / end,
+        end: p.drive === undefined ? 1 : release / end,
         support: { kind: "ground" },
       },
       {
         part: "rightHand",
         kind: "plant",
         start: clock.time("ready") / clock.end,
-        end: p.drive === undefined ? 1 : gun / end,
+        end: p.drive === undefined ? 1 : release / end,
         support: { kind: "ground" },
       },
     ]),
@@ -367,6 +381,10 @@ export function planSprintStart(
   });
   return {
     ...composed,
-    variations: [...(composed.variations ?? []), crouch.use],
+    variations: [
+      ...(composed.variations ?? []),
+      crouch.use,
+      ...(reaction?.uses ?? []),
+    ],
   };
 }

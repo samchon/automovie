@@ -29,6 +29,7 @@ import { motionDiversityCases } from "./motionDiversityCases";
 import { racketCases } from "./racketCases";
 import { reactionCases } from "./reactionCases";
 import { selfCases } from "./selfCases";
+import { stageFightCases } from "./stageFightCases";
 import { stairsCases } from "./stairsCases";
 import { standCases } from "./standCases";
 import { stretchCases } from "./stretchCases";
@@ -197,6 +198,10 @@ export function prepareMotionCaptureCases(
       return grappleCases();
     case "grapple-sweep":
       return grappleCases(MotionBodies.SWEEP);
+    case "stage-fight":
+      return stageFightCases();
+    case "stage-fight-sweep":
+      return stageFightCases(MotionBodies.SWEEP);
     case "ball":
       return ballStrikeCases();
     case "ball-sweep":

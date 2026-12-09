@@ -22,7 +22,7 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *
  * - `mat-pushUp-<variant>`: `standard`, `wide` and `pike` on the floor;
  *   `incline` with the palms on a backless bench's front edge 0.9 m ahead,
- *   facing the performer; `decline` with the toes on its front edge 1.2 m
+ *   facing the performer; `decline` with the toes on its front edge 1 m
  *   behind. Those spacings are the template's own plan test's.
  * - `mat-sidePlank-<side>`: the plank turned onto the `side` hand.
  *

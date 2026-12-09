@@ -16,14 +16,17 @@ import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 export namespace AutoMovieMotionHumanGrappling {
   /**
    * Take a clinch grip on a partner within reach, hold it and let go: the
-   * two-handed neck tie of Muay Thai (`plum`), or judo's collar and sleeve grip
-   * (`collarSleeve`).
+   * two-handed neck tie of Muay Thai (`plum`), judo's collar and sleeve grip
+   * (`collarSleeve`), or a headlock from behind (`headlock`).
    *
    * Each hand reaches its region of the partner, read live on the partner's
    * displayed body, so the grip follows the partner. In the plum both palms
    * lie on the back of the neck, either side of the nape; in the collar and
    * sleeve grip the collar hand closes on the partner's opposite collar and the
-   * other on the partner's sleeve at the elbow. The collar hand is the
+   * other on the partner's sleeve at the elbow; in the headlock, from behind
+   * the partner, the collar arm's forearm lies across the throat with its
+   * palm on the far side of the neck, and the other palm cups the back of the
+   * head. The collar hand is the
    * dominant one when `hand` is absent (`AutoMovieMotionHumanDominance`). The
    * approach is the farther hand's aimed movement time to a 5 cm grip
    * (McIntosh et al. 2018), so it shortens with skill and varies by seed; the
@@ -51,9 +54,11 @@ export namespace AutoMovieMotionHumanGrappling {
   }
 
   /**
-   * Hold a partner's head in a headlock: the clinch's two-handed tie on the
-   * back of the neck (`plum`), held the clinch's default hold (`clinch.hold`)
-   * and let go.
+   * Hold a partner's head in a headlock from behind: the clinch's `headlock`
+   * grip, the arm the author names or the dominant one around the neck, its
+   * forearm across the throat, and the other palm on the back of the head,
+   * held the clinch's default hold (`clinch.hold`) and let go. The performer
+   * stands at the partner's back; the row does not walk there.
    *
    * Events: the clinch's.
    *
@@ -69,7 +74,7 @@ export namespace AutoMovieMotionHumanGrappling {
   ): IAutoMovieMotionHumanPrepared {
     return prepareClinch({
       ...context,
-      params: { ...context.params, grip: "plum" },
+      params: { ...context.params, grip: "headlock" },
     });
   }
 

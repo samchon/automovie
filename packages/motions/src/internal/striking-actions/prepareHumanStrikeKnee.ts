@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -75,10 +76,11 @@ export function prepareHumanStrikeKnee(
       facing: "entry",
     },
   );
-  const kick: number = AutoMovieMotionHumanVariation.quantity(context, {
-    range: STRIKING_RANGES.kickDelivery,
-  }).value;
-  const [delivery] = AutoMovieMotionHumanPhases.partition(kick, [
+  const kick: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.kickDelivery,
+    });
+  const [delivery] = AutoMovieMotionHumanPhases.partition(kick.value, [
     KNEE_DELIVERY_SHARE,
   ]);
   const [lift, drive] = AutoMovieMotionHumanPhases.partition(
@@ -156,7 +158,9 @@ export function prepareHumanStrikeKnee(
     AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean]);
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: {},
-    phases,
+    // The delivery draw shapes the lift and drive lengths; report it with
+    // the recoil draw the impact phase already tracks.
+    phases: { ...phases, uses: [kick.use, ...(phases.uses ?? [])] },
     base,
     parts: [
       ...body,

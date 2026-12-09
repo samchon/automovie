@@ -83,9 +83,16 @@ test("fills the window with ramps that meet at an inner instant when the rise is
   );
   const apart: number = instants.impact - instants.start;
   assert.ok(apart > rest, "the case must overshoot its window by rounding");
+  // A rise read apart overshoots only by that rounding: it is admitted and
+  // pinned to the room the fall leaves, so the ramps still meet exactly.
+  assert.deepEqual(
+    prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: apart, fall }),
+    { start: 0.3, end: 1.1, rise: rest, fall, peak: 1 },
+  );
+  // A rise materially past the rest is still refused.
   assert.throws(
-    (): unknown => prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: apart, fall }),
-    refuses("rise", apart),
+    (): unknown => prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: rest + 0.01, fall }),
+    refuses("rise", rest + 0.01),
   );
 });
 

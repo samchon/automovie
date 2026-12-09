@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -85,8 +86,12 @@ export function MartialArtStancePhrase(
   // The form's blocking, as deep and as quick as this practitioner takes it
   // in this take.
   const blocked: IForm = FORM[kind];
-  const depth: number = readMartialArtQuantity(context, "depth");
-  const tempo: number = readMartialArtQuantity(context, "tempo");
+  const depthQ: IAutoMovieMotionHumanVariation.IQuantified =
+    readMartialArtQuantity(context, "depth");
+  const tempoQ: IAutoMovieMotionHumanVariation.IQuantified =
+    readMartialArtQuantity(context, "tempo");
+  const depth: number = depthQ.value;
+  const tempo: number = tempoQ.value;
   const form: IForm = {
     ...blocked,
     stride: blocked.stride * depth,
@@ -344,9 +349,12 @@ export function MartialArtStancePhrase(
       }),
     );
   }
-  return composeMotionHumanAction({
-    base: humanBaseStill(clock.end, start, contact),
-    clock,
-    primitives,
-  });
+  return {
+    ...composeMotionHumanAction({
+      base: humanBaseStill(clock.end, start, contact),
+      clock,
+      primitives,
+    }),
+    variations: [depthQ.use, tempoQ.use],
+  };
 }

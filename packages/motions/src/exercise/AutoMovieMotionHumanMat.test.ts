@@ -96,7 +96,7 @@ function offLine(p: IAutoMovieVector3, a: IAutoMovieVector3, b: IAutoMovieVector
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names each cue the mat rows publish, the descent, the repetitions, the hold, the rise, the sampled pose outcomes and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public pushUp and plank templates with a stored body from a standing entry, inspects the cue times and contact windows, and samples the prepared posture at the cues.
- * @evidence contracts/development/testing.md#independent-expectations Each stance's authored move is one second, so the cue times are the running sum of whole stances: three to go down, two a repetition, three to stand. The pose bounds come from the body's own forearm length, the mat at height zero and the straight line a plank holds the body in.
+ * @evidence contracts/development/testing.md#independent-expectations Each stance's authored move is one second, so the cue times are the running sum of whole stances: five to go down, two a repetition, three to stand. The pose bounds come from the body's own forearm length, the mat at height zero and the straight line a plank holds the body in.
  */
 describe("exercise mat template plan", () => {
   test("Two push-ups go down, lower and press on a one-second cadence and stand", async () => {
@@ -105,16 +105,16 @@ describe("exercise mat template plan", () => {
     const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(context);
     const cues: readonly [string, number][] = [
       ["palms", 1],
-      ["plank", 3],
-      ["bottom1", 4],
-      ["top1", 5],
-      ["bottom2", 6],
-      ["top2", 7],
-      ["stood", 10],
+      ["plank", 4],
+      ["bottom1", 6],
+      ["top1", 7],
+      ["bottom2", 8],
+      ["top2", 9],
+      ["stood", 12],
     ];
     for (const [name, second] of cues)
       assert.ok(nclose(at(set, name), second, SECONDS), `${name} at ${second} s`);
-    assert.ok(nclose(set.end, 10, SECONDS), "the set ends standing at 10 s");
+    assert.ok(nclose(set.end, 12, SECONDS), "the set ends standing at 12 s");
     assert.deepStrictEqual(set.yields, ["head"], "the working arms stay with the set");
     for (const hand of ["leftHand", "rightHand"] as const)
       assert.ok(set.contacts.some(({ part, end }) => part === hand && end < 1), `${hand} lets go before the end`);
@@ -143,7 +143,7 @@ describe("exercise mat template plan", () => {
     const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(
       motionActionContext(body, { count: 1, stay: true }),
     );
-    assert.ok(nclose(at(set, "top1"), 5, SECONDS) && nclose(set.end, 5, SECONDS), "the set ends at its last top");
+    assert.ok(nclose(at(set, "top1"), 7, SECONDS) && nclose(set.end, 7, SECONDS), "the set ends at its last top");
     assert.strictEqual(at(set, "stood"), -1, "no stand follows");
     for (const part of ["leftHand", "rightHand", "leftFoot", "rightFoot"] as const)
       assert.ok(set.contacts.some((contact) => contact.part === part && nclose(contact.end, 1)), `${part} bears at the end`);
@@ -153,11 +153,11 @@ describe("exercise mat template plan", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, { hold: 4 });
     const plank: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.plank(context);
-    assert.ok(nclose(at(plank, "plank"), 3, SECONDS) &&
-        nclose(at(plank, "held"), 7, SECONDS) &&
-        nclose(at(plank, "stood"), 10, SECONDS) &&
-        nclose(plank.end, 10, SECONDS), "down by 3 s, held to 7 s, standing at 10 s");
-    const { bones } = sampler(body, context, plank)(5);
+    assert.ok(nclose(at(plank, "plank"), 4, SECONDS) &&
+        nclose(at(plank, "held"), 9, SECONDS) &&
+        nclose(at(plank, "stood"), 12, SECONDS) &&
+        nclose(plank.end, 12, SECONDS), "down by 5 s, held to 9 s, standing at 12 s");
+    const { bones } = sampler(body, context, plank)(7);
     const shoulders: IAutoMovieVector3 = mid(bones, "leftUpperArm", "rightUpperArm");
     const hips: IAutoMovieVector3 = mid(bones, "leftUpperLeg", "rightUpperLeg");
     const ankles: IAutoMovieVector3 = mid(bones, "leftFoot", "rightFoot");

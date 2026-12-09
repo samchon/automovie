@@ -120,6 +120,7 @@ export namespace PlaygroundAddress {
   ): IPlaygroundComposition.IAction {
     return {
       ...action,
+      params: savedParams(action),
       ...(action.until === undefined
         ? {}
         : { until: savedCut(action.until) }),
@@ -127,6 +128,23 @@ export namespace PlaygroundAddress {
         ? {}
         : { over: action.over.map(normalizeAction) }),
     };
+  }
+
+  /**
+   * Convert the parameters saved before `stand` named its hold `hold`: a
+   * saved `seconds` becomes the hold unless the action also states one.
+   */
+  function savedParams(
+    action: IPlaygroundComposition.IAction,
+  ): IPlaygroundComposition.IAction["params"] {
+    if (
+      action.name !== "stand" ||
+      action.params.hold !== undefined ||
+      !("seconds" in action.params)
+    )
+      return action.params;
+    const { seconds, ...params } = action.params;
+    return { ...params, hold: seconds };
   }
 
   /** Convert the shapes saved by the website before the SDK required tagged cuts. */

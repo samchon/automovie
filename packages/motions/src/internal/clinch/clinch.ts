@@ -20,6 +20,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { regions } from "../phase-clock/clinch/regions";
+import { headlockRegions } from "./headlockRegions";
 
 /**
  * Take a clinch grip on a partner and hold it (`IAutoMovieMotionHumanClinch`):
@@ -37,10 +38,8 @@ export function clinch(
     context,
     p.hand,
   );
-  const table: IAutoMovieMotionHumanClinch.IRegionsResult = regions(
-    grip,
-    collar,
-  );
+  const table: IAutoMovieMotionHumanClinch.IRegionsResult =
+    grip === "headlock" ? headlockRegions(collar) : regions(grip, collar);
   const site = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetSite => ({
     type: "site",
     entity: p.partner,

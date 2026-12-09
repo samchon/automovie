@@ -300,9 +300,13 @@ export function prepareStrokeRead(
       });
       return still((posture, t) => {
         const goal: IAutoMovieHumanLimbGoal = contact(posture, t);
+        // Centred on the joined contact: the amplitude is the peak rise and
+        // fall about it (`IOpenPalmPump`), and the shared clock's equal
+        // periods join a sine's velocities at every turn.
+        const { ratio, amplitude }: IHumanStrokeAt = cycle(t);
         return moved(goal, {
           x: 0,
-          y: stroke.amplitude * cycle(t).swing,
+          y: stroke.amplitude * amplitude * Math.sin(2 * Math.PI * ratio),
           z: 0,
         });
       });

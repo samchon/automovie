@@ -85,7 +85,9 @@ export function prepareHumanFlightFeetFirstWaterEntry(
     throw feetFirstWaterRefusal("reach", "release", release, "a displayed marker is already at or below water when the flight starts");
   const velocity: IAutoMovieVector3 = { ...releaseVelocity() };
 
-  const direct: IAutoMovieMotionHumanPosture = structuredClone(props.shape);
+  // Only the top-level angles, root and turn change, so a shallow copy keeps
+  // the shape intact; a deep copy cannot carry a goal family's readers.
+  const direct: IAutoMovieMotionHumanPosture = { ...props.shape };
   const { rotation }: ReturnType<typeof turnHumanPosture> = turnHumanPosture(
     direct,
   );

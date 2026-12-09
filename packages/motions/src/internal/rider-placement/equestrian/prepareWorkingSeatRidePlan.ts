@@ -18,10 +18,12 @@ import { prepareWorkingSeatRideSelect } from "./prepareWorkingSeatRideSelect";
  * both actual sole positions admit a candidate.
  *
  * The plan keeps the original ride's end, events, contacts, holds and base.
- * Its posture reader hands out a fresh, mutable posture for every selected
- * candidate, and `postureWithFrame` reads the same posture with the carrier
- * frame that placed it. From `fixedStart`, both read the one sample prepared
- * there.
+ * Its posture reader hands out the selected candidate's immutable posture
+ * record — a caller that changes it copies on write, as every posture read
+ * is — so a posture whose goals carry a family's readers (functions a deep
+ * clone cannot carry) serves, and `postureWithFrame` reads the same posture
+ * with the carrier frame that placed it. From `fixedStart`, both read the
+ * one sample prepared there.
  */
 export function prepareWorkingSeatRidePlan(
   plan: IAutoMovieMotionHumanActionPlan,
@@ -38,23 +40,16 @@ export function prepareWorkingSeatRidePlan(
       : { start: fixedStart, sample: select(frame(fixedStart)) };
   const sample = (t: number): IWorkingSeatRideSample =>
     fixed !== undefined && t >= fixed.start ? fixed.sample : select(frame(t));
-  const owned = (read: IWorkingSeatRideSample): IAutoMovieMotionHumanPosture =>
-    read === fixed?.sample || read.selected === true
-      ? structuredClone(read.posture)
-      : read.posture;
   return {
     end: plan.end,
     events: plan.events,
     contacts: plan.contacts,
     ...(plan.holds !== undefined ? { holds: plan.holds } : {}),
     base: plan.base,
-    posture: (t: number): IAutoMovieMotionHumanPosture => owned(sample(t)),
+    posture: (t: number): IAutoMovieMotionHumanPosture => sample(t).posture,
     postureWithFrame: (t: number): IWorkingSeatRidePlanWritten => {
       const read: IWorkingSeatRideSample = sample(t);
-      return {
-        posture: owned(read),
-        frame: read === fixed?.sample ? structuredClone(read.frame) : read.frame,
-      };
+      return { posture: read.posture, frame: read.frame };
     },
   };
 }

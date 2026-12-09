@@ -16,8 +16,9 @@ import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
  * the window exactly when the rise is given as that rest,
  * `AutoMovieMotionHumanPhases.span(phases, start, end) - fall`: the span reads
  * the same instants, so the subtraction is the one made here. Two spans read
- * separately can pass the window by the rounding of their instants and are
- * refused.
+ * separately pass the window by the rounding of their instants, a few ulps;
+ * that rounding is admitted and the ramp pinned to its room, while a
+ * material excess is refused.
  */
 export function prepareHumanTimedInfluence<Instant extends string>(
   at: (instant: Instant) => number,
@@ -41,12 +42,22 @@ export function prepareHumanTimedInfluence<Instant extends string>(
       reason: `"${spec.end}" falls at ${end} s, not after "${spec.start}" at ${start} s`,
       fix: "close the window at an instant after the one that opens it",
     });
-  const rise: number = spec.rise ?? HUMAN_INFLUENCE_RAMP * window;
-  const fall: number = spec.fall ?? HUMAN_INFLUENCE_RAMP * window;
+  let rise: number = spec.rise ?? HUMAN_INFLUENCE_RAMP * window;
+  let fall: number = spec.fall ?? HUMAN_INFLUENCE_RAMP * window;
+  // A rise given as the window's rest (`span - fall`) rounds a few ulps past
+  // the `window - fall` computed here when the span's instants are read
+  // apart; admit no more than that rounding and pin the ramp to its room,
+  // so the ramps still fill the window exactly.
+  const slack: number = 8 * Number.EPSILON * Math.max(1, window);
   for (const [axis, ramp, room] of [
     ["fall", fall, window],
     ["rise", rise, window - fall],
-  ] as const)
+  ] as const) {
+    if (ramp > room && ramp - room <= slack) {
+      if (axis === "fall") fall = room;
+      else rise = room;
+      continue;
+    }
     if (ramp < 0 || ramp > room)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -61,6 +72,7 @@ export function prepareHumanTimedInfluence<Instant extends string>(
         reason: `the ramps take ${rise} s and ${fall} s of a ${window} s window`,
         fix: "shorten the ramps to fit the window together",
       });
+  }
   const peak: number = spec.peak ?? 1;
   if (peak < 0 || peak > 1)
     throw new AutoMovieMotionHumanRefusal({

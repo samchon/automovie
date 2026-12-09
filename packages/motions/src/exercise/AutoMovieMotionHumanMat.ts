@@ -110,8 +110,10 @@ export namespace AutoMovieMotionHumanMat {
    * (`upright`) and standing. A `decline` set crouches, steps back into the
    * front support on the floor (`floorPlank`), lifts the feet one by one
    * onto `on` at the toes (`footUp`, `plank`) and ends stepping them down to
-   * the floor by the palms. The front support's second step sets both feet
-   * down anew, where the straight body reaches from the palms. The support
+   * the floor by the palms. After the step back each foot of the front
+   * support is set down anew in turn (`footSet`, then `plank`) and settled
+   * together (`settled`), where the
+   * straight body reaches from the palms. The support
    * planner fits every key to the surfaces, so the body's line follows the
    * surface's height; the keyed angles are provisional, after ACSM's
    * Guidelines, 11th ed.

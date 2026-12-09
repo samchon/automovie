@@ -514,10 +514,10 @@ export function prepare(
     const prior: IAutoMovieMotionHumanPosture | undefined =
       supportReads?.get(t);
     if (prior !== undefined) return prior;
+    // `spans.legs` copies on write, so the shared key is read, never mutated —
+    // and a deep clone could not carry a goal family's readers.
     const support: IAutoMovieMotionHumanPosture = spans.legs(
-      seatedKey !== undefined && settled(t)
-        ? structuredClone(seatedKey)
-        : lowered(t, travel(t)),
+      seatedKey !== undefined && settled(t) ? seatedKey : lowered(t, travel(t)),
       t,
     );
     supportReads?.set(t, support);
