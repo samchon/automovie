@@ -77,7 +77,12 @@ export function prepareStandingExercise(
     phases,
     base: AutoMovieMotionHumanBase.support(context, {
       phases,
-      contacts: row.contacts,
+      // A foot that leaves its place as the act opens, or regains it as the
+      // next repetition leaves, bears there for no time.
+      contacts: row.contacts.filter(
+        ({ start = "start", end = "end" }: IAutoMovieMotionHumanBase.ISupportContact<string>): boolean =>
+          phases.time(end) > phases.time(start),
+      ),
       keys: keys.map(
         ({ time, value }): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
           time,

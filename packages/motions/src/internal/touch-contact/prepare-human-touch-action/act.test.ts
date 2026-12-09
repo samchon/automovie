@@ -107,3 +107,81 @@ test("a left-hand touch drives nothing of the right hand that holds a prop", asy
     `the held right hand is driven: tracks ${JSON.stringify(motion.tracks.map((track) => `${track.type}:${humanMotionChannels({ tracks: [track] }).join("|")}`))}, contacts ${JSON.stringify(motion.contacts.map(({ part, kind }) => `${part}:${kind}`))}`,
   );
 });
+
+/**
+ * Each performer's touch is their own, varied by the take and spread by skill.
+ *
+ * Scenarios:
+ *
+ * 1. The same seed and skill replay the same stroke travel and hold.
+ * 2. Another take seed draws another travel and hold, and the touch ends at
+ *    another second.
+ * 3. Over the same six seeds a novice's draws vary more, relative to their
+ *    mean, than an elite's.
+ * 4. An authored hold is kept and not drawn.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the drawn measures, the replay, the seed and skill dependence and the authored hold.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares the public touch template on seeded contexts and reads the plan's reported variations and end.
+ * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation, independent of the nominal values.
+ */
+describe("act variation", async () => {
+  const body = await humanFixtureBody("m-average");
+  const KEYS: readonly string[] = ["touch.rub.travel", "touch.rub.hold"];
+  const params: IAutoMovieMotionHumanTouch.IParams = {
+    target: { kind: "point", at: { x: -0.1, y: 0.9, z: 0.4 }, frame: "world", normal: { x: 0, y: 1, z: 0 } },
+    kind: "rub",
+    effector: "palm",
+    hand: "left",
+  };
+
+  function rub(seed: string, p: number, authored: IAutoMovieMotionHumanTouch.IParams = params): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...motionActionContext(body, authored, { seed }),
+      skill: motionActionContext.skill(p, seed),
+    });
+  }
+
+  function drawn(motion: IAutoMovieMotionHumanPrepared): number[] {
+    return KEYS.map((key: string): number => {
+      const use = motion.variations.find((u): boolean => u.key === key);
+      assert.ok(use !== undefined, `${key} is reported`);
+      return use.value;
+    });
+  }
+
+  test("replays the same stroke and hold for the same seed and skill", () => {
+    assert.deepEqual(drawn(rub("take", 2 / 3)), drawn(rub("take", 2 / 3)));
+  });
+
+  test("rubs another stroke and hold under another take seed", () => {
+    const a: IAutoMovieMotionHumanPrepared = rub("take-a", 2 / 3);
+    const b: IAutoMovieMotionHumanPrepared = rub("take-b", 2 / 3);
+    const da: number[] = drawn(a);
+    const db: number[] = drawn(b);
+    assert.ok(da.every((x: number, i: number): boolean => x !== db[i]), `${da} vs ${db}`);
+    assert.ok(a.end !== b.end, `the touches end at ${a.end} and ${b.end}`);
+  });
+
+  test("scatters a novice's touch more than an elite's", () => {
+    // Each measure's coefficient of variation over the same six seeds.
+    const spread = (p: number): number[] => {
+      const draws: number[][] = Array.from({ length: 6 }, (_, i: number): number[] => drawn(rub(`spread-${i}`, p)));
+      return KEYS.map((_: string, k: number): number => {
+        const values: number[] = draws.map((d: number[]): number => d[k]!);
+        const mean: number = values.reduce((sum: number, v: number): number => sum + v, 0) / values.length;
+        const variance: number = values.reduce((sum: number, v: number): number => sum + (v - mean) ** 2, 0) / values.length;
+        return Math.sqrt(variance) / mean;
+      });
+    };
+    const novice: number[] = spread(0);
+    const elite: number[] = spread(1);
+    KEYS.forEach((key: string, k: number): void =>
+      assert.ok(novice[k]! > elite[k]!, `${key}: novice ${novice[k]} elite ${elite[k]}`),
+    );
+  });
+
+  test("keeps an authored hold", () => {
+    const motion: IAutoMovieMotionHumanPrepared = rub("take", 2 / 3, { ...params, hold: 0.5 });
+    assert.ok(!motion.variations.some(({ key }): boolean => key === "touch.rub.hold"), "the authored hold is not drawn");
+  });
+});

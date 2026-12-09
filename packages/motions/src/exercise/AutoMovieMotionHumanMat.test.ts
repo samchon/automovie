@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -313,13 +314,15 @@ describe("exercise mat floor rows", () => {
   });
 });
 
-/** A raised surface 0.45 m high, `z` metres ahead of the performer, facing up. */
-function bench(z: number): IAutoMovieMotionTarget {
+/** The top of the bench prop, a set's raised surface. */
+const BENCH: IAutoMovieMotionTarget = { kind: "prop", subject: "bench", point: "top" };
+
+/** A bench whose top is 0.45 m high and `z` metres ahead of the performer, facing up. */
+function bench(z: number): IAutoMovieMotionHumanProp {
   return {
-    kind: "point",
-    at: { x: 0, y: 0.45, z },
-    frame: "performer",
-    normal: { x: 0, y: 1, z: 0 },
+    subject: "bench",
+    frame: { position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    points: { top: { point: { x: 0, y: 0.45, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
   };
 }
 
@@ -349,15 +352,15 @@ function bench(z: number): IAutoMovieMotionTarget {
 describe("exercise mat template plan variants", () => {
   test("Each push-up variant publishes its descent, repetitions and rise in order", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const cases: readonly [AutoMovieMotionHumanMat.IPushUp, readonly string[]][] = [
-      [{ count: 2, variant: "wide" }, ["palms", "plank", "bottom1", "top1", "bottom2", "top2", "stood"]],
-      [{ count: 1, variant: "pike" }, ["palms", "plank", "piked", "bottom1", "top1", "rested", "stood"]],
-      [{ count: 1, variant: "incline", on: bench(0.9) }, ["palms", "stepBack", "plank", "bottom1", "top1", "stepIn", "upright", "stood"]],
-      [{ count: 1, variant: "decline", on: bench(-1.2) }, ["palms", "stepBack", "plank", "bottom1", "top1", "stepIn", "crouched", "stood"]],
+    const cases: readonly [AutoMovieMotionHumanMat.IPushUp, readonly string[], readonly IAutoMovieMotionHumanProp[]][] = [
+      [{ count: 2, variant: "wide" }, ["palms", "plank", "bottom1", "top1", "bottom2", "top2", "stood"], []],
+      [{ count: 1, variant: "pike" }, ["palms", "plank", "piked", "bottom1", "top1", "rested", "stood"], []],
+      [{ count: 1, variant: "incline", on: BENCH }, ["palms", "stepBack", "plank", "bottom1", "top1", "stepIn", "upright", "stood"], [bench(0.9)]],
+      [{ count: 1, variant: "decline", on: BENCH }, ["palms", "stepBack", "plank", "bottom1", "top1", "stepIn", "crouched", "stood"], [bench(-1.2)]],
     ];
-    for (const [params, cues] of cases) {
+    for (const [params, cues, props] of cases) {
       const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(
-        motionActionContext(body, params),
+        motionActionContext(body, params, { props }),
       );
       const times: number[] = cues.map((name: string): number => at(set, name));
       for (const [index, name] of cues.entries())
@@ -390,8 +393,8 @@ describe("exercise mat template plan variants", () => {
     const cases: readonly [AutoMovieMotionHumanMat.IPushUp, string][] = [
       [{ count: 1, variant: "incline" }, "on"],
       [{ count: 1, variant: "decline" }, "on"],
-      [{ count: 1, variant: "wide", on: bench(0.9) }, "on"],
-      [{ count: 1, on: bench(0.9) }, "on"],
+      [{ count: 1, variant: "wide", on: BENCH }, "on"],
+      [{ count: 1, on: BENCH }, "on"],
     ];
     for (const [params, axis] of cases) {
       const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>

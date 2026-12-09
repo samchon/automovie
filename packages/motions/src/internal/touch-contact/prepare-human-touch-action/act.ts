@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
   IAutoMovieMotionHumanTouchSiteSite,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
   IAutoMovieVector3,
@@ -30,6 +31,7 @@ import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanRepeat } from "../../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
+import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
 import { HUMAN_TOUCH_EFFECTORS } from "../HUMAN_TOUCH_EFFECTORS";
 import { HUMAN_TOUCH_REACH_SHARE } from "../HUMAN_TOUCH_REACH_SHARE";
 import { admitHumanTouchSite } from "../admitHumanTouchSite";
@@ -37,6 +39,7 @@ import { FORMS } from "./FORMS";
 import type { ICarried } from "./ICarried";
 import type { IForm } from "./IForm";
 import type { TouchInstant } from "./TouchInstant";
+import { drawn } from "./drawn";
 import { gripped } from "./gripped";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { restsOf } from "./restsOf";
@@ -77,7 +80,10 @@ export function act(
   const form: IForm = FORMS[kind];
   const still: boolean = form.still;
   const count: number = p.count ?? (kind === "stroke" || still ? 1 : 3);
-  const hold: number = p.hold ?? (still ? 1.2 : 0.4);
+  // The authored hold, or the performer's own when the author gives none.
+  const dwell: IAutoMovieMotionHumanVariation.IQuantified | { value: number } =
+    p.hold === undefined ? drawn(context, kind, "hold", still ? 1.2 : 0.4) : { value: p.hold };
+  const hold: number = dwell.value;
   if (!Number.isInteger(count) || count < 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -266,25 +272,27 @@ export function act(
       ? goal.target
       : { type: "offset", of: goal.target, transform: goal.offset };
 
-  const lift: number =
+  // The performer's own lift and slide of the kind's stroke.
+  const lifted: IAutoMovieMotionHumanVariation.IQuantified | null =
     form.lift === 0
-      ? 0
-      : AutoMovieMotionHumanFrame.distance(context, "hand", form.lift);
+      ? null
+      : drawn(context, kind, "lift", AutoMovieMotionHumanFrame.distance(context, "hand", form.lift));
+  const slid: IAutoMovieMotionHumanVariation.IQuantified | null =
+    form.travel === 0
+      ? null
+      : drawn(context, kind, "travel", AutoMovieMotionHumanFrame.distance(context, "hand", form.travel));
+  const lift: number = lifted?.value ?? 0;
+  const slide: number = slid?.value ?? 0;
   const strokeOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionHumanRepeat.IStroke | null => {
     if (form.still) return null;
     const { offset: _offset, ...base } = goal;
     const at: IAutoMovieMotionFrameTarget = siteOf(goal);
-    const travel: number = AutoMovieMotionHumanFrame.distance(
-      context,
-      "hand",
-      form.travel,
-    );
     const position: IAutoMovieVector3 = {
-      x: p.tangent === "across" ? travel : 0,
+      x: p.tangent === "across" ? slide : 0,
       y: lift,
-      z: p.tangent === "across" ? 0 : travel,
+      z: p.tangent === "across" ? 0 : slide,
     };
     return {
       type: "between",
@@ -446,6 +454,11 @@ export function act(
           },
         })
       : arms,
+    reportHumanVariations(
+      [dwell, lifted, slid]
+        .filter((q): q is IAutoMovieMotionHumanVariation.IQuantified => q !== null && "use" in q)
+        .map((q: IAutoMovieMotionHumanVariation.IQuantified): IAutoMovieMotionHumanVariation.IUse => q.use),
+    ),
   ];
   if (p.balance !== undefined)
     parts.push(

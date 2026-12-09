@@ -44,7 +44,11 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  *
  * The hand reaches the region in the free-space transport time of the distance,
  * repeats the kind's stroke `count` times, dwells for the hold and goes back
- * in the reach's time; the manner's tempo scales every span and its extent the lift and the travel. The feet stay
+ * in the reach's time; the manner's tempo scales every span and its extent the
+ * lift and the travel. The lift, the travel and an unauthored hold are the
+ * performer's own: each scatters about the kind's value by the take's seed,
+ * a quarter of it for a novice and a tenth for an elite, half of that the
+ * performer's habit (provisional). The feet stay
  * planted and the body keeps the entry posture. A region of the performer's
  * limbs is read on the entry pose, so it must ride a limb the touch does not
  * move, except a region on the other arm: a person scratching or patting their
@@ -279,8 +283,9 @@ export namespace IAutoMovieMotionHumanTouch {
     count?: number;
 
     /**
-     * Seconds the hand stays after the repetitions; 0.4, or 1.2 for a press, a
-     * squeeze or a hold, when absent.
+     * Seconds the hand stays after the repetitions; when absent, the
+     * performer's own dwell about 0.4, or 1.2 for a press, a squeeze or a
+     * hold.
      */
     hold?: number;
 
