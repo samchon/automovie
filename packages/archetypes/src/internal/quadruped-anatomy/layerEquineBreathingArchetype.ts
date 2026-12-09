@@ -12,9 +12,7 @@ import type {
 
 import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
@@ -26,7 +24,6 @@ import { EQUINE_BREATHING_STRIDE_DEPTH } from "./EQUINE_BREATHING_STRIDE_DEPTH";
 import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
 import { admitEquineBreathing } from "./admitEquineBreathing";
 import { grownQuadrupedBarrel } from "./grownQuadrupedBarrel";
-import { pointsQuadrupedBarrel } from "./pointsQuadrupedBarrel";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
 import { prepareClockEquineBreathing } from "./prepareClockEquineBreathing";
 import { widenedEquineBreathing } from "./widenedEquineBreathing";
@@ -80,10 +77,11 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
       (index: number): number => landings[index]!,
     );
 
-  // The trunk, the nostrils and each part and contact the trunk carries, by place.
+  // The trunk and its rest section, the nostrils and each part and contact the trunk carries, by place.
   const trunk: number = animal.parts.findIndex(
     (part: IAutoMovieModelPart): boolean => part.id === "trunk",
   );
+  const section: IQuadrupedBarrelSection = record.barrel.trunk.section;
   const nostril: readonly boolean[] = animal.parts.map(
     (part: IAutoMovieModelPart): boolean =>
       EQUINE_BREATHING_NOSTRILS.includes(part.id),
@@ -141,8 +139,6 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
       posedTrunk?.id === "trunk" && frame !== null && frame !== undefined
         ? frame
         : posedQuadrupedBarrel(model, "trunk").frame;
-    const source: AutoMovieArchetypeQuadrupedBody.IBarrelPart =
-      QuadrupedRecord(model).barrel.trunk;
     const centre: IAutoMovieVector3 = trunkFrame.translation;
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       trunkFrame.rotation,
@@ -170,21 +166,27 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
             ),
           };
     }
-    // The barrel swells by the growth on both semi-axes; the grown section is published and its cell replaces the rest one, so the drawn and physical solid and every reader stay one.
-    const section: IQuadrupedBarrelSection = grownQuadrupedBarrel(
-      source.section,
+    // The barrel swells by the growth on both semi-axes through the trunk's scale across its axis, as a breathing joint's: its rest geometry, cell and mass stay, and the barrel's readers read the scale.
+    const grown: IQuadrupedBarrelSection = grownQuadrupedBarrel(
+      section,
       growth,
     );
-    const cell: AutoMovieArchetypeConvexCell.ICell | null =
-      growth === 0
-        ? null
-        : AutoMovieArchetypeConvexCell.of(
-            pointsQuadrupedBarrel(section, source.length),
-          );
     const parts: IAutoMovieModelPart[] = model.parts.map(
       (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
         if (index === trunk)
-          return cell === null ? part : { ...part, geometry: cell.geometry };
+          return growth === 0
+            ? part
+            : {
+                ...part,
+                transform: {
+                  ...trunkFrame,
+                  scale: {
+                    x: (trunkFrame.scale.x * grown.halfWidth) / section.halfWidth,
+                    y: trunkFrame.scale.y,
+                    z: (trunkFrame.scale.z * grown.halfDepth) / section.halfDepth,
+                  },
+                },
+              };
         if (nostril[index] === true) return widenedEquineBreathing(part, flare);
         if (carried[index] === true && part.transform !== null)
           return { ...part, transform: outward(part.transform) };
@@ -197,25 +199,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
           ? outward(contact.frame)
           : AutoMovieArchetypeFrame.copy(contact.frame),
     );
-    return {
-      ...base,
-      archetype: model.reposed(
-        parts,
-        frames,
-        cell === null
-          ? undefined
-          : {
-              record: {
-                ...record,
-                barrel: {
-                  ...record.barrel,
-                  trunk: { ...record.barrel.trunk, section },
-                },
-              },
-              cells: new Map([["trunk", cell]]),
-            },
-      ),
-    };
+    return { ...base, archetype: model.reposed(parts, frames) };
   }
   return {
     plan: ride.plan,

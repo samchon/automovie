@@ -14,7 +14,8 @@ import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
 /**
  * A barrel as posed: its part's current frame and the section and axis its
  * producer published (`AutoMovieArchetypeQuadruped.IRecord`), which its cell
- * was generated from.
+ * was generated from, each scaled by the part's frame along its own axis, as a
+ * breath swells the trunk's section.
  *
  * @param animal A quadruped, at rest or posed.
  * @param id One of the barrel's parts.
@@ -29,8 +30,8 @@ export function posedQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: Quadrup
   );
   if (part?.transform === undefined || part.transform === null)
     throw new RangeError(`The quadruped has no transformed ${id}`);
-  const half: number = barrel.length / 2;
   const frame: IAutoMovieTransform = part.transform;
+  const half: number = (barrel.length * frame.scale.y) / 2;
   const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     frame.rotation,
     { x: 0, y: half, z: 0 },
@@ -47,11 +48,14 @@ export function posedQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: Quadrup
       z: frame.translation.z + offset.z,
     },
     length: 2 * half,
-    section: { ...barrel.section },
+    section: {
+      halfWidth: barrel.section.halfWidth * frame.scale.x,
+      halfDepth: barrel.section.halfDepth * frame.scale.z,
+    },
     frame: {
       translation: { ...frame.translation },
       rotation: { ...frame.rotation },
-      scale: { ...frame.scale },
+      scale: { x: 1, y: 1, z: 1 },
     },
   };
 }
