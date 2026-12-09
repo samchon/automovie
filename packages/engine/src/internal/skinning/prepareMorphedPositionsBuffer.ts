@@ -3,11 +3,6 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-interface ISparseMorphTarget {
-  readonly indices: Int32Array;
-  readonly deltas: Float64Array;
-}
-
 /**
  * Prepare a zero-allocation morph-target evaluator backed by sparse non-zero
  * delta tables and a reused `Float64Array` scratch buffer.
@@ -68,4 +63,9 @@ export function prepareMorphedPositionsBuffer(
     }
     return scratch;
   };
+}
+
+interface ISparseMorphTarget {
+  readonly indices: Int32Array;
+  readonly deltas: Float64Array;
 }

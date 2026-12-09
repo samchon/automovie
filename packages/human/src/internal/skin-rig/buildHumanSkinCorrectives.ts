@@ -7,36 +7,6 @@ import type {
 
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 
-/** C2 compact bump: 1 at r = 0, smoothly 0 for r >= 1. */
-function compactBump(r: number): number {
-  if (r >= 1) return 0;
-  const u: number = 1 - r;
-  return u * u * u * (u * (u * 6 - 15) + 10);
-}
-
-function addLocalizedRadialDisplacement(
-  positions: readonly number[],
-  deltas: number[],
-  center: AutoMovieVector3Tuple,
-  radius: number,
-  dir: AutoMovieVector3Tuple,
-  amplitude: number,
-): void {
-  const count: number = positions.length / 3;
-  const invR: number = 1 / Math.max(1e-6, radius);
-  for (let v: number = 0; v < count; ++v) {
-    const dx: number = positions[3 * v]! - center[0];
-    const dy: number = positions[3 * v + 1]! - center[1];
-    const dz: number = positions[3 * v + 2]! - center[2];
-    const r: number = Math.hypot(dx, dy, dz) * invR;
-    if (r >= 1) continue;
-    const w: number = compactBump(r) * amplitude;
-    deltas[3 * v] = deltas[3 * v]! + dir[0] * w;
-    deltas[3 * v + 1] = deltas[3 * v + 1]! + dir[1] * w;
-    deltas[3 * v + 2] = deltas[3 * v + 2]! + dir[2] * w;
-  }
-}
-
 /**
  * Build compact, shape-scaled, bilaterally symmetric joint-driven corrective
  * morph targets in rest space.
@@ -115,7 +85,9 @@ export function buildHumanSkinCorrectives(
     // `4 * w_arm * (1 - w_arm) * (ua.y - py)`. Lifting the blended axillary band
     // superiorly toward the humeral head shrinks its lever arm anatomically while
     // leaving pure trunk (w_arm = 0) and pure arm (w_arm = 1) at 0.000 mm delta.
-    const shAxillaDeltas: number[] = new Array<number>(positions.length).fill(0);
+    const shAxillaDeltas: number[] = new Array<number>(positions.length).fill(
+      0,
+    );
     if (skin !== undefined) {
       const armJointFlags: Uint8Array = new Uint8Array(skin.joints.length);
       for (let j: number = 0; j < skin.joints.length; ++j) {
@@ -337,7 +309,9 @@ export function buildHumanSkinCorrectives(
       ? mouthOriginMetres[0]
       : headPos[0] + 0.079 * headScale;
   const jawRecessDeltas: number[] = new Array<number>(positions.length).fill(0);
-  const jawRecessNormals: number[] = new Array<number>(positions.length).fill(0);
+  const jawRecessNormals: number[] = new Array<number>(positions.length).fill(
+    0,
+  );
   const recessCenterY: number = stomionY - 0.0028 * headScale;
   const rx: number = 0.032 * headScale;
   const ry: number = 0.0052 * headScale;
@@ -384,4 +358,34 @@ export function buildHumanSkinCorrectives(
   });
 
   return targets;
+}
+
+/** C2 compact bump: 1 at r = 0, smoothly 0 for r >= 1. */
+function compactBump(r: number): number {
+  if (r >= 1) return 0;
+  const u: number = 1 - r;
+  return u * u * u * (u * (u * 6 - 15) + 10);
+}
+
+function addLocalizedRadialDisplacement(
+  positions: readonly number[],
+  deltas: number[],
+  center: AutoMovieVector3Tuple,
+  radius: number,
+  dir: AutoMovieVector3Tuple,
+  amplitude: number,
+): void {
+  const count: number = positions.length / 3;
+  const invR: number = 1 / Math.max(1e-6, radius);
+  for (let v: number = 0; v < count; ++v) {
+    const dx: number = positions[3 * v]! - center[0];
+    const dy: number = positions[3 * v + 1]! - center[1];
+    const dz: number = positions[3 * v + 2]! - center[2];
+    const r: number = Math.hypot(dx, dy, dz) * invR;
+    if (r >= 1) continue;
+    const w: number = compactBump(r) * amplitude;
+    deltas[3 * v] = deltas[3 * v]! + dir[0] * w;
+    deltas[3 * v + 1] = deltas[3 * v + 1]! + dir[1] * w;
+    deltas[3 * v + 2] = deltas[3 * v + 2]! + dir[2] * w;
+  }
 }

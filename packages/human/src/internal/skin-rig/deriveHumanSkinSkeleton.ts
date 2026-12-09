@@ -31,116 +31,6 @@ const IDENTITY_AXES: readonly [
 const IDENTITY_QUAT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
-interface IWorldBoneFrame {
-  bone: AutoMovieHumanoidBone;
-  parent: AutoMovieHumanoidBone | null;
-  frame: IAutoMovieHumanSegmentFrame; // origin in metres
-  axes: IAutoMovieJointAxes;
-  constraint: IAutoMovieJointConstraint;
-}
-
-function mmToMetresFrame(
-  frame: IAutoMovieHumanSegmentFrame,
-): IAutoMovieHumanSegmentFrame {
-  return {
-    origin: [
-      frame.origin[0] / 1000,
-      frame.origin[1] / 1000,
-      frame.origin[2] / 1000,
-    ],
-    axes: [
-      [...frame.axes[0]],
-      [...frame.axes[1]],
-      [...frame.axes[2]],
-    ],
-  };
-}
-
-function lerp3(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-  t: number,
-): AutoMovieVector3Tuple {
-  return [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t,
-  ];
-}
-
-function dot3(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function unitSub(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  const dx: number = a[0] - b[0];
-  const dy: number = a[1] - b[1];
-  const dz: number = a[2] - b[2];
-  const len: number = Math.hypot(dx, dy, dz);
-  if (len <= 1e-9) return [0, -1, 0];
-  return [dx / len, dy / len, dz / len];
-}
-
-function relativeTransform(
-  parent: IAutoMovieHumanSegmentFrame | null,
-  child: IAutoMovieHumanSegmentFrame,
-): IAutoMovieTransform {
-  if (parent === null) {
-    return {
-      translation: {
-        x: child.origin[0],
-        y: child.origin[1],
-        z: child.origin[2],
-      },
-      rotation: segmentFrameToQuaternion(child.axes),
-      scale: UNIT_SCALE,
-    };
-  }
-  const d: AutoMovieVector3Tuple = [
-    child.origin[0] - parent.origin[0],
-    child.origin[1] - parent.origin[1],
-    child.origin[2] - parent.origin[2],
-  ];
-  const [px, py, pz] = parent.axes;
-  const [cx, cy, cz] = child.axes;
-  const translation: IAutoMovieVector3 = {
-    x: dot3(px, d),
-    y: dot3(py, d),
-    z: dot3(pz, d),
-  };
-  const relAxes: [
-    AutoMovieVector3Tuple,
-    AutoMovieVector3Tuple,
-    AutoMovieVector3Tuple,
-  ] = [
-    [dot3(px, cx), dot3(py, cx), dot3(pz, cx)],
-    [dot3(px, cy), dot3(py, cy), dot3(pz, cy)],
-    [dot3(px, cz), dot3(py, cz), dot3(pz, cz)],
-  ];
-  return {
-    translation,
-    rotation: segmentFrameToQuaternion(relAxes),
-    scale: UNIT_SCALE,
-  };
-}
-
-function requireFrame(
-  frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-  name: string,
-): IAutoMovieHumanSegmentFrame {
-  const f: IAutoMovieHumanSegmentFrame | undefined = frames.get(name);
-  if (f === undefined)
-    throw new Error(`deriveHumanSkinSkeleton: missing anatomical frame "${name}"`);
-  return mmToMetresFrame(f);
-}
-
-function range(min: number, max: number): { min: number; max: number } {
-  return { min, max };
-}
-
 /**
  * Derive the complete 55-bone humanoid skeleton, 6 VRM 1.0 roll-constrained
  * twist helpers, clinical joint axes (ISB conventions with exact bilateral
@@ -216,52 +106,28 @@ export function deriveHumanSkinSkeleton(
   // Spine fractions calibrated from MPFB2 rig.default.json (spine04=0.148, spine03=0.409, spine01=0.676).
   const spineFrame: IAutoMovieHumanSegmentFrame = {
     origin: lerp3(spineBottom, spineTop, 0.15),
-    axes: [
-      [...IDENTITY_AXES[0]],
-      [...IDENTITY_AXES[1]],
-      [...IDENTITY_AXES[2]],
-    ],
+    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
   const chestFrame: IAutoMovieHumanSegmentFrame = {
     origin: lerp3(spineBottom, spineTop, 0.41),
-    axes: [
-      [...IDENTITY_AXES[0]],
-      [...IDENTITY_AXES[1]],
-      [...IDENTITY_AXES[2]],
-    ],
+    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
   const upperChestFrame: IAutoMovieHumanSegmentFrame = {
     origin: lerp3(spineBottom, spineTop, 0.68),
-    axes: [
-      [...IDENTITY_AXES[0]],
-      [...IDENTITY_AXES[1]],
-      [...IDENTITY_AXES[2]],
-    ],
+    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
   const neckFrame: IAutoMovieHumanSegmentFrame = {
     origin: [...spineTop],
-    axes: [
-      [...IDENTITY_AXES[0]],
-      [...IDENTITY_AXES[1]],
-      [...IDENTITY_AXES[2]],
-    ],
+    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
   const headFrame: IAutoMovieHumanSegmentFrame = {
     origin: [...head.origin],
-    axes: [
-      [...IDENTITY_AXES[0]],
-      [...IDENTITY_AXES[1]],
-      [...IDENTITY_AXES[2]],
-    ],
+    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
   // TMJ pivot sits just anterior (+15 mm) and slightly inferior (-10 mm) to tragion level.
   const jawFrame: IAutoMovieHumanSegmentFrame = {
     origin: [head.origin[0] + 0.015, head.origin[1] - 0.01, 0],
-    axes: [
-      [...IDENTITY_AXES[0]],
-      [...IDENTITY_AXES[1]],
-      [...IDENTITY_AXES[2]],
-    ],
+    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
   // Sternoclavicular pivot on upperChest toward glenohumeral joint (MPFB2 clavicle proportions).
   const clavicleRight: IAutoMovieHumanSegmentFrame = {
@@ -270,11 +136,7 @@ export function deriveHumanSkinSkeleton(
       humerusRight.origin[1] + 0.015,
       humerusRight.origin[2] * 0.22,
     ],
-    axes: [
-      [...IDENTITY_AXES[0]],
-      [...IDENTITY_AXES[1]],
-      [...IDENTITY_AXES[2]],
-    ],
+    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
 
   // Detect whether the forearm frame is ISB neutral-pronated (local -X aligned
@@ -884,7 +746,9 @@ export function deriveHumanSkinSkeleton(
     const to = originOf(`${side}Toes` as AutoMovieHumanoidBone);
     const midUl = lerp3(ul, ll, 0.35);
 
-    const midFinger = originOf(`${side}MiddleProximal` as AutoMovieHumanoidBone);
+    const midFinger = originOf(
+      `${side}MiddleProximal` as AutoMovieHumanoidBone,
+    );
     const handTip = lerp3(ha, midFinger, 1.0);
     const toeTip: AutoMovieVector3Tuple = [to[0] + 0.055, to[1] - 0.005, to[2]];
 
@@ -1012,4 +876,110 @@ export function deriveHumanSkinSkeleton(
     jointPositions,
     segments,
   };
+}
+
+interface IWorldBoneFrame {
+  bone: AutoMovieHumanoidBone;
+  parent: AutoMovieHumanoidBone | null;
+  frame: IAutoMovieHumanSegmentFrame; // origin in metres
+  axes: IAutoMovieJointAxes;
+  constraint: IAutoMovieJointConstraint;
+}
+
+function mmToMetresFrame(
+  frame: IAutoMovieHumanSegmentFrame,
+): IAutoMovieHumanSegmentFrame {
+  return {
+    origin: [
+      frame.origin[0] / 1000,
+      frame.origin[1] / 1000,
+      frame.origin[2] / 1000,
+    ],
+    axes: [[...frame.axes[0]], [...frame.axes[1]], [...frame.axes[2]]],
+  };
+}
+
+function lerp3(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+  t: number,
+): AutoMovieVector3Tuple {
+  return [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+}
+
+function dot3(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function unitSub(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
+  const dx: number = a[0] - b[0];
+  const dy: number = a[1] - b[1];
+  const dz: number = a[2] - b[2];
+  const len: number = Math.hypot(dx, dy, dz);
+  if (len <= 1e-9) return [0, -1, 0];
+  return [dx / len, dy / len, dz / len];
+}
+
+function relativeTransform(
+  parent: IAutoMovieHumanSegmentFrame | null,
+  child: IAutoMovieHumanSegmentFrame,
+): IAutoMovieTransform {
+  if (parent === null) {
+    return {
+      translation: {
+        x: child.origin[0],
+        y: child.origin[1],
+        z: child.origin[2],
+      },
+      rotation: segmentFrameToQuaternion(child.axes),
+      scale: UNIT_SCALE,
+    };
+  }
+  const d: AutoMovieVector3Tuple = [
+    child.origin[0] - parent.origin[0],
+    child.origin[1] - parent.origin[1],
+    child.origin[2] - parent.origin[2],
+  ];
+  const [px, py, pz] = parent.axes;
+  const [cx, cy, cz] = child.axes;
+  const translation: IAutoMovieVector3 = {
+    x: dot3(px, d),
+    y: dot3(py, d),
+    z: dot3(pz, d),
+  };
+  const relAxes: [
+    AutoMovieVector3Tuple,
+    AutoMovieVector3Tuple,
+    AutoMovieVector3Tuple,
+  ] = [
+    [dot3(px, cx), dot3(py, cx), dot3(pz, cx)],
+    [dot3(px, cy), dot3(py, cy), dot3(pz, cy)],
+    [dot3(px, cz), dot3(py, cz), dot3(pz, cz)],
+  ];
+  return {
+    translation,
+    rotation: segmentFrameToQuaternion(relAxes),
+    scale: UNIT_SCALE,
+  };
+}
+
+function requireFrame(
+  frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  name: string,
+): IAutoMovieHumanSegmentFrame {
+  const f: IAutoMovieHumanSegmentFrame | undefined = frames.get(name);
+  if (f === undefined)
+    throw new Error(`deriveHumanSkinSkeleton: missing anatomical frame "${name}"`);
+  return mmToMetresFrame(f);
+}
+
+function range(min: number, max: number): { min: number; max: number } {
+  return { min, max };
 }

@@ -8,6 +8,65 @@ import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
+/**
+ * Prepare a shape-invariant, bilaterally symmetric skin weight evaluator for a
+ * derived Human rig.
+ *
+ * Weight transition curves follow MPFB2 CC0 `weights.default.json` measured on
+ * HM08 (`mpfb2@d9648f3`, `LICENSE.md` section C). Evaluating on canonical `+Z`
+ * (anatomical right) and swapping `right* <-> left*` on `-Z` / `.mirror`
+ * guarantees exact bilateral mirror symmetry.
+ */
+export function prepareHumanSkinWeightEvaluator(
+  rig: IHumanDerivedSkinRig,
+  mouthOriginMetres?: AutoMovieVector3Tuple,
+): (
+  owner: string,
+  pointMetres: AutoMovieVector3Tuple,
+) => IAutoMovieHumanSkinWeightBinding {
+  const ctx: ICanonicalContext = buildContext(rig, mouthOriginMetres);
+  return (
+    owner: string,
+    pointMetres: AutoMovieVector3Tuple,
+  ): IAutoMovieHumanSkinWeightBinding => {
+    const isMirrorOwner: boolean = owner.endsWith(".mirror");
+    const baseOwner: string = isMirrorOwner ? owner.slice(0, -7) : owner;
+    const midline: boolean = !isMirrorOwner && Math.abs(pointMetres[2]) <= 1e-6;
+    const isLeft: boolean =
+      isMirrorOwner || (!midline && pointMetres[2] < 0);
+
+    const canonicalPoint: AutoMovieVector3Tuple = isLeft
+      ? [pointMetres[0], pointMetres[1], -pointMetres[2]]
+      : pointMetres;
+    const rightMap: Map<AutoMovieSkinJoint, number> = evaluateCanonicalRight(
+      ctx,
+      baseOwner,
+      canonicalPoint,
+    );
+
+    if (midline) {
+      // Exact sagittal midline vertices split any sided weights 50/50 between right and left.
+      const sym: Map<AutoMovieSkinJoint, number> = new Map();
+      for (const [joint, w] of rightMap) {
+        const twin: AutoMovieSkinJoint = swapSkinJointSide(joint);
+        if (twin === joint) addWeight(sym, joint, w);
+        else {
+          addWeight(sym, joint, 0.5 * w);
+          addWeight(sym, twin, 0.5 * w);
+        }
+      }
+      return truncateAndNormalizeWeights(sym);
+    }
+
+    if (!isLeft) return truncateAndNormalizeWeights(rightMap);
+
+    const leftMap: Map<AutoMovieSkinJoint, number> = new Map();
+    for (const [joint, w] of rightMap)
+      addWeight(leftMap, swapSkinJointSide(joint), w);
+    return truncateAndNormalizeWeights(leftMap);
+  };
+}
+
 /** C2 quintic smoothstep on [0, 1]. */
 function smoothstep5(x: number): number {
   const t: number = x <= 0 ? 0 : x >= 1 ? 1 : x;
@@ -414,7 +473,11 @@ function addArmWeights(
   addWeight(out, "rightLowerArm", armShare * wLaTotal * laTwistDistal);
 
   // Hand share past wrist.
-  addWeight(out, "rightHand", armShare * distalArmShare * pastElbow * pastWrist);
+  addWeight(
+    out,
+    "rightHand",
+    armShare * distalArmShare * pastElbow * pastWrist,
+  );
 }
 
 /**
@@ -720,63 +783,4 @@ function evaluateCanonicalRight(
   addArmWeights(ctx, p, armW, out);
   addLegWeights(ctx, p, legW, out);
   return out;
-}
-
-/**
- * Prepare a shape-invariant, bilaterally symmetric skin weight evaluator for a
- * derived Human rig.
- *
- * Weight transition curves follow MPFB2 CC0 `weights.default.json` measured on
- * HM08 (`mpfb2@d9648f3`, `LICENSE.md` section C). Evaluating on canonical `+Z`
- * (anatomical right) and swapping `right* <-> left*` on `-Z` / `.mirror`
- * guarantees exact bilateral mirror symmetry.
- */
-export function prepareHumanSkinWeightEvaluator(
-  rig: IHumanDerivedSkinRig,
-  mouthOriginMetres?: AutoMovieVector3Tuple,
-): (
-  owner: string,
-  pointMetres: AutoMovieVector3Tuple,
-) => IAutoMovieHumanSkinWeightBinding {
-  const ctx: ICanonicalContext = buildContext(rig, mouthOriginMetres);
-  return (
-    owner: string,
-    pointMetres: AutoMovieVector3Tuple,
-  ): IAutoMovieHumanSkinWeightBinding => {
-    const isMirrorOwner: boolean = owner.endsWith(".mirror");
-    const baseOwner: string = isMirrorOwner ? owner.slice(0, -7) : owner;
-    const midline: boolean = !isMirrorOwner && Math.abs(pointMetres[2]) <= 1e-6;
-    const isLeft: boolean =
-      isMirrorOwner || (!midline && pointMetres[2] < 0);
-
-    const canonicalPoint: AutoMovieVector3Tuple = isLeft
-      ? [pointMetres[0], pointMetres[1], -pointMetres[2]]
-      : pointMetres;
-    const rightMap: Map<AutoMovieSkinJoint, number> = evaluateCanonicalRight(
-      ctx,
-      baseOwner,
-      canonicalPoint,
-    );
-
-    if (midline) {
-      // Exact sagittal midline vertices split any sided weights 50/50 between right and left.
-      const sym: Map<AutoMovieSkinJoint, number> = new Map();
-      for (const [joint, w] of rightMap) {
-        const twin: AutoMovieSkinJoint = swapSkinJointSide(joint);
-        if (twin === joint) addWeight(sym, joint, w);
-        else {
-          addWeight(sym, joint, 0.5 * w);
-          addWeight(sym, twin, 0.5 * w);
-        }
-      }
-      return truncateAndNormalizeWeights(sym);
-    }
-
-    if (!isLeft) return truncateAndNormalizeWeights(rightMap);
-
-    const leftMap: Map<AutoMovieSkinJoint, number> = new Map();
-    for (const [joint, w] of rightMap)
-      addWeight(leftMap, swapSkinJointSide(joint), w);
-    return truncateAndNormalizeWeights(leftMap);
-  };
 }

@@ -92,7 +92,10 @@ function buildPoseMatrix(
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const key: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1.65);
+  const key: THREE.DirectionalLight = new THREE.DirectionalLight(
+    0xffffff,
+    1.65,
+  );
   key.position.set(1.5, 3, 2.5);
   const rearFill: THREE.DirectionalLight = new THREE.DirectionalLight(
     0xffffff,
@@ -144,9 +147,7 @@ function buildPoseMatrix(
         camera.updateMatrixWorld(true);
         return;
       }
-      instance.applyPose(
-        poseFromCaptureMatrix(prepared.skeleton.id, seconds),
-      );
+      instance.applyPose(poseFromCaptureMatrix(prepared.skeleton.id, seconds));
       rootGroup.updateMatrixWorld(true);
     },
     dispose: (): void => {

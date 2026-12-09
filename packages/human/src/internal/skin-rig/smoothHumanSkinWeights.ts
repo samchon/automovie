@@ -1,19 +1,5 @@
 import type { ISmoothHumanSkinWeightsInput } from "./ISmoothHumanSkinWeightsInput";
 
-function isPinnedRigidOwner(owner: string): boolean {
-  const low: string = owner.toLowerCase();
-  return (
-    low.includes("eye.globe") ||
-    low.includes("ear") ||
-    low.includes("auricle") ||
-    low.includes("nose") ||
-    low.includes("nostril") ||
-    low.includes("eyelid") ||
-    low.includes("eye.pocket") ||
-    low.includes("breast")
-  );
-}
-
 /**
  * Geodesic mesh-graph harmonic (Laplacian) skin-weight smoothing.
  *
@@ -180,7 +166,10 @@ export function smoothHumanSkinWeights(
 
   // Dilate active set by 6 rings around seam transitions so shoulder/hip collars
   // have smooth boundary support on both sides without pulling rigid mid-shafts.
-  const dilateRings: number = Math.min(12, Math.max(4, Math.round(iterations / 3)));
+  const dilateRings: number = Math.min(
+    12,
+    Math.max(4, Math.round(iterations / 3)),
+  );
   for (let r: number = 0; r < dilateRings; ++r) {
     const nextActive: Uint8Array = activeMask.slice();
     for (let i: number = 0; i < indices.length; i += 3) {
@@ -470,4 +459,18 @@ export function smoothHumanSkinWeights(
     weights[dst + 2] = w2 * inv;
     weights[dst + 3] = w3 * inv;
   }
+}
+
+function isPinnedRigidOwner(owner: string): boolean {
+  const low: string = owner.toLowerCase();
+  return (
+    low.includes("eye.globe") ||
+    low.includes("ear") ||
+    low.includes("auricle") ||
+    low.includes("nose") ||
+    low.includes("nostril") ||
+    low.includes("eyelid") ||
+    low.includes("eye.pocket") ||
+    low.includes("breast")
+  );
 }

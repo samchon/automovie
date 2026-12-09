@@ -30,15 +30,6 @@ import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightSh
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { buildGeometry } from "./buildGeometry";
 
-interface IPreparedPartTemplate {
-  readonly part: IAutoMovieModelPart;
-  readonly geometry: THREE.BufferGeometry;
-  readonly material: THREE.MeshStandardMaterial;
-  readonly skin: IAutoMovieMeshSkin | null;
-  readonly dualQuaternion: boolean;
-  readonly driven: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[];
-}
-
 /**
  * Prepare an immutable render model template whose geometries, bind buffers,
  * morph deltas and materials are constructed once and shared across any number
@@ -342,4 +333,13 @@ export function prepareSceneModel(
       for (const mat of sharedMaterials) mat.dispose();
     },
   };
+}
+
+interface IPreparedPartTemplate {
+  readonly part: IAutoMovieModelPart;
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.MeshStandardMaterial;
+  readonly skin: IAutoMovieMeshSkin | null;
+  readonly dualQuaternion: boolean;
+  readonly driven: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[];
 }

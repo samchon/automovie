@@ -27,67 +27,6 @@ import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluat
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
-const GRID_S: number = 32;
-const GRID_P: number = 16;
-
-function computeSmoothNormals(
-  positions: readonly number[],
-  indices: readonly number[],
-): number[] {
-  const normals: Float64Array = new Float64Array(positions.length);
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const ia: number = indices[i]! * 3;
-    const ib: number = indices[i + 1]! * 3;
-    const ic: number = indices[i + 2]! * 3;
-    const abx: number = positions[ib]! - positions[ia]!;
-    const aby: number = positions[ib + 1]! - positions[ia + 1]!;
-    const abz: number = positions[ib + 2]! - positions[ia + 2]!;
-    const acx: number = positions[ic]! - positions[ia]!;
-    const acy: number = positions[ic + 1]! - positions[ia + 1]!;
-    const acz: number = positions[ic + 2]! - positions[ia + 2]!;
-    const nx: number = aby * acz - abz * acy;
-    const ny: number = abz * acx - abx * acz;
-    const nz: number = abx * acy - aby * acx;
-    normals[ia] = normals[ia]! + nx;
-    normals[ia + 1] = normals[ia + 1]! + ny;
-    normals[ia + 2] = normals[ia + 2]! + nz;
-    normals[ib] = normals[ib]! + nx;
-    normals[ib + 1] = normals[ib + 1]! + ny;
-    normals[ib + 2] = normals[ib + 2]! + nz;
-    normals[ic] = normals[ic]! + nx;
-    normals[ic + 1] = normals[ic + 1]! + ny;
-    normals[ic + 2] = normals[ic + 2]! + nz;
-  }
-  const out: number[] = new Array<number>(positions.length);
-  for (let v: number = 0; v < positions.length; v += 3) {
-    const nx: number = normals[v]!;
-    const ny: number = normals[v + 1]!;
-    const nz: number = normals[v + 2]!;
-    const len: number = Math.hypot(nx, ny, nz);
-    if (len > 1e-12) {
-      out[v] = nx / len;
-      out[v + 1] = ny / len;
-      out[v + 2] = nz / len;
-    } else {
-      out[v] = 0;
-      out[v + 1] = 1;
-      out[v + 2] = 0;
-    }
-  }
-  return out;
-}
-
-function phaseCell(phase: number): number {
-  const twoPi: number = 2 * Math.PI;
-  const wrapped: number = ((phase % twoPi) + twoPi) % twoPi;
-  return Math.min(GRID_P - 1, Math.floor((wrapped / twoPi) * GRID_P));
-}
-
-function stationCell(s: number): number {
-  const clamped: number = s <= 0 ? 0 : s >= 1 ? 1 : s;
-  return Math.min(GRID_S - 1, Math.floor(clamped * GRID_S));
-}
-
 /**
  * Prepare an immutable skinned realistic Human from a realized neutral skin
  * mesh and its anatomical segment frames.
@@ -157,10 +96,9 @@ export function prepareHumanSkin(
     ...rig.rollHelpers.map((h) => h.name),
   ];
   const paletteIndex: Map<AutoMovieSkinJoint, number> = new Map(
-    palette.map((j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [
-      j,
-      i,
-    ]),
+    palette.map(
+      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
+    ),
   );
 
   const boneIndices: number[] = new Array<number>(vertexCount * 4);
@@ -580,4 +518,65 @@ export function prepareHumanSkin(
     },
   };
   return prepared;
+}
+const GRID_S: number = 32;
+
+const GRID_P: number = 16;
+
+function computeSmoothNormals(
+  positions: readonly number[],
+  indices: readonly number[],
+): number[] {
+  const normals: Float64Array = new Float64Array(positions.length);
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const ia: number = indices[i]! * 3;
+    const ib: number = indices[i + 1]! * 3;
+    const ic: number = indices[i + 2]! * 3;
+    const abx: number = positions[ib]! - positions[ia]!;
+    const aby: number = positions[ib + 1]! - positions[ia + 1]!;
+    const abz: number = positions[ib + 2]! - positions[ia + 2]!;
+    const acx: number = positions[ic]! - positions[ia]!;
+    const acy: number = positions[ic + 1]! - positions[ia + 1]!;
+    const acz: number = positions[ic + 2]! - positions[ia + 2]!;
+    const nx: number = aby * acz - abz * acy;
+    const ny: number = abz * acx - abx * acz;
+    const nz: number = abx * acy - aby * acx;
+    normals[ia] = normals[ia]! + nx;
+    normals[ia + 1] = normals[ia + 1]! + ny;
+    normals[ia + 2] = normals[ia + 2]! + nz;
+    normals[ib] = normals[ib]! + nx;
+    normals[ib + 1] = normals[ib + 1]! + ny;
+    normals[ib + 2] = normals[ib + 2]! + nz;
+    normals[ic] = normals[ic]! + nx;
+    normals[ic + 1] = normals[ic + 1]! + ny;
+    normals[ic + 2] = normals[ic + 2]! + nz;
+  }
+  const out: number[] = new Array<number>(positions.length);
+  for (let v: number = 0; v < positions.length; v += 3) {
+    const nx: number = normals[v]!;
+    const ny: number = normals[v + 1]!;
+    const nz: number = normals[v + 2]!;
+    const len: number = Math.hypot(nx, ny, nz);
+    if (len > 1e-12) {
+      out[v] = nx / len;
+      out[v + 1] = ny / len;
+      out[v + 2] = nz / len;
+    } else {
+      out[v] = 0;
+      out[v + 1] = 1;
+      out[v + 2] = 0;
+    }
+  }
+  return out;
+}
+
+function phaseCell(phase: number): number {
+  const twoPi: number = 2 * Math.PI;
+  const wrapped: number = ((phase % twoPi) + twoPi) % twoPi;
+  return Math.min(GRID_P - 1, Math.floor((wrapped / twoPi) * GRID_P));
+}
+
+function stationCell(s: number): number {
+  const clamped: number = s <= 0 ? 0 : s >= 1 ? 1 : s;
+  return Math.min(GRID_S - 1, Math.floor(clamped * GRID_S));
 }

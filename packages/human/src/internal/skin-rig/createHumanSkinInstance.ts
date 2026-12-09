@@ -23,126 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-function clonePose(pose: IAutoMoviePose): IAutoMoviePose {
-  return {
-    skeleton: pose.skeleton,
-    root:
-      pose.root === null
-        ? null
-        : {
-            translation: { ...pose.root.translation },
-            rotation: { ...pose.root.rotation },
-            scale: { ...pose.root.scale },
-          },
-    joints: pose.joints.map(
-      (j: IAutoMovieJointPose): IAutoMovieJointPose => ({
-        bone: j.bone,
-        flexion: j.flexion,
-        abduction: j.abduction,
-        twist: j.twist,
-      }),
-    ),
-    ...(pose.compression === undefined ? {} : { compression: pose.compression }),
-  };
-}
-
-function isFiniteNumber(value: number | null | undefined): boolean {
-  return value === null || value === undefined || Number.isFinite(value);
-}
-
-function validatePoseAdmission(
-  pose: IAutoMoviePose,
-  skeletonId: string,
-  bonesByName: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieBone>,
-): string | null {
-  if (pose.skeleton !== skeletonId)
-    return `pose targets skeleton "${pose.skeleton}", expected "${skeletonId}"`;
-  if (pose.root !== null) {
-    const t = pose.root.translation;
-    const r = pose.root.rotation;
-    const s = pose.root.scale;
-    if (
-      !Number.isFinite(t.x) ||
-      !Number.isFinite(t.y) ||
-      !Number.isFinite(t.z) ||
-      !Number.isFinite(r.x) ||
-      !Number.isFinite(r.y) ||
-      !Number.isFinite(r.z) ||
-      !Number.isFinite(r.w) ||
-      !Number.isFinite(s.x) ||
-      !Number.isFinite(s.y) ||
-      !Number.isFinite(s.z)
-    )
-      return "pose root contains non-finite transform components";
-    const norm: number = Math.hypot(r.x, r.y, r.z, r.w);
-    if (norm < 1e-6) return "pose root rotation has zero norm";
-  }
-  const seen: Set<AutoMovieHumanoidBone> = new Set();
-  for (const joint of pose.joints) {
-    const bone: IAutoMovieBone | undefined = bonesByName.get(joint.bone);
-    if (bone === undefined)
-      return `pose references unknown bone "${joint.bone}"`;
-    if (seen.has(joint.bone))
-      return `pose duplicates joint "${joint.bone}"`;
-    seen.add(joint.bone);
-    if (
-      !isFiniteNumber(joint.flexion) ||
-      !isFiniteNumber(joint.abduction) ||
-      !isFiniteNumber(joint.twist)
-    )
-      return `pose joint "${joint.bone}" has non-finite angle`;
-    const rom = bone.constraint;
-    if (rom !== null) {
-      if (
-        joint.flexion !== null &&
-        rom.flexion !== null &&
-        (joint.flexion < rom.flexion.min - 1e-6 ||
-          joint.flexion > rom.flexion.max + 1e-6)
-      )
-        return `joint "${joint.bone}" flexion ${joint.flexion} is outside [${rom.flexion.min}, ${rom.flexion.max}]`;
-      if (
-        joint.abduction !== null &&
-        rom.abduction !== null &&
-        (joint.abduction < rom.abduction.min - 1e-6 ||
-          joint.abduction > rom.abduction.max + 1e-6)
-      )
-        return `joint "${joint.bone}" abduction ${joint.abduction} is outside [${rom.abduction.min}, ${rom.abduction.max}]`;
-      if (
-        joint.twist !== null &&
-        rom.twist !== null &&
-        (joint.twist < rom.twist.min - 1e-6 ||
-          joint.twist > rom.twist.max + 1e-6)
-      )
-        return `joint "${joint.bone}" twist ${joint.twist} is outside [${rom.twist.min}, ${rom.twist.max}]`;
-    }
-  }
-  return null;
-}
-
-function rotatePoint(q: IAutoMovieQuaternion, p: IAutoMovieVector3): IAutoMovieVector3 {
-  const tx: number = 2 * (q.y * p.z - q.z * p.y);
-  const ty: number = 2 * (q.z * p.x - q.x * p.z);
-  const tz: number = 2 * (q.x * p.y - q.y * p.x);
-  return {
-    x: p.x + q.w * tx + (q.y * tz - q.z * ty),
-    y: p.y + q.w * ty + (q.z * tx - q.x * tz),
-    z: p.z + q.w * tz + (q.x * ty - q.y * tx),
-  };
-}
-
-function mulQuat(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  return {
-    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-  };
-}
-
-function invQuat(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  return { x: -q.x, y: -q.y, z: -q.z, w: q.w };
-}
-
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
  * realistic Human shape.
@@ -463,4 +343,123 @@ export function createHumanSkinInstance(
       cachedMorphs = [];
     },
   };
+}
+
+function clonePose(pose: IAutoMoviePose): IAutoMoviePose {
+  return {
+    skeleton: pose.skeleton,
+    root:
+      pose.root === null
+        ? null
+        : {
+            translation: { ...pose.root.translation },
+            rotation: { ...pose.root.rotation },
+            scale: { ...pose.root.scale },
+          },
+    joints: pose.joints.map(
+      (j: IAutoMovieJointPose): IAutoMovieJointPose => ({
+        bone: j.bone,
+        flexion: j.flexion,
+        abduction: j.abduction,
+        twist: j.twist,
+      }),
+    ),
+    ...(pose.compression === undefined ? {} : { compression: pose.compression }),
+  };
+}
+
+function isFiniteNumber(value: number | null | undefined): boolean {
+  return value === null || value === undefined || Number.isFinite(value);
+}
+
+function validatePoseAdmission(
+  pose: IAutoMoviePose,
+  skeletonId: string,
+  bonesByName: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieBone>,
+): string | null {
+  if (pose.skeleton !== skeletonId)
+    return `pose targets skeleton "${pose.skeleton}", expected "${skeletonId}"`;
+  if (pose.root !== null) {
+    const t = pose.root.translation;
+    const r = pose.root.rotation;
+    const s = pose.root.scale;
+    if (
+      !Number.isFinite(t.x) ||
+      !Number.isFinite(t.y) ||
+      !Number.isFinite(t.z) ||
+      !Number.isFinite(r.x) ||
+      !Number.isFinite(r.y) ||
+      !Number.isFinite(r.z) ||
+      !Number.isFinite(r.w) ||
+      !Number.isFinite(s.x) ||
+      !Number.isFinite(s.y) ||
+      !Number.isFinite(s.z)
+    )
+      return "pose root contains non-finite transform components";
+    const norm: number = Math.hypot(r.x, r.y, r.z, r.w);
+    if (norm < 1e-6) return "pose root rotation has zero norm";
+  }
+  const seen: Set<AutoMovieHumanoidBone> = new Set();
+  for (const joint of pose.joints) {
+    const bone: IAutoMovieBone | undefined = bonesByName.get(joint.bone);
+    if (bone === undefined)
+      return `pose references unknown bone "${joint.bone}"`;
+    if (seen.has(joint.bone)) return `pose duplicates joint "${joint.bone}"`;
+    seen.add(joint.bone);
+    if (
+      !isFiniteNumber(joint.flexion) ||
+      !isFiniteNumber(joint.abduction) ||
+      !isFiniteNumber(joint.twist)
+    )
+      return `pose joint "${joint.bone}" has non-finite angle`;
+    const rom = bone.constraint;
+    if (rom !== null) {
+      if (
+        joint.flexion !== null &&
+        rom.flexion !== null &&
+        (joint.flexion < rom.flexion.min - 1e-6 ||
+          joint.flexion > rom.flexion.max + 1e-6)
+      )
+        return `joint "${joint.bone}" flexion ${joint.flexion} is outside [${rom.flexion.min}, ${rom.flexion.max}]`;
+      if (
+        joint.abduction !== null &&
+        rom.abduction !== null &&
+        (joint.abduction < rom.abduction.min - 1e-6 ||
+          joint.abduction > rom.abduction.max + 1e-6)
+      )
+        return `joint "${joint.bone}" abduction ${joint.abduction} is outside [${rom.abduction.min}, ${rom.abduction.max}]`;
+      if (
+        joint.twist !== null &&
+        rom.twist !== null &&
+        (joint.twist < rom.twist.min - 1e-6 ||
+          joint.twist > rom.twist.max + 1e-6)
+      )
+        return `joint "${joint.bone}" twist ${joint.twist} is outside [${rom.twist.min}, ${rom.twist.max}]`;
+    }
+  }
+  return null;
+}
+
+function rotatePoint(q: IAutoMovieQuaternion, p: IAutoMovieVector3): IAutoMovieVector3 {
+  const tx: number = 2 * (q.y * p.z - q.z * p.y);
+  const ty: number = 2 * (q.z * p.x - q.x * p.z);
+  const tz: number = 2 * (q.x * p.y - q.y * p.x);
+  return {
+    x: p.x + q.w * tx + (q.y * tz - q.z * ty),
+    y: p.y + q.w * ty + (q.z * tx - q.x * tz),
+    z: p.z + q.w * tz + (q.x * ty - q.y * tx),
+  };
+}
+
+function mulQuat(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): IAutoMovieQuaternion {
+  return {
+    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+  };
+}
+
+function invQuat(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+  return { x: -q.x, y: -q.y, z: -q.z, w: q.w };
 }
