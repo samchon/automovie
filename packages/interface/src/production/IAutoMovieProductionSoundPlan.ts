@@ -7,14 +7,19 @@ import type { IAutoMovieProductionSoundEvent } from "./IAutoMovieProductionSound
 import type { IAutoMovieSoundPropagationProfile } from "./IAutoMovieSoundPropagationProfile";
 
 /**
- * Deterministic semantic sound input derived from one current compiled film
- * edit.
+ * Deterministic semantic sound input on one film clock: the dialogue, cues,
+ * events and room tone a mix renders.
+ *
+ * `AutoMovieRenderAudio.mixFilmSound` derives it from a film's sound list.
  */
 export interface IAutoMovieProductionSoundPlan {
   /** Sound-plan schema. */
   version: 1;
 
-  /** Exact builder input shared with the film timeline. */
+  /**
+   * Digest of the inputs the plan was derived from: for `mixFilmSound`, the
+   * film's sound list with its line and asset digests.
+   */
   inputFingerprint: string;
 
   /** Production frame rate. */
