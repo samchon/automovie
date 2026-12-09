@@ -18,8 +18,17 @@ was read and the rule automovie takes from it.
   caudal extend/bend ±15°; mandible −15..20° with `springref="-11.0"`; hip extend
   −130..60°, abduct −30..90°, supinate ±20°; knee −120..10°; ankle −100..20°; toe
   −15..70°; shoulder extend −40..60°, supinate −30..15°; elbow −100..30°; wrist −110..10°;
-  finger −15..100°. Rule: a rig publishes measured per-joint bounds, never a blanket free
-  limit (#5051).
+  finger −15..100°; scapula supinate −15..35°, abduct −15..20°, extend ±30°. Ranges are in
+  degrees, MuJoCo's default, since the file's `<compiler>` sets no `angle`. Rule: a rig
+  publishes measured per-joint bounds, never a blanket free limit (#5051).
+- Spine layout, read from the whole file on 2026-12-10 by 08:10: 7 lumbar bodies (`L_1`…`L_7`)
+  carry 4 extend and 4 bend joints (on L_1, L_3, L_5, L_7) and 3 twist joints (L_2, L_4,
+  L_6); 7 cervical bodies (`C_1`…`C_7`) the same pattern, with `atlas` on the skull; 21
+  caudal bodies carry 11 `caudal_extend` joints (odd bodies) and 10 `caudal_bend` joints
+  (even bodies). Each group is also a fixed tendon the actuators drive, so a summed
+  per-joint range is a loose bound, not a measured range of the whole spine: the summed
+  cervical extension, −70..245°, is not anatomical. Only the caudal sum (11 × ±15°)
+  is used, spread over the tail's three bars as ±55° each (`QUADRUPED_CAUDAL_LIMIT`).
 - The tail is a chain of 21 caudal bodies (`Ca_1`…`Ca_21`) alternating `caudal_extend`
   (axis `0 1 0`) and `caudal_bend` joints. Rule: a tail is a multi-joint chain, not one
   rod (#5052).
