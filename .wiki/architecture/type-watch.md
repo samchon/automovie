@@ -15,6 +15,19 @@ The watch running since 2026-12-10 02:20 uses ttsc 0.39.5. Its first pass began 
 
 In that pass `@ttsc/lint` could not load `packages/ingest/lint.config.ts`: `ttsx: dependency build of config/tsconfig.json did not report authoritative emit provenance`. The archetypes, motions and recovery tsconfigs loaded the same `createLintConfig()` from `@automovie/config`, so the log carries no lint result for `packages/ingest`; CI is its lint gate.
 
+## Restart of 2026-12-10 07:36
+
+The supervisor restarted the watch on a fresh log; its first pass began at 07:36:44. The `test/` tsconfig's result, written at about 08:15, reported 3 errors. Two of them came from files read before their fix landed, so they describe no head:
+
+- `gallery/src/motions/package/MotionInventory.test.ts:13` TS2322: the pass read `MotionInventory.ts` before tests-ci named the 43 new public rows.
+- `packages/motions/src/internal/martial-forms/martial-art-stance-forms/FORM.ts:8` TS2741: the pass read `Kind2.ts` before 30ac0a64a5 (07:44) excluded `frontStance` from the linked phrases. The gallery tsconfig repeats it from the same cached read.
+
+The third error, `persistentCollisionWorld.test.ts:201` TS2339 on `unboundedParts`, is real at HEAD: b861043771 removed the field and left the test reading it (render-perf). So a pass error names a head only if the file's last change predates the pass's start, which `git log -1 --format=%ci -- <file>` shows.
+
+That pass wrote nothing after 08:15:23, though tracked files changed until 08:36. The lead restarted the watch at 08:42:56 on a fresh log, so its pass reads this round's edits and the 71 files of the master merge 667e992da7.
+
+`sed -i` writes a temporary `sedXXXXXX` file beside the file it edits. One at the checkout root (the lockfile) made the watch log `watch error on ..: EBADF ... realpath` twice at 08:15. The error is harmless to the pass, but root-level edits should go through an editor tool.
+
 ## Memory
 
 The check-serve pool grows 1.1 to 1.7 GB per tsconfig; `test/` alone takes about 5 GB. Free RAM fell to 0.23 GB at 23:22 on 2026-12-09 when private `ttsc` runs stacked beside the watch.

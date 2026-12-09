@@ -18,26 +18,42 @@ All except `release` also take `workflow_dispatch` (`gh workflow run <file> --re
 
 GitHub keeps one pending run per concurrency group, so a newer push replaces the pending run of an older head; the in-progress run completes (campaign exception, #5033). A `cancelled` run is queue noise. Only a completed `failure` on a head counts, and it is attributed to the commit set since the previous green head of that workflow (`git log <green>..<red>`), not to the pusher alone.
 
-## Round 6 (2026-12-10 03:05 KST, heads e7f057f7e9..407ec04227)
+## Round 7 (2026-12-10 08:30 KST, heads 983fa57fc1 and 6cbf03ce90)
+
+After 6cbf03ce90, PR #5016 conflicted with master in `pnpm-lock.yaml` (master's 689877748e and a784225a94), so GitHub started no `pull_request` workflow on e0e25d48e4 or the pushes before it. The merge 667e992da7 (#5005) took this branch's lockfile, which `pnpm install --lockfile-only` leaves unchanged on the merged manifests. Every workflow started on 1a50d7719b at 08:51 KST: `build` 48434398943, `test-build` 48434399188, `test-run` 48434399194, `e2e` 48434399122, `website` 48434398903, `campaign-cli-startup` 48434399042 and `campaign-capture` 48434399085. Round 8 reads them.
+
+`build` 48370041909, `test-build` 48370041881, `campaign-cli-startup` 48370041880 and `campaign-capture` 48370042192 passed on 983fa57fc1, which confirms d32d4c1691's TS12028 fix and 407ec04227's packed-CLI startup timing.
 
 | Check | Run (head) | Failure | Cause | Owner | State |
 | --- | --- | --- | --- | --- | --- |
-| `build`, `test-build`, `e2e`, `campaign-cli-startup` build step | 48357533311, 48357533429, 48357533510, 48357533648 (d11c6a7bab) | TS12028 `evidence/singular` at `packages/archetypes/src/internal/road-vehicle-geometry/CAR_WHEEL_SUSPENSIONS.ts:24` | 43d7fd2d42 declared `CAR_WHEEL_SUSPENSION` beside `CAR_WHEEL_SUSPENSIONS` | motion-visual | fixed in d32d4c1691: `test-build` 48362972488, 48366161810 (6932b542f1) and 48367614864 (407ec04227) green; `build` and `e2e` pending on 006b88142e |
-| `campaign-cli-startup` timing | 48321956226 (199dbcba28) | base `--version`: `ERR_UNSUPPORTED_DIR_IMPORT ... packages/template/src/scaffold` | a workspace package resolves through its source `main`; `publishConfig` applies only on pack | tests-ci | fixed in 407ec04227: each side packs the CLI's workspace closure, installs it in an empty project and times that `lib/bin.js`; capture runs with `AUTOMOVIE_CAPTURE_TIMING=1`, stderr kept as `capture-timing.log`. Verify on the first completed run on a head containing it |
-| `website` bake | 48357533464 (d11c6a7bab) | 144 new takes, 32 unexpected scene refusals, 8 motion trial refusals, 1 worker failure, 3 timeouts | product refusals; see [Website bake](#website-bake-48357533464) | motion-core, motion-combat, motion-everyday | open |
-| `website` scene checks | 48357533464 | 230 of 374 jobs passed in 1627 s | same takes as the bake | same | open; the one unsharded job judged all 374 within its 2100 s budget (#5008's structure, 01cda045cd), so #5008 is verified once this job passes |
-| `test-run` | 48353118776 (f461907fdd) | motions 33 failed in 23 files; engine 1 (`AutoMovieEnginePopulationRuntime.test.ts` prototype variation); archetypes 1 (`createBowArchetype.test.ts` limbs with the drawn string, after f1aad31e82); render 1 (`AutoMovieRenderCapture.test.ts` plan request keys); viewer 9 in 3 files (`reduceInspectorState`, `formatInspectorAddress`, `createInspectorAddressWriter`) | each failing suite's own code | motions path owners; engine motion-core; archetypes motion-visual; render and viewer render-perf | open; config, evidence, cli, human, ingest, template, recovery and gallery green |
-| `test-run` | 48362972654 (d32d4c1691) | motions 21 files; archetypes and engine as above; render and viewer green | each failing suite's own code | as above | superseded by 48368579387 |
-| `test-run` | 48368579387 (006b88142e) | motions 35 tests in 25 files (Base, Gesture, Intercept, Meeting, Reach x3, Repeat, Step, Weapon, WeaponStageBlade, SeatedTransitions, Grappling, Gait x2, Court, MartialArt x2, Throwing, Touch, `prepareFitHumanLimb`, `MartialArtStancePhrase`, `seatedTransitionsCrossAnkleOverKnee`, `prepareStandingExercise` x3, `prepareCrossing`, `prepareHumanArmTrajectoryEvaluate` x2, `prepareHumanArmTrajectoryPlayback`, martial-art `plan`, `prepareMountHang` x2); archetypes `createBowArchetype.test.ts`; engine `AutoMovieEnginePopulationRuntime.test.ts` | each failing suite's own code | motions path owners; archetypes motion-visual; engine motion-core | open; render, viewer (render-perf's 9 fixed), config, evidence, cli, human, ingest, template, recovery and gallery green |
+| `build`, `test-build`, `e2e`, `website` type check, `campaign-cli-startup` | 48380465163, 48380465206, 48380465160, 48380465352, 48380464961 (6cbf03ce90) | TS2741 at `packages/motions/src/internal/martial-forms/martial-art-stance-forms/FORM.ts:8`: `frontStance` missing from `Record<Kind, IForm>` | 9e9ce546fc added `frontStance` to the martial-art `Kind` but not to `Kind2`, the forms the plan stages itself | motion-combat | fixed in 30ac0a64a5; verify on its runs |
+| `test-build` | 48380465206 (6cbf03ce90) | TS2322 at `gallery/src/motions/package/MotionInventory.test.ts:13`: `PUBLIC_NAMES` is not `IPublicNamesComplete` | 6e217cc444 and 0c919ed04c exported 43 template rows (34 strikes, `stageSlap`, `stagePalmStrike`, `stageHeadbutt`, `perturb`, `duck`, `diveForCover`, `restrain`, `Firearm.draw`, `Firearm.holster`) that `PUBLIC_NAMES` did not name | tests-ci | fixed in cdf7d7d999 |
+| `test-build` | 48380465206 (6cbf03ce90) | TS2339 at `packages/render/src/internal/collision-inspection/persistentCollisionWorld.test.ts:201`: `unboundedParts` is not on `IPlacedSceneCollisionResult` | b861043771 removed the field and left the test reading it | render-perf | open |
+| `e2e` | 48370041917 (983fa57fc1) | `test_sdk_motion_compose`: `a.stand#1` slip 7.6 mm over 5 mm at 1.79 s and loose 56.3 mm over 50 mm at 1.13 s (left foot) | a composed stand's feet are not held planted (#5018) | motion-core | open |
+| `test-run` | 48380464973 (6cbf03ce90) | motions 41 tests in 27 files; engine 1; archetypes 1; render 2 | each failing suite's own code; listed below | as listed | open; config, evidence, gallery, cli, human, ingest, template, recovery and viewer green |
+| `website` bake | 48370041768 (983fa57fc1) | 144 new takes, 61 scenes set aside, 34 unexpected scene refusals, 8 motion trial refusals, 1 worker failure, 1 timeout | product refusals; see [Website bake](#website-bake-48370041768) | motion-core, motion-combat, motion-everyday | open |
+| `website` scene checks | 48370041768 | 231 of 374 jobs passed in 1214 s; talking-hands "Another seed" timed out at its 300 s budget | the bake's takes and the talking-hands span grid | same | open; the one unsharded job judged all 374 within its 2100 s budget (#5008's structure, 01cda045cd), so #5008 is verified once this job passes |
+| `campaign-capture` | 48380465231 (6cbf03ce90) | running | | | |
 
-### Website bake 48357533464
+`test-run` 48380464973 failures by owner (read with `gh run view 48380464973 --repo samchon/automovie --log-failed`):
 
-- Worker failure: `talking-hands` `RangeError: Invalid array length` at `readHumanArmFrameGrid.ts:42` (`times.push`), from `gesture-hands/planned.ts:43` through `humanArmPlannedPlanned.ts:178` and `humanArmTrajectoryGrid.ts:14`. 9378ae0087's `Number.isFinite` refusal in that function does not reach it: the instants are finite, and one span end lies so far past its start that `ceil((end - start) / STEP)` exceeds the array limit. The cause is the gesture stroke's span instant (motion-core).
-- Timeouts at the 120 s take budget, each profiled over its last 20 s in this run's log: `shoulder-greeting` and `carried-off` spend 79.6% and 82.4% inclusive in `optimiseHumanArmTrajectoryStretch` from `prepareHumanTouchAction` (KKT refactorization and 18-20% garbage collection); `knights`, which threw `DataCloneError` before 9378ae0087 replaced `structuredClone` in `prepareHumanPostureRawTranslated.ts`, spends 79.2% in `humanSwordThrustThrust.plan` under `preparePaceHumanMotion`'s pacing attempts. Routed to motion-core in the dossier.
-- Unexpected scene refusals by owner (reasons: `gh run view 48357533464 --log | grep "refused scene"`):
-  - motion-core (arm planner, reach, lean, base kernels): sabre-bout `red.enGarde`, stage-brawl `ned.touch` (goal 16 mm past the arm), dojo `sensei.martialArt#2`, picnic `max.handToFace`, farewell `uli.shoulderPat`, load-the-washer `resident.operate`, wine-toast `val.fistBump#2`, parade `s1.rest`, upper-hammer `pat.useTool`, victory-lap-low-five `w3.firmPress`, firing-range `f1.fire`, range-counter `eve.fire`, sword-drill `ari.fencingCut`, goodnight `kid.flickOff`, lifts-and-carries `hux.bearing`, stairs-and-ladder `fin.stepOver` (obstacle pose).
-  - motion-everyday: arm starts inside the hips proxy (left-luggage `att.wipe`, drop-test `photographer.victorySign`, victory-lap `w2.thumbsUp`); stance misses (gym-floor `di.hangingKneeRaise` 62.7 mm, core-class `ha.birdDog` 99.0 mm, mat-work `quin.bicycleCrunch` 28.1 mm); ride-out `rid.sitCarried`; stuck-sled `ath.pushPull` (#4896/#4944, bound command, so no mark can hold it).
+- motion-core (21): authoring Base x3 (neutral transitions, swim modes, swim strokes), Gesture (chin lift), Intercept (court receive), Meeting (mixed rig link), Reach x2 (ankle cross, strike keys), Repeat (meeting stroke), Step (locomote turn), Weapon (strike); `prepareFitHumanLimb`, `prepareCrossing`, `prepareHumanArmTrajectoryEvaluate` x2, `prepareHumanArmTrajectoryPlayback`; `prepareMountHang` x2; Gait x2 (walk arrival, walk in place); Touch (shoulder pat).
+- motion-combat (15): WeaponStageBlade (hanging guard), Firearm (shot), Fencing x3, Melee x2, StageFight x3, StrikeKick, Reaction (rows), Court (defender), `prepareSprintStart` x2. The Fencing, Melee, StageFight and Firearm tests are the skips 0c919ed04c restored; their causes are in motion-combat's motion-core lines in the dossier.
+- motion-everyday (5): SeatedTransitions (cues and chair support), `seatedTransitionsCrossAnkleOverKnee`, `prepareStandingExercise` x3.
+- motion-core: engine `AutoMovieEnginePopulationRuntime.test.ts` (prototype variation).
+- motion-visual: archetypes `armourMailWall.test.ts` ("refuses more steel than the record's whole box could hold"), new since 48368579387.
+- render-perf: `persistentCollisionWorld.test.ts` (subtree with no solid) and `selectFilmSubject.test.ts` (shot effects and water bit-exact at their second).
+
+### Website bake 48370041768
+
+- Worker failure: `talking-hands` `RangeError: Invalid array length` at `readHumanArmFrameGrid.ts:42`, unchanged since 48357533464: one span end of the gesture stroke lies so far past its start that `ceil((end - start) / STEP)` exceeds the array limit. The scene checks' "Another seed" take of the same scene runs out its 300 s budget with 85% of self time in `motionHumanArmPlannedReads.ts:46` and `:66` (`at`), the reads over that grid. One cause (motion-core, #5017).
+- Timeout: `knights` at the 120 s take budget, 25.6% garbage collection and the rest spread over KKT substitution and refactorization (`prepareKktFactor.ts:188,275,431`), GJK probes, `prepareCrossing.ts:88` and `prepareHumanArmOvershoot.ts:162`, under `humanSwordThrustThrust.plan` replanned per pacing attempt (motion-core, cc motion-combat).
+- `shoulder-greeting` and `carried-off` no longer time out: they refuse (`a.touch#1` arm overlaps the partner by 18.5 mm; `fir.comfort#1` no arm configuration at 3.817 s).
+- Unexpected scene refusals by owner (reasons: `gh run view 48370041768 --repo samchon/automovie --log | grep "refused scene"`):
+  - motion-core (arm planner, reach, lean, base kernels): sabre-bout `red.enGarde`, stage-brawl `ned.touch` (goal 16 mm past the arm), dojo `sensei.martialArt#2`, picnic `max.handToFace`, farewell `uli.shoulderPat`, load-the-washer `resident.operate`, wine-toast `val.fistBump#2`, parade `s1.rest`, upper-hammer `pat.useTool`, victory-lap-low-five `w3.firmPress`, firing-range `f1.fire`, range-counter `eve.fire`, sword-drill `ari.fencingCut`, goodnight `kid.flickOff`, lifts-and-carries `hux.bearing`, stairs-and-ladder `fin.stepOver` (obstacle pose), shoulder-greeting `a.touch`, carried-off `fir.comfort`.
+  - motion-everyday: arm starts inside the hips proxy (left-luggage `att.wipe`, drop-test `photographer.victorySign`, victory-lap `w2.thumbsUp`); stance misses (gym-floor `di.hangingKneeRaise` 62.7 mm, core-class `ha.birdDog` 99.0 mm, mat-work `quin.bicycleCrunch` 28.1 mm); ride-out `rid.sitCarried`; stuck-sled `ath.pushPull` (#4896/#4944).
   - motion-combat: kickboxing-round `blu.jab` cut window, boxing-counters `bea.defend` reads no jab, sparring `blue.defend#2` 10 ms early, boxing-class `m2.leadHook` elbow, knife-drill `cal.fencingCut` 28 mm, low-table-scramble `ath.aerialJump` vertical push, collect-and-shoot `nia.throwBall`, swimming `ula.floating` entry.
+- Motion trial refusals: `aerialJump` (vertical push), `karatePunches` (left arm 32.4 mm into the thigh at 5.842 s) and `racket` (`readyPosition` has no law, #4862) are motion-combat's; `crouchWalk` (route 6.443 s against a 3.5 s phase) is motion-core's; `bicycleCrunch`, `lyingLegRaise` (left foot 28.2 mm), `russianTwist` (10.0 mm) and `birdDog` (left hand 20.3 mm) are motion-everyday's.
 
 ## Peer-diff audit of tests, tolerances, lint and workflows
 
@@ -60,10 +76,15 @@ Each commit since 5258aa6bcc that touches a test, a tolerance, a lint rule or a 
 | 65e7d3bd3a, 50d6c2caf6, 5a9aa0f102, 9158d8ac53, f6adc10a9d, efaa72db72, 048c7d7a67, 9e9668fa00, 6ee83dbbd5, b861043771 | messages, drawn release read from the plan, tips about their own hinges, torso-only mail, split grappling rows, new cases | consistent: same tolerances, each change follows its source change and is stated in its body |
 | e586e3d7f9 | gauntlet cell test rewritten for the cuff at +Y, the fingers at -Y and the thumb on +Z; the met23256 mirror assertion replaced by one that every hand wall has its mirror across X | consistent: the body states the walls are symmetric across X, so the left-hand mirror is a no-op; same 1e-12 tolerance; a new open-cuff assertion |
 | 994217283e, c74da51315 | the usage test reads every command option table and render's request keys; new sound-event cases in three render suites | consistent: tests widened, none removed |
+| 6e217cc444 | `AutoMovieMotionHumanStrikeKick.test.ts`: the kick asserts the nearest segment and no weapon instead of a fixed segment, and gains heel assertions | consistent: `Weapon.strike` reads the nearest segment of an unarmed limb, so the earlier fixed-segment expectation named an implementation choice; no tolerance moved |
+| 0c919ed04c | lifts the 9 skips of 9378ae0087 and restores the dodge step to 0.3 m and the stage-fight partner to 0.45 m | consistent: it reverts the weakenings above; 15 of the restored tests fail in `test-run` 48380464973 and stay motion-combat's (dossier) |
+| 09a4248a00 | `campaign-cli-startup.yml` times the production's dev preview and counts the SDK builds its test loads, both `continue-on-error` | consistent: campaign-only measurement steps beside the other timed ones; no check relaxed |
+| 10c59b94f6 | `armourMailWall.test.ts` passes the record's box instead of its spread, and adds "refuses a fitted body whose shell outgrows the record's depth" | consistent: the call follows the new signature, the failing "more steel than the record's whole box" case is unchanged and passes on the fix, and one case is added |
+| 0c3f844381 | deletes 8 tests from `prepareHandToolDraw.test.ts` and `prepareLongImplementDraw.test.ts` (band draws per kind, midpoints, fixed values, refusals, the knife and rod read models) | consistent with #5009 step 2: each contract stays at its owner, read: `drawArchetypeDimensions.test.ts` (midpoint, seeded draw, endpoint and other-variant refusals), `selectArchetypeCatalogueModel.test.ts` (first entry unseeded, refusal of a dimension the entry supplies), `createTableKnifeArchetype.test.ts` and `createFishingRodArchetype.test.ts` (each read model whole) |
 
 ## #4994 skip census
 
-2026-12-10 03:00, HEAD 407ec04227: 20 `Skipped until #4994` sites in 11 files. Mat 5 (supine rows), Fencing 3, Melee 2, StageFight 2, WeaponStageBlade 2, Firearm 1, StrikeKick 1, Phases 1, wipe 1, humanCoupledSupportWalk 1, `mountInspectorScene.test.ts` 1. Nine of them entered in 9378ae0087 (above).
+2026-12-10 08:35, HEAD cb27edfbf2: 11 `Skipped until #4994` sites in 6 files. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1, `mountInspectorScene.test.ts` 1. 0c919ed04c lifted the nine of 9378ae0087. The working tree holds one site fewer, a peer's uncommitted lift.
 
 ## #4883 vacuous-pass audit
 
@@ -111,11 +132,12 @@ Verdict: #4299 is closed as unreasonable (closing comment 2026-12-09T17:39Z). Th
 
 ## #5017 causes
 
-| Scene | State on d11c6a7bab | Owner |
+| Scene | State on 983fa57fc1 (bake 48370041768) | Owner |
 | --- | --- | --- |
-| talking-hands | `Invalid array length` (above) | motion-core |
-| knights | timeout after 9378ae0087's copy-on-write translator | motion-core, motion-combat (`stageBladeFootwork`) |
-| shoulder-greeting | timeout, arm trajectory stretch optimisation | motion-core |
+| talking-hands | `Invalid array length` at `readHumanArmFrameGrid.ts:42`; its "Another seed" scene check runs out 300 s in the reads over the same grid (`motionHumanArmPlannedReads.ts:46,66`) | motion-core |
+| knights | timeout at 120 s: 25.6% garbage collection, KKT refactorization and GJK probes under `humanSwordThrustThrust.plan` replanned per pacing attempt | motion-core, motion-combat (`stageBladeFootwork`) |
+| shoulder-greeting | no longer a timeout: refuses `a.touch#1` (arm overlaps the partner by 18.5 mm) | motion-core |
+| carried-off | no longer a timeout: refuses `fir.comfort#1` (no arm configuration at 3.817 s) | motion-core |
 
 The bake reports authored refusals, unexpected refusals, worker failures and timeouts apart (f26b50e447), prints a thrown non-`Error` value with its type, and profiles a take that overruns its budget (`bakeTakeProfile.ts`, also in the scene checks since 41cec07b9c).
 
@@ -124,14 +146,15 @@ The bake reports authored refusals, unexpected refusals, worker failures and tim
 | Where | What | Why |
 | --- | --- | --- |
 | `cancel-in-progress` of `build`, `e2e`, `test-build`, `test-run`, `website` | `&& github.head_ref != 'campaign/performance'` (lines tagged `campaign-only`) | many workers push every few minutes; cancelled runs never finished |
-| `.github/workflows/campaign-capture.yml` | every case's verdicts on the default heap and the round's software-drawn batch; artifacts `capture-logs` and `capture-media` | #4861, #4991 and the visual review of exercise, dance and mat |
-| `.github/workflows/campaign-cli-startup.yml` | the installed CLI's cold and warm `--version`, `--help`, `create` at merge base and head, then capture and render wall time in a generated production; artifact `cli-startup` | #5019 and #4982's host side |
+| `.github/workflows/campaign-capture.yml` | every case's verdicts on the default heap, the round's software-drawn batch, and the rest animals, seats and entity archetypes (c1445bd7a1); artifacts `capture-logs` and `capture-media` | #4861, #4991, #5028 and the visual review of exercise, dance and mat |
+| `.github/workflows/campaign-cli-startup.yml` | the installed CLI's cold and warm `--version`, `--help`, `create` at merge base and head; capture, render and dev-preview wall time and the SDK builds `automovie test` loads in a generated production; then `create --workspace`, `add`, a member build, `inspect`, `review` and `check --json` with each exit status and wall time (f378eeca14); artifact `cli-startup` | #5019, #5026, #4982's host side and the CLI end to end |
 
 `website.yml`'s `Unit tests` step stays (#4883). #5033 tracks the removal; every marker names it.
 
 ## Open items from the hardcoding audit
 
-- `gallery/src/motions/package/MotionInventory.ts` binds 80 internals of `packages/motions/src/internal/**` by relative path, so the gallery shows calls a production cannot make (#4882). Each owner publishes the act and moves the binding to the public name.
+- `gallery/src/motions/package/MotionInventory.ts` binds 68 internals of `packages/motions/src/internal/**` by relative path, so the gallery shows calls a production cannot make (#4882). Each owner publishes the act; tests-ci moves the binding to the public name in the round it lands. cdf7d7d999 moved the 34 strikes, `perturb`, and `Firearm.draw` and `holster` (gallery acts `draw` and `holster`) to their public rows, and named `frontStance` as a public `martialArt` kind.
 - `gallery/src/checks/check{VehicleScenes,Tourists,FarewellScene,EverydayScenes}.ts` read motions internals (`collider-audit` tangle and partner contact, `HUMAN_FOOT_BEARING`, seated `point`); they need public audit readers from motion-core (and motion-everyday's seated `point`), requested in the dossier on 2026-12-10.
 - `gallery/src/playground/data/playgroundActionParams.ts` injects the cast `sex` for `athletics`/`sprintStart` until motion-combat reads the stratum from the body.
+- No CI workflow runs the three older scenarios under `test/src/integration/` (`motion-take`, `production-check`, `prop-exchange`): `test-build` only type-checks them, and bd14446dfc's `test-run` step runs only #5064's scenario. Whether they join CI is triage-wiki's call.
 - `.github/workflows/evidence.txt`: the evidence workflow is switched off by its extension since #4331/#4651; re-enabling it is the user's scope decision.
