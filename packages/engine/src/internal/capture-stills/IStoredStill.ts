@@ -13,10 +13,6 @@ export interface IStoredStill {
    */
   readonly file: string;
   /**
-   * The existing legacy pixel digest, when recorded.
-   */
-  readonly hash?: string;
-  /**
    * Lowercase hexadecimal SHA-256 of the encoded file.
    */
   readonly fileSha256: string;

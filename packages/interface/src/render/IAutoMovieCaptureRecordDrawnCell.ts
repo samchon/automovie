@@ -8,8 +8,6 @@ export interface IAutoMovieCaptureRecordDrawnCell
   readonly success: true;
   /** Plain name of the still inside the round. */
   readonly file: string;
-  /** Historical pixel digest, when it was recorded. */
-  readonly hash?: string;
   /** Lowercase hexadecimal SHA-256 of the stored file bytes. */
   readonly fileSha256: string;
 

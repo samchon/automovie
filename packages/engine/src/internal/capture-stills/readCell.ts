@@ -28,7 +28,6 @@ export function readCell(
     pass,
     time,
     file: still.file,
-    ...(still.hash === undefined ? {} : { hash: still.hash }),
     fileSha256: still.fileSha256,
     ...(still.motionTrails === undefined
       ? {}

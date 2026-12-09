@@ -14,7 +14,6 @@ export function readStill<T extends IFields>(row: T): (T & IStoredStill) | null 
   if (
     row.success !== true ||
     !isCaptureFileName(row.file) ||
-    (row.hash !== undefined && typeof row.hash !== "string") ||
     !isSha256Digest(row.fileSha256)
   )
     return null;
