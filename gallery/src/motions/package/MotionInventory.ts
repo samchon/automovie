@@ -572,6 +572,13 @@ export namespace MotionInventory {
       russianTwist: "russianTwist",
       birdDog: "birdDog",
     },
+    AutoMovieMotionHumanMelee: {
+      clubSwing: "clubSwing",
+      clubStrike: "clubStrike",
+      knifeSlash: "knifeSlash",
+      knifeBackslash: "knifeBackslash",
+      knifeStab: "knifeStab",
+    },
     AutoMovieMotionHumanMovingSupport: {
       supportTransfer: "movingSupportSupportTransfer",
       ride: "ride",

@@ -12,8 +12,8 @@ import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 
 /**
- * Stage-fight strikes with the open hand or a finger: a slap, a backhand, the
- * stage slap that misses, a poke and a shove. Each is a row of
+ * Stage-fight strikes with the open hand or a finger: a slap, a backhand, a
+ * poke and a shove. Each is a row of
  * `AutoMovieMotionHumanTouch.touch` that fixes the hand's part, the touch
  * kind and the stroke's count and direction, so the reach, the arm's path,
  * the stroke's timing at the performer's skill and every refusal are the
@@ -112,7 +112,8 @@ export namespace AutoMovieMotionHumanStageFight {
   /**
    * Shove a partner: the palm pressed once on the region (`palm`, `press`, one
    * stroke) and held for the press's dwell, the second palm on `other` when
-   * given. The receiver's `shoved` or `pushed` sells it from `ready`.
+   * given. The receiver's `AutoMovieMotionHumanReaction.pushed` sells it from
+   * `ready`.
    *
    * Events: as `slap`.
    *

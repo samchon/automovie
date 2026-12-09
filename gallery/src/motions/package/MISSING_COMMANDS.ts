@@ -102,7 +102,6 @@ export const MISSING_COMMANDS = {
 
   // Fight and combat.
   stageSlap: 4936,
-  clubSwing: 4939,
   shoved: 4940,
   duck: 4941,
   diveForCover: 4941,

@@ -105,7 +105,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       setting: "combat",
       roles: { joe: "brawler", mac: "brawler", ned: "bystander" },
       needs: [],
-      refusedUntil: 4939,
+      refusedUntil: 4940,
     },
     "bar-fight",
     [
