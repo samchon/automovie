@@ -52,14 +52,14 @@ jobs:
           set -o pipefail
           pnpm --dir packages/motions node:capture -- --case gallery,bodies --views front,side,threeQuarter --backend software 2>&1 | tee "$LOGS/gallery.log"
 
-      - name: Draw the walking, crouch, seat, floor and kick cases
+      - name: Draw the walking, crouch, seat, floor, kick, exercise, dance and mat cases
         id: batch
         if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 45
         run: |
           set -o pipefail
-          pnpm --dir packages/motions node:capture -- --case walk,run,crouch,everyday-seat,floor,striking-kicks --only '^(walk|run)-[a-z]+-m-average$|^crouch|^everyday-seat|^floor|^striking' --views 'right@focus=human.polygon@follow,front@focus=human.polygon@follow,three-quarter@focus=human.polygon@follow' --backend software 2>&1 | tee "$LOGS/batch.log"
+          pnpm --dir packages/motions node:capture -- --case walk,run,crouch,everyday-seat,floor,striking-kicks,exercise,dance,mat --only '^(walk|run)-[a-z]+-m-average$|^crouch|^everyday-seat|^floor|^striking|^exercise|^dance|^mat-' --views 'right@focus=human.polygon@follow,front@focus=human.polygon@follow,three-quarter@focus=human.polygon@follow' --backend software 2>&1 | tee "$LOGS/batch.log"
 
       - name: Draw the rest animals and seats
         id: archetypes
@@ -111,7 +111,7 @@ jobs:
             echo "| Step | Outcome |"
             echo "| --- | --- |"
             echo "| gallery, bodies | ${{ steps.gallery.outcome }} |"
-            echo "| walk, run, crouch, seat, floor, kicks | ${{ steps.batch.outcome }} |"
+            echo "| walk, run, crouch, seat, floor, kicks, exercise, dance, mat | ${{ steps.batch.outcome }} |"
             echo "| rest-dog, rest-horse, seats | ${{ steps.archetypes.outcome }} |"
             echo "| verdicts, first half | ${{ steps.verdicts-a.outcome }} |"
             echo "| verdicts, second half | ${{ steps.verdicts-b.outcome }} |"
