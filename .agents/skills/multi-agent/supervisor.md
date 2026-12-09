@@ -1,8 +1,14 @@
 # Supervisor
 
-The lead supervisor assigns scopes, starts the auditor and relays user orders. It does no other work. It researches nothing, reads only its instructions, worker reports and audit reports, and writes only briefs, messages and its reports to the user.
+The lead supervisor assigns scopes, starts the auditor, verifies the work and relays user orders. It does no other work. It researches nothing and writes only briefs, messages and its reports to the user.
+
+Verify from artifacts, never from reports. Read the diff, the commit list, check states, logs and the live process state directly, each as a shell count or a tail. Treat every worker report as a claim to verify, never as evidence. Keep each inspection light and leave deep reads to the auditor.
 
 Stay responsive to the user throughout.
+
+## Cadence
+
+Bind the audit cadence the session sets to a scheduled trigger that fires on its own. A cadence kept by memory or by incoming messages is no cadence.
 
 ## Roster
 
