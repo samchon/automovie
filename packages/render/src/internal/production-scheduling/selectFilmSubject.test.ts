@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEditorial } from "@automovie/engine";
+import { AutoMovieEngineEditorial, AutoMovieEngineEffect } from "@automovie/engine";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
+  IAutoMovieCompiledEffect,
   IAutoMovieCut,
   IAutoMovieFilmOptics,
+  IAutoMovieFluidDomain,
   IAutoMovieInteractionEvent,
   IAutoMovieShot,
+  IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -14,6 +17,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
+import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 interface IRecord {
@@ -230,5 +234,109 @@ describe("selectFilmSubject", (): void => {
     } finally {
       withoutShots.dispose();
     }
+  });
+
+  test("draws each declared shot's effects and water at its shot second, bit-exactly again at that second", async (): Promise<void> => {
+    const effects: IAutoMovieCompiledEffect[] = AutoMovieEngineEffect.materializeCompiledEffects({
+      type: "shot",
+      contract: {
+        id: "pond",
+        beat: "beat",
+        source: { module: "test", export: "pond" },
+        durationSeconds: 2,
+        participants: [],
+        opening: [],
+        closing: [],
+        camera: { intent: "frame", requiredSubjects: [], maxOcclusionRatio: 1 },
+        events: [],
+        reviewFrames: [],
+      },
+      world: filmEffectWorld(),
+      fixedStepSeconds: 1 / 24,
+      cues: [{ id: "mist", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
+    });
+    // A walled two-cell dam with one upward jet, flowing from step zero.
+    const dam: IAutoMovieFluidDomain = {
+      version: 1,
+      id: "dam",
+      units: "meter",
+      grid: { columns: 2, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+      solver: { fixedStepDuration: 0.1, gravity: 10, drag: 0, dryDepth: 0, referenceDepth: 1, maxSteps: 20 },
+      boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+      bed: [0, 0],
+      depth: [1, 0],
+      solid: [false, false],
+      sources: [],
+      drains: [],
+      sprays: [
+        {
+          id: "jet",
+          column: 0,
+          row: 0,
+          rate: 10,
+          lifetime: 1,
+          speed: 1,
+          direction: { x: 0, y: 1, z: 0 },
+          spread: 0,
+          size: 0.02,
+          seed: 7,
+          maxParticles: 4,
+          lodDistance: 1,
+        },
+      ],
+    };
+    const pool: IAutoMovieWaterFeature = {
+      id: "pool",
+      environment: "house",
+      space: "court",
+      domain: "dam",
+      kind: "pond",
+      mode: "flowing",
+      boundaries: [],
+      material: null,
+    };
+    // Film second s shows shot second 0.25 + 2 s.
+    const playback: IAutoMovieRenderFilmProduction["playback"] = {
+      sequence: { id: "q", name: null, shots: [], fps: 24 },
+      timeline: {
+        entries: [{ entry: 0, shot: "pond", start: 0, played: 0.875, offset: 0.25, playbackRate: 2 }],
+        runtime: 0.875,
+      },
+    };
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
+      "f",
+      film({ playback, shotEffects: { pond: { effects, fluidDomains: [dam], waterFeatures: [pool] } } }).film,
+    ).create();
+    const group: THREE.Object3D | undefined = mounted.scene.getObjectByName("shot-effects");
+    assert.ok(group !== undefined);
+    const drawn = (): { name: string; visible: boolean; values: number[] }[] =>
+      group.children.map((object: THREE.Object3D) => {
+        const values: number[] = [];
+        if (object instanceof THREE.InstancedMesh) {
+          values.push(...object.instanceMatrix.array.slice(0, object.count * 16));
+          values.push(...object.geometry.getAttribute("automovieOpacity").array.slice(0, object.count));
+        } else if (object instanceof THREE.Mesh || object instanceof THREE.Points)
+          values.push(...object.geometry.getAttribute("position").array);
+        return { name: object.name, visible: object.visible, values };
+      });
+    try {
+      assert.deepEqual(
+        group.children.map((object: THREE.Object3D): string => object.name),
+        ["effect:yard:mist", "water:dam", "water-spray"],
+      );
+      await mounted.seekShot!("pond", 0.5, 0.125);
+      const early = drawn();
+      assert.ok(early.every((object) => object.visible && object.values.length > 0));
+      await mounted.seekShot!("pond", 1, 0.375);
+      assert.notDeepStrictEqual(drawn(), early);
+      // The film second 0.125 shows the same shot second, replayed from zero.
+      await mounted.seek(0.125);
+      assert.deepStrictEqual(drawn(), early);
+      await mounted.seekShot!("other", 0.5, 0.125);
+      assert.ok(group.children.every((object: THREE.Object3D): boolean => !object.visible));
+    } finally {
+      mounted.dispose();
+    }
+    assert.equal(mounted.scene.getObjectByName("shot-effects"), undefined);
   });
 });

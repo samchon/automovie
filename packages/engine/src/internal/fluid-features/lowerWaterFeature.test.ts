@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { lowerWaterFeature } from "./lowerWaterFeature";
+import { prepareLowerWaterFeature } from "./prepareLowerWaterFeature";
 
 /** A walled two-cell dam at dt = 0.1, g = 10 with one upward jet. */
 const dam: IAutoMovieFluidDomain = {
@@ -90,6 +91,27 @@ test("strides the spray by the camera distance", () => {
     cameraDistance: 2,
   });
   assert.deepEqual(frame.spray.particles.map((particle) => particle.index), [0, 3]);
+});
+
+test("reads a prepared feature at seconds in any order as single lowerings", () => {
+  for (const mode of ["static", "flowing", "simulated"] as const) {
+    const read = prepareLowerWaterFeature({ feature: feature(mode), domain: dam });
+    const seconds: [time: number, cameraDistance: number][] = [[0.3, 2], [0.1, 0], [0.5, 1], [0.5, 1], [0, 3]];
+    for (const [time, cameraDistance] of seconds)
+      assert.deepStrictEqual(
+        read(time, cameraDistance),
+        lowerWaterFeature({ feature: feature(mode), domain: dam, time, cameraDistance }),
+      );
+  }
+});
+
+test("shares one step's state and surface across its reads", () => {
+  const read = prepareLowerWaterFeature({ feature: feature("flowing"), domain: dam });
+  const first: IAutoMovieWaterFeatureFrame = read(0.1);
+  const second: IAutoMovieWaterFeatureFrame = read(0.15, 2);
+  assert.equal(second.state, first.state);
+  assert.equal(second.surface, first.surface);
+  assert.notEqual(read(0.2).state, first.state);
 });
 
 test("refuses a feature bound to another domain", () => {

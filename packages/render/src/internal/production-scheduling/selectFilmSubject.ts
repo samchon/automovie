@@ -20,6 +20,7 @@ import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { traceFilmPath } from "./traceFilmPath";
 
@@ -27,8 +28,9 @@ import { traceFilmPath } from "./traceFilmPath";
  * Wrap a named film for playback, capture and delivery through the same draw
  * subject. Each mount owns a fresh scene. Placement and film readers share
  * the film's closed time interval, and shot placement keeps the original
- * shot-local second. When supplied, `readVerdicts` reads a mounted human
- * performance once across capture and delivery samples.
+ * shot-local second. Declared shot effects and water are drawn after every
+ * placement. When supplied, `readVerdicts` reads a mounted human performance
+ * once across capture and delivery samples.
  */
 export function selectFilmSubject<VerdictSource>(
   name: string,
@@ -176,13 +178,22 @@ export function selectFilmSubject<VerdictSource>(
       };
       const softPropsAt: IAutoMovieRenderFilmProduction<VerdictSource>["softPropsAt"] =
         production.softPropsAt?.bind(production);
-      const mounted: IAutoMovieRenderDrawScene =
+      const soft: IAutoMovieRenderDrawScene =
         softPropsAt === undefined
           ? subject
           : bindDrawSceneSoftProps(
               subject,
               (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] =>
                 softPropsAt(clamp(seconds)),
+            );
+      const mounted: IAutoMovieRenderDrawScene =
+        production.shotEffects === undefined
+          ? soft
+          : bindFilmShotEffects(
+              soft,
+              production.shotEffects,
+              playback?.timeline.entries,
+              clamp,
             );
       // Only the stock observer with its automatic layers and checks may
       // serve a second draw from the same settled placement.

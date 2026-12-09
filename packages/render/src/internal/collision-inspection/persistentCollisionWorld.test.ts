@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
 import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
+import { bindCollisionIntangible } from "./bindCollisionIntangible";
 import { createPersistentCollisionWorld } from "./createPersistentCollisionWorld";
 import { createVersionedGeometryReadings } from "./createVersionedGeometryReadings";
 import { observePersistentLayerCollisions } from "./observePersistentLayerCollisions";
@@ -159,6 +160,57 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       assert.equal(syncPersistentCollisionWorld(world), false);
     } finally {
       boxGeo.dispose();
+      material.dispose();
+    }
+  });
+
+  test("reads no part of a subtree that is no solid and keeps the world through its changes", async (): Promise<void> => {
+    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const floorGeo: THREE.BoxGeometry = new THREE.BoxGeometry(10, 0.2, 10);
+    const poolGeo: THREE.BoxGeometry = new THREE.BoxGeometry(2, 0.5, 2);
+    const cardGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(1, 1);
+    const floor: THREE.Mesh = new THREE.Mesh(floorGeo, material);
+    floor.name = "floor";
+    // Water sunk into the floor and fog cards drawn as an instanced batch.
+    const effects: THREE.Group = new THREE.Group();
+    effects.name = "effects";
+    const pool: THREE.Mesh = new THREE.Mesh(poolGeo, material);
+    pool.name = "pool";
+    const cards: THREE.InstancedMesh = new THREE.InstancedMesh(cardGeo, material, 2);
+    cards.name = "cards";
+    effects.add(pool, cards);
+    bindCollisionIntangible(effects);
+    scene.add(floor, effects);
+    scene.updateMatrixWorld(true);
+
+    try {
+      const world = createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+      assert.equal(world.unsupportedForPersistent, false);
+      assert.deepEqual(world.proxies.map((proxy) => proxy.id), ["floor"]);
+      const layer = { id: "main", root: scene, localSeconds: 0, sweeps: [] as const };
+      const props = {
+        time: { filmTime: 0, outputFrame: 0 },
+        layers: [layer],
+        geometry,
+        refinement: "region" as const,
+        limits: SETTLED_COLLISION_LIMITS,
+      };
+      const cold = observePlacedSceneCollisions(props);
+      assert.deepEqual([cold.findings, cold.unboundedParts], [[], []]);
+      assert.deepEqual(observePersistentLayerCollisions(world, props, layer).result, cold);
+
+      // Effects showing and hiding inside the subtree need no rebuild.
+      cards.visible = false;
+      pool.position.y = 0.4;
+      scene.updateMatrixWorld(true);
+      assert.equal(syncPersistentCollisionWorld(world), true);
+    } finally {
+      floorGeo.dispose();
+      poolGeo.dispose();
+      cardGeo.dispose();
+      cards.dispose();
       material.dispose();
     }
   });

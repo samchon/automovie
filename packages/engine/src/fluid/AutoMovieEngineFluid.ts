@@ -17,6 +17,7 @@ import { fluidDomainBudget as fluidDomainBudgetInternal } from "../internal/flui
 import { fluidCourantNumber as fluidCourantNumberInternal } from "../internal/fluid-courant/fluidCourantNumber";
 import { fluidStateDigest as fluidStateDigestInternal } from "../internal/fluid-digest/fluidStateDigest";
 import { lowerWaterFeature as lowerWaterFeatureInternal } from "../internal/fluid-features/lowerWaterFeature";
+import { prepareLowerWaterFeature as prepareLowerWaterFeatureInternal } from "../internal/fluid-features/prepareLowerWaterFeature";
 import { validateWaterFeatures as validateWaterFeaturesInternal } from "../internal/fluid-features/validateWaterFeatures";
 import { sampleFluidDomain as sampleFluidDomainInternal } from "../internal/fluid-solver/sampleFluidDomain";
 import { simulateFluidDomain as simulateFluidDomainInternal } from "../internal/fluid-solver/simulateFluidDomain";
@@ -160,6 +161,27 @@ export namespace AutoMovieEngineFluid {
     props: IAutoMovieLowerWaterFeature.IProps,
   ): IAutoMovieWaterFeatureFrame {
     return lowerWaterFeatureInternal(props);
+  }
+
+  /**
+   * Bind one water feature to its domain once for repeated lowerings at shot
+   * seconds and optional camera distances.
+   *
+   * Each read returns the frame {@link lowerWaterFeature} returns for the same
+   * time and distance. Reads of one solver step, which for a static feature is
+   * every read, share that step's state and surface and sample only the spray
+   * anew. Other modes keep the replay of their last step, so reading forward in
+   * time advances only the new steps, while an earlier second replays from
+   * step zero.
+   *
+   * Throws at binding for a feature/domain id mismatch. Keep the domain
+   * unchanged while using the reader; reads propagate the same child failures
+   * as {@link lowerWaterFeature}.
+   */
+  export function prepareLowerWaterFeature(
+    props: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
+  ): (time: number, cameraDistance?: number) => IAutoMovieWaterFeatureFrame {
+    return prepareLowerWaterFeatureInternal(props);
   }
 
   /**

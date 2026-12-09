@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieCompiledEffect,
   IAutoMovieContactReceipt,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDialogueMouths,
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
+  IAutoMovieFluidDomain,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
   IAutoMoviePathLocomotion,
@@ -14,6 +16,7 @@ import type {
   IAutoMoviePhysicalSupportWrench,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieShot,
+  IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -21,6 +24,7 @@ import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScen
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
 import type { AutoMovieRenderInspection } from "../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionCamera } from "../scene/AutoMovieRenderInspectionCamera";
+import type { IAutoMovieRenderMaterialLibrary } from "../scene/IAutoMovieRenderMaterialLibrary";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/IAutoMovieRenderSelectPlacedChecksContinuity";
 
@@ -43,6 +47,19 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 
   /** Supply soft prop surfaces after the placement, using its output second. */
   softPropsAt?: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[];
+
+  /**
+   * Declare each shot's particle effects and water features by shot id.
+   *
+   * The host builds every one once into `scene` and, after each placement,
+   * samples the placed shot's at its shot-local second through `camera`,
+   * hiding every other shot's. `seekShot` names the shot and its second;
+   * `seek` takes them from the playback entry on screen, and without
+   * `playback` it samples every declared shot at the film second.
+   */
+  shotEffects?: Readonly<
+    Record<string, IAutoMovieRenderFilmProduction.IShotEffects>
+  >;
 
   /** Supply diagnostics before inspection masks or review cameras are applied. */
   inspectPlaced?: IAutoMovieRenderDrawScene["inspectPlaced"];
@@ -237,6 +254,30 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 
 /** The support, verdict, camera and path-walk records a film reports. */
 export namespace IAutoMovieRenderFilmProduction {
+  /**
+   * One shot's compiled effects and water features, with the field names of
+   * `IAutoMovieCompiledShotSource`.
+   */
+  export interface IShotEffects {
+    /** Effect streams on the shot clock from `materializeCompiledEffects`. */
+    readonly effects?: readonly IAutoMovieCompiledEffect[];
+
+    /** The admitted fluid domains that `waterFeatures` bind. */
+    readonly fluidDomains?: readonly IAutoMovieFluidDomain[];
+
+    /**
+     * Admitted water features, each drawn as its domain's free surface and
+     * spray at the shot second.
+     */
+    readonly waterFeatures?: readonly IAutoMovieWaterFeature[];
+
+    /**
+     * The shot's material library, which resolves every material a water
+     * feature names; a feature naming none uses the default water material.
+     */
+    readonly materials?: Pick<IAutoMovieRenderMaterialLibrary, "resolve">;
+  }
+
   /** Support records and the duration in seconds each measurement governs. */
   export interface ISupportHistory {
     /** The support wrenches in the film's world and clock. */

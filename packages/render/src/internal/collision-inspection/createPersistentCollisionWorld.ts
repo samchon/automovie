@@ -28,12 +28,14 @@ import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { readBoundCollisionCord } from "./readBoundCollisionCord";
 import { readCollisionAssemblyContacts } from "./readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
+import { readCollisionIntangible } from "./readCollisionIntangible";
 import { readCollisionJointedBody } from "./readCollisionJointedBody";
 
 /**
  * Build a persistent layered broadphase world from a placed scene root.
  *
- * Indexes the scene graph once in DFS traversal order, resolves rigid-assembly
+ * Indexes the scene graph once in DFS traversal order, skipping every subtree
+ * recorded as no solid, resolves rigid-assembly
  * groups and jointed-body exclusions into dense integer indices, inserts all
  * bounded bodies into the `DYNAMIC_SET` AABB tree (`btDbvtBroadphase`, Bullet3
  * `d3afe76132fc`, zlib), and populates the initial `OverlappingPairCache`.
@@ -163,6 +165,9 @@ export function createPersistentCollisionWorld(
 
     for (let i: number = children.length - 1; i >= 0; --i) {
       const child: THREE.Object3D = children[i]!;
+      // The parent's snapshot keeps the child itself, so only changes inside a
+      // subtree that is no solid go unwatched.
+      if (readCollisionIntangible(child)) continue;
       if (!child.visible) {
         nodes.push({
           object: child,
