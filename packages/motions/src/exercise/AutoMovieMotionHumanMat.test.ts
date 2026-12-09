@@ -99,8 +99,7 @@ function offLine(p: IAutoMovieVector3, a: IAutoMovieVector3, b: IAutoMovieVector
  * @evidence contracts/development/testing.md#independent-expectations Each stance's authored move is one second, so the cue times are the running sum of whole stances: three to go down, two a repetition, three to stand. The pose bounds come from the body's own forearm length, the mat at height zero and the straight line a plank holds the body in.
  */
 describe("exercise mat template plan", () => {
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("Two push-ups go down, lower and press on a one-second cadence and stand", async () => {
+  test("Two push-ups go down, lower and press on a one-second cadence and stand", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, { count: 2 });
     const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(context);
@@ -150,8 +149,7 @@ describe("exercise mat template plan", () => {
       assert.ok(set.contacts.some((contact) => contact.part === part && nclose(contact.end, 1)), `${part} bears at the end`);
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("A plank holds a straight line for its authored seconds and stands", async () => {
+  test("A plank holds a straight line for its authored seconds and stands", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, { hold: 4 });
     const plank: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.plank(context);
@@ -337,8 +335,10 @@ function bench(z: number): IAutoMovieMotionHumanProp {
  *    support at `rested` before standing.
  * 2. An incline set bends onto its palms on the surface ahead at `palms`,
  *    steps back at `stepBack` and `plank`, and ends stepping in at
- *    `upright` and standing; a decline set crouches at `palms`, steps the
- *    feet back onto the surface behind and ends standing.
+ *    `upright` and standing; a decline set crouches at `palms`, steps back
+ *    into the front support on the floor at `stepBack` and `floorPlank`,
+ *    lifts the feet onto the surface 1 m behind the entry, over the toes, at
+ *    `footUp` and `plank`, and ends standing.
  * 3. A side plank goes into the front support, turns onto the bearing hand
  *    at `sided`, holds to `held` for its authored seconds, comes back down
  *    at `plank` and stands; the free hand bears again from `plank`.
@@ -356,7 +356,7 @@ describe("exercise mat template plan variants", () => {
       [{ count: 2, variant: "wide" }, ["palms", "plank", "bottom1", "top1", "bottom2", "top2", "stood"], []],
       [{ count: 1, variant: "pike" }, ["palms", "plank", "piked", "bottom1", "top1", "rested", "stood"], []],
       [{ count: 1, variant: "incline", on: BENCH }, ["palms", "stepBack", "plank", "bottom1", "top1", "stepIn", "upright", "stood"], [bench(0.9)]],
-      [{ count: 1, variant: "decline", on: BENCH }, ["palms", "stepBack", "plank", "bottom1", "top1", "stepIn", "crouched", "stood"], [bench(-1.2)]],
+      [{ count: 1, variant: "decline", on: BENCH }, ["palms", "stepBack", "floorPlank", "footUp", "plank", "bottom1", "top1", "stepIn", "crouched", "stood"], [bench(-1)]],
     ];
     for (const [params, cues, props] of cases) {
       const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(

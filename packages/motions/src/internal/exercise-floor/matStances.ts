@@ -34,6 +34,16 @@ const HANDS_DOWN: readonly Contact[] = [
   bear("rightHand", true),
 ];
 const FEET: readonly Contact[] = [bear("leftFoot"), bear("rightFoot")];
+/**
+ * Both feet set down anew: the second foot steps back beside the first and
+ * the first settles with it, so the support's solve lays them where the
+ * straight body reaches from the palms, not where the tucked leg's hips let
+ * the first foot reach.
+ */
+const FEET_DOWN: readonly Contact[] = [
+  bear("leftFoot", true),
+  bear("rightFoot", true),
+];
 const FRONT: readonly Contact[] = [...HANDS, ...FEET];
 
 /** A part set down anew on the action's surface, on its own side of it. */
@@ -229,7 +239,10 @@ export namespace matStances {
   /**
    * Down from the family's crouch into its rest; onto a surface from standing:
    * the palms laid on the surface ahead from a bent stand (`palms`), or the
-   * feet stepped one by one onto the surface behind from the crouch.
+   * front support taken on the floor (`floorPlank`) and the feet lifted one
+   * by one onto the surface behind (`footUp`, `plank`). The front support's
+   * second step sets both feet down anew, so they lie where the straight
+   * body reaches from the palms.
    */
   function down(target: MatFamily): Stance[] {
     switch (target) {
@@ -245,19 +258,23 @@ export namespace matStances {
             [...HANDS, bear("leftFoot", true), FEET[1]!],
             MAT_POSES.inclinePlank,
           ),
-          stance(
-            "plank",
-            [...HANDS, FEET[0]!, bear("rightFoot", true)],
-            MAT_POSES.inclinePlank,
-          ),
+          stance("plank", [...HANDS, ...FEET_DOWN], MAT_POSES.inclinePlank),
         ];
       case "decline":
+        // Back into the front support on the floor, then each foot lifted
+        // onto the surface at the toes: a foot set down on it
+        // straight from the crouch would reach a leg's length past the
+        // tucked one.
         return [
           stance("palms", [...FEET, ...HANDS], MAT_POSES.crouch),
+          ...down("front").map(
+            (floor: Stance): Stance =>
+              floor.event === "plank" ? { ...floor, event: "floorPlank" } : floor,
+          ),
           stance(
-            "stepBack",
+            "footUp",
             [...HANDS, onto("leftFoot"), FEET[1]!],
-            MAT_POSES.halfPlankLeft,
+            MAT_POSES.declinePlank,
           ),
           stance(
             "plank",
@@ -272,11 +289,7 @@ export namespace matStances {
             [...HANDS, bear("leftFoot", true), FEET[1]!],
             MAT_POSES.halfPlankLeft,
           ),
-          stance(
-            "plank",
-            [...HANDS, FEET[0]!, bear("rightFoot", true)],
-            MAT_POSES.plank,
-          ),
+          stance("plank", [...HANDS, ...FEET_DOWN], MAT_POSES.plank),
         ];
       case "quadruped":
         return [

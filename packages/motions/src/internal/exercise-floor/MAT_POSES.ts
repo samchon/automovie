@@ -45,8 +45,10 @@ const HOOK: IAutoMovieMotionHumanLieDown.IPose = {
     rightUpperLeg: [45, 5, 0],
     leftLowerLeg: [90, 0, 0],
     rightLowerLeg: [90, 0, 0],
-    leftFoot: [0, 0, 0],
-    rightFoot: [0, 0, 0],
+    // The shank leans 45° from the vertical, its foot end ahead of the knee,
+    // so the ankle plantarflexes by that lean to lay the sole flat.
+    leftFoot: [-45, 0, 0],
+    rightFoot: [-45, 0, 0],
     leftUpperArm: [0, 10, 0],
     rightUpperArm: [0, 10, 0],
     leftLowerArm: [10, 0, 0],
