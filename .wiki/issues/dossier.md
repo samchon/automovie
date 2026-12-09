@@ -344,7 +344,7 @@ No head of PR #5016 has passed every workflow yet. On d11c6a7bab, `build` (48357
 | #3534 | c061e3c2bf (`Close #3534`) | landed |
 | #4369 | e6dc51b9db (`Close #4369`) | landed; #4849 and #4998 depend on it. `test-run` 48368579387 (006b88142e) newly fails `seatedTransitionsCrossAnkleOverKnee.test.ts` and `AutoMovieMotionHumanSeatedTransitions.test.ts` (the raised leg's fitted hip falls 36 mm short of the other thigh at 1.0625 s) and `prepareFitHumanLimb.test.ts` (rightLeg continuation), which passed in 48362972654 (d32d4c1691); e6dc51b9db is the only joint-limit change between the two heads and edits `fitSeatedAnkleCross.ts`; motion-core makes them pass before the merge |
 | #4895 | 6ee83dbbd5 (`Close #4895`) | landed |
-| #4880, #4908, #4937, #4938 | b576fa3c61 (`Close` each) | landed |
+| #4880, #4908, #4937, #4938 | b576fa3c61 (`Close` each) | landed; its stage-fight row test in `AutoMovieMotionHumanGrappling.test.ts` timed out at 120 s in `test-run` 48353118776 and 48368579387 and passed in 48362972654 (111 s for the file); 9e9668fa00 splits it into one test per row |
 | #4920 | master's `stretch` plays `overheadSide`; 43551394e2 drops its `MISSING_COMMANDS` entry and the morning-routine mark (no `Close` line) | landed; the restored scene's bake and stills also verify it |
 | #4923 | 2375bc8284 (`Close #4923`) | landed |
 | #4927 | 41e2a7a740 (`Close #4927`); 5d8a0f2dc8 calls the variants in the gallery | landed; 41e2a7a740 also extends `prepareStandingExercise.test.ts` with exercise-kind cases, three of which fail in `test-run` 48362972654 on the jumping jack's flight ("no support bears from 0 s", #4885) |
