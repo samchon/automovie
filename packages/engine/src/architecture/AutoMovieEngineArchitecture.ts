@@ -633,10 +633,8 @@ export namespace AutoMovieEngineArchitecture {
   /**
    * Check exactly what a building owns about one population it stages.
    *
-   * The whole instance-set design is the production builder's to validate, and
-   * it validates it again when the lowered set reaches the world. What is
-   * checked here is the subset a building record answers for on its own: the
-   * prototype box, the slot count, and the placement law
+   * What is checked here is the subset a building record answers for on its
+   * own: the prototype box, the slot count, and the placement law
    * `AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds` has to be total over, because a space
    * query that cannot bound a population it was handed would have to return
    * either a lie or nothing at all.
