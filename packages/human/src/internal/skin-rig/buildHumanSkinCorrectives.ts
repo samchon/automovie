@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
@@ -47,11 +48,19 @@ function addLocalizedRadialDisplacement(
  */
 export function buildHumanSkinCorrectives(
   positions: readonly number[],
+  normals: readonly number[],
   rig: IHumanDerivedSkinRig,
+  mouthOriginMetres?: AutoMovieVector3Tuple,
+  skin?: {
+    joints: readonly AutoMovieSkinJoint[];
+    boneIndices: readonly number[];
+    weights: readonly number[];
+  },
 ): IAutoMovieMeshMorphTarget[] {
   const targets: IAutoMovieMeshMorphTarget[] = [];
   const pos = (b: AutoMovieHumanoidBone): AutoMovieVector3Tuple =>
     rig.jointPositions.get(b)!;
+  const vertCount: number = positions.length / 3;
 
   for (const side of ["left", "right"] as const) {
     // +Z is anatomical right (+1), -Z is anatomical left (-1).
@@ -93,6 +102,80 @@ export function buildHumanSkinCorrectives(
             { source: 0, output: 0 },
             { source: 65, output: 0 },
             { source: 135, output: 1 },
+            { source: 180, output: 1.15 },
+          ],
+        },
+      },
+    });
+
+    // 1b. Weight-driven PSD overhead shoulder axilla lift corrective:
+    // For every vertex in the trunk<->arm blend zone below the glenohumeral pivot
+    // (across both the anterior pectoral fold and posterior latissimus/teres fold),
+    // the DQS lateral bulge under overhead abduction is directly proportional to
+    // `4 * w_arm * (1 - w_arm) * (ua.y - py)`. Lifting the blended axillary band
+    // superiorly toward the humeral head shrinks its lever arm anatomically while
+    // leaving pure trunk (w_arm = 0) and pure arm (w_arm = 1) at 0.000 mm delta.
+    const shAxillaDeltas: number[] = new Array<number>(positions.length).fill(0);
+    if (skin !== undefined) {
+      const armJointFlags: Uint8Array = new Uint8Array(skin.joints.length);
+      for (let j: number = 0; j < skin.joints.length; ++j) {
+        const jName: AutoMovieSkinJoint = skin.joints[j]!;
+        if (
+          jName === `${side}UpperArm` ||
+          jName === `${side}UpperArmTwist` ||
+          jName === `${side}LowerArm` ||
+          jName === `${side}LowerArmTwist`
+        )
+          armJointFlags[j] = 1;
+      }
+      const minLat: number = 0.42 * Math.abs(ua[2]);
+      const maxDrop: number = 0.56 * humerusLen;
+      const taperStart: number = 0.36 * humerusLen;
+      for (let v: number = 0; v < vertCount; ++v) {
+        const py: number = positions[3 * v + 1]!;
+        const pz: number = positions[3 * v + 2]!;
+        if (latSign * pz < minLat) continue;
+        const drop: number = ua[1] - py;
+        if (drop <= 0 || drop >= maxDrop) continue;
+        const off: number = 4 * v;
+        let wArm: number = 0;
+        for (let k: number = 0; k < 4; ++k) {
+          if (armJointFlags[skin.boneIndices[off + k]!] === 1)
+            wArm += skin.weights[off + k]!;
+        }
+        if (wArm <= 1e-4 || wArm >= 1 - 1e-4) continue;
+        const blend: number = 4 * wArm * (1 - wArm);
+        const dropGate: number =
+          drop <= taperStart
+            ? 1
+            : compactBump((drop - taperStart) / (maxDrop - taperStart));
+        const lift: number = drop * blend * dropGate;
+        shAxillaDeltas[3 * v + 1] = 0.88 * lift;
+        shAxillaDeltas[3 * v + 2] = -latSign * 0.24 * lift;
+      }
+    } else {
+      addLocalizedRadialDisplacement(
+        positions,
+        shAxillaDeltas,
+        [ua[0], ua[1] - 0.28 * humerusLen, ua[2] + latSign * 0.06 * humerusLen],
+        0.34 * humerusLen,
+        [0, 0.94, -latSign * 0.34],
+        0.22 * humerusLen,
+      );
+    }
+    targets.push({
+      name: `${side}_shoulder_overhead_axilla_corrective`,
+      positions: shAxillaDeltas,
+      normals: null,
+      driver: {
+        bone: `${side}UpperArm` as AutoMovieHumanoidBone,
+        axis: "abduction",
+        curve: {
+          points: [
+            { source: 0, output: 0 },
+            { source: 55, output: 0 },
+            { source: 95, output: 0.28 },
+            { source: 145, output: 1.0 },
             { source: 180, output: 1.15 },
           ],
         },
@@ -202,7 +285,7 @@ export function buildHumanSkinCorrectives(
       },
     });
 
-    // 5. Knee deep-flexion patellar volume corrective.
+    // 5. Knee deep-flexion patellar preservation + popliteal anti-pinch fullness.
     const kneeDeltas: number[] = new Array<number>(positions.length).fill(0);
     addLocalizedRadialDisplacement(
       positions,
@@ -210,7 +293,15 @@ export function buildHumanSkinCorrectives(
       [ll[0] + 0.07 * femurLen, ll[1], ll[2]],
       0.17 * femurLen,
       [0.96, 0.2, latSign * 0.14],
-      0.012 * femurLen,
+      0.013 * femurLen,
+    );
+    addLocalizedRadialDisplacement(
+      positions,
+      kneeDeltas,
+      [ll[0] - 0.055 * femurLen, ll[1] - 0.01 * femurLen, ll[2]],
+      0.16 * femurLen,
+      [-0.92, -0.39, 0],
+      0.011 * femurLen,
     );
     targets.push({
       name: `${side}_knee_flexion_corrective`,
@@ -222,13 +313,75 @@ export function buildHumanSkinCorrectives(
         curve: {
           points: [
             { source: 0, output: 0 },
-            { source: 75, output: 0 },
-            { source: 140, output: 1 },
+            { source: 55, output: 0 },
+            { source: 135, output: 1 },
           ],
         },
       },
     });
   }
+
+  // 6. Jaw-open oral-recess corrective: uniformly tucks the entire stretched
+  // inter-lip band inward (-X) and tilts its normal downward into shadow when
+  // the jaw opens on a continuous closed-lip mesh, leaving the outer upper lip
+  // vermilion at 0.000 mm displacement.
+  const headPos = pos("head");
+  const neckPos = pos("neck");
+  const headScale: number = Math.max(0.5, (headPos[1] - neckPos[1]) / 0.148);
+  const stomionY: number =
+    mouthOriginMetres !== undefined
+      ? mouthOriginMetres[1]
+      : headPos[1] - 0.041 * headScale;
+  const mouthX: number =
+    mouthOriginMetres !== undefined
+      ? mouthOriginMetres[0]
+      : headPos[0] + 0.079 * headScale;
+  const jawRecessDeltas: number[] = new Array<number>(positions.length).fill(0);
+  const jawRecessNormals: number[] = new Array<number>(positions.length).fill(0);
+  const recessCenterY: number = stomionY - 0.0028 * headScale;
+  const rx: number = 0.032 * headScale;
+  const ry: number = 0.0052 * headScale;
+  const rz: number = 0.025 * headScale;
+  const recessAmp: number = 0.018 * headScale;
+  for (let v: number = 0; v < vertCount; ++v) {
+    const px: number = positions[3 * v]!;
+    const py: number = positions[3 * v + 1]!;
+    const pz: number = positions[3 * v + 2]!;
+    const dy: number = Math.abs(py - recessCenterY) / ry;
+    if (dy >= 1) continue;
+    const dz: number = Math.abs(pz) / rz;
+    if (dz >= 1) continue;
+    const dx: number = Math.abs(px - (mouthX + 0.014 * headScale)) / rx;
+    if (dx >= 1) continue;
+    const r: number = Math.min(1, Math.hypot(dx * 0.45, dy, dz));
+    if (r >= 1) continue;
+    // Flat-topped C2 plateau across the inner oral strip so both upper and lower
+    // halves of the stretched mouth opening recede and shade cohesively.
+    const bump: number = r <= 0.4 ? 1 : compactBump((r - 0.4) / 0.6);
+    jawRecessDeltas[3 * v] = jawRecessDeltas[3 * v]! - bump * recessAmp;
+    const nx: number = normals[3 * v]!;
+    const ny: number = normals[3 * v + 1]!;
+    const nz: number = normals[3 * v + 2]!;
+    jawRecessNormals[3 * v] = (-0.25 - nx) * bump;
+    jawRecessNormals[3 * v + 1] = (-0.97 - ny) * bump;
+    jawRecessNormals[3 * v + 2] = (0 - nz) * bump;
+  }
+  targets.push({
+    name: "jaw_open_oral_recess_corrective",
+    positions: jawRecessDeltas,
+    normals: jawRecessNormals,
+    driver: {
+      bone: "jaw",
+      axis: "flexion",
+      curve: {
+        points: [
+          { source: 0, output: 0 },
+          { source: 4, output: 0.25 },
+          { source: 20, output: 1 },
+        ],
+      },
+    },
+  });
 
   return targets;
 }

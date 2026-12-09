@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanSkin } from "./prepareHumanSkin";
+import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 
 const ID_AXES: [
   AutoMovieVector3Tuple,
@@ -408,5 +409,165 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(b.disposed, false);
     assert.equal(b.positions().length, prepared.bodyMesh.positions.length);
     b.dispose();
+  });
+
+  test("geodesic harmonic smoothing diffuses across welded seams with zero air-gap bleed and pins rigid zones", (): void => {
+    // Two disconnected 10-column dense strips (5 mm edges) separated by a 4 mm air gap:
+    // Strip A has a welded seam at column 5 (trunk -> arm) transitioning from bone 0 to bone 1.
+    // Strip B sits 4 mm away (same Y/Z) with bone 2 = 1.0 and must receive zero bleed.
+    // Vertex at column 0 of Strip A is an auricle (pinned rigid) and must stay bone 0 = 1.0.
+    const owners: string[] = ["auricle", "trunk", "arm", "other"];
+    const positions: number[] = [];
+    const coordinates: number[] = [];
+    const indices: number[] = [];
+    const boneIndices: number[] = [];
+    const weights: number[] = [];
+
+    const addV = (
+      ownerIdx: number,
+      x: number,
+      y: number,
+      z: number,
+      bone: number,
+    ): number => {
+      const id: number = positions.length / 3;
+      positions.push(x, y, z);
+      coordinates.push(ownerIdx, 0, 0);
+      boneIndices.push(bone, bone, bone, bone);
+      weights.push(1, 0, 0, 0);
+      return id;
+    };
+
+    // Strip A: 2 rows x 11 columns along Z (step 5 mm), split into two coincident seam verts at col 5.
+    const stripA: number[][] = [[], []];
+    for (let row: number = 0; row < 2; ++row) {
+      const y: number = 1.3 + row * 0.005;
+      for (let col: number = 0; col <= 10; ++col) {
+        const z: number = 0.1 + col * 0.005;
+        const ownerIdx: number = col === 0 ? 0 : col < 5 ? 1 : 2;
+        const bone: number = col < 5 ? 0 : 1;
+        stripA[row]!.push(addV(ownerIdx, 0, y, z, bone));
+      }
+    }
+    // Add coincident duplicate seam vertices at col 5 (trunk owner, bone 0) to verify 10 um seam welding.
+    const seamDup0: number = addV(1, 0, 1.3, 0.1 + 5 * 0.005, 0);
+    const seamDup1: number = addV(1, 0, 1.305, 0.1 + 5 * 0.005, 0);
+    for (let col: number = 0; col < 10; ++col) {
+      const a0: number = stripA[0]![col]!;
+      const a1: number = col === 4 ? seamDup0 : stripA[0]![col + 1]!;
+      const b0: number = stripA[1]![col]!;
+      const b1: number = col === 4 ? seamDup1 : stripA[1]![col + 1]!;
+      indices.push(a0, a1, b1, a0, b1, b0);
+    }
+
+    // Strip B: disconnected nearby sheet 4 mm away in X, strictly bone 2.
+    const stripB: number[][] = [[], []];
+    for (let row: number = 0; row < 2; ++row) {
+      const y: number = 1.3 + row * 0.005;
+      for (let col: number = 0; col <= 10; ++col) {
+        const z: number = 0.1 + col * 0.005;
+        stripB[row]!.push(addV(3, 0.004, y, z, 2));
+      }
+    }
+    for (let col: number = 0; col < 10; ++col) {
+      const a0: number = stripB[0]![col]!;
+      const a1: number = stripB[0]![col + 1]!;
+      const b0: number = stripB[1]![col]!;
+      const b1: number = stripB[1]![col + 1]!;
+      indices.push(a0, a1, b1, a0, b1, b0);
+    }
+
+    smoothHumanSkinWeights({
+      vertexCount: positions.length / 3,
+      positions,
+      indices,
+      coordinates,
+      owners,
+      jointCount: 4,
+      boneIndices,
+      weights,
+      mouthOriginMetres: [0.09, 1.51, 0],
+      jawOriginMetres: [0.01, 1.53, 0],
+      pelvisOriginMetres: [0, 0.9, 0],
+      neckSpan: 0.15,
+      targetSigmaMetres: 0.0085,
+    });
+
+    const weightOf = (v: number, bone: number): number => {
+      let sum: number = 0;
+      for (let k: number = 0; k < 4; ++k) {
+        if (boneIndices[4 * v + k] === bone) sum += weights[4 * v + k]!;
+      }
+      return sum;
+    };
+
+    // 1. Pinned auricle vertex stays strictly 100% bone 0.
+    assert.ok(Math.abs(weightOf(stripA[0]![0]!, 0) - 1) < 1e-6);
+    // 2. Coincident seam duplicates at col 5 share identical blended weights.
+    const wSeamArm: number = weightOf(stripA[0]![5]!, 1);
+    const wSeamTrunk: number = weightOf(seamDup0, 1);
+    assert.ok(
+      Math.abs(wSeamArm - wSeamTrunk) < 1e-6,
+      `welded seam mismatch: ${wSeamArm} vs ${wSeamTrunk}`,
+    );
+    assert.ok(
+      wSeamArm > 0.2 && wSeamArm < 0.85,
+      `expected smooth seam transition, got ${wSeamArm}`,
+    );
+    // 3. Disconnected Strip B stays 100% bone 2 with zero cross-air-gap bleed.
+    for (const v of [...stripB[0]!, ...stripB[1]!]) {
+      assert.ok(
+        Math.abs(weightOf(v, 2) - 1) < 1e-6,
+        `air-gap bleed detected on disconnected strip vertex ${v}`,
+      );
+    }
+  });
+
+  test("PSD overhead axilla and jaw oral-recess correctives activate only on intended anatomical zones", (): void => {
+    const base = syntheticMesh(1);
+    const owners: string[] = [...base.owners, "root.arm", "root.arm.mirror"];
+    const positions: number[] = [...base.positions];
+    const coordinates: number[] = [...base.coordinates];
+    const indices: number[] = [...base.indices];
+
+    // Add a blended right axillary vertex right on the 50/50 arm/trunk crossover below GH (y = 1.29, z = 0.188),
+    // a pure-trunk ribcage vertex, and a stomion vertex right at mouthY - 2.5 mm.
+    const axVert: number = positions.length / 3;
+    positions.push(0.0, 1.29, 0.188);
+    coordinates.push(owners.indexOf("root.arm"), 0, 0);
+    const trunkVert: number = positions.length / 3;
+    positions.push(0.0, 1.15, 0.08);
+    coordinates.push(owners.indexOf("trunk"), 0, 0);
+    const stomionVert: number = positions.length / 3;
+    positions.push(0.095, 1.5065, 0.0);
+    coordinates.push(owners.indexOf("trunk"), 0, 0);
+    indices.push(axVert, trunkVert, stomionVert);
+
+    const prepared = prepareHumanSkin(
+      { positions, indices, coordinates, owners },
+      syntheticFrames(1),
+    );
+    const axTarget = prepared.bodyMesh.targets!.find(
+      (t) => t.name === "right_shoulder_overhead_axilla_corrective",
+    );
+    assert.ok(axTarget !== undefined, "missing overhead axilla corrective");
+    // Pure trunk vertex has 0.000 mm axilla corrective delta; blended axillary vertex lifts +Y.
+    assert.equal(axTarget.positions[3 * trunkVert + 1], 0);
+    assert.ok(
+      axTarget.positions[3 * axVert + 1]! > 0.005,
+      `expected superior axilla lift, got ${axTarget.positions[3 * axVert + 1]}`,
+    );
+
+    const jawTarget = prepared.bodyMesh.targets!.find(
+      (t) => t.name === "jaw_open_oral_recess_corrective",
+    );
+    assert.ok(jawTarget !== undefined, "missing jaw oral recess corrective");
+    assert.ok(jawTarget.normals !== null, "jaw oral recess must carry normal deltas");
+    // Stomion recedes inward (-X) while outer upper lip (vertex 28, y=1.515) stays untouched.
+    assert.ok(
+      jawTarget.positions[3 * stomionVert]! < -0.01,
+      `expected inward stomion recess, got ${jawTarget.positions[3 * stomionVert]}`,
+    );
+    assert.equal(jawTarget.positions[3 * 28], 0);
   });
 });

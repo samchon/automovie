@@ -12,12 +12,15 @@ function j(
 }
 
 /**
- * Twelve poses spanning the full human articulation envelope for one-shot
- * visual debugging (#3182, #4654): neutral, high shoulder abduction raise,
- * compound shoulder flexion + opposite humeral twist, deep elbow flexion,
- * forearm pronation/supination, deep hip flexion, wide hip abduction + T-pose,
- * deep knee flexion + ankle/toes, spine/neck bend & twist, full hand fist,
- * natural jaw opening + eye gaze, and a dynamic compound athletic stride.
+ * Sixteen industry-standard ROM calibration poses spanning the complete human
+ * articulation envelope for four-view visual auditing (#3182, #4654, #4655):
+ * neutral, T-pose, 175-deg vertical overhead reach, behind-back shoulder
+ * extension, compound shoulder flexion x opposite twist, 140-deg deep elbow
+ * curl, +/-85-deg forearm pronation/supination, deep squat, seated 90/90,
+ * wide hip abduction split + external rotation, rear lunge + 145-deg knee curl
+ * + plantarflexion/dorsiflexion/toes, spine forward bend & twist, spine back
+ * extension arch + neck look-up, left hand tight fist + right hand wide splay
+ * & thumb opposition, jaw opening + eye gaze, and dynamic athletic sprint.
  */
 export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
   {
@@ -25,14 +28,36 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
     joints: [],
   },
   {
-    name: "shoulder-abduction-raise",
+    name: "t-pose",
     joints: [
-      j("leftShoulder", 0, 26, 0),
-      j("rightShoulder", 0, 26, 0),
-      j("leftUpperArm", 5, 118, -20),
-      j("rightUpperArm", 5, 118, -20),
-      j("leftLowerArm", 35, 0, 0),
-      j("rightLowerArm", 35, 0, 0),
+      j("leftShoulder", 0, 10, 0),
+      j("rightShoulder", 0, 10, 0),
+      j("leftUpperArm", 0, 82, 0),
+      j("rightUpperArm", 0, 82, 0),
+      j("leftLowerArm", 5, 0, 0),
+      j("rightLowerArm", 5, 0, 0),
+    ],
+  },
+  {
+    name: "overhead-reach-180",
+    joints: [
+      j("leftShoulder", 0, 30, 0),
+      j("rightShoulder", 0, 30, 0),
+      j("leftUpperArm", 10, 142, -25),
+      j("rightUpperArm", 10, 142, -25),
+      j("leftLowerArm", 15, 0, 0),
+      j("rightLowerArm", 15, 0, 0),
+    ],
+  },
+  {
+    name: "arm-extension-behind-back",
+    joints: [
+      j("leftShoulder", -12, 0, 0),
+      j("rightShoulder", -12, 0, 0),
+      j("leftUpperArm", -45, 22, -30),
+      j("rightUpperArm", -45, 22, -30),
+      j("leftLowerArm", 75, 0, 20),
+      j("rightLowerArm", 75, 0, 20),
     ],
   },
   {
@@ -51,8 +76,8 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
     joints: [
       j("leftUpperArm", 25, 18, 0),
       j("rightUpperArm", 25, 18, 0),
-      j("leftLowerArm", 135, 0, 0),
-      j("rightLowerArm", 135, 0, 0),
+      j("leftLowerArm", 140, 0, 0),
+      j("rightLowerArm", 140, 0, 0),
     ],
   },
   {
@@ -62,50 +87,70 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
       j("rightUpperArm", 20, 18, 0),
       j("leftLowerArm", 90, 0, 85),
       j("rightLowerArm", 90, 0, -85),
-      j("leftHand", 25, 0, 0),
-      j("rightHand", -25, 0, 0),
+      j("leftHand", 30, 0, 0),
+      j("rightHand", -30, 0, 0),
     ],
   },
   {
-    name: "hip-deep-flexion-high-knee",
+    name: "deep-squat",
     joints: [
-      j("leftUpperLeg", 105, 8, -10),
-      j("leftLowerLeg", 115, 0, 0),
-      j("leftFoot", 15, 0, 0),
-      j("leftUpperArm", -25, 18, 0),
-      j("leftLowerArm", 50, 0, 0),
-      j("rightUpperArm", 45, 18, 0),
-      j("rightLowerArm", 85, 0, 0),
+      j("spine", 12, 0, 0),
+      j("chest", 8, 0, 0),
+      j("leftUpperLeg", 115, 16, -15),
+      j("rightUpperLeg", 115, 16, -15),
+      j("leftLowerLeg", 135, 0, 0),
+      j("rightLowerLeg", 135, 0, 0),
+      j("leftFoot", 25, 0, 0),
+      j("rightFoot", 25, 0, 0),
+      j("leftUpperArm", 80, 14, 0),
+      j("rightUpperArm", 80, 14, 0),
+      j("leftLowerArm", 25, 0, 0),
+      j("rightLowerArm", 25, 0, 0),
     ],
   },
   {
-    name: "hip-abduction-external-rotation",
+    name: "seated-90-90",
     joints: [
-      j("leftUpperLeg", 22, 48, -35),
-      j("rightUpperLeg", 22, 48, -35),
-      j("leftLowerLeg", 35, 0, 0),
-      j("rightLowerLeg", 35, 0, 0),
-      j("leftUpperArm", 0, 90, 0),
-      j("rightUpperArm", 0, 90, 0),
-      j("leftLowerArm", 15, 0, 0),
-      j("rightLowerArm", 15, 0, 0),
+      j("leftUpperLeg", 90, 6, -5),
+      j("rightUpperLeg", 90, 6, -5),
+      j("leftLowerLeg", 90, 0, 0),
+      j("rightLowerLeg", 90, 0, 0),
+      j("leftUpperArm", 20, 14, 0),
+      j("rightUpperArm", 20, 14, 0),
+      j("leftLowerArm", 75, 0, 0),
+      j("rightLowerArm", 75, 0, 0),
     ],
   },
   {
-    name: "knee-deep-flexion-ankle-toes",
+    name: "wide-split-hip-abduction",
     joints: [
-      j("leftUpperLeg", 42, 5, 0),
-      j("leftLowerLeg", 140, 0, 0),
+      j("leftUpperLeg", 20, 48, -32),
+      j("rightUpperLeg", 20, 48, -32),
+      j("leftLowerLeg", 30, 0, 0),
+      j("rightLowerLeg", 30, 0, 0),
+      j("leftShoulder", 0, 10, 0),
+      j("rightShoulder", 0, 10, 0),
+      j("leftUpperArm", 0, 82, 0),
+      j("rightUpperArm", 0, 82, 0),
+      j("leftLowerArm", 12, 0, 0),
+      j("rightLowerArm", 12, 0, 0),
+    ],
+  },
+  {
+    name: "hip-extension-knee-curl",
+    joints: [
+      j("leftUpperLeg", 45, 5, 0),
+      j("leftLowerLeg", 145, 0, 0),
       j("leftFoot", -35, 0, 0),
       j("leftToes", 40, 0, 0),
-      j("rightUpperLeg", 32, 5, 0),
-      j("rightLowerLeg", 45, 0, 0),
+      j("rightUpperLeg", -25, 5, 0),
+      j("rightLowerLeg", 55, 0, 0),
       j("rightFoot", 25, 0, 0),
       j("rightToes", 35, 0, 0),
     ],
   },
   {
-    name: "spine-neck-bend-twist",
+    name: "spine-forward-bend-twist",
     joints: [
       j("spine", 15, 8, 12),
       j("chest", 12, 8, 15),
@@ -115,11 +160,25 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
     ],
   },
   {
-    name: "hand-fist-wrist",
+    name: "spine-back-extension-arch",
     joints: [
-      j("leftUpperArm", 45, 18, 10),
+      j("spine", -18, 0, 0),
+      j("chest", -15, 0, 0),
+      j("upperChest", -10, 0, 0),
+      j("neck", -25, 0, 0),
+      j("head", -18, 0, 0),
+      j("leftUpperArm", -20, 35, -20),
+      j("rightUpperArm", -20, 35, -20),
+      j("leftLowerArm", 30, 0, 0),
+      j("rightLowerArm", 30, 0, 0),
+    ],
+  },
+  {
+    name: "hand-fist-and-splay",
+    joints: [
+      j("leftUpperArm", 45, 16, 10),
       j("leftLowerArm", 95, 0, -25),
-      j("leftHand", 30, 0, 0),
+      j("leftHand", 25, 0, 0),
       j("leftThumbMetacarpal", 45, 15, 15),
       j("leftThumbProximal", 55, 0, 0),
       j("leftThumbDistal", 60, 0, 0),
@@ -135,20 +194,28 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
       j("leftLittleProximal", 85, 0, 0),
       j("leftLittleIntermediate", 95, 0, 0),
       j("leftLittleDistal", 65, 0, 0),
+      j("rightUpperArm", 45, 16, 10),
+      j("rightLowerArm", 95, 0, 20),
+      j("rightHand", -20, 0, 0),
+      j("rightThumbMetacarpal", 10, 25, -15),
+      j("rightIndexProximal", -10, 22, 0),
+      j("rightMiddleProximal", -8, 4, 0),
+      j("rightRingProximal", -10, -16, 0),
+      j("rightLittleProximal", -12, -26, 0),
     ],
   },
   {
-    name: "jaw-open-eye-gaze",
+    name: "jaw-open-neck-tilt-eyes",
     joints: [
       j("neck", -4, 0, 8),
       j("head", -4, 0, 12),
-      j("jaw", 10, 0, 0),
+      j("jaw", 18, 0, 0),
       j("leftEye", -10, 25, 0),
       j("rightEye", -10, 25, 0),
     ],
   },
   {
-    name: "athletic-compound",
+    name: "athletic-sprint-compound",
     joints: [
       j("spine", 12, -4, 12),
       j("chest", 10, -4, 15),

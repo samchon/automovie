@@ -17,7 +17,9 @@ import * as THREE from "three";
 import { AutoMovieHumanCaptureFigure } from "../capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "../capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "../capture/AutoMovieHumanCaptureSubjects";
+import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
+import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
@@ -28,9 +30,10 @@ import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSk
  * `automovie capture --module src/executable/subjects.ts` and the inspector.
  *
  * `f1` draws the static reference realization. `f1@pose-matrix`,
- * `f1@pose-matrix-lbs` and `f1@pose-matrix-nocorrective` prepare one immutable
- * skinned Human once and seek across the 12-pose matrix in milliseconds with
- * zero geometry regeneration or rebind.
+ * `f1@pose-matrix-lbs`, `f1@pose-matrix-nocorrective` and `f1@pose-closeups`
+ * prepare one immutable skinned Human once and seek across the 16-pose ROM
+ * matrix or 12 tight joint close-up cameras in milliseconds with zero geometry
+ * regeneration or rebind.
  */
 export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -88,10 +91,15 @@ function buildPoseMatrix(
 
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-  const key: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1.8);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const key: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1.65);
   key.position.set(1.5, 3, 2.5);
-  scene.add(key, key.target, rootGroup);
+  const rearFill: THREE.DirectionalLight = new THREE.DirectionalLight(
+    0xffffff,
+    1.25,
+  );
+  rearFill.position.set(-1.5, 2.5, -2.5);
+  scene.add(key, key.target, rearFill, rearFill.target, rootGroup);
 
   rootGroup.updateMatrixWorld(true);
   const box: THREE.Box3 = new THREE.Box3().setFromObject(rootGroup);
@@ -109,15 +117,33 @@ function buildPoseMatrix(
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
 
+  const isCloseups: boolean = pose === "pose-closeups";
   return {
     scene,
     camera,
-    durationSeconds: HUMAN_CAPTURE_POSE_MATRIX.length,
+    durationSeconds: isCloseups
+      ? HUMAN_CAPTURE_CLOSEUPS.length
+      : HUMAN_CAPTURE_POSE_MATRIX.length,
     fps: 1,
     width: RASTER,
     height: RASTER,
     marks: (): readonly IAutoMovieMark[] => [],
     seek: async (seconds: number): Promise<void> => {
+      if (isCloseups) {
+        const idx: number = Math.max(
+          0,
+          Math.min(HUMAN_CAPTURE_CLOSEUPS.length - 1, Math.round(seconds)),
+        );
+        const shot: IHumanCaptureCloseupEntry = HUMAN_CAPTURE_CLOSEUPS[idx]!;
+        instance.applyPose(
+          poseFromCaptureMatrix(prepared.skeleton.id, shot.poseIndex),
+        );
+        rootGroup.updateMatrixWorld(true);
+        camera.position.set(shot.eye[0], shot.eye[1], shot.eye[2]);
+        camera.lookAt(shot.target[0], shot.target[1], shot.target[2]);
+        camera.updateMatrixWorld(true);
+        return;
+      }
       instance.applyPose(
         poseFromCaptureMatrix(prepared.skeleton.id, seconds),
       );

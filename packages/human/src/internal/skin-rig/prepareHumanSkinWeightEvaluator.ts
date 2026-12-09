@@ -234,7 +234,7 @@ function addAxialWeights(
     //   and rises slightly toward the TMJ so the cheek stretches naturally with zero box step.
     const headScale: number = Math.max(0.5, ctx.neckSpan / 0.148);
     const absZ: number = Math.abs(p[2]);
-    const cheekBlend: number = ramp(absZ, 0.028 * headScale, 0.012 * headScale);
+    const cheekBlend: number = ramp(absZ, 0.024 * headScale, 0.012 * headScale);
     const backFrac: number = clamp(
       (ctx.mouthX - p[0]) / Math.max(0.03, ctx.mouthX - ctx.jaw[0]),
       0,
@@ -242,10 +242,10 @@ function addAxialWeights(
     );
     const fissureY: number =
       ctx.mouthY + cheekBlend * backFrac * (ctx.jaw[1] - ctx.mouthY) * 0.45;
-    const fissureHalf: number = (0.004 + cheekBlend * 0.02) * headScale;
+    const fissureHalf: number = (0.0032 + cheekBlend * 0.022) * headScale;
     const belowBoundary: number = ramp(
       fissureY - p[1],
-      0.002 * headScale,
+      0.0018 * headScale,
       fissureHalf,
     );
 
@@ -337,16 +337,16 @@ function shoulderArmShare(
   const armScale: number = ctx.humerusLen / 0.27;
   const topFrac: number = ramp(dy, 0.0, 0.045);
   const dz50: number =
-    -0.015 * armScale + 0.9 * Math.max(0, -dy);
-  const dzHalf: number = (0.03 + 0.028 * topFrac) * armScale;
+    -0.015 * armScale + 1.05 * Math.max(0, -dy);
+  const dzHalf: number = (0.028 + 0.028 * topFrac) * armScale;
   const ringShare: number = ramp(dz, dz50, dzHalf);
 
-  // Below the axillary crease (dy < -0.26 * humerusLen), the torso wall stays 100% trunk
+  // Below the axillary crease (dy < -0.22 * humerusLen), the torso wall stays 100% trunk
   // while the physically separated hanging arm (dArm/R_arm < dTrunk/R_chest) keeps 100% arm.
   const aboveAxilla: number = ramp(
-    dy - -0.26 * ctx.humerusLen,
+    dy - -0.22 * ctx.humerusLen,
     0,
-    0.08 * ctx.humerusLen,
+    0.075 * ctx.humerusLen,
   );
   const normalizedMargin: number =
     dTrunk / ctx.chestRadius - dArm / ctx.armRadius;
@@ -385,9 +385,9 @@ function addArmWeights(
   const distalArmShare: number = Math.max(0, 1 - clavShare);
   addWeight(out, "rightShoulder", armShare * clavShare);
 
-  // Elbow split (MPFB2 elbow crossover centered at elbow, half-width 0.13 of humerus).
+  // Elbow split (MPFB2 elbow crossover: smooth 10 cm span centered at elbow joint).
   const elbowSigned: number = (ua.t - 1) * ctx.humerusLen;
-  const pastElbow: number = ramp(elbowSigned, 0, 0.13 * ctx.humerusLen);
+  const pastElbow: number = ramp(elbowSigned, 0, 0.15 * ctx.humerusLen);
 
   // Wrist split (MPFB2 wrist crossover centered at wrist, half-width 0.12 of forearm).
   const wristSigned: number = (la.t - 1) * ctx.forearmLen;
@@ -451,10 +451,10 @@ function hipLegShare(
       0.012 * Math.max(0, ap) -
       0.055 * Math.max(0, -ap));
   const dy: number = p[1] - ctx.upperLeg[1];
-  const vertLeg: number = ramp(dy50 - dy, 0, 0.2 * ctx.femurLen);
-  // Softly fade leg pull to 0 along the pubic midline raphe while keeping inner thighs below crotch smooth.
-  const belowCrotch: number = ramp(-0.22 * ctx.femurLen - dy, 0, 0.08 * ctx.femurLen);
-  const offRaphe: number = Math.max(belowCrotch, ramp(p[2], 0.02, 0.02));
+  const vertLeg: number = ramp(dy50 - dy, 0, 0.21 * ctx.femurLen);
+  // Keep the sagittal perineal midline strictly on hips (0% bilateral leg blend)
+  // so wide leg abduction never pulls the perineum downward into a V-spike.
+  const offRaphe: number = ramp(p[2], 0.022, 0.02);
   return vertLeg * offRaphe;
 }
 
@@ -472,9 +472,15 @@ function addLegWeights(
   const ul = projectSegment(p, ctx.upperLeg, ctx.lowerLeg);
   const ll = projectSegment(p, ctx.lowerLeg, ctx.foot);
 
-  // Knee crossover centered at knee joint (MPFB2 half-width 0.11 of femur).
+  // MPFB2-calibrated anterior (patella) vs posterior (popliteal) knee crossover:
+  // Anterior shifts slightly distal (-0.075 * femurLen, half 0.15 * femurLen) so the
+  // patella glides smoothly with the femur; posterior centers at -0.045 * femurLen
+  // (half 0.135 * femurLen) to eliminate sharp popliteal V-pinching on deep bends.
+  const apKnee: number = ramp(p[0] - ctx.lowerLeg[0], 0, 0.035);
+  const kneeCenter: number = (0.045 + 0.03 * apKnee) * ctx.femurLen;
+  const kneeHalf: number = (0.135 + 0.015 * apKnee) * ctx.femurLen;
   const kneeSigned: number = (ul.t - 1) * ctx.femurLen;
-  const pastKnee: number = ramp(kneeSigned, 0, 0.11 * ctx.femurLen);
+  const pastKnee: number = ramp(kneeSigned, kneeCenter, kneeHalf);
 
   // Ankle crossover centered at ankle joint (MPFB2 half-width 0.10 of tibia).
   const ankleSigned: number = (ll.t - 1) * ctx.tibiaLen;
@@ -677,9 +683,15 @@ function evaluateCanonicalRight(
     low.includes("tibia")
   ) {
     const share: number = hipLegShare(ctx, p);
-    // Saturate to 100% leg only well down the femur shaft (past band.leg seam).
+    // Free leg shaft separates across the inter-thigh air gap below the crotch;
+    // hip collar (`band.leg`) stays strictly on the continuous 4-quadrant field.
+    const isHipCollar: boolean =
+      low.includes("band.") || low.includes("join.") || low.includes("root.");
     const ul = projectSegment(p, ctx.upperLeg, ctx.lowerLeg);
-    const effectiveLeg: number = Math.max(share, ramp(ul.t, 0.42, 0.16));
+    const alongLeg: number = isHipCollar
+      ? ramp(ul.t, 0.42, 0.16)
+      : ramp(ul.t, 0.25, 0.11);
+    const effectiveLeg: number = Math.max(share, alongLeg);
     addAxialWeights(ctx, p, 1 - effectiveLeg, out);
     addLegWeights(ctx, p, effectiveLeg, out);
     return out;

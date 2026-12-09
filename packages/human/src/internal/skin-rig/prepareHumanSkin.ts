@@ -24,6 +24,7 @@ import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
+import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 const GRID_S: number = 32;
@@ -212,7 +213,10 @@ export function prepareHumanSkin(
   // `physicalVertices` aliases strictly on the engine's nanometre topology grid.
   const headOrigin = rig.jointPositions.get("head")!;
   const jawOrigin = rig.jointPositions.get("jaw")!;
-  const mouthY: number = headOrigin[1] - 0.041;
+  const mouthY: number =
+    mouthOriginMetres !== undefined
+      ? mouthOriginMetres[1]
+      : headOrigin[1] - 0.041;
   const firstAtWeightPos: Map<bigint, number> = new Map();
   const weightDuplicateGroups: Map<bigint, number[]> = new Map();
   const firstAtNanoPos: Map<bigint, number> = new Map();
@@ -301,6 +305,34 @@ export function prepareHumanSkin(
     }
   }
 
+  // Geodesic mesh-graph harmonic smoothing across sewn collars (trunk<->root.arm<->arm,
+  // trunk<->band.leg<->leg, hand<->finger.*, knee, elbow) with Dirichlet locks on rigid
+  // appendages and the oral fissure so zero cross-air-gap or upper-lip bleed occurs.
+  const headPos: AutoMovieVector3Tuple = rig.jointPositions.get("head")!;
+  const neckPos: AutoMovieVector3Tuple = rig.jointPositions.get("neck")!;
+  const jawPos: AutoMovieVector3Tuple = rig.jointPositions.get("jaw")!;
+  const pelvisPos: AutoMovieVector3Tuple = rig.jointPositions.get("hips")!;
+  const neckSpan: number = Math.max(0.05, headPos[1] - neckPos[1]);
+  const resolvedMouth: AutoMovieVector3Tuple = mouthOriginMetres ?? [
+    headPos[0] + 0.079 * (neckSpan / 0.148),
+    headPos[1] - 0.041 * (neckSpan / 0.148),
+    0,
+  ];
+  smoothHumanSkinWeights({
+    vertexCount,
+    positions: mesh.positions,
+    indices: mesh.indices,
+    coordinates: mesh.coordinates,
+    owners: mesh.owners,
+    jointCount: palette.length,
+    boneIndices,
+    weights,
+    mouthOriginMetres: resolvedMouth,
+    jawOriginMetres: jawPos,
+    pelvisOriginMetres: pelvisPos,
+    neckSpan,
+  });
+
   const physicalSources: IAutoMovieMeshPhysicalSource[] = [];
   const physicalVertexMap: (number | null)[] = new Array<number | null>(
     vertexCount,
@@ -380,7 +412,11 @@ export function prepareHumanSkin(
   const indices: number[] = Array.from(mesh.indices);
   const normals: number[] = computeSmoothNormals(positions, indices);
   const targets: IAutoMovieMeshMorphTarget[] = includeCorrectives
-    ? buildHumanSkinCorrectives(positions, rig)
+    ? buildHumanSkinCorrectives(positions, normals, rig, mouthOriginMetres, {
+        joints: palette,
+        boneIndices,
+        weights,
+      })
     : [];
 
   const bodyMesh: IAutoMovieMesh = {
