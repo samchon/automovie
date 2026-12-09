@@ -11,7 +11,7 @@ Type errors are read from the repo-root `type.watch.log`, written by the one sha
 
 ## ttsc 0.39.5 (since e7f057f7e9)
 
-The watch running since 2026-12-10 02:20 uses ttsc 0.39.5. Its first pass spent its first minutes building the `typia` and `@ttsc/lint` source plugins (a cold Go cache), and its log has no `project-input watch unavailable` line, which ttsc 0.39.4 printed when a file change started no new pass. Whether 0.39.5 starts a new pass on a file change is unverified until a second `rebuilding at` line follows an edit made after the first pass ends; at 03:05 the first pass was still running.
+The watch running since 2026-12-10 02:20 uses ttsc 0.39.5. Its first pass began at 02:20:40, spent its first minutes building the `typia` and `@ttsc/lint` source plugins (a cold Go cache), and wrote its last result at 03:01. Edits made after it started a second pass at 03:21:24 (`rebuilding at AM 3:21:24`), so 0.39.5 does start a new pass on a file change; ttsc 0.39.4 printed `project-input watch unavailable` instead. The first pass printed a `ttsc: <path>\tsconfig.json` line for four tsconfigs only, each followed by its errors, in path order (archetypes, ingest, motions, recovery); every other tsconfig printed nothing.
 
 In that pass `@ttsc/lint` could not load `packages/ingest/lint.config.ts`: `ttsx: dependency build of config/tsconfig.json did not report authoritative emit provenance`. The archetypes, motions and recovery tsconfigs loaded the same `createLintConfig()` from `@automovie/config`, so the log carries no lint result for `packages/ingest`; CI is its lint gate.
 
