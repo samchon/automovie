@@ -21,7 +21,6 @@ import { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
 import { AutoMovieMotionFish } from "../../entity/AutoMovieMotionFish";
 import { AutoMovieMotionFlock } from "../../entity/AutoMovieMotionFlock";
 import { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
-import { AutoMovieMotionFlock } from "../../entity/AutoMovieMotionFlock";
 import { AutoMovieMotionRotorcraft } from "../../entity/AutoMovieMotionRotorcraft";
 import { AutoMovieMotionSnake } from "../../entity/AutoMovieMotionSnake";
 
