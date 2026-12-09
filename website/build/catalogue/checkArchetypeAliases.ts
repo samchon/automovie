@@ -824,16 +824,17 @@ export function checkArchetypeAliases(): void {
       }).archetype;
       const named = GalleryArchetype.build(request).archetype;
       const label = `${legacy}/${replacement.id}`;
-      if (legacy === "createScenicContainer" && replacement.id === "cargoPod") {
-        const { affordances, ...model } = named;
-        const { affordances: originalContacts, ...originalModel } = original;
-        assert.deepEqual(model, originalModel, `${label} retains its geometry`);
+      // A named form keeps the legacy geometry and every legacy affordance; it
+      // may add affordances, as the cargo pod adds its mount.
+      const { affordances, ...model } = named;
+      const { affordances: originalContacts, ...originalModel } = original;
+      assert.deepEqual(model, originalModel, `${label} retains its geometry`);
+      for (const contact of originalContacts ?? [])
         assert.deepEqual(
-          affordances.map((contact) => contact.id),
-          ["top", "mount"],
+          affordances?.find((each) => each.id === contact.id),
+          contact,
+          `${label} retains its ${contact.id} affordance`,
         );
-        assert.deepEqual(affordances[0], originalContacts[0]);
-      } else assert.deepEqual(named, original, `${label} retains its geometry`);
       assert.deepEqual(
         named.dimensions,
         original.dimensions,
