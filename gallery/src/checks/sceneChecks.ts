@@ -3,6 +3,7 @@ import type { IScene } from "../scenes/structures/IScene";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
+import { checkLowTableScramble } from "./checkLowTableScramble";
 import { checkPlaygroundCues } from "./checkPlaygroundCues";
 import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -69,6 +70,11 @@ export namespace sceneChecks {
       name: "Victory lap with a low five",
       readers: checkVictoryLap.READERS,
       probe: checkVictoryLap.probe,
+    },
+    {
+      name: "Low table scramble",
+      readers: checkLowTableScramble.READERS,
+      probe: null,
     },
     {
       name: "vehicles",

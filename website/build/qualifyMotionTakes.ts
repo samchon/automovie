@@ -201,37 +201,6 @@ function latency(
   };
 }
 
-/** The athlete's hands release while the knee and foot still bear on the table. */
-function checkScramble(built: IAutoMovieMotionHumanPerformance.IView): void {
-  const scramble: IAutoMovieMotionHumanSegment | undefined = built
-    .segments("ath")
-    .find(({ name }): boolean => name === "scramble");
-  assert(scramble, "the athlete has no scramble");
-  const duration: number = scramble.motion.end;
-  assert(Number.isFinite(duration) && duration > 0, "invalid scramble duration");
-  const released: number | undefined = scramble.motion.events.find(
-    ({ name }): boolean => name === "handsFree",
-  )?.time;
-  assert(released !== undefined, "the scramble has no hand release");
-  const releasedShare: number = released / duration;
-  const bearing: typeof scramble.motion.contacts = scramble.motion.contacts.filter(
-    ({ start, end }): boolean => start <= releasedShare && releasedShare < end,
-  );
-  assert.deepEqual(bearing.map(({ part }) => part).sort(), [
-    "leftFoot",
-    "rightLowerLeg",
-  ]);
-  assert(
-    bearing.every(
-      ({ support }): boolean =>
-        support.kind === "prop" &&
-        support.subject === "table" &&
-        support.point === "front",
-    ),
-    "the knee and foot keep the table's material frame",
-  );
-}
-
 /** Run one uncached take through the website's sample and bake contracts. */
 function qualify(id: string): void {
   const item: IBakeJob = job(id);
@@ -279,7 +248,6 @@ function qualify(id: string): void {
   assert.equal(decoded.track.frames, made.track.frames);
   assert.deepEqual(decoded.track.values, made.track.values);
   assert(built);
-  if (id === "low-table-scramble") checkScramble(built);
   const film: AutoMovieMotionHumanPerformance = built;
   const readers: IReader[] = film.performers.map(({ subject }) => ({
     subject,
