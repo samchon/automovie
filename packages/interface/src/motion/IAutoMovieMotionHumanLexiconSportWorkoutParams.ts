@@ -123,9 +123,6 @@ export interface IAutoMovieMotionHumanLexiconSportWorkoutParams {
   /** The triangle of yoga. */
   triangle: Omit<IAutoMovieMotionHumanWorkout.IParams, "kind">;
 
-  /** Karate's front stance. */
-  frontStance: Omit<IAutoMovieMotionHumanWorkout.IParams, "kind">;
-
   /** Karate's low block. */
   lowBlock: Omit<IAutoMovieMotionHumanWorkout.IParams, "kind">;
 

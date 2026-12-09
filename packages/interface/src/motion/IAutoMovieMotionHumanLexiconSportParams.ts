@@ -79,6 +79,9 @@ export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotio
   /** Straight punches from the horse stance (choku-zuki). */
   karatePunches: Omit<IAutoMovieMotionHumanMartialArt.IParams, "kind">;
 
+  /** Karate's front stance (zenkutsu-dachi). */
+  frontStance: Omit<IAutoMovieMotionHumanMartialArt.IParams, "kind">;
+
   /** The push of tai chi. */
   taiChiPush: Omit<IAutoMovieMotionHumanMartialArt.IParams, "kind">;
 
