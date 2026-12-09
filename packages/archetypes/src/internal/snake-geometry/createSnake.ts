@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSn
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IChainJoint } from "../chain-body/addChainHinges";
+import type { IChainJoint } from "../chain-body/IChainJoint";
 import { addChainHinges } from "../chain-body/addChainHinges";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
 import { SNAKE_SEGMENTS } from "./SNAKE_SEGMENTS";

@@ -33,12 +33,12 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(bird);
   // Pennycuick (1990): a 0.647 m pigeon wing pair spans 0.064 m^2; the area
   // scales with the drawn span squared at the same shape.
-  const span: number = bird.dimensions.span;
+  const span: number = bird.dimensions.span ?? Number.NaN;
   const result: AutoMovieMotionBird.IFlightResult<string> = AutoMovieMotionBird.flight({
     entity,
     wings: {
       mode: "flapBound",
-      mass: bird.dimensions.mass,
+      mass: bird.dimensions.mass ?? Number.NaN,
       span,
       area: 0.064 * (span / 0.647) ** 2,
       frequency: 2,
@@ -96,16 +96,13 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
  */
 test("the serpentine law prepares its wave on the stock snake archetype's own links", (): void => {
   const snake = AutoMovieArchetypeSnake.create();
+  const length: number = snake.dimensions.length ?? Number.NaN;
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(snake);
-  const links: number[] = chainLinks(
-    entity,
-    AutoMovieArchetypeSnake.SEGMENTS,
-    snake.dimensions.length,
-  );
+  const links: number[] = chainLinks(entity, AutoMovieArchetypeSnake.SEGMENTS, length);
   assert.equal(links.length, AutoMovieArchetypeSnake.SEGMENTS);
   const wave = AutoMovieMotionSnake.serpentine({
     links,
-    wavelength: snake.dimensions.length / 1.5,
+    wavelength: length / 1.5,
     frequency: 1,
     winding: 40,
   });
@@ -122,7 +119,7 @@ test("the serpentine law prepares its wave on the stock snake archetype's own li
  */
 test("the body-and-tail law prepares its wave on the stock fish archetype's own links", (): void => {
   const fish = AutoMovieArchetypeFish.create();
-  const length: number = fish.dimensions.length;
+  const length: number = fish.dimensions.length ?? Number.NaN;
   const links: number[] = chainLinks(
     AutoMovieEngineEntity.fromModel(fish),
     AutoMovieArchetypeFish.SEGMENTS,

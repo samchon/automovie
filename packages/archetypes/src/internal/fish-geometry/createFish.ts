@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeFish } from "../../animals/AutoMovieArchetypeFis
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IChainJoint } from "../chain-body/addChainHinges";
+import type { IChainJoint } from "../chain-body/IChainJoint";
 import { addChainHinges } from "../chain-body/addChainHinges";
 import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_SEGMENTS } from "./FISH_SEGMENTS";

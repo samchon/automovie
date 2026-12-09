@@ -9,9 +9,10 @@ test("holds the rainbow trout's band middle straight along -Z with FishBase's ma
   const fish = createFish({});
   // Missouri Department of Conservation: 254 to 381 mm total length.
   const length: number = (0.254 + 0.381) / 2;
-  assert.ok(Math.abs(fish.dimensions.length - length) <= 1e-12);
+  assert.ok(Math.abs((fish.dimensions.length ?? Number.NaN) - length) <= 1e-12);
   // FishBase: W = 0.00933 L^3.03, grams from centimetres.
-  assert.ok(Math.abs(fish.dimensions.mass - (0.00933 * (length * 100) ** 3.03) / 1000) <= 1e-12);
+  const mass: number = fish.dimensions.mass ?? Number.NaN;
+  assert.ok(Math.abs(mass - (0.00933 * (length * 100) ** 3.03) / 1000) <= 1e-12);
   const hinges = fish.affordances.filter(({ kind }) => kind === "hinge");
   assert.deepEqual(
     hinges.map(({ id }) => id),

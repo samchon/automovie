@@ -18,8 +18,8 @@ const ROOT: IAutoMovieRigidTransform = {
 test("lays the corn snake's band middle straight along -Z on eleven hinges a twelfth of its length apart", (): void => {
   const snake = createSnake({});
   // Florida Museum: most adults 0.76 to 1.22 m.
-  assert.ok(Math.abs(snake.dimensions.length - 0.99) <= 1e-12);
-  assert.ok(snake.dimensions.mass > 0);
+  assert.ok(Math.abs((snake.dimensions.length ?? Number.NaN) - 0.99) <= 1e-12);
+  assert.ok((snake.dimensions.mass ?? Number.NaN) > 0);
   const hinges = snake.affordances.filter(({ kind }) => kind === "hinge");
   assert.deepEqual(
     hinges.map(({ id }) => id),

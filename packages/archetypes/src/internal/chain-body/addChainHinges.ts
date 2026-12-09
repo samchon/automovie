@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IChainJoint } from "./IChainJoint";
 
 /**
  * Hang a body's links on a chain of hinges, head to tail.
@@ -34,18 +35,6 @@ export function addChainHinges<Id extends string, Dimension extends string>(
       ...(index === 0 ? {} : { rides: joints[index - 1]!.id }),
     });
   });
-}
-
-/** One hinge of a chain body. */
-export interface IChainJoint<Id extends string> {
-  /** The hinge's affordance id, the link's id once lowered. */
-  id: Id;
-
-  /** The joint, model metres. */
-  at: IAutoMovieVector3;
-
-  /** The parts of the link behind the joint. */
-  parts: readonly string[];
 }
 
 /** The hinges' axis. */
