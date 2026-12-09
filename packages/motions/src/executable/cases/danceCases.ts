@@ -71,7 +71,7 @@ export function* danceCases(
           ],
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "dance",
-            params: { kind: stepped(kind), bpm: 120, count: 8 },
+            params: { ...figure(kind), bpm: 120, count: 8 },
             template: AutoMovieMotionHumanWorkout.dance,
           }).node,
         });
@@ -204,19 +204,44 @@ export function* danceCases(
 }
 
 /*
- * The stepped figure `AutoMovieMotionHumanWorkout.dance` plays for a kind.
+ * The figure `AutoMovieMotionHumanWorkout.dance` plays for a kind: a stepping
+ * pattern as it is, a planted one with its excursion.
  * Parameter kind: The vocabulary's dance kind.
- * Returns: The figure.
- * Throws: For `bounce` and `sway`, which no shipped template plays yet.
+ * Returns: The figure without its tempo.
  */
-function stepped(
+function figure(
   kind: IAutoMovieMotionHumanDance.Kind,
-): AutoMovieMotionHumanWorkout.IDanceSteps["kind"] {
-  if (kind === "stepTouch" || kind === "boxStep") return kind;
-  throw new Error(
-    `The dance kind "${kind}" has no shipped template: AutoMovieMotionHumanWorkout.dance plays stepTouch and boxStep only.`,
-  );
+): DanceCasesFigure {
+  switch (kind) {
+    case "bounce":
+      return { kind, excursion: BOUNCE };
+    case "sway":
+      return { kind, excursion: SWAY };
+    case "stepTouch":
+    case "boxStep":
+      return { kind };
+  }
 }
+
+/*
+ * Metres the hips drop on each beat of the bounce, and travel toward each foot
+ * in the sway: a small knee bounce and a slightly wider sway, a social
+ * dancer's easy groove, as the gallery's dance circle stages them. A staging
+ * choice, not a measurement; the sway stays well inside half the stance.
+ */
+const BOUNCE: number = 0.04;
+
+/*
+ * See `BOUNCE`.
+ */
+const SWAY: number = 0.05;
+
+/*
+ * A dance figure without its tempo.
+ */
+type DanceCasesFigure =
+  | Pick<AutoMovieMotionHumanWorkout.IDanceSteps, "kind">
+  | Pick<AutoMovieMotionHumanWorkout.IDancePlanted, "kind" | "excursion">;
 
 /*
  * The alternatives of `DanceCasesExtremesSign`'s site.

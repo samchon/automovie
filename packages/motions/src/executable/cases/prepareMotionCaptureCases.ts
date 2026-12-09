@@ -24,6 +24,7 @@ import { householdCases } from "./householdCases";
 import { jumpCases } from "./jumpCases";
 import { locomotionCases } from "./locomotionCases";
 import { martialArtCases } from "./martialArtCases";
+import { matCases } from "./matCases";
 import { motionDiversityCases } from "./motionDiversityCases";
 import { racketCases } from "./racketCases";
 import { reactionCases } from "./reactionCases";
@@ -228,6 +229,10 @@ export function prepareMotionCaptureCases(
       return exerciseCases();
     case "exercise-sweep":
       return exerciseCases(MotionBodies.SWEEP);
+    case "mat":
+      return matCases();
+    case "mat-sweep":
+      return matCases(MotionBodies.SWEEP);
     case "stretch":
       return stretchCases();
     case "stretch-sweep":

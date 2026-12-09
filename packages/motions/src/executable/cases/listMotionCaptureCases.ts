@@ -91,6 +91,8 @@ export function listMotionCaptureCases(): readonly string[] {
     "self-sweep",
     "exercise",
     "exercise-sweep",
+    "mat",
+    "mat-sweep",
     "stretch",
     "stretch-sweep",
     "dance",
