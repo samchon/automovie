@@ -202,7 +202,7 @@ export function syncPersistentCollisionWorld(
   const pairCache: Map<string, IPersistentBroadphasePair> = world.pairCache;
   for (let d: number = 0; d < dirtyProxies.length; ++d) {
     const p: IPersistentBodyProxy = proxies[dirtyProxies[d]!]!;
-    for (const pair of p.pairs) {
+    for (const pair of p.pairs.values()) {
       const a: IPersistentBodyProxy = pair.first;
       const b: IPersistentBodyProxy = pair.second;
       if (
@@ -216,8 +216,8 @@ export function syncPersistentCollisionWorld(
         b.padMaxZ < a.padMinZ
       ) {
         pairCache.delete(pair.key);
-        a.pairs.delete(pair);
-        b.pairs.delete(pair);
+        a.pairs.delete(b.index);
+        b.pairs.delete(a.index);
         dirtyPairs.delete(pair);
       } else {
         pair.dirty = true;
@@ -230,7 +230,8 @@ export function syncPersistentCollisionWorld(
   // DYNAMIC) for every dirty bounded proxy.
   const stack: IDynamicAabbNode[] = world.queryStack;
   function onOverlap(p: IPersistentBodyProxy, otherIdx: number): void {
-    if (otherIdx === p.index) return;
+    // A surviving pair was revalidated above; only a new overlap names its key.
+    if (otherIdx === p.index || p.pairs.has(otherIdx)) return;
     const other: IPersistentBodyProxy = proxies[otherIdx]!;
     if (!other.bounded) return;
     if (p.groupKey !== "" && p.groupKey === other.groupKey) return;
@@ -247,7 +248,6 @@ export function syncPersistentCollisionWorld(
     const [first, second]: [IPersistentBodyProxy, IPersistentBodyProxy] =
       compareCodeUnits(p.id, other.id) < 0 ? [p, other] : [other, p];
     const key: string = `${first.id}\u0000${second.id}`;
-    if (pairCache.has(key)) return;
     const entry: IPersistentBroadphasePair = {
       key,
       first,
@@ -269,8 +269,8 @@ export function syncPersistentCollisionWorld(
       certifiedGap: 0,
     };
     pairCache.set(key, entry);
-    first.pairs.add(entry);
-    second.pairs.add(entry);
+    first.pairs.set(second.index, entry);
+    second.pairs.set(first.index, entry);
     dirtyPairs.add(entry);
   }
 

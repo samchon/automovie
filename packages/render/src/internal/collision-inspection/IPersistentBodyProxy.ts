@@ -55,6 +55,11 @@ export interface IPersistentBodyProxy {
   stage: number;
   movedThisFrame: boolean;
   motionPose: ICollisionMotionPose | null | undefined;
-  /** Active broadphase pairs currently referencing this proxy. */
-  readonly pairs: Set<IPersistentBroadphasePair>;
+  /**
+   * Active broadphase pairs referencing this proxy, keyed by the other proxy's
+   * index, so a pair is found by integer lookup as Bullet3's
+   * `btHashedOverlappingPairCache::findPair` hashes proxy uids (`d3afe76132fc`,
+   * `btOverlappingPairCache.cpp:102-125`, zlib).
+   */
+  readonly pairs: Map<number, IPersistentBroadphasePair>;
 }

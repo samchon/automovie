@@ -275,7 +275,7 @@ export function createPersistentCollisionWorld(
       stage: 0,
       movedThisFrame: true,
       motionPose: undefined,
-      pairs: new Set(),
+      pairs: new Map(),
     };
     placePersistentProxyGeometry(proxy, readings);
     if (!proxy.bounded) unboundedParts.push(proxy.id);
@@ -431,8 +431,8 @@ export function createPersistentCollisionWorld(
           certifiedGap: 0,
         };
         pairCache.set(key, entry);
-        first.pairs.add(entry);
-        second.pairs.add(entry);
+        first.pairs.set(second.index, entry);
+        second.pairs.set(first.index, entry);
         dirtyPairs.add(entry);
       },
     );
