@@ -54,8 +54,6 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     acceleration: number;
     /** The braking, metres per second squared. */
     deceleration: number;
-    /** A slack trace's sag below its chord at its middle, metres, positive. */
-    sag: number;
     /**
      * Authored ground under the horse and the cart's wheels; level Y=0 when
      * absent.
@@ -83,8 +81,8 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     /** The cart's world placement. */
     placement: IAutoMovieTransform;
     /**
-     * The laid traces, absent when detached; a slack trace sags through
-     * intermediate points.
+     * The laid traces, absent when detached; a slack trace keeps its taut
+     * length, hanging on its catenary through intermediate points.
      */
     traces: readonly AutoMovieArchetypeRide.ILineState[];
     /** The driving lines while the horse stands in the shafts. */

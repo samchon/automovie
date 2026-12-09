@@ -1,7 +1,11 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
@@ -24,7 +28,7 @@ export namespace AutoMovieArchetypeEquineDraft {
    *
    * @param horse A horse in harness tack.
    * @param cart A cart built for that horse.
-   * @param params The trajectory stages, durations, trace sag and optional footing.
+   * @param params The trajectory stages, durations and optional footing.
    * @returns The take.
    * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit,
    *   invalid stage values, and refusals from the ride or towing contracts.
@@ -79,14 +83,14 @@ const SAG_POINTS: number = 9;
  * and after unhooking; hanging slack while hooked at a stand and while the
  * horse brakes, when the breeching rather than the collar holds the cart back
  * (the harness's breeching); drawn straight between the collar's
- * points of draft and the single tree's ends while the horse pulls. A slack
- * trace sags `sag` metres at its middle along a parabola through `SAG_POINTS`
- * points; this is a look, not a cable simulation or a measured draught force.
- * The driving lines are laid while the horse stands in the shafts.
+ * points of draft and the single tree's ends while the horse pulls. Each trace
+ * keeps its taut length: straight while its chord reaches it and hanging on the
+ * catenary of that length through `SAG_POINTS` points whenever the chord
+ * closes, so its sag grows continuously as the ends move closer. The driving
+ * lines are laid while the horse stands in the shafts.
  * @param horse A horse in `harness` tack.
  * @param cart A `cart` kind built for that horse.
- * @param params The trajectory stages, their durations, the trace sag and optional
- * footing.
+ * @param params The trajectory stages, their durations and optional footing.
  * @returns The take.
  * For a horse without the harness's hitch,
  * a cart whose coupling or single tree does not fit the horse's hitch and
@@ -125,7 +129,7 @@ function equineDraft(
       value,
       feasible: null,
       reason,
-      fix: "Put a harnessed horse to a cart built for it, with positive stage durations and sag.",
+      fix: "Put a harnessed horse to a cart built for it, with positive stage durations.",
     });
   }
   for (const key of [
@@ -135,7 +139,6 @@ function equineDraft(
     "cruise",
     "acceleration",
     "deceleration",
-    "sag",
   ] as const)
     if (params[key] <= 0) refuse(key, params[key], "must be positive");
   if (params.pull.length === 0 || params.depart.length === 0)
@@ -248,7 +251,6 @@ function equineDraft(
   };
   const traces: AutoMovieArchetypeRide.ILine[] =
     AutoMovieArchetypeCart.lines(cart);
-  const sag = prepareSlackEquineHarness(params.sag, SAG_POINTS);
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined
@@ -287,6 +289,20 @@ function equineDraft(
       ground,
     },
   );
+  // Each trace's fixed length is its taut chord, measured once while the horse
+  // pulls; a slack trace keeps that length on its catenary.
+  type Lay = (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[];
+  const lays = new Map<string, Lay>();
+  for (const line of towed.readTow(hold(events.pull - events.connect)).trailer
+    .lines ?? [])
+    if (line.id.startsWith("trace"))
+      lays.set(
+        line.id,
+        prepareSlackEquineHarness(
+          AutoMovieEngineVector3.distance(line.points[0]!, line.points.at(-1)!),
+          SAG_POINTS,
+        ),
+      );
 
   return { duration: ride.duration, events, ride, at };
 
@@ -355,15 +371,16 @@ function equineDraft(
   }
 
   /*
-   * A trace hanging below its chord on a parabola of the authored sag.
+   * A slack trace hanging on the catenary of its fixed length, straight while
+   * its chord reaches that length.
    */
   function slack(
     line: AutoMovieArchetypeRide.ILineState,
   ): AutoMovieArchetypeRide.ILineState {
-    return {
-      ...line,
-      points: sag(line.points[0]!, line.points.at(-1)!),
-    };
+    const lay: Lay | undefined = lays.get(line.id);
+    return lay === undefined
+      ? line
+      : { ...line, points: lay(line.points[0]!, line.points.at(-1)!) };
   }
 
   /*

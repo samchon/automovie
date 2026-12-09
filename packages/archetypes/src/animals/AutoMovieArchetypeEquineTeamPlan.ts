@@ -79,8 +79,6 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
     trace: number;
     /** Whether the team brakes to a stop at the end; it ends at speed otherwise. */
     stop: boolean;
-    /** A slack trace's sag, metres. */
-    sag: number;
   }
 
   /** One displayed second of the team. */
@@ -98,7 +96,10 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
     vehicle: AutoMovieArchetype<VehicleId, VehicleD>;
     /** The vehicle's world placement. */
     placement: IAutoMovieTransform;
-    /** Pole straps, traces and lead traces as laid; a slack trace sags. */
+    /**
+     * Pole straps, traces and lead traces as laid; a trace keeps its fixed
+     * length, straight when taut and on its catenary when slack.
+     */
     lines: readonly AutoMovieArchetypeRide.ILineState[];
   }
 

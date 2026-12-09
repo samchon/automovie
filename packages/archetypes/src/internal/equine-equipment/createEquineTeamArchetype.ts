@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -67,7 +68,6 @@ export function createEquineTeamArchetype(
     "length",
     "cruise",
     "rate",
-    "sag",
     "trace",
   ] as const)
     if (params[key] <= 0) refuse(key, params[key], "must be positive");
@@ -230,7 +230,44 @@ export function createEquineTeamArchetype(
   const reined: boolean = vehicle.affordances.some(
     (a: IAutoMovieAffordance): boolean => a.id === "leftLineGrip",
   );
-  const sag = prepareSlackEquineHarness(params.sag, EQUINE_TEAM_SAG_POINTS);
+  // Each trace's fixed length is its taut length: the greatest span it must
+  // reach while the team pulls. A slack trace keeps that length on its
+  // catenary.
+  type Lay = (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[];
+  const slack: Lay[][] = placed.map(
+    (
+      place: AutoMovieArchetypeEquineTeamPlan.IPlace,
+      k: number,
+    ): Lay[] => {
+      const spread: number = rigs[k]!.draft.x;
+      return EQUINE_HARNESS_SIDES.map(
+        ([side, sign]: readonly ["left" | "right", number]): Lay => {
+          const local: IAutoMovieVector3 = {
+            x: coupling.x + place.lateral + sign * spread,
+            y: coupling.y,
+            z: coupling.z - (place.ahead < 0 ? params.trace : 0),
+          };
+          let length: number = 0;
+          for (let step: number = 0; step <= 8; ++step) {
+            const seconds: number = (step / 8) * brake;
+            const from: IAutoMovieVector3 = partEquineTeamArchetype(
+              rides[k]!.at(seconds),
+              EQUINE_HARNESS_ENDS.draft[side],
+            );
+            const to: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(
+              towed.at(seconds).placement,
+              local,
+            );
+            length = Math.max(
+              length,
+              AutoMovieEngineVector3.distance(from, to),
+            );
+          }
+          return prepareSlackEquineHarness(length, EQUINE_TEAM_SAG_POINTS);
+        },
+      );
+    },
+  );
 
   return {
     duration: head.duration,
@@ -281,7 +318,7 @@ export function createEquineTeamArchetype(
           AutoMovieArchetypeEquine.Dimension
         > = samples[k]!;
         const spread: number = rigs[k]!.draft.x;
-        for (const [side, sign] of EQUINE_HARNESS_SIDES) {
+        for (const [sideIndex, [side, sign]] of EQUINE_HARNESS_SIDES.entries()) {
           const from: IAutoMovieVector3 = partEquineTeamArchetype(
             sample,
             EQUINE_HARNESS_ENDS.draft[side],
@@ -294,10 +331,7 @@ export function createEquineTeamArchetype(
           lines.push({
             id: `trace-${k}-${side}`,
             radius: AutoMovieArchetypeCart.TRACE,
-            points:
-              stage === "brake"
-                ? sag(from, to)
-                : [from, to],
+            points: slack[k]![sideIndex]!(from, to),
           });
         }
         if (

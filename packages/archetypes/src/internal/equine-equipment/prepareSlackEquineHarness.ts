@@ -1,28 +1,50 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionCatenary,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+
 /**
- * A hooked trace or strap hanging slack between its two world ends: `count`
- * points on a parabola whose middle hangs `sag` metres below the chord, an
- * authored look rather than a cable simulation.
- * @param from The end on the horse, world metres.
- * @param to The end on the vehicle or bar, world metres.
- * @param sag The middle's drop below the chord, metres.
- * @param count The points laid, ends included, at least three.
- * @returns The points in order.
+ * A hooked trace or strap hanging between its two world ends at its fixed
+ * length: straight once the ends are as far apart as the strap is long, and
+ * hanging in the catenary of that length when they are closer, so the strap
+ * conserves its arc length however the ends move and its sag grows
+ * continuously as they close (`AutoMovieEngineMotionCatenary`, as
+ * `standingLariatArchetype` lays a caught rope).
+ * @param length The strap's length, metres; its taut chord.
+ * @param count The points laid, ends included, at least two.
+ * @returns The points in order, at equal arc distances along the strap.
+ * @throws {AutoMovieArchetypeRefusal} When the catenary between the ends is
+ *   not representable.
  */
 export function prepareSlackEquineHarness(
-  sag: number,
+  length: number,
   count: number,
 ): (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[] {
-  const shape = Array.from({ length: count }, (_: unknown, k: number) => {
-    const u: number = k / (count - 1);
-    return { u, drop: { x: 0, y: -4 * sag * u * (1 - u), z: 0 } };
-  });
   return (from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3[] => {
-    const line = AutoMovieEngineVector3.prepareLerp(from, to);
-    return shape.map(({ u, drop }) =>
-      AutoMovieEngineVector3.add(line(u), drop),
+    const chord: number = AutoMovieEngineVector3.distance(from, to);
+    if (chord >= length) {
+      const line: (ratio: number) => IAutoMovieVector3 =
+        AutoMovieEngineVector3.prepareLerp(from, to);
+      return Array.from({ length: count }, (_: unknown, k: number) =>
+        line(k / (count - 1)),
+      );
+    }
+    const prepared = AutoMovieEngineMotionCatenary.prepare({ from, to, length });
+    if (prepared.success === false)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "horse",
+        axis: "length",
+        value: length,
+        reason: "the trace's catenary between these ends is not representable",
+        fix: prepared.fix,
+      });
+    const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
+    return Array.from({ length: count }, (_: unknown, k: number) =>
+      curve.point((k * length) / (count - 1)),
     );
   };
 }
