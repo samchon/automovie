@@ -6,6 +6,7 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieCaptureSubject,
   IAutoMovieInspectionDrawable,
+  IAutoMovieMixFilmSound,
   IAutoMovieModel,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -316,5 +317,31 @@ describe("stable identities", (): void => {
         request: InspectionScene.ask({ hide: ["shed/door"] }),
       });
     });
+  });
+
+  test("describes the sound events its subject lowers, lowering them once", (): void => {
+    let lowered: number = 0;
+    const events: IAutoMovieMixFilmSound.IEvents = { events: [] };
+    const silent: IAutoMovieRenderDrawScene = {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 1,
+      fps: 24,
+      width: 4,
+      height: 4,
+      sound: { lines: [], cues: [], speakers: [] },
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+    const subject: IAutoMovieRenderDrawScene = {
+      ...silent,
+      soundEvents: (): IAutoMovieMixFilmSound.IEvents => {
+        ++lowered;
+        return events;
+      },
+    };
+    assert.equal(describeDrawScene("film", subject).soundEvents, events);
+    assert.equal(lowered, 1);
+    assert.equal("soundEvents" in describeDrawScene("film", silent), false);
   });
 });

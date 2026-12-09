@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound } from "@automovie/interface";
+import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound, IAutoMovieProductionSoundEvent } from "@automovie/interface";
 
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { mixFilmSound } from "./mixFilmSound";
@@ -40,8 +40,32 @@ describe("mixFilmSound", (): void => {
     bus: "effects",
   };
 
+  /** A wooden door struck at 2 m/s on frame 14, between the line's end (frame 12) and the cue's start (frame 24). */
+  const knock: IAutoMovieProductionSoundEvent = {
+    id: "0:yard:knock",
+    shot: "yard",
+    event: "knock",
+    kind: "contact",
+    frame: 14,
+    timeSeconds: 14 / 24,
+    emitter: { x: 1, y: 0, z: -2 },
+    listener: { x: 0, y: 0, z: 0 },
+    distanceMeters: Math.hypot(1, 2),
+    memberCount: 1,
+    spreadRadiusMeters: 0,
+    densityGain: 1,
+    pan: 1 / Math.hypot(1, 2),
+    attenuation: 1 / (1 + 0.08 * 5),
+    contact: { participants: [{ subject: "door", material: "wood", sizeMeters: 0.9 }], impactSpeed: 2 },
+    seed: 7,
+  };
+
   /** Mix a 48-frame 24 fps film, recording every host read. */
-  function mix(patch: Partial<IAutoMovieFilmSound> = {}, reads: string[] = []): Promise<IAutoMovieMixFilmSound.IResult> {
+  function mix(
+    patch: Partial<IAutoMovieFilmSound> = {},
+    reads: string[] = [],
+    events?: IAutoMovieMixFilmSound.IEvents,
+  ): Promise<IAutoMovieMixFilmSound.IResult> {
     return mixFilmSound({
       sound: { lines: [dialogue], cues: [effect], speakers: [], ...patch },
       frameRate: { numerator: 24, denominator: 1 },
@@ -52,7 +76,16 @@ describe("mixFilmSound", (): void => {
         if (bytes === undefined) throw new Error(`no ${path}`);
         return bytes;
       },
+      ...(events === undefined ? {} : { events }),
     });
+  }
+
+  /** Sum of squared PCM16 samples of both channels over frames `[from, to)` at 2000 samples a frame. */
+  function energy(wav: Uint8Array, from: number, to: number): number {
+    const view: DataView = new DataView(wav.buffer, wav.byteOffset + 44, wav.byteLength - 44);
+    let sum: number = 0;
+    for (let offset: number = from * 2000 * 4; offset < to * 2000 * 4; offset += 2) sum += view.getInt16(offset, true) ** 2;
+    return sum;
   }
 
   test("plans the admitted line and cue and masters two seconds of stereo PCM16", async (): Promise<void> => {
@@ -66,6 +99,18 @@ describe("mixFilmSound", (): void => {
     assert.equal(result.lines.length, 1);
     assert.equal(result.wav.length, 44 + 96_000 * 4);
     assert.ok(result.wav.subarray(44).some((byte: number): boolean => byte !== 0));
+  });
+
+  test("plans the given events and sounds each from its frame", async (): Promise<void> => {
+    const quiet = await mix();
+    const knocked = await mix({}, [], { events: [knock] });
+    assert.deepEqual(knocked.plan.events, [knock]);
+    assert.equal(knocked.plan.propagationProfile, undefined);
+    assert.deepEqual(quiet.plan.events, []);
+    assert.notEqual(knocked.plan.inputFingerprint, quiet.plan.inputFingerprint);
+    // Nothing else sounds between the line and the cue, so the struck door is
+    // what fills frames 14 to 24 there.
+    assert.ok(energy(knocked.wav, 14, 24) > 100 * (energy(quiet.wav, 14, 24) + 1));
   });
 
   test("reads and decodes each distinct cue asset once", async (): Promise<void> => {

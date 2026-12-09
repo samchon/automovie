@@ -19,7 +19,8 @@ import { assertUnique } from "./assertUnique";
 import { encodeWavPcm16 } from "./encodeWavPcm16";
 
 /**
- * Mix and master dialogue, cues and room tone as 48 kHz stereo PCM16.
+ * Mix and master dialogue, cues, room tone and the given sound events as
+ * 48 kHz stereo PCM16.
  *
  * Use the host reader and default to EBU R 128 for dialogue. Refuse duplicate
  * ids within either list or a master that misses its loudness tolerance.
@@ -74,6 +75,7 @@ export async function mixFilmSound(
           entry.receipt.pcmDigest,
       ),
       assets: assetDigests,
+      ...(props.events === undefined ? {} : { events: props.events }),
     }),
   );
   const clock: Pick<
@@ -96,10 +98,13 @@ export async function mixFilmSound(
     totalFrames: props.totalFrames,
     sampleRate: SAMPLE_RATE,
     channels: 2,
+    ...(props.events?.propagationProfile === undefined
+      ? {}
+      : { propagationProfile: props.events.propagationProfile }),
     ...(sound.scoreDucking === undefined
       ? {}
       : { scoreDucking: { ...sound.scoreDucking } }),
-    events: [],
+    events: [...(props.events?.events ?? [])],
     cues: sound.cues.map(
       (
         cue: IAutoMovieFilmSound.ICue,

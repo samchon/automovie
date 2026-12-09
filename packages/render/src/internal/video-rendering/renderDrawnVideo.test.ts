@@ -4,9 +4,12 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
+  IAutoMovieFilmSound,
+  IAutoMovieProductionSoundEvent,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
+import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { renderDrawnVideo } from "./renderDrawnVideo";
 
 describe("renderDrawnVideo", (): void => {
@@ -285,6 +288,53 @@ describe("renderDrawnVideo", (): void => {
       message: "frame refused",
     });
     assert.equal(aborted, true);
+  });
+
+  test("mixes the subject's sound events into the soundtrack it writes", async (): Promise<void> => {
+    // A half-second 1 kHz line fills the clip, so the mix has a level to master.
+    const line = createDialogueReceiptFixture({
+      line: "l1",
+      text: "hello",
+      samples: Float32Array.from(
+        { length: 24_000 },
+        (_: unknown, index: number): number => 0.25 * Math.sin((2 * Math.PI * 1000 * index) / 48_000),
+      ),
+      sampleRate: 48_000,
+    });
+    const sources: Map<string, Uint8Array> = new Map([
+      ["l1.pcm", line.pcm],
+      ["l1.json", line.receiptBytes],
+    ]);
+    const sound: IAutoMovieFilmSound = {
+      lines: [{ id: "l1", text: "hello", language: "en", startFrame: 0, pcm: "l1.pcm", receipt: "l1.json" }],
+      cues: [],
+      speakers: [],
+    };
+    const knock: IAutoMovieProductionSoundEvent = {
+      id: "0:yard:knock",
+      shot: "yard",
+      event: "knock",
+      kind: "contact",
+      frame: 1,
+      timeSeconds: 0.25,
+      emitter: { x: 0, y: 0, z: -1 },
+      listener: { x: 0, y: 0, z: 0 },
+      distanceMeters: 1,
+      memberCount: 1,
+      spreadRadiusMeters: 0,
+      densityGain: 1,
+      pan: 0,
+      attenuation: 1 / 1.08,
+      contact: { participants: [{ subject: "door", material: "wood", sizeMeters: 0.9 }], impactSpeed: 2 },
+      seed: 7,
+    };
+    const read = async (path: string): Promise<Uint8Array> => sources.get(path)!;
+    const quiet: IHost = host({ ...SUBJECT, sound }, { read });
+    const knocked: IHost = host({ ...SUBJECT, sound, soundEvents: { events: [knock] } }, { read });
+    const plain: IAutoMovieDrawnVideoResult = await renderDrawnVideo(quiet.props);
+    const struck: IAutoMovieDrawnVideoResult = await renderDrawnVideo(knocked.props);
+    assert.notEqual(struck.sound?.sha256, plain.sound?.sha256);
+    assert.notDeepEqual(knocked.files.get("frames/soundtrack.wav"), quiet.files.get("frames/soundtrack.wav"));
   });
 
   test("refuses a sound list beside a soundtrack before any effect", async (): Promise<void> => {

@@ -18,9 +18,10 @@ export namespace IAutoMovieMixFilmSound {
    * Render's `mixFilmSound` reads every line's WAVE file and receipt
    * and every cue's asset through `read`, admits each receipt against its
    * bytes, decodes every file at 48 kHz, builds the sound plan on this clock
-   * and mixes it with engine's `renderProductionSound`, levelling each line to
-   * the dialogue target of `loudness`; engine's `masterProductionSound` then
-   * brings the mix to the integrated target under the true-peak ceiling. It
+   * with the given events and mixes it with engine's `renderProductionSound`,
+   * levelling each line to the dialogue target of `loudness`; engine's
+   * `masterProductionSound` then brings the mix to the integrated target
+   * under the true-peak ceiling. It
    * refuses a line outside the levelling range, a master that misses the
    * tolerance, duplicate line or cue ids, a file `read` cannot supply, naming
    * its path, and every refusal of admission, decoding, planning and mixing.
@@ -40,7 +41,23 @@ export namespace IAutoMovieMixFilmSound {
 
     /** The production's loudness targets; absent, the mix uses EBU R 128. */
     loudness?: IAutoMovieLoudnessIntent | undefined;
+
+    /**
+     * Sound events already lowered onto this clock, such as a capture
+     * subject's `soundEvents`; absent, the plan has no event.
+     */
+    events?: IAutoMovieMixFilmSound.IEvents | undefined;
   }
+
+  /**
+   * Sound events on a film's frame grid, ordered by frame then id, and the
+   * propagation profile their `propagation` was derived with, absent when no
+   * event carries one.
+   */
+  export type IEvents = Pick<
+    IAutoMovieProductionSoundPlan,
+    "events" | "propagationProfile"
+  >;
 
   /** The mixed soundtrack, the plan it was mixed from, and the adopted lines. */
   export interface IResult {

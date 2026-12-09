@@ -109,6 +109,9 @@ export async function renderDrawnVideo(
         ...(subject.delivery?.loudness === undefined
           ? {}
           : { loudness: subject.delivery.loudness }),
+        ...(subject.soundEvents === undefined
+          ? {}
+          : { events: subject.soundEvents }),
       });
       await props.write(soundtrack, mixed.wav);
     }

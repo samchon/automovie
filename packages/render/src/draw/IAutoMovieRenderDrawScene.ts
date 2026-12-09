@@ -9,6 +9,7 @@ import type {
   IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
+  IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEvent,
   IAutoMoviePlaybackTimeline,
   IAutoMovieSequence,
@@ -67,6 +68,12 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
   /** Supply authored sound for the delivered soundtrack. */
   sound?: IAutoMovieFilmSound;
+
+  /**
+   * Lower the events the subject's shots realize onto its frame grid, mixed
+   * with `sound`; the description reads it once.
+   */
+  soundEvents?: () => IAutoMovieMixFilmSound.IEvents;
 
   /** Supply the sequence entries on the output clock for delivery records. */
   cut?: IAutoMoviePlaybackTimeline;

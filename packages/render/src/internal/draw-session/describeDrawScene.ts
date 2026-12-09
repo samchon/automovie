@@ -33,7 +33,8 @@ import { readInspectionIdentities } from "../inspection-identity/readInspectionI
  * motion source also makes `trail/route` available for the capture request. Declaring a
  * later kind admits its capture without seeking through the film or inventing a
  * marker at zero; its geometry still comes from `marks` at the drawn second.
- * The subject's build-up, when it declares one, is copied.
+ * The subject's build-up, when it declares one, is copied, and its sound
+ * events, when it lowers any, are lowered here once.
  */
 export function describeDrawScene(
   name: string,
@@ -86,6 +87,9 @@ export function describeDrawScene(
     height: scene.height,
     ...(scene.delivery === undefined ? {} : { delivery: scene.delivery }),
     ...(scene.sound === undefined ? {} : { sound: scene.sound }),
+    ...(scene.soundEvents === undefined
+      ? {}
+      : { soundEvents: scene.soundEvents() }),
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [
       ...Object.keys(scene.views ?? {}),
