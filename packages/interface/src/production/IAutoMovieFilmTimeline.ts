@@ -27,8 +27,8 @@ export interface IAutoMovieFilmTimeline {
   /**
    * Exact reduced production frame rate.
    *
-   * Integer legacy timelines may omit this field and are interpreted as
-   * `fps/1`; fractional timelines must preserve their explicit identity.
+   * An integer rate may omit it and reads as `fps/1`; a fractional rate must
+   * carry it.
    */
   frameRate?: IAutoMovieProductionFrameRate;
 

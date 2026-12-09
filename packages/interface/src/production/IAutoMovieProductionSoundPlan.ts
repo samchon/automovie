@@ -21,8 +21,8 @@ export interface IAutoMovieProductionSoundPlan {
   fps: number;
 
   /**
-   * Exact frame rate when `fps` is fractional. Integer legacy rates use an
-   * equivalent denominator of one when this field is omitted.
+   * Exact frame rate when `fps` is fractional. An integer rate may omit it and
+   * reads as `fps/1`.
    */
   frameRate?: IAutoMovieProductionFrameRate;
 
@@ -35,13 +35,10 @@ export interface IAutoMovieProductionSoundPlan {
   /** Fixed interleaved stereo channel count. */
   channels: 2;
 
-  /**
-   * Selected direct-path propagation profile; omission preserves the
-   * byte-compatible legacy dry path.
-   */
+  /** Selected direct-path propagation profile, or absent for the dry path. */
   propagationProfile?: IAutoMovieSoundPropagationProfile;
 
-  /** Selected room-response source, or absent for the byte-compatible dry path. */
+  /** Selected room-response source, or absent for the dry path. */
   acousticProfile?: IAutoMovieAcousticResponseProfile;
 
   /**

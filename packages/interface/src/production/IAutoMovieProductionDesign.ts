@@ -246,8 +246,8 @@ export namespace IAutoMovieProductionDesign {
     fps: number;
 
     /**
-     * Exact frame rate when `fps` is fractional. Integer legacy rates use an
-     * equivalent denominator of one when this field is omitted.
+     * Exact frame rate when `fps` is fractional. An integer rate may omit it
+     * and reads as `fps/1`.
      */
     frameRate?: IAutoMovieProductionFrameRate;
 

@@ -96,7 +96,7 @@ export interface IAutoMovieProductionSoundEvent {
 
   /**
    * Direct-path propagation result when the production selected a profile.
-   * Omitted only on the legacy dry path.
+   * Omitted on the dry path.
    */
   propagation?: IAutoMovieProductionSoundEvent.IPropagation;
 
