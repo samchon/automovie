@@ -1,7 +1,8 @@
 # campaign-only (remove before merging PR #5016, tracked in #5033): scaffold-cli's startup
-# measurement for #5019 and #4982's host side. It times the built CLI at the
-# merge base with master and at head, cold and warm, and times capture and
-# render in a production generated from head's packed packages.
+# measurement for #5019 and #4982's host side. It times the CLI installed from
+# packed packages at the merge base with master and at head, cold and warm, and
+# times capture and render in a production generated from head's packed
+# packages.
 name: campaign-cli-startup
 on:
   pull_request:
@@ -45,6 +46,53 @@ jobs:
           pnpm install
           pnpm --filter "automovie..." --filter "@automovie/template..." run build
 
+      # Each side runs the CLI as a user's install does: the CLI and its
+      # workspace dependencies packed and installed in an empty project. A
+      # workspace package resolves through its source `main`, since
+      # `publishConfig` applies only on pack, and Node cannot run that source.
+      - name: Install each side's packed CLI
+        run: |
+          for side in base head; do
+            root="$GITHUB_WORKSPACE"
+            [ "$side" = base ] && root="$RUNNER_TEMP/base"
+            tarballs="$RUNNER_TEMP/cli-$side/tarballs"
+            project="$RUNNER_TEMP/cli-$side/project"
+            mkdir -p "$tarballs" "$project"
+            overrides="overrides:"
+            closure="$(node -e '
+              const fs = require("node:fs");
+              const path = require("node:path");
+              const packages = path.join(process.argv[1], "packages");
+              const directories = new Map();
+              for (const name of fs.readdirSync(packages)) {
+                const manifest = path.join(packages, name, "package.json");
+                if (fs.existsSync(manifest))
+                  directories.set(require(manifest).name, path.dirname(manifest));
+              }
+              const seen = new Set();
+              const stack = ["automovie"];
+              while (stack.length !== 0) {
+                const name = stack.pop();
+                if (seen.has(name)) continue;
+                seen.add(name);
+                const manifest = path.join(directories.get(name), "package.json");
+                for (const [dependency, range] of Object.entries(require(manifest).dependencies ?? {}))
+                  if (range.startsWith("workspace:")) stack.push(dependency);
+              }
+              for (const name of seen) console.log(directories.get(name));
+            ' "$root")"
+            for directory in $closure; do
+              name="$(node -p "require(process.argv[1]).name" "$directory/package.json")"
+              archive="$tarballs/$(echo "$name" | sed 's#^@##; s#/#-#').tgz"
+              (cd "$directory" && pnpm pack --silent --out "$archive")
+              overrides+=$'\n'"  \"$name\": \"file:$archive\""
+            done
+            printf '{ "private": true, "dependencies": { "automovie": "file:%s" } }\n' \
+              "$tarballs/automovie.tgz" > "$project/package.json"
+            printf '%s\n' "$overrides" > "$project/pnpm-workspace.yaml"
+            (cd "$project" && pnpm install --no-frozen-lockfile)
+          done
+
       # Each command runs 10 times with a fresh NODE_COMPILE_CACHE (cold) and
       # 10 times sharing one a first untimed run filled (warm).
       - name: Time the CLI commands
@@ -55,10 +103,10 @@ jobs:
           const fs = require("node:fs");
           const path = require("node:path");
           const temp = process.env.RUNNER_TEMP;
-          const sides = [
-            ["base", path.join(temp, "base")],
-            ["head", process.env.GITHUB_WORKSPACE],
-          ];
+          const sides = ["base", "head"].map((side) => [
+            side,
+            path.join(temp, `cli-${side}`, "project", "node_modules", "automovie"),
+          ]);
           const commands = [["--version"], ["--help"], ["create"]];
           const fresh = (prefix) => fs.mkdtempSync(path.join(temp, prefix));
           console.log("| command | cache | side | median ms | p90 ms |");
@@ -66,7 +114,7 @@ jobs:
           for (const command of commands)
             for (const mode of ["cold", "warm"])
               for (const [side, root] of sides) {
-                const bin = path.join(root, "packages", "cli", "lib", "bin.js");
+                const bin = path.join(root, "lib", "bin.js");
                 const shared = fresh("cache-");
                 const run = (cache) => {
                   const args =
@@ -125,8 +173,11 @@ jobs:
         run: |
           set -o pipefail
           clock() { date +%s%N; }
+          # The capture's timing lines name the phases its wall time goes to;
+          # the artifact keeps them.
           start=$(clock)
-          pnpm exec automovie capture --module src/subjects.ts --subject starter --at 1 --backend software
+          AUTOMOVIE_CAPTURE_TIMING=1 pnpm exec automovie capture --module src/subjects.ts --subject starter --at 1 --backend software \
+            2> >(tee "$RUNNER_TEMP/cli-startup/capture-timing.log" >&2)
           capture=$(( ($(clock) - start) / 1000000 ))
           start=$(clock)
           pnpm exec automovie render --module src/subjects.ts --backend software --out "$RUNNER_TEMP/render"
