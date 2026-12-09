@@ -15,11 +15,13 @@ import type { IHumanEyelidMarginShelfParams } from "./IHumanEyelidMarginShelfPar
  * - A plain G2 quintic port band between the vertical head skin and the
  *   posterior globe-hugging orbital pocket chamfers the ciliary corner smoothly
  *   across the band.
- * - Applying a bounded negative (outward along band normal) interior knot at
- *   band share `t = 0.28` (`depth = -(marginThickness * shelfSquareness)` in
- *   metres) squares the anterior ciliary edge into a distinct ~2 mm tarsal
- *   margin shelf without altering the host or pocket 2-jets and without
- *   intruding toward the eyeball (zero offset at the posterior border `t = 1`).
+ * - On a recessed orbital port (`recess: true`), positive band-profile offset
+ *   moves along the outward band normal away from the eyeball. Applying a
+ *   bounded positive interior knot at band share `t = 0.28`
+ *   (`depth = +(marginThickness * shelfSquareness)` in metres) squares the
+ *   anterior ciliary edge outward into a distinct ~2 mm tarsal margin shelf
+ *   without altering the host or pocket 2-jets and with guaranteed positive
+ *   clearance from the globe (zero offset at the posterior border `t = 1`).
  * - Both windows vanish smoothly by quintic smoothstep over `canthalFadeRad`
  *   before reaching the medial and lateral canthal clocks.
  */
@@ -59,7 +61,7 @@ export function humanEyelidMarginShelfProfiles(
     const innerEnd: number = startAngle + spanAngle - fade;
     if (!(innerEnd >= innerStart && fade > 0)) return;
     const depthMetres: number =
-      -(marginThicknessMm * scale * shelf.shelfSquareness) / 1000;
+      (marginThicknessMm * scale * shelf.shelfSquareness) / 1000;
     profiles.push({
       knots: [
         [0.28, depthMetres],

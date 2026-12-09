@@ -8,13 +8,16 @@ import type { IHumanAuricleConchaFloorParams } from "./IHumanAuricleConchaFloorP
 import { sampleHumanAuricleRelief } from "./sampleHumanAuricleRelief";
 
 /**
- * Synthesize the C2 concave-paraboloid concha-floor axial relief (`auricle.pole`)
- * over `[poleStartStationMm, poleStationMm]`.
+ * Synthesize the C2 tilted concave-paraboloid concha-floor axial relief
+ * (`auricle.pole`) over `[poleStartStationMm, poleStationMm]`.
  *
- * Basis: `Derived` C2 quintic blend from outer concha wall into an axisymmetric
- * concave paraboloid `z(r) = poleStationMm + 0.5 * k * r^2`, parameterized by
- * injectable `conchaFloor` (`Source`: Zhu et al. 2017 conchal depth; `ESTIMATE`:
- * curvature and transition window).
+ * Basis: `Derived` C2 quintic blend from outer concha wall into a 2nd-order
+ * Taylor concave paraboloid
+ * `z(r, phi) = poleStationMm + tau * r * (g_x cos phi + g_y sin phi) + 0.5 * k * r^2`,
+ * where the first-harmonic tangent-plane gradient `(g_x, g_y)` is recovered
+ * automatically by 1D Fourier projection of `z_wall(blendStartStationMm, phi)`
+ * (`Source`: Zhu et al. 2017 conchal depth; `ESTIMATE`: curvature, coupling,
+ * and transition window).
  *
  * Differential-geometric rationale:
  * - Over the concha floor, the realized axial position along the outward
@@ -47,6 +50,30 @@ export function synthesizeHumanAuricleConchaPole(
     AutoMovieEngineEnvelope.prepareSmoother();
   const periodCount: number = columns - 3;
   const heights: number[] = new Array<number>(rows * columns).fill(0);
+  const coupling: number = conchaFloor.tangentPlaneCoupling ?? 0;
+
+  // Recover the incoming concha floor's 1st-harmonic tangent-plane gradient (gx, gy)
+  // at `sBlend` via 1D Fourier projection so oblique floors close without a kink.
+  let gx: number = 0;
+  let gy: number = 0;
+  if (coupling > 0) {
+    const rRef: number = radiusAtStation(sBlend);
+    if (rRef > 1e-6) {
+      const sBlendOrig: number = originalStationAt(sBlend);
+      let cosSum: number = 0;
+      let sinSum: number = 0;
+      for (let c: number = 0; c < periodCount; ++c) {
+        const phi: number = (2 * Math.PI * (c - 1)) / periodCount;
+        const zRef: number =
+          sBlendOrig +
+          sampleHumanAuricleRelief(originalHeightRelief, sBlendOrig, phi);
+        cosSum += zRef * Math.cos(phi);
+        sinSum += zRef * Math.sin(phi);
+      }
+      gx = (coupling * 2 * cosSum) / (periodCount * rRef);
+      gy = (coupling * 2 * sinSum) / (periodCount * rRef);
+    }
+  }
 
   // Leave rows 0..2 and rows (rows-3)..(rows-1) strictly zero for C2 boundary clamping.
   // Uniform cubic B-spline Greville abscissae sit at `u = r - 1` and `v = c - 1`.
@@ -54,7 +81,7 @@ export function synthesizeHumanAuricleConchaPole(
     const u: number = Math.max(0, Math.min(rows - 3, r - 1));
     const s: number = sStart + (u / (rows - 3)) * (s1 - sStart);
     const radius: number = Math.max(0, radiusAtStation(s));
-    const zBowl: number =
+    const zBowlQuad: number =
       s1 + 0.5 * conchaFloor.bowlCurvaturePerMm * radius * radius;
     const w: number = smoother((s - sBlend) / coreSpan);
     const sOrig: number = originalStationAt(s);
@@ -73,6 +100,8 @@ export function synthesizeHumanAuricleConchaPole(
         phi,
       );
       const zWall: number = sOrig + hOrig;
+      const zBowl: number =
+        zBowlQuad + radius * (gx * Math.cos(phi) + gy * Math.sin(phi));
       const zTarget: number = (1 - w) * zWall + w * zBowl;
       heights[r * columns + c] = (zTarget - (s + hClamped)) * entryFade;
     }

@@ -13,13 +13,17 @@ import type { IHumanAuricleParams } from "./auricle/IHumanAuricleParams";
  * - Outer auricle conic hull (`knots`, `values`) and radial/axial relief grids
  *   (`radiusRelief`, `heightRelief`) (`Own` / `ESTIMATE`): single-specimen f1 measurements
  *   cut by 180 half planes through the auricular axis, pending parametric ear-ridge laws.
- * - Concha-floor pole & concave paraboloid bowl (`conchaFloor`): `poleStationMm = 11.65`
- *   seats the deepest concha point `9.60 mm` behind tragion (`Source`: Zhu et al. 2017,
- *   *Int J Morphol* 35(4):1451-1458, women left 9.65 +/- 0.94 mm, right 9.53 +/- 0.98 mm;
- *   single-specimen offset `Own`), while `bowlCurvaturePerMm = 0.03` and the flat polar cap
- *   (`capLengthMm = 0.004`, `capRadiusMm = 0.18`, `max slope ~2.5 deg`) are `Derived` /
- *   `ESTIMATE` values ensuring gentle strict concavity (`z(r) >= z_pole`, `dz/dr >= 0`)
- *   without polar convex shading or a central pit.
+ * - Concha-floor pole & tilted concave paraboloid bowl (`conchaFloor`):
+ *   `poleStationMm = 11.65` (`capLengthMm = 0.005`, `capRadiusMm = 0.16`, `capRings = 6`,
+ *   max cap slope `3.6 deg`) seats the deepest cavum conchae floor cleanly in shadow
+ *   (`Source`: Zhu et al. 2017, *Int J Morphol* 35(4):1451-1458, women left
+ *   9.65 +/- 0.94 mm, right 9.53 +/- 0.98 mm; single-specimen offset `Own`) while
+ *   leaving all outer auricular and concha-wall knots (`0..10.4 mm`) untouched. Over
+ *   `[10.6, 11.2] mm`, `synthesizeHumanAuricleConchaPole` recovers the cavum conchae
+ *   floor's oblique tangent plane automatically via 1D Fourier projection
+ *   (`tangentPlaneCoupling = 0.72`, `bowlCurvaturePerMm = 0.05`,
+ *   `poleReliefRows = 256`, `Derived` / `ESTIMATE`), closing the pole seamlessly
+ *   with zero radial distortion, zero convex bulge, and zero specular polar dot.
  */
 export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
   name: "auricle",
@@ -773,13 +777,14 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
   poleAxis: humanF1PlacementDirection("auricle.pole.axis"),
   conchaFloor: {
     poleStationMm: 11.65,
-    capLengthMm: 0.004,
-    capRadiusMm: 0.18,
+    capLengthMm: 0.005,
+    capRadiusMm: 0.16,
     capRings: 6,
-    blendStartStationMm: 9.8,
-    coreStartStationMm: 11.15,
-    bowlCurvaturePerMm: 0.03,
-    poleReliefRows: 112,
+    blendStartStationMm: 10.6,
+    coreStartStationMm: 11.2,
+    bowlCurvaturePerMm: 0.05,
+    tangentPlaneCoupling: 0.72,
+    poleReliefRows: 256,
     poleReliefColumns: 64,
   },
 };

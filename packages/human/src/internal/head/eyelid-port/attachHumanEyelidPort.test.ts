@@ -323,14 +323,15 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     assert.strictEqual(negativePort.ribbons, "column");
     assert.strictEqual(positivePort.profiles?.length, 2);
     assert.strictEqual(negativePort.profiles?.length, 2);
-    // Outward ciliary shelf lift uses negative depth along the outward port normal at
-    // interior band shares (0 < t < 1), leaving host and pocket boundary 2-jets untouched.
+    // Outward ciliary shelf lift uses positive depth along the recessed port's outward
+    // band normal at interior band shares (0 < t < 1), preserving globe clearance and
+    // leaving host and pocket boundary 2-jets untouched.
     for (const profile of positivePort.profiles!) {
       assert.ok(profile.knots.length >= 1);
       assert.ok(profile.transition > 0);
       for (const [share, depth] of profile.knots) {
         assert.ok(share > 0 && share < 1);
-        assert.ok(depth < 0);
+        assert.ok(depth > 0);
       }
     }
     // Bilateral rail lengths remain symmetric under the mirrored pocket phase map

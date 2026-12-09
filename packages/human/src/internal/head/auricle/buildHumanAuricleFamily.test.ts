@@ -225,6 +225,59 @@ describe("buildHumanAuricleFamily", () => {
     }
   });
 
+  test("recovers first-harmonic tangent-plane tilt by Fourier projection when tangentPlaneCoupling > 0", () => {
+    const tiltSlope: number = 0.4;
+    const tiltAngle: number = -Math.PI / 4;
+    const base: IHumanAuricleParams = syntheticAuricleParams();
+    const tiltedHeight: IAutoMovieLoftRelief = syntheticRelief(
+      "ear.height.tilted",
+      40,
+      35,
+      -2,
+      12,
+      (s: number, phi: number): number => {
+        if (s <= 0) return 0;
+        // Linear radius profile near s = 9.2..10.8 has r ~ 5.2 -> 0.18 mm.
+        const approxR: number = Math.max(0, (11.2 - s) * 2.5);
+        return (
+          10.8 -
+          s +
+          tiltSlope * approxR * Math.cos(phi - tiltAngle) +
+          0.1 * approxR * approxR
+        );
+      },
+    );
+    const params: IHumanAuricleParams = {
+      ...base,
+      heightRelief: tiltedHeight,
+      conchaFloor: {
+        ...base.conchaFloor,
+        tangentPlaneCoupling: 1,
+      },
+    };
+    const family: IAutoMovieHumanConicLoft.IFamily =
+      buildHumanAuricleFamily(params);
+    const heightRelief: IAutoMovieLoftRelief = family.reliefs![1]!;
+    const poleRelief: IAutoMovieLoftRelief = family.reliefs![2]!;
+    const sCore: number = params.conchaFloor.coreStartStationMm + 0.3;
+    const zHigh: number =
+      sCore +
+      sampleHumanAuricleRelief(heightRelief, sCore, tiltAngle) +
+      sampleHumanAuricleRelief(poleRelief, sCore, tiltAngle);
+    const zLow: number =
+      sCore +
+      sampleHumanAuricleRelief(heightRelief, sCore, tiltAngle + Math.PI) +
+      sampleHumanAuricleRelief(poleRelief, sCore, tiltAngle + Math.PI);
+    assert.ok(
+      zHigh > zLow + 0.5,
+      `expected tilted concha floor to preserve orientation along tiltAngle (zHigh=${zHigh}, zLow=${zLow})`,
+    );
+    assert.ok(
+      nclose((zHigh + zLow) / 2, params.conchaFloor.poleStationMm, 0.5),
+      `expected azimuthal mean near poleStationMm`,
+    );
+  });
+
   test("refuses invalid knot ordering, negative curvature, or inverted concha-floor windows", () => {
     assert.ok(
       throwsError(

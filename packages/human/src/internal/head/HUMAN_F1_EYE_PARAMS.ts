@@ -91,9 +91,9 @@ export const HUMAN_F1_EYE_PARAMS: IHumanEyeConstructionParams = {
       lowerMarginThicknessMm: HUMAN_FACE_PRIORS_PUBLISHED.lidMarginLowerMm,
       upperRecessMm: 0.5,
       lowerRecessMm: 0.62,
-      canthalRecessMm: 0.22,
+      canthalRecessMm: 0.14,
       shelfSquareness: 0.24,
-      canthalFadeRad: 0.35,
+      canthalFadeRad: 0.45,
     },
   },
 };

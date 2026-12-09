@@ -205,6 +205,13 @@ function validateAuricleParams(params: IHumanAuricleParams): void {
       "auricle concha floor bowlCurvaturePerMm must be non-negative",
     );
   if (
+    cf.tangentPlaneCoupling !== undefined &&
+    !(cf.tangentPlaneCoupling >= 0 && cf.tangentPlaneCoupling <= 1)
+  )
+    throw new Error(
+      "auricle concha floor tangentPlaneCoupling must lie in [0, 1]",
+    );
+  if (
     !Number.isInteger(cf.poleReliefRows) ||
     cf.poleReliefRows < 8 ||
     !Number.isInteger(cf.poleReliefColumns) ||
