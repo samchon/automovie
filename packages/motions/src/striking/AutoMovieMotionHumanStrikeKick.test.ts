@@ -31,15 +31,17 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
    *    `impact`, and keeps the chamber at 0.66 of the delivery (Gavagan and
    *    Sayers 2017: 0.074 s preparation plus 14 % of the 1.02 s execution,
    *    over the preparation plus 25 %).
-   * 2. A target of kind `none` refuses `parameter` on `at`, and a feint past
-   *    the chamber refuses `parameter` on `feint`.
+   * 2. A kick at a target of kind `none` drives to a virtual opponent at the
+   *    leg's range and names its decisive instant `extended`.
+   * 3. A kick lands (`contact`) when no accuracy is asked, passes the mark
+   *    (`passed`) for `miss`, and meets it (`contact`) for `graze`.
+   * 4. A feint past the chamber refuses `parameter` on `feint`.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the striking bones, the event order, the chamber share and both refusal axes.
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the striking bones, the event order, the chamber share, the accuracy outcomes and the refusal axis.
    * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry and its plan is read.
    * @evidence contracts/development/testing.md#independent-expectations The sides come from the public stance reader and the chamber share from the cited execution times.
    */
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("plans the round and push kicks on their striking legs and refuses a targetless or late feint", async () => {
+  test("plans the round and push kicks on their striking legs, honours the accuracy and refuses a late feint", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     // A bag standing ahead with a mark at waist height (0.55 of stature).
     const bag: IAutoMovieMotionHumanProp = {
@@ -85,15 +87,34 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
         `${technique} strikes with ${bone}`,
       );
     }
-    for (const [axis, params] of [
-      ["at", { technique: "round", at: { kind: "none" } }],
-      ["feint", { technique: "round", at, feint: 0.9 }],
-    ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
-        () => AutoMovieMotionHumanStrike.kick({ ...context, params }),
+    const names = (params: IAutoMovieMotionHumanKick.IParams): string[] =>
+      AutoMovieMotionHumanStrike.kick({ ...context, params }).events.map(
+        (event: IAutoMovieMotionEvent) => event.name,
       );
-      assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis]);
+    assert.ok(names({ technique: "round", at: { kind: "none" } }).includes("extended"), "a kick at nobody extends");
+    for (const [accuracy, event, absent] of [
+      [undefined, "contact", "passed"],
+      ["miss", "passed", "contact"],
+      ["graze", "contact", "passed"],
+    ] as const) {
+      const shown: string[] = names({
+        technique: "round",
+        at,
+        ...(accuracy === undefined ? {} : { accuracy }),
+      });
+      assert.ok(
+        shown.includes(event) && !shown.includes(absent),
+        `accuracy ${accuracy ?? "absent"}: ${shown.join(", ")}`,
+      );
     }
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () =>
+        AutoMovieMotionHumanStrike.kick({
+          ...context,
+          params: { technique: "round", at, feint: 0.9 },
+        }),
+    );
+    assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "feint"]);
   });
 });

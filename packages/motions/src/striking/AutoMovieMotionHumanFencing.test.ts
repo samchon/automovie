@@ -89,8 +89,7 @@ describe("AutoMovieMotionHumanFencing", () => {
     assert.ok((await rise("low")) < -0.2, "Alber low");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("a cut winds from its authored side", async () => {
+  test("a cut winds from its authored side", async () => {
     // The wrist's x at its most outward before the decisive instant: the
     // sword side is the right, -X.
     const wound = async (from: "forehand" | "backhand"): Promise<{ wrist: number; shoulder: number }> => {
@@ -109,15 +108,13 @@ describe("AutoMovieMotionHumanFencing", () => {
     assert.ok((await wound("backhand")).wrist > 0, "the backhand cut winds across to the midline's other side");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("a feint ends before the full cut", async () => {
+  test("a feint ends before the full cut", async () => {
     const full = AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST }));
     const feint = AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST, feint: 0.5 }));
     assert.ok(feint.end < full.end, `the feint ends at ${feint.end}, before ${full.end}`);
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("a thrust carries the sword hand forward", async () => {
+  test("a thrust carries the sword hand forward", async () => {
     const context = await fencer({ blade: "sword", target: CHEST });
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFencing.thrust(context);
     const sample = sampler(context, plan);

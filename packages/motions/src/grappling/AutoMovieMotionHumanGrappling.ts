@@ -1,14 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClinch,
+  IAutoMovieMotionHumanLexiconStageFightParams,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { clinch as prepareClinch } from "../internal/clinch/clinch";
+import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 
 /**
- * Grappling action templates: a clinch grip taken on a partner and held. Each
- * prepares its motion once as data.
+ * Grappling action templates: a clinch grip taken on a partner and held, and
+ * the stage fight's grabs, chokes and holds. Each prepares its motion once as
+ * data.
  */
 export namespace AutoMovieMotionHumanGrappling {
   /**
@@ -45,5 +48,122 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClinch.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareClinch(context);
+  }
+
+  /**
+   * Hold a partner's head in a headlock: the clinch's two-handed tie on the
+   * back of the neck (`plum`), held the clinch's default hold (`clinch.hold`)
+   * and let go.
+   *
+   * Events: the clinch's.
+   *
+   * @param context The occurrence, with the partner.
+   * @returns The prepared headlock.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `clinch`.
+   * @mechanics delegated
+   */
+  export function headlock(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["headlock"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareClinch({
+      ...context,
+      params: { ...context.params, grip: "plum" },
+    });
+  }
+
+  /**
+   * Grab a partner's region with one hand: the palm closed on it in a squeeze
+   * (`palm`, `squeeze`, one stroke), held the touch's squeeze dwell unless
+   * `hold` is given, and let go: a collar, an arm or the clothing at the
+   * shoulder. The receiver's `grabbed` follows it from `ready`.
+   *
+   * Events: the touch's `ready` (the hand closed, decisive), `strokeStart`,
+   * `strokeEnd` and `relax`.
+   *
+   * @param context The occurrence, with the grabbed region as `target`.
+   * @returns The prepared grab.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`, such as a region out of the arm's
+   *   reach.
+   * @mechanics delegated
+   */
+  export function grab(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["grab"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...context.params,
+        effector: "palm",
+        kind: "squeeze",
+        count: 1,
+      },
+    });
+  }
+
+  /**
+   * Choke a partner from the front: both palms closed on the two sides of the
+   * neck (`target` and `other`) in a squeeze (`palm`, `squeeze`, one stroke),
+   * held the touch's squeeze dwell and let go. The receiver's `struggle`
+   * brings its hands to the choking forearms.
+   *
+   * Events: as `grab`.
+   *
+   * @param context The occurrence, with the neck's two sides as `target` and
+   *   `other`.
+   * @returns The prepared choke.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`.
+   * @mechanics delegated
+   */
+  export function choke(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["choke"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...context.params,
+        effector: "palm",
+        kind: "squeeze",
+        count: 1,
+      },
+    });
+  }
+
+  /**
+   * Pull a partner's hair: the fingers closed on the crown, a temple or the
+   * nape (`fingertips`, `squeeze`, one stroke), held the touch's squeeze
+   * dwell and let go. The puller stands as close as for a slap: the row does
+   * not close the distance, and a region beyond the arm is refused. The
+   * receiver's `grabbed` follows it from `ready`.
+   *
+   * Events: as `grab`.
+   *
+   * @param context The occurrence, with the gripped region as `target`.
+   * @returns The prepared hair pull.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`.
+   * @mechanics delegated
+   */
+  export function hairPull(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["hairPull"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...context.params,
+        effector: "fingertips",
+        kind: "squeeze",
+        count: 1,
+      },
+    });
   }
 }

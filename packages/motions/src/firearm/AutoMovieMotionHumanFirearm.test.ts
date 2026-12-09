@@ -158,8 +158,7 @@ describe("firearm template plan", () => {
     assert.ok(wrists.highReady > 0 && wrists.highReady < wrists.lowReady, "the high ready wrist is below the eye and above the low ready one");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("A shot breaks, rises and returns", async () => {
+  test("A shot breaks, rises and returns", async () => {
     const context = await shooter({ gun: "gun", target: DOWNRANGE });
     const shot: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFirearm.fire(context);
     assert.ok(nclose(at(shot, "break"), 0.1, SECONDS) &&

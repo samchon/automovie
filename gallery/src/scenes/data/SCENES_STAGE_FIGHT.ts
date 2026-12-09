@@ -179,7 +179,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
       setting: "combat",
       roles: { zak: "attacker", abe: "victim" },
       needs: [],
-      refusedUntil: 4937,
+      refusedUntil: 4936,
       view: "side",
     },
     "scuffle",

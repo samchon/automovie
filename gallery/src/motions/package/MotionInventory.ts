@@ -100,9 +100,6 @@ import { HUMAN_STRIKE_LEAD_UPPERCUT } from "../../../../packages/motions/src/int
 import { HUMAN_STRIKE_REAR_HOOK } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_REAR_HOOK";
 import { HUMAN_STRIKE_REAR_UPPERCUT } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_REAR_UPPERCUT";
 import {
-  give,
-} from "../../../../packages/motions/src/internal/human-reaction/contact-response/give";
-import {
   preparePerturb,
 } from "../../../../packages/motions/src/internal/human-reaction/contact-response/perturb/preparePerturb";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
@@ -501,6 +498,10 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanGrappling: {
       clinch: "clinch",
+      headlock: "headlock",
+      grab: "grab",
+      choke: "choke",
+      hairPull: "hairPull",
     },
     AutoMovieMotionHumanHandling: {
       pickUp: "pickUp",
@@ -594,6 +595,15 @@ export namespace MotionInventory {
       balanceRecovery: "balanceRecovery",
       knockdown: "knockdown",
       flinch: "flinch",
+      give: "give",
+      slapped: "slapped",
+      grabbed: "grabbed",
+      pushed: "pushed",
+      leanBack: "leanBack",
+      struggle: "struggle",
+      startle: "startle",
+      wince: "wince",
+      dodge: "dodge",
     },
     AutoMovieMotionHumanRest: {
       rest: "rest",
@@ -610,6 +620,12 @@ export namespace MotionInventory {
       athletics: "athletics",
       ballSport: "ballSport",
       racket: "racket",
+    },
+    AutoMovieMotionHumanStageFight: {
+      slap: "slap",
+      backhand: "backhand",
+      poke: "poke",
+      shove: "shove",
     },
     AutoMovieMotionHumanStandingTransitions: {
       takeAKnee: "takeAKnee",
@@ -793,7 +809,6 @@ export namespace MotionInventory {
     action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
     action("actions", "swim", prepareSurfaceSwim, "prepareSurfaceSwim"),
     action("actions", "martialArt", martialArtTemplate, "martialArt.template"),
-    action("actions", "give", give, "give"),
     action("actions", "perturb", preparePerturb, "preparePerturb"),
     action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
     action("upperGesture", "gestureBeckon", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),

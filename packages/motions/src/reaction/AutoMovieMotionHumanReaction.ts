@@ -1,22 +1,34 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlinch,
+  IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanKnockdown,
+  IAutoMovieMotionHumanLexiconStageFightParams,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { flinch as flinchImplementation } from "../internal/human-reaction/contact-response/flinch";
+import { give as giveImplementation } from "../internal/human-reaction/contact-response/give";
 import {
   balanceRecovery as balanceRecoveryImplementation,
   knockdown as knockdownImplementation,
 } from "../internal/human-reaction/reactionTemplates";
+import { AutoMovieMotionHumanStrike } from "../striking/AutoMovieMotionHumanStrike";
+import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 
 /**
- * The reaction templates: what a body does when struck, pushed or brought
- * down. Each returns its prepared motion.
+ * The reaction templates: what a body does when struck, pushed, grabbed,
+ * threatened or brought down, and how it gets out of a threat's way. Each
+ * returns its prepared motion.
  */
 export namespace AutoMovieMotionHumanReaction {
+  /** A startle's inputs: the threat; the startle is always at full size. */
+  export type IStartle = Omit<IAutoMovieMotionHumanFlinch.IParams, "intensity">;
+
+  /** A wince's inputs: its size and manner; a wince answers no place. */
+  export type IWince = Omit<IAutoMovieMotionHumanFlinch.IParams, "target">;
+
   /** A standing performer reacting to an authored loss of balance. */
   export interface IBalanceRecovery {
     /** The disturbance in world newton-seconds. */
@@ -106,5 +118,209 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return knockdownImplementation(context);
+  }
+
+  /**
+   * Give way at a contact: the head turns and rolls, or the trunk tilts and
+   * shifts, away from the contact's source (a slap, a push) or toward it (a
+   * pull), peaks, holds and comes back, the feet kept.
+   *
+   * The rise, hold and return are the give's provisional ranges (`give.RISE`
+   * 0.12 s, `give.HOLD` 0.15 s, `give.RETURN` 0.45 s), read at the
+   * performer's skill and varied by seed; `intensity` scales the size and not
+   * the time (`IAutoMovieMotionHumanGive`). Sync its start to the contact.
+   *
+   * Events: `strokeStart` at the start (decisive), `stroke` at the peak and
+   * `relax` as the return opens. A stagger or a knockdown may cut in at any
+   * time, any action from `stroke`.
+   *
+   * @param context The occurrence, with the contact's source, the part, the
+   *   way and the intensity.
+   * @returns The prepared give.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `intensity`) for
+   *   an intensity outside (0, 1].
+   * @mechanics delegated
+   */
+  export function give(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return giveImplementation(context);
+  }
+
+  /**
+   * Sell a slap: the head turned away from the striking hand (`target`), a
+   * row of `give` on the head, away.
+   *
+   * @param context The occurrence, with the striking hand as `target`.
+   * @returns The prepared reaction.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `give`.
+   * @mechanics delegated
+   */
+  export function slapped(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["slapped"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return giveImplementation({
+      ...context,
+      params: { ...context.params, part: "head", way: "away" },
+    });
+  }
+
+  /**
+   * Be grabbed: the trunk led toward the grabbing hand (`target`), a row of
+   * `give` on the trunk, toward.
+   *
+   * @param context The occurrence, with the grabbing hand as `target`.
+   * @returns The prepared reaction.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `give`.
+   * @mechanics delegated
+   */
+  export function grabbed(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["grabbed"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return giveImplementation({
+      ...context,
+      params: { ...context.params, part: "trunk", way: "toward" },
+    });
+  }
+
+  /**
+   * Be poked or lightly pushed: the trunk giving way from the hand
+   * (`target`) without a step, a row of `give` on the trunk, away, at the
+   * give's own intensity.
+   *
+   * @param context The occurrence, with the pushing hand as `target`.
+   * @returns The prepared reaction.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `give`.
+   * @mechanics delegated
+   */
+  export function pushed(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["pushed"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return giveImplementation({
+      ...context,
+      params: { ...context.params, part: "trunk", way: "away" },
+    });
+  }
+
+  /**
+   * Lean back out of a threat's line (`target`), the feet kept: a row of
+   * `give` on the trunk, away, sized by `intensity`.
+   *
+   * @param context The occurrence, with the threat as `target`.
+   * @returns The prepared lean.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `give`.
+   * @mechanics delegated
+   */
+  export function leanBack(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["leanBack"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return giveImplementation({
+      ...context,
+      params: { ...context.params, part: "trunk", way: "away" },
+    });
+  }
+
+  /**
+   * Struggle against a choke or a hold: both hands closed on the attacker's
+   * forearms (`target` and `other`) in a squeeze (`palm`, `squeeze`, one
+   * stroke), held the touch's squeeze dwell, a row of
+   * `AutoMovieMotionHumanTouch.touch`. Sync its start to the hold's
+   * `strokeStart`.
+   *
+   * Events: the touch's `ready` (decisive), `strokeStart`, `strokeEnd` and
+   * `relax`.
+   *
+   * @param context The occurrence, with the attacker's two forearms as
+   *   `target` and `other`.
+   * @returns The prepared struggle.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`.
+   * @mechanics delegated
+   */
+  export function struggle(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["struggle"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...context.params,
+        effector: "palm",
+        kind: "squeeze",
+        count: 1,
+      },
+    });
+  }
+
+  /**
+   * Startle at a threat (`target`, straight back when absent): `flinch` at
+   * full intensity, the startle reflex's own size (Brown et al. 1991), which
+   * the manner's intensity never shrinks.
+   *
+   * Events: the flinch's.
+   *
+   * @param context The occurrence, with the threat as `target`.
+   * @returns The prepared startle.
+   * @mechanics delegated
+   */
+  export function startle(
+    context: IAutoMovieMotionHumanActionContext<IStartle>,
+  ): IAutoMovieMotionHumanPrepared {
+    return flinchImplementation({
+      ...context,
+      params: { ...context.params, intensity: 1 },
+    });
+  }
+
+  /**
+   * Wince in pain: `flinch` from no place, the trunk and neck drawing straight
+   * back and in, sized by `intensity` (the manner's, or 1, when absent).
+   *
+   * Events: the flinch's.
+   *
+   * @param context The occurrence, with the intensity.
+   * @returns The prepared wince.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `intensity`) for
+   *   an intensity outside (0, 1].
+   * @mechanics delegated
+   */
+  export function wince(
+    context: IAutoMovieMotionHumanActionContext<IWince>,
+  ): IAutoMovieMotionHumanPrepared {
+    return flinchImplementation(context);
+  }
+
+  /**
+   * Dodge out of a threat's line with no strike to answer: one guard step to
+   * the right (`AutoMovieMotionHumanStrike.step`, `right`, one step), both
+   * hands keeping the guard.
+   *
+   * Events: the step's.
+   *
+   * @param context The occurrence, with the step's optional length, turn and
+   *   guard.
+   * @returns The prepared dodge.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanStrike.step`.
+   * @mechanics delegated
+   */
+  export function dodge(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["dodge"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanStrike.step({
+      ...context,
+      params: { ...context.params, direction: "right", steps: 1 },
+    });
   }
 }

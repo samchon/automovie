@@ -1,0 +1,183 @@
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLexiconStageFightParams,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanTouch,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionTarget,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
+
+/**
+ * Stage-fight strikes with the open hand or a finger: a slap, a backhand, the
+ * stage slap that misses, a poke and a shove. Each is a row of
+ * `AutoMovieMotionHumanTouch.touch` that fixes the hand's part, the touch
+ * kind and the stroke's count and direction, so the reach, the arm's path,
+ * the stroke's timing at the performer's skill and every refusal are the
+ * touch's.
+ *
+ * A strike on a person aims where the performer's seeded strike offset
+ * (`AutoMovieMotionHumanVariation.strike`) lays it within the struck region,
+ * read at the performer's path skill and spread by `manner.variation`, as a
+ * punch aims; an authored `tangent` on the target is the point it spreads
+ * around. Absent a manner variation the hand lands on the authored point.
+ */
+export namespace AutoMovieMotionHumanStageFight {
+  /**
+   * Slap a partner's region with the open palm: one tap swung across the
+   * region (`palm`, `tap`, one stroke, `across`).
+   *
+   * Events: the touch's `ready` (the palm on the region, decisive),
+   * `strokeStart`, `strokeEnd` and `relax`. A reaction syncs its start to
+   * `ready`.
+   *
+   * @param context The occurrence, with the struck region as `target`.
+   * @returns The prepared slap.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`, such as a region out of the arm's
+   *   reach.
+   * @mechanics delegated
+   */
+  export function slap(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["slap"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return strike(context, {
+      ...context.params,
+      target: aim(context, context.params.target, "slap"),
+      effector: "palm",
+      kind: "tap",
+      count: 1,
+      tangent: "across",
+    });
+  }
+
+  /**
+   * Strike a partner's region with the back of the hand: one tap swung across
+   * the region (`handBack`, `tap`, one stroke, `across`).
+   *
+   * Events: as `slap`.
+   *
+   * @param context The occurrence, with the struck region as `target`.
+   * @returns The prepared backhand.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`.
+   * @mechanics delegated
+   */
+  export function backhand(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["backhand"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return strike(context, {
+      ...context.params,
+      target: aim(context, context.params.target, "backhand"),
+      effector: "handBack",
+      kind: "tap",
+      count: 1,
+      tangent: "across",
+    });
+  }
+
+  /**
+   * Poke a partner's region with the forefinger's tip (`forefinger`, `tap`),
+   * `count` times, three when absent (the touch's tap count).
+   *
+   * Events: as `slap`, the repetitions between `strokeStart` and
+   * `strokeEnd`.
+   *
+   * @param context The occurrence, with the poked region as `target`.
+   * @returns The prepared poke.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`.
+   * @mechanics delegated
+   */
+  export function poke(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["poke"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return strike(context, {
+      ...context.params,
+      target: aim(context, context.params.target, "poke"),
+      effector: "forefinger",
+      kind: "tap",
+    });
+  }
+
+  /**
+   * Shove a partner: the palm pressed once on the region (`palm`, `press`, one
+   * stroke) and held for the press's dwell, the second palm on `other` when
+   * given. The receiver's `shoved` or `pushed` sells it from `ready`.
+   *
+   * Events: as `slap`.
+   *
+   * @param context The occurrence, with the pushed region as `target` and the
+   *   other hand's as `other`.
+   * @returns The prepared shove.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`.
+   * @mechanics delegated
+   */
+  export function shove(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["shove"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return strike(context, {
+      ...context.params,
+      target: aim(context, context.params.target, "shove"),
+      effector: "palm",
+      kind: "press",
+      count: 1,
+    });
+  }
+
+  /** Plan the row on the touch law. */
+  function strike(
+    context: IAutoMovieMotionHumanActionContext<object>,
+    params: IAutoMovieMotionHumanTouch.IParams,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({ ...context, params });
+  }
+
+  /**
+   * The target with the performer's seeded strike offset laid around its
+   * authored point, for a person's region under a manner variation; the
+   * target as authored otherwise.
+   */
+  function aim(
+    context: IAutoMovieMotionHumanActionContext<{
+      manner?: IAutoMovieMotionHumanTouch.IParams["manner"];
+    }>,
+    target: IAutoMovieMotionTarget,
+    key: string,
+  ): IAutoMovieMotionTarget {
+    const variation: number = context.params.manner?.variation ?? 0;
+    if (target.kind !== "person" || variation <= 0) return target;
+    const spread: IAutoMovieMotionHumanVariation.ITangent =
+      AutoMovieMotionHumanVariation.strike(context, {
+        key,
+        radius:
+          context.performer(target.subject).body.surfaces.regions[
+            target.region
+          ].radius ?? 0,
+        scatter: 0,
+        manner: {
+          variation,
+          ...(context.params.manner?.consistency === undefined
+            ? {}
+            : { consistency: context.params.manner.consistency }),
+        },
+      });
+    const tangent: IAutoMovieHumanoidSurfaces.ITangent = {
+      up: (target.tangent?.up ?? 0) + spread.up,
+      out: (target.tangent?.out ?? 0) + spread.out,
+    };
+    return { ...target, tangent };
+  }
+}

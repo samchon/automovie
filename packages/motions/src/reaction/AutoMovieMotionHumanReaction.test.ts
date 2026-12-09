@@ -2,21 +2,26 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionTargetPerson,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanReaction,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanStrike,
+  AutoMovieMotionHumanTouch,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
 
 /**
  * Start the capture response at the scheduled disturbance cue.
@@ -140,5 +145,114 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
         ["intensity"],
         `intensity ${intensity}`,
       );
+  });
+});
+
+/** `a`'s entry before `b`, who stands 0.45 m ahead facing it. */
+async function facing<P extends object>(
+  params: P,
+): Promise<IAutoMovieMotionHumanActionContext<P>> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const partner = motionActionContext(body, {}, {
+    subject: "b",
+    at: { x: 0, y: 0, z: 0.45 },
+    yaw: 180,
+  });
+  return motionActionContext(body, params, {
+    seed: "reaction-rows",
+    partners: [
+      {
+        subject: "b",
+        body,
+        plan: syntheticHumanPlan({ duration: 4, posture: partner.entry.posture }),
+      },
+    ],
+  });
+}
+
+/** The plan's data a row and its base command must share. */
+function shape(motion: IAutoMovieMotionHumanPrepared): unknown {
+  return {
+    end: motion.end,
+    decisive: motion.decisive,
+    events: motion.events.map(({ name, time }) => [name, time]),
+    contacts: motion.contacts.map(({ kind, part, start, end }) => [kind, part, start, end]),
+  };
+}
+
+/** `b`'s region. */
+function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTargetPerson {
+  return { kind: "person", subject: "b", region };
+}
+
+/**
+ * The stage fight's reactions and evasions are rows of the give, the touch,
+ * the flinch and the guard step.
+ *
+ * Scenarios:
+ *
+ * 1. `slapped` gives the head away from the hand; `grabbed` leads the trunk
+ *    toward it; `pushed` and `leanBack` give the trunk away from it.
+ * 2. `struggle` squeezes both palms on the attacker's forearms.
+ * 3. `startle` is the flinch at full intensity whatever intensity is asked of
+ *    the manner, and `wince` is the flinch from no place.
+ * 4. `dodge` is one guard step to the right.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
+ * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
+ * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
+ */
+describe("AutoMovieMotionHumanReaction rows", () => {
+  test("The stage fight's reactions and evasions are rows of the give, the touch, the flinch and the guard step", async () => {
+    const hand = await facing({ target: on("palmRight") });
+    const gives = [
+      ["slapped", AutoMovieMotionHumanReaction.slapped, "head", "away"],
+      ["grabbed", AutoMovieMotionHumanReaction.grabbed, "trunk", "toward"],
+      ["pushed", AutoMovieMotionHumanReaction.pushed, "trunk", "away"],
+      ["leanBack", AutoMovieMotionHumanReaction.leanBack, "trunk", "away"],
+    ] as const;
+    for (const [name, row, part, way] of gives)
+      assert.deepEqual(
+        shape(row(hand)),
+        shape(AutoMovieMotionHumanReaction.give({ ...hand, params: { ...hand.params, part, way } })),
+        name,
+      );
+
+    const arms = await facing({ target: on("forearmLeft"), other: on("forearmRight") });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanReaction.struggle(arms)),
+      shape(
+        AutoMovieMotionHumanTouch.touch({
+          ...arms,
+          params: { ...arms.params, effector: "palm", kind: "squeeze", count: 1 },
+        }),
+      ),
+      "struggle",
+    );
+
+    const threat = await facing({ target: on("handBackRight"), manner: { intensity: 0.5 } });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanReaction.startle(threat)),
+      shape(AutoMovieMotionHumanReaction.flinch({ ...threat, params: { ...threat.params, intensity: 1 } })),
+      "startle",
+    );
+    const pain = await facing({ intensity: 0.5 });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanReaction.wince(pain)),
+      shape(AutoMovieMotionHumanReaction.flinch(pain)),
+      "wince",
+    );
+
+    const step = await facing({ length: 0.3 });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanReaction.dodge(step)),
+      shape(
+        AutoMovieMotionHumanStrike.step({
+          ...step,
+          params: { length: 0.3, direction: "right", steps: 1 },
+        }),
+      ),
+      "dodge",
+    );
   });
 });

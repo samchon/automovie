@@ -2,14 +2,23 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClinch,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionTargetPerson,
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "../index";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanTouch,
+} from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
 import { AutoMovieMotionHumanGrappling } from "./AutoMovieMotionHumanGrappling";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
@@ -95,5 +104,91 @@ describe("AutoMovieMotionHumanGrappling.clinch", () => {
     const novice: number = at(clinch(body, { grip: "plum" }, { level: "novice" }), "ready");
     const elite: number = at(clinch(body, { grip: "plum" }, { level: "elite" }), "ready");
     assert.ok(elite < novice, `elite ${elite} s, novice ${novice} s`);
+  });
+});
+
+/** `a`'s entry before `b`, who stands 0.45 m ahead facing it. */
+async function facing<P extends object>(
+  params: P,
+): Promise<IAutoMovieMotionHumanActionContext<P>> {
+  const body: IAutoMovieMotionHumanBody = await BODY;
+  const partner = motionActionContext(body, {}, {
+    subject: "b",
+    at: { x: 0, y: 0, z: 0.45 },
+    yaw: 180,
+  });
+  return motionActionContext(body, params, {
+    seed: "grappling-rows",
+    partners: [
+      {
+        subject: "b",
+        body,
+        plan: syntheticHumanPlan({ duration: 4, posture: partner.entry.posture }),
+      },
+    ],
+  });
+}
+
+/** The plan's data a row and its base command must share. */
+function shape(motion: IAutoMovieMotionHumanPrepared): unknown {
+  return {
+    end: motion.end,
+    decisive: motion.decisive,
+    events: motion.events.map(({ name, time }) => [name, time]),
+    contacts: motion.contacts.map(({ kind, part, start, end }) => [kind, part, start, end]),
+  };
+}
+
+/** `b`'s region. */
+function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTargetPerson {
+  return { kind: "person", subject: "b", region };
+}
+
+/**
+ * The stage fight's grabs and holds are rows of the touch and the clinch.
+ *
+ * Scenarios:
+ *
+ * 1. A grab plans as one squeeze of the palm on the upper arm.
+ * 2. A choke plans as both palms' squeeze on the neck's two sides.
+ * 3. A hair pull plans as one squeeze of the fingertips on the crown.
+ * 4. A headlock plans as the clinch's plum on the partner.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
+ * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
+ * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
+ */
+describe("AutoMovieMotionHumanGrappling rows", () => {
+  test("The stage fight's grabs and holds are rows of the touch and the clinch", async () => {
+    const squeeze = { effector: "palm", kind: "squeeze", count: 1 } as const;
+    const grab = await facing({ target: on("upperArmRight") });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanGrappling.grab(grab)),
+      shape(AutoMovieMotionHumanTouch.touch({ ...grab, params: { ...grab.params, ...squeeze } })),
+      "grab",
+    );
+    const choke = await facing({ target: on("neckLeft"), other: on("neckRight") });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanGrappling.choke(choke)),
+      shape(AutoMovieMotionHumanTouch.touch({ ...choke, params: { ...choke.params, ...squeeze } })),
+      "choke",
+    );
+    const pull = await facing({ target: on("crown") });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanGrappling.hairPull(pull)),
+      shape(
+        AutoMovieMotionHumanTouch.touch({
+          ...pull,
+          params: { ...pull.params, ...squeeze, effector: "fingertips" },
+        }),
+      ),
+      "hairPull",
+    );
+    const lock = await facing({ partner: "b" });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanGrappling.headlock(lock)),
+      shape(AutoMovieMotionHumanGrappling.clinch({ ...lock, params: { partner: "b", grip: "plum" } })),
+      "headlock",
+    );
   });
 });
