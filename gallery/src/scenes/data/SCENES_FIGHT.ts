@@ -156,7 +156,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
     "standoff",
     [
       person("gun", "m1", 0, 0, 0, [
-        act("drawFirearm", { prop: "pistol" }),
+        act("draw", { prop: "pistol" }),
         act("present", {
           gun: "pistol",
           carriage: "highReady",
@@ -166,14 +166,14 @@ export const SCENES_FIGHT: readonly IScene[] = [
         act("fire", { gun: "pistol", target: at("ace", "sternum") }),
       ]),
       person("ace", "m2", 0, 6, 180, [
-        act("drawFirearm", { prop: "pistolB" }),
+        act("draw", { prop: "pistolB" }),
         act("present", {
           gun: "pistolB",
           carriage: "highReady",
           target: at("gun", "sternum"),
           hold: 1.5,
         }),
-        act("holsterFirearm", {
+        act("holster", {
           prop: "pistolB",
           to: { x: 0.18, y: SceneBuild.COUNTER_TOP, z: 5.7 },
         }),
@@ -215,7 +215,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           frame: "world",
         };
         return person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
-          act("drawFirearm", { prop: gun }),
+          act("draw", { prop: gun }),
           act("present", { gun, carriage: "lowReady", target: mark }),
           act("present", { gun, target: mark }),
           act("fire", { gun, target: mark }),

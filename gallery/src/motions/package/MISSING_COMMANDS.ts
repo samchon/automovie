@@ -100,13 +100,9 @@ export const MISSING_COMMANDS = {
   underarmTurn: 4922,
 
   // Fight and combat.
-  stageSlap: 4936,
   shoved: 4940,
-  duck: 4941,
-  diveForCover: 4941,
   wind: 4943,
   armWrestle: 4945,
   grapple: 4942,
   sabre: 4946,
-  frontStance: 4947,
 } as const satisfies Readonly<Record<string, number>>;

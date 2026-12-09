@@ -861,8 +861,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "martial-forms",
-      // The front stance has no public template until #4947.
-      refusedUntil: 4947,
       title: "Martial arts forms",
       summary:
         "Three students run punches, blocks and stances in different orders, then bow together.",
