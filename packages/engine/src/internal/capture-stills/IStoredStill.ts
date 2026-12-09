@@ -17,9 +17,9 @@ export interface IStoredStill {
    */
   readonly hash?: string;
   /**
-   * The existing encoded-file digest, when recorded.
+   * Lowercase hexadecimal SHA-256 of the encoded file.
    */
-  readonly fileSha256?: string;
+  readonly fileSha256: string;
   /**
    * Source-backed trails validated in the retained drawn row, when present.
    */

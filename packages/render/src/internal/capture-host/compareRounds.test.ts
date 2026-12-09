@@ -81,6 +81,7 @@ test("pairs, measures and sheets two rounds, keeping unmatched cells and distinc
       success: true,
       file,
       hash: "h",
+      fileSha256: "0".repeat(64),
       backend: "gl",
       camera: null,
       repeat: null,

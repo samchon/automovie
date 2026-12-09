@@ -44,6 +44,7 @@ test("checks capture time against its cell address and retained clock", (): void
           success: true,
           file: "frame.png",
           hash: "pixels",
+          fileSha256: "0".repeat(64),
           backend: null,
           camera: null,
           repeat: null,
@@ -202,6 +203,9 @@ test("checks capture time against its cell address and retained clock", (): void
       },
     ],
   });
+  // A drawn row proves its still by the file digest alone.
+  for (const fileSha256 of [undefined, "A".repeat(64), "0".repeat(63)])
+    refuse({ ...current, rows: [{ ...drawn, fileSha256 }] });
   const episode = current.diagnostics.episodes[0]!;
   const { first } = episode;
   refuse({

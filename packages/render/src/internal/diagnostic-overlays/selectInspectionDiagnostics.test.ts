@@ -84,6 +84,7 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
       time: { seconds: 2, frame: 48 },
       success: true,
       file: "frame.png",
+      fileSha256: "0".repeat(64),
     }],
     diagnostics,
   };
