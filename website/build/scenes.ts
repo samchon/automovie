@@ -34,6 +34,7 @@ import path from "node:path";
 
 import { bakeCache } from "./bakeCache";
 import { type IBakeCheck, readBakeCheck } from "./bakeResults";
+import { bakeTakeProfile } from "./bakeTakeProfile";
 import {
   type BakeWorkerMessage,
   type IBakeWorkerFailure,
@@ -65,9 +66,12 @@ namespace ISceneJob {
  * A worker acknowledges each job before its synchronous run. A take or probe
  * that fails is still a completed job: its reason goes to a note in the run's
  * directory, and the worker stays for the next job, so only a worker fault
- * costs a fresh process.
+ * costs a fresh process. A job that nears the pool's take timeout prints
+ * where it spends its time before the pool kills it.
  */
-function child(notes: string): void {
+function child(notes: string, takeTimeout: number): void {
+  const watch: (id: string, budget: number) => () => void =
+    bakeTakeProfile.open();
   function send(message: BakeWorkerMessage): Promise<void> {
     return new Promise((resolve, reject): void => {
       process.send!(message, (error: Error | null): void => {
@@ -78,6 +82,7 @@ function child(notes: string): void {
   }
   async function run(job: ISceneJob): Promise<void> {
     await send({ type: "stage", key: job.key, stage: "computing" });
+    const cancel: () => void = watch(job.id, takeTimeout);
     let failure: string | null;
     try {
       if (job.kind === "take")
@@ -88,6 +93,8 @@ function child(notes: string): void {
       }
     } catch (error: unknown) {
       failure = sceneChecks.reason(error);
+    } finally {
+      cancel();
     }
     await send({ type: "stage", key: job.key, stage: "encoding" });
     if (failure !== null) fs.writeFileSync(note(notes, job.key), failure);
@@ -154,7 +161,8 @@ function repository(): string {
 }
 
 async function main(): Promise<void> {
-  if (process.argv[2] === "--child") return child(process.argv[3]!);
+  if (process.argv[2] === "--child")
+    return child(process.argv[3]!, Number(process.argv[4]));
   // `--jobs <n>` sets the worker count; one per core by default, since the
   // parent only waits on its workers.
   const at: number = process.argv.indexOf("--jobs");
@@ -237,15 +245,16 @@ async function main(): Promise<void> {
     `${takes.length} takes: ${judged} judged by the bake, ${remaining.length} to play; ${scenes.length} marked scenes and ${waiting} readings of them set aside`,
   );
   const notes: string = fs.mkdtempSync(path.join(os.tmpdir(), "scene-checks-"));
+  // The slowest job played locally, one take of Victory Lap with a low five
+  // and its readings, took about 90 s; five minutes leave room for a slower
+  // runner.
+  const takeTimeout: number = 5 * 60_000;
   const failures: IBakeWorkerFailure[] = await runBakeWorkers({
-    args: [__filename, "--child", notes],
+    args: [__filename, "--child", notes, String(takeTimeout)],
     jobs,
     parallel: at === -1 ? os.availableParallelism() : Number(asked),
     startupTimeout: 2 * 60_000,
-    // The slowest job played locally, one take of Victory Lap with a low five
-    // and its readings, took about 90 s; five minutes leave room for a slower
-    // runner.
-    takeTimeout: 5 * 60_000,
+    takeTimeout,
     totalTimeout: Number(budget) * 1_000,
     accept: (job: ISceneJob): "baked" | "refused" => {
       const file: string = note(notes, job.key);
