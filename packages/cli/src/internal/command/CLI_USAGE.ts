@@ -13,8 +13,10 @@ Usage:
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
   automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend gpu|software]
   automovie review --url <inspector address> --seconds <s> [--out <dir>]
-  automovie review --file <video> (--at <s> | --from <s> --to <s>) --note <text> [--out <dir>]
-  automovie review --mark <review.json> [--file <video>] [--out <dir>]
+  automovie review --file <video> (--at <s> | --from <s> --to <s>) --note <text>
+                   [--pick <u>:<v>,... --module <file> [--props <json>]] [--out <dir>]
+  automovie review --mark <review.json> [--file <video> (--at <s> | --from <s> --to <s>)]
+                   [--pick <u>:<v>,...] [--module <file> [--props <json>]] [--out <dir>]
   automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
   automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
   automovie candidate <open|present|request|complete|rate> [options]
@@ -60,10 +62,16 @@ Options:
                   AGENTS.md and .agents/, writes missing files and keeps
                   every other existing file.
   --module        capture, inspect, render: the module whose subjects(props)
-                  the page draws.
+                  the page draws. review: the module a pick is drawn from; a
+                  rebound mark keeps its earlier module when omitted.
   --port          inspect: the port to serve on; default a free port.
-  --props         capture, inspect, render: a JSON file the module's subjects(props) is
-                  called with; default null.
+  --props         capture, inspect, render, review: a JSON file the module's
+                  subjects(props) is called with; default null.
+  --pick          review, with --file and one --at: points u:v, comma
+                  separated, as fractions of the picture from its top-left
+                  corner; the mark records what lies under them, drawn from the
+                  production as it builds now. A mark rebound to a new time
+                  picks its earlier points again.
   --file          capture: an encoded video file instead of a subject.
   --backend       capture, render: gpu (the host graphics driver, the default)
                   or software (SwiftShader on the CPU, for a machine without a
