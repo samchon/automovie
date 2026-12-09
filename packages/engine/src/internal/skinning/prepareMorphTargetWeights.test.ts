@@ -30,4 +30,27 @@ describe("prepareMorphTargetWeights", () => {
     assert.equal(WEIGHTS(pose({ bone: "leftLowerArm", flexion: null, abduction: 30, twist: null }))[1], 0);
     assert.equal(WEIGHTS(pose({ bone: "rightLowerArm", flexion: 90, abduction: null, twist: null }))[1], 0);
   });
+
+  test("multiplies optional combination factors for compound-pose correctives", () => {
+    const combo = prepareMorphTargetWeights([
+      {
+        name: "shoulder_raise_twist",
+        driver: {
+          bone: "leftUpperArm",
+          axis: "abduction",
+          curve: { points: [{ source: 0, output: 0 }, { source: 90, output: 1 }] },
+          factors: [
+            {
+              bone: "leftUpperArm",
+              axis: "twist",
+              curve: { points: [{ source: 0, output: 0 }, { source: 60, output: 1 }] },
+            },
+          ],
+        },
+      },
+    ]);
+    assert.equal(combo(pose({ bone: "leftUpperArm", flexion: null, abduction: 90, twist: 0 }))[0], 0);
+    assert.equal(combo(pose({ bone: "leftUpperArm", flexion: null, abduction: 45, twist: 30 }))[0], 0.25);
+    assert.equal(combo(pose({ bone: "leftUpperArm", flexion: null, abduction: 90, twist: 60 }))[0], 1);
+  });
 });

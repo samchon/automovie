@@ -1,13 +1,16 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
   IAutoMovieMaterial,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
   IAutoMovieModel,
+  IAutoMovieSkinRollHelper,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderRollHelper } from "../../scene/IAutoMovieRenderRollHelper";
 import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
@@ -133,6 +136,48 @@ export function buildSceneModel(
           const parent: THREE.Bone<THREE.Object3DEventMap> | undefined =
             b.parent !== null ? bones.get(b.parent) : undefined;
           (parent ?? group).add(bone);
+        }
+      }
+
+      const helperBones: Map<
+        string,
+        {
+          bone: THREE.Bone<THREE.Object3DEventMap>;
+          helper: IAutoMovieSkinRollHelper;
+        }
+      > = new Map();
+      const rollHelpers: IAutoMovieRenderRollHelper[] = [];
+      for (const part of model.parts) {
+        if (
+          part.attachedBone !== null ||
+          part.geometry.type !== "mesh" ||
+          part.geometry.mesh.skin === null
+        )
+          continue;
+        for (const helper of part.geometry.mesh.skin.rollHelpers ?? []) {
+          if (helperBones.has(helper.name)) continue;
+          const parentBone: THREE.Bone<THREE.Object3DEventMap> | undefined =
+            bones.get(helper.parent);
+          if (parentBone === undefined)
+            throw new Error(
+              `part "${part.id}" roll helper "${helper.name}" references missing parent bone "${helper.parent}"`,
+            );
+          const bone: THREE.Bone<THREE.Object3DEventMap> = new THREE.Bone();
+          bone.name = helper.name;
+          bone.position.set(
+            helper.rest.translation.x,
+            helper.rest.translation.y,
+            helper.rest.translation.z,
+          );
+          bone.quaternion.set(
+            helper.rest.rotation.x,
+            helper.rest.rotation.y,
+            helper.rest.rotation.z,
+            helper.rest.rotation.w,
+          );
+          parentBone.add(bone);
+          helperBones.set(helper.name, { bone, helper });
+          rollHelpers.push({ bone, helper });
         }
       }
 
@@ -292,10 +337,11 @@ export function buildSceneModel(
             const jointBones: THREE.Bone<THREE.Object3DEventMap>[] =
               skin.joints.map(
                 (
-                  joint: AutoMovieHumanoidBone,
+                  joint: AutoMovieSkinJoint,
                 ): THREE.Bone<THREE.Object3DEventMap> => {
                   const bone: THREE.Bone<THREE.Object3DEventMap> | undefined =
-                    bones.get(joint);
+                    bones.get(joint as AutoMovieHumanoidBone) ??
+                    helperBones.get(joint)?.bone;
                   if (bone === undefined)
                     throw new Error(
                       `part "${part.id}" skin references missing bone "${joint}"`,
@@ -357,6 +403,7 @@ export function buildSceneModel(
         object: group,
         bones,
         parts,
+        ...(rollHelpers.length === 0 ? {} : { rollHelpers }),
         ...(model.lookAt === undefined ? {} : { lookAt: model.lookAt }),
       };
     },

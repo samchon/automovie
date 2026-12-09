@@ -23,7 +23,13 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
   f1: {
     members: AutoMovieHumanF1.FAMILIES,
     create: (): IAutoMovieHumanF1.IPiece[] => AutoMovieHumanF1.create(),
-    poses: ["reference"],
+    poses: [
+      "reference",
+      "pose-matrix",
+      "pose-matrix-lbs",
+      "pose-matrix-nocorrective",
+      "pose-closeups",
+    ],
     probes: (): AutoMovieHumanEmptyProbes.IProbe[] =>
       AutoMovieHumanEmptyProbes.list(HUMAN_F1_EMPTY_PROBES),
   },

@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
 
 import { prepareSkinMesh } from "./prepareSkinMesh";
+import { prepareSkinMeshInto } from "./prepareSkinMeshInto";
 
 const S: number = Math.SQRT1_2;
 
@@ -40,5 +41,51 @@ describe("prepareSkinMesh", () => {
 
   test("refuses a mesh without a skin", () => {
     assert.throws(() => prepareSkinMesh({ ...mesh("linear"), skin: null }, []), /needs a mesh with a skin/);
+  });
+
+  test("evaluates roll helpers and writes directly into a caller Float64Array buffer", () => {
+    const restBone: IAutoMovieResolvedBone = {
+      bone: "leftUpperArm",
+      localRotation: { x: 0, y: 0, z: 0, w: 1 },
+      worldPosition: { x: 0, y: 1, z: 0 },
+      worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const twistedBone: IAutoMovieResolvedBone = {
+      bone: "leftUpperArm",
+      localRotation: { x: 0, y: S, z: 0, w: S },
+      worldPosition: { x: 0, y: 1, z: 0 },
+      worldRotation: { x: 0, y: S, z: 0, w: S },
+    };
+    const helperMesh: IAutoMovieMesh = {
+      positions: [1, 1, 0],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: {
+        joints: ["leftUpperArm", "leftUpperArmTwist"],
+        rollHelpers: [
+          {
+            name: "leftUpperArmTwist",
+            parent: "leftUpperArm",
+            source: "leftUpperArm",
+            rest: {
+              translation: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+            },
+            rollAxis: "y",
+            weight: -1,
+          },
+        ],
+        boneIndices: [1, 0, 0, 0],
+        weights: [1, 0, 0, 0],
+        method: "dual-quaternion",
+      },
+    };
+    const skinInto = prepareSkinMeshInto(helperMesh, [restBone]);
+    const out = new Float64Array(3);
+    skinInto([twistedBone], out);
+    // weight -1 cancels 100% of pure Y twist on the helper, keeping the vertex at (1, 1, 0).
+    close(Array.from(out), [1, 1, 0]);
   });
 });

@@ -5,6 +5,7 @@ import type {
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderExpressionTarget } from "./IAutoMovieRenderExpressionTarget";
+import type { IAutoMovieRenderRollHelper } from "./IAutoMovieRenderRollHelper";
 import type { IAutoMovieRenderViewerFrame } from "./IAutoMovieRenderViewerFrame";
 
 /** A built model: its `three.js` root object and a lookup of its bones. */
@@ -36,6 +37,9 @@ export interface IAutoMovieRenderModelObject {
    * gaze stays on morphs and sinks.
    */
   lookAt?: IAutoMovieLookAt;
+
+  /** Optional VRM-style roll-constrained helper bones driven from humanoid bones. */
+  rollHelpers?: readonly IAutoMovieRenderRollHelper[];
 
   /** Optional imported-runtime flush after pose and expression are written. */
   afterAutoMovieFrame?: (frame: IAutoMovieRenderViewerFrame) => void;

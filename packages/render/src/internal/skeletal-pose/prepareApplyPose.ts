@@ -4,9 +4,12 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieSkeleton,
+  IAutoMovieSkinRollHelper,
   IAutoMovieTransform,
   type IAutoMovieJointAxes,
   type IAutoMovieRestFrame,
@@ -70,6 +73,37 @@ export function prepareApplyPose(
   const skipped = bones.filter(({ object }) => object === undefined).map(
     ({ bone }) => bone,
   );
+  const restRotationByBone: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> =
+    new Map(
+      skeleton.bones.map(
+        (b: IAutoMovieBone): [AutoMovieHumanoidBone, IAutoMovieQuaternion] => [
+          b.bone,
+          b.rest.rotation,
+        ],
+      ),
+    );
+  const resolvedIndexByBone: Map<AutoMovieHumanoidBone, number> = new Map(
+    topology.reachableBones.map(
+      (bone: AutoMovieHumanoidBone, index: number): [
+        AutoMovieHumanoidBone,
+        number,
+      ] => [bone, index],
+    ),
+  );
+  const rollHelpers: readonly {
+    bone: THREE.Object3D;
+    helper: IAutoMovieSkinRollHelper;
+    sourceIndex: number;
+    sourceRestLocal: IAutoMovieQuaternion;
+  }[] = (target.rollHelpers ?? []).flatMap(({ bone, helper }) => {
+    const sourceIndex: number | undefined = resolvedIndexByBone.get(
+      helper.source,
+    );
+    const sourceRestLocal: IAutoMovieQuaternion | undefined =
+      restRotationByBone.get(helper.source);
+    if (sourceIndex === undefined || sourceRestLocal === undefined) return [];
+    return [{ bone, helper, sourceIndex, sourceRestLocal }];
+  });
   const morphs: IPreparedPoseMorph[] = [];
 
   target.object.traverse((object: THREE.Object3D): void => {
@@ -102,6 +136,17 @@ export function prepareApplyPose(
         r.localRotation.z,
         r.localRotation.w,
       );
+    }
+    for (const { bone, helper, sourceIndex, sourceRestLocal } of rollHelpers) {
+      const source = resolved[sourceIndex];
+      if (source === undefined) continue;
+      const local: IAutoMovieQuaternion =
+        AutoMovieEngineSkinning.resolveRollHelperRotation(
+          sourceRestLocal,
+          source.localRotation,
+          helper,
+        );
+      bone.quaternion.set(local.x, local.y, local.z, local.w);
     }
     for (const { mesh, indices, read } of morphs) {
       const influences = mesh.morphTargetInfluences;

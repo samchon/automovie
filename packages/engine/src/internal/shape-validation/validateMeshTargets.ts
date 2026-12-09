@@ -2,6 +2,7 @@ import {
   IAutoMovieDrivenCurvePoint,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMorphTargetDriver,
+  IAutoMovieMorphTargetDriverFactor,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -100,5 +101,37 @@ export function validateMeshTargets(
           point.source,
         );
     });
+    const factors: readonly IAutoMovieMorphTargetDriverFactor[] =
+      driver.factors ?? [];
+    factors.forEach(
+      (factor: IAutoMovieMorphTargetDriverFactor, f: number): void => {
+        const fp: string = `${tp}.driver.factors[${f}]`;
+        if (!boneNames.has(factor.bone))
+          collector.push(
+            "type",
+            `${fp}.bone`,
+            `driver factor bone "${factor.bone}" is not a bone of this model's skeleton`,
+            factor.bone,
+          );
+        const fPoints: IAutoMovieDrivenCurvePoint[] = factor.curve.points;
+        if (fPoints.length === 0)
+          collector.push(
+            "type",
+            `${fp}.curve.points`,
+            "driver factor curve needs at least one point",
+            fPoints,
+          );
+        fPoints.forEach((point: IAutoMovieDrivenCurvePoint, k: number): void => {
+          const pp: string = `${fp}.curve.points[${k}]`;
+          if (k > 0 && point.source <= fPoints[k - 1]!.source)
+            collector.push(
+              "range",
+              `${pp}.source`,
+              `curve sources must strictly increase, but ${point.source} follows ${fPoints[k - 1]!.source}`,
+              point.source,
+            );
+        });
+      },
+    );
   });
 }

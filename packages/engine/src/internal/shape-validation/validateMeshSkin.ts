@@ -1,14 +1,16 @@
 import {
-  AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
   IAutoMovieMeshSkin,
+  IAutoMovieSkinRollHelper,
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 import { validateBufferLength } from "./validateBufferLength";
 
 /**
- * Require four references/weights per vertex, declared unique joints, dense
- * bounded weights/references and weight sums within1e-6 of one.
+ * Require four references/weights per vertex, declared unique joints (humanoid
+ * bones or declared roll helpers), dense bounded weights/references and weight
+ * sums within 1e-6 of one.
  *
  * Shared length/range owners supply scalar diagnostics while this helper owns
  * skin packing.
@@ -50,10 +52,47 @@ export function validateMeshSkin(
     collector,
   );
 
+  const helperNames: Set<string> = new Set<string>();
+  const helpers: readonly IAutoMovieSkinRollHelper[] = skin.rollHelpers ?? [];
+  for (let i: number = 0; i < helpers.length; ++i) {
+    const helper: IAutoMovieSkinRollHelper = helpers[i]!;
+    const hp: string = `${path}.rollHelpers[${i}]`;
+    if (boneNames.has(helper.name))
+      collector.push(
+        "type",
+        `${hp}.name`,
+        `roll helper "${helper.name}" collides with a skeleton bone`,
+        helper.name,
+      );
+    if (helperNames.has(helper.name))
+      collector.push(
+        "type",
+        `${hp}.name`,
+        `roll helper "${helper.name}" is duplicated`,
+        helper.name,
+      );
+    helperNames.add(helper.name);
+    if (!boneNames.has(helper.parent))
+      collector.push(
+        "type",
+        `${hp}.parent`,
+        `roll helper parent "${helper.parent}" is not a bone of this model's skeleton`,
+        helper.parent,
+      );
+    if (!boneNames.has(helper.source))
+      collector.push(
+        "type",
+        `${hp}.source`,
+        `roll helper source "${helper.source}" is not a bone of this model's skeleton`,
+        helper.source,
+      );
+    collector.range(`${hp}.weight`, helper.weight, -1, 1, "roll helper weight");
+  }
+
   const seen: Set<string> = new Set<string>();
   for (let i: number = 0; i < skin.joints.length; ++i) {
-    const joint: AutoMovieHumanoidBone = skin.joints[i]!;
-    if (!boneNames.has(joint))
+    const joint: AutoMovieSkinJoint = skin.joints[i]!;
+    if (!boneNames.has(joint) && !helperNames.has(joint))
       collector.push(
         "type",
         `${path}.joints[${i}]`,
