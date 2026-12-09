@@ -150,6 +150,12 @@ export async function renderDrawnVideo(
           passes,
           frameDir: props.controls.frameDir,
           write: props.write,
+          ...(props.controls.depth === undefined
+            ? {}
+            : { depth: props.controls.depth }),
+          ...(props.controls.pose === undefined
+            ? {}
+            : { pose: props.controls.pose }),
         });
 
   const args: string[] = transparent
@@ -200,6 +206,16 @@ export async function renderDrawnVideo(
             "delivery",
             transparent ? "transparent" : undefined,
             "beauty",
+            props.controls === undefined
+              ? undefined
+              : {
+                  ...(props.controls.depth === undefined
+                    ? {}
+                    : { depth: props.controls.depth }),
+                  ...(props.controls.pose === undefined
+                    ? {}
+                    : { pose: props.controls.pose }),
+                },
           ),
       );
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;

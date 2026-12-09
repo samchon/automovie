@@ -1,4 +1,6 @@
 import type {
+  AutoMovieInspectionDepthPreset,
+  AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
@@ -152,6 +154,10 @@ export class AutoMovieRenderDrawSession {
     inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
     background?: IAutoMovieDrawCall["background"],
     diagnosticPass?: AutoMovieInspectionShade,
+    presets?: {
+      depth?: AutoMovieInspectionDepthPreset;
+      pose?: AutoMovieInspectionPosePreset;
+    },
   ): Promise<IAutoMovieDrawnPass[]> {
     return drawSessionFrame(
       this.session_,
@@ -160,6 +166,7 @@ export class AutoMovieRenderDrawSession {
       inspectionDiagnostics,
       background,
       diagnosticPass,
+      presets,
     );
   }
 

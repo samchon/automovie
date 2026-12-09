@@ -10,6 +10,7 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
+import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
@@ -176,7 +177,20 @@ export async function drawCallParts(
         if (composites) drawBeautyOverlay(beauty, resolved.camera);
         else if (shade === "beauty" || shade === "graphics")
           drawPicture(resolved.camera);
-        else renderer.render(scene.scene, resolved.camera);
+        else {
+          loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw();
+          loaded.shadeDraw.draw({
+            renderer,
+            webgl: true,
+            scene: scene.scene,
+            camera: resolved.camera,
+            shade,
+            depth: call.request.depth,
+            pose: call.request.pose,
+            width,
+            height,
+          });
+        }
       },
       width,
       height,

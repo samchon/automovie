@@ -129,6 +129,7 @@ export function mountInspectorScene(
   let live: IInspectorLive | undefined;
   let reportedTrails = false;
   let reportedPicks: boolean = false;
+  let shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw | undefined;
 
   // The instance arrives later; one that arrives after dispose is released at once.
   props.subject
@@ -420,7 +421,23 @@ export function mountInspectorScene(
             // The beauty shade shows the delivered picture: the subject's optics, through the stage delivery draws with.
             if (composited) overInspectorTransition(now.transition, camera);
             else if (shaded) shown();
-            else now.renderer.render(instance.scene, camera);
+            else if (now.compositor !== null) {
+              if (shadeDraw === undefined) {
+                shadeDraw = AutoMovieRenderInspection.prepareShadeDraw();
+                held.push((): void => shadeDraw!.dispose());
+              }
+              shadeDraw.draw({
+                renderer: now.compositor,
+                webgl: true,
+                scene: instance.scene,
+                camera,
+                shade: now.applied.inspection.shade,
+                depth: now.applied.inspection.depth,
+                pose: now.applied.inspection.pose,
+                width: Math.round(now.size!.width * now.size!.pixelRatio),
+                height: Math.round(now.size!.height * now.size!.pixelRatio),
+              });
+            } else now.renderer.render(instance.scene, camera);
           },
           width: now.size!.width,
           height: now.size!.height,

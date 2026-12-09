@@ -1,4 +1,6 @@
 import type {
+  AutoMovieInspectionDepthPreset,
+  AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
   IAutoMovieDrawCall,
   IAutoMovieDrawnPass,
@@ -23,6 +25,10 @@ export async function drawSessionFrame(
   inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
   background?: IAutoMovieDrawCall["background"],
   diagnosticPass?: AutoMovieInspectionShade,
+  presets?: {
+    depth?: AutoMovieInspectionDepthPreset;
+    pose?: AutoMovieInspectionPosePreset;
+  },
 ): Promise<IAutoMovieDrawnPass[]> {
   const plain: IAutoMovieInspectionRequest = parseInspectionRequest(
     (): undefined => undefined,
@@ -34,7 +40,12 @@ export async function drawSessionFrame(
       {
         seconds,
         view: "film",
-        request: { ...plain, shade: pass },
+        request: {
+          ...plain,
+          shade: pass,
+          ...(presets?.depth === undefined ? {} : { depth: presets.depth }),
+          ...(presets?.pose === undefined ? {} : { pose: presets.pose }),
+        },
         width: session.subject.width,
         height: session.subject.height,
         frame: [seconds],

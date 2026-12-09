@@ -30,11 +30,11 @@ Each pass a production hands to a control adapter is drawn with the convention b
 
 | Pass | Convention |
 | --- | --- |
-| `depth` | Linear camera-space depth, `clamp(1 - viewZ / 20 m, 0, 1)`: white at the camera, black at 20 m or beyond. It is not normalized per frame and not inverse depth, which MiDaS and Depth Anything annotators produce. |
+| `depth` | Linear camera-space depth, `clamp(1 - viewZ / 20 m, 0, 1)`: white at the camera, black at 20 m or beyond. With `depth=relative` it is per-frame normalized inverse depth, near bright, the quantity MiDaS and Depth Anything annotators produce |
 | `normal` | Camera-space normals from three's `MeshNormalMaterial` |
 | `outline` | Inverted-hull edges 0.02 m wide |
 | `mask` | Semantic palette, whose digest and entries the record lists, or positional colours when the scene carries no palette |
-| `pose` | Humanoid bone segments, not OpenPose COCO-18 joints: no nose, eyes, ears or hand points, and shoulders at the clavicles |
+| `pose` | OpenPose COCO-18 joints with 21-keypoint hands, drawn as DWPose draws them: nose, eyes, ears, shoulders at the upper-arm heads, ellipse sticks 4 px wide in the BODY_18 palette. `pose=bone-segments` selects the older white bone-connection lines |
 | `albedo` | Base colour without lighting |
 | `graphics` | Straight-alpha overlay graphics |
 

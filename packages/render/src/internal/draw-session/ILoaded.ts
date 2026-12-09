@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
@@ -61,4 +62,7 @@ export interface ILoaded {
 
   /** Lazy WebGL2 GPU 1x / 2x2 filter and async PBO readback helper. */
   downsampler?: IDrawDownsampler;
+
+  /** Lazy pipeline the structural passes draw through. */
+  shadeDraw?: AutoMovieRenderInspection.IPreparedShadeDraw;
 }

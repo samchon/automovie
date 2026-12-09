@@ -224,6 +224,9 @@ export function installDraw<Props = unknown>(
               if (loaded.downsampler !== undefined)
                 disposeDrawDownsampler(loaded.downsampler);
             },
+            (): void => {
+              loaded.shadeDraw?.dispose();
+            },
             // The renderer owns the scene's transmission targets.
             (): void => loaded.renderer.dispose(),
           ]);
