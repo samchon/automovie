@@ -5,13 +5,19 @@ import * as THREE from "three";
 
 import { instanceMatrix } from "./instanceMatrix";
 
+// The engine's full slot: the heading as a rotation about +Y, the scalar scale
+// on every axis, shown, with the default prototype.
 const slot: IAutoMovieInstanceSlot = {
   slot: 0,
   node: "crowd/0",
   model: "person",
+  prototype: "default",
   position: { x: 5, y: 1, z: -2 },
   facingDeg: 90,
   scale: 2,
+  rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+  scale3: { x: 2, y: 2, z: 2 },
+  visible: true,
   palette: "a",
   traits: {},
 };

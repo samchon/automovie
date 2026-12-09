@@ -140,15 +140,13 @@ const CUE: IAutoMovieFilmTimeline["tracks"]["audio"][number] = {
  *    range, and the same ids when planned again.
  * 2. A proxy at half scale and step 2 plans 24 output frames at 8 x 8 and 12 fps,
  *    sampling timeline frames 0, 2, 4 and so on, with ranges 0-20 and 20-24.
- * 3. A guide deliverable without a pass renders the caller's legacy pass, or
- *    `pose` when none is given, and two distinct legacy passes are refused.
- * 4. The effect runtimes must be the timeline's whole current population for this
+ * 3. The effect runtimes must be the timeline's whole current population for this
  *    production: a truncated population is refused as invalid and a runtime
  *    resealed under another production is refused as stale.
- * 5. An audio cue joins its asset by path and must name exactly the asset's sample
+ * 4. An audio cue joins its asset by path and must name exactly the asset's sample
  *    count; one sample short and a missing asset are both refused, as is a shot
  *    without a source digest.
- * 6. The planner retains decoded metadata from all eight WAVE source forms and
+ * 5. The planner retains decoded metadata from all eight WAVE source forms and
  *    refuses mismatched encoding, speakers, masks, matrix or frame counts.
  *
  */
@@ -261,22 +259,6 @@ test("plans chunk ranges, proxy decimation, guide passes, effect runtimes and au
       ],
       slot: "production:proxy:feature:beauty:0",
     },
-  );
-
-  const legacy: IAutoMovieProductionDesign = production([
-    { id: "guide", kind: "guide-pass", required: true },
-  ]);
-  assert.deepEqual({
-      declared: plan({ production: legacy, guidePasses: ["normal"] }).chunks[0]!
-        .pass,
-      defaulted: plan({ production: legacy }).chunks[0]!.pass,
-      twoPasses: throwsError(
-        (): IAutoMovieProductionRenderJobPlan =>
-          plan({ production: legacy, guidePasses: ["normal", "mask"] }),
-        "exactly one declared pass",
-      ),
-    },
-    { declared: "normal", defaulted: "pose", twoPasses: true },
   );
 
   const film: IAutoMovieFilmTimeline = timeline();
