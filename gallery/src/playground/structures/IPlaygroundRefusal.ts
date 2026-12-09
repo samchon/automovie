@@ -36,4 +36,11 @@ export interface IPlaygroundRefusal {
 
   /** One sentence naming what to change; empty for an error. */
   fix: string;
+
+  /**
+   * Where a runtime error of kind `error` was thrown, as its stack reads, for
+   * the bake and scene reports; absent for a refusal, a missing action and a
+   * thrown value that is not an `Error`.
+   */
+  stack?: string;
 }

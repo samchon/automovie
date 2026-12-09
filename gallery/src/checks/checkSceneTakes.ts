@@ -166,7 +166,7 @@ export namespace checkSceneTakes {
     if (!("track" in result))
       return {
         success: false,
-        reason: `${job.id} "${job.label}": ${result.message}`,
+        reason: `${job.id} "${job.label}": ${result.stack ?? result.message}`,
       };
     const baked: ITake = BakedTake.decode(encoded ?? BakedTake.encode(result));
     if (baked.duration !== result.duration)

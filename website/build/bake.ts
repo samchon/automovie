@@ -121,7 +121,7 @@ function child(staged: string): void {
             },
       );
       if (!("track" in made) && made.kind === "error")
-        throw new Error(made.message);
+        throw new Error(made.stack ?? made.message);
       // Encoded once: the scene checks judge the decoded bytes the result
       // stores.
       const encoded: Uint8Array | undefined =
@@ -301,6 +301,9 @@ async function main(): Promise<void> {
       },
     }).finally(() => fs.rmSync(staged, { recursive: true, force: true }));
     if (failures.length !== 0) {
+      // The refusals the finished takes gave still print, so one run names
+      // every take the gallery cannot publish.
+      reportRefusals(keyed, false);
       const timedOut: number = failures.filter(
         (failure) => failure.type === "timeout",
       ).length;
@@ -315,22 +318,38 @@ async function main(): Promise<void> {
   );
 }
 
+/**
+ * Print each verified refusal but a copied trial's `base` refusal, which plays
+ * in its scene, with its reason.
+ *
+ * @param keyed The jobs.
+ * @param complete Whether every job has a verified result, as a bake that
+ *   publishes needs; otherwise a job without one, such as a failed take,
+ *   prints nothing here.
+ * @returns How many scenes refused.
+ * @throws Error When `complete` and a job has no verified result.
+ */
+function reportRefusals(keyed: readonly IKeyed[], complete: boolean): number {
+  let sceneRefusals: number = 0;
+  for (const { job, key } of keyed) {
+    const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
+    if (result === null && complete)
+      throw new Error(`Missing verified result: ${job.id}`);
+    if (result === null || result.type !== "refusal") continue;
+    if (BakeJobs.needsScene(job, result.kind)) continue;
+    console.log(`  refused ${job.kind} ${job.id}: ${result.message}`);
+    if (job.kind === "scene") ++sceneRefusals;
+  }
+  return sceneRefusals;
+}
+
 /* Resolve refusals before replacing output. The manifest is written last. */
 function publish(
   keyed: readonly IKeyed[],
   catalog: readonly IBakeJob[],
   partial: boolean,
 ): void {
-  let sceneRefusals: number = 0;
-  for (const { job, key } of keyed) {
-    const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
-    if (result === null) throw new Error(`Missing verified result: ${job.id}`);
-    if (result.type === "refusal") {
-      if (BakeJobs.needsScene(job, result.kind)) continue;
-      console.log(`  refused ${job.kind} ${job.id}: ${result.message}`);
-      if (job.kind === "scene") ++sceneRefusals;
-    }
-  }
+  const sceneRefusals: number = reportRefusals(keyed, true);
   if (sceneRefusals !== 0)
     throw new Error(
       `${sceneRefusals} scenes refused. Verified results retained; gallery unchanged.`,

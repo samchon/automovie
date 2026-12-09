@@ -400,6 +400,9 @@ export namespace TakeCompute {
       feasible: null,
       alternatives: [],
       fix: "",
+      ...(missing === false && error instanceof Error && error.stack !== undefined
+        ? { stack: error.stack }
+        : {}),
     };
   }
 
