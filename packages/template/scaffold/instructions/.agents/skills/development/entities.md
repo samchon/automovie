@@ -22,7 +22,19 @@ Pass the object's affordances, the sites where actions meet it, to the installed
 
 ### Everything else
 
-Identify other subjects with the simplest [coarse form](../3d-modeling/coarse-forms.md).
+Identify other subjects with the simplest [coarse form](../3d-modeling/coarse-forms.md). Move an animal, craft or vehicle that no archetype provides with the law of its kind in `@automovie/motions`.
+
+## Atmosphere, effects and cloth
+
+<!-- @reference `IAutoMovieStage`, `IAutoMovieEffectRecipe`, `IAutoMovieWorldEffectZone` and `IAutoMovieShotEffectCue` in `@automovie/interface`; `AutoMovieEngineEffect.materializeCompiledEffects` in `@automovie/engine`; `AutoMovieRenderEffect.buildInstancedEffect` in `@automovie/render`; `AutoMovieMotionWave`, `AutoMovieMotionCloth` and `AutoMovieMotionSail` in `@automovie/motions`; `AutoMovieArchetypeFracture` in `@automovie/archetypes`. -->
+
+Set a set's fog or haze on its stage.
+
+Stage smoke, dust, mist and spray as effect recipes placed in effect zones and switched on per shot by effect cues. Materialize them with `AutoMovieEngineEffect.materializeCompiledEffects`, add each `AutoMovieRenderEffect.buildInstancedEffect` mesh to the film's scene and update it at every placement. Approximate falling or thrown particles, such as rain, snow, sparks or debris, with a recipe's ballistic motion.
+
+Move a water surface with `AutoMovieMotionWave`. Hang a pinned cloth, flag or sail with `AutoMovieMotionCloth` or `AutoMovieMotionSail`. Break an object into pieces with `AutoMovieArchetypeFracture`.
+
+Compose a compound event, such as an explosion, from these parts and a flame cue with its practical light.
 
 ### What stays out
 
