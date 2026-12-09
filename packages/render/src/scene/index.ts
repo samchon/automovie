@@ -114,6 +114,7 @@ export * from "./IAutoMovieRenderPixelPoint";
 export * from "./IAutoMovieRenderPlantingObject";
 export type * from "./IAutoMovieRenderPrepareFlamesProps";
 export type * from "./IAutoMovieRenderPrepareSurfaceGraphicsProps";
+export type * from "./IAutoMovieRenderRollHelper";
 export * from "./IAutoMovieRenderSceneObject";
 export * from "./IAutoMovieRenderScenePassRenderer";
 export * from "./IAutoMovieRenderSceneSoftProps";

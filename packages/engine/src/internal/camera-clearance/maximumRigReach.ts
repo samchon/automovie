@@ -1,4 +1,8 @@
-import { IAutoMovieModel } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieModel,
+  IAutoMovieSkinRollHelper,
+} from "@automovie/interface";
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
@@ -39,9 +43,32 @@ export function maximumRigReach(model: IAutoMovieModel): number {
   for (const part of model.parts) {
     if (part.attachedBone !== null)
       reach = Math.max(reach, resolve(part.attachedBone));
-    else if (part.geometry.type === "mesh" && part.geometry.mesh.skin !== null)
-      for (const joint of part.geometry.mesh.skin.joints)
-        reach = Math.max(reach, resolve(joint));
+    else if (part.geometry.type === "mesh" && part.geometry.mesh.skin !== null) {
+      const helpers: Map<string, IAutoMovieSkinRollHelper> = new Map(
+        (part.geometry.mesh.skin.rollHelpers ?? []).map(
+          (helper: IAutoMovieSkinRollHelper): [string, IAutoMovieSkinRollHelper] => [
+            helper.name,
+            helper,
+          ],
+        ),
+      );
+      for (const joint of part.geometry.mesh.skin.joints) {
+        const helper: IAutoMovieSkinRollHelper | undefined = helpers.get(joint);
+        if (helper !== undefined) {
+          const step: number = Math.hypot(
+            helper.rest.translation.x,
+            helper.rest.translation.y,
+            helper.rest.translation.z,
+          );
+          const helperReach: number = step + resolve(helper.parent);
+          if (overflowsBinary64(step) || overflowsBinary64(helperReach))
+            throw new Error(
+              `camera clearance rig "${skeletonId}" chain to bone "${joint}" overflows`,
+            );
+          reach = Math.max(reach, helperReach);
+        } else reach = Math.max(reach, resolve(joint as AutoMovieHumanoidBone));
+      }
+    }
   }
   return reach;
 }

@@ -44,4 +44,24 @@ describe("validateMeshSkin", (): void => {
     const items = check({ joints: ["hips"], boneIndices: [0, 0, 0, 0, 0, 0, 0, 0], weights: [1.5, 0, 0, 0, 0.25, 0.25, 0.25, 0] }, 2);
     assert.deepEqual(items.map((item) => item[1]), ["$s.weights[0]", "$s.weights[0]", "$s.weights[4]"]);
   });
+
+  test("admits declared roll helpers and rejects missing parents or out-of-range weights", (): void => {
+    const rest = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
+    assert.deepEqual(
+      check({
+        joints: ["hips", "leftUpperArmTwist"],
+        rollHelpers: [{ name: "leftUpperArmTwist", parent: "hips", source: "spine", rest, rollAxis: "y", weight: -0.5 }],
+        boneIndices: [0, 1, 0, 0],
+        weights: [0.5, 0.5, 0, 0],
+      }),
+      [],
+    );
+    const bad = check({
+      joints: ["hips", "leftUpperArmTwist"],
+      rollHelpers: [{ name: "leftUpperArmTwist", parent: "leftUpperArm", source: "spine", rest, rollAxis: "y", weight: 2 }],
+      boneIndices: [0, 1, 0, 0],
+      weights: [0.5, 0.5, 0, 0],
+    });
+    assert.deepEqual(bad.map((item) => item[1]), ["$s.rollHelpers[0].parent", "$s.rollHelpers[0].weight"]);
+  });
 });
