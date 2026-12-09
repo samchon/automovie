@@ -11,6 +11,7 @@ import type {
 import {
   AutoMovieMotionHumanDominance,
   AutoMovieMotionHumanStageFight,
+  AutoMovieMotionHumanStrike,
   AutoMovieMotionHumanTouch,
   AutoMovieMotionHumanVariation,
 } from "../index";
@@ -20,7 +21,7 @@ import { syntheticHumanPlan } from "../internal/test/motions/synthetic/synthetic
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
-/** Performer `a` before partner `b`, who stands 0.55 m ahead facing it. */
+/** Performer `a` before partner `b`, who stands 0.45 m ahead facing it. */
 async function facing<P extends object>(
   params: P,
   seed: string = "stage-fight",
@@ -28,7 +29,7 @@ async function facing<P extends object>(
   const body: IAutoMovieMotionHumanBody = await BODY;
   const partner = motionActionContext(body, {}, {
     subject: "b",
-    at: { x: 0, y: 0, z: 0.55 },
+    at: { x: 0, y: 0, z: 0.45 },
     yaw: 180,
   });
   return motionActionContext(body, params, {
@@ -72,7 +73,8 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * Scenarios:
  *
  * 1. A slap and a backhand plan as one tap of the palm or the hand's back
- *    swung across the cheek.
+ *    swung across the cheek; a stage slap is the slap passing half a hand's
+ *    length clear of the cheek.
  * 2. A poke plans as the forefinger's taps, as many as asked.
  * 3. A shove plans as one press of the palm on the sternum.
  * 4. Each row strikes with the performer's dominant hand when none is named.
@@ -82,10 +84,7 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with the touch command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanStageFight rows", () => {
-  // Skipped until #4994: motion-core's arm trajectory planner finds no clear path for
-  // a touch on a partner's face or chest at 0.55 m (the forearm through
-  // the toucher's own chest, the hand through the partner's forearm).
-  test.skip("Each open-hand strike is a touch row", async () => {
+  test("Each open-hand strike is a touch row", async () => {
     const rows: readonly [
       string,
       (context: IAutoMovieMotionHumanActionContext<never>) => IAutoMovieMotionHumanPrepared,
@@ -94,6 +93,7 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
       object,
     ][] = [
       ["slap", AutoMovieMotionHumanStageFight.slap, { effector: "palm", kind: "tap", count: 1, tangent: "across" }, on("cheekLeft"), {}],
+      ["stageSlap", AutoMovieMotionHumanStageFight.stageSlap, { effector: "palm", kind: "tap", count: 1, tangent: "across", clear: 0.5 }, on("cheekLeft"), {}],
       ["backhand", AutoMovieMotionHumanStageFight.backhand, { effector: "handBack", kind: "tap", count: 1, tangent: "across" }, on("cheekRight"), {}],
       ["poke", AutoMovieMotionHumanStageFight.poke, { effector: "forefinger", kind: "tap", count: 2 }, on("chestLeft"), { count: 2 }],
       ["shove", AutoMovieMotionHumanStageFight.shove, { effector: "palm", kind: "press", count: 1 }, on("sternum"), {}],
@@ -119,6 +119,47 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
 });
 
 /**
+ * The stage palm strike and the stage headbutt are the punch and the close
+ * strike stopped short.
+ *
+ * Scenarios:
+ *
+ * 1. A stage palm strike plans as the rear palm heel's punch feinted at 0.85
+ *    of its delivery.
+ * 2. A stage headbutt plans as the headbutt feinted at 0.85 of its delivery.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
+ * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
+ * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with the strike command's plan for the parameters written in the test.
+ */
+describe("AutoMovieMotionHumanStageFight stopped strikes", () => {
+  test("The stage palm strike and the stage headbutt are the punch and the close strike stopped short", async () => {
+    const palm = await facing({ at: on("sternum") });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanStageFight.stagePalmStrike(palm)),
+      shape(
+        AutoMovieMotionHumanStrike.punch({
+          ...palm,
+          params: { at: on("sternum"), technique: "palmHeel", hand: "rear", feint: 0.85 },
+        }),
+      ),
+      "stagePalmStrike",
+    );
+    const butt = await facing({ at: on("face") });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanStageFight.stageHeadbutt(butt)),
+      shape(
+        AutoMovieMotionHumanStrike.closeStrike({
+          ...butt,
+          params: { at: on("face"), technique: "headbutt", feint: 0.85 },
+        }),
+      ),
+      "stageHeadbutt",
+    );
+  });
+});
+
+/**
  * A slap aims within the struck region by the performer's seeded strike
  * offset.
  *
@@ -133,10 +174,7 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
  * @evidence contracts/development/testing.md#independent-expectations The expected aim is drawn in the test from the public variation owner and laid on the touch.
  */
 describe("AutoMovieMotionHumanStageFight aim", () => {
-  // Skipped until #4994: motion-core's arm trajectory planner finds no clear path for
-  // a touch on a partner's face or chest at 0.55 m (the forearm through
-  // the toucher's own chest, the hand through the partner's forearm).
-  test.skip("A slap aims within the struck region by the performer's seeded strike offset", async () => {
+  test("A slap aims within the struck region by the performer's seeded strike offset", async () => {
     const target: IAutoMovieMotionTargetPerson = on("cheekLeft");
     const context = await facing(
       { target, manner: { variation: 1 } },

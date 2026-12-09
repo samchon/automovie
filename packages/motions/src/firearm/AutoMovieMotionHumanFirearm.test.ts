@@ -17,6 +17,7 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFirearm,
+  AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "../index";
@@ -158,10 +159,7 @@ describe("firearm template plan", () => {
     assert.ok(wrists.highReady > 0 && wrists.highReady < wrists.lowReady, "the high ready wrist is below the eye and above the low ready one");
   });
 
-  // Skipped until #4994: motion-core's `Reach.arm` moves the hand 1 degree of the
-  // recoil pose's 10 in the 0.07 s rise, an involuntary snap held to a
-  // voluntary pace.
-  test.skip("A shot breaks, rises and returns", async () => {
+  test("A shot breaks, rises and returns", async () => {
     const context = await shooter({ gun: "gun", target: DOWNRANGE });
     const shot: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFirearm.fire(context);
     assert.ok(nclose(at(shot, "break"), 0.1, SECONDS) &&
@@ -223,5 +221,74 @@ describe("firearm template plan", () => {
       AutoMovieMotionHumanFirearm.present(context),
     );
     assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "hold"], "a negative hold refuses");
+  });
+});
+
+/**
+ * A plan's projection a row must share with its base command: the end, the
+ * decisive instant and every event's name and second; a refusal's message
+ * otherwise.
+ */
+function outline(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
+  try {
+    const plan: IAutoMovieMotionHumanPrepared = prepare();
+    return {
+      end: plan.end,
+      decisive: plan.decisive,
+      events: plan.events.map(({ name, time }) => ({ name, time })),
+    };
+  } catch (error) {
+    return { refused: (error as Error).message };
+  }
+}
+
+/**
+ * The draw and the holster are rows of the pick-up and the put-down.
+ *
+ * Scenarios:
+ *
+ * 1. A draw is the pick-up of the holstered gun by its grip, lifted 0.15 m
+ *    clear, its bore continuing the forearm from the muzzle.
+ * 2. A holster is the put-down of the gun in hand where the holster holds it,
+ *    here on the hips.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
+ * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry and its plan, or its refusal, is read.
+ * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
+ */
+describe("firearm draw and holster rows", () => {
+  test("The draw and the holster are rows of the pick-up and the put-down", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    // The gun holstered on the right hip, grip up.
+    const holstered: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "gun",
+      AutoMovieArchetypeHandgun.create({ frame: "compact" }),
+      { at: { x: -0.2, y: 0.95, z: 0 }, yaw: 0, fixed: false },
+    );
+    const drawing = motionActionContext(body, { prop: "gun" }, { props: [holstered] });
+    assert.deepStrictEqual(
+      outline(() => AutoMovieMotionHumanFirearm.draw(drawing)),
+      outline(() =>
+        AutoMovieMotionHumanHandling.pickUp({
+          ...drawing,
+          params: { prop: "gun", handle: "grip", lift: 0.15, use: { tip: "muzzle", line: "forearm" } },
+        }),
+      ),
+      "draw",
+    );
+
+    const holstering = await shooter({
+      type: "bone" as const,
+      prop: "gun",
+      on: {
+        bone: "hips" as const,
+        offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    });
+    assert.deepStrictEqual(
+      outline(() => AutoMovieMotionHumanFirearm.holster(holstering)),
+      outline(() => AutoMovieMotionHumanHandling.putDown(holstering)),
+      "holster",
+    );
   });
 });

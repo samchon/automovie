@@ -11,18 +11,20 @@ import type {
 import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
+import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
 
 /**
- * Stage-fight strikes with the open hand or a finger: a slap, a backhand, a
- * poke and a shove. Each is a row of
+ * Stage-fight strikes with the open hand or a finger: a slap, a stage slap
+ * that passes clear, a backhand, a poke and a shove. Each is a row of
  * `AutoMovieMotionHumanTouch.touch` that fixes the hand's part, the touch
  * kind and the stroke's count and direction, so the reach, the arm's path,
  * the stroke's timing at the performer's skill and every refusal are the
- * touch's.
+ * touch's. The stage palm strike and the stage headbutt are rows of
+ * `AutoMovieMotionHumanStrike`'s punch and close strike, stopped short.
  *
- * Each strikes with the hand the author names, else the performer's dominant
- * hand (`AutoMovieMotionHumanDominance.hand`), as a fighter strikes with the
- * strong hand, not the touch's least-strained one.
+ * Each touch strikes with the hand the author names, else the performer's
+ * dominant hand (`AutoMovieMotionHumanDominance.hand`), as a fighter strikes
+ * with the strong hand, not the touch's least-strained one.
  *
  * A strike on a person aims where the performer's seeded strike offset
  * (`AutoMovieMotionHumanVariation.strike`) lays it within the struck region,
@@ -140,6 +142,89 @@ export namespace AutoMovieMotionHumanStageFight {
       effector: "palm",
       kind: "press",
       count: 1,
+    });
+  }
+
+  /**
+   * Slap past a partner's region for the stage, the slap that never lands:
+   * the slap's open palm swung across the region half a hand's length clear
+   * of its surface (provisional), at the stroke's full speed, with no contact
+   * declared (`palm`, `tap`, one stroke, `across`, `clear` 0.5). The
+   * receiver's `AutoMovieMotionHumanReaction.slapped` sells it.
+   *
+   * Events: as `slap`, `ready` the palm passing the region.
+   *
+   * @param context The occurrence, with the region passed as `target`.
+   * @returns The prepared stage slap.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanTouch.touch`.
+   * @mechanics delegated
+   */
+  export function stageSlap(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["stageSlap"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return strike(context, {
+      ...context.params,
+      target: aim(context, context.params.target, "stageSlap"),
+      effector: "palm",
+      kind: "tap",
+      count: 1,
+      tangent: "across",
+      clear: 0.5,
+    });
+  }
+
+  /**
+   * A stage palm strike: the rear palm heel driven at the target and stopped
+   * short at 0.85 of its delivery (provisional), with no contact declared, a
+   * row of `AutoMovieMotionHumanStrike.punch` (`palmHeel`, `rear`, `feint`
+   * 0.85).
+   *
+   * Events: the feinted punch's.
+   *
+   * @param context The occurrence, with the target `at` and the punch's
+   *   options.
+   * @returns The prepared stage palm strike.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanStrike.punch`.
+   * @mechanics delegated
+   */
+  export function stagePalmStrike(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["stagePalmStrike"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanStrike.punch({
+      ...context,
+      params: { ...context.params, technique: "palmHeel", hand: "rear", feint: 0.85 },
+    });
+  }
+
+  /**
+   * A stage headbutt: the forehead driven at the target and stopped short at
+   * 0.85 of its delivery (provisional), the hands on a person's neck, with no
+   * contact declared, a row of `AutoMovieMotionHumanStrike.closeStrike`
+   * (`headbutt`, `feint` 0.85).
+   *
+   * Events: the feinted close strike's.
+   *
+   * @param context The occurrence, with the target `at` and the close
+   *   strike's options.
+   * @returns The prepared stage headbutt.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanStrike.closeStrike`.
+   * @mechanics delegated
+   */
+  export function stageHeadbutt(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["stageHeadbutt"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanStrike.closeStrike({
+      ...context,
+      params: { ...context.params, technique: "headbutt", feint: 0.85 },
     });
   }
 

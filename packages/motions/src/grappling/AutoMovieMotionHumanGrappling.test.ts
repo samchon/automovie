@@ -203,6 +203,7 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * 2. A choke plans as both palms' squeeze on the neck's two sides.
  * 3. A hair pull plans as one squeeze of the fingertips on the crown.
  * 4. A headlock plans as the clinch's headlock grip on the partner.
+ * 5. A restraint plans as the clinch on the partner kept three seconds.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
  * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
@@ -245,6 +246,14 @@ describe("AutoMovieMotionHumanGrappling rows", () => {
     assert.deepEqual(
       shape(AutoMovieMotionHumanGrappling.headlock(lock)),
       shape(AutoMovieMotionHumanGrappling.clinch({ ...lock, params: { partner: "b", grip: "headlock" } })),
+    );
+  });
+
+  test("A restraint plans as the clinch on the partner kept three seconds", async () => {
+    const hold = await facing({ partner: "b" });
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanGrappling.restrain(hold)),
+      shape(AutoMovieMotionHumanGrappling.clinch({ ...hold, params: { partner: "b", hold: 3 } })),
     );
   });
 });

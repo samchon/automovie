@@ -124,7 +124,7 @@ export function* stageFightCases(
             .play({
               name: "dodge",
               template: AutoMovieMotionHumanReaction.dodge,
-              params: { length: 0.15 },
+              params: { length: 0.3 },
             }).node,
         ),
       );

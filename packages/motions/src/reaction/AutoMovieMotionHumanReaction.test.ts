@@ -4,6 +4,8 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanImpulse,
+  IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionTargetPerson,
@@ -11,6 +13,8 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanReaction,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStrike,
@@ -84,6 +88,53 @@ describe("sport balance recovery plan", () => {
         ),
     );
     assert.deepEqual([tooShort?.kind, tooShort?.axis], ["parameter", "time"], "short recovery");
+  });
+});
+
+/**
+ * Answer the impulses on the body just before the start.
+ *
+ * Scenarios:
+ *
+ * 1. A small push from behind, 5 N s just before the start, is absorbed over
+ *    both planted feet, which keep their two plants.
+ * 2. Asking that push for a fall refuses `parameter` on `outcome` with the
+ *    impulse range that falls.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the outcome and the refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification The public row is called on an in-memory standing entry whose forces carry one impulse, and its plan or refusal is read.
+ * @evidence contracts/development/testing.md#independent-expectations The impulse is written in the test; the plants and the refusal axis are the contract's.
+ */
+describe("reaction perturbation plan", () => {
+  test("A small push is absorbed over the planted feet, and a fall it cannot produce refuses", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const push: IAutoMovieMotionHumanImpulse = {
+      kind: "impulse",
+      subject: "a",
+      at: { type: "region", region: "sternum" },
+      time: -0.01,
+      impulse: { x: 0, y: 0, z: 5 },
+    };
+    const pushed = (params: IAutoMovieMotionHumanPerturb.IParams) => ({
+      ...motionActionContext(body, params),
+      forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
+        start <= push.time && push.time < end ? [push] : [],
+    });
+    const absorbed: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.perturb(pushed({}));
+    assert.equal(
+      absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length,
+      2,
+      "both feet keep their plants",
+    );
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanReaction.perturb(pushed({ outcome: "fall" })),
+    );
+    assert.deepStrictEqual(
+      [refusal?.kind, refusal?.axis, refusal?.feasible?.kind],
+      ["parameter", "outcome", "range"],
+      "a fall the push cannot produce",
+    );
   });
 });
 
@@ -187,7 +238,7 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
 
 /**
  * The stage fight's reactions and evasions are rows of the give, the touch,
- * the flinch and the guard step.
+ * the flinch, the guard step, the crouch and the lie-down.
  *
  * Scenarios:
  *
@@ -197,13 +248,15 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * 3. `startle` is the flinch at full intensity whatever intensity is asked of
  *    the manner, and `wince` is the flinch from no place.
  * 4. `dodge` is one guard step to the right.
+ * 5. `duck` is the partial crouch held 0.3 s, and `diveForCover` the prone
+ *    lie-down held 3 s.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
  * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
  * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanReaction rows", () => {
-  test("The stage fight's reactions and evasions are rows of the give, the touch, the flinch and the guard step", async () => {
+  test("The stage fight's reactions and evasions are rows of the give, the touch, the flinch, the guard step, the crouch and the lie-down", async () => {
     const hand = await facing({ target: on("palmRight") });
     const gives = [
       ["slapped", AutoMovieMotionHumanReaction.slapped, "head", "away"],
@@ -243,16 +296,38 @@ describe("AutoMovieMotionHumanReaction rows", () => {
       "wince",
     );
 
-    const step = await facing({ length: 0.15 });
+    const step = await facing({ length: 0.3 });
     assert.deepEqual(
       shape(AutoMovieMotionHumanReaction.dodge(step)),
       shape(
         AutoMovieMotionHumanStrike.step({
           ...step,
-          params: { length: 0.15, direction: "right", steps: 1 },
+          params: { length: 0.3, direction: "right", steps: 1 },
         }),
       ),
       "dodge",
+    );
+
+    const still = await facing({});
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanReaction.duck(still)),
+      shape(
+        AutoMovieMotionHumanEveryday.crouch({
+          ...still,
+          params: { depth: "partial", hold: 0.3 },
+        }),
+      ),
+      "duck",
+    );
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanReaction.diveForCover(still)),
+      shape(
+        AutoMovieMotionHumanFloor.lieDown({
+          ...still,
+          params: { kind: "prone", hold: 3 },
+        }),
+      ),
+      "diveForCover",
     );
   });
 });

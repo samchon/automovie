@@ -4,12 +4,16 @@ import type {
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanKnockdown,
   IAutoMovieMotionHumanLexiconStageFightParams,
+  IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanEveryday } from "../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanFloor } from "../floor/AutoMovieMotionHumanFloor";
 import { flinch as flinchImplementation } from "../internal/human-reaction/contact-response/flinch";
 import { give as giveImplementation } from "../internal/human-reaction/contact-response/give";
+import { preparePerturb } from "../internal/human-reaction/contact-response/perturb/preparePerturb";
 import {
   balanceRecovery as balanceRecoveryImplementation,
   knockdown as knockdownImplementation,
@@ -118,6 +122,37 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return knockdownImplementation(context);
+  }
+
+  /**
+   * Answer the impulses on the body just before the start, and the
+   * acceleration of a support it stands on: sway over the planted feet, catch
+   * the push with a step, or fall, as the balance the push leaves allows, or
+   * the authored `outcome` when the push admits it.
+   *
+   * The impulse is the sum of the context's impulses within one pendulum time
+   * constant before the start. `absorb` carries the hips along the push and
+   * back as a critically damped pendulum at the body's own frequency; `step`
+   * is the stagger's capture step from the push's side (Hof, Gazendam and
+   * Sinke 2005); `fall` is a knockdown, or a collapse forward or sideways, the
+   * way the push goes. A body on a moving prop reads the push relative to the
+   * prop's frame and feels its onset acceleration as an inertial load, so a
+   * braking support perturbs a standing passenger. `resist`, `yield` and
+   * `thrown` answer a partner's force through the two-body response
+   * (`IAutoMovieMotionHumanPerturb`).
+   *
+   * @param context The occurrence, with its forces, the outcome and the
+   *   manner.
+   * @returns The prepared response.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `outcome`) for an
+   *   authored outcome the push does not produce, with the impulse range that
+   *   produces it, or a push needing more than one capture step.
+   * @mechanics delegated
+   */
+  export function perturb(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return preparePerturb(context);
   }
 
   /**
@@ -297,6 +332,56 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<IWince>,
   ): IAutoMovieMotionHumanPrepared {
     return flinchImplementation(context);
+  }
+
+  /**
+   * Duck under a threat with no strike to answer: a short partial crouch, a
+   * row of `AutoMovieMotionHumanEveryday.crouch` at `partial` depth held 0.3 s
+   * (provisional).
+   *
+   * Events: the crouch's `descend` at the start, `lowest` and `ascend`.
+   *
+   * @param context The occurrence, with the crouch's optional heels, balance
+   *   and manner.
+   * @returns The prepared duck.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanEveryday.crouch`.
+   * @mechanics delegated
+   */
+  export function duck(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["duck"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanEveryday.crouch({
+      ...context,
+      params: { ...context.params, depth: "partial", hold: 0.3 },
+    });
+  }
+
+  /**
+   * Dive for cover: down onto the floor, prone, and stay there three seconds
+   * (provisional), a row of `AutoMovieMotionHumanFloor.lieDown` face down.
+   *
+   * Events: the lie-down's prone route, `getDown` at the start, then
+   * `kneeContact` from a standing entry, `handsDown`, `prone` and `settled`.
+   *
+   * @param context The occurrence, with the lie-down's optional position and
+   *   manner.
+   * @returns The prepared dive.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanFloor.lieDown`.
+   * @mechanics delegated
+   */
+  export function diveForCover(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["diveForCover"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanFloor.lieDown({
+      ...context,
+      params: { ...context.params, kind: "prone", hold: 3 },
+    });
   }
 
   /**

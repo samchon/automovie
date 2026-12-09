@@ -79,6 +79,29 @@ export namespace AutoMovieMotionHumanGrappling {
   }
 
   /**
+   * Restrain a partner: the clinch's hold on the partner, its grip the
+   * author's or the clinch's own, kept three seconds (provisional) and let
+   * go, a row of `clinch` with `hold` 3.
+   *
+   * Events: the clinch's.
+   *
+   * @param context The occurrence, with the partner and the clinch's options.
+   * @returns The prepared restraint.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `clinch`.
+   * @mechanics delegated
+   */
+  export function restrain(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["restrain"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareClinch({
+      ...context,
+      params: { ...context.params, hold: 3 },
+    });
+  }
+
+  /**
    * Grab a partner's region with one hand: the palm closed on it in a squeeze
    * (`palm`, `squeeze`, one stroke), held the touch's squeeze dwell unless
    * `hold` is given, and let go: a collar, an arm or the clothing at the

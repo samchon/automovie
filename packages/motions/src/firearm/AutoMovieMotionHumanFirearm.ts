@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanReach,
@@ -17,16 +18,19 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { FIREARM_POSES } from "../internal/firearm/FIREARM_POSES";
 import { firearmEyeFrame } from "../internal/firearm/firearmEyeFrame";
+import { humanWeaponFirearmDraw } from "../internal/staged-motion/prop-poses/humanWeaponFirearmDraw";
+import { humanWeaponFirearmHolster } from "../internal/staged-motion/prop-poses/humanWeaponFirearmHolster";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
- * A handgun already in hand, presented and fired, and the surrender it
- * compels.
+ * A handgun drawn from its holster, presented and fired, holstered again, and
+ * the surrender it compels.
  *
- * The gun is a prop the shooting hand holds from an earlier act, such as the
- * draw. Each act lays the gun's sights, its rear `sight` to its `frontSight`,
- * at a pose in the frame at the shooting side's eye aimed at the target as
- * the act starts: on the line of aim, or at a ready carriage below it. The
+ * The draw takes the gun into the shooting hand, and the hand keeps it for the
+ * acts after. Each act in hand lays the gun's sights, its rear `sight` to its
+ * `frontSight`, at a pose in the frame at the shooting side's eye aimed at the
+ * target as the act starts: on the line of aim, or at a ready carriage below
+ * it. The
  * shooting hand keeps its grip on the gun through the act and holds it past
  * the act, so the hand that drew the gun presents and fires it. The other
  * hand stays free.
@@ -58,6 +62,50 @@ export namespace AutoMovieMotionHumanFirearm {
 
   /** One shot from a handgun in hand. */
   export type IFire = Omit<IPresent, "carriage" | "hold">;
+
+  /**
+   * Draw the holstered firearm the composition names (`prop`): take it by its
+   * grip, the bore continuing the forearm, and lift it 0.15 m clear, a row of
+   * `AutoMovieMotionHumanHandling.pickUp` (`handle: "grip"`, `lift` 0.15,
+   * `use` from the muzzle along the forearm).
+   *
+   * Events: the pick-up's.
+   *
+   * @param context The standing entry, with the firearm as `prop`.
+   * @returns The prepared draw.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanHandling.pickUp`.
+   * @mechanics delegated
+   */
+  export function draw(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["weaponFirearm"]["draw"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return humanWeaponFirearmDraw(context);
+  }
+
+  /**
+   * Holster the firearm in hand: put it back where the composition says its
+   * holster holds it, a row of `AutoMovieMotionHumanHandling.putDown`.
+   *
+   * Events: the put-down's.
+   *
+   * @param context The entry with the firearm in hand, the firearm as `prop`
+   *   and the holster's place: a world point (`to`), a bone's frame (`on`),
+   *   such as the hips', or a prop's socket (`onto`).
+   * @returns The prepared holstering.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanHandling.putDown`.
+   * @mechanics delegated
+   */
+  export function holster(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["weaponFirearm"]["holster"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return humanWeaponFirearmHolster(context);
+  }
 
   /**
    * Bring a handgun in hand to the line of aim or a ready carriage and hold it.
