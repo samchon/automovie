@@ -493,7 +493,6 @@ describe("sport styled ball display", () => {
   interface ICase {
     style: AutoMovieMotionHumanThrowing.IStyledThrow["style"];
     side: AutoMovieHumanSide;
-    release: number;
     elevation: number;
     above: boolean;
   }
@@ -503,16 +502,17 @@ describe("sport styled ball display", () => {
    *
    * Scenarios:
    *
-   * 1. The overarm, underarm and toss rows release at their own heights,
-   *    elevations and times. A left-handed underarm delivery uses its own
-   *    side of the body. The displayed ball reaches the authored target.
+   * 1. The overarm, underarm and toss rows release at their own heights, at
+   *    their style's elevation tilted by the take's reported draw and at the
+   *    throw's own `release` cue. A left-handed underarm delivery uses its
+   *    own side of the body. The displayed ball reaches the authored target.
    * 2. The ball stays with the hand through wind-up and moves continuously
    *    into flight. The feet remain planted and reads replay out of order.
    * 3. A target above the overarm release line produces a typed reach refusal.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States the styled deliveries, displayed contact, read order and refusal covered.
    * @evidence contracts/development/testing.md#behavioral-verification Plays a spherical ball through the public chain and performance and reads the displayed ball and resolved body bones.
-   * @evidence contracts/development/testing.md#independent-expectations Uses authored world targets, nominal style elevations, side and shoulder relations, the shared film tolerances and sampled displayed positions.
+   * @evidence contracts/development/testing.md#independent-expectations Uses authored world targets, nominal style elevations with the plan's reported tilt, the plan's release cue, side and shoulder relations, the shared film tolerances and sampled displayed positions.
    */
   test("Read the released sports ball and planted thrower through the film display", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -538,18 +538,16 @@ describe("sport styled ball display", () => {
       {
         style: "overarm",
         side: "right",
-        release: 0.65,
         elevation: 20,
         above: true,
       },
       {
         style: "underarm",
         side: "left",
-        release: 0.60,
         elevation: 40,
         above: false,
       },
-      { style: "toss", side: "right", release: 0.50, elevation: 50, above: false },
+      { style: "toss", side: "right", elevation: 50, above: false },
     ];
     const target: IAutoMovieVector3 = {
       x: 0,
@@ -576,7 +574,13 @@ describe("sport styled ball display", () => {
       const [flight]: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
         take.flights(ball.subject);
       if (flight === undefined) throw new Error(`${row.style} should launch the ball.`);
-      assert.ok(nclose(flight.launch, row.release, 1e-9), row.style + " release time");
+      // The time to release is this thrower's draw (`variations`); the ball
+      // leaves the hand at the throw's own `release` cue.
+      const delivery: IAutoMovieMotionHumanSegment = take.segments("thrower")[0]!;
+      const release: number =
+        delivery.entryTime +
+        delivery.motion.events.find((event): boolean => event.name === "release")!.time;
+      assert.ok(nclose(flight.launch, release, 1e-9), row.style + " release time");
       const show: (time: number) => IAutoMovieRigidTransform = take.prop(
         ball.subject,
       );
@@ -593,7 +597,7 @@ describe("sport styled ball display", () => {
       const bones: ReturnType<typeof take.bones> = take.bones("thrower");
       const hand: number = AutoMovieEngineBoneIndex[`${row.side}Hand`];
       const shoulder: number = AutoMovieEngineBoneIndex[`${row.side}UpperArm`];
-      const pose = bones(row.release);
+      const pose = bones(release);
       const wrist: IAutoMovieVector3 = pose[hand]!.worldPosition;
       const upper: IAutoMovieVector3 = pose[shoulder]!.worldPosition;
       assert.ok((wrist.y > upper.y) === row.above &&
@@ -609,13 +613,13 @@ describe("sport styled ball display", () => {
           AutoMovieEngineVector3.subtract(centre(t), wrist.worldPosition),
         );
       }
-      assert.ok(AutoMovieEngineVector3.distance(heldOffset(0), heldOffset(row.release / 2)) <=
+      assert.ok(AutoMovieEngineVector3.distance(heldOffset(0), heldOffset(release / 2)) <=
           AutoMovieEngineFilmTolerance.SITE, row.style + " keeps its material grip");
 
       const h: number = 1 / 240;
-      const p: IAutoMovieVector3 = centre(row.release);
-      const a: IAutoMovieVector3 = centre(row.release + h);
-      const b: IAutoMovieVector3 = centre(row.release + 2 * h);
+      const p: IAutoMovieVector3 = centre(release);
+      const a: IAutoMovieVector3 = centre(release + h);
+      const b: IAutoMovieVector3 = centre(release + 2 * h);
       const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(
           AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(a, p), 3),
@@ -623,18 +627,23 @@ describe("sport styled ball display", () => {
         ),
         1 / (2 * h),
       );
-      const before: IAutoMovieVector3 = centre(row.release - h);
+      const before: IAutoMovieVector3 = centre(release - h);
       const extrapolated: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         before,
         AutoMovieEngineVector3.scale(velocity, h),
       );
       assert.ok(AutoMovieEngineVector3.distance(extrapolated, p) <= AutoMovieEngineFilmTolerance.JUMP, row.style + " joins the grip and flight");
+      // The style's elevation tilted by this take's reported draw.
       const elevation: number = Math.atan2(velocity.y, Math.hypot(velocity.x, velocity.z)) * 180 / Math.PI;
-      assert.ok(nclose(elevation, row.elevation, 0.1), row.style + " displayed launch elevation");
-      const arrival: number = row.release + (target.z - p.z) / velocity.z;
+      const tilt = delivery.motion.variations?.find(
+        (use): boolean => use.key === `throwBall.${row.style}.elevation`,
+      );
+      assert.ok(tilt !== undefined, row.style + " reports its elevation draw");
+      assert.ok(nclose(Math.abs(elevation - row.elevation), tilt.value, 0.1), row.style + " displayed launch elevation");
+      const arrival: number = release + (target.z - p.z) / velocity.z;
       const shown: IAutoMovieVector3 = centre(arrival);
       assert.ok(AutoMovieEngineVector3.distance(shown, target) <= 0.01, row.style + " reaches the authored target");
-      centre(row.release / 2);
+      centre(release / 2);
       centre(0);
       assert.ok(vclose(centre(arrival), shown, 1e-9), row.style + " replays the same displayed ball");
     }
