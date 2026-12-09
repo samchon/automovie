@@ -106,6 +106,7 @@ test("matches engine CPU skinning with roll helpers and multi-factor corrective 
     id: "twist-actor",
     name: "twist-actor",
     origin: "generated",
+    asset: null,
     parts: [
       {
         id: "arm",

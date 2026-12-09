@@ -20,6 +20,7 @@ export * from "./AutoMovieHumanPelvicShare";
 export * from "./AutoMovieHumanPhysicalStandingPose";
 export * from "./AutoMovieHumanPoseChannels";
 export * from "./AutoMovieHumanPreparedKinematics";
+export * from "./AutoMovieHumanPreparedSkin";
 export * from "./AutoMovieHumanRigControls";
 export * from "./AutoMovieHumanSkeleton";
 export * from "./AutoMovieHumanSkeletonMath";
