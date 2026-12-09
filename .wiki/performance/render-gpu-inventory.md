@@ -16,4 +16,11 @@ Every product computation checked for GPU execution. Status: **on GPU** (already
 | 10 | PNG encoding, CRC, zlib of stills | `raster-processing/encodeRasterPng` | rejected | Deflate is serial; video already streams raw frames to FFmpeg |
 | 11 | Raster hashing and comparison | `raster-processing/hashRasterImage`, `compareRasters` | rejected | Verification must read the CPU bytes that ship |
 | 12 | Contact-sheet assembly and label stamping | `raster-processing/createRasterSheet`, `addRasterSheetFrame`, `stampRasterLabel` | open | Per-pixel CPU copies. Unmeasured; a GPU blit is possible only where the page, not the node host, assembles the sheet |
-| 13 | Motion evaluation, IK, laws | `engine`, `motions` (`motion-core`) | rejected for authoring | Prepared motion must be reproducible bit for bit; display-side sampling is already on GPU (rows 4, 5). No GPU request from `motion-core` is on record as of 2026-12-09. |
+| 13 | Motion evaluation, IK, laws | `engine`, `motions` (`motion-core`) | rejected for authoring | Preparation runs in Node during authoring, bake and CI, where no GPU exists (Node 22 has no WebGPU; CI runners have none). Prepared motion must be reproducible bit for bit. Display-side sampling is on GPU (rows 4, 5). |
+
+## Requests from motion-core (2026-12-09), decided 2026-12-10
+
+| Request | Decision | Reason |
+| --- | --- | --- |
+| Evaluate each prepared track's segment by its closed form in the instanced shader | already met | The vertex shader evaluates every track from the packed rows (linear translation, shortest-arc nlerp). The CPU evaluates only `buildInstancedPolygonActors.selectPage`, one frame index per drawn frame, and the reference evaluator `AutoMovieRenderHumanPolygon.evaluateTrackPose` for inspection and tests. |
+| Move capture-time capsule pair distances of `collision-inspection` to a GPU pass | rejected | Row 8: collision verdicts are admission evidence that must be bit-identical between Node hosts and the browser, and WebGL2 has no compute stage and no IEEE-754 guarantee across drivers. |
