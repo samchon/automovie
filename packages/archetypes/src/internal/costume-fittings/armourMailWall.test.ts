@@ -49,13 +49,19 @@ describe("armourMailWall", (): void => {
     const solid: number = RECORD.x * RECORD.y * RECORD.z * AutoMovieArchetypeDensity.STEEL;
     for (const fitted of [false, true])
       assert.throws((): void => {
-        armourMailWall(fitted ? { ...RECORD, x: 0.34 } : RECORD, RECORD.x, 2 * solid, fitted);
+        armourMailWall(fitted ? { ...RECORD, x: 0.34 } : RECORD, RECORD, 2 * solid, fitted);
       }, AutoMovieArchetypeRefusal);
   });
 
   test("refuses a fitted body as broad as the record's spread", (): void => {
     assert.throws((): void => {
-      armourMailWall({ ...RECORD, x: RECORD.x }, RECORD.x, 9, true);
+      armourMailWall({ ...RECORD, x: RECORD.x }, RECORD, 9, true);
+    }, AutoMovieArchetypeRefusal);
+  });
+
+  test("refuses a fitted body whose shell outgrows the record's depth", (): void => {
+    assert.throws((): void => {
+      armourMailWall({ ...RECORD, x: 0.34 }, RECORD, 9.0719, true);
     }, AutoMovieArchetypeRefusal);
   });
 });

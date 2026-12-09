@@ -61,7 +61,7 @@ export function createArmourProfile(
   }
   const wall: number =
     kind === "mail"
-      ? armourMailWall(outer, record.x, dimensions.mass!, fitted)
+      ? armourMailWall(outer, record, dimensions.mass!, fitted)
       : plate;
   if (kind === "mail" && fitted)
     outer = { ...outer, x: outer.x + 2 * wall, z: outer.z + 2 * wall };

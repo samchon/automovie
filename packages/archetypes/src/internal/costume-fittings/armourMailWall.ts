@@ -5,11 +5,13 @@ import { ARMOUR_PROFILE_TORSO } from "./ARMOUR_PROFILE_TORSO";
 import { refuseArmourProfile } from "./refuseArmourProfile";
 
 /**
- * The shirt's torso/neck/side coverage is shared with torsoArmourCells.
+ * The shirt's torso/neck/side coverage is shared with torsoArmourCells. A
+ * fitted shell grows by the wall on both sides of its breadth and depth, so
+ * it must stay inside the record's whole box.
  */
 export function armourMailWall(
   size: IAutoMovieVector3,
-  spread: number,
+  record: IAutoMovieVector3,
   mass: number,
   fitted: boolean,
 ): number {
@@ -34,11 +36,12 @@ export function armourMailWall(
     wall === null ||
     wall <= 0 ||
     (!fitted && 2 * wall >= Math.min(breadth, depth)) ||
-    (fitted && breadth + 2 * wall >= spread)
+    (fitted &&
+      (breadth + 2 * wall >= record.x || depth + 2 * wall >= record.z))
   )
     refuseArmourProfile(
       "mail",
-      "the record mass at the declared steel density cannot fit this shirt's torso with a positive cavity inside the record's spread",
+      "the record mass at the declared steel density cannot fit this shirt's torso with a positive cavity inside the record's spread and depth",
     );
   return wall;
 }
