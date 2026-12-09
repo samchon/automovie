@@ -95,5 +95,5 @@ export function createFrameTransport(port: number): IFrameTransport {
   };
 }
 
-/** Path mounted on the draw page's preview server for raw RGBA uploads. */
+/** Path mounted on the draw page's server for raw RGBA uploads. */
 const FRAME_ENDPOINT_PATH: string = "/__automovie/frame";
