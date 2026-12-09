@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRest,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -23,11 +24,13 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
 import type { IMove } from "./IMove";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Moved } from "./Moved";
 import type { RestInstant } from "./RestInstant";
 import { admit } from "./admit";
+import { akimboDrop } from "./akimboDrop";
 import { crossingPort } from "./crossingPort";
 import { elbowOf } from "./elbowOf";
 import { restGoal } from "./restGoal";
@@ -46,9 +49,10 @@ import { shapeOf } from "./shapeOf";
  * (Kelso, Southard and Goodman 1979, Science 203:1029), then hold for
  * `hold` seconds. Two moving hands are fitted together (`Reach.both`), which
  * orders goals that lie on the other arm or hand; one moving hand reaches alone
- * (`Reach.arm`). Crossed arms, each palm on the other arm, are set together
- * before either moves (`Bend.crossed`), so neither place waits on the
- * other arm. Each hand lifts beside its own elbow before it folds inward,
+ * (`Reach.arm`). Each akimbo hand turns its fingers down from the crest by
+ * the performer's own draw (`akimboDrop`). Crossed arms, each palm on the
+ * other arm, are set together before either moves (`Bend.crossed`), so
+ * neither place waits on the other arm. Each hand lifts beside its own elbow before it folds inward,
  * with the right wrist taking a forward route past the left hand's fingers.
  * The left palm approaches along its finger line while the right palm
  * approaches diagonally from in front and on its own side. The two lines
@@ -86,20 +90,36 @@ export function rest(
     | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>
     | undefined =
     left === "crossed" ? AutoMovieMotionHumanBend.crossed(context) : undefined;
+  // Each akimbo hand draws its own turn on the hip.
+  const leftDrop: IAutoMovieMotionHumanVariation.IQuantified | undefined =
+    left === "hip" ? akimboDrop(context, "left") : undefined;
+  const rightDrop: IAutoMovieMotionHumanVariation.IQuantified | undefined =
+    right === "hip" ? akimboDrop(context, "right") : undefined;
   const leftGoal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
-    context,
     "left",
     left,
     right,
+    leftDrop?.value ?? 0,
     crossed,
   );
   const rightGoal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
-    context,
     "right",
     right,
     left,
+    rightDrop?.value ?? 0,
     crossed,
   );
+  const drops: IAutoMovieMotionHumanVariation.IUse[] = [leftDrop, rightDrop]
+    .filter(
+      (
+        q: IAutoMovieMotionHumanVariation.IQuantified | undefined,
+      ): q is IAutoMovieMotionHumanVariation.IQuantified => q !== undefined,
+    )
+    .map(
+      (
+        q: IAutoMovieMotionHumanVariation.IQuantified,
+      ): IAutoMovieMotionHumanVariation.IUse => q.use,
+    );
   const moving: readonly IMove[] = [
     ...(leftGoal === undefined
       ? []
@@ -332,7 +352,11 @@ export function rest(
     phases,
     base,
     decisive: "placed",
-    parts: [...reaching, ...wrapping],
+    parts: [
+      ...reaching,
+      ...wrapping,
+      ...(drops.length === 0 ? [] : [reportHumanVariations(drops)]),
+    ],
     interrupts: INTERRUPTS,
     overlay: true,
   });
