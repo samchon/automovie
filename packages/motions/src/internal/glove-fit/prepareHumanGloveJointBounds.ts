@@ -51,8 +51,8 @@ export function prepareHumanGloveJointBounds(
         const a: IAutoMovieVector3 = read(start);
         const b: IAutoMovieVector3 = read(end);
         if (a.x === b.x && a.y === b.y && a.z === b.z) return keeps(a);
-        if (constraint?.abductionFlexed !== undefined &&
-            constraint.abductionFlexed !== null) return false;
+        if ((constraint?.abductionFlexed ?? null) !== null ||
+            (constraint?.twistFlexed ?? null) !== null) return false;
         const cap: number | null | undefined = constraint?.swingDeg;
         for (const x of [a.x, b.x])
           for (const y of [a.y, b.y])

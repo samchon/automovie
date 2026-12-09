@@ -81,8 +81,8 @@ export namespace AutoMovieEngineMotionChain {
    * target, the part of `up` across the aim chooses the side of the turn.
    *
    * Limits use clinical boxes on the link's axes or swing-twist projection
-   * about its twist axis. A clinical limit's `abductionFlexed` ceiling and
-   * `swingTwist` region are not read. Use a swing-twist limit to admit a
+   * about its twist axis. A clinical limit's `abductionFlexed` and
+   * `twistFlexed` ceilings and `swingTwist` region are not read. Use a swing-twist limit to admit a
    * swing-twist region.
    *
    * Use it when an axis must point along a direction: eyes, a head and spine at

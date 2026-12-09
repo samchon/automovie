@@ -95,6 +95,7 @@ export function fitSeatedAnkleCross(
     !hinge ||
     range.swingTwist ||
     chain.lowerDomain.constraint?.abductionFlexed ||
+    chain.lowerDomain.constraint?.twistFlexed ||
     chain.lowerDomain.constraint?.swingTwist ||
     chain.lowerDomain.constraint?.swingDeg !== undefined ||
     [range.flexion, range.abduction].some(
@@ -335,13 +336,17 @@ export function fitSeatedAnkleCross(
         radius(before[AutoMovieEngineBoneIndex[upper]]!.worldPosition, row),
       ),
   );
-  const abductionBreaks: readonly number[] =
-    range.abductionFlexed === undefined || range.abductionFlexed === null
-      ? []
-      : [0, range.abductionFlexed.flexion];
+  const flexedBreaks: readonly number[] = [
+    ...new Set(
+      [range.abductionFlexed, range.twistFlexed].flatMap((flexed) =>
+        flexed === undefined || flexed === null ? [] : [0, flexed.flexion],
+      ),
+    ),
+  ];
   // The clinical swing cap is convex since the sum of log cosines of the
-  // half-angles is concave. The flexion-dependent abduction ceiling is
-  // linear between its two breakpoints, which also need admission.
+  // half-angles is concave. The flexion-dependent abduction and
+  // external-rotation ceilings are linear between their breakpoints, which
+  // also need admission.
   function certify(a: ISeatedAnkleCrossLegPose, b: ISeatedAnkleCrossLegPose, stage: number, motion: string): boolean {
     const bound =
       RADIANS *
@@ -350,7 +355,7 @@ export function fitSeatedAnkleCross(
     const between = prepareSeatedAnkleCrossInterpolation(a, b);
     const from: number = a.hip.flexion ?? 0;
     const change: number = (b.hip.flexion ?? 0) - from;
-    if (change !== 0) for (const boundary of abductionBreaks) {
+    if (change !== 0) for (const boundary of flexedBreaks) {
       const share: number = (boundary - from) / change;
       if (0 < share && share < 1 && !admits(between(share))) {
         if (report !== undefined && furthest < stage)

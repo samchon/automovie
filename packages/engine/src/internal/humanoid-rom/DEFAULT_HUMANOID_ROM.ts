@@ -6,6 +6,7 @@ import type {
 import { ANKLE_DORSIFLEXION } from "./ANKLE_DORSIFLEXION";
 import { END_JOINT } from "./END_JOINT";
 import { HIP_FLEXED_ABDUCTION } from "./HIP_FLEXED_ABDUCTION";
+import { HIP_FLEXED_EXTERNAL_ROTATION } from "./HIP_FLEXED_EXTERNAL_ROTATION";
 import { KNUCKLE } from "./KNUCKLE";
 import { MIDDLE_JOINT } from "./MIDDLE_JOINT";
 import { REACH } from "./REACH";
@@ -123,6 +124,7 @@ export const DEFAULT_HUMANOID_ROM: Partial<
       120,
     ),
     abductionFlexed: HIP_FLEXED_ABDUCTION,
+    twistFlexed: HIP_FLEXED_EXTERNAL_ROTATION,
   },
   rightUpperLeg: {
     ...ballConstraint(
@@ -132,6 +134,7 @@ export const DEFAULT_HUMANOID_ROM: Partial<
       120,
     ),
     abductionFlexed: HIP_FLEXED_ABDUCTION,
+    twistFlexed: HIP_FLEXED_EXTERNAL_ROTATION,
   },
   leftLowerLeg: constraint(
     range(0, 150),
