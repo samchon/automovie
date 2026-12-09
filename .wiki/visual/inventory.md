@@ -15,6 +15,7 @@ Owner: `motion-visual`. Maps every public action template and primitive command 
 | 1 (2026-12-09) | `gallery`, `bodies` | front, right, three-quarter (fitted ortho) | drawn, inspected: `polygon-man.md` |
 | 1 (2026-12-09) | `walk` (f-small slow only) | fitted ortho | discarded: trail-fitted views shrink the walker below judgement; recaptured with `@follow` in round 2 |
 | 2 (2026-12-09) | `walk-*-m-average`, `run-*-m-average`, `crouch`, `everyday-seat`, `floor`, `striking-kicks` | `right@focus=human.polygon@follow` and front, three-quarter | stopped unfinished at 22:47 (one batch per round; machine load ~97% from other workers); folded into § Next batch |
+| 3 (CI, `campaign-capture` 48370042192 on `983fa57fc1`) | 57 motion cases: `bodies`, `crouch-*`, `dance-*`, `everyday-seat`, `exercise-*`, `floor-*`, `mat-*`, `run-*-m-average`, `striking-kicks-*` (14 bodies), `walk-*-m-average`; archetypes `rest-dog`, `rest-horse`, `seats`; every case's verdicts in two halves | as § Next batch | drawn; artifacts `capture-logs` and `capture-media`, downloaded to the gitignored `packages/motions/media/ci-48370042192/`. Left undrawn: `gallery`, whose CLI draw page got `504 (Outdated Optimize Dep)` from Vite and installed no draw function within 120 s (routed to scaffold-cli). Verdicts: 1,088 `FAIL` lines (452 and 636), each family routed to its owner in the dossier's Cross-owner requests; the stills' findings are in `archetype-findings.md` and `polygon-man.md` |
 
 Lesson: a moving case needs follow views framed on the figure (`--views 'right@focus=human.polygon@follow,front@focus=human.polygon@follow,three-quarter@focus=human.polygon@follow'`). The harness's default fitted views share one camera over the whole trail, and plain `@follow` still fits the scene's props. A single-segment focus pattern matches any path name, so `human.polygon` frames only the figures.
 
@@ -209,13 +210,13 @@ Lesson: a moving case needs follow views framed on the figure (`--views 'right@f
 
 ## Next batch
 
-One consolidated capture per development round, drawn in CI (requested from tests-ci in the dossier) because the local machine is saturated:
+One consolidated capture per development round, drawn in CI by `campaign-capture` (tests-ci's workflow) because the local machine is saturated. Round 3 drew items 2 to 4 below; it left out `gallery`, item 1's ring corrections are not landed, and the #5028 archetypes are not in the workflow yet.
 
 1. After motion-core lands the ring corrections of `polygon-man.md`: `gallery`, `bodies` in `front`, `side`, `threeQuarter`.
 2. Motion: `walk`/`run` `*-m-average`, `crouch*`, `everyday-seat*`, `floor*`, `striking*` in `right`, `front` and `three-quarter` with `@focus=human.polygon@follow`, `--backend software`.
-3. Archetypes: `rest-dog`, `rest-horse`, `seats` (`pnpm --dir packages/archetypes capture --subject <name>`), which cover `c5ce96788f`'s head carriage and `82e197974d`'s seats.
+3. Archetypes: `rest-dog`, `rest-horse`, `seats`, and the #5028 subjects `bird`, `snake`, `fish`, `aircraft`, `helicopter`, `insect`, `flower`, `grass`, `shrub` (`pnpm --dir packages/archetypes capture --subject <name>`).
 4. Verdicts: the whole harness with `--verdicts` and no browser (#4861, #4991).
 
-Cost (mission 5): since `fcb5edfdf2` every case prints `built in <s> s, heap <MiB> MiB` and `cells drawn in <s> s`, so the batch's log is the capture-infrastructure cost table. It is tabulated here per case and per family once the job has run.
+Cost (mission 5): since `fcb5edfdf2` every case prints `built in <s> s, heap <MiB> MiB` and `cells drawn in <s> s`, so the batch's log is the capture-infrastructure cost table.
 
 The artifacts are read cell by cell; findings land in `polygon-man.md` § Motion findings and `archetype-findings.md`.

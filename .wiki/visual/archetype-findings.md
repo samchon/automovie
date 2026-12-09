@@ -29,6 +29,7 @@ Owner: `motion-visual`. Findings in `packages/archetypes/**`, each with what was
 
 - #4959 asked for a bonnet affordance on the van and pickup. `shellCarBody` emits the `bonnet` hinge and `bonnet-lid` for every car class through the shared `bonnetSwing` band; `shellCarBody.test.ts` covers the pickup.
 
-## Pending routing: archetypes for the entity laws (scaffold-cli report, 2026-12-09)
+## Rest stills from `campaign-capture` 48370042192 (`983fa57fc1`)
 
-Verified at `5d8a0f2dc8`: `packages/archetypes/src` has no bird, fish, insect, snake, fixed-wing aircraft, rotorcraft, grass, shrub or flower archetype. Nature holds only `AutoMovieArchetypeTree`; vehicles stop at `AutoMovieArchetypeSpacecraft`. `packages/motions/src/entity` ships `AutoMovieMotionBird`, `Fish`, `Flock`, `Snake`, `Jellyfish`, `Squid`, `Aircraft` and `Rotorcraft`. Each law is generic over the entity's rig `Link` names: the bird's `IWings` binds left and right shoulder links (positive rotation raises the wing) and one fold hinge per wing. An archetype for a law must therefore expose rig links in those roles, with ranges wide enough for the law's full stroke, or the law refuses with `wing-joint`. Not started: it needs a dossier-accepted issue routed to motion-visual first.
+- `rest-horse`: the tail is one rigid bar held level behind the lying horse (#5052), and the limb bars are flat-ended with steps at the joints.
+- `rest-dog`: the rump rises as a ball above the back with the tail leaving its top, the hind legs stand mid-body, and the head sits on the barrel's front with no neck showing. These need side views before a cause is named.

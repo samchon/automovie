@@ -43,8 +43,12 @@ Vitest transpiles without type-checking, so a green vitest proves behaviour only
   - TS12028: two identities in `addChainHinges.ts`.
   - TS16345: duplicate imports in `createSnake.ts` and `createFish.ts`.
   - TS18048, TS2322 and TS2345: Partial `dimensions` read as numbers in the snake and fish tests and in `entityArchetypePairing.test.ts`.
-- Fixed forward by `107b09f863`, which split `IChainJoint.ts` and reads dimensions with `?? Number.NaN`. Its targeted vitest is green: archetypes 9/9, pairing 5/5. It was pushed at 00:33. CI on that head is pending; I'll record its result here.
+- Fixed forward by `107b09f863`, which split `IChainJoint.ts` and reads dimensions with `?? Number.NaN`. Its targeted vitest is green: archetypes 9/9, pairing 5/5. It was pushed at 00:33. `test-build` 48370041881 passed on `983fa57fc1`, which contains it, and in `test-run` 48380464973 the archetypes suite fails only `armourMailWall.test.ts` (3,356 passed), so the snake and fish suites type-check and pass in CI.
 - Aircraft and helicopter `ac5ae15cd1`: targeted vitest green. The latest completed watch pass (23:58) predates them, so their first type signal is CI.
+
+## Capture state (2026-12-10 08:34)
+
+No still of a #5028 archetype exists yet. The local batch for bird, snake, fish, aircraft, helicopter, insect, flower, grass and shrub (slot 01:04) was killed before it wrote any output. `campaign-capture` captures only `rest-dog`, `rest-horse` and `seats` (run 48370042192 on `983fa57fc1`). The nine subjects are requested from tests-ci under Cross-owner requests, so CI captures them on the next run.
 
 ## Bird (committed `0d7e821db4`, 2026-12-10)
 
@@ -78,7 +82,7 @@ Vitest transpiles without type-checking, so a green vitest proves behaviour only
   - `createAircraft.test.ts` (2 tests): dimensions, the POH chord, propeller clearance, and a continuous propeller joint whose axis stays on body +Z.
   - Pairing test: takeoff on the stock entity. The roll stays on Y = 0 until rotation at 24 s (1.4 m/s² to 28 m/s, about the POH's 960 ft ground roll at MTOW). Joint travels stay at rest.
   - Catalog vitest green (vitest transpiles only; it is not a type check), with subject `aircraft` (rest, plus `aircraft-turned` with the propeller at 90).
-- Open: `AutoMovieMotionAircraft.flight` moves only the root. No law turns the propeller in flight, so a running propeller needs a binder. That is a motion-core item and is not filed yet; it waits on the stills.
+- Open: `AutoMovieMotionAircraft.flight` moves only the root. No law turns the propeller in flight, so a running propeller needs a binder. That is #5059 (motion-core, `internal/nonhuman-transport`).
 
 ## Helicopter (2026-12-10)
 
