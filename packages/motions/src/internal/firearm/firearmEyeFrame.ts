@@ -14,12 +14,7 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** A quarter turn about +X that carries the frame's +Z onto the world's +Y. */
-const UP: IAutoMovieQuaternion = {
-  x: -Math.SQRT1_2,
-  y: 0,
-  z: 0,
-  w: Math.SQRT1_2,
-};
+const UP: IAutoMovieQuaternion = { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 
 /**
  * The frame the firearm carriages are posed in: at the shooting side's eye,

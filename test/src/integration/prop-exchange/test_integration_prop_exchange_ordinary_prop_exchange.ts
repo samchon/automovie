@@ -26,6 +26,76 @@ import { registerTestModule } from "../../internal/registerTestModule.mts";
 import { workspaceSourcePlugins } from "../../internal/workspaceSourcePlugins.mts";
 
 /**
+ * The exports of the scaffold's `ordinary-prop-exchange.ts` instruction this
+ * scenario reads. The instruction imports the packages a production installs,
+ * which `@automovie/template` does not depend on, so its own declarations do
+ * not resolve in this program.
+ */
+interface IOrdinaryPropExchangeModule {
+  counterMark: IAutoMovieVector3;
+  exchangeChecks(
+    prepare: () => AutoMovieMotionHumanPerformance,
+    inputs: readonly string[],
+  ): IAutoMovieProductionCheck;
+  prepareExchange(input: {
+    body: ReturnType<typeof AutoMovieMotionHumanBody.create>;
+    carton: ReturnType<typeof AutoMovieMotionHumanObject.prop>;
+    passage?: "transfer" | "withdraw" | "receiver-unavailable";
+    widen?: boolean;
+  }): AutoMovieMotionHumanPerformance;
+  prepareIndependentSetup(
+    body: ReturnType<typeof AutoMovieMotionHumanBody.create>,
+  ): void;
+  transferWitness(prepared: AutoMovieMotionHumanPerformance): {
+    placed: number;
+    released: number;
+    closed: number;
+    lifted: number;
+    join: number;
+    liftMetres: number;
+  };
+}
+
+/** Seconds of agreement between film clocks that read the same authored times. */
+const SECOND_ERROR: number = 1e-9;
+
+/** Metres and quaternion components of agreement between equal carton frames. */
+const POSITION_ERROR: number = 1e-6;
+
+/**
+ * Bundle the shipped instruction with the workspace sources, as a production's
+ * own build resolves its installed packages, and load it in this process.
+ */
+async function loadOrdinaryPropExchange(): Promise<IOrdinaryPropExchangeModule> {
+  const samplePath: string = path.resolve(
+    __dirname,
+    "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
+  );
+  const { outputFiles } = await build({
+    stdin: {
+      contents: fs.readFileSync(samplePath, "utf8"),
+      resolveDir: __dirname,
+      loader: "ts",
+    },
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "node",
+    target: "node22",
+    plugins: workspaceSourcePlugins,
+  });
+  const mod = registerTestModule(
+    path.join(__dirname, ".ordinary-prop-exchange.mjs"),
+    outputFiles[0]!.text,
+  );
+  try {
+    return (await import(mod.url)) as IOrdinaryPropExchangeModule;
+  } finally {
+    mod.deregister();
+  }
+}
+
+/**
  * The scaffold ships the ordinary prop exchange as an instruction a production
  * follows: a Motions performance hands over a carton that Archetypes builds.
  * Neither Motions nor Archetypes depends on the other, so only this
@@ -166,12 +236,8 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     }
     const boundedFrame = bounded.prop("carton")(observed.join);
     const wideFrame = wide.prop("carton")(result.entryTime);
-    assert.ok(
-      vclose(wideFrame.position, boundedFrame.position, POSITION_ERROR),
-    );
-    assert.ok(
-      qclose(wideFrame.rotation, boundedFrame.rotation, POSITION_ERROR),
-    );
+    assert.ok(vclose(wideFrame.position, boundedFrame.position, POSITION_ERROR));
+    assert.ok(qclose(wideFrame.rotation, boundedFrame.rotation, POSITION_ERROR));
     const holds = wide
       .play("carton")
       .events.filter((event) => event.kind === "hold");
@@ -230,74 +296,4 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
       (error as { kind?: unknown }).kind === "parameter" &&
       (error as { axis?: unknown }).axis === "hold",
   );
-}
-
-/**
- * The exports of the scaffold's `ordinary-prop-exchange.ts` instruction this
- * scenario reads. The instruction imports the packages a production installs,
- * which `@automovie/template` does not depend on, so its own declarations do
- * not resolve in this program.
- */
-interface IOrdinaryPropExchangeModule {
-  counterMark: IAutoMovieVector3;
-  exchangeChecks(
-    prepare: () => AutoMovieMotionHumanPerformance,
-    inputs: readonly string[],
-  ): IAutoMovieProductionCheck;
-  prepareExchange(input: {
-    body: ReturnType<typeof AutoMovieMotionHumanBody.create>;
-    carton: ReturnType<typeof AutoMovieMotionHumanObject.prop>;
-    passage?: "transfer" | "withdraw" | "receiver-unavailable";
-    widen?: boolean;
-  }): AutoMovieMotionHumanPerformance;
-  prepareIndependentSetup(
-    body: ReturnType<typeof AutoMovieMotionHumanBody.create>,
-  ): void;
-  transferWitness(prepared: AutoMovieMotionHumanPerformance): {
-    placed: number;
-    released: number;
-    closed: number;
-    lifted: number;
-    join: number;
-    liftMetres: number;
-  };
-}
-
-/** Seconds of agreement between film clocks that read the same authored times. */
-const SECOND_ERROR: number = 1e-9;
-
-/** Metres and quaternion components of agreement between equal carton frames. */
-const POSITION_ERROR: number = 1e-6;
-
-/**
- * Bundle the shipped instruction with the workspace sources, as a production's
- * own build resolves its installed packages, and load it in this process.
- */
-async function loadOrdinaryPropExchange(): Promise<IOrdinaryPropExchangeModule> {
-  const samplePath: string = path.resolve(
-    __dirname,
-    "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
-  );
-  const { outputFiles } = await build({
-    stdin: {
-      contents: fs.readFileSync(samplePath, "utf8"),
-      resolveDir: __dirname,
-      loader: "ts",
-    },
-    bundle: true,
-    write: false,
-    format: "esm",
-    platform: "node",
-    target: "node22",
-    plugins: workspaceSourcePlugins,
-  });
-  const mod = registerTestModule(
-    path.join(__dirname, ".ordinary-prop-exchange.mjs"),
-    outputFiles[0]!.text,
-  );
-  try {
-    return (await import(mod.url)) as IOrdinaryPropExchangeModule;
-  } finally {
-    mod.deregister();
-  }
 }

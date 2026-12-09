@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanCustodyAimAt,
 } from "./IAutoMovieMotionHumanCustodyAimAt";
 import type { IAutoMovieMotionHumanCustodyAimSpeed } from "./IAutoMovieMotionHumanCustodyAimSpeed";
+import type { IAutoMovieMotionHumanPutDownAperture } from "./IAutoMovieMotionHumanPutDownAperture";
 import type {
   IAutoMovieMotionHumanCustodyAimVelocity,
 } from "./IAutoMovieMotionHumanCustodyAimVelocity";
@@ -49,7 +50,6 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
 import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHandover";
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPutDownAperture } from "./IAutoMovieMotionHumanPutDownAperture";
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanSelectiveSetDown } from "./IAutoMovieMotionHumanSelectiveSetDown";
 import type { IAutoMovieMotionPropLaunchAimSpeed } from "./IAutoMovieMotionPropLaunchAimSpeed";
@@ -128,10 +128,8 @@ export namespace IAutoMovieMotionHumanCustody {
    * carrying it the whole way: `IAutoMovieMotionHumanPutDownAperture` without
    * the receptacle's guide.
    */
-  export interface IPutDownAperture extends Omit<
-    IAutoMovieMotionHumanPutDownAperture,
-    "onto"
-  > {
+  export interface IPutDownAperture
+    extends Omit<IAutoMovieMotionHumanPutDownAperture, "onto"> {
     /** The receptacle and its ordered placement sites. */
     onto: Omit<IAutoMovieMotionHumanPutDownAperture.IOnto, "guide">;
   }

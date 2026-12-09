@@ -33,11 +33,7 @@ export function prepareBaseCarEntry(
       "swung"
     >(context, {
       phases: [
-        {
-          name: "stand",
-          length: { type: "at", time: at("pivot") },
-          event: false,
-        },
+        { name: "stand", length: { type: "at", time: at("pivot") }, event: false },
         { name: "pivot", length: { type: "at", time: at("leadIn") } },
         { name: "leadIn", length: { type: "at", time: at("seated") } },
         { name: "seated", length: { type: "at", time: motion.end } },

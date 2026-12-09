@@ -21,9 +21,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IFlightLandingFoot } from "./IFlightLandingFoot";
 import { flightLandingTouchdown } from "./flightLandingTouchdown";
 import { isLevelFlightSupport } from "./isLevelFlightSupport";
@@ -127,9 +127,7 @@ export function prepareHumanFlightLanding<Instant extends string>(
     const flat: IAutoMovieQuaternion = site === undefined
       ? prepareHumanFootRotation(humanFootHeading(bone.worldRotation), 0)(0)
       : site.transform.rotation;
-    const height: number = site === undefined
-      ? plane
-      : site.transform.position.y;
+    const height: number = site === undefined ? plane : site.transform.position.y;
     const contact: IAutoMovieVector3 = site === undefined
       ? { ...ball, y: plane }
       : AutoMovieEngineVector3.add(

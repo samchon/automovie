@@ -39,10 +39,7 @@ export namespace AutoMovieMotionHumanFencing {
   ): IAutoMovieMotionHumanPrepared {
     return AutoMovieMotionHumanAuthoring.prepare(
       context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "guard",
-        params: context.params,
-      }),
+      AutoMovieMotionHumanWeapon.stageBlade(context, { type: "guard", params: context.params }),
     );
   }
 
@@ -70,10 +67,7 @@ export namespace AutoMovieMotionHumanFencing {
   ): IAutoMovieMotionHumanPrepared {
     return AutoMovieMotionHumanAuthoring.prepare(
       context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "cut",
-        params: context.params,
-      }),
+      AutoMovieMotionHumanWeapon.stageBlade(context, { type: "cut", params: context.params }),
     );
   }
 
@@ -98,10 +92,7 @@ export namespace AutoMovieMotionHumanFencing {
   ): IAutoMovieMotionHumanPrepared {
     return AutoMovieMotionHumanAuthoring.prepare(
       context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "riposte",
-        params: context.params,
-      }),
+      AutoMovieMotionHumanWeapon.stageBlade(context, { type: "riposte", params: context.params }),
     );
   }
 }

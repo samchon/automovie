@@ -63,11 +63,7 @@ export namespace barStances {
           type: "offset",
           of: bar,
           transform: {
-            position: {
-              x: side === "left" ? width / 2 : -width / 2,
-              y: 0,
-              z: 0,
-            },
+            position: { x: side === "left" ? width / 2 : -width / 2, y: 0, z: 0 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },
@@ -127,16 +123,8 @@ export namespace barStances {
     off: string,
   ): IBarStance[] {
     return [
-      {
-        event: "grip",
-        seconds: 1,
-        stance: { holds: [...hands, ...soles], prefer: reach },
-      },
-      {
-        event: off,
-        seconds: 0.6,
-        stance: { holds: hands, free: FEET, prefer: settled },
-      },
+      { event: "grip", seconds: 1, stance: { holds: [...hands, ...soles], prefer: reach } },
+      { event: off, seconds: 0.6, stance: { holds: hands, free: FEET, prefer: settled } },
     ];
   }
 
@@ -172,16 +160,8 @@ export namespace barStances {
     reach: IAutoMovieMotionHumanLieDown.IPose,
   ): IBarStance[] {
     return [
-      {
-        event: "landed",
-        seconds: 0.8,
-        stance: { holds: [...hands, ...soles], prefer: reach },
-      },
-      {
-        event: "stood",
-        seconds: 0.8,
-        stance: { holds: soles, free: HANDS, prefer: BAR_POSES.stood },
-      },
+      { event: "landed", seconds: 0.8, stance: { holds: [...hands, ...soles], prefer: reach } },
+      { event: "stood", seconds: 0.8, stance: { holds: soles, free: HANDS, prefer: BAR_POSES.stood } },
     ];
   }
 }

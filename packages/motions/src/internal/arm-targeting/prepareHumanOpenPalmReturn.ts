@@ -35,6 +35,9 @@ import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrac
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
+/** Pump keys per cycle: the peaks, the crossings and the points between. */
+const PUMP_KEYS: number = 8;
+
 /**
  * Fit the open palm once and carry the arm and its fingers on one out-and-back path.
  *
@@ -93,12 +96,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
         reason: "a pump is a whole number of cycles",
         fix: "give a whole count of at least 1",
       });
-    AutoMovieMotionHumanRefusal.Bound.above(
-      "clasp.pump.amplitude",
-      pump.amplitude,
-      0,
-      "m",
-    );
+    AutoMovieMotionHumanRefusal.Bound.above("clasp.pump.amplitude", pump.amplitude, 0, "m");
   }
 
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(0);
@@ -244,9 +242,6 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     ),
   });
 }
-
-/** Pump keys per cycle: the peaks, the crossings and the points between. */
-const PUMP_KEYS: number = 8;
 
 /**
  * The hold's keys of a clasped hand: the digits close, the arm pumps between

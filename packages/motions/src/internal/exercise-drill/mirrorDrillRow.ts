@@ -7,39 +7,7 @@ import type {
 import type { IDrillRow } from "./IDrillRow";
 
 /** The axial bones, whose side bend and twist change sign in the mirror. */
-const AXIAL: ReadonlySet<string> = new Set([
-  "hips",
-  "spine",
-  "chest",
-  "upperChest",
-  "neck",
-  "head",
-]);
-
-/**
- * A row authored for the right working side, on the given side: the left
- * reflects every key, its bearing feet and its limbs through the midplane.
- *
- * @param row The row as authored, its working limbs on the right.
- * @param side The working side.
- * @returns The row on that side.
- */
-export function mirrorDrillRow(row: IDrillRow, side: AutoMovieHumanSide): IDrillRow {
-  if (side === "right") return row;
-  return {
-    ...row,
-    first: mirrorKey(row.first),
-    steps: [
-      { ...row.steps[0], key: mirrorKey(row.steps[0].key) },
-      ...row.steps.slice(1).map((step) => ({ ...step, key: mirrorKey(step.key) })),
-    ],
-    feet: row.feet.map(
-      (foot: AutoMovieHumanSide): AutoMovieHumanSide => (foot === "left"
-        ? "right"
-        : "left"),
-    ),
-  };
-}
+const AXIAL: ReadonlySet<string> = new Set(["hips", "spine", "chest", "upperChest", "neck", "head"]);
 
 /** A bone's name on the other side; an axial bone keeps its own. */
 function across(bone: string): string {
@@ -61,5 +29,26 @@ function mirrorKey(key: IAutoMovieMotionHumanExerciseKey.IKey): IAutoMovieMotion
     roll: -key.roll,
     yaw: -key.yaw,
     joints: joints as IAutoMovieMotionHumanJoints.Angles,
+  };
+}
+
+/**
+ * A row authored for the right working side, on the given side: the left
+ * reflects every key, its bearing feet and its limbs through the midplane.
+ *
+ * @param row The row as authored, its working limbs on the right.
+ * @param side The working side.
+ * @returns The row on that side.
+ */
+export function mirrorDrillRow(row: IDrillRow, side: AutoMovieHumanSide): IDrillRow {
+  if (side === "right") return row;
+  return {
+    ...row,
+    first: mirrorKey(row.first),
+    steps: [
+      { ...row.steps[0], key: mirrorKey(row.steps[0].key) },
+      ...row.steps.slice(1).map((step) => ({ ...step, key: mirrorKey(step.key) })),
+    ],
+    feet: row.feet.map((foot: AutoMovieHumanSide): AutoMovieHumanSide => (foot === "left" ? "right" : "left")),
   };
 }

@@ -22,16 +22,11 @@ type Stance = IAutoMovieMotionHumanSupport.IStance;
 
 /** A part bearing where it bore, or set down anew when it steps. */
 function bear(part: Part, step?: boolean): Contact {
-  return step === true
-    ? { part, kind: "bear", step: true }
-    : { part, kind: "bear" };
+  return step === true ? { part, kind: "bear", step: true } : { part, kind: "bear" };
 }
 
 const HANDS: readonly Contact[] = [bear("leftHand"), bear("rightHand")];
-const HANDS_DOWN: readonly Contact[] = [
-  bear("leftHand", true),
-  bear("rightHand", true),
-];
+const HANDS_DOWN: readonly Contact[] = [bear("leftHand", true), bear("rightHand", true)];
 const FEET: readonly Contact[] = [bear("leftFoot"), bear("rightFoot")];
 const FRONT: readonly Contact[] = [...HANDS, ...FEET];
 
@@ -51,13 +46,7 @@ function stance(
   free?: readonly Part[],
   duration: number = MOVE,
 ): Stance {
-  return {
-    contacts,
-    prefer,
-    duration,
-    event,
-    ...(free === undefined ? {} : { free }),
-  };
+  return { contacts, prefer, duration, event, ...(free === undefined ? {} : { free }) };
 }
 
 /**
@@ -74,9 +63,7 @@ export namespace matStances {
    * @param entry The entry state.
    */
   export function family(entry: IAutoMovieMotionHumanEntryState): MatFamily | null {
-    const bears = (part: Part): boolean => entry.supports.some(
-      (s) => s.part === part,
-    );
+    const bears = (part: Part): boolean => entry.supports.some((s) => s.part === part);
     if (bears("back")) return "supine";
     if (bears("leftKnee") && bears("rightKnee")) return "quadruped";
     if (bears("seat")) return "seated";
@@ -169,41 +156,14 @@ export namespace matStances {
     switch (target) {
       case "front":
         return [
-          stance(
-            "stepBack",
-            [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_POSES.halfPlankLeft,
-          ),
-          stance(
-            "plank",
-            [...HANDS, FEET[0]!, bear("rightFoot", true)],
-            MAT_POSES.plank,
-          ),
+          stance("stepBack", [...HANDS, bear("leftFoot", true), FEET[1]!], MAT_POSES.halfPlankLeft),
+          stance("plank", [...HANDS, FEET[0]!, bear("rightFoot", true)], MAT_POSES.plank),
         ];
       case "quadruped":
-        return [
-          stance(
-            "kneeled",
-            [...HANDS, bear("leftKnee", true), bear("rightKnee", true)],
-            MAT_POSES.quadruped,
-            ["leftFoot", "rightFoot"],
-          ),
-        ];
+        return [stance("kneeled", [...HANDS, bear("leftKnee", true), bear("rightKnee", true)], MAT_POSES.quadruped, ["leftFoot", "rightFoot"])];
       case "supine":
       case "seated":
-        return [
-          stance(
-            "seated",
-            [
-              bear("seat", true),
-              bear("leftFoot", true),
-              bear("rightFoot", true),
-              ...HANDS,
-            ],
-            MAT_POSES.seated,
-          ),
-          ...settle(target),
-        ];
+        return [stance("seated", [bear("seat", true), bear("leftFoot", true), bear("rightFoot", true), ...HANDS], MAT_POSES.seated), ...settle(target)];
     }
   }
 
@@ -213,37 +173,13 @@ export namespace matStances {
       case "supine":
         // The feet settle as the back comes down: the seat stays on the
         // floor, and each sole is set again where the lying hook places it.
-        return [
-          stance(
-            "lying",
-            [
-              bear("back", true),
-              bear("seat"),
-              bear("leftFoot", true),
-              bear("rightFoot", true),
-            ],
-            MAT_POSES.hook,
-            ["leftHand", "rightHand"],
-          ),
-        ];
+        return [stance("lying", [bear("back", true), bear("seat"), bear("leftFoot", true), bear("rightFoot", true)], MAT_POSES.hook, ["leftHand", "rightHand"])];
       case "seated":
-        return [
-          stance("sat", [bear("seat"), ...FEET], MAT_POSES.vSit, [
-            "leftHand",
-            "rightHand",
-          ]),
-        ];
+        return [stance("sat", [bear("seat"), ...FEET], MAT_POSES.vSit, ["leftHand", "rightHand"])];
       case "front":
         return [stance("plank", FRONT, MAT_POSES.plank)];
       case "quadruped":
-        return [
-          stance(
-            "kneeled",
-            [...HANDS, bear("leftKnee"), bear("rightKnee")],
-            MAT_POSES.quadruped,
-            ["leftFoot", "rightFoot"],
-          ),
-        ];
+        return [stance("kneeled", [...HANDS, bear("leftKnee"), bear("rightKnee")], MAT_POSES.quadruped, ["leftFoot", "rightFoot"])];
     }
   }
 
@@ -252,38 +188,16 @@ export namespace matStances {
     switch (from) {
       case "front":
         return [
-          stance(
-            "stepIn",
-            [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_POSES.halfPlankRight,
-          ),
-          stance(
-            "crouched",
-            [...HANDS, FEET[0]!, bear("rightFoot", true)],
-            MAT_POSES.crouch,
-          ),
+          stance("stepIn", [...HANDS, bear("leftFoot", true), FEET[1]!], MAT_POSES.halfPlankRight),
+          stance("crouched", [...HANDS, FEET[0]!, bear("rightFoot", true)], MAT_POSES.crouch),
         ];
       case "quadruped":
-        return [
-          stance(
-            "crouched",
-            [...HANDS, bear("leftFoot", true), bear("rightFoot", true)],
-            MAT_POSES.crouch,
-            ["leftKnee", "rightKnee"],
-          ),
-        ];
+        return [stance("crouched", [...HANDS, bear("leftFoot", true), bear("rightFoot", true)], MAT_POSES.crouch, ["leftKnee", "rightKnee"])];
       case "supine":
       case "seated":
         return [
-          stance(
-            "propped",
-            [bear("seat"), ...FEET, ...HANDS_DOWN],
-            MAT_POSES.seated,
-            from === "supine" ? ["back"] : undefined,
-          ),
-          stance("crouched", [...FEET, ...HANDS], MAT_POSES.crouchBack, [
-            "seat",
-          ]),
+          stance("propped", [bear("seat"), ...FEET, ...HANDS_DOWN], MAT_POSES.seated, from === "supine" ? ["back"] : undefined),
+          stance("crouched", [...FEET, ...HANDS], MAT_POSES.crouchBack, ["seat"]),
         ];
     }
   }

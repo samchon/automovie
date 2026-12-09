@@ -86,25 +86,16 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IPullUp>,
   ): IAutoMovieMotionHumanPrepared {
     const { bar, grip, stay }: IPullUp = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-      "count",
-      context.params.count,
-    );
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", context.params.count);
     const under: boolean = grip === "underhand";
-    return overhead(
-      context,
-      barStances.grips(bar, under ? 0.4 : 0.6),
-      stay,
-      {
-        out: "top",
-        back: "bottom",
-        reached: under ? BAR_POSES.chinTop : BAR_POSES.pullTop,
-        rest: BAR_POSES.hang,
-        going: 1,
-        coming: 1.5,
-      },
-      count,
-    );
+    return overhead(context, barStances.grips(bar, under ? 0.4 : 0.6), stay, {
+      out: "top",
+      back: "bottom",
+      reached: under ? BAR_POSES.chinTop : BAR_POSES.pullTop,
+      rest: BAR_POSES.hang,
+      going: 1,
+      coming: 1.5,
+    }, count);
   }
 
   /**
@@ -127,17 +118,8 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IOverhead>,
   ): IAutoMovieMotionHumanPrepared {
     const { bar, stay }: IOverhead = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-      "count",
-      context.params.count,
-    );
-    return overhead(
-      context,
-      barStances.grips(bar, 0.6),
-      stay,
-      knees(BAR_POSES.hang, BAR_POSES.hangKnees),
-      count,
-    );
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", context.params.count);
+    return overhead(context, barStances.grips(bar, 0.6), stay, knees(BAR_POSES.hang, BAR_POSES.hangKnees), count);
   }
 
   /**
@@ -164,24 +146,15 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IParallel>,
   ): IAutoMovieMotionHumanPrepared {
     const { left, right, stay }: IParallel = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-      "count",
-      context.params.count,
-    );
-    return parallel(
-      context,
-      barStances.presses(left, right),
-      stay,
-      {
-        out: "bottom",
-        back: "top",
-        reached: BAR_POSES.dip,
-        rest: BAR_POSES.support,
-        going: 1.5,
-        coming: 1,
-      },
-      count,
-    );
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", context.params.count);
+    return parallel(context, barStances.presses(left, right), stay, {
+      out: "bottom",
+      back: "top",
+      reached: BAR_POSES.dip,
+      rest: BAR_POSES.support,
+      going: 1.5,
+      coming: 1,
+    }, count);
   }
 
   /**
@@ -204,17 +177,8 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IParallel>,
   ): IAutoMovieMotionHumanPrepared {
     const { left, right, stay }: IParallel = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-      "count",
-      context.params.count,
-    );
-    return parallel(
-      context,
-      barStances.presses(left, right),
-      stay,
-      knees(BAR_POSES.support, BAR_POSES.supportKnees),
-      count,
-    );
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", context.params.count);
+    return parallel(context, barStances.presses(left, right), stay, knees(BAR_POSES.support, BAR_POSES.supportKnees), count);
   }
 
   /** A knee raise's repetition from a resting posture. */
@@ -222,14 +186,7 @@ export namespace AutoMovieMotionHumanBar {
     rest: IBarRepetition["rest"],
     reached: IBarRepetition["reached"],
   ): IBarRepetition {
-    return {
-      out: "raised",
-      back: "lowered",
-      reached,
-      rest,
-      going: 1,
-      coming: 1,
-    };
+    return { out: "raised", back: "lowered", reached, rest, going: 1, coming: 1 };
   }
 
   /** A set hanging from an overhead bar. */
@@ -240,9 +197,7 @@ export namespace AutoMovieMotionHumanBar {
     rep: IBarRepetition,
     count: number,
   ): IAutoMovieMotionHumanPrepared {
-    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
-      sole(context),
-    );
+    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(sole(context));
     return planned(context, [
       ...(barStances.held(context.entry)
         ? []
@@ -260,9 +215,7 @@ export namespace AutoMovieMotionHumanBar {
     rep: IBarRepetition,
     count: number,
   ): IAutoMovieMotionHumanPrepared {
-    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
-      sole(context),
-    );
+    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(sole(context));
     return planned(context, [
       ...(barStances.held(context.entry)
         ? []
@@ -277,9 +230,7 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext,
   ): [IAutoMovieVector3, IAutoMovieVector3] {
     const at = (site: string): IAutoMovieVector3 =>
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(
-        0,
-      ).position;
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(0).position;
     return [at("soleLeft"), at("soleRight")];
   }
 
@@ -314,10 +265,7 @@ export namespace AutoMovieMotionHumanBar {
       phases,
       base: AutoMovieMotionHumanBase.hang(context, {
         phases,
-        stances: stances.map(({ event, stance }: IBarStance) => ({
-          ...stance,
-          time: event,
-        })),
+        stances: stances.map(({ event, stance }: IBarStance) => ({ ...stance, time: event })),
       }),
       parts: [],
       interrupts: cuts,
