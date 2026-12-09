@@ -12,7 +12,7 @@
     }
   },
   "scripts": {
-    "automovie": "node --require ./config/src/register.ts packages/cli/src/bin.ts",
+    "automovie": "ttsx --no-plugins -P packages/cli/tsconfig.json packages/cli/src/bin.ts",
     "build": "pnpm --filter=./packages/** -r build",
     "test": "pnpm --filter @automovie/test start",
     "test:unit": "pnpm --filter=./config --filter=./packages/** --filter=./gallery -r --no-bail --no-sort test",

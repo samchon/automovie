@@ -104,9 +104,8 @@ export async function loadProductionCheckModule(
     if (file === undefined || !edges.has(file)) return next(url, context);
     const format: typeof context.format = context.format;
 
-    // A linked CLI can run under a TypeScript load hook, which rewrites what
-    // Node loads. Give Node the same authored bytes that identify the
-    // verification input.
+    // A linked CLI can run under ttsx, which rewrites TypeScript and CommonJS.
+    // Give Node the same authored bytes that identify the verification input.
     const result: ReturnType<LoadHookSync> =
       (format === "module-typescript" ||
         format === "commonjs-typescript" ||

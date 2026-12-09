@@ -26,7 +26,8 @@ pnpm automovie create examples --workspace --name automovie-examples --force
 To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `series/<name>`. Run the checkout's CLI from `examples/`. The examples wrapper also edits the member's `tsconfig.json` on `add`.
 
 ```powershell
-node --require ../config/src/register.ts ../packages/cli/src/bin.ts add $member --force
+& ../node_modules/.bin/ttsx --no-plugins -P ../packages/cli/tsconfig.json `
+  ../packages/cli/src/bin.ts add $member --force
 ```
 
 Verify that existing SDK links and production files keep their values. Run `pnpm install` and `pnpm peers check` in `examples/`.

@@ -276,7 +276,7 @@ async function main(): Promise<void> {
     let baked: number = 0;
     let refused: number = 0;
     const failures = await runBakeWorkers({
-      args: [...process.execArgv, __filename, "--child", staged],
+      args: [__filename, "--child", staged],
       jobs: [...missing.values()],
       parallel,
       startupTimeout: 5 * 60_000,
