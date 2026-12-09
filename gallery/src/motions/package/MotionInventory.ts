@@ -21,6 +21,7 @@ import {
   AutoMovieMotionHumanTouch,
 } from "@automovie/motions";
 
+import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
 import { pour } from "../../../../packages/motions/src/internal/action-preparation/pour";
 import { bindPartner } from "../../../../packages/motions/src/internal/apparel/bindPartner";
 import { coatPartner } from "../../../../packages/motions/src/internal/apparel/coatPartner";
@@ -946,9 +947,19 @@ export namespace MotionInventory {
     return HumanAidWalk.track(AutoMovieMotionHumanObject.prepareFrame()(placement), params);
   }
 
+  /**
+   * What a command without a bound template needs, naming the issue that files
+   * it when `MISSING_COMMANDS` lists one.
+   *
+   * @param name The command's gallery name.
+   * @returns The need, as a refusal states it.
+   */
   export function missingAction(name: string): string {
-    return name === "aidWalk"
-      ? 'a prepared "aidWalk" template in @automovie/motions for a braced aid step and shared aid trajectory and grip'
-      : `a prepared template for "${name}" in @automovie/motions`;
+    const issue: number | undefined = (
+      MISSING_COMMANDS as Readonly<Record<string, number>>
+    )[name];
+    return issue === undefined
+      ? `a prepared template for "${name}" in @automovie/motions`
+      : `a prepared template for "${name}" in @automovie/motions, filed as #${issue}`;
   }
 }
