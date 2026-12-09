@@ -20,7 +20,7 @@ For deliberate quiet that triggers the render's silence check, put a `silence` i
 
 A line plays at its own length from its start frame, so leave room before the next line and the film's end.
 
-Place adopted foley cues at the action's played events. To synthesize footsteps or contacts from material, size and speed, use a sound plan that binds those events. The film's `sound` list mixes its declared cues and does not synthesize events. Check the contacts during the passage's [listening](listening.md#listening-and-acceptance).
+Give footsteps, contacts and other action sounds adopted cues from [sound effects](sound-effects.md), placed at the action's played events. The film's `sound` list mixes its declared cues and does not synthesize events. Check the contacts during the passage's [listening](listening.md#listening-and-acceptance).
 
 For a commissioned silent cut, omit `sound` and `delivery.audio.path`. Leave `delivery.audio.required` false. Verify the resulting streams against the profile.
 
