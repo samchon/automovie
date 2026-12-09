@@ -26,7 +26,7 @@ Identify other subjects with the simplest [coarse form](../3d-modeling/coarse-fo
 
 ## Atmosphere, effects and cloth
 
-<!-- @reference `IAutoMovieStage`, `IAutoMovieEffectRecipe`, `IAutoMovieWorldEffectZone`, `IAutoMovieShotEffectCue`, `IAutoMovieFluidDomain` and `IAutoMovieWaterFeature` in `@automovie/interface`; `AutoMovieEngineEffect.materializeCompiledEffects` and `AutoMovieEngineFluid.validateWaterFeatures` in `@automovie/engine`; `IAutoMovieRenderFilmProduction.shotEffects` in `@automovie/render`; `AutoMovieMotionWave`, `AutoMovieMotionCloth` and `AutoMovieMotionSail` in `@automovie/motions`; `AutoMovieArchetypeFracture` in `@automovie/archetypes`. -->
+<!-- @reference `IAutoMovieStage`, `IAutoMovieEffectRecipe`, `IAutoMovieWorldEffectZone`, `IAutoMovieShotEffectCue`, `IAutoMovieFluidDomain`, `IAutoMovieWaterFeature` and `IAutoMovieWind` in `@automovie/interface`; `AutoMovieEngineEffect.materializeCompiledEffects` and `AutoMovieEngineFluid.validateWaterFeatures` in `@automovie/engine`; `IAutoMovieRenderFilmProduction.shotEffects` in `@automovie/render`; `AutoMovieMotionWave`, `AutoMovieMotionCloth`, `AutoMovieMotionSail`, `AutoMovieMotionProp.vegetationPose`, `AutoMovieMotionProp.vegetationSiblingPose` and `AutoMovieMotionProp.flutterInWind` in `@automovie/motions`; `AutoMovieArchetypeFracture` in `@automovie/archetypes`. -->
 
 Set a set's fog or haze on its stage.
 
@@ -35,6 +35,8 @@ Stage smoke, dust, mist and spray as effect recipes placed in effect zones and s
 Fill a building's pool, basin or channel with simulated water as a fluid domain and a water feature that binds it to the space it fills. Admit them with `AutoMovieEngineFluid.validateWaterFeatures` and declare both in the same shot's `shotEffects`, with the shot's material library when a feature names a material.
 
 Move a water surface with `AutoMovieMotionWave`. Hang a pinned cloth, flag or sail with `AutoMovieMotionCloth` or `AutoMovieMotionSail`. Break an object into pieces with `AutoMovieArchetypeFracture`.
+
+Bend a plant's branches, stalks or grass in the shot's wind with `AutoMovieMotionProp.vegetationPose`, or `AutoMovieMotionProp.vegetationSiblingPose` for several branches of one plant. Drop a leaf, card or sheet of paper through the same wind with `AutoMovieMotionProp.flutterInWind`. Give each shot one `IAutoMovieWind`, and reuse its gust seed in adjoining shots so the gusts continue across the cut.
 
 Compose a compound event, such as an explosion, from these parts and a flame cue with its practical light.
 
