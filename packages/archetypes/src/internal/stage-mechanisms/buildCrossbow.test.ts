@@ -30,7 +30,8 @@ test("braces the bow's tips level with the string at rest, its centre a brace he
     const limb = bow.parts.find((part): boolean => part.id === id);
     if (limb?.geometry.type !== "primitive" || limb.geometry.shape.type === "box" || limb.transform === null) assert.fail(id);
     const axis = AutoMovieEngineQuaternion.rotateVector(limb.transform.rotation, { x: 0, y: 1, z: 0 });
-    const tip = { x: limb.transform.translation.x + (axis.x * Math.hypot(0.35, 0.12)) / 2, z: limb.transform.translation.z + (axis.z * Math.hypot(0.35, 0.12)) / 2 };
+    // The working limb spans from the stock's side face, 0.03 m out, to its tip.
+    const tip = { x: limb.transform.translation.x + (axis.x * Math.hypot(0.35 - 0.03, 0.12)) / 2, z: limb.transform.translation.z + (axis.z * Math.hypot(0.35 - 0.03, 0.12)) / 2 };
     assert.ok(Math.abs(tip.x - sign * 0.35) <= 1e-12, id);
     assert.ok(Math.abs(tip.z - nock.z) <= 1e-12, id);
   }
@@ -64,8 +65,13 @@ describe("buildCrossbow cranequin", (): void => {
   test("spans the string by the crank's ratio, the nock back along the stock and each tip on its arc", (): void => {
     const bow = createBowArchetype({ kind: "crossbow" });
     const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
-    const centre: IAutoMovieVector3 = bow.affordance("upperLimb").frame.translation;
-    const reach = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, centre)]));
+    // Each half turns about its own hinge at the stock's side face, so its tip
+    // keeps its braced distance from that hinge.
+    const hinge: Record<(typeof HALVES)[number], IAutoMovieVector3> = {
+      "string-upper": bow.affordance("upperLimb").frame.translation,
+      "string-lower": bow.affordance("lowerLimb").frame.translation,
+    };
+    const reach = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, hinge[half])]));
     for (let k: number = 0; k <= 10; ++k) {
       const turned: number = (k / 10) * FULL;
       const spanned = bow.articulate({ crank: turned });
@@ -77,8 +83,7 @@ describe("buildCrossbow cranequin", (): void => {
       for (const half of HALVES) {
         const line = spanned.span(half);
         assert.ok(AutoMovieEngineVector3.distance(line.to, nock) <= 1e-9, `${half} on the nock at ${turned} degrees`);
-        // The bow's half turns about the bow's centre, so its tip keeps its braced distance from it.
-        assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, centre) - reach[half]!) <= 1e-9, `${half} tip on its arc at ${turned} degrees`);
+        assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, hinge[half]) - reach[half]!) <= 1e-9, `${half} tip on its arc at ${turned} degrees`);
       }
     }
     assert.ok(Math.abs(bow.articulate({ crank: FULL }).travel("string") - SPAN) <= 1e-12);
