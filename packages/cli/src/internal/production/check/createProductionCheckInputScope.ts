@@ -14,7 +14,8 @@ import { isProductionCheckPathWithin } from "../imports/isProductionCheckPathWit
  * Resolve explicitly named verification inputs to files in the production or
  * its Git checkout. Check the named path and the actual destination so a link
  * cannot redirect the verifier beyond those boundaries. Discover the checkout
- * only when a declared file or a legacy capture needs it.
+ * only when a declared file, or a capture record proved current by its Git
+ * revision, needs it.
  * Parameter root: The production directory.
  * Returns: Lazy production and checkout directories and an input resolver.
  */
