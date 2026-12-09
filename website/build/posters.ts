@@ -1,15 +1,22 @@
 // Lay the baked stills out on one contact sheet, for looking at them.
 //
 //   pnpm run posters [--kind scenes|motions] [--columns 6] [--width 1800]
-//     [id ...]
+//     [--backend gpu|software] [id ...]
 //
 // Reads `public/baked/<kind>/*.svg` (every one, or the ids given), places
 // them in a grid with their ids under them, and saves the sheet as
 // `.shots/posters-<kind>.png` through a headless browser. `pnpm run bake`
-// must have run first.
+// must have run first. The browser draws on the GPU unless
+// `--backend software` asks for SwiftShader.
 import fs from "node:fs";
 import path from "node:path";
-import { type Browser, type Page, chromium } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
+
+import {
+  type BrowserBackend,
+  launchBrowser,
+  readBrowserBackend,
+} from "./launchBrowser";
 
 const argv: string[] = process.argv.slice(2);
 
@@ -24,6 +31,9 @@ function option(name: string, fallback: string): string {
 const kind: string = option("--kind", "scenes");
 const columns: number = Number(option("--columns", "6"));
 const width: number = Number(option("--width", "1800"));
+const backend: BrowserBackend = readBrowserBackend(
+  option("--backend", "gpu"),
+);
 
 /** Draw the contact sheet. */
 async function main(): Promise<void> {
@@ -46,7 +56,7 @@ async function main(): Promise<void> {
     .join("");
   const out: string = path.resolve(__dirname, "..", ".shots");
   fs.mkdirSync(out, { recursive: true });
-  const browser: Browser = await chromium.launch();
+  const browser: Browser = await launchBrowser(backend);
   try {
     const page: Page = await browser.newPage({
       viewport: { width, height: 800 },

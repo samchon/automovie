@@ -33,9 +33,9 @@
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence",
-    "node:capture": "ttsx --no-plugins --noCheck src/executable/motionCapture.ts",
-    "node:props": "ttsx --no-plugins --noCheck src/executable/motionProps.ts",
-    "node:resolve": "ttsx --no-plugins --noCheck src/executable/motionResolve.ts"
+    "node:capture": "node --require @automovie/config/register src/executable/motionCapture.ts",
+    "node:props": "node --require @automovie/config/register src/executable/motionProps.ts",
+    "node:resolve": "node --require @automovie/config/register src/executable/motionResolve.ts"
   },
   "keywords": [],
   "author": "Samchon",

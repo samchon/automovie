@@ -8,6 +8,8 @@
 
 `createEvidenceConfig` selects `src/*.ts` and `src/*/*.ts` (excluding `*.test.ts` and `src/internal/test/**`) against `../../.agents/skills/contracts/development/`. Keep callers two levels below the repository root with public declarations at those depths and private code deeper under `src/internal/`.
 
+`src/register.ts` (`@automovie/config/register`) runs workspace TypeScript on plain Node for checkout scripts, captures and experiments: `node --require @automovie/config/register <entry>.ts` from a package that depends on `@automovie/config`, or `node --require ./config/src/register.ts <entry>.ts` from the repository root. esbuild transforms each file in memory as Node loads it, with no type check, plugin or cache. Keep `ttsx` for the test program's `src/index.ts` alone, whose ttsc watch checks the types.
+
 `rolldown.config.ts` runs from a calling package's directory to emit ESM `.mjs` files beside `ttsc`'s CommonJS output while excluding `src/**/*.test.{ts,tsx}` and `src/internal/test/**`. `vitest.config.ts` configures single-package unit test runs (`src/**/*.test.{ts,tsx}`). Each unit-tested workspace package re-exports it from its own `vitest.config.ts` and runs `vitest run` via `pnpm test`. `tsconfig.json` excludes package test files and `src/internal/test/` from production builds; `test/tsconfig.json` includes unit test files and `src/internal/test/` for type-checking.
 
 ## Verify

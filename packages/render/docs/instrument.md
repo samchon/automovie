@@ -100,6 +100,6 @@ Use the CLI's inspect mode for modules without their own page. It validates the 
 
 Run `automovie` in the production folder. Use the [request keys](capture-requests.md) and select the subject module or video, root and browser backend.
 
-Draw the production's own bundled page in headless Chromium. Default to software rendering and record the backend. Sample video via FFmpeg from the production's file or the environment-named path, using its clock and size.
+Draw the production's own bundled page in headless Chromium. Default to the GPU, draw with SwiftShader on request, and record the backend. Sample video via FFmpeg from the production's file or the environment-named path, using its clock and size.
 
 Record the production commit and whether the working tree differs from it. Exit with failure for any missing cell. Print failures and causes, and list unmatched or changed pairs.

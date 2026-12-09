@@ -11,6 +11,7 @@
   "include": [
     "src",
     "../packages/template/build/*.ts",
+    "../config/src/register.ts",
     "../config/src/**/*.test.ts",
     "../config/src/**/*.test.tsx",
     "../gallery/src/**/*.test.ts",

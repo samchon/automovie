@@ -4,14 +4,14 @@ export const CLI_USAGE: string = `automovie: scaffold an automovie project, and 
 Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
   pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]
-  automovie capture --module <file> [--props <json>] [--backend software|gpu] [--out <dir>] [--resume] [<request>]
+  automovie capture --module <file> [--props <json>] [--backend gpu|software] [--out <dir>] [--resume] [<request>]
   automovie capture --file <video> [--out <dir>] [<request>]
   automovie capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>
                     (--projection-key <key> | --video-sha256 <hex> --stream <n>) [--view <v>] [--pass <p>] [--limit <n>]
   automovie capture --review-rate <n>[/<d>] --review-frames <first>:<last> [--decisive <a>:<b>,...]
   automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
-  automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend software|gpu]
+  automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend gpu|software]
   automovie review --url <inspector address> --seconds <s> [--out <dir>]
   automovie review --file <video> (--at <s> | --from <s> --to <s>) --note <text> [--out <dir>]
   automovie review --mark <review.json> [--file <video>] [--out <dir>]
@@ -65,7 +65,9 @@ Options:
   --props         capture, inspect, render: a JSON file the module's subjects(props) is
                   called with; default null.
   --file          capture: an encoded video file instead of a subject.
-  --backend       capture, render: software (SwiftShader, the default) or gpu.
+  --backend       capture, render: gpu (the host graphics driver, the default)
+                  or software (SwiftShader on the CPU, for a machine without a
+                  GPU or output that must not vary by machine).
   --timeout-ms    capture, render: budget per browser navigation, subject
                   preparation or draw call (default 120000 ms).
   --resume        capture --module: reuse the stills an interrupted capture of

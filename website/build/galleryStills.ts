@@ -3,15 +3,15 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import {
-  type Browser,
-  type Locator,
-  type Page,
-  chromium,
-} from "playwright-core";
+import type { Browser, Locator, Page } from "playwright-core";
 
 import { BakedTake } from "@automovie/gallery";
 import type { ITake } from "@automovie/gallery";
+import {
+  type BrowserBackend,
+  launchBrowser,
+  readBrowserBackend,
+} from "./launchBrowser";
 
 /** Camera labels on the published scene player. */
 const VIEWS: readonly string[] = ["Side", "Three-quarter", "Front"];
@@ -76,7 +76,12 @@ async function capture(
   page: Page,
   base: URL,
   id: string,
-  round: { revision: string; workingTree: boolean; folder: string },
+  round: {
+    revision: string;
+    workingTree: boolean;
+    folder: string;
+    renderer: string;
+  },
 ): Promise<void> {
   const served: URL = new URL(`scenes/${id}/`, base);
   const bytes: Buffer = fs.readFileSync(
@@ -125,7 +130,7 @@ async function capture(
         views: VIEWS,
         instants,
         timeline: take.timeline,
-        renderer: "website shared stage, Chromium SwiftShader",
+        renderer: round.renderer,
       },
       null,
       2,
@@ -136,11 +141,35 @@ async function capture(
   );
 }
 
+/** The WebGL renderer the browser draws with, unmasked where it allows. */
+async function readRenderer(page: Page): Promise<string> {
+  return page.evaluate((): string => {
+    const gl: WebGL2RenderingContext | null = document
+      .createElement("canvas")
+      .getContext("webgl2");
+    if (gl === null) return "no WebGL2 context";
+    const info: WEBGL_debug_renderer_info | null = gl.getExtension(
+      "WEBGL_debug_renderer_info",
+    );
+    return String(
+      gl.getParameter(
+        info === null ? gl.RENDERER : info.UNMASKED_RENDERER_WEBGL,
+      ),
+    );
+  });
+}
+
 /** Capture from a running production export. */
 async function main(): Promise<void> {
-  const [address, ...ids]: string[] = process.argv
+  const argv: string[] = process.argv
     .slice(2)
     .filter((arg: string): boolean => arg !== "--");
+  const backendAt: number = argv.indexOf("--backend");
+  const backend: BrowserBackend = readBrowserBackend(
+    backendAt === -1 ? undefined : (argv[backendAt + 1] ?? ""),
+  );
+  if (backendAt !== -1) argv.splice(backendAt, 2);
+  const [address, ...ids]: string[] = argv;
   if (
     address === undefined ||
     ids.length === 0 ||
@@ -161,18 +190,25 @@ async function main(): Promise<void> {
     ).trim() !== "";
   const started: string = new Date().toISOString().replaceAll(":", "-");
   const folder: string = path.join(OUT, `${revision.slice(0, 8)}-${started}`);
-  const browser: Browser = await chromium.launch({
-    headless: true,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  const browser: Browser = await launchBrowser(backend);
   try {
     const page: Page = await browser.newPage({
       reducedMotion: "reduce",
       viewport: { width: 1440, height: 900 },
     });
+    const renderer: string = [
+      "website shared stage",
+      `Chromium ${browser.version()}`,
+      await readRenderer(page),
+    ].join(", ");
     for (const id of ids) {
       try {
-        await capture(page, base, id, { revision, workingTree, folder });
+        await capture(page, base, id, {
+          revision,
+          workingTree,
+          folder,
+          renderer,
+        });
       } catch (error: unknown) {
         process.exitCode = 1;
         console.error(id, error);

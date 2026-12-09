@@ -117,8 +117,10 @@ jobs:
       - name: Install the headless browser
         run: pnpm --filter @automovie/website exec playwright-core install --with-deps chromium-headless-shell
 
+      # The runner has no GPU, and Chromium no longer falls back to SwiftShader
+      # by itself, so the smoke test asks for SwiftShader on the CPU.
       - name: Smoke test
-        run: pnpm --filter @automovie/website smoke
+        run: pnpm --filter @automovie/website smoke --backend software
 
       # Plays every take of the everyday, work and passenger scenes in Node and
       # checks their displayed contacts. A first take the bake already played

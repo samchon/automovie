@@ -9,12 +9,12 @@ export function planCaptureChromiumLaunch(
   const chrome: string | undefined = env.CHROME_PATH?.trim();
   return {
     args:
-      backend === "software"
-        ? ["--use-gl=angle", "--use-angle=swiftshader"]
-        : ["--use-gl=angle", "--use-angle=default", "--ignore-gpu-blocklist"],
+      backend === "gpu"
+        ? ["--use-gl=angle", "--use-angle=default", "--ignore-gpu-blocklist"]
+        : ["--use-gl=angle", "--use-angle=swiftshader"],
     ...(chrome === undefined || chrome === ""
       ? {}
       : { executablePath: chrome }),
-    name: backend === "software" ? "swiftshader" : "gpu",
+    name: backend === "gpu" ? "gpu" : "swiftshader",
   };
 }
