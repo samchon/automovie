@@ -141,6 +141,13 @@ jobs:
           # Reads each refusedUntil mark's issue without the anonymous limit.
           GITHUB_TOKEN: ${{ github.token }}
 
+      # The workspace unit run (`test-run`) leaves the site out, so its suites
+      # run here. They need no build, so they report even when the bake or the
+      # export fails.
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @automovie/website test
+
       - name: Deploy
         if: ${{ success() && github.event_name != 'pull_request' }}
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
