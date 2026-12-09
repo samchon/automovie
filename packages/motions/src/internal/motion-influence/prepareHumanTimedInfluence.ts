@@ -44,20 +44,13 @@ export function prepareHumanTimedInfluence<Instant extends string>(
     });
   let rise: number = spec.rise ?? HUMAN_INFLUENCE_RAMP * window;
   let fall: number = spec.fall ?? HUMAN_INFLUENCE_RAMP * window;
-  // A rise given as the window's rest (`span - fall`) rounds a few ulps past
-  // the `window - fall` computed here when the span's instants are read
-  // apart; admit no more than that rounding and pin the ramp to its room,
-  // so the ramps still fill the window exactly.
-  const slack: number = 8 * Number.EPSILON * Math.max(1, window);
-  for (const [axis, ramp, room] of [
-    ["fall", fall, window],
-    ["rise", rise, window - fall],
-  ] as const) {
-    if (ramp > room && ramp - room <= slack) {
-      if (axis === "fall") fall = room;
-      else rise = room;
-      continue;
-    }
+  // A ramp given as a span read apart from `end - start` rounds a few ulps
+  // past its room; admit no more than that rounding and pin the ramp to its
+  // room, so the ramps still fill the window exactly.
+  const slack: number =
+    8 * Number.EPSILON * Math.max(1, window, Math.abs(start), Math.abs(end));
+  const check = (axis: "fall" | "rise", ramp: number, room: number): number => {
+    if (ramp > room && ramp - room <= slack) return room;
     if (ramp < 0 || ramp > room)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -72,7 +65,10 @@ export function prepareHumanTimedInfluence<Instant extends string>(
         reason: `the ramps take ${rise} s and ${fall} s of a ${window} s window`,
         fix: "shorten the ramps to fit the window together",
       });
-  }
+    return ramp;
+  };
+  fall = check("fall", fall, window);
+  rise = check("rise", rise, window - fall);
   const peak: number = spec.peak ?? 1;
   if (peak < 0 || peak > 1)
     throw new AutoMovieMotionHumanRefusal({

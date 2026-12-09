@@ -2798,9 +2798,6 @@ describe("base fly", () => {
  * 6. Weight keys with no footfall shift the hips half the way to the right
  *    ankle, then to the left, and back to centre, both balls held and no
  *    higher than standing; a share past the ankle refuses.
- * 7. A forward step longer than a flat trailing foot allows plans: the
- *    trailing heel rises about its held ball before toe-off, and the trailing
- *    foot then joins the lead.
  */
 describe("base footwork", () => {
   function socketAt(
@@ -3052,57 +3049,6 @@ describe("base footwork", () => {
           weight: [{ time: "toLeft", side: "right", share: 1.5 }],
         }),
       ), ["parameter", "weight[0].share"], "a share past the ankle refuses");
-  });
-
-  test("Roll the trailing heel about its ball before a long step's toe-off", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const right: IPosePoint = socketAt(body, "right", "ball");
-    const rightHeel: IPosePoint = socketAt(body, "right", "heel");
-    const left: IPosePoint = socketAt(body, "left", "ball");
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
-      body,
-      {},
-    );
-    // Over half a leg length forward: the trailing shank leans past the
-    // ankle's dorsal range before the trailing foot leaves.
-    const stride: number = 0.55 * (body.measure.thigh + body.measure.shank);
-    const leftEntry: IAutoMovieVector3 = left(context.entry.pose);
-    const rightEntry: IAutoMovieVector3 = right(context.entry.pose);
-    const heelEntry: IAutoMovieVector3 = rightHeel(context.entry.pose);
-    const leftLanding: IAutoMovieVector3 = { ...leftEntry, z: leftEntry.z + stride };
-    const rightLanding: IAutoMovieVector3 = { ...rightEntry, z: rightEntry.z + stride };
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "lead", length: 0.75, fixed: true },
-        { name: "trail", length: 0.75, fixed: true },
-      ],
-    });
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.footwork(context, {
-        phases,
-        start: "start",
-        end: "end",
-        steps: [
-          { side: "left", time: "trail", target: target(leftLanding) },
-          { side: "right", time: "end", target: target(rightLanding) },
-        ],
-        lift: LIFT,
-      }),
-      parts: [],
-    });
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const pose = (time: number): IAutoMoviePose =>
-      display(read(time, [], undefined, context.entry.posture));
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
-    const departure: number = phases.time("trail");
-    const leaving: IAutoMoviePose = pose(departure);
-    assert.ok(vclose(right(leaving), rightEntry, tolerance) &&
-        vclose(right(pose(departure / 2)), rightEntry, tolerance), "the trailing ball holds its place until the foot leaves");
-    assert.ok(rightHeel(leaving).y > heelEntry.y + tolerance, `the trailing heel rises about the ball before toe-off (${(rightHeel(leaving).y - heelEntry.y) * 1000} mm)`);
-    assert.ok(vclose(left(leaving), leftLanding, tolerance) &&
-        vclose(right(pose(phases.end)), rightLanding, tolerance), "both feet land on their footfalls");
   });
 });
 

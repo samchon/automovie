@@ -545,11 +545,7 @@ export namespace AutoMovieMotionHumanBase {
    * Step the feet onto declared footfalls, in place or along a short trajectory.
    *
    * Each foot stays on its last target until it leaves. The command fits the
-   * ankle and pelvis at each departure, swing clearance key and landing. A
-   * standing foot bears on its ball: where the pelvis leans its shank past
-   * the ankle's dorsal range, the heel rises about the ball before toe-off
-   * (the forefoot rocker of terminal stance, Perry and Burnfield 2010), so
-   * only a landing bounds the step's length by the ankle's range.
+   * ankle and pelvis at each departure, swing clearance key and landing.
    * `slide` keeps a bearing window during travel. `sink` lowers the pelvis
    * at its declared keys. `weight` shifts it toward one foot by a share of
    * the way from the feet's centre to that ankle, a weight shift or sway

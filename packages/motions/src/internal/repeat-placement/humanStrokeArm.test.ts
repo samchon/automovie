@@ -71,9 +71,14 @@ describe("humanStrokeArm", () => {
         ["pump2", 1.3],
       ],
     );
-    // At first cycle apex t = 0.7, vertical displacement equals +amplitude (0.1 m).
-    const atApex = meetingStroked.hold.read(ctx.entry.posture, 0.7);
+    // Centred sine on cycle 1 ([0.4, 1.0]): +amplitude at quarter-cycle (0.55),
+    // 0 at midpoint (0.7), -amplitude at three-quarters (0.85), 0 at start (0.4).
+    const atApex = meetingStroked.hold.read(ctx.entry.posture, 0.55);
+    const atMid = meetingStroked.hold.read(ctx.entry.posture, 0.7);
+    const atTrough = meetingStroked.hold.read(ctx.entry.posture, 0.85);
     assert.ok(nclose(atApex.point.y - baseGoal.point.y, 0.1, 1e-9));
+    assert.ok(nclose(atMid.point.y - baseGoal.point.y, 0, 1e-9));
+    assert.ok(nclose(atTrough.point.y - baseGoal.point.y, -0.1, 1e-9));
     assert.ok(vclose(meetingStroked.hold.read(ctx.entry.posture, 0.4).point, baseGoal.point, 1e-9));
   });
 });

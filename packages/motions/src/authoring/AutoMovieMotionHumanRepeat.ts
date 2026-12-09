@@ -74,8 +74,8 @@ export namespace AutoMovieMotionHumanRepeat {
    * trace runs its closed path once per cycle, on `AutoMovieMotionHumanTrace`'s
    * minimum-jerk path and time-optimal timing stretched over the cycle, scaled
    * about its first point by the cycle's amplitude. A meeting stroke moves the
-   * acting performer's role contact along world up by the amplitude times the
-   * swing, on equal cycles at the nominal amplitude that every role shares, so
+   * acting performer's role contact along world up by the amplitude's centred
+   * sine, on equal cycles at the nominal amplitude that every role shares, so
    * the joined hands stay together (no draw is read). A twist or an aim turns
    * the goal the posture beneath holds (its own, or its posed hand), about the
    * held point or the wrist. A joint stroke adds one track per bone. It swings

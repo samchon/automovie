@@ -94,6 +94,13 @@ test("fills the window with ramps that meet at an inner instant when the rise is
     (): unknown => prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: rest + 0.01, fall }),
     refuses("rise", rest + 0.01),
   );
+  // A fall that overshoots the window by rounding is pinned to the window
+  // before checking the rise, so a zero rise stays 0 rather than going negative.
+  const wideFall: number = window + Number.EPSILON;
+  assert.deepEqual(
+    prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: 0, fall: wideFall }),
+    { start: 0.3, end: 1.1, rise: 0, fall: window, peak: 1 },
+  );
 });
 
 test("refuses a peak outside zero to one", () => {
