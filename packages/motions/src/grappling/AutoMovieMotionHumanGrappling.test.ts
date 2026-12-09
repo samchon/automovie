@@ -209,20 +209,25 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanGrappling rows", () => {
-  test("The stage fight's grabs and holds are rows of the touch and the clinch", async () => {
-    const squeeze = { effector: "palm", kind: "squeeze", count: 1 } as const;
+  const squeeze = { effector: "palm", kind: "squeeze", count: 1 } as const;
+
+  test("A grab plans as one squeeze of the palm on the upper arm", async () => {
     const grab = await facing({ target: on("upperArmRight") });
     assert.deepEqual(
       shape(AutoMovieMotionHumanGrappling.grab(grab)),
       shape(AutoMovieMotionHumanTouch.touch({ ...grab, params: { ...grab.params, ...squeeze } })),
-      "grab",
     );
+  });
+
+  test("A choke plans as both palms' squeeze on the neck's two sides", async () => {
     const choke = await facing({ target: on("neckLeft"), other: on("neckRight") });
     assert.deepEqual(
       shape(AutoMovieMotionHumanGrappling.choke(choke)),
       shape(AutoMovieMotionHumanTouch.touch({ ...choke, params: { ...choke.params, ...squeeze } })),
-      "choke",
     );
+  });
+
+  test("A hair pull plans as one squeeze of the fingertips on the crown", async () => {
     const pull = await facing({ target: on("crown") });
     assert.deepEqual(
       shape(AutoMovieMotionHumanGrappling.hairPull(pull)),
@@ -232,13 +237,14 @@ describe("AutoMovieMotionHumanGrappling rows", () => {
           params: { ...pull.params, ...squeeze, effector: "fingertips" },
         }),
       ),
-      "hairPull",
     );
+  });
+
+  test("A headlock plans as the clinch's headlock grip on the partner", async () => {
     const lock = await facing({ partner: "b" }, true);
     assert.deepEqual(
       shape(AutoMovieMotionHumanGrappling.headlock(lock)),
       shape(AutoMovieMotionHumanGrappling.clinch({ ...lock, params: { partner: "b", grip: "headlock" } })),
-      "headlock",
     );
   });
 });
