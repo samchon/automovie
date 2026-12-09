@@ -7,7 +7,8 @@ export namespace AutoMovieCliCommand {
   /**
    * Parse command tokens after the executable and script.
    *
-   * An empty list requests help. Help and version flags must stand alone.
+   * An empty list requests help. A version flag must stand alone. A help
+   * flag stands alone or follows a command name as its only argument.
    * `create` accepts one directory and `add` accepts one `shorts/` or
    * `series/` target. Options may precede or follow the target and may occur
    * once each. A name must be nonblank and cannot start with `-`.

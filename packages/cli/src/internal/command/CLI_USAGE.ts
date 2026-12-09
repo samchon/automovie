@@ -88,6 +88,6 @@ Options:
                   --views, --passes, --marks, --label, --round, --compare and
                   every other key of the capture request grammar; render takes
                   --subject alone, the subject rendered, default the only one.
-  -h, --help      Show this help as a standalone request.
+  -h, --help      Show this help, alone or as the only token after a command.
   -v, --version   Print the version as a standalone request.
 `;
