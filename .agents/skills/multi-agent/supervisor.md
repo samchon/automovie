@@ -63,6 +63,8 @@ Deliver each order directly into the recipient's current turn, or restart an idl
 
 ## Models
 
+Launch every subagent on the supervisor's own provider, model and speed, unless the user orders otherwise. Another provider's model is never a default; a skill page that names one product, as [continuing](continuing.md) names Claude Code, describes a workaround for that product's behavior, not a substrate to prefer.
+
 Give each worker the smallest model that can do its work without judgment calls.
 
 | Tier | Work |
