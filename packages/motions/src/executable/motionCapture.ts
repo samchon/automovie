@@ -91,7 +91,8 @@ export async function motionCapture(): Promise<void> {
 
   let failed: number = 0;
   if (verdicts) {
-    for (const capture of cases) failed += report(capture);
+    for (const [capture, built] of timed(cases))
+      failed += report(capture, built);
     if (failed !== 0) process.exitCode = 1;
     return;
   }
@@ -128,8 +129,9 @@ export async function motionCapture(): Promise<void> {
 
   // Process boundary: the capture host is closed whether the captures complete or fail.
   try {
-    for (const capture of cases) {
-      failed += report(capture);
+    for (const [capture, built] of timed(cases)) {
+      failed += report(capture, built);
+      const drawing: number = performance.now();
       try {
         const props: IMotionCaptureProps = planMotionCaptureProps(
           capture,
@@ -180,7 +182,7 @@ export async function motionCapture(): Promise<void> {
           (row: IAutoMovieCaptureCellRecord): boolean => !row.success,
         );
         console.log(
-          `${capture.name}: ${record.rows.length - undrawn.length} of ${record.rows.length} cells drawn in ${path.join(ROOT, "media", "capture", capture.name)}`,
+          `${capture.name}: ${record.rows.length - undrawn.length} of ${record.rows.length} cells drawn in ${seconds(drawing)} s to ${path.join(ROOT, "media", "capture", capture.name)}`,
         );
         for (const row of undrawn)
           if (!row.success)
@@ -257,11 +259,38 @@ type IMotionCaptureRecord = { state: "complete" };
 type IMotionCaptureRequestInstant = { time: number };
 
 /*
- * Print one case's verdicts; returns the number that failed.
+ * Each case with the seconds its build took. The cases are built as the
+ * iteration reaches them, so the time to take the next one is its build.
  */
-function report(capture: IMotionCaptureCase): number {
+function* timed(
+  cases: Iterable<IMotionCaptureCase>,
+): Generator<[IMotionCaptureCase, string]> {
+  const iterator: Iterator<IMotionCaptureCase> = cases[Symbol.iterator]();
+  for (;;) {
+    const start: number = performance.now();
+    const next: IteratorResult<IMotionCaptureCase> = iterator.next();
+    if (next.done === true) return;
+    yield [next.value, seconds(start)];
+  }
+}
+
+/*
+ * Seconds since a `performance.now()` reading, to the millisecond.
+ */
+function seconds(start: number): string {
+  return ((performance.now() - start) / 1000).toFixed(3);
+}
+
+/*
+ * Print one case's build cost and verdicts; returns the number that failed.
+ * The cost line is how a capture batch measures the harness: build seconds
+ * and the heap held once the case is built.
+ */
+function report(capture: IMotionCaptureCase, built: string): number {
   const verdicts: IMotionCaptureCase.IVerdict[] = capture.verdicts ?? [];
-  console.log(`${capture.name}: ${capture.times.length} instants`);
+  console.log(
+    `${capture.name}: ${capture.times.length} instants, built in ${built} s, heap ${(process.memoryUsage().heapUsed / 2 ** 20).toFixed(0)} MiB`,
+  );
   for (const v of verdicts)
     console.log(`  ${v.passed ? "pass" : "FAIL"} ${v.name}: ${v.detail}`);
   return verdicts.filter((v: IMotionCaptureCase.IVerdict): boolean => !v.passed)
