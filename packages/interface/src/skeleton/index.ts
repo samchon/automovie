@@ -4,6 +4,8 @@ export type * from "./AutoMovieHumanoidRegion";
 export type * from "./AutoMovieHumanoidSocket";
 export type * from "./AutoMovieJointRotationOrder";
 export type * from "./AutoMovieJointTwistPlacement";
+export type * from "./AutoMovieSkinHelperBone";
+export type * from "./AutoMovieSkinJoint";
 export type * from "./IAutoMovieAngleRange";
 export type * from "./IAutoMovieArticulatedRig";
 export type * from "./IAutoMovieAttachment";

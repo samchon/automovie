@@ -1,4 +1,5 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
+import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
 
 /**
  * Per-vertex skeletal binding: which bones influence each vertex and by how
@@ -12,8 +13,17 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * convention, so both blend methods receive rotations and translations only.
  */
 export interface IAutoMovieMeshSkin {
-  /** The bones any vertex may be bound to (the skin's joint set). */
-  joints: AutoMovieHumanoidBone[];
+  /**
+   * The joints any vertex may be bound to: humanoid bones from the model's
+   * skeleton plus any roll helpers declared in `rollHelpers`.
+   */
+  joints: AutoMovieSkinJoint[];
+
+  /**
+   * Optional VRM 1.0 roll-constrained helper joints derived from humanoid bones
+   * (such as upper-arm, forearm and thigh twist helpers).
+   */
+  rollHelpers?: IAutoMovieSkinRollHelper[];
 
   /** Per-vertex bone indices into `joints`, grouped in fours. */
   boneIndices: number[];
