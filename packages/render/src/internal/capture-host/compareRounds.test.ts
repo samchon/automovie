@@ -94,7 +94,7 @@ test("pairs, measures and sheets two rounds, keeping unmatched cells and distinc
       cause: "boom",
     };
   }
-  const budget = { longest: 4096, smallest: 16, reduction: "area" as const };
+  const budget = { longest: 4096, pixels: 4096 * 4096, smallest: 16, reduction: "area" as const };
   const layout = planCaptureLayout({
     ...raster,
     count: 3,

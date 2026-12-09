@@ -14,24 +14,29 @@ describe("planCaptureLayout", (): void => {
       height: 720,
       count: 50,
       group: 1,
-      budget: { longest: 1568, smallest: 200, reduction: "area" },
+      budget: { longest: 1568, pixels: 1176000, smallest: 200, reduction: "area" },
       captions: ["f30 1.000s"],
       ...patch,
     });
   }
 
-  function assertWithinBudget(layout: IAutoMovieCaptureLayout, longest: number): void {
-    assert.ok(layout.columns * layout.cell.width <= longest, "sheet width");
-    assert.ok(layout.rows * (layout.cell.height + layout.caption) <= longest, "sheet height");
+  function assertWithinBudget(layout: IAutoMovieCaptureLayout, longest: number, pixels: number = 1176000): void {
+    const sheetWidth: number = layout.columns * layout.cell.width;
+    const sheetHeight: number = layout.rows * (layout.cell.height + layout.caption);
+    assert.ok(sheetWidth <= longest, "sheet width");
+    assert.ok(sheetHeight <= longest, "sheet height");
+    assert.ok(sheetWidth * sheetHeight <= pixels, "sheet area");
   }
 
-  test("spreads cells evenly over the fewest sheets within the longest edge", (): void => {
-    // The documented reader budget: 4 x 7 grid of 366 x 206 cells, each with
-    // an 18 px strip, fills 1464 x 1568; 50 stills need two sheets of 25.
+  test("spreads cells evenly over the fewest sheets within the longest edge and the area", (): void => {
+    // The documented reader budget: 1568 px edges and 1,568 visual tokens of
+    // 750 px each. A 1464 x 1568 sheet of 25 cells is within both edges yet
+    // 2.3 Mpx, which the reader would shrink. A 2 x 7 grid of the same cells
+    // fills 732 x 1568, 1.15 Mpx, so 50 stills spread over four sheets of 13.
     const layout: IAutoMovieCaptureLayout = plan({});
     assert.deepEqual(
       [layout.cell, layout.caption, layout.columns, layout.rows, layout.perSheet, layout.sheets],
-      [{ width: 366, height: 206 }, 18, 4, 7, 25, 2],
+      [{ width: 366, height: 206 }, 18, 2, 7, 13, 4],
     );
     assert.equal(layout.reduction, "area");
     assertWithinBudget(layout, 1568);
@@ -53,7 +58,7 @@ describe("planCaptureLayout", (): void => {
     assert.deepEqual([grouped.perSheet, grouped.sheets], [15, 2]);
     assertWithinBudget(grouped, 1568);
     // At 1000 px a row holds two readable cells, so a group of three is not kept.
-    const split: IAutoMovieCaptureLayout = plan({ count: 30, group: 3, budget: { longest: 1000, smallest: 200, reduction: "nearest" } });
+    const split: IAutoMovieCaptureLayout = plan({ count: 30, group: 3, budget: { longest: 1000, pixels: 1176000, smallest: 200, reduction: "nearest" } });
     assert.ok(split.columns <= 2);
     assertWithinBudget(split, 1000);
   });
@@ -62,6 +67,13 @@ describe("planCaptureLayout", (): void => {
     // A 10000 x 10 strip fits 1568 px only at a tenth of its size.
     const strip: IAutoMovieCaptureLayout = plan({ width: 10_000, height: 10, count: 1, captions: [] });
     assert.deepEqual(strip.cell, { width: 1000, height: 1 });
+  });
+
+  test("splits cells over more sheets when the area, not an edge, binds", (): void => {
+    const edges: IAutoMovieCaptureLayout = plan({ budget: { longest: 1568, pixels: 1568 * 1568, smallest: 200, reduction: "area" } });
+    const tokens: IAutoMovieCaptureLayout = plan({});
+    assert.ok(tokens.sheets > edges.sheets);
+    assert.ok(tokens.cell.height >= 200);
   });
 
   test("refuses a raster, count or group that is not positive", (): void => {

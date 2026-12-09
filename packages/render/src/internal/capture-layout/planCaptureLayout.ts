@@ -11,10 +11,11 @@ import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
 
 /**
  * Lay out a capture's cells on contact sheets for a stated reader: every
- * sheet's longest edge within `budget.longest`, every cell's shorter edge at
- * least `budget.smallest`, and the cells as large as those two bounds allow.
+ * sheet's longest edge within `budget.longest`, its area within
+ * `budget.pixels`, every cell's shorter edge at least `budget.smallest`, and
+ * the cells as large as those bounds allow.
  * Each cell's caption strip is reserved under it and counted against the
- * longest edge, never taken from the cell: it holds as many lines as the
+ * longest edge and the area, never taken from the cell: it holds as many lines as the
  * longest of `captions` wraps to at the cell's width, by
  * {@link countRasterSheetLines}, at the height
  * {@link measureRasterSheetCaption} gives, so every caption keeps every word
@@ -30,8 +31,9 @@ import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
  * that hold a sheet's cells, the one giving the largest cell wins, ties going
  * to the grid with fewer empty cells, then to the one with fewer rows. A still
  * so elongated that one smallest cell exceeds the longest edge is shrunk to fit
- * it, the one case where a cell falls under `smallest`, because a reader would
- * downsize a larger sheet anyway.
+ * it, and a sheet whose empty cells push its area over `pixels` shrinks its
+ * cells to fit; only then does a cell fall under `smallest`, because a reader
+ * would downsize a larger sheet anyway.
  *
  * It throws for a raster, count or group that is not a positive whole number.
  *
@@ -41,7 +43,7 @@ import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
  *   height: 720,
  *   count: 50,
  *   group: 1,
- *   budget: { longest: 1568, smallest: 200, reduction: "area" },
+ *   budget: { longest: 1568, pixels: 1176000, smallest: 200, reduction: "area" },
  *   captions: ["f30 1.000s"],
  * });
  * // cells of 366 x 206 with an 18 px caption strip, in 4 columns of 7 rows, 25 per sheet on 2 sheets
@@ -64,14 +66,13 @@ export function planCaptureLayout(
 
   // The smallest cell the reader can read, never larger than the still.
   const least: number = Math.min(1, budget.smallest / Math.min(width, height));
-  const columnsMost: number = Math.max(
-    1,
-    Math.floor(
-      budget.longest / Math.ceil(width * least - CAPTURE_LAYOUT_EPSILON),
-    ),
-  );
+  const leastWidth: number = Math.ceil(width * least - CAPTURE_LAYOUT_EPSILON);
   const leastHeight: number = Math.ceil(
     height * least - CAPTURE_LAYOUT_EPSILON,
+  );
+  const columnsMost: number = Math.max(
+    1,
+    Math.floor(budget.longest / leastWidth),
   );
 
   // The caption strip under a cell: as many lines as the longest caption wraps to at the cell's width.
@@ -83,15 +84,30 @@ export function planCaptureLayout(
     );
     return { lines, height: measureRasterSheetCaption(cell, lines) };
   }
-  const rowsMost: number = Math.max(
+  const leastRow: number = leastHeight + strip(leastHeight).height;
+  const rowsMost: number = Math.max(1, Math.floor(budget.longest / leastRow));
+
+  // The most smallest cells, with their caption strips, one sheet's area holds.
+  const cellsMost: number = Math.max(
     1,
-    Math.floor(budget.longest / (leastHeight + strip(leastHeight).height)),
+    Math.floor(budget.pixels / (leastWidth * leastRow)),
   );
+  // A cell's width at a cell height, as the layout returns it.
+  function cellWidth(cell: number): number {
+    return Math.max(
+      1,
+      Math.floor(width * (cell / height) + CAPTURE_LAYOUT_EPSILON),
+    );
+  }
 
   // Spread whole groups evenly over the fewest sheets that hold them; a group wider than a row is not kept whole.
-  const group: number = props.group <= columnsMost ? props.group : 1;
+  const group: number =
+    props.group <= Math.min(columnsMost, cellsMost) ? props.group : 1;
   const groups: number = Math.ceil(count / group);
-  const groupsMost: number = Math.floor(columnsMost / group) * rowsMost;
+  const groupsMost: number = Math.min(
+    Math.floor(columnsMost / group) * rowsMost,
+    Math.floor(cellsMost / group),
+  );
   const sheets: number = Math.ceil(groups / groupsMost);
   const perSheet: number = Math.min(count, Math.ceil(groups / sheets) * group);
 
@@ -117,6 +133,12 @@ export function planCaptureLayout(
       ),
     );
     while (cell > 1 && cell + strip(cell).height > rowHeight) cell--;
+    while (
+      cell > 1 &&
+      columns * cellWidth(cell) * rows * (cell + strip(cell).height) >
+        budget.pixels
+    )
+      cell--;
     const scale: number = cell / height;
     if (
       best === null ||
@@ -132,13 +154,7 @@ export function planCaptureLayout(
   if (best === null)
     throw new Error("A capture layout found no grid; this is a defect");
   return {
-    cell: {
-      width: Math.max(
-        1,
-        Math.floor(width * best.scale + CAPTURE_LAYOUT_EPSILON),
-      ),
-      height: best.cell,
-    },
+    cell: { width: cellWidth(best.cell), height: best.cell },
     caption: strip(best.cell).height,
     lines: strip(best.cell).lines,
     columns: best.columns,

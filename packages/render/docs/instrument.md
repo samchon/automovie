@@ -59,7 +59,7 @@ The plan refuses, naming the cause:
 
 ### Reader budget
 
-Follow the [reader budget](../../../.agents/skills/visual-debugging/capture.md#stills-and-sheets). Default to a 1568 px longest edge and 200 px minimum cell edge. Captions count toward sheet size outside the cell. Downsample by averaging or nearest pixel for exact values. Keep stills at or below source size.
+Follow the [reader budget](../../../.agents/skills/visual-debugging/capture.md#stills-and-sheets). Default to a 1568 px longest edge, a 1,176,000 px sheet area (1,568 visual tokens) and a 200 px minimum cell edge; the reader downsizes a sheet over either limit. Captions count toward sheet size outside the cell. Downsample by averaging or nearest pixel for exact values. Keep stills at or below source size.
 
 ### Record
 

@@ -23,7 +23,7 @@ export function createCaptureRequest(
     passes: ["beauty"],
     sweep: null,
     margin: 0,
-    budget: { longest: 1568, smallest: 200, reduction: "area" },
+    budget: { longest: 1568, pixels: 1176000, smallest: 200, reduction: "area" },
     round: null,
     compare: null,
     tolerance: 0,

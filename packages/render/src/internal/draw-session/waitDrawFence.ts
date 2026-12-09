@@ -21,9 +21,12 @@ export function waitDrawFence(
     "SYNC_FLUSH_COMMANDS_BIT" | "TIMEOUT_EXPIRED" | "WAIT_FAILED" | "clientWaitSync"
   >,
   sync: WebGLSync,
-): Promise<void> {
-  return new Promise<void>(
-    (resolve: () => void, reject: (error: Error) => void): void => {
+): Promise<undefined> {
+  return new Promise<undefined>(
+    (
+      resolve: (value: undefined) => void,
+      reject: (error: Error) => void,
+    ): void => {
       const started: number = performance.now();
       const probe = (): void => {
         const status: number = context.clientWaitSync(
@@ -38,7 +41,7 @@ export function waitDrawFence(
           );
         else if (status === context.WAIT_FAILED)
           reject(new Error("The GPU failed the fence of a draw readback"));
-        else resolve();
+        else resolve(undefined);
       };
       probe();
     },

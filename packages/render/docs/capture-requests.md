@@ -43,6 +43,7 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | Key | What it controls |
 | --- | --- |
 | `longest`, `smallest` | Reader's longest edge and minimum cell edge, 1568 and 200 pixels by default |
+| `pixels` | Reader's largest sheet area, 1,176,000 pixels (1,568 visual tokens) by default, at least `smallest` squared |
 | `reduction` | Area or nearest-pixel reduction into cells |
 | `round`, `compare` | The new named round and the earlier round to compare against |
 | `tolerance` | Per-channel difference from 0 to 255 that counts as unchanged in a comparison |
