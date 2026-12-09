@@ -19,7 +19,8 @@ jobs:
   capture:
     if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'campaign/performance' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    # The step backstops below sum to 330 minutes with setup.
+    timeout-minutes: 360
     defaults:
       run:
         shell: bash
@@ -35,22 +36,18 @@ jobs:
       - run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell
       - run: echo "LOGS=$RUNNER_TEMP/capture-logs" >> "$GITHUB_ENV" && mkdir -p "$RUNNER_TEMP/capture-logs"
 
-      # #4861 passes when this ends without a heap abort on the default heap;
-      # #4991 when every stairs flight reports its own verdict or refusal.
       # Failing verdicts are the batch's data, so the steps never fail the job;
-      # each exit code goes to the summary.
-      - name: Verdicts of every case
-        id: verdicts
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          cases="$(pnpm -s --dir packages/motions node:capture --list | paste -sd, -)"
-          pnpm --dir packages/motions node:capture -- --case "$cases" --verdicts 2>&1 | tee "$LOGS/verdicts.log"
+      # each exit code goes to the summary. The draw steps come first so the
+      # round's stills land even when the all-case verdicts overrun. Every step
+      # carries its own backstop: a step that times out fails without
+      # cancelling the job, so the artifact uploads at the end always run and
+      # keep whatever the tee'd logs hold.
 
       - name: Draw the gallery and bodies
         id: gallery
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 45
         run: |
           set -o pipefail
           pnpm --dir packages/motions node:capture -- --case gallery,bodies --views front,side,threeQuarter --backend software 2>&1 | tee "$LOGS/gallery.log"
@@ -59,6 +56,7 @@ jobs:
         id: batch
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 45
         run: |
           set -o pipefail
           pnpm --dir packages/motions node:capture -- --case walk,run,crouch,everyday-seat,floor,striking-kicks --only '^(walk|run)-[a-z]+-m-average$|^crouch|^everyday-seat|^floor|^striking' --views 'right@focus=human.polygon@follow,front@focus=human.polygon@follow,three-quarter@focus=human.polygon@follow' --backend software 2>&1 | tee "$LOGS/batch.log"
@@ -67,6 +65,7 @@ jobs:
         id: archetypes
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 45
         run: |
           set -o pipefail
           status=0
@@ -75,16 +74,47 @@ jobs:
           done
           exit "$status"
 
+      # #4861 passes when the verdicts end without a heap abort on the default
+      # heap; #4991 when every stairs flight reports its own verdict or
+      # refusal. The case list runs in two halves so a case that hangs one
+      # half still leaves the other half's verdicts.
+      - name: Verdicts of the first half of the cases
+        id: verdicts-a
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 75
+        run: |
+          set -o pipefail
+          mapfile -t all < <(pnpm -s --dir packages/motions node:capture --list)
+          half=$(( (${#all[@]} + 1) / 2 ))
+          printf -v cases '%s,' "${all[@]:0:$half}"; cases=${cases%,}
+          echo "first half: $half of ${#all[@]} cases"
+          pnpm --dir packages/motions node:capture -- --case "$cases" --verdicts 2>&1 | tee "$LOGS/verdicts-a.log"
+
+      - name: Verdicts of the second half of the cases
+        id: verdicts-b
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 75
+        run: |
+          set -o pipefail
+          mapfile -t all < <(pnpm -s --dir packages/motions node:capture --list)
+          half=$(( (${#all[@]} + 1) / 2 ))
+          printf -v cases '%s,' "${all[@]:$half}"; cases=${cases%,}
+          echo "second half: $(( ${#all[@]} - half )) of ${#all[@]} cases"
+          pnpm --dir packages/motions node:capture -- --case "$cases" --verdicts 2>&1 | tee "$LOGS/verdicts-b.log"
+
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
           {
             echo "| Step | Outcome |"
             echo "| --- | --- |"
-            echo "| verdicts | ${{ steps.verdicts.outcome }} |"
             echo "| gallery, bodies | ${{ steps.gallery.outcome }} |"
             echo "| walk, run, crouch, seat, floor, kicks | ${{ steps.batch.outcome }} |"
             echo "| rest-dog, rest-horse, seats | ${{ steps.archetypes.outcome }} |"
+            echo "| verdicts, first half | ${{ steps.verdicts-a.outcome }} |"
+            echo "| verdicts, second half | ${{ steps.verdicts-b.outcome }} |"
             echo
             echo "Heap aborts in the logs: $(grep -l 'heap out of memory' "$LOGS"/*.log | xargs -r -n1 basename | paste -sd' ' - || true)"
           } >> "$GITHUB_STEP_SUMMARY"
