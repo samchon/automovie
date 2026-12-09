@@ -1,3 +1,4 @@
+export * from "./AutoMovieArchetypeBird";
 export * from "./AutoMovieArchetypeCamel";
 export * from "./AutoMovieArchetypeCanineAttention";
 export * from "./AutoMovieArchetypeCat";

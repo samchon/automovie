@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
@@ -310,6 +311,17 @@ export function archetypeCaptureCatalog(): Readonly<
       deck: AutoMovieArchetypeDeck.create(AutoMovieArchetypeDeck.REFERENCE),
     }),
     horse: createStillArchetypeCaptureSubject({ horse }),
+    // The bird at rest, and with both wings raised 40 degrees and the hands
+    // swept 60 degrees back, so a still shows each hinge's sense.
+    bird: createStillArchetypeCaptureSubject({
+      bird: AutoMovieArchetypeBird.create(),
+      "bird-raised": AutoMovieArchetypeBird.create().articulate({
+        leftShoulder: 40,
+        rightShoulder: 40,
+        leftWrist: 60,
+        rightWrist: 60,
+      }),
+    }),
     "balance-beam": createStillArchetypeCaptureSubject({
       beam: AutoMovieArchetypeBalanceBeam.create(),
     }),
