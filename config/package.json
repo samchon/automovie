@@ -11,6 +11,7 @@
     "@ttsc/unplugin": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@wrtnlabs/evidence": "catalog:samchon",
+    "esbuild": "catalog:vite",
     "tinyglobby": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
@@ -20,6 +21,7 @@
     "#config/*": "./src/*.ts"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./register": "./src/register.ts"
   }
 }

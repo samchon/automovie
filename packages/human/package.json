@@ -11,8 +11,8 @@
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence",
-    "capture": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
-    "inspect": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts"
+    "capture": "node --require @automovie/config/register node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
+    "inspect": "node --require @automovie/config/register node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts"
   },
   "keywords": [],
   "author": "Samchon",

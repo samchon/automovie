@@ -10,7 +10,7 @@
     "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts README.md",
-    "start": "ttsx src/bin.ts",
+    "start": "node --require @automovie/config/register src/bin.ts",
     "evidence": "evidence"
   },
   "keywords": [

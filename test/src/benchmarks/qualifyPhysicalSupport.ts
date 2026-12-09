@@ -61,7 +61,7 @@ type Case = {
 };
 
 /** Run the native support checks from #3092 with `pnpm --filter @automovie/test exec
- * ttsx --no-plugins src/benchmarks/qualifyPhysicalSupport.ts quiet`.
+ * node --require @automovie/config/register src/benchmarks/qualifyPhysicalSupport.ts quiet`.
  * Select `onset` for the neutral control's first 18 intervals or `matrix` for #3146.
  */
 async function main(): Promise<void> {
