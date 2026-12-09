@@ -12,10 +12,7 @@ import { CAR_BRIGHT_METAL } from "./CAR_BRIGHT_METAL";
 import { CAR_RECIPE_STEER_STEP } from "./CAR_RECIPE_STEER_STEP";
 import { CAR_TYRE_RUBBER } from "./CAR_TYRE_RUBBER";
 import { CAR_WHEEL_SPINS } from "./CAR_WHEEL_SPINS";
-import {
-  CAR_WHEEL_SUSPENSION,
-  CAR_WHEEL_SUSPENSIONS,
-} from "./CAR_WHEEL_SUSPENSIONS";
+import { CAR_WHEEL_SUSPENSIONS } from "./CAR_WHEEL_SUSPENSIONS";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { ackermannCarRecipe } from "./ackermannCarRecipe";
 
@@ -24,8 +21,8 @@ import { ackermannCarRecipe } from "./ackermannCarRecipe";
  * pair's knobs riding their steering, which follows the steering wheel by its
  * Ackermann angle (`AutoMovieArchetypeCar.ackermann`). Every knob-and-steering
  * chain rides its wheel's vertical suspension `slider` on the chassis, bounded
- * by its bump and droop travel, so a wheel bumps or droops without moving the
- * chassis.
+ * by the drawn `bumpTravel` and `droopTravel`, so a wheel bumps or droops
+ * without moving the chassis.
  *
  * @param builder The car under construction.
  * @param l The layout.
@@ -41,6 +38,8 @@ export function wheelsCarBody(
   const radius: number = l.d.wheelDiameter! / 2;
   const ratio: number = l.d.steeringRatio!;
   const lock: number = l.d.lockTurns! * 180;
+  const bump: number = l.d.bumpTravel!;
+  const droop: number = l.d.droopTravel!;
   const track: number = 2 * (l.half - 0.08);
   for (const [name, x, z] of [
     ["front-left", 1, wheelbase / 2],
@@ -77,8 +76,8 @@ export function wheelsCarBody(
         UP,
       ),
       extent: null,
-      travel: CAR_WHEEL_SUSPENSION.bump,
-      reverse: CAR_WHEEL_SUSPENSION.droop,
+      travel: bump,
+      reverse: droop,
     });
     const steer: "frontLeftWheel" | "frontRightWheel" | null =
       name === "front-left"

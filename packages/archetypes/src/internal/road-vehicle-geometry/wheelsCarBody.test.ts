@@ -24,6 +24,9 @@ const LOCK: number = 450;
 const CENTRE: number = LOCK / RATIO;
 // 1.8 m wide, each wheel 0.08 m inside the side.
 const TRACK: number = 1.64;
+// Unequal, so a swapped bump and droop fails.
+const BUMP: number = 0.08;
+const DROOP: number = 0.06;
 
 function wheels(): {
   parts: readonly IAutoMovieModelPart[];
@@ -46,6 +49,8 @@ function wheels(): {
       wheelDiameter: 2 * RADIUS,
       steeringRatio: RATIO,
       lockTurns: 2.5,
+      bumpTravel: BUMP,
+      droopTravel: DROOP,
     }),
   );
   // The steering wheel the front wheels follow, which the cabin's controls lay.
@@ -130,14 +135,8 @@ describe("wheelsCarBody", (): void => {
     ] satisfies [AutoMovieArchetypeCar.Affordance, number, number][]) {
       const slider: IAutoMovieAffordance = affordance(id);
       assert.equal(slider.kind, "slider");
-      assert.ok(
-        slider.travel !== undefined && slider.travel > 0,
-        `${id} bounds its bump travel`,
-      );
-      assert.ok(
-        slider.reverse !== undefined && slider.reverse > 0,
-        `${id} bounds its droop travel`,
-      );
+      assert.equal(slider.travel, BUMP, `${id} bounds its bump travel`);
+      assert.equal(slider.reverse, DROOP, `${id} bounds its droop travel`);
       assert.equal(slider.rides, undefined, `${id} rides the chassis`);
       near(slider.frame.translation.x, (x * TRACK) / 2);
       near(slider.frame.translation.y, RADIUS);

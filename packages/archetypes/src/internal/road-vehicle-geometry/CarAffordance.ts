@@ -30,8 +30,9 @@
  *   range from 0 does not allow; each rides its wheel's suspension.
  * - `frontLeftSuspension`, `frontRightSuspension`, `rearLeftSuspension`,
  *   `rearRightSuspension`: each road wheel's vertical suspension travel on the
- *   chassis, a slider running up along its frame's `+X`, bounded by its bump
- *   and droop travel; a positive travel lifts the wheel toward the chassis.
+ *   chassis, a slider running up along its frame's `+X`, a positive travel
+ *   lifting the wheel toward the chassis by up to `bumpTravel` and a negative
+ *   one dropping it by up to `droopTravel`.
  * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: each road
  *   wheel's roll about its axle, a positive travel rolling it forward, the
  *   front pair riding their steering, the rear pair their suspension.

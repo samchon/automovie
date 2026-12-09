@@ -329,10 +329,15 @@ export namespace AutoMovieArchetypeCar {
    * - `frontLeftWheel`, `frontRightWheel`: the front road wheels' steering, each
    *   about the upright through its centre, positive to the left, following
    *   `wheel` by its Ackermann angle (`ackermann`), so the inner wheel of a
-   *   turn steers more than the outer.
+   *   turn steers more than the outer; each rides its wheel's suspension.
+   * - `frontLeftSuspension`, `frontRightSuspension`, `rearLeftSuspension`,
+   *   `rearRightSuspension`: each road wheel's vertical suspension on the
+   *   chassis, a slider running up along its frame's `+X`, a positive travel
+   *   lifting the wheel toward the chassis by up to `bumpTravel` and a negative
+   *   one dropping it by up to `droopTravel`.
    * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: each
    *   road wheel's roll about its axle, a positive travel rolling it forward,
-   *   the front pair riding their steering.
+   *   the front pair riding their steering, the rear pair their suspension.
    * - `rightSteeringGrip`: the steering wheel's right rim, carried by the wheel's
    *   turn.
    * - `driverLeftRest`, `passengerLeftRest`, `passengerRightRest`: the places on
@@ -366,6 +371,8 @@ export namespace AutoMovieArchetypeCar {
    * - `pedalTravel`: how far a pedal is pressed.
    * - `bonnetSwing`: the bonnet's widest opening, degrees.
    * - `recline`: how far a seat back reclines from its upright setting, degrees.
+   * - `bumpTravel`, `droopTravel`: each road wheel's suspension travel from
+   *   rest, up toward the chassis and down away from it.
    * - `bootSwing`: a boot lid's or tailgate's widest opening, degrees; a sedan
    *   and a hatchback.
    * - `sideDoorWidth`, `sideDoorHeight`: a van's sliding door opening;
