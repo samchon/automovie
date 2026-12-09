@@ -2,21 +2,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
-import { buildProductionPage } from "../build/buildProductionPage";
-import { runCandidateCommand } from "../candidate/runCandidateCommand";
-import { runCaptureCommand } from "../capture/runCaptureCommand";
-import { runInspectCommand } from "../inspect/runInspectCommand";
-import { runMotionTakeCommand } from "../motionTake/runMotionTakeCommand";
-import { runProductionPhysics } from "../physics/runProductionPhysics";
-import { check } from "../production/check/check";
-import { loadProductionDependency } from "../production/imports/loadProductionDependency";
-import { runRenderCommand } from "../render/runRenderCommand";
-import { runReviewCommand } from "../review/runReviewCommand";
-import { deriveScaffoldProjectName } from "../scaffold/deriveScaffoldProjectName";
-import { promptScaffoldProjectName } from "../scaffold/promptScaffoldProjectName";
-import { selectScaffoldProjectName } from "../scaffold/selectScaffoldProjectName";
-import { writeScaffold } from "../scaffold/writeScaffold";
-import { runProductionTests } from "../testing/runProductionTests";
 import { CLI_USAGE } from "./CLI_USAGE";
 import { describeCliError } from "./describeCliError";
 import { readCliArguments } from "./readCliArguments";
@@ -27,6 +12,10 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
   /*
    * The `automovie` CLI entry. `argv` is the full process vector; its first two
    * positions (executable and script) are skipped.
+   *
+   * Each command loads its own modules when it runs, as Vite's CLI imports a
+   * command's chunk inside its action, so `help`, `version` and the scaffold
+   * commands never load the SDK the production hosts use.
    *
    * - `help` and `version` write to stdout; the version is read from this package's
    *   `package.json`.
@@ -53,9 +42,10 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
    *   to 0 once the bundle is written.
    *
    * Resolves to the process exit code, 0 after queuing the requested stdout text
-   * or 1 after queuing a caught error's message and distinct `cause` objects'
-   * messages without stacks. Writing stderr can itself throw. The executable
-   * assigns the result to `process.exitCode` so queued output can drain.
+   * or 1 after queuing a caught error's message, its distinct causes and
+   * aggregated errors without stacks. Writing stderr can itself throw. The
+   * executable assigns the result to `process.exitCode` so queued output can
+   * drain.
    * Parameter argv: The full process vector.
    * Returns: The exit code.
    */
@@ -69,40 +59,56 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
       process.stdout.write(`${readCliPackageVersion(commandDirectory)}\n`);
       return 0;
     }
-    if (command.command === "capture")
+    if (command.command === "capture") {
+      const { runCaptureCommand } = await import("../capture/runCaptureCommand");
       return await runCaptureCommand({
         args: command.args,
         root: process.cwd(),
         env: process.env,
       });
-    if (command.command === "inspect")
+    }
+    if (command.command === "inspect") {
+      const { runInspectCommand } = await import("../inspect/runInspectCommand");
       return await runInspectCommand(
         { args: command.args, root: process.cwd() },
         commandDirectory,
       );
-    if (command.command === "check")
+    }
+    if (command.command === "check") {
+      const { check } = await import("../production/check/check");
       return await check({
         args: command.args,
         root: process.cwd(),
         env: process.env,
       });
-    if (command.command === "render")
+    }
+    if (command.command === "render") {
+      const { runRenderCommand } = await import("../render/runRenderCommand");
       return await runRenderCommand({
         args: command.args,
         root: process.cwd(),
         env: process.env,
       });
-    if (command.command === "review")
+    }
+    if (command.command === "review") {
+      const { runReviewCommand } = await import("../review/runReviewCommand");
       return await runReviewCommand({
         args: command.args,
         root: process.cwd(),
         env: process.env,
       });
+    }
     if (command.command === "physics") {
+      const { runProductionPhysics } = await import(
+        "../physics/runProductionPhysics"
+      );
       console.log(await runProductionPhysics(process.cwd(), command.args));
       return 0;
     }
     if (command.command === "candidate") {
+      const { runCandidateCommand } = await import(
+        "../candidate/runCandidateCommand"
+      );
       console.log(
         await runCandidateCommand({
           root: process.cwd(),
@@ -111,9 +117,18 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
       );
       return 0;
     }
-    if (command.command === "test")
+    if (command.command === "test") {
+      const { runProductionTests } = await import(
+        "../testing/runProductionTests"
+      );
       return await runProductionTests(process.cwd(), command.args);
+    }
     if (command.command === "build") {
+      const [{ buildProductionPage }, { loadProductionDependency }] =
+        await Promise.all([
+          import("../build/buildProductionPage"),
+          import("../production/imports/loadProductionDependency"),
+        ]);
       // Vite's CommonJS entry warns once per load; the command loads it on purpose.
       process.env.VITE_CJS_IGNORE_WARNING = "true";
       return await buildProductionPage({
@@ -123,6 +138,9 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
       });
     }
     if (command.command === "motion-take") {
+      const { runMotionTakeCommand } = await import(
+        "../motionTake/runMotionTakeCommand"
+      );
       console.log(
         await runMotionTakeCommand({
           root: process.cwd(),
@@ -131,12 +149,16 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
       );
       return 0;
     }
+    const { writeScaffold } = await import("../scaffold/writeScaffold");
     if (command.command === "add") {
       const root: string = process.cwd();
       if (!fs.existsSync(path.join(root, "pnpm-workspace.yaml")))
         throw new Error(
           `add runs at an AutoMovie workspace root, and ${root} has no pnpm-workspace.yaml; create one with automovie create <directory> --workspace.`,
         );
+      const { deriveScaffoldProjectName } = await import(
+        "../scaffold/deriveScaffoldProjectName"
+      );
       process.stdout.write(
         writeScaffold(
           path.join(root, "movies", command.family, command.directory),
@@ -152,6 +174,11 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
     }
 
     // Create: a typed or derived name, else the terminal's answer for the working directory itself.
+    const [{ selectScaffoldProjectName }, { promptScaffoldProjectName }] =
+      await Promise.all([
+        import("../scaffold/selectScaffoldProjectName"),
+        import("../scaffold/promptScaffoldProjectName"),
+      ]);
     process.stdout.write(
       writeScaffold(
         path.resolve(process.cwd(), command.directory),

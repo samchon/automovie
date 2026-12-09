@@ -27,7 +27,6 @@ export function writeScaffold(
   force: boolean,
   workspaceFile?: string,
 ): string {
-  const files: Record<string, string> = AutoMovieTemplateScaffold.create(props);
   if (
     force === false &&
     fs.existsSync(directory) &&
@@ -36,6 +35,7 @@ export function writeScaffold(
     throw new Error(
       `${directory} is not empty; pass --force to write into it, keeping its existing files except AutoMovie's AGENTS.md and .agents/.`,
     );
+  const files: Record<string, string> = AutoMovieTemplateScaffold.create(props);
   if (workspaceFile !== undefined) completeScaffoldCatalogs(workspaceFile);
   const written: string[] = [];
   const kept: string[] = [];
