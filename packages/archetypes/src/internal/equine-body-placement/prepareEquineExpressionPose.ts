@@ -56,9 +56,13 @@ export function prepareEquineExpressionPose(
             (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
               bone === part.id,
           );
+        // The carriage leaves exactly the bone parts without a carrier.
+        const carrier: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
+          own ?? carriage.parts[place];
+        if (carrier === undefined)
+          throw new RangeError(`Quadruped part ${part.id} has no carrier`);
         return {
-          // The carriage leaves exactly the bone parts without a carrier.
-          carrier: own ?? carriage.parts[place]!,
+          carrier,
           ...(role === undefined ? {} : { role }),
         };
       },
