@@ -66,7 +66,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         // 672 ms of a measured countermovement to take-off (Ferreira et al.
         // 2023, Int J Exerc Sci 16(4):1038, Table 2); the 0.25 m apex is the
         // scene's choice, and the landing's 0.6 s recovery is provisional.
-        act("jump", {
+        act("aerialJump", {
           apex: 0.25,
           push: 0.672,
           to: {

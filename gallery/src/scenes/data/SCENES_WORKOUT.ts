@@ -147,7 +147,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("stand", { hold: 0.3 }),
         // The box jump: up over the box's top and down onto it, the root
         // rising 0.1 m past the 0.508 m top.
-        act("jump", {
+        act("aerialJump", {
           apex: 0.6,
           push: 0.5,
           to: { type: "site", entity: "box", site: "surface" },

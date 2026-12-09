@@ -200,9 +200,6 @@ export const SCENES_BOUTS: readonly IScene[] = [
       roles: { ana: "boxer", bea: "boxer" },
       needs: [],
       view: "side",
-      // Bea's parries, slips, sways, blocks and rolls are `defend`, which has
-      // no public template until #4881 ships it.
-      refusedUntil: 4881,
     },
     "boxing-counters",
     [

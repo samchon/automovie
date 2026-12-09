@@ -77,7 +77,7 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
     jumpingJack(4),
     { name: "stand", params: { hold: 0.4 } },
     {
-      name: "jump",
+      name: "aerialJump",
       params: {
         apex: 0.25,
         push: 0.4,
@@ -251,7 +251,8 @@ export const SCENES_SPORT: readonly IScene[] = [
     takes: SceneTakes.of(COURT),
     camera: { view: "front" },
     needs: [],
-    refusedUntil: 4934,
+    // Sol's fielding, `baseball`, has no public template until #4935.
+    refusedUntil: 4935,
   },
   {
     id: "gymnastics-floor",

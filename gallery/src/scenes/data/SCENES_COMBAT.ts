@@ -233,7 +233,9 @@ export const SCENES_COMBAT: readonly IScene[] = [
     camera: { view: "side" },
     needs: [],
     featured: 2,
-    refusedUntil: 4908,
+    // Red's reaction to the teep, `pushed`, has no public template until
+    // #4940.
+    refusedUntil: 4940,
   },
   {
     id: "dojo",

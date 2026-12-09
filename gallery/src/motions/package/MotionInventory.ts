@@ -15,6 +15,8 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanRest,
+  AutoMovieMotionHumanSport,
   AutoMovieMotionHumanStrike,
   AutoMovieMotionHumanTouch,
 } from "@automovie/motions";
@@ -26,7 +28,6 @@ import { dressPartner } from "../../../../packages/motions/src/internal/apparel/
 import { presentHand } from "../../../../packages/motions/src/internal/apparel/presentHand";
 import { slipRing } from "../../../../packages/motions/src/internal/apparel/slipRing";
 import { tipHat } from "../../../../packages/motions/src/internal/apparel/tipHat";
-import { rest } from "../../../../packages/motions/src/internal/rest-placement/rest";
 import { HUMAN_STANCE_THINKING } from "../../../../packages/motions/src/internal/ground-contact/posture-presets/HUMAN_STANCE_THINKING";
 import { checkWatch } from "../../../../packages/motions/src/internal/face-gestures/checkWatch";
 import { prepareRubEyes } from "../../../../packages/motions/src/internal/face-gestures/prepareRubEyes";
@@ -104,11 +105,7 @@ import {
 import {
   preparePerturb,
 } from "../../../../packages/motions/src/internal/human-reaction/contact-response/perturb/preparePerturb";
-import { prepareSprintStart } from "../../../../packages/motions/src/internal/sprint-start/prepareSprintStart";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
-import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
-import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
-import { release } from "../../../../packages/motions/src/internal/throwing/release";
 import { template as martialArtTemplate } from "../../../../packages/motions/src/internal/martial-forms/martial-art/template";
 
 /** Package-defined templates available to the website's serialized action IDs. */
@@ -363,7 +360,7 @@ export namespace MotionInventory {
   export const PUBLIC_NAMES = {
     AutoMovieMotionHumanAerial: {
       canopyDescent: "canopyDescent",
-      jump: "jump",
+      jump: "aerialJump",
       salto: "salto",
       land: "land",
     },
@@ -789,17 +786,12 @@ export namespace MotionInventory {
   // fixed parameters of the same name replaces nothing but a public binding
   // of its own template, such as `putDown` with its playing form.
   const hand = [
-    action("actions", "rest", rest, "rest"),
-    action("stance", "thinking", rest, "rest", HUMAN_STANCE_THINKING),
+    action("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", HUMAN_STANCE_THINKING),
     action("habit", "rubEyes", prepareRubEyes, "prepareRubEyes"),
     action("habit", "checkWatch", checkWatch, "checkWatch"),
     action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
-    action("actions", "athletics", prepareSprintStart, "athletics.template"),
     action("actions", "swim", prepareSurfaceSwim, "prepareSurfaceSwim"),
     action("actions", "martialArt", martialArtTemplate, "martialArt.template"),
-    action("actions", "release", release, "release"),
-    action("actions", "useTool", useTool, "useTool"),
-    action("actions", "wipe", wipe, "wipe"),
     action("actions", "give", give, "give"),
     action("actions", "perturb", preparePerturb, "preparePerturb"),
     action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
@@ -817,7 +809,7 @@ export namespace MotionInventory {
     action("swim", "breaststroke", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "breaststroke" }),
     action("swim", "dogPaddle", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "dogPaddle" }),
     action("swim", "falter", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "falter" }),
-    action("athletics", "sprintStart", prepareSprintStart, "athletics.template"),
+    action("athletics", "sprintStart", AutoMovieMotionHumanSport.athletics, "AutoMovieMotionHumanSport.athletics"),
     action("martialArt", "karatePunches", martialArtTemplate, "martialArt.template", { kind: "chokuZuki" }),
     action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_AIR_QUOTES),
     action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COME_HERE),

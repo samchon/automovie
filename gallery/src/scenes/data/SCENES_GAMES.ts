@@ -29,7 +29,7 @@ function leap(
   const half: number = (yaw * Math.PI) / 360;
   return [
     act(
-      "jump",
+      "aerialJump",
       {
         apex: 0.3,
         push: 0.672,
