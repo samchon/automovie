@@ -821,7 +821,6 @@ export namespace MotionInventory {
     action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
     action("actions", "swim", prepareSurfaceSwim, "prepareSurfaceSwim"),
     action("martialArt", "karatePunches", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "chokuZuki" }),
-    action("workout", "frontStance", AutoMovieMotionHumanWorkout.workout, "AutoMovieMotionHumanWorkout.workout", { kind: "frontStance" }),
     action("actions", "perturb", preparePerturb, "preparePerturb"),
     action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
     action("upperGesture", "gestureBeckon", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
