@@ -1,16 +1,19 @@
 /*
  * Run workspace TypeScript on plain Node with no compiler, plugin or cache:
- * `node --require @automovie/config/register <entry>.ts`.
+ * `node --require @automovie/config/register <entry>.ts` from a package that
+ * depends on `@automovie/config`, or `node --require ./config/src/register.ts
+ * <entry>.ts` from the repository root.
  *
- * esbuild transforms each TypeScript file in memory as Node loads it. Each file
- * stays its own module, so `__dirname`, `__filename` and module identity match
- * the CommonJS build of `config/tsconfig.json`. A file Node loads as an ES
- * module, such as `.mts` or `.ts` under `"type": "module"`, stays one. The test
- * program's ttsc watch owns type checking.
+ * esbuild transforms each TypeScript file in memory as Node loads it, into the
+ * CommonJS that `config/tsconfig.json` emits: each file stays its own module
+ * with its `__dirname` and `__filename`, and `import()` becomes `require`. A
+ * file Node loads as an ES module, such as `.mts` or `.ts` under `"type":
+ * "module"`, stays one. The test program's ttsc watch owns type checking.
  *
  * Node strips this file's types and loads it as CommonJS because it holds no
- * `import` or `export` statement; one would make it an ES module without
- * `require`.
+ * runtime `import` or `export` statement; one would make it an ES module
+ * without `require`. The closing `export type {}` only makes TypeScript check
+ * the file as a module, and Node erases it.
  */
 const esbuild: typeof import("esbuild") = require("esbuild");
 const fs: typeof import("node:fs") = require("node:fs");
@@ -36,6 +39,9 @@ nodeModule.registerHooks({
       {
         loader: file.endsWith(".tsx") ? "tsx" : "ts",
         format: esm ? "esm" : "cjs",
+        // Node's ES module resolver tries no extension or index file, so the
+        // CommonJS output lowers `import()` to `require` as TypeScript does.
+        supported: { "dynamic-import": esm },
         platform: "node",
         jsx: "automatic",
         sourcefile: file,
@@ -77,3 +83,5 @@ function facade(file: string): string {
     });
   return lines.join("\n");
 }
+
+export type {};
