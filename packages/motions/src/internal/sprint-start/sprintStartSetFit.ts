@@ -1,3 +1,4 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -93,7 +94,27 @@ export function sprintStartSetFit(
   // rows. Further improvement of the preference within that feasible set
   // is a separate optimisation question (Wright and Tenny 2004, SIAM J.
   // Optim. 14(4), sec. 1, https://pages.cs.wisc.edu/~swright/papers/WriT04a.pdf).
-  if (!solved.feasible)
+  // The rows are judged by what a frame shows (`verification.md`): each
+  // support within the film's site bound and attitude, each measured angle
+  // and the centre within the fit's refinement resolution. The loop's exit
+  // status only says whether sco met its own finer tolerance, so a set it
+  // left a fraction of a millimetre off at its iteration limit stands.
+  // The residuals read in millimetres.
+  const site: number = AutoMovieEngineFilmTolerance.SITE * 1000;
+  const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT * 1000;
+  const sitesMet: boolean = solved.residuals.every(
+    (
+      residual: IAutoMovieMotionHumanBodyFitTypes.IResult["residuals"][number],
+    ): boolean =>
+      residual.point <= site &&
+      residual.turn <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+  );
+  const measuresMet: boolean =
+    solved.angles.every(
+      (angle: number): boolean =>
+        angle <= AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+    ) && solved.centre <= refinement;
+  if (!sitesMet || !measuresMet)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "set",

@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
@@ -22,9 +21,6 @@ import type {
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
-import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
@@ -38,6 +34,7 @@ import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanActio
 import { motionManner } from "../phase-clock/motionManner";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
+import type { ISprintStartPlan } from "./ISprintStartPlan";
 import type { ISprintStartPrimitives } from "./ISprintStartPrimitives";
 import { SPRINT_START_CROUCH_SECONDS } from "./SPRINT_START_CROUCH_SECONDS";
 import type { SprintStartFlexedBone } from "./SprintStartFlexedBone";
@@ -83,10 +80,13 @@ import { sprintStartSet } from "./sprintStartSet";
  *
  * Events: `onYourMarks`, `set`, `gun`, and when driving, `release`,
  * `rearBlockOff` and `blockExit`. The knee-down marks posture is a separate phase.
+ *
+ * The plan holds every channel but the arms. It returns the set's palms and
+ * the clock, so `prepareSprintStart` keys each arm from them.
  */
 export function planSprintStart(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): ISprintStartPlan {
   const p: IAutoMovieMotionHumanAthletics.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const hold: number = p.hold ?? 1.5;
@@ -146,14 +146,6 @@ export function planSprintStart(
     "start",
     "ready",
   ).progress;
-  // The hands release the track one reaction after the gun and open into
-  // the drive.
-  const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-    start: clock.time("start"),
-    ready: clock.time("ready"),
-    relax: release,
-    end: clock.time("end"),
-  };
   const hipsRest: IAutoMovieVector3 =
     body.rest[AutoMovieEngineBoneIndex.hips]!;
   const standingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -319,28 +311,6 @@ export function planSprintStart(
       },
     });
   }
-  for (const side of ["left", "right"] as const)
-    primitives.push(
-      ...humanPlacedArm({
-        body,
-        side,
-        start: 0,
-        end: clock.end,
-        rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
-        weight: (t: number): number => into(t) * (1 - drive(t)),
-        span,
-        // The clock is the law's own, lengthened by a slower tempo.
-        together: humanArmPlannedTogether(
-          context.handover,
-          true,
-          context.tempo,
-        ),
-        place: () => target.palms[side],
-        // The set's own bridge hand (`sprintStartSetHands`), the hand the fit stood on the line.
-        shape: "bridge",
-        bend: "front",
-      }),
-    );
   // Feet on a placed block bear on that prop, so its frame carries them.
   const footSupport: IAutoMovieMotionHumanContactWindow["support"] =
     p.on === undefined ? { kind: "ground" } : { kind: "prop", subject: p.on };
@@ -380,11 +350,16 @@ export function planSprintStart(
     contact: "set",
   });
   return {
-    ...composed,
-    variations: [
-      ...(composed.variations ?? []),
-      crouch.use,
-      ...(reaction?.uses ?? []),
-    ],
+    plan: {
+      ...composed,
+      variations: [
+        ...(composed.variations ?? []),
+        crouch.use,
+        ...(reaction?.uses ?? []),
+      ],
+    },
+    clock,
+    palms: target.palms,
+    drives: p.drive !== undefined,
   };
 }
