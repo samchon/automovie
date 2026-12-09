@@ -251,6 +251,14 @@ export namespace AutoMovieArchetypeQuadruped {
     headed?: readonly string[];
 
     /**
+     * The part ids the hindquarters carry, such as an equid harness's crupper,
+     * breeching and hip straps: where the hindquarters turn on the trunk, they
+     * turn with them. They need not exist on every animal. None may be a bone
+     * or nodding; none when absent.
+     */
+    quartered?: readonly string[];
+
+    /**
      * The contact ids the common neck nod carries; they need not exist on every
      * animal. A contact left out keeps the trunk's carriage, as an equid's held
      * reins do.

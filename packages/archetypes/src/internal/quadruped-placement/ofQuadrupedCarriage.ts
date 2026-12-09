@@ -15,12 +15,14 @@ import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
  * creates no attachment and does not require an unbuilt accessory.
  */
 /**
- * Bind every accessory/contact to the declared head, neck or trunk carrier.
+ * Bind every accessory/contact to the declared head, neck, hindquarters or
+ * trunk carrier.
  *
- * The 21 bone parts carry themselves and have no carrier in parts. Accessories
+ * The bone parts carry themselves and have no carrier in parts. Accessories
  * named by species.nodding follow the common neck nod: those species.headed
  * also names ride the head, so they stay on it where the head turns on the
- * neck, and the others ride the neck; every remaining accessory follows trunk. Contacts named by noddingContacts follow neck,
+ * neck, and the others ride the neck. Accessories species.quartered names ride
+ * the hindquarters; every remaining accessory follows trunk. Contacts named by noddingContacts follow neck,
  * while remaining contacts retain trunk carriage, including the current equid
  * held-rein policy. Flexible two-end spans are another owner. Optional
  * producer vocabulary may name absent tack, but duplicate selectors and
@@ -30,7 +32,8 @@ import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
  * @returns The carrier of each accessory part and of each contact, at its place
  * in the animal's parts and affordances; a bone part has none.
  * @throws {RangeError} For duplicate identities or selectors, a missing bone, a nod selector
- * conflicting with a self-carried bone or a headed selector that is not nodding.
+ * conflicting with a self-carried bone, a headed selector that is not nodding,
+ * or a quartered selector that is a bone or nodding.
  */
 export function ofQuadrupedCarriage(
   animal: {
@@ -39,7 +42,7 @@ export function ofQuadrupedCarriage(
   },
   species: Pick<
     AutoMovieArchetypeQuadruped.ISpecies,
-    "nodding" | "headed" | "noddingContacts"
+    "nodding" | "headed" | "quartered" | "noddingContacts"
   >,
 ): IQuadrupedCarriageOfResult {
   const bones: readonly string[] = QUADRUPED_SKELETON_BONES;
@@ -55,6 +58,15 @@ export function ofQuadrupedCarriage(
     if (!nodding.includes(id))
       throw new RangeError(
         `Headed quadruped part ${id} is not nodding`,
+      );
+  const quartered: readonly string[] = selectorsQuadrupedCarriage(
+    species.quartered ?? [],
+    "quartered",
+  );
+  for (const id of quartered)
+    if (bones.includes(id) || nodding.includes(id))
+      throw new RangeError(
+        `Quartered quadruped part ${id} is a bone or nodding`,
       );
   const noddingContacts: readonly string[] = selectorsQuadrupedCarriage(
     species.noddingContacts ?? [],
@@ -81,7 +93,9 @@ export function ofQuadrupedCarriage(
           ? "head"
           : nodding.includes(id)
             ? "neck"
-            : "trunk",
+            : quartered.includes(id)
+              ? "hindquarters"
+              : "trunk",
     );
   }
   for (const bone of bones)

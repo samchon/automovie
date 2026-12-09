@@ -42,8 +42,9 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *   (`ISpecies.noddingContacts`) rides the head, every other contact the
    *   trunk, at the frame it has at rest.
    * - **Bodies:** one per link that draws a part. Each bar's link carries its own
-   *   bar and the accessories that ride it, the nodding tack on the head and
-   *   the rest on the trunk, so `AutoMovieEngineEntity.draw` moves every part
+   *   bar and the accessories that ride it, the nodding tack on the head, the
+   *   tack the species quarters (`ISpecies.quartered`) on the hindquarters and
+   *   the rest on the trunk, so `AutoMovieEngineEntity.prepareDraw` moves every part
    *   with its link. A link's mass is the sum of its parts' masses as the
    *   producer distributed the animal's (`AutoMovieArchetype.masses`, the
    *   species' cited segment shares where it has them, else by volume), so the

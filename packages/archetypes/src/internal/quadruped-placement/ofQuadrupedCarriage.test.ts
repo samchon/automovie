@@ -53,6 +53,29 @@ describe("ofQuadrupedCarriage", (): void => {
     assert.deepEqual(carriage.parts.slice(BONES.length), ["head", "neck", "trunk"]);
   });
 
+  test("rides quartered tack on the hindquarters", (): void => {
+    const carriage = ofQuadrupedCarriage(animal([...BONES, "crupper", "breeching-1", "saddle"]), {
+      nodding: [],
+      quartered: ["crupper", "breeching-1", "hip-left"],
+    });
+    assert.deepEqual(carriage.parts.slice(BONES.length), ["hindquarters", "hindquarters", "trunk"]);
+  });
+
+  test("refuses a quartered selector that is a bone or nodding, or a repeated one", (): void => {
+    assert.throws(
+      () => ofQuadrupedCarriage(animal(BONES), { nodding: [], quartered: ["tail"] }),
+      refusal("Quartered quadruped part tail is a bone or nodding"),
+    );
+    assert.throws(
+      () => ofQuadrupedCarriage(animal(BONES), { nodding: ["crupper"], quartered: ["crupper"] }),
+      refusal("Quartered quadruped part crupper is a bone or nodding"),
+    );
+    assert.throws(
+      () => ofQuadrupedCarriage(animal(BONES), { nodding: [], quartered: ["crupper", "crupper"] }),
+      refusal("Duplicate quadruped quartered selector crupper"),
+    );
+  });
+
   test("refuses a headed selector the nod does not carry, or a repeated one", (): void => {
     assert.throws(
       () => ofQuadrupedCarriage(animal(BONES), { nodding: ["collar"], headed: ["leftEar"] }),

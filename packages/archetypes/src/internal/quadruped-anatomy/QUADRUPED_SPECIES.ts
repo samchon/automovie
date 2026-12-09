@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { EquineHeaded } from "../equine-body-placement/EquineHeaded";
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
+import { EquineQuartered } from "../equine-body-placement/EquineQuartered";
 import { idsAnnularFitting } from "../equine-equipment/idsAnnularFitting";
 import { CAMEL_GAIT_TABLE } from "../quadruped-gait/CAMEL_GAIT_TABLE";
 import { CAT_GAIT_TABLE } from "../quadruped-gait/CAT_GAIT_TABLE";
@@ -45,6 +46,7 @@ export const QUADRUPED_SPECIES: Readonly<
     foot: "hoof",
     nodding: EquineNodding,
     headed: EquineHeaded,
+    quartered: EquineQuartered,
     noddingContacts: [],
   },
   pony: {
@@ -54,6 +56,7 @@ export const QUADRUPED_SPECIES: Readonly<
     foot: "hoof",
     nodding: EquineNodding,
     headed: EquineHeaded,
+    quartered: EquineQuartered,
     noddingContacts: [],
   },
   donkey: {
@@ -63,6 +66,7 @@ export const QUADRUPED_SPECIES: Readonly<
     foot: "hoof",
     nodding: EquineNodding,
     headed: EquineHeaded,
+    quartered: EquineQuartered,
     noddingContacts: [],
   },
   mule: {
@@ -72,6 +76,7 @@ export const QUADRUPED_SPECIES: Readonly<
     foot: "hoof",
     nodding: EquineNodding,
     headed: EquineHeaded,
+    quartered: EquineQuartered,
     noddingContacts: [],
   },
   dog: {

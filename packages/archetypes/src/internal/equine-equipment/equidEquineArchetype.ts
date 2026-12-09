@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { EquineHeaded } from "../equine-body-placement/EquineHeaded";
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
+import { EquineQuartered } from "../equine-body-placement/EquineQuartered";
 import { massEquineArchetype } from "../equine-body-placement/massEquineArchetype";
 import { layQuadrupedBodyArchetype } from "../quadruped-anatomy/layQuadrupedBodyArchetype";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
@@ -84,6 +85,7 @@ export function equidEquineArchetype(
       foot: "hoof",
       nodding: EquineNodding,
       headed: EquineHeaded,
+      quartered: EquineQuartered,
       noddingContacts: [],
     },
     barrel: layQuadrupedBodyArchetype(profile.body, builder, h, at),
