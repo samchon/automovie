@@ -345,9 +345,9 @@ No head of PR #5016 has passed every workflow yet. On d11c6a7bab, `build` (48357
 | #4880, #4908, #4937, #4938 | b576fa3c61 (`Close` each) | landed |
 | #4920 | master's `stretch` plays `overheadSide`; 43551394e2 drops its `MISSING_COMMANDS` entry and the morning-routine mark (no `Close` line) | landed; the restored scene's bake and stills also verify it |
 | #4923 | 2375bc8284 (`Close #4923`) | landed |
-| #4927 | 41e2a7a740 (`Close #4927`); 5d8a0f2dc8 calls the variants in the gallery | landed |
+| #4927 | 41e2a7a740 (`Close #4927`); 5d8a0f2dc8 calls the variants in the gallery | landed; 41e2a7a740 also extends `prepareStandingExercise.test.ts` with exercise-kind cases, three of which fail in `test-run` 48362972654 on the jumping jack's flight ("no support bears from 0 s", #4885) |
 | #4939 | 436463f55f (`Close #4939`) | landed |
-| #4971, #5001 | 8e799e6ca2 (`Close` each) | landed |
+| #4971, #5001 | 8e799e6ca2 (`Close` each) | landed; five test files it edits fail in `test-run` 48362972654: `prepareCrossing`, `prepareHumanArmTrajectoryEvaluate`, `prepareHumanArmTrajectoryPlayback`, `AutoMovieMotionHumanGesture` (drawn tempo) and `AutoMovieMotionHumanBase` (whole crawl cycles); motion-core makes them pass before the merge |
 | #4995 | 9378ae0087 changes `heldToolContext.ts` and unskips `prepareHumanKnitStitch.test.ts` (no `Close` line) | landed; the unskipped test passed in `test-run` 48362972654 (d32d4c1691, red elsewhere) and must pass again on the green head |
 | #5008 | 01cda045cd (`Close #5008`) | landed |
 | #5019 | 71b264b2fd (no `Close` line) | landed; the acceptance's `campaign-cli-startup` base side fails (`ERR_UNSUPPORTED_DIR_IMPORT`) |
