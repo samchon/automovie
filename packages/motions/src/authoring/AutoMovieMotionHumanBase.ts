@@ -547,7 +547,10 @@ export namespace AutoMovieMotionHumanBase {
    * Each foot stays on its last target until it leaves. The command fits the
    * ankle and pelvis at each departure, swing clearance key and landing.
    * `slide` keeps a bearing window during travel. `sink` lowers the pelvis
-   * at its declared keys. With `on`, the tracks follow the prop's live frame.
+   * at its declared keys. `weight` shifts it toward one foot by a share of
+   * the way from the feet's centre to that ankle, a weight shift or sway
+   * with no step; the far leg's reach then caps the pelvis height. With
+   * `on`, the tracks follow the prop's live frame.
    * Each landing publishes `footfall1`, `footfall2`, and so on, in list order.
    * The upper body stays in the entry posture.
    *
@@ -556,12 +559,12 @@ export namespace AutoMovieMotionHumanBase {
    * fits as in ozz-animation 744eb9d (`ik_two_bone_job.h`).
    *
    * @param context The occurrence's context.
-   * @param props The phases, window, footfalls, sink, lift and support.
+   * @param props The phases, window, footfalls, sink, weight, lift and support.
    * @returns Root and leg tracks, foot contacts and the landing events.
    * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `steps[i].target`) for a
    *   footfall beyond the leg's reach. `base` when either entry foot is
-   *   unplanted. `parameter` for an invalid window, lift, sink key, footfall
-   *   order, or two overlapping swings.
+   *   unplanted. `parameter` for an invalid window, lift, sink or weight
+   *   key, footfall order, or two overlapping swings.
    */
   export function footwork<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

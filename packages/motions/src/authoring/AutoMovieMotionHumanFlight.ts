@@ -348,14 +348,17 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Crouch and push off the displayed, still ground support.
+   * Crouch and push off the displayed ground support: a still stance for
+   * both feet, or a still or running last step for one.
    *
    * The push first lowers the root to the requested knee depth, then raises
    * it as the bearing foot or feet pivot on their balls and reaches the
    * requested root rate at `time`. A two-foot push lowers for 413 of every
    * 672 ms, the measured countermovement's unweighting and braking before its
    * propulsion (Ferreira et al. 2023, Int J Exerc Sci 16(4):1038, Table 2); a
-   * one-foot push lowers for half its time. The vertical rate can reach 2.5
+   * one-foot push lowers for half its time and carries the entry's linear
+   * velocity from the step into its compression, its root course blending
+   * that rate into the requested one. The vertical rate can reach 2.5
    * times the mean rate of the rise from the crouch to the release. A two-foot push is vertical.
    * A one-foot push holds the other leg in its displayed shape, clear of the
    * ground through the crouch. Arms optionally swing forward. Emits
@@ -367,8 +370,8 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, instants, feet, velocity, depth and arms.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} For a moving or unplanted stance,
-   *   a loaded opposite foot in a one-foot push, a horizontal two-foot push,
+   * @throws {AutoMovieMotionHumanRefusal} For a two-foot push from a moving stance,
+   *   a turning or unplanted stance, a loaded opposite foot in a one-foot push, a horizontal two-foot push,
    *   an unordered cue, or depth, speed or clearance outside the push's range.
    */
   export function takeoff<Instant extends string>(

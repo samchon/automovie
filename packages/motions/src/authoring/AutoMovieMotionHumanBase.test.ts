@@ -2795,6 +2795,9 @@ describe("base fly", () => {
  *    The returning left foot joins its planted contact without a jump.
  * 4. The airborne left ankle stays within its unloaded range on the return.
  * 5. Reversed footfalls and a distant footfall refuse at their authored keys.
+ * 6. Weight keys with no footfall shift the hips half the way to the right
+ *    ankle, then to the left, and back to centre, both balls held and no
+ *    higher than standing; a share past the ankle refuses.
  */
 describe("base footwork", () => {
   function socketAt(
@@ -2962,6 +2965,90 @@ describe("base footwork", () => {
           ],
         }),
       ), ["reach", "steps[0].target"], "a footfall beyond both legs' reach refuses on the target");
+
+    // A hand that holds a prop at the entry keeps it: the footwork leaves
+    // that arm and hand to the custody that holds them (#4987).
+    const holding: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      { holds: { right: "cup" } },
+    );
+    const stepped: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.footwork(holding, props(holding));
+    const owned: readonly string[] = stepped.tracks.flatMap((track) =>
+      track.type === "joint" ? [track.bone] : [],
+    );
+    assert.ok(owned.length > 0 &&
+        owned.every((bone: string): boolean => !/^right(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(bone)), `the holding right arm and hand stay with custody: ${owned.join(", ")}`);
+  });
+
+  test("Shift the hips over planted feet without a step", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const left: IPosePoint = socketAt(body, "left", "ball");
+    const right: IPosePoint = socketAt(body, "right", "ball");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+    );
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "toRight", length: 0.5, fixed: true },
+        { name: "toLeft", length: 1, fixed: true },
+        { name: "centred", length: 0.5, fixed: true },
+      ],
+    });
+    const SHARE: number = 0.5;
+    const plan: IAutoMovieMotionHumanBase.IFootwork<string> = {
+      phases,
+      start: "start",
+      end: "end",
+      steps: [],
+      weight: [
+        { time: "toLeft", side: "right", share: SHARE },
+        { time: "centred", side: "left", share: SHARE },
+        { time: "end", side: "left", share: 0 },
+      ],
+    };
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.footwork(context, plan),
+      parts: [],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const at = (time: number): IAutoMovieMotionHumanPosture =>
+      read(time, [], undefined, context.entry.posture);
+    const entry: IAutoMovieVector3 = at(0).root;
+    const { left: leftFoot, right: rightFoot } = context.entry.feet;
+    // Half the way from the feet's centre to one ankle is a quarter of the
+    // ankle-to-ankle span.
+    const across: IAutoMovieVector3 = {
+      x: (SHARE * (rightFoot.ankle.x - leftFoot.ankle.x)) / 2,
+      y: 0,
+      z: (SHARE * (rightFoot.ankle.z - leftFoot.ankle.z)) / 2,
+    };
+    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const shift = (time: number): IAutoMovieVector3 => {
+      const root: IAutoMovieVector3 = at(time).root;
+      return { x: root.x - entry.x, y: 0, z: root.z - entry.z };
+    };
+    const balls = (time: number): boolean => {
+      const pose: IAutoMoviePose = display(at(time));
+      return vclose(left(pose), left(context.entry.pose), tolerance) &&
+        vclose(right(pose), right(context.entry.pose), tolerance);
+    };
+    assert.ok(vclose(shift(phases.time("toLeft")), across, tolerance) &&
+        vclose(shift(phases.time("centred")), AutoMovieEngineVector3.scale(across, -1), tolerance) &&
+        vclose(shift(phases.end), ZERO, tolerance) &&
+        at(phases.time("toLeft")).root.y <= entry.y + tolerance, "the hips reach each shift and come back centred, no higher than they stood");
+    assert.ok([0.25, 0.5, 1, 1.5, 1.75, 2].every(balls), "both balls stay where they stood throughout");
+    assert.deepEqual(motion.events.filter(({ name }) => name.startsWith("footfall")), [], "a shift publishes no footfall");
+    assert.deepEqual(refusal((): unknown =>
+        AutoMovieMotionHumanBase.footwork(context, {
+          ...plan,
+          weight: [{ time: "toLeft", side: "right", share: 1.5 }],
+        }),
+      ), ["parameter", "weight[0].share"], "a share past the ankle refuses");
   });
 });
 

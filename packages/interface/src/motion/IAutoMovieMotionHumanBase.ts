@@ -1255,6 +1255,13 @@ export namespace IAutoMovieMotionHumanBase {
     /** Hip depths at instants; none when absent. */
     sink?: readonly ISink<Instant>[];
 
+    /**
+     * Shifts of the hips toward one foot at instants, over the feet then
+     * standing: a weight shift or sway without a step. Centred between the
+     * feet when absent.
+     */
+    weight?: readonly IWeight<Instant>[];
+
     /** The swing's clearance over the floor, metres; a walking swing's when absent. */
     lift?: number;
 
@@ -1294,6 +1301,23 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** Metres the hips lower, positive. */
     depth: number;
+  }
+
+  /** A shift of the hips toward one foot at an instant of `footwork`. */
+  export interface IWeight<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The instant. */
+    time: Instant;
+
+    /** The foot the hips shift toward. */
+    side: AutoMovieHumanSide;
+
+    /**
+     * How far, 0 to 1: 0 centred between the feet, 1 the hips' midpoint over
+     * that foot's ankle.
+     */
+    share: number;
   }
 
   /** `fly`'s inputs. */

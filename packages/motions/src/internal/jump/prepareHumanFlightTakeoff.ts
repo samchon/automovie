@@ -62,10 +62,19 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   if (feet === "both" && (velocity.x !== 0 || velocity.z !== 0))
     throw flightTakeoffRefusal("velocity", velocity, "the prepared two-foot push is vertical");
   above("velocity.y", velocity.y, 0, "m/s");
+  // The two-foot quintic lowers from rest. The one-foot course carries the
+  // entry's linear velocity into its compression, as a running take-off does
+  // over its last step, but neither push turns the body.
   if ((context.beneath?.length ?? 0) !== 0 ||
-      AutoMovieEngineVector3.length(context.entry.velocity.linear) > 0 ||
+      (feet === "both" && AutoMovieEngineVector3.length(context.entry.velocity.linear) > 0) ||
       AutoMovieEngineVector3.length(context.entry.velocity.angular) > 0)
-    throw flightTakeoffRefusal("base", context.entry.base.kind, "the prepared push needs a still stance beneath its opening");
+    throw flightTakeoffRefusal(
+      "base",
+      context.entry.base.kind,
+      feet === "both"
+        ? "the prepared two-foot push needs a still stance beneath its opening"
+        : "the prepared one-foot push needs a stance that does not turn beneath its opening",
+    );
 
   if (feet !== "both") {
     const pivot: number = start + (end - start) / 2;

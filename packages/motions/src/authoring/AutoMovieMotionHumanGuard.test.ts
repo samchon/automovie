@@ -168,18 +168,21 @@ describe("guard hold", () => {
  *
  * Scenarios:
  *
- * 1. At the set event (0.6 s), the lead ankle stands 1.2 shoulder widths
- *    ahead of the rear. The ankles stand two hip half-widths apart across it.
- * 2. The body turns to −30 degrees so the lead shoulder is forward.
+ * 1. At the set event (0.6 s), the lead ankle stands the drawn stance length
+ *    (`guard.stance.length`, shoulder widths) ahead of the rear. The ankles
+ *    stand two hip half-widths apart across it.
+ * 2. The body turns by the drawn turn (`guard.stance.turn`) so the lead
+ *    shoulder is forward.
  * 3. The rear foot steps first and plants halfway through formation. The
  *    lead foot then steps, and both feet plant until the end.
- * 4. During the hold, the root dips 0.25 s after set and returns after 0.5 s,
- *    while the ankles stay on their plants.
+ * 4. During the hold, the root dips half a bounce after set and returns after
+ *    a whole one, at the drawn rate (`guard.bounce.rate`), while the ankles
+ *    stay on their plants.
  * 5. Setting the stance before it starts forming refuses on the axis `to`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the stance's length, its width, the turn, the bounce and the refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Composes the stance on the entry base and reads its displayed ankles, posture, event and contact windows.
- * @evidence contracts/development/testing.md#independent-expectations Placement follows the body's measures and the stance's ratios. Event and plant times come from the authored clock and the ordering of the steps. The turn and bounce period follow the stance specification.
+ * @evidence contracts/development/testing.md#independent-expectations Placement follows the body's measures and the stance's reported draws. Event and plant times come from the authored clock and the ordering of the steps. The turn and bounce period follow the reported draws.
  */
 describe("guard take", () => {
   test("The fighting stance forms from a square stance facing +Z with a left lead", async () => {
@@ -241,15 +244,21 @@ describe("guard take", () => {
       ];
     }
 
+    const drawn = (key: string): number => {
+      const use = motion.variations.find((entry) => entry.key === key);
+      assert.ok(use !== undefined, `the stance reports its ${key} draw`);
+      return use.value;
+    };
     const stood = posture(set);
     const [left, right] = ankles(stood);
     const apart = AutoMovieEngineVector3.subtract(left, right);
     // Closed-form placements in binary64: 1e-9 m.
-    assert.ok(nclose(apart.z, 2 * 1.2 * body.measure.shoulderHalfWidth, 1e-9) &&
+    assert.ok(nclose(apart.z, 2 * drawn("guard.stance.length") * body.measure.shoulderHalfWidth, 1e-9) &&
         nclose(apart.x, 2 * body.measure.hipHalfWidth, 1e-9), "the lead ankle stands the stance's length ahead and two hip half-widths across");
-    assert.ok(nclose(stood.yaw, -30, 1e-9), "the body turns 30 degrees from the line, the lead shoulder forward");
-    const dipped = posture(set + 0.25);
-    const returned = posture(set + 0.5);
+    assert.ok(nclose(stood.yaw, -drawn("guard.stance.turn"), 1e-9), "the body turns by its drawn turn from the line, the lead shoulder forward");
+    const period: number = 1 / drawn("guard.bounce.rate");
+    const dipped = posture(set + period / 2);
+    const returned = posture(set + period);
     assert.ok(dipped.root.y < stood.root.y - 1e-6 &&
         nclose(returned.root.y, stood.root.y, 1e-9), "the held root dips at half a bounce and is back after a whole one");
     assert.ok([dipped, returned].every((shown): boolean => {

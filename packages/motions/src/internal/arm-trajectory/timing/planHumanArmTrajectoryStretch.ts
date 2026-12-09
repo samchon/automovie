@@ -59,10 +59,7 @@ export function planHumanArmTrajectoryStretch(
   read: IReadHumanArmTrajectoryStretch,
   times: readonly number[],
 ): IHumanArmTrajectorySolved {
-  const frames: number[] = readHumanArmFrameGrid(
-    times[0]!,
-    times[times.length - 1]!,
-  );
+  const frames: number[] = readHumanArmFrameGrid(...times);
   const author: IHumanArmTrajectoryProblem = read(frames);
   const flip: boolean = isHumanArmMirrorLeftFirst(author);
   const reading: IReadHumanArmTrajectoryStretch = flip

@@ -49,9 +49,9 @@ import { walkPaceIntegral } from "./walkPaceIntegral";
  *
  * The cruise holds the asked speed. A gait whose cadence is neither called nor
  * set by its path plans its period from its cruising step: the longest step
- * first, then scaled by the cruise's share of the asked speed until the
- * cruise holds it, so a way the whole steps divide into shorter ones is
- * crossed at a quicker cadence, not a slower speed.
+ * where its cruise holds the asked speed, else the step at which the cruise
+ * crosses it, one bracketed root, so a way the whole steps divide into
+ * shorter ones is crossed at a quicker cadence, not a slower speed.
  *
  * Parameter props: The distance in metres, the number of steps, the longest
  * step in metres, the asked speed in m/s, the swing in step periods, and the
@@ -61,24 +61,49 @@ import { walkPaceIntegral } from "./walkPaceIntegral";
 export function prepareWalkPace(
   props: IAutoMovieMotionHumanWalkPace.IProps & IWalkPaceProps,
 ): IWalkPace {
-  let pace: IWalkPace = paceAt(props, props.longest);
+  const pace: IWalkPace = paceAt(props, props.longest);
   if (
     props.travel !== undefined ||
     props.called === true ||
     props.distance <= WALK_PACE_FLOOR
   )
     return pace;
-  // The planned step scales by the cruise's share of the asked speed: a
-  // shorter one gives a shorter period and a quicker cruise.
-  let step: number = props.longest;
-  for (let k: number = 0; k < WALK_PACE_PASSES; k++) {
-    const cruise: number = pace.stride / pace.period;
-    if (Math.abs(cruise - props.speed) <= WALK_PACE_SETTLED * props.speed)
-      break;
-    step *= cruise / props.speed;
-    pace = paceAt(props, step);
+  // The cruise falls as the planned step grows: the period grows with the
+  // step, and with it the way's last instant and both ramps, over which the
+  // fixed distance is spread (`speed = D / (last - (up + down) / 2)`). The
+  // step whose cruise holds the asked speed is therefore one bracketed root:
+  // the bracket grows from the longest step by doublings or halvings to the
+  // first crossing, and the shared crossing search closes it.
+  function excess(at: IWalkPace): number {
+    return at.stride / at.period - props.speed;
   }
-  return pace;
+  const first: number = excess(pace);
+  if (Math.abs(first) <= WALK_PACE_SETTLED * props.speed) return pace;
+  const grows: boolean = first > 0;
+  let near: number = props.longest;
+  let nearExcess: number = first;
+  let far: number = props.longest;
+  let farExcess: number = first;
+  for (let i: number = 0; i < WALK_PACE_DOUBLINGS && farExcess > 0 === grows; i++) {
+    near = far;
+    nearExcess = farExcess;
+    far = grows ? far * 2 : far / 2;
+    farExcess = excess(paceAt(props, far));
+  }
+  if (farExcess > 0 === grows) return paceAt(props, far);
+  const [low, high]: readonly [number, number] = grows ? [near, far] : [far, near];
+  const crossing: AutoMovieEngineMath.IBracketedCrossingResult =
+    AutoMovieEngineMath.bracketedCrossing({
+      f: (step: number): number => excess(paceAt(props, step)),
+      past: (residual: number): boolean => residual <= 0,
+      low,
+      high,
+      known: grows
+        ? { low: nearExcess, high: farExcess }
+        : { low: farExcess, high: nearExcess },
+      tolerance: WALK_PACE_SETTLED * props.longest,
+    });
+  return paceAt(props, crossing.high);
 }
 
 /*

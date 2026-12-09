@@ -241,6 +241,7 @@ export function prepareHumanReachMeet<Instant extends string>(
         command: "AutoMovieMotionHumanReach.meet",
         ...(context.work === undefined ? {} : { work: context.work }),
       },
+      [{}],
     );
     type FittedKey = ReturnType<typeof fit>;
     const settled: Map<IAutoMoviePose, FittedKey> = new Map();

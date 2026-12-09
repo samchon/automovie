@@ -30,7 +30,7 @@ export function prepareHumanLimbTrack(
   props: IHumanLimbTrackKeys,
 ): IAutoMovieMotionHumanPreparedLimb {
   const fit: ReturnType<typeof prepareFitHumanLimbKey> =
-    prepareFitHumanLimbKey(props);
+    prepareFitHumanLimbKey(props, props.keys);
   const fitted: readonly IFitted[] = props.keys.map(
     (key: IHumanLimbKey, index: number): IFitted => {
       const seed: ReturnType<typeof fit> = fit(key, index);

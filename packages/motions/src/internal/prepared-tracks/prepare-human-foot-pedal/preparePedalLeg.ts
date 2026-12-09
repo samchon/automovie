@@ -37,6 +37,7 @@ export function preparePedalLeg(
       command: "AutoMovieMotionHumanFoot.pedal",
       ...(context.work === undefined ? {} : { work: context.work }),
     },
+    [{}],
   );
   const seeds: Map<IAutoMovieMotionHumanFoot.IPlacement, ReturnType<typeof fit>> = new Map();
   const keys: IFittedKey[] = times.map(({ type, time, placement }, index): IFittedKey => {

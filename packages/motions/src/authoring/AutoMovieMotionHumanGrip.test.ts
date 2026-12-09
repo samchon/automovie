@@ -1771,12 +1771,14 @@ describe("grip on rail digits", () => {
  *
  * Scenarios:
  *
- * 1. A button, knob, slider and hinge declare their stroke and contact windows.
+ * 1. A button, knob, slider and hinge declare their stroke and contact windows;
+ *    each stroke is the mechanism's nominal pace divided by the reported
+ *    `operate.rate` draw.
  * 2. A hinge without a line is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the timed mechanisms and the hinge refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Reads mechanism clocks and grip windows from the prepared authoring command.
- * @evidence contracts/development/testing.md#independent-expectations Derives stroke durations from the stated paces and checks the grip from stroke start to relaxation.
+ * @evidence contracts/development/testing.md#independent-expectations Derives stroke durations from the stated paces and the reported rate and checks the grip from stroke start to relaxation.
  */
 describe("grip operate", () => {
   interface ICase {
@@ -1826,7 +1828,14 @@ describe("grip operate", () => {
       const end: number = second(shared, "strokeEnd");
       const relax: number = second(shared, "relax");
       const name: string = example.mechanism.kind;
-      assert.ok(nclose(end - start, example.stroke, 1e-12) &&
+      const rate: number | undefined = shared.variations.find(
+        (use) => use.key === "operate.rate",
+      )?.value;
+      assert.ok(
+        rate !== undefined && rate > 0,
+        `${name} reports its operate.rate draw`,
+      );
+      assert.ok(nclose(end - start, example.stroke / rate, 1e-12) &&
           second(shared, "ready") < start &&
           end < relax &&
           shared.contacts.some(

@@ -39,7 +39,10 @@ describe("measureCustodyPace", () => {
   test("refuses a load no slower pace can carry and reports the heaviest one", () => {
     const failed = measureCustodyPace(70, { load: 70, speed: 1 });
     assert.ok(!failed.success && failed.axis === "load");
-    if (failed.success || failed.feasible?.kind !== "range") return;
+    assert.ok(
+      !failed.success && failed.feasible?.kind === "range",
+      "the refusal reports the heaviest load as a range",
+    );
     // At the limit the load term alone spends the unloaded rate: 2 (1 + r) r² = 1.5.
     const r: number = (failed.feasible.maximum as number) / 70;
     assert.ok(Math.abs(2 * (1 + r) * r * r - 1.5) < 1e-12, `ratio ${r}`);

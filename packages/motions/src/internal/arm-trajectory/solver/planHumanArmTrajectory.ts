@@ -80,12 +80,13 @@ export function planHumanArmTrajectory(
   told: IHumanArmTrajectoryMirrorTold,
 ): IHumanArmTrajectorySolved {
   // The frame grid over the span, the instants the played trajectory is
-  // admitted at: the trajectory's own where one was read. The knots are
-  // instants of that grid, the nearest to the caller's, so a stretch
+  // admitted at: the trajectory's own where one was read, else the grid
+  // through the caller's knots, each of which is then one of its instants.
+  // The knots are the grid's instants nearest the caller's, so a stretch
   // refined to the end is bounded at exactly the instants it is read at.
   const grid: readonly number[] =
     trajectory?.read.context.times ??
-    readHumanArmFrameGrid(times[0]!, times[times.length - 1]!);
+    readHumanArmFrameGrid(...times);
   const snap = prepareSnapHumanArmTrajectory(grid);
   const snapped: number[] = snap(times);
   const first: IHumanArmTrajectoryProblem = read(

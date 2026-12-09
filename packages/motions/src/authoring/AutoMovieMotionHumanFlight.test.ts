@@ -2019,8 +2019,10 @@ describe("flight one foot support", () => {
  *
  * Scenarios:
  * 1. Push from a still right plant through its ball into an airborne coast.
- * 2. Absorb a downward approach on one fixed sole and stop on it.
- * 3. Refuse a second bearing foot at takeoff and a displaced landing target.
+ * 2. Push from the same plant entered running at the take-off's forward rate,
+ *    carrying that rate in, and refuse a turning entry.
+ * 3. Absorb a downward approach on one fixed sole and stop on it.
+ * 4. Refuse a second bearing foot at takeoff and a displaced landing target.
  */
 describe("flight one foot transitions", () => {
   function prepareRead<Instant extends string>(
@@ -2172,6 +2174,44 @@ describe("flight one foot transitions", () => {
       AutoMovieMotionHumanRefusal,
       () => AutoMovieMotionHumanFlight.takeoff(bound, push),
     )?.axis, "feet", "a second bearing foot refuses a single-foot push");
+
+    // A running last step: the same stance entered at the take-off's own
+    // forward rate, so the root neither brakes nor speeds up across the push.
+    const approach: IAutoMovieVector3 = { x: 0, y: 0, z: departure.z };
+    const running: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      entry: {
+        ...context.entry,
+        velocity: { ...context.entry.velocity, linear: approach },
+      },
+    };
+    const stride: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.takeoff(
+      running,
+      push,
+    );
+    const strideRead = prepareRead(running, phases, stride, [
+      AutoMovieMotionHumanFlight.arc(
+        AutoMovieMotionHumanAuthoring.over(running, [stride]),
+        { phases, start: "flight", end: "end", gravity: 0, velocity: departure },
+      ),
+    ]);
+    const striding: IAutoMovieResolvedBones = at(strideRead, release / 4);
+    assert.ok((
+      vclose(rate(strideRead, 0, dt), approach, 0.003) &&
+      vclose(rate(strideRead, release - dt, release), departure, 0.003) &&
+      vclose(site(striding, "soleRight"), sole, AutoMovieEngineFilmTolerance.SITE) &&
+      strideRead(release).root.z - strideRead(0).root.z > launchRead(release).root.z - launchRead(0).root.z
+    ), "a running step enters at its approach rate, keeps its sole and travels further");
+    assert.deepEqual(captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanFlight.takeoff({
+        ...running,
+        entry: {
+          ...running.entry,
+          velocity: { ...running.entry.velocity, angular: { x: 0, y: 1, z: 0 } },
+        },
+      }, push),
+    )?.axis, "base", "a turning stance refuses the push");
 
     const incoming: IAutoMovieVector3 = { x: 0, y: -1.1, z: 0.08 };
     const falling: IAutoMovieMotionHumanActionContext = motionActionContext(

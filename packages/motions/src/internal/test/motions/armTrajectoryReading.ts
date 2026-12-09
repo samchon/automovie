@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
 import { prepareHumanArmSetup } from "../../arm-trajectory/kinematics/prepareHumanArmSetup";
 
@@ -146,8 +147,8 @@ export namespace armTrajectoryReading {
       setups,
       frames,
       sites: frames.map((arm) => arm.map(() => undefined)),
-      rest: frames.map(zero),
-      back: frames.map(zero),
+      rest: setups.map(rest),
+      back: setups.map(rest),
       free,
       offset,
       width,
@@ -167,7 +168,20 @@ export namespace armTrajectoryReading {
     };
   }
 
-  /** The straight arm's coordinates, with the three joints at rest. */
+  /**
+   * The straight arm's coordinates, every joint at rest, in the planner's
+   * chart. The shoulder's chart is centred forward (`prepareHumanArmChart`),
+   * so its zero is not the rest.
+   */
+  export function rest(setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[] {
+    return prepareEncodeHumanArm(setup)({
+      upper: [0, 0, 0],
+      lower: [0, 0, 0],
+      hand: [0, 0, 0],
+    });
+  }
+
+  /** Zero in every coordinate: a still rate, not a place. */
   export function zero(): number[] {
     return [0, 0, 0, 0, 0, 0, 0, 0, 0];
   }

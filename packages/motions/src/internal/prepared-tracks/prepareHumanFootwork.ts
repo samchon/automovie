@@ -101,9 +101,16 @@ export function prepareHumanFootwork<Instant extends string>(
     resolveSink(props, start, end);
   const depthAt: (t: number) => readonly number[] =
     prepareHumanKeyReader({ type: "scalar", keys: sink });
+  // A signed share of the way from the feet's centre to the right ankle
+  // (positive) or the left (negative), keyed and eased like the sink.
+  const weight: readonly AutoMovieEngineMotionKeyCurve.IKey[] =
+    resolveWeight(props, start, end);
+  const shareAt: (t: number) => readonly number[] =
+    prepareHumanKeyReader({ type: "scalar", keys: weight });
   const times: readonly number[] = [...new Set([
     start, end,
     ...sink.map((key): number => key.time),
+    ...weight.map((key): number => key.time),
     ...steps.flatMap((step: IStep): number[] =>
       step.slide ? [step.start, step.end] : [step.start, step.middle, step.end],
     ),
@@ -216,18 +223,21 @@ export function prepareHumanFootwork<Instant extends string>(
     const left: IAutoMovieMotionHumanFoot.IPlacement = feet.left.at(time);
     const right: IAutoMovieMotionHumanFoot.IPlacement = feet.right.at(time);
     const resting: IAutoMovieVector3 = feetCentre(left, right);
+    const share: number = shareAt(time)[0]!;
     const requested: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       standingHips,
       AutoMovieEngineVector3.subtract(resting, centre),
     );
+    requested.x += (share * (right.ankle.x - left.ankle.x)) / 2;
+    requested.z += (share * (right.ankle.z - left.ankle.z)) / 2;
     const depth: number = depthAt(time)[0]!;
     requested.y -= depth;
     // The entry posture stands at `standingHips` over the entry placements,
-    // so while both feet still rest there, that height less the sink is
-    // within reach and needs no near-straight cap.
+    // so while both feet still rest there and the hips stay centred, that
+    // height less the sink is within reach and needs no near-straight cap.
     const height: number = time === start
       ? standingHips.y
-      : atEntry("left", left) && atEntry("right", right)
+      : share === 0 && atEntry("left", left) && atEntry("right", right)
         ? requested.y
         : reach(requested, yaw, {
             left: left.ankle,
@@ -830,6 +840,26 @@ function resolveSink<Instant extends string>(
         throw parameter(`sink[${index}].depth`, sink.depth, "the hip sink depth cannot be negative", "give the depth below standing in metres");
       previous = time;
       return { type: "stop", time, value: sink.depth };
+    }),
+  ];
+}
+
+function resolveWeight<Instant extends string>(
+  props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
+  start: number,
+  end: number,
+): readonly AutoMovieEngineMotionKeyCurve.IKey[] {
+  let previous: number = start;
+  return [
+    { type: "stop", time: start, value: 0 },
+    ...(props.weight ?? []).map((shift: IAutoMovieMotionHumanBase.IWeight<Instant>, index: number): AutoMovieEngineMotionKeyCurve.IKey => {
+      const time: number = props.phases.time(shift.time);
+      if (time <= previous || end < time)
+        throw parameter(`weight[${index}].time`, time, "weight shift keys must follow the opening in increasing order", "order the weight keys after the opening and within the footwork");
+      if (!(shift.share >= 0 && shift.share <= 1))
+        throw parameter(`weight[${index}].share`, shift.share, "the weight shift is a share from the feet's centre to one ankle", "give a share from 0 to 1");
+      previous = time;
+      return { type: "stop", time, value: shift.side === "right" ? shift.share : -shift.share };
     }),
   ];
 }

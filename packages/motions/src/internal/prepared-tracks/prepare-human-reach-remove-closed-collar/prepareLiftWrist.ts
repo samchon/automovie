@@ -70,7 +70,7 @@ export function prepareLiftWrist(
     limb: track.limb,
     command: "AutoMovieMotionHumanReach.thread",
     ...(context.work === undefined ? {} : { work: context.work }),
-  });
+  }, [{}]);
   const swivel = prepareReadPreparedScalar(track.swivel);
   const twist = prepareReadPreparedScalar(track.twist);
   const prepared: Map<number, ILiftKey> = new Map(

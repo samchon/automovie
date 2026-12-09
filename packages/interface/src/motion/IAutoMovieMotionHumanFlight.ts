@@ -609,7 +609,10 @@ export namespace IAutoMovieMotionHumanFlight {
     /** The last foot leaves. */
     time: Instant;
 
-    /** Both feet or the sole bearing foot of a still one-foot stance. */
+    /**
+     * Both feet of a still stance, or the sole bearing foot of a still or
+     * running one-foot stance, whose linear velocity the push carries.
+     */
     feet: "both" | AutoMovieHumanSide;
 
     /** The velocity at `time`, world metres per second. A two-foot push is vertical. */

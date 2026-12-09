@@ -236,7 +236,7 @@ export function prepareHumanReachWrap<Instant extends string>(
     limb,
     command: "AutoMovieMotionHumanReach.wrap",
     ...(context.work === undefined ? {} : { work: context.work }),
-  });
+  }, [{}, { retainFittedWrist: true }]);
   // Fit each distinct stationary pose once. The hold and withdrawal reuse
   // those exact wrist positions and swivel branches in reverse clock order.
   function stop(time: number, goal: IHumanLimbKey["goal"], index: number) {

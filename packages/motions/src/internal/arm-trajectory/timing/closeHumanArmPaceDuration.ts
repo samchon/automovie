@@ -1,4 +1,4 @@
-import { HUMAN_ARM_FRAME_STEP } from "../kinematics/HUMAN_ARM_FRAME_STEP";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../HUMAN_ARM_TRAJECTORY_STEP";
 
 /**
  * Close a retimed span on the next admission-frame duration. The new phase
@@ -9,6 +9,6 @@ import { HUMAN_ARM_FRAME_STEP } from "../kinematics/HUMAN_ARM_FRAME_STEP";
  */
 export function closeHumanArmPaceDuration(required: number): number {
   return (
-    (Math.floor(required / HUMAN_ARM_FRAME_STEP) + 1) * HUMAN_ARM_FRAME_STEP
+    (Math.floor(required / HUMAN_ARM_TRAJECTORY_STEP) + 1) * HUMAN_ARM_TRAJECTORY_STEP
   );
 }

@@ -331,8 +331,8 @@ export function prepareStroke(
   const input: IGesturePlanningScope["input"] =
     travel === undefined ? named : prepareInput(travel);
   const transport: number = travel === undefined ? distance : span(input);
-  // The retraction keeps the named length; only the preparation varies, so
-  // the stroke's start moves and the stroke's own length does not.
+  // The drawn tempo scales the transports to and from the stroke, so the
+  // stroke's start and the end move and the stroke's own length does not.
   const timed: number =
     pacing.value *
     T *
