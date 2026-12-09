@@ -1,12 +1,12 @@
 # Issue triage dossier
 
-Authoritative triage of every open issue of `samchon/automovie` for the `campaign/performance` campaign (PR #5016). Enumerated 2026-12-09 from `gh issue list --state open`: 190 issues, plus 42 filed during the campaign (#5017-#5055, #5057-#5059), each with one terminal verdict below. Worker names are the routing table's. Re-audited against head e7f057f7e9 on 2026-12-10, finished 02:48 KST (6932b542f1); 184 issues open on GitHub at 03:14 KST: 162 accepted and 22 excluded.
+Authoritative triage of every open issue of `samchon/automovie` for the `campaign/performance` campaign (PR #5016). Enumerated 2026-12-09 from `gh issue list --state open`: 190 issues, plus 43 filed during the campaign (#5017-#5055, #5057-#5060), each with one terminal verdict below. Worker names are the routing table's. Re-audited against head e7f057f7e9 on 2026-12-10, finished 02:48 KST (6932b542f1); 185 issues open on GitHub at 03:43 KST: 163 accepted and 22 excluded.
 
 ## Verdicts
 
 | Verdict | Meaning | Count |
 | --- | --- | --- |
-| accept | Real in-scope work with exactly one owner worker | 162 |
+| accept | Real in-scope work with exactly one owner worker | 163 |
 | merge-into | Duplicate of a concrete issue; closed with a pointer, requirements carried to the target | 24 |
 | close | Done on HEAD, expired or unreasonable as stated; closed with an explanatory comment | 24 |
 | excluded | Realistic-human scope; left open and untouched | 22 |
@@ -193,7 +193,7 @@ CI state of PR #5016's heads is `tests-ci`'s record, `.wiki/ci/inventory.md`; ma
 | #4982 | perf(render,cli): benchmark real Chromium E2E renders and evaluate cross-frame WebGL2 PBO pipelining | none | benchmark real Chromium renders and evaluate cross-frame PBO pipelining |
 | #5027 | feat(render): draw particle effects and fluid domains through the film host | none | b861043771 (`Refs #5027`): `IAutoMovieRenderFilmProduction.shotEffects` declares each shot's effects and water, and the film host builds them once and samples the placed shot's at every placement; motion-visual's `AutoMovieWaterFeatureMode` doc and scaffold-cli's #5025 text follow (see Cross-owner requests) |
 | #5030 | refactor(render,cli): require the capture record's file digest and remove the pixel-digest path | none | 813fd80b0a requires `fileSha256` on drawn capture cells and engine's readers refuse a row without it; 006b88142e removes the CLI pixel-digest path; f8f2bf1805 (`Close #5030`) drops the observed cell's historical pixel digest; awaiting CI |
-| #5042 | feat(render,engine): mix the sound events a film's shots realize | none | render-perf lowers the events; motion-core exposes the engine lowering on a film-clock input, scaffold-cli removes the dead contracts after (see Cross-owner requests) |
+| #5042 | feat(render,engine): mix the sound events a film's shots realize | none | render-perf lowers the events; c74da51315 (`Refs #5042`) mixes the sound events a draw subject lowers onto its frames; render-perf motion-core exposes the engine lowering on a film-clock input, scaffold-cli removes the dead contracts after (see Cross-owner requests) |
 
 ### tests-ci (8)
 
@@ -216,7 +216,7 @@ CI state of PR #5016's heads is `tests-ci`'s record, `.wiki/ci/inventory.md`; ma
 | #5002 | campaign: finish what campaign #4847's forced merge left behind | #4994, #5005, #5008, #5009 (sub-issues); #4976 (related) | tracker of the #4847 merge leftovers; closes when its sub-issues close and master is green. At 46bc8a900c: landed #5008; open #4994, #5005, #5009 |
 | #5013 | campaign: finish what the motions campaign left open when PR #4868 was merged | sub-issues #4904, #4908, #4911, #4969, #4970, #4971, #4973-#4979, #4993, #5000, #5001, #5003, #5004, #5012; #4995 named in its body | tracker of the #4868 merge leftovers; closes when its sub-issues close and master is green. At 46bc8a900c: landed #4908, #4971, #4995 and #5001 (Resolved, awaiting merge, where 8e799e6ca2's failing tests are listed); the other sub-issues are open |
 
-### scaffold-cli (18)
+### scaffold-cli (19)
 
 | Issue | Title | Depends on | Note |
 | --- | --- | --- | --- |
@@ -238,6 +238,7 @@ CI state of PR #5016's heads is `tests-ci`'s record, `.wiki/ci/inventory.md`; ma
 | #5040 | perf(ingest): ship an ES build so render's ES consumers load one interface and engine | none | landed in 01728717a0 (`Close #5040`); verify `lib/index.mjs` in the packed ingest on a green build |
 | #5041 | refactor(engine,interface): grade shot contracts in the one mode a caller uses | none | c39a0df988 removes the `production` mode, the promoted-hero branch and `heroesMaterialized` (no `Close` line); at HEAD `IAutoMovieRealizeShotContractProps` has no `production` and a required `frameFormat`, and `IAutoMovieEngineShotRuntime` has no `collisions` |
 | #5058 | perf(motions,archetypes,recovery): ship ES builds so a production's page bundle stops transforming the SDK as CommonJS | #5026; cross-owner: motion-core `motions`, motion-visual `archetypes`, render-perf `recovery` package roots, tests-ci the lockfile | new, from scaffold-cli's and render-perf's #5026 lines; measure `automovie build` first; `human` stays out (excluded) |
+| #5060 | fix(cli,template): print the setup guide's next steps after create and add | none | filed by scaffold-cli at 03:40 KST; verified against 4e444ca9ef's parent (`renderScaffoldNextSteps.ts` called a new production "an empty harness" and named `lint` and `evidence` instead of `pnpm run dev` and `git init`); 4e444ca9ef (`Close #5060`) aligns the steps with the setup guide |
 
 ## Merged into a concrete issue
 
@@ -373,8 +374,9 @@ No head of PR #5016 has passed every workflow yet. On d11c6a7bab, `build` (48357
 | #5049 | 40d4a2b7fa (`Close #5049`) | landed |
 | #5053 | f1aad31e82 (`Close #5053`); 5a9aa0f102 (`Refs #5053`) | landed; f1aad31e82 broke `createBowArchetype.test.ts` (`test-run` 48353118776 and 48362972654), which held each limb tip on an arc about the grip; 5a9aa0f102 measures each tip about its own hinge, so the green head's `test-run` verifies both |
 | #5054 | 43d7fd2d42 (`Close #5054`), d32d4c1691 (`Refs #5054`, its TS12028 fix) | landed |
+| #5060 | 4e444ca9ef (`Close #5060`) | landed |
 
-Every `Close #` line in `git log origin/master..9158d8ac53` maps to a row above. A `Refs #n` line marks progress on an issue that stays open; `git log origin/master..HEAD --grep "Refs #n"` lists them, and a row names only the commits its state rests on. 76254a6cbd (`Refs #5003, #5004, #5017`) reverts the unfinished #5003 heel-roll JSDoc and test of 9378ae0087; 0daf6c0a24 (`Refs #4947`) reverts unbound frontStance gallery wiring. Commits with neither line:
+Every `Close #` line in `git log origin/master..c74da51315` maps to a row above. A `Refs #n` line marks progress on an issue that stays open; `git log origin/master..HEAD --grep "Refs #n"` lists them, and a row names only the commits its state rests on. 76254a6cbd (`Refs #5003, #5004, #5017`) reverts the unfinished #5003 heel-roll JSDoc and test of 9378ae0087; 0daf6c0a24 (`Refs #4947`) reverts unbound frontStance gallery wiring. Commits with neither line:
 
 - Campaign records and workflows: ccfb9d6cc1 (opens the campaign), d11c6a7bab (the `.wiki` handover), 6932b542f1, 7e411164e8 and 47d4e71ab2 (this dossier and the README), 02f7691708 (the `campaign-*.yml` jobs, deleted before the merge), f68e1f2b9d (a campaign run finishes) and 6730845bcf (the website's unit suites).
 - Skill edits: dfe9e38eea, 5258aa6bcc and df5755ece0.
