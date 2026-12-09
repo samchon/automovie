@@ -1,12 +1,12 @@
-# Anatomy of the 6.7 s body-fit solve
+# Anatomy of the body-fit solve
 
 Every number below is read from code in this checkout unless marked measured (CI) or inferred.
 
 ## Measured
 
-- CI run 48296022789 on master `fea66c7d4a` (2026-12-09): sprint test "crouches in the runner's own seconds" 94.2 s, holding 14 sprint-set preparations, about 6.7 s each ([motion-baseline.md](/D:/github/samchon/automovie@performance/.wiki/performance/motion-baseline.md), [prepareSprintStart.test.ts](/D:/github/samchon/automovie@performance/packages/motions/src/internal/sprint-start/prepareSprintStart.test.ts)).
-- One preparation runs exactly one whole-body fit: [sprintStartSet.ts](/D:/github/samchon/automovie@performance/packages/motions/src/internal/sprint-start/sprintStartSet.ts) → [sprintStartSetFit.ts](/D:/github/samchon/automovie@performance/packages/motions/src/internal/sprint-start/sprintStartSetFit.ts) → one `fit(...)` call. The rest of the preparation is closed-form: two analytic chain solves, three posture resolves, leg goals and hand shapes.
-- The baseline predates this branch's own correctness fix `8e799e6ca2` (#5004): before it, the fit's rows are millimetres but `cntTolerance` was read raw (1e-4 against mm-scaled rows), so every fit escalated to its penalty limit with residuals already met. The measured 6.7 s therefore includes five merit rounds where one suffices. Any optimization baseline must be re-measured on this branch.
+- CI run 48296022789 on master `fea66c7d4a` (2026-12-09): sprint test "crouches in the runner's own seconds" 94.2 s over 16 `prepareSprintStart` calls, about 5.9 s each; post-#5004 locally 3.57 s each ([rebaseline.md](/D:/github/samchon/automovie@performance/.wiki/optimization/rebaseline.md)). Both figures include both arms planned through `planHumanArmTrajectory`.
+- Since 6ee83dbbd5 the sprint start keys each arm with `AutoMovieMotionHumanReach.arm` ([prepareSprintStart.ts](/D:/github/samchon/automovie@performance/packages/motions/src/internal/sprint-start/prepareSprintStart.ts)), so one preparation runs one whole-body fit ([sprintStartSetFit.ts](/D:/github/samchon/automovie@performance/packages/motions/src/internal/sprint-start/sprintStartSetFit.ts), one `fit(...)` call) plus closed-form and keyed work. Its cost per preparation is not yet re-measured.
+- The pre-#5004 baseline includes the penalty pathology `8e799e6ca2` fixed: the fit's rows are millimetres but `cntTolerance` was read raw (1e-4 against mm-scaled rows), so every fit escalated to its penalty limit with residuals already met, five merit rounds where one suffices.
 
 ## The loop nest (per fit)
 
@@ -46,7 +46,7 @@ Every number below is read from code in this checkout unless marked measured (CI
 No in-process profile exists; the split below is inferred from structure and must be measured before optimization effort is committed.
 
 - Linear algebra per factorization is 10⁴-scale multiply-adds at n = 28 — tens of microseconds worst case. Even 100 IP iterations stay single-digit milliseconds per QP solve. QP time dominates only when solve counts approach the worst case (1000) or IP iteration counts run high; a converging fit of ~20 convexifications × 1-2 solves × 10-30 iterations is tens of milliseconds total.
-- The 6.7 s measured average is therefore explained primarily by the pre-#5004 penalty pathology: five full merit rounds, each burning iterations against an unattainable tolerance. Inferred, not yet re-measured.
+- The pre-#5004 sprint figure (5.9 s per preparation) is therefore explained by the arm planning it held and the penalty pathology (five full merit rounds against an unattainable tolerance), not by QP linear algebra. Inferred, not yet measured in-process.
 - Secondary inferred costs: exact evaluations (FK plus collision reads) once per convexification and per accepted step; row assembly with heavy closure/array allocation per convexification; workspace reallocation per QP solve. Their share is unknown.
 - The profile must record per fit: convexification count, solves per convexification, IP iterations per solve, exact-evaluation count, and the wall time of each stage. CI wall time cannot provide this ([motion-baseline.md](/D:/github/samchon/automovie@performance/.wiki/performance/motion-baseline.md), local measurement caveat).
 

@@ -28,7 +28,7 @@ Baselines measured before any `motion-core` optimization. Source: CI `test-run.y
 | `src/internal/human-expression/planHumanCry.test.ts` (3) | 43.4 s |
 | `src/floor/AutoMovieMotionHumanFloor.test.ts` (5) | 39.9 s |
 
-Slowest single cases: "Exercise hand and held-prop reaches" 172.9 s (failed), "a catch's give replays its seed" 136.2 s (failed), "A shoulder pat between two standing partners" 113.9 s (failed), sprint "crouches in the runner's own seconds" 94.2 s (14 sprint-set preparations, about 6.7 s each).
+Slowest single cases: "Exercise hand and held-prop reaches" 172.9 s (failed), "a catch's give replays its seed" 136.2 s (failed), "A shoulder pat between two standing partners" 113.9 s (failed), sprint "crouches in the runner's own seconds" 94.2 s (16 sprint-set preparations, about 5.9 s each; [rebaseline.md](/D:/github/samchon/automovie@performance/.wiki/optimization/rebaseline.md)).
 
 Engine: `src/geometry/AutoMovieEngineConstruction.test.ts` 96.3 s, `AutoMovieEngineConstructionSplitCompose.test.ts` 60.5 s, `src/sound/AutoMovieEngineSound.test.ts` 58.7 s.
 
