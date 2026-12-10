@@ -38,7 +38,8 @@ import { inspectExternalMotion } from "./scene/inspectExternalMotion";
  * Parse and validate exact external model bytes before compilation.
  *
  * The container is chosen by the path suffix: `.gltf` is UTF-8 JSON, `.glb`
- * and `.vrm` are GLB 2.0 with one JSON chunk and at most one BIN chunk. JSON
+ * and `.vrm` are GLB 2.0 with one JSON chunk and at most one BIN chunk, and
+ * a later chunk of another type belongs to an extension and is skipped. JSON
  * that is not strict UTF-8, does not parse, or repeats a member name after
  * escape decoding is refused, because a last-wins duplicate could hide the
  * value another loader reads. The document must declare asset version 2.0 and
