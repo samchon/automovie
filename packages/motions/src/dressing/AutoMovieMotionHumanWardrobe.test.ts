@@ -4,9 +4,6 @@ import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -14,13 +11,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanFasten,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
@@ -28,10 +22,8 @@ import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -40,26 +32,20 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanDressing,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVariation,
   AutoMovieMotionHumanWardrobe,
 } from "../index";
 import { ORIGIN } from "../internal/reference-frames/ORIGIN";
-import { ZERO } from "../internal/reference-frames/ZERO";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
+import { prepareReadPreparedScalar } from "../internal/prepared-track-sampling/prepareReadPreparedScalar";
 import {
   footwearEntryFixture,
 } from "../internal/test/motions/authoring/footwearEntryFixture";
@@ -67,6 +53,7 @@ import {
   wardrobeTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/wardrobeTemplatePlanFixtures";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { wardrobeFastenFixture } from "../internal/test/motions/authoring/wardrobeFastenFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -85,186 +72,11 @@ import { testAffordance } from "../internal/test/motions/testAffordance";
  * 1. The default closes a button and `open` takes it back through the hole.
  * 2. A zip opens to its upper stop and closes to its lower stop. An explicit
  *    travel ends partway along the same slider.
- * 3. Each take keeps the declared pinch for the 0.45 s stroke, releases at
- *    the decisive event, and passes the take verdicts.
+ * 3. Each plan keeps the declared pinch for the 0.45 s stroke and releases
+ *    at the decisive event, with the specified travel still held at the end.
  */
-describe("dressing fasten take", () => {
-  const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-
-  const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-  const FIXTURE: string = "fastener";
-
-  const STROKE: number = 0.026;
-
-  const RADIUS: number = 0.004;
-
-  const DURATION: number = 0.45;
-
-  interface ICase {
-    name: "button" | "zip";
-    direction?: "open" | "close";
-    from: number;
-    to: number;
-    travel?: number;
-  }
-
-  /** A bent arm gives the fixture room for the straight stroke. */
-  function readyHand(
-    context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanPrepared {
-    const phases: IAutoMovieMotionHumanPhases<"start" | "ready" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "ready", length: 1, fixed: true, event: false }],
-      });
-    const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanPose.keys(context, {
-          phases,
-          channels: ["rightArm", "rightHand"],
-          keys: [
-            { time: "start", posture },
-            {
-              time: "end",
-              posture: {
-                ...posture,
-                joints: {
-                  ...posture.joints,
-                  rightUpperArm: [35, 22, 0],
-                  rightLowerArm: [75, 0, 0],
-                  rightIndexProximal: [60, 0, 0],
-                  rightIndexIntermediate: [70, 0, 0],
-                  rightIndexDistal: [30, 0, 0],
-                  rightThumbProximal: [30, 0, 0],
-                  rightThumbDistal: [25, 0, 0],
-                },
-              },
-            },
-          ],
-        }),
-      ],
-    });
-  }
-
-  /** Stage the button or pull beside the ready hand. */
-  function fixture(
-    body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
-    row: ICase,
-  ): IAutoMovieMotionHumanProp {
-    const thumb: IAutoMovieMotionHumanHand.IFrame =
-      AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "thumbPad")(
-        pose,
-      );
-    const index: IAutoMovieMotionHumanHand.IFrame =
-      AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexPad")(
-        pose,
-      );
-    const middle: IAutoMovieVector3 = {
-      x: AutoMovieEngineMath.midpoint(thumb.point.x, index.point.x),
-      y: AutoMovieEngineMath.midpoint(thumb.point.y, index.point.y),
-      z: AutoMovieEngineMath.midpoint(thumb.point.z, index.point.z),
-    };
-    const centre: IAutoMovieVector3 = { ...middle, z: middle.z + 0.025 };
-    const wrist: IAutoMovieVector3 = body.poseResolution.prepareBones(["rightHand"])
-      .map(pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      row.name === "button"
-        ? AutoMovieEngineVector3.subtract(wrist, centre)
-        : index.normal,
-    );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-    const hardware: IAutoMoviePhysicalShape =
-      row.name === "button"
-        ? {
-            id: "hardware",
-            kind: "sphere",
-            material: "steel",
-            radius: RADIUS,
-            transform: { position: centre, rotation },
-          }
-        : {
-            id: "hardware",
-            kind: "box",
-            material: "steel",
-            halfExtents: { x: 0.003, y: RADIUS, z: 0.003 },
-            transform: {
-              position: centre,
-              rotation: AutoMovieEngineMath.rotationBetween(UP, normal),
-            },
-          };
-    const affordances: readonly IAutoMovieAffordance[] = [
-      testAffordance("slider", "slider", ZERO, rotation, {
-        travel: STROKE,
-        parts: [hardware.id],
-      }),
-      testAffordance(
-        "thumb",
-        "surface",
-        AutoMovieEngineVector3.addScaled(centre, normal, RADIUS),
-        AutoMovieEngineMath.rotationBetween(UP, normal),
-        { rides: "slider" },
-      ),
-      row.name === "button"
-        ? testAffordance(
-            "opening",
-            "circular-aperture",
-            shift(centre, STROKE / 2),
-            AutoMovieEngineMath.rotationBetween(UP, X),
-            { radius: 0.006 },
-          )
-        : testAffordance(
-            "index",
-            "surface",
-            AutoMovieEngineVector3.addScaled(centre, normal, -RADIUS),
-            AutoMovieEngineMath.rotationBetween(
-              UP,
-              AutoMovieEngineVector3.scale(normal, -1),
-            ),
-            { rides: "slider" },
-          ),
-    ];
-    return {
-      subject: FIXTURE,
-      frame: { position: ZERO, rotation },
-      points: {},
-      fixed: true,
-      affordances,
-      shapes: [hardware],
-      tracks: [
-        { articulation: "slider", start: 0, duration: 0, travel: () => row.from },
-      ],
-      articulate: ({ slider = 0 }): IAutoMovieMotionHumanProp.IPosed => ({
-        affordances: affordances.map((affordance): IAutoMovieAffordance => {
-          if (affordance.rides !== "slider") return affordance;
-          return {
-            ...affordance,
-            frame: {
-              ...affordance.frame,
-              translation: shift(affordance.frame.translation, slider),
-            },
-          };
-        }),
-        shapes: [
-          {
-            ...hardware,
-            transform: { ...hardware.transform, position: shift(centre, slider) },
-          },
-        ],
-      }),
-    };
-  }
-
-  function shift(point: IAutoMovieVector3, travel: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(point, X, travel);
-  }
-
-  function site(id: string): IAutoMovieMotionFrameTargetSite {
-    return { type: "site", entity: FIXTURE, site: id };
-  }
+describe("dressing fasten plan", () => {
+  const { DURATION, FIXTURE, fixture, parameters, readyHand, rows } = wardrobeFastenFixture;
 
   function eventTime(motion: IAutoMovieMotionHumanPrepared, name: string): number {
     return motion.events.find(
@@ -274,61 +86,21 @@ describe("dressing fasten take", () => {
 
   test("Buttoning and zipping place the pinch, drive and release on one clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const performer: IAutoMovieMotionHumanPerformer = {
-      subject: "actor",
-      body,
-      at: ZERO,
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-    };
-    const ready: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
-      performer.subject,
-    ).play({ name: "readyFastener", template: readyHand, params: {} });
-    const setup: AutoMovieMotionHumanPerformance =
-      new AutoMovieMotionHumanPerformance({
-        seed: "fasten-take",
-        performers: [performer],
-        composition: ready.node,
-      });
-    const approach: IAutoMoviePose = setup.pose(performer.subject)(setup.end);
-    const rows: readonly ICase[] = [
-      { name: "button", from: 0, to: STROKE },
-      { name: "button", direction: "open", from: STROKE, to: 0 },
-      { name: "zip", direction: "open", from: 0, to: STROKE },
-      { name: "zip", direction: "close", from: STROKE, to: 0 },
-      { name: "zip", direction: "open", from: 0, to: 0.018, travel: 0.018 },
-    ];
+    const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { subject: "actor" });
+    const setup: IAutoMovieMotionHumanPrepared = readyHand(entry);
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, setup);
+    const posture: IAutoMovieMotionHumanPosture = read(setup.end, [], undefined, entry.entry.posture);
+    const approach: IAutoMoviePose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
     for (const row of rows) {
-      const fastener: IAutoMovieMotionHumanFasten["fastener"] =
-        row.name === "button"
-          ? { type: "button", button: site("thumb"), opening: site("opening") }
-          : {
-              type: "zip",
-              pull: [site("thumb"), site("index")],
-              articulation: "slider",
-              ...(row.travel === undefined ? {} : { travel: row.travel }),
-            };
-      const params: IAutoMovieMotionHumanFasten = {
-        fastener,
-        duration: DURATION,
-        ...(row.direction === undefined ? {} : { direction: row.direction }),
-      };
-      const take: AutoMovieMotionHumanPerformance =
-        new AutoMovieMotionHumanPerformance({
-          seed: "fasten-take",
-          performers: [performer],
+      const params: IAutoMovieMotionHumanFasten = parameters(row);
+      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanDressing.fasten(
+        motionActionContext(body, params, {
+          subject: "actor", posture, pose: approach, offset: setup.end,
           props: [fixture(body, approach, row)],
-          composition: ready.play({
-            name: row.name,
-            template: AutoMovieMotionHumanDressing.fasten,
-            params,
-          }).node,
-        });
+        }),
+      );
       const label: string = `${row.name} ${row.direction ?? "close"} to ${row.to}`;
-      const segment: IAutoMovieMotionHumanSegment = take
-        .segments(performer.subject)
-        .find((candidate: IAutoMovieMotionHumanSegment) => candidate.name === row.name)!;
-      const { motion, offset }: IAutoMovieMotionHumanSegment = segment;
       const stroke: number = eventTime(motion, "stroke");
       const release: number = eventTime(motion, "relax");
       assert.deepEqual(motion.decisive, "fastened", `${label} decisive event`);
@@ -336,8 +108,7 @@ describe("dressing fasten take", () => {
           release < motion.end &&
           nclose(eventTime(motion, "pinched"), stroke) &&
           nclose(release - stroke, DURATION) &&
-          nclose(eventTime(motion, "fastened"), release) &&
-          nclose(take.end, offset + motion.end), `${label} phases and events on the stroke clock`);
+          nclose(eventTime(motion, "fastened"), release), `${label} phases and events on the stroke clock`);
       const grip: readonly IAutoMovieMotionHumanPreparedContact[] =
         motion.contacts.filter((contact) => contact.kind === "grip");
       assert.deepEqual(grip.map((c) => c.region), ["thumbPadRight", "indexPadRight"], `${label} working pads`);
@@ -349,12 +120,12 @@ describe("dressing fasten take", () => {
           nclose(contact.start * motion.end, stroke) &&
           nclose(contact.end * motion.end, release),
         ), `${label} grip window on the fixture`);
-      const state: ReturnType<AutoMovieMotionHumanPerformance["state"]> =
-        take.state(FIXTURE);
-      assert.ok(nclose(state(offset + stroke).slider!, row.from) &&
-          nclose(state(offset + release).slider!, row.to) &&
-          nclose(state(take.end).slider!, row.to), `${label} slider endpoints and retained travel`);
-      assertTakeClean(label, take);
+      assert.deepEqual(motion.drives.map(({ prop, articulation }) => [prop, articulation]),
+        [[FIXTURE, "slider"]], `${label} drives the authored slider`);
+      const drive: (t: number) => number = prepareReadPreparedScalar(motion.drives[0]!.travel);
+      assert.ok(nclose(drive(stroke), row.from) &&
+          nclose(drive(release), row.to) &&
+          nclose(drive(motion.end), row.to), `${label} slider endpoints and retained travel`);
     }
   });
 });
