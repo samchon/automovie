@@ -1,6 +1,6 @@
 # Segment review
 
-As film author, inspect each segment as soon as it plays. Clear its windows before widening and watch the assembled draft continuously at 1× before handoff.
+As film author, inspect each segment as soon as it plays. Clear its windows before widening and watch the assembled draft continuously at 1× where available before handoff.
 
 ## Review windows
 
