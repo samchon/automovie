@@ -402,13 +402,19 @@ export function prepareStroke(
         window.by,
         "only the bow gesture moves the hips under an inclined trunk",
       );
-    // The carrier already supplies the posture the head track lies over.
+    // The carrier already supplies the posture the head track lies over. The
+    // lift keeps the drawn pace; like every head and shoulder pattern it is
+    // sized by the Effort alone, so the hands' drawn amplitude is not its own.
     if (carriedChinLift) {
       const head: IAutoMovieMotionHumanPreparedJoint | undefined =
         prepareChinLiftTrack(phases, mods.extent);
       if (head !== undefined)
         return {
-          part: prepareHumanPart({ tracks: [head], events }),
+          part: prepareHumanPart({
+            tracks: [head],
+            events,
+            variations: [pacing.use],
+          }),
           ...humanPhysicsDeclared(p, window),
         };
     }
@@ -442,8 +448,9 @@ export function prepareStroke(
       input,
       phases,
       events,
+      // The drawn amplitude sizes the hands' strokes only (`prepareInput`).
       variations: [
-        amplitude.use,
+        ...(sides.length === 0 ? [] : [amplitude.use]),
         pacing.use,
         ...(frozen === undefined ? [] : [frozen.use]),
       ],
