@@ -6,11 +6,13 @@ import type {
   IAutoMovieMotionHumanLexiconStageFightParams,
   IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanStagger,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEveryday } from "../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFloor } from "../floor/AutoMovieMotionHumanFloor";
+import { prepareStagger } from "../internal/human-reaction/balance/stagger/prepareStagger";
 import { flinch as flinchImplementation } from "../internal/human-reaction/contact-response/flinch";
 import { give as giveImplementation } from "../internal/human-reaction/contact-response/give";
 import { preparePerturb } from "../internal/human-reaction/contact-response/perturb/preparePerturb";
@@ -154,6 +156,61 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return preparePerturb(context);
+  }
+
+  /**
+   * Catch a push with recovery steps: the body leaves its stance at the
+   * stated `speed`, away from `target` (a place ahead when absent), and steps
+   * out of it.
+   *
+   * The steps, their sides and their times are the body's own dynamics for
+   * that speed: the fewest of up to four steps that catch the extrapolated
+   * centre of mass (Hof 2008), crossover steps for a push from the side, each
+   * about 0.18 to 0.24 s and 0.38 to 0.59 of the stature long; the stance then
+   * closes and the body returns over its feet. The response is physical. It
+   * cuts in on any action as a reflex; a guard may take over from `stroke`,
+   * and a knockdown at any time. The manner's tempo scales only the trunk's
+   * righting after the last step.
+   *
+   * Events: `tipped`, halfway through the first step's swing, and `caught`
+   * (also `stroke` and `relax`), the first step's landing.
+   *
+   * @param context The occurrence, with the push's source, its speed and the
+   *   manner.
+   * @returns The prepared recovery.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `speed`) for a
+   *   speed that is not positive, or a push no four steps catch, with the
+   *   fastest push this body catches from this entry and direction (none from
+   *   a one-foot entry); a manner out of its range.
+   * @mechanics delegated
+   */
+  export function stagger(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareStagger(context);
+  }
+
+  /**
+   * Be shoved: the shoving hand (`target`) sends the body back at 0.8 m/s
+   * (provisional, missing: a measured stage shove's push speed), and it steps
+   * out of it, a row of `stagger`. Sync its start to the shove's contact.
+   *
+   * Events: the stagger's.
+   *
+   * @param context The occurrence, with the shoving hand as `target`.
+   * @returns The prepared recovery.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `stagger`.
+   * @mechanics delegated
+   */
+  export function shoved(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconStageFightParams["shoved"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareStagger({
+      ...context,
+      params: { ...context.params, speed: 0.8 },
+    });
   }
 
   /**

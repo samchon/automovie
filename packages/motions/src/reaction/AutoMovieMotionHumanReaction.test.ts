@@ -271,13 +271,14 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * 4. `dodge` is one guard step to the right.
  * 5. `duck` is the partial crouch held 0.3 s, and `diveForCover` the prone
  *    lie-down held 3 s.
+ * 6. `shoved` is the stagger away from the hand at 0.8 m/s.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
  * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
  * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanReaction rows", () => {
-  test("The stage fight's reactions and evasions are rows of the give, the touch, the flinch, the guard step, the crouch and the lie-down", async () => {
+  test("The stage fight's reactions and evasions are rows of the give, the touch, the flinch, the guard step, the crouch, the lie-down and the stagger", async () => {
     const hand = await facing({ target: on("palmRight") });
     const gives = [
       ["slapped", AutoMovieMotionHumanReaction.slapped, "head", "away"],
@@ -349,6 +350,69 @@ describe("AutoMovieMotionHumanReaction rows", () => {
         }),
       ),
       "diveForCover",
+    );
+
+    assert.deepEqual(
+      shape(AutoMovieMotionHumanReaction.shoved(hand)),
+      shape(
+        AutoMovieMotionHumanReaction.stagger({
+          ...hand,
+          params: { ...hand.params, speed: 0.8 },
+        }),
+      ),
+      "shoved",
+    );
+  });
+});
+
+/**
+ * Catch a stated push with recovery steps.
+ *
+ * Scenarios:
+ *
+ * 1. A 0.8 m/s push from the partner's hand ahead is caught inside the action:
+ *    `caught` lies after `tipped` and before the end, and a foot's plant breaks
+ *    for a step.
+ * 2. A 6 m/s push is refused on its speed, the refusal naming the fastest push
+ *    the body catches, and a push at that speed is caught.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry facing a standing partner and its plan's events and contacts are read.
+ * @evidence contracts/development/testing.md#independent-expectations The caught speed and the refused speed are written in the test; the bound is read from the refusal and played back.
+ */
+describe("AutoMovieMotionHumanReaction.stagger", () => {
+  test("Catch a stated push with recovery steps, and refuse one no steps catch", async () => {
+    const pushed = await facing({ target: on("palmRight"), speed: 0.8 });
+    const caught: IAutoMovieMotionHumanPrepared =
+      AutoMovieMotionHumanReaction.stagger(pushed);
+    const time = (name: string): number | undefined =>
+      caught.events.find((event) => event.name === name)?.time;
+    const tipped: number | undefined = time("tipped");
+    const landed: number | undefined = time("caught");
+    assert.ok(
+      tipped !== undefined && landed !== undefined && 0 < tipped && tipped < landed && landed < caught.end,
+      `tipped ${tipped} s, then caught ${landed} s, inside ${caught.end} s`,
+    );
+    assert.ok(
+      caught.contacts.some((window) => window.kind === "plant" && window.start === 0 && window.end < 1),
+      "a foot planted from the start lifts for a recovery step",
+    );
+
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanReaction.stagger({
+        ...pushed,
+        params: { ...pushed.params, speed: 6 },
+      }),
+    );
+    if (refusal?.axis !== "speed" || refusal.feasible?.kind !== "range")
+      throw new Error("a 6 m/s push is refused on its speed with a feasible range");
+    const fastest: number = refusal.feasible.maximum!;
+    assert.ok(fastest > 0.8 && fastest < 6, `the fastest caught push ${fastest} m/s lies between the caught and the refused one`);
+    assert.ok(
+      AutoMovieMotionHumanReaction.stagger({
+        ...pushed,
+        params: { ...pushed.params, speed: fastest },
+      }).events.some((event) => event.name === "caught"),
+      "a push at the reported bound is caught",
     );
   });
 });
