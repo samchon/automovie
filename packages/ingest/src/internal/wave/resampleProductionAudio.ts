@@ -9,15 +9,17 @@ import { AutoMovieEngineMath } from "@automovie/engine";
  * polyphase form (Crochiere and Rabiner, Multirate Digital Signal Processing,
  * 1983, §3.3; SciPy `resample_poly`): with `to / from` reduced to `L / M`,
  * output `i` sits at input `⌊iM / L⌋` plus the fraction `(iM mod L) / L`, so
- * outputs with one remainder share one row of weights. The rows are prepared
- * once when the output is long enough to use them all, else per output.
+ * outputs with one remainder share one row of weights. Prepare each row on
+ * its first use and bound it to offsets that can read the source at one of
+ * that phase's occurrences.
  */
 export function resampleProductionAudio(
   source: Float32Array,
   from: number,
   to: number,
 ): Float32Array {
-  const length: number = Math.round((source.length * to) / from);
+  const sourceLength: number = source.length;
+  const length: number = Math.round((sourceLength * to) / from);
   const output: Float32Array = new Float32Array(length);
 
   // The kernel's argument is in units of the low-pass's zero-crossing spacing.
@@ -33,26 +35,33 @@ export function resampleProductionAudio(
   // integer below `2^53` however long the source or large the rates.
   const stride: number = Math.floor(advance / phases);
   const carry: number = advance % phases;
-  // `advance` and `phases` are co-prime, so any `phases` consecutive outputs
-  // visit every remainder once: an output at least that long uses every row.
-  const rows: IResamplePhase[] | null =
-    phases <= length
-      ? Array.from(
-          { length: phases },
-          (_: unknown, row: number): IResamplePhase =>
-            preparePhase(row / phases, reach, scale),
-        )
-      : null;
+  // After `phases` outputs, the same remainder recurs `advance` samples later.
+  // Only that next occurrence needs the row kept alive.
+  const rows: (IResamplePhase | undefined)[] | null =
+    phases < length ? new Array<IResamplePhase | undefined>(phases) : null;
   let centre: number = 0;
   let remainder: number = 0;
   for (let index: number = 0; index < length; ++index) {
-    const phase: IResamplePhase =
-      rows === null
-        ? preparePhase(remainder / phases, reach, scale)
-        : rows[remainder]!;
+    let phase: IResamplePhase | undefined = rows?.[remainder];
+    const reuses: boolean = index + phases < length;
+    if (phase === undefined) {
+      // Every later use of this phase shifts its input centre by `advance`.
+      // The first centre sets the rightmost eligible tap and the last centre
+      // sets the leftmost. Clip both to the interpolation kernel's support.
+      const lastCentre: number = reuses
+        ? centre + Math.floor((length - 1 - index) / phases) * advance
+        : centre;
+      phase = preparePhase(
+        remainder / phases,
+        Math.max(-reach, -lastCentre),
+        Math.min(reach, sourceLength - 1 - centre),
+        scale,
+      );
+      if (reuses) rows![remainder] = phase;
+    } else if (!reuses) rows![remainder] = undefined;
     const weights: number[] = phase.weights;
     const first: number = centre + phase.first;
-    const end: number = Math.min(source.length, first + weights.length);
+    const end: number = Math.min(sourceLength, first + weights.length);
     let sum: number = 0;
     for (let input: number = Math.max(0, first); input < end; ++input)
       sum += source[input]! * weights[input - first]!;
@@ -86,12 +95,13 @@ function greatestCommonDivisor(left: number, right: number): number {
 /** Sample the same kernel at one exact fractional input position. */
 function preparePhase(
   phase: number,
-  reach: number,
+  minimum: number,
+  maximum: number,
   scale: number,
 ): IResamplePhase {
   const weights: number[] = [];
-  let first: number = -reach;
-  for (let offset: number = -reach; offset <= reach; ++offset) {
+  let first: number = minimum;
+  for (let offset: number = minimum; offset <= maximum; ++offset) {
     const distance: number = Math.abs(phase - offset) * scale;
     if (distance >= ZERO_CROSSINGS) continue;
     if (weights.length === 0) first = offset;
