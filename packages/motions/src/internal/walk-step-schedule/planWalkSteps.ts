@@ -209,12 +209,14 @@ export function planWalkSteps(
     : prepareAlong(headingAt, heading);
   // The heading faced at a floor point, nearest the starting heading.
   // Callers read it only with a facing; without one it keeps that heading.
-  const faced$: (point: IAutoMovieVector3) => number =
+  const faced$: (point: IAutoMovieVector3, t: number) => number =
     facing === undefined ? (): number => yaw0 : prepareFaced(facing, yaw0);
   const ending: number =
     facing === undefined
       ? unwrap(input.face ?? (still ? heading : headingAt(D)), along$(D))
-      : unwrap(input.face ?? faced$(path.at(D)), yaw0);
+      : input.face === undefined
+        ? faced$(path.at(D), Infinity)
+        : unwrap(input.face, yaw0);
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanFrameLocal({ origin: S, yaw: heading });
   const half: number = ((input.gait?.width ?? WALK_STEPS_WIDTH) / 2) * l;
@@ -382,14 +384,24 @@ export function planWalkSteps(
   // about over its first footfalls, each foot as far as a swing turns it.
   const capped: ReturnType<typeof prepareWalkHeadingCapped> =
     prepareWalkHeadingCapped(yaw0);
+  const keyedHeading: boolean =
+    facing?.type === "yaw" && (facing.keys?.length ?? 0) > 0;
+  let previousHeading: number = yaw0;
   const asked: number[] = Array.from(
     { length: n + 1 },
     (_: unknown, i: number): number => {
       const d: number = place(i + 1);
+      const strike: number = first + swing + i * T;
       if (inPlace) return yaw0 + (ending - yaw0) * Math.min(1, (i + 1) / n);
+      if (keyedHeading) {
+        const wanted: number =
+          i >= n - 1 ? ending : faced$(path.at(d), strike);
+        previousHeading += Math.max(-turnStep, Math.min(turnStep, wanted - previousHeading));
+        return previousHeading;
+      }
       if (facing !== undefined)
         return capped(
-          i >= n - 1 ? ending : faced$(path.at(d)),
+          i >= n - 1 ? ending : faced$(path.at(d), strike),
           turnStep * (i + 1),
         );
       if (i >= n - 1) return ending;
@@ -434,6 +446,10 @@ export function planWalkSteps(
       towardAt,
       entered: start,
     });
+  // Once both feet are down, the pelvis can settle onto the declared facing
+  // during the existing loading response. The feet keep their placed plants.
+  if (inPlace && input.face !== undefined && last < duration)
+    knots.push({ time: duration, yaw: ending });
   const yawAt: (t: number) => number = prepareWalkTurn(knots);
   const { events, stances }: ReturnType<typeof walkStepFootWindows> =
     walkStepFootWindows(steps, last, duration);

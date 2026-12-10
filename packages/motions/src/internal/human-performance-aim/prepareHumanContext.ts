@@ -41,6 +41,7 @@ import { settleHumanContext } from "./prepare-human-context/settleHumanContext";
 import { waiting } from "./prepare-human-context/waiting";
 import { prepareHumanAimPerformer } from "./prepareHumanAimPerformer";
 import { prepareHumanAimTarget } from "./prepareHumanAimTarget";
+import { prepareTravelPeers } from "./prepareTravelPeers";
 
 /**
  * What one placed intent prepares from: its performer's entry state and the
@@ -208,6 +209,7 @@ export function prepareHumanContext(
             return rawCue(...args);
           },
     obstacles: (): readonly IAutoMovieMotionHumanObstacle[] => self.obstacles,
+    prepareTravelPeers: prepareTravelPeers(self, intent.subject),
     performer:
       dependency === undefined
         ? rawPerformer

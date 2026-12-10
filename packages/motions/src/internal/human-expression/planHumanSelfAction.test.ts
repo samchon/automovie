@@ -33,7 +33,9 @@ describe("planHumanSelfAction", () => {
     assert.equal(plan.events.filter(({ name }): boolean => /^rollPeak\d+$/.test(name)).length, 3);
     assert.equal(plan.decisive, "strokeStart");
     assert.equal(plan.overlay, true);
-    assert.equal(plan.interrupts.stand?.[0]?.window.start, "recover");
+    assert.deepEqual(plan.interrupts.any?.map(({ window }) => window), [
+      { start: "recover", end: 1 },
+    ]);
   });
 
   test("orbits twice by default", async () => {
@@ -58,7 +60,9 @@ describe("planHumanSelfAction", () => {
       plan.defaults.map(({ key }): string => key).join(", "),
     );
     assert.ok(plan.variations.length > 0);
-    assert.equal(plan.interrupts.stand?.[0]?.window.start, "recover");
+    assert.deepEqual(plan.interrupts.any?.map(({ window }) => window), [
+      { start: "recover", end: 1 },
+    ]);
   });
 
   test("holds victory without the yawn and pumps the fist three times by default", async () => {

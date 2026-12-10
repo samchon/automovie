@@ -166,7 +166,7 @@ import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 test("a free standing hold breathes while a zero-sway reference stays fixed", async () => {
   const { state } = await standingPerformanceState();
   const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
-  const reader = (sway?: number, props?: readonly IAutoMovieMotionHumanProp[]) => {
+  const reader = (sway?: number, props?: IAutoMovieMotionHumanProp[]) => {
     const result = AutoMovieMotionHumanPerformance.prepare({
       seed: "standing hold",
       performers: [performer],
@@ -201,6 +201,48 @@ test("a free standing hold breathes while a zero-sway reference stays fixed", as
   assert.deepEqual(free(2.5), free(2.5));
   assert.deepEqual(still(2.5), still(0.5));
   assert.deepEqual(loaded(2.5), loaded(0.5), "an authored hold keeps its grasp frame");
+});
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares three initial ball placements and reads each resulting prop frame, the rejected hand assignment and the loose ball from the next action.
+ * @evidence contracts/development/testing.md#independent-expectations Two roles occupy distinct hands. The third ball has an independent world frame and loses only its unsatisfied assignment.
+ */
+test("a conflicting initial grip preserves both admissible held props", async () => {
+  const { state } = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const ball: IAutoMovieMotionHumanProp = stockCourtBall();
+  const props: IAutoMovieMotionHumanProp[] = [
+    { ...ball, subject: "left", held: { subject: performer.subject, side: "left", site: "grip" } },
+    { ...ball, subject: "conflict", held: { subject: performer.subject, side: "left", site: "grip" } },
+    { ...ball, subject: "right", held: { subject: performer.subject, side: "right", site: "grip" } },
+  ];
+  const result = AutoMovieMotionHumanPerformance.prepare({
+    seed: "initial custody recovery",
+    performers: [performer],
+    props,
+    composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
+      name: "inspect-ball",
+      template(context): IAutoMovieMotionHumanPrepared {
+        const loose = context.prop("conflict");
+        assert.equal(loose.prop.held, undefined);
+        assert.equal(loose.holderAt?.(context.offset), undefined);
+        assert.deepEqual(loose.frame(context.offset), ball.frame);
+        return AutoMovieMotionHumanEveryday.stand({ ...context, params: { sway: 0 } });
+      },
+      params: {},
+      anchor: "inspection",
+    }).node,
+  });
+  if (result.success) assert.fail("the left hand cannot hold two balls");
+  assert.deepEqual(result.errors.map(({ kind, axis }) => [kind, axis]), [
+    ["parameter", "props.conflict.held"],
+  ]);
+  assert.deepEqual(result.data.prop("conflict")(0), ball.frame);
+  assert.deepEqual(result.data.segments(performer.subject).map(({ id }) => id), ["inspection"]);
+  const left: IAutoMovieVector3 = result.data.prop("left")(0).position;
+  const right: IAutoMovieVector3 = result.data.prop("right")(0).position;
+  assert.ok(Math.abs(left.x - right.x) > 0.2, `the left and right balls follow opposite hands: ${JSON.stringify({ left, right })}`);
+  assert.ok(left.y > 0.5 && right.y > 0.5, "both fitted grips keep their balls above the floor");
 });
 
 test("collects refusals without publishing an unrealized action or its event", async () => {
@@ -279,6 +321,7 @@ test("collects refusals without publishing an unrealized action or its event", a
   });
   assert.equal(display.success, true);
   if (!display.success) return;
+  const contacts: Map<string, IAutoMovieVector3> = new Map();
   for (const time of instants) {
     const shown: IAutoMovieMotionHumanPerformance.IDisplayedFrame = display.data(time).people[0]!;
     const bones: readonly IAutoMovieResolvedBone[] = shown.bones!.filter((bone) => bone !== undefined);
@@ -288,9 +331,19 @@ test("collects refusals without publishing an unrealized action or its event", a
     const planted: readonly IAutoMovieMotionHumanPerformance.IDisplayedContact[] =
       shown.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
     assert.deepEqual(planted.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
-    for (const { effector, support } of planted) {
-      assert.ok(effector.geometry.type !== "unavailable" && support.geometry.type !== "unavailable");
-      assert.ok(AutoMovieEngineVector3.distance(effector.geometry.point, support.geometry.point) <= 0.006, `grounded at ${time} s`);
+    for (const { effector, support, window } of planted) {
+      assert.equal(window.contact.support.kind, "ground");
+      assert.ok(effector.geometry.type !== "unavailable");
+      assert.ok(support.geometry.type !== "unavailable");
+      const { point } = effector.geometry;
+      assert.ok(
+        AutoMovieEngineVector3.distance(point, support.geometry.point) <= 0.006,
+        "the displayed sole remains on its published receiving point",
+      );
+      assert.ok(Math.abs(point.y) <= 0.006, `grounded at ${time} s`);
+      const before: IAutoMovieVector3 = contacts.get(window.contact.part) ?? point;
+      assert.ok(Math.hypot(point.x - before.x, point.z - before.z) <= 0.005, `planted at ${time} s`);
+      contacts.set(window.contact.part, before);
     }
   }
   const continued = AutoMovieMotionHumanPerformance.prepare({

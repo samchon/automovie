@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSegment,
@@ -83,14 +84,15 @@ test("the guard follows a driving opponent along the defended line", async () =>
     template: Court.guard,
     params: { opponent: "drive", protect: hoop, gap, seconds: 3.5, reactionLag: lag },
   });
-  const result = AutoMovieMotionHumanPerformance.prepare({
+  const input = {
     seed: "court guard",
     performers: [
       { subject: "drive", body, at: start, yaw: 30, proficiency },
       { subject: "guard", body, at: AutoMovieEngineVector3.addScaled(start, line, gap), yaw: -173, proficiency },
     ],
-    composition: { type: "parallel", parts: [drive.node, guard.node] },
-  });
+    composition: { type: "parallel" as const, parts: [drive.node, guard.node] },
+  };
+  const result = AutoMovieMotionHumanPerformance.prepare(input);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   const take = result.data;
   const footfalls = take.segments("guard").flatMap(({ motion }) => motion.events).filter(({ name }) => name.includes("HeelStrike"));
@@ -114,6 +116,115 @@ test("the guard follows a driving opponent along the defended line", async () =>
   }
   const verdict = AutoMovieMotionHumanVerdicts.read(take);
   assert.deepEqual(verdict.findings.filter(({ check }) => ["skate", "floor", "balance", "partner"].includes(check)), []);
+
+  const crowded = AutoMovieMotionHumanChain.subject("guard").play({
+    name: "guard",
+    template: Court.guard,
+    params: {
+      opponent: "drive",
+      protect: AutoMovieEngineVector3.addScaled(start, line, gap / 2),
+      gap,
+      seconds: 3.5,
+      reactionLag: lag,
+    },
+  });
+  const blocked = AutoMovieMotionHumanPerformance.prepare({
+    ...input,
+    composition: { type: "parallel", parts: [drive.node, crowded.node] },
+  });
+  if (blocked.success) assert.fail("the attacker and defended point cannot fit the authored gap");
+  const failure = blocked.errors.find(({ axis }) => axis === "gap");
+  assert.equal(failure?.kind, "reach");
+  const feasible = failure?.feasible;
+  assert.ok(feasible?.kind === "range" && feasible.maximum !== null);
+  assert.ok(nclose(feasible.maximum, gap / 2));
+  assert.deepEqual(blocked.data.segments("guard"), []);
+});
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Composes a planted attacker and a moving protected prop, then reads the defender's placed pelvis and chest.
+ * @evidence contracts/development/testing.md#independent-expectations The protected point changes sides of the attacker. The defender's across positions change signs and its displayed forward axes continue to face the attacker.
+ */
+test("the guard turns with a protected prop across the attacker line", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const goal = (t: number): IAutoMovieVector3 => ({
+    x: -1.35 + 2.7 * Math.min(1, Math.max(0, t / 2)),
+    y: 0,
+    z: 1.6,
+  });
+  const frame = (t: number): IAutoMovieRigidTransform => ({
+    position: goal(t),
+    rotation: AutoMovieEngineQuaternion.identity(),
+  });
+  const moving: IAutoMovieMotionHumanProp = {
+    subject: "protected",
+    frame: frame(0),
+    motion: frame,
+    points: { center: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
+  };
+  const proficiency = { type: "level", level: "trained" } as const;
+  const gap: number = 0.9;
+  const entry: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.normalize(goal(0)),
+    gap,
+  );
+  const result = AutoMovieMotionHumanPerformance.prepare({
+    seed: "moving protected point",
+    performers: [
+      { subject: "driver", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency },
+      {
+        subject: "guard", body, at: entry,
+        yaw: Math.atan2(-entry.x, -entry.z) * 180 / Math.PI,
+        proficiency,
+      },
+    ],
+    props: [moving],
+    composition: {
+      type: "parallel",
+      parts: [
+        AutoMovieMotionHumanChain.subject("driver").play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 3, sway: 0 },
+        }).node,
+        AutoMovieMotionHumanChain.subject("guard").play({
+          name: "guard",
+          template: Court.guard,
+          params: {
+            opponent: "driver",
+            protect: { type: "site", entity: moving.subject, site: "center" },
+            gap,
+            seconds: 3,
+          },
+        }).node,
+      ],
+    },
+  });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const take: AutoMovieMotionHumanPerformance = result.data;
+  const end: number = take.segments("guard")[0]!.end;
+  const root = take.pose("guard");
+  const opponent = take.pose("driver");
+  const bones = take.bones("guard");
+  assert.ok(root(0).root!.translation.x < -0.4);
+  assert.ok(root(end).root!.translation.x > 0.4);
+  for (const t of [end * 0.4, end * 0.7, end]) {
+    const actor: IAutoMovieRigidTransform["position"] = root(t).root!.translation;
+    const target: IAutoMovieVector3 = opponent(t).root!.translation;
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: target.x - actor.x, y: 0, z: target.z - actor.z,
+    });
+    for (const bone of ["hips", "chest"] as const) {
+      const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+        { x: 0, y: 0, z: 1 },
+      );
+      assert.ok(
+        AutoMovieEngineVector3.dot(direction, heading) > 0.8,
+        bone + " faces the attacker when the protected point moves",
+      );
+    }
+  }
 });
 
 /**

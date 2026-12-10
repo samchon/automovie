@@ -104,7 +104,7 @@ export namespace AutoMovieMotionHumanVerdicts {
     motion: IAutoMovieMotionHumanAuditMotion,
     one: IAutoMovieMotionHumanAuditPartner.IPerson,
     other: IAutoMovieMotionHumanAuditPartner.IPerson,
-    rate: number = 24,
+    rate?: number,
   ): IAutoMovieMotionHumanAuditPartner.IResult {
     return measureHumanAuditPartnerContact(motion, one, other, rate);
   }

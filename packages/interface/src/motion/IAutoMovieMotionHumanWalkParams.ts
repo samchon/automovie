@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanTravelAvoidance } from "./IAutoMovieMotionHumanTravelAvoidance";
 import type { IAutoMovieMotionHumanWalkCadence } from "./IAutoMovieMotionHumanWalkCadence";
 import type { IAutoMovieMotionHumanWalkFacing } from "./IAutoMovieMotionHumanWalkFacing";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
@@ -45,6 +46,9 @@ export interface IAutoMovieMotionHumanWalkParams {
 
   /** Floor points passed in order before `to`, world metres. */
   via?: IAutoMovieVector3[];
+
+  /** Prepare clearance against placed people and floor obstacles when supplied. */
+  avoid?: IAutoMovieMotionHumanTravelAvoidance;
 
   /**
    * The heading at arrival, degrees about +Y (0 faces +Z); the last leg's

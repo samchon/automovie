@@ -52,7 +52,7 @@ test("returns the admission failure of a malformed cloth", () => {
         severity: "error",
         domain: "constraint",
         reason: 'soft body "triangle" has an invalid triangle at index 0',
-        fix: "Correct the authored value at $input.indices to meet the stated condition",
+        fix: 'Use a value for $input.indices that meets the requirement (soft body "triangle" has an invalid triangle at index 0)',
       },
     ],
   });

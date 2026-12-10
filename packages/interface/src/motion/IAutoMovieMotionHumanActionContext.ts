@@ -251,6 +251,11 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    */
   obstacles(): readonly IAutoMovieMotionHumanObstacle[];
 
+  /** Bind the already placed peer prefixes that travel clearance may read. */
+  prepareTravelPeers?(
+    subjects: readonly string[] | "all",
+  ): readonly IAutoMovieMotionHumanActionContext.ITravelPeer[];
+
   /**
    * The forces on this performer in a span of this action
    * (`IAutoMovieMotionHumanPerformance.IInput.forces`): impulses and sustained
@@ -353,6 +358,18 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
 
 /** Contracts of the context a template prepares from. */
 export namespace IAutoMovieMotionHumanActionContext {
+  /** One actor's stable prepared trajectory on the film clock. */
+  export interface ITravelPeer {
+    /** The other performer. */
+    subject: string;
+
+    /** Their body for deriving a clearance radius. */
+    body: IAutoMovieMotionHumanBody;
+
+    /** Their root on the already placed prefix. */
+    root(t: number): IRoot;
+  }
+
   /** Inputs and outputs owned by one synchronous preparation of an action. */
   export interface IHandover {
     /** Solutions reached by the preceding preparation. */

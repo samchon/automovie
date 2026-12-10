@@ -120,7 +120,7 @@ void test("keeps the first indexed rest finding in both admission paths", () => 
       kind: "range", severity: "error", path: "$input.indices", expected: reason,
       value: domain.indices,
       domain: "constraint", reason,
-      fix: "Correct the authored value at $input.indices to meet the stated condition",
+      fix: `Use a value for $input.indices that meets the requirement (${reason})`,
     });
   }
 

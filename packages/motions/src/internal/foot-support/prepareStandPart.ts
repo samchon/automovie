@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -9,11 +10,13 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 import { SIDES } from "../reference-frames/SIDES";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
@@ -104,16 +107,32 @@ export function prepareStandPart(
     foot: IHumanStandFoot,
     support: IAutoMovieMotionHumanPreparedContact["support"],
   ): IAutoMovieMotionHumanPreparedContact {
+    const bearing: IAutoMovieMotionHumanPreparedContact["support"] =
+      stand.on === undefined ? support : { kind: "prop", subject: stand.on.prop };
+    let material: IAutoMovieMotionHumanPreparedContact["material"];
+    if (foot.type === "planted" && bearing.kind === "ground") {
+      // The stance already fitted this sole point. Publish its independently
+      // fixed projection on the receiving plane for display and auditing.
+      const at: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
+        prepareHumanGroundFrame(bearing),
+      )(foot.pivot.point);
+      const side: "Left" | "Right" = part === "leftFoot" ? "Left" : "Right";
+      const socket = `${foot.pivot.socket}${side}` as const;
+      material = {
+        bone: context.body.surfaces.sockets[socket].bone,
+        point: { x: at.x, y: 0, z: at.z },
+        normal: { x: 0, y: 1, z: 0 },
+        clearance: at.y,
+      };
+    }
     return {
       part,
       kind: "plant",
       start: 0,
       end: 1,
       ...(foot.type === "planted" ? { socket: foot.pivot.socket } : {}),
-      support:
-        stand.on === undefined
-          ? support
-          : { kind: "prop", subject: stand.on.prop },
+      support: bearing,
+      ...(material === undefined ? {} : { material }),
     };
   }
   return prepareHumanPart({

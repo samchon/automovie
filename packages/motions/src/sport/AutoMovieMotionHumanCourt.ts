@@ -22,12 +22,13 @@ export namespace AutoMovieMotionHumanCourt {
    * Guard the line between a moving attacker and a hoop or other defended point.
    * Compose the attacker first. The defender follows the delayed line with a
    * crouched gait, looks toward the attacker, and can raise one contest hand.
-   * The distance shortens if the attacker comes closer to the goal than `gap`.
+   * The guarded line must have room for the requested gap throughout the action.
    *
    * @param context The defender, target, spacing and duration.
    * @returns A prepared stepping action and its realized footfalls.
    * @throws {AutoMovieMotionHumanRefusal} When a distance or duration is outside
-   *   its range or the route cannot be stepped from the entry.
+   *   its range, the defended line has insufficient space or the route cannot
+   *   be stepped from the entry.
    * @mechanics delegated
    */
   export function guard(

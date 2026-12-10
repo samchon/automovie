@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanObstacle,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBones,
@@ -91,12 +92,14 @@ test("a moving focus carries four distinct reactions and returns their arms to r
     assert.ok(start >= cue + 0.06 && start <= cue + 0.28, `${subject} starts within the seeded window`);
     onsets.push(start);
     for (const t of [start, (start + end) / 2, end + 0.1]) {
-      const actor = display.data(t).people[index]!;
+      const actor: IAutoMovieMotionHumanPerformance.IDisplayedFrame =
+        display.data(t).people[index]!;
       const head = actor.bones![AutoMovieEngineBoneIndex.head]!;
       const direction = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(point(t), head.worldPosition));
       const forward = AutoMovieEngineQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
       assert.ok(AutoMovieEngineVector3.dot(direction, forward) > 0.5, `${subject} faces the moving focus at ${t} s`);
-      const plants = actor.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
+      const plants: readonly IAutoMovieMotionHumanPerformance.IDisplayedContact[] =
+        actor.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
       assert.deepEqual(plants.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
     }
     const after = display.data(end + 0.1).people[index]!.bones!;

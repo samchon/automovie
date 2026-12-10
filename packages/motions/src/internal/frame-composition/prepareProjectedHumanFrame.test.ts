@@ -173,7 +173,7 @@ function jointTrack(
   };
 }
 
-test("reuses an admitted held pose and isolates nested caller mutations", async () => {
+test("reuses the held walking base under living idle and isolates returned values", async () => {
   const performance = walk(await humanFixtureBody("m-average"));
   const segment: IAutoMovieMotionHumanSegment = performance.segments("walker")[0]!;
   const original = segment.composed.read;
@@ -189,7 +189,7 @@ test("reuses an admitted held pose and isolates nested caller mutations", async 
   first.root!.translation.x += 5;
   first.root!.rotation.w = 0;
   first.joints[0]!.flexion = 179;
-  assert.deepEqual(pose(late + 0.5), expected);
+  assert.notDeepEqual(pose(late + 0.5), expected);
   assert.deepEqual(pose(late), expected);
   assert.equal(calls, 1);
 
@@ -200,18 +200,19 @@ test("reuses an admitted held pose and isolates nested caller mutations", async 
   const keys: readonly string[] = [
     "bone", "localRotation", "worldRotation", "worldPosition",
   ];
-  const expectedBones = bones(performance.end);
+  const expectedBones = bones(late);
   for (const read of [bones, full]) {
     const endpoint = read(performance.end);
     assert.deepEqual(Object.keys(endpoint[head]!), keys);
     const firstBones = read(late);
-    assert.deepEqual(firstBones, endpoint);
+    assert.notDeepEqual(firstBones[head], endpoint[head]);
     assert.deepEqual(Object.keys(firstBones[head]!), keys);
+    const unchanged: IAutoMovieResolvedBones = structuredClone(firstBones);
     firstBones[head]!.localRotation.x += 5;
     firstBones[head]!.worldPosition.x += 5;
     firstBones[head]!.worldRotation.w = 0;
-    const repeated = read(late + 0.5);
-    assert.deepEqual(repeated, endpoint);
+    const repeated: IAutoMovieResolvedBones = read(late);
+    assert.deepEqual(repeated, unchanged);
     assert.deepEqual(Object.keys(repeated[head]!), keys);
   }
   const finger: number = AutoMovieEngineBoneIndex.leftThumbProximal;

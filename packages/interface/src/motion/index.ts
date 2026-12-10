@@ -1093,6 +1093,7 @@ export type * from "./IAutoMovieMotionHumanVehicleHit";
 export type * from "./IAutoMovieMotionHumanVerdicts";
 export type * from "./IAutoMovieMotionHumanWalkCadence";
 export type * from "./IAutoMovieMotionHumanWalkFacing";
+export type * from "./IAutoMovieMotionHumanTravelAvoidance";
 export type * from "./IAutoMovieMotionHumanWalkFacingToward";
 export type * from "./IAutoMovieMotionHumanWalkFacingYaw";
 export type * from "./IAutoMovieMotionHumanWalkFoot";

@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanWalkFacingYaw,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -59,7 +60,7 @@ export function prepareHumanCourtGuard(
       fix: "give the duration of one defensive exchange",
     });
   const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
-  let direction: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const headings: IAutoMovieMotionHumanWalkFacingYaw.IKey[] = [];
   for (let i: number = 0; i <= count; ++i) {
     const local: number = i === count ? seconds : i * SAMPLE;
     const time: number = context.offset + local;
@@ -68,20 +69,33 @@ export function prepareHumanCourtGuard(
     const dx: number = target.x - attacker.x;
     const dz: number = target.z - attacker.z;
     const length: number = Math.hypot(dx, dz);
-    if (length > 0) direction = { x: dx / length, y: 0, z: dz / length };
-    // Close on the goal without placing the defender beyond it.
-    const step: number = Math.min(gap, length);
+    if (length < gap)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "gap",
+        value: gap,
+        feasible: length === 0
+          ? null
+          : { kind: "range", minimum: 0, maximum: length, unit: "m", open: "minimum" },
+        reason: `the opponent is only ${length.toFixed(2)} m from the protected point at ${time.toFixed(2)} s`,
+        fix: "use a smaller gap, move the protected point, or end this guard before the opponent reaches it",
+      });
+    const x: number = dx / length;
+    const z: number = dz / length;
+    const across: number = x * gap + z * bias;
+    const forward: number = z * gap - x * bias;
+    headings.push({ time: local, yaw: Math.atan2(-across, -forward) * 180 / Math.PI });
     samples.push({
       time,
-      x: attacker.x + direction.x * step + direction.z * bias,
+      x: attacker.x + across,
       y: 0,
-      z: attacker.z + direction.z * step - direction.x * bias,
+      z: attacker.z + forward,
     });
   }
   const last: IAutoMovieMotionHumanFormation.ISample = samples[samples.length - 1]!;
   const params: IAutoMovieMotionHumanWalkParams = {
     to: { x: last.x, y: last.y, z: last.z },
-    facing: { type: "toward", toward: firstGoal, turn: 180 },
+    facing: { type: "yaw", yaw: headings[0]!.yaw, keys: headings.slice(1) },
     armSwing: 0.35,
     station: {
       slot: 0,
@@ -108,7 +122,7 @@ export function prepareHumanCourtGuard(
     phases,
     start: "start",
     end: "end",
-    target: { type: "site", entity: opponent, site: "chest" },
+    target: { type: "site", entity: opponent, site: "sternum" },
     recruit: "auto",
     track: "live",
     delay: reactionLag,

@@ -125,5 +125,5 @@ export interface IWalkStepsPelvisScope {
    * Parameter at: The floor point.
    * Returns: The heading, degrees.
    */
-  faced$: (at: IAutoMovieVector3) => number;
+  faced$: (at: IAutoMovieVector3, time: number) => number;
 }

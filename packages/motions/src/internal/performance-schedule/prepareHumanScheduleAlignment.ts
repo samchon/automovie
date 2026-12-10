@@ -57,7 +57,7 @@ export function prepareHumanScheduleAlignment(
       lead = leadAt(planned);
       start = target - lead;
       moved = Math.abs(Math.max(floor, start) - planned);
-      if (moved === 0) break;
+      if (moved <= HUMAN_SCHEDULE_CUT_TOLERANCE) break;
       if (planned < start && (late === undefined || planned < late))
         early = Math.max(early ?? planned, planned);
       if (planned > start && (early === undefined || planned > early))

@@ -19,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanWalkFacing,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -28,9 +29,69 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { prepareReadPreparedVector } from "../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation Names the two cuts and the contacts each handoff needs.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes public looks and both gaits, then reads the cut times, entry contacts and physical verdicts.
+ * @evidence contracts/development/testing.md#independent-expectations Half of the authored one-second look is 0.5 seconds. The trailing look starts at the actual named last footfall with both feet supporting the body.
+ */
+test("a look hands off to travel, and the last footfall hands back to a look", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
+  for (const gait of ["walk", "run"] as const) {
+    const chain = AutoMovieMotionHumanChain.subject("actor")
+      .play({
+        name: "look",
+        template: AutoMovieMotionHumanEveryday.look,
+        params: {
+          target: { kind: "point", frame: "world", at: { x: 0.3, y: 1.6, z: 7 } },
+          duration: 1,
+        },
+        anchor: "before",
+      })
+      .until({ type: "share", ratio: 0.5 })
+      .play<Pick<IAutoMovieMotionHumanWalkParams, "to">>({
+        name: gait,
+        template: AutoMovieMotionHumanGait[gait],
+        params: { to },
+        anchor: "travel",
+      })
+      .until({ type: "event", event: "lastFootfall" })
+      .play({
+        name: "look",
+        template: AutoMovieMotionHumanEveryday.look,
+        params: {
+          target: { kind: "point", frame: "world", at: { x: -0.3, y: 1.6, z: 7 } },
+          duration: 1,
+        },
+        anchor: "after",
+      });
+    const prepared = AutoMovieMotionHumanPerformance.prepare({
+      seed: "travel between looks",
+      performers: [{
+        subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      composition: chain.node,
+    });
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const take: AutoMovieMotionHumanPerformance = prepared.data;
+    const segments: readonly IAutoMovieMotionHumanSegment[] = take.segments("actor");
+    assert.deepEqual(segments.map(({ id }) => id), ["before", "travel", "after"]);
+    assert.equal(segments[1]!.entryTime, 0.5);
+    assert.equal(segments[2]!.entryTime, take.time({ of: "travel", event: "lastFootfall" }));
+    assert.ok(segments[2]!.context.entry.feet.left.planted);
+    assert.ok(segments[2]!.context.entry.feet.right.planted);
+    const findings = AutoMovieMotionHumanVerdicts.read(take).findings;
+    assert.deepEqual(findings.filter(({ check }) =>
+      check === "turn" || check === "jump" || check === "skate" || check === "floor"
+    ), []);
+  }
+});
 
 /**
  * Displayed ankles remain reachable during a curved approach and turn.

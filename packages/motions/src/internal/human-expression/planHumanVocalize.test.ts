@@ -29,8 +29,9 @@ describe("planHumanVocalize", () => {
       assert.ok(nclose(time(plan, "voice"), rise));
       assert.ok(nclose(time(plan, "recover"), rise + hold));
       assert.ok(nclose(plan.end, rise + hold + 0.375));
-      assert.equal(plan.interrupts.stand?.[0]?.window.start, "recover");
-      assert.equal(plan.interrupts.gesture?.[0]?.window.start, "recover");
+      assert.deepEqual(plan.interrupts.any?.map(({ window }) => window), [
+        { start: "recover", end: 1 },
+      ]);
     });
 
   test("holds an authored dwell in place of the kind's own", async () => {

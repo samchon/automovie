@@ -39,8 +39,10 @@ import { walkStationCadenced } from "../locomotion/walkStationCadenced";
 import { walkStationResolve } from "../locomotion/walkStationResolve";
 import { walkWindows } from "../locomotion/walkWindows";
 import { motionManner } from "../phase-clock/motionManner";
+import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
 import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import { walkSwing } from "../walk-foot-contacts/walkSwing";
+import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
 import type { IWalkTempoPlan } from "../walk-tempo/IWalkTempoPlan";
 import { walkClock } from "../walk-tempo/walkClock";
 import { walkClockSteps } from "../walk-tempo/walkClockSteps";
@@ -74,24 +76,27 @@ export function walkLocomote(
   lead?: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanActionPlan {
   // A station is a way read from its slot; without one the context is as given.
-  const context: IAutoMovieMotionHumanActionContext<
+  const resolved: IAutoMovieMotionHumanActionContext<
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   > = walkStationResolve(given);
-  const body: IAutoMovieMotionHumanBody = context.body;
+  const body: IAutoMovieMotionHumanBody = resolved.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
   const froude: number = gait.froude;
-  const p: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = context.params;
-  const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined = p.facing;
   // The manner's gait factors: its step and swing scale the authored step
   // and arm swing, and its tempo divides the speed at that step, so a weary
   // walk is slower in cadence as well as shorter in step.
   const manner: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    p.manner,
+    resolved,
+    resolved.params.manner,
   );
   const speed: number =
     Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
+  const avoidance: ReturnType<typeof prepareHumanTravelAvoidance<typeof resolved.params>> | undefined =
+    resolved.params.avoid === undefined ? undefined : prepareHumanTravelAvoidance(resolved, speed);
+  const context: typeof resolved = avoidance?.context ?? resolved;
+  const p: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = context.params;
+  const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined = p.facing;
   const authored: Record<"stride" | "arms", number> = {
     stride: p.stride ?? 1,
     arms: p.armSwing ?? 1,
@@ -280,5 +285,11 @@ export function walkLocomote(
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
-  return walkClock(context, planned, gait, clock);
+  const placed: IWalkStationPlan = walkClock(context, planned, gait, clock);
+  if (avoidance?.inspect !== undefined) {
+    const root: NonNullable<IWalkStationPlan["horizontalRoot"]> =
+      placed.horizontalRoot ?? ((t: number) => placed.posture(t).root);
+    avoidance.inspect(root, placed.end);
+  }
+  return placed;
 }

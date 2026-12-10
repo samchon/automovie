@@ -7,8 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IInitialHumanPropCustody } from "../human-contact-windows/IInitialHumanPropCustody";
+import { prepareInitialHumanPropCustody } from "../human-contact-windows/prepareInitialHumanPropCustody";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
+import type { IHumanPerformanceBuildOptions } from "../performance-state/IHumanPerformanceBuildOptions";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPlacementSession } from "../performance-state/IHumanPlacementSession";
 import type { IHumanRecordedPlacement } from "../performance-state/IHumanRecordedPlacement";
@@ -47,13 +50,20 @@ export function prepareHumanPlaybackState(
 ): IHumanPerformanceState {
   const rawEntities: readonly IAutoMovieMotionHumanPerformance.IEntity[] =
     input.entities ?? [];
+  const initialProps: IInitialHumanPropCustody = prepareInitialHumanPropCustody(input);
+  function build(
+    entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[],
+    forces: readonly IAutoMovieMotionHumanForce[],
+    options?: IHumanPerformanceBuildOptions,
+  ): HumanPerformanceState {
+    return new HumanPerformanceState(input, entities, forces, { ...options, initialProps });
+  }
   const session: IHumanPlacementSession = {
     recorded: new Map<IAutoMovieIntent, IHumanRecordedPlacement>(),
     unrecordedSubjects: new Set<string>(),
   };
   if (rawEntities.length === 0) {
-    const first: HumanPerformanceState = new HumanPerformanceState(
-      input,
+    const first: HumanPerformanceState = build(
       [],
       [],
       { provisional: true, placement: session },
@@ -77,8 +87,7 @@ export function prepareHumanPlaybackState(
     );
     const reuse: ReadonlyMap<IAutoMovieIntent, IHumanRecordedPlacement> =
       flushDirtyPerformers(input, session, new Set(), dirtyForceSubjects);
-    const second: HumanPerformanceState = new HumanPerformanceState(
-      input,
+    const second: HumanPerformanceState = build(
       [],
       givenForces,
       { placement: { reuse, reusedEntries: new Set() } },
@@ -100,8 +109,7 @@ export function prepareHumanPlaybackState(
   const firstEntities: IAutoMovieMotionHumanPerformanceState.IPlannedEntity[] =
     pending(rawEntities, led);
   plan(firstEntities, ahead, track([]), []);
-  const first: HumanPerformanceState = new HumanPerformanceState(
-    input,
+  const first: HumanPerformanceState = build(
     firstEntities,
     [],
     { provisional: true, placement: session },
@@ -137,8 +145,7 @@ export function prepareHumanPlaybackState(
   );
   const reuse: ReadonlyMap<IAutoMovieIntent, IHumanRecordedPlacement> =
     flushDirtyPerformers(input, session, dirtyEntityIds, dirtyForceSubjects);
-  const second: HumanPerformanceState = new HumanPerformanceState(
-    input,
+  const second: HumanPerformanceState = build(
     nextEntities,
     forces1,
     { placement: { reuse, reusedEntries: new Set() } },
@@ -164,16 +171,14 @@ export function prepareHumanPlaybackState(
     } else {
       let shiftedWithoutCues: boolean = false;
       if (forces1.length !== 0) {
-        const check: HumanPerformanceState = new HumanPerformanceState(
-          input,
+        const check: HumanPerformanceState = build(
           firstEntities,
           forces1,
           { provisional: true },
         );
         shiftedWithoutCues = !sameForces(exerted(input, check), forces1);
       }
-      const third: HumanPerformanceState = new HumanPerformanceState(
-        input,
+      const third: HumanPerformanceState = build(
         nextEntities,
         forces2,
       );
@@ -200,7 +205,7 @@ export function prepareHumanPlaybackState(
         (
           exertedForces: readonly IAutoMovieMotionHumanForce[],
         ): IHumanPerformanceState =>
-          new HumanPerformanceState(input, nextAfter2, exertedForces),
+          build(nextAfter2, exertedForces),
       );
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;

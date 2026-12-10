@@ -1,10 +1,18 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
+  AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
+  IAutoMovieMotionInterval,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import { humanTrackChannels } from "../action-channels/humanTrackChannels";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { findHumanContactLimb } from "../action-preparation/findHumanContactLimb";
+import { subtractHumanAuditInterval } from "../motion-audit-timing/subtractHumanAuditInterval";
 import { INSPIRATION } from "./prepare-breath/INSPIRATION";
 import { TIDAL } from "./prepare-breath/TIDAL";
 import { restingRate } from "./prepare-breath/restingRate";
@@ -14,7 +22,27 @@ export function prepareHumanLivingIdle(
   person: IAutoMovieMotionHumanSegment.IPerson,
 ): IAutoMovieMotionHumanSegment.IIdle | undefined {
   const { body } = person.performer;
-  const spans: Map<number, number> = new Map();
+  const spans: Map<number, readonly IAutoMovieMotionInterval[]> = new Map();
+  const tidal: ReadonlySet<AutoMovieMotionHumanChannel> = new Set(
+    TIDAL.map(([bone]): AutoMovieMotionHumanChannel => motionHumanChannel(bone)),
+  );
+  const occupied: IAutoMovieMotionInterval[] = [
+    ...person.holds,
+    ...person.overlays.map(({ entryTime, end }): IAutoMovieMotionInterval => ({
+      start: entryTime,
+      end,
+    })),
+    ...person.layers.flatMap(({ part, start, end }): IAutoMovieMotionInterval[] =>
+      part.tracks
+        .filter((track): boolean =>
+          humanTrackChannels(track).some((channel): boolean => tidal.has(channel)),
+        )
+        .map((track): IAutoMovieMotionInterval => ({
+          start: Math.max(start, track.start),
+          end: Math.min(end, track.end),
+        })),
+    ),
+  ];
   for (const [i, segment] of person.segments.entries()) {
     const { context, end, motion, offset, params } = segment;
     const next: number = person.segments[i + 1]?.entryTime ?? Infinity;
@@ -24,11 +52,18 @@ export function prepareHumanLivingIdle(
         ("sway" in params && params.sway === 0)) continue;
     const contacts = motion.contacts.filter(({ start, end: stop }) =>
       offset + start * motion.end <= end && end <= offset + stop * motion.end);
-    if (contacts.some(({ part }) => part === "leftHand" || part === "rightHand")) continue;
-    if (person.holds.some(({ start, end: stop }) => start <= end && stop > end)) continue;
-    if (person.layers.some(({ layer, start, end: stop }) =>
-      layer.name === "breath" && start < next && stop > end)) continue;
-    spans.set(end, next);
+    if (contacts.some((contact: IAutoMovieMotionHumanPreparedContact): boolean => {
+      if (contact.kind === "strike") return false;
+      const limb: AutoMovieHumanLimb | undefined = findHumanContactLimb(contact.part);
+      return limb === "leftArm" || limb === "rightArm" ||
+        contact.part === "chest" || contact.part === "back";
+    })) continue;
+    let free: readonly IAutoMovieMotionInterval[] = [{ start: end, end: next }];
+    for (const blocked of occupied) {
+      if (blocked.start < blocked.end && blocked.start < next && blocked.end > end)
+        free = subtractHumanAuditInterval(free, blocked);
+    }
+    if (free.length > 0) spans.set(end, free);
   }
   const seed = person.segments[0]?.context.random("living-idle");
   if (spans.size === 0 || seed === undefined) return undefined;
@@ -41,19 +76,22 @@ export function prepareHumanLivingIdle(
   const fade: number = 0.4;
   return {
     at(end, time): number {
-      const next: number | undefined = spans.get(end);
-      if (next === undefined || time <= end || time >= next) return 0;
+      const gap: IAutoMovieMotionInterval | undefined = spans.get(end)?.find(
+        ({ start, end }): boolean => start < time && time < end,
+      );
+      if (gap === undefined) return 0;
       const turns: number = phase + rate * time;
       const u: number = turns - Math.floor(turns);
       const breath: number = u < INSPIRATION
         ? share(u / INSPIRATION)
         : share((1 - u) / (1 - INSPIRATION));
-      return scale * breath * share(Math.min(time - end, next - time) / fade);
+      return scale * breath * share(Math.min(time - gap.start, gap.end - time) / fade);
     },
     moves(start, end): boolean {
       if (start === end) return false;
-      for (const [open, close] of spans)
-        if (open < end && close > start) return true;
+      for (const gaps of spans.values())
+        if (gaps.some((gap): boolean => gap.start < end && gap.end > start))
+          return true;
       return false;
     },
     add(posture, amount): IAutoMovieMotionHumanPosture {

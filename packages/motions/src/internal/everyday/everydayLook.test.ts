@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { everydayLook } from "./everydayLook";
 
 describe("everydayLook", () => {
-  test("plans an overlayable orienting turn that opens stand, walk and look cuts across the full span", async () => {
+  test("plans an overlayable orienting turn with a full-span cut and deliberate gait blends", async () => {
     const body = await humanFixtureBody("m-average");
     const prepared: IAutoMovieMotionHumanPrepared = everydayLook(
       motionActionContext<IAutoMovieMotionHumanLook.IParams>(body, {
@@ -18,9 +19,18 @@ describe("everydayLook", () => {
 
     assert.ok(Math.abs(prepared.end - 1.2) <= 1e-9);
     assert.equal(prepared.overlay, true);
-    assert.ok(prepared.interrupts?.stand !== undefined);
-    assert.ok(prepared.interrupts?.walk !== undefined);
-    assert.ok(prepared.interrupts?.look !== undefined);
+    assert.deepEqual(prepared.interrupts.any, [
+      { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
+    ]);
+    for (const gait of ["walk", "run"] as const)
+      assert.deepEqual(prepared.interrupts[gait], [
+        {
+          window: { start: 0, end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+      ]);
     assert.ok(prepared.contacts.some((c) => c.part === "leftFoot" && c.kind === "plant"));
     assert.ok(prepared.contacts.some((c) => c.part === "rightFoot" && c.kind === "plant"));
   });

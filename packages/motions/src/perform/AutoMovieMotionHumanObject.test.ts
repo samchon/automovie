@@ -4,14 +4,10 @@ import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
   AutoMovieEngineSoftBody,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallPlay,
@@ -23,7 +19,6 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -391,6 +386,8 @@ describe("perform hold", () => {
    * 1. The cup stays at its declared placement. The rack travels along +X.
    * 2. A mounted cup follows the rack's peg with its offset rotated by the peg.
    * 3. A cycle of initial mounts refuses during construction.
+   * 4. A known rack lacking the named peg leaves the cup at its own placement
+   *    and reports the missing affordance. An unknown rack is structural.
    */
   test("Read placed props on their own trajectories and on a moving socket", () => {
     const cup: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -449,6 +446,27 @@ describe("perform hold", () => {
       "rack",
       "cup",
     ], "initial mount cycle path");
+
+    const badSocket: IAutoMovieMotionHumanProp = {
+      ...mounted,
+      mounted: { ...mounted.mounted!, point: "missing" },
+    };
+    const prepared = AutoMovieMotionHumanPerformance.prepare({
+      seed: "mount recovery",
+      performers: [],
+      props: [badSocket, rack],
+      composition: { type: "sequence", parts: [] },
+    });
+    if (prepared.success) assert.fail("the rack has no affordance named missing");
+    assert.deepEqual(prepared.errors.map(({ kind, axis }) => ({ kind, axis })), [
+      { kind: "affordance", axis: "props.cup.mounted.point" },
+    ]);
+    assert.deepEqual(prepared.data.prop("cup")(t), readCup(t));
+    assert.deepEqual(prepared.data.prop("rack")(t), readRack(t));
+
+    const missing = captureRefusal(AutoMovieMotionHumanRefusal, () => prepareProps(mounted));
+    assert.equal(missing?.kind, "participant");
+    assert.equal(missing?.axis, "props.cup.mounted.prop");
   });
 });
 

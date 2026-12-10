@@ -16,8 +16,8 @@ import { planHumanCry } from "./planHumanCry";
 
 /**
  * The documented staging: the right palm covers the cheek from `cover` to
- * `release`, a 4 s hold that carries eight sobs, and the cuts to `stand` and
- * `gesture` open at `release`.
+ * `release`, a 4 s hold that carries eight sobs. A cut to a following action
+ * opens at `release`.
  */
 describe("planHumanCry", () => {
   test("holds the cover for 4 s and spreads eight sobs evenly inside it", async () => {
@@ -46,8 +46,9 @@ describe("planHumanCry", () => {
     assert.ok(hand);
     assert.ok(nclose(hand.start * plan.end, time(plan, "cover")));
     assert.ok(nclose(hand.end * plan.end, time(plan, "release")));
-    assert.equal(plan.interrupts.stand?.[0]?.window.start, "release");
-    assert.equal(plan.interrupts.gesture?.[0]?.window.start, "release");
+    assert.deepEqual(plan.interrupts.any?.map(({ window }) => window), [
+      { start: "release", end: 1 },
+    ]);
   });
 
   test("refuses a right hand occupied at entry", async () => {

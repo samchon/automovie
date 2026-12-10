@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanTravelAvoidance } from "./IAutoMovieMotionHumanTravelAvoidance";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -75,6 +76,9 @@ export namespace IAutoMovieMotionHumanRun {
 
     /** Floor points passed in order before `to`, world metres. */
     via?: IAutoMovieVector3[];
+
+    /** Prepare clearance against placed people and floor obstacles when supplied. */
+    avoid?: IAutoMovieMotionHumanTravelAvoidance;
 
     /** The heading at arrival, degrees about +Y. */
     face?: number;

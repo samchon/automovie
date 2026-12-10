@@ -178,7 +178,7 @@ export function resolveHumanPerformanceSchedule(
         if (recordsLayerEvents)
           recordPlacedHumanActionEvents(self, person, entry);
         if (!overlay && entry.cut === undefined) return;
-        if (overlay) humanPerformanceOverlaysFinish(person, entry);
+        if (overlay) humanPerformanceOverlaysFinish(self, person, entry);
         if (entry.cut !== undefined)
           humanPerformanceContactsCutHolds(person, entry.index, entry.end).apply();
       } catch (error) {

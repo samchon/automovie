@@ -38,8 +38,10 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 import { prepareHumanGroupContacts } from "../group-contact/prepareHumanGroupContacts";
+import type { IInitialHumanPropCustody } from "../human-contact-windows/IInitialHumanPropCustody";
 import { indexSharedCarry } from "../human-contact-windows/human-performance-hold/indexSharedCarry";
 import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
+import { prepareInitialHumanPropCustody } from "../human-contact-windows/prepareInitialHumanPropCustody";
 import { arrestHumanStrikes } from "../human-hit-resolution/arrestHumanStrikes";
 import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
 import { createHumanPerformancePerson } from "../human-performance-reading/createHumanPerformancePerson";
@@ -77,7 +79,6 @@ import { sourceHumanLayers } from "../performance-layers/sourceHumanLayers";
 import {
   resolveHumanPerformanceSchedule,
 } from "../performance-schedule/resolveHumanPerformanceSchedule";
-import { validateInitialPropMounts } from "../rider-placement/validateInitialPropMounts";
 import { listHumanTethersForProp } from "../tethered-props/listHumanTethersForProp";
 import type { IHumanPerformanceBuildOptions } from "./IHumanPerformanceBuildOptions";
 import type { IHumanPerformanceState } from "./IHumanPerformanceState";
@@ -282,29 +283,15 @@ export class HumanPerformanceState implements IHumanPerformanceState {
   ) {
     this.entities = entities;
     const indexed: IHumanPerformanceIndex = this.index;
-    const declared: Map<string, IAutoMovieMotionHumanProp> = new Map();
-    // The last declaration of a prop owns its first declaration's position.
-    for (const prop of input.props ?? []) declared.set(prop.subject, prop);
-    const props: readonly IAutoMovieMotionHumanProp[] = [...declared.values()];
-    try {
-      validateInitialPropMounts(props);
-    } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      recordHumanRefusal(this, error);
-    }
-    const held: Map<string, IAutoMovieMotionHumanProp[]> = new Map();
+    const { props, holds, diagnostics }: IInitialHumanPropCustody =
+      options?.initialProps ?? prepareInitialHumanPropCustody(input);
+    this.diagnostics.push(...diagnostics);
     this.props = props.map(
       (
         prop: IAutoMovieMotionHumanProp,
         index: number,
       ): IAutoMovieMotionHumanPerformanceState.IPropState => {
         indexed.props.set(prop.subject, index);
-        if (prop.held !== undefined) {
-          const subject: string = prop.held.subject;
-          const owned: IAutoMovieMotionHumanProp[] | undefined = held.get(subject);
-          if (owned === undefined) held.set(subject, [prop]);
-          else owned.push(prop);
-        }
         const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
           prop,
           sharedCarry: [],
@@ -379,7 +366,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
           this,
           performer,
           input.seed,
-          held.get(subject) ?? [],
+          holds.get(subject) ?? [],
           stand,
           resolveStanding,
         );
@@ -400,27 +387,6 @@ export class HumanPerformanceState implements IHumanPerformanceState {
         recordHumanRefusal(this, error);
       }
     }
-    // A prop held from the film's start names a performer the performance
-    // places.
-    for (const { prop } of this.props)
-      if (
-        prop.held !== undefined &&
-        findHumanPerson(this, prop.held.subject) === undefined
-      )
-        throw new AutoMovieMotionHumanRefusal({
-            kind: "participant",
-            axis: `props.${prop.subject}.held.subject`,
-            value: prop.held.subject,
-            feasible: {
-              kind: "alternatives",
-              values: people.map(
-                ({ performer }: IAutoMovieMotionHumanSegment.IPerson): string =>
-                  performer.subject,
-              ),
-            },
-            reason: `no performer named ${prop.held.subject} holds ${prop.subject}`,
-            fix: "name a performer of this performance as the prop's holder",
-        });
     // Listed before anything is placed, so a law that reads another
     // person's path can tell a finished chain from one still to be placed,
     // and an action can read what its performer does next.

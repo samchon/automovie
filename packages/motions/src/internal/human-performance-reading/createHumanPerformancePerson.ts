@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionTarget,
@@ -19,7 +18,6 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
 import type { IHeld as IPrepareInitialPropHoldsHeld } from "../human-contact-windows/prepare-initial-prop-holds/IHeld";
-import { prepareInitialPropHolds } from "../human-contact-windows/prepareInitialPropHolds";
 import {
   prepareHumanAimPerformer,
 } from "../human-performance-aim/prepareHumanAimPerformer";
@@ -47,27 +45,17 @@ import { resolveHumanDominance } from "./resolveHumanDominance";
  * Parameter self: The performance's state the person's layer reader reads.
  * Parameter performer: The performer.
  * Parameter seed: The performance seed.
- * Parameter initiallyHeld: This person's held props in declaration order.
+ * Parameter held: This person's fitted initial holds in declaration order.
  * Returns: The person.
  */
 export function createHumanPerformancePerson(
   self: IHumanPerformanceState,
   performer: IAutoMovieMotionHumanPerformer,
   seed: string,
-  initiallyHeld: readonly IAutoMovieMotionHumanProp[],
+  held: readonly IPrepareInitialPropHoldsHeld[],
   stand?: ReturnType<typeof prepareStandPosture>,
   resolveStanding?: ReturnType<typeof prepareResolveHumanPosture>,
 ): IAutoMovieMotionHumanSegment.IPerson {
-  // The props this performer holds from the film's start, their digits closed
-  // on them in the standing posture the first action enters from.
-  const held: IPrepareInitialPropHoldsHeld[] =
-    initiallyHeld.length === 0
-      ? []
-      : prepareInitialPropHolds(
-          performer.body,
-          performer.subject,
-          initiallyHeld,
-        );
   const standing: IAutoMovieMotionHumanPosture = (
     stand ?? prepareStandPosture(performer.body)
   )(performer.at, performer.yaw);

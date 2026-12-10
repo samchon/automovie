@@ -160,8 +160,8 @@ export function walkStepsPelvis(
           heading:
             facing === undefined
               ? along$
-              : (_s: number, point: IAutoMovieVector3): number =>
-                  faced$(point),
+              : (_s: number, point: IAutoMovieVector3, time: number): number =>
+                  faced$(point, time),
         });
 
   // Each foot's rocker hand-overs, the knots its stance pitch is solved at.

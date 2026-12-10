@@ -355,18 +355,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
         "a pin on or outside the capsule",
       );
     if (findings.items.length > 0) return refused();
-    try {
-      run.advance(boundary, observer);
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      findings.push(
-        "physics",
-        `$input.pins[${step}]`,
-        error.message,
-        times[step],
-      );
-      return refused();
-    }
+    run.advance(boundary, observer);
     if (findings.items.length > 0) return refused();
     save(clothPositions, clothVelocities);
     if (boundsAt !== undefined) {
