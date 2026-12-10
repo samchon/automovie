@@ -26,15 +26,10 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanExpression,
-  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "../index";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -58,7 +53,8 @@ describe("everyday expression plan", () => {
    * 4. The palm follows its cheek from `cover` to `release`, with eight sobs
    *    during the contact, two planted feet and a cut that opens on release.
    * 5. A hand already holding a prop refuses before making the face contact.
-   * 6. The full covered cry passes the display verdicts from a standing entry.
+   *
+   * Take-wide verdicts belong to the bake and the e2e template (#5009).
    */
   async function checkExpression(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -225,27 +221,6 @@ describe("everyday expression plan", () => {
         ),
     );
     assert.deepStrictEqual([busy?.kind, busy?.axis, busy?.value], ["affordance", "hand", "bag"], "an occupied right hand cannot cover the face");
-    assertTakeClean(
-      "covered cry",
-      new AutoMovieMotionHumanPerformance({
-        seed: "covered-cry",
-        performers: [
-          {
-            subject: "actor",
-            body,
-            at: { x: 0, y: 0, z: 0 },
-            yaw: 0,
-            proficiency: { type: "level", level: "trained" },
-          },
-        ],
-        props: [],
-        composition: AutoMovieMotionHumanChain.subject("actor").play({
-          name: "cry",
-          template: AutoMovieMotionHumanExpression.cry,
-          params: {},
-        }).node,
-      }),
-    );
   }
 
   /**
@@ -523,11 +498,11 @@ describe("everyday expression plan", () => {
    *
    * Scenarios:
    *
-   * 1. Laughter, guards and a covered cry preserve cues, contacts and refusals in the plan and display.
+   * 1. Laughter, guards and a covered cry preserve cues, contacts and refusals in the plan.
    * 2. Neck and shoulder rolls stay on their named joints and replay their local cues.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The cases describe expression timing, contact and the named joints in the roll.
-   * @evidence contracts/development/testing.md#behavioral-verification The cases use public expression and self-action plans and the covered cry's display verdicts.
+   * @evidence contracts/development/testing.md#behavioral-verification The cases use public expression and self-action plans.
    * @evidence contracts/development/testing.md#independent-expectations Authored cue seconds, anatomical sites and requested repetitions anchor the expectations.
    */
   test("Check everyday expression cues, self-contact and self-action roll plans", async () => {

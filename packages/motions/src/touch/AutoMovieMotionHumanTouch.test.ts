@@ -17,9 +17,6 @@ import {
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTouch,
 } from "../index";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   AutoMovieArchetypeBag,
@@ -125,7 +122,6 @@ describe("touch self shoulder", () => {
       gap <= 0.01,
       `the displayed fingertip misses the right shoulder by ${(gap * 1000).toFixed(1)} mm at ${film.toFixed(3)} s. Fingertip ${JSON.stringify(fingertip.point)}, patch ${JSON.stringify(contact)}`,
     );
-    assertTakeClean("the right fingertip reaches its own shoulder", take);
   });
 });
 
@@ -282,8 +278,9 @@ describe("touch partner takes", () => {
    *
    * Two m-average performers face each other 0.45 m apart after a 0.4 s stand.
    * `a` kisses `b`'s right cheek: the kiss publishes `ready` (the lips
-   * arrive) before `relax` (they leave), the displayed lips reach the cheek
-   * within 5 mm during the hold, and the take passes the take verdicts.
+   * arrive) before `relax` (they leave), and the displayed lips reach the
+   * cheek within 5 mm during the hold. Take-wide verdicts belong to the bake
+   * and the e2e template (#5009).
    */
   test("A cheek kiss between two standing partners, staged through the public chain", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -313,14 +310,14 @@ describe("touch partner takes", () => {
       ),
     );
     assert.ok(separation <= AutoMovieEngineFilmTolerance.SITE, `the displayed lips reach the cheek at ${held.toFixed(3)} s (${(separation * 1000).toFixed(1)} mm)`);
-    assertTakeClean("the cheek kiss", kissed);
   });
 
   /**
    * A shoulder pat between two standing partners, staged through the public chain.
    *
    * `a` pats `b`'s left shoulder: the touch publishes `ready` before
-   * `relax`, and the take passes the take verdicts.
+   * `relax`. Take-wide verdicts belong to the bake and the e2e template
+   * (#5009).
    */
   test("A shoulder pat between two standing partners, staged through the public chain", { timeout: 300_000 }, async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -337,7 +334,6 @@ describe("touch partner takes", () => {
       }),
     );
     ordered(entryOf(patted, "touch"));
-    assertTakeClean("the shoulder pat", patted);
   });
 });
 

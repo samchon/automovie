@@ -21,15 +21,10 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFace,
-  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "../index";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -265,36 +260,6 @@ describe("everyday hand to face", () => {
     assert.deepStrictEqual([zero?.kind, zero?.axis], ["parameter", "end"], "a wipe needs a positive window");
   }
 
-  /**
-   * Audit the fingertip face touch as a complete take through the motions SDK.
-   *
-   * Scenarios:
-   * 1. A standing performer approaches, touches their nose and returns.
-   */
-  async function checkTake(): Promise<void> {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const take: AutoMovieMotionHumanPerformance =
-      new AutoMovieMotionHumanPerformance({
-        seed: "hand-to-face",
-        performers: [
-          {
-            subject: "actor",
-            body,
-            at: { x: 0, y: 0, z: 0 },
-            yaw: 0,
-            proficiency: { type: "level", level: "trained" },
-          },
-        ],
-        props: [],
-        composition: AutoMovieMotionHumanChain.subject("actor").play({
-          name: "handToFace",
-          template: AutoMovieMotionHumanFace.handToFace,
-          params: { contact: { type: "touch", region: "nose" } },
-        }).node,
-      });
-    assertTakeClean("fingertip face touch", take);
-  }
-
   const IDENTITY: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -411,13 +376,6 @@ describe("everyday hand to face", () => {
    * @evidence contracts/development/testing.md#behavioral-verification The refusals are read through the public hand-to-face template.
    */
   test("Unusable hands and contact intervals are refused", checkRefusals);
-
-  /**
-   * A standing performer approaches, touches their nose and returns in a complete take.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The fingertip touch is audited through the motions SDK.
-   */
-  test("A standing performer approaches, touches their nose and returns in a complete take", checkTake);
 
   /**
    * Mimed cup and phone acts preserve the cues without creating prop custody.

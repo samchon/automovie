@@ -25,9 +25,6 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "../index";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 
 /**
@@ -190,8 +187,9 @@ describe("everyday conversation group take", () => {
    *    two participants face the speaker. The three held glances occupy three
    *    seconds of the 3.5-second conversation window.
    * 2. The speaker's prepared requests drive public look actions. Shown head
-   *    rotation changes sides at the redirect, replays after an earlier seek
-   *    and passes the take verdicts.
+   *    rotation changes sides at the redirect and replays after an earlier
+   *    seek. Take-wide verdicts belong to the bake and the e2e template
+   *    (#5009).
    */
   test("Authored changes of speaker and addressee direct gaze in a group take", async () => {
     type Group = IAutoMovieMotionHumanConversation.IGroupGaze;
@@ -308,6 +306,5 @@ describe("everyday conversation group take", () => {
     assert.ok(AutoMovieEngineQuaternion.rotateVector(before, { x: 0, y: 0, z: 1 }).x > 0.1 &&
         AutoMovieEngineQuaternion.rotateVector(after, { x: 0, y: 0, z: 1 }).x < -0.1 &&
         qclose(head(2), after, 1e-12), "shown gaze changes sides and replays after a backward seek");
-    assertTakeClean("group conversation", take);
   });
 });

@@ -48,9 +48,6 @@ import { FamilyCaseKit } from "../executable/cases/FamilyCaseKit";
 import {
   prepareFrame as humanHandPrepareFrame,
 } from "../internal/hand-placement/human-hand/prepareFrame";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 
 /**
@@ -515,53 +512,51 @@ describe("everyday gesture geometry", () => {
   });
 });
 
-describe("everyday look take", () => {
+describe("everyday look plan", () => {
   /**
-   * A look passes the take verdicts, and an uncued look outside the attended
-   * field is refused beside its cued twin.
+   * A look plans its gaze onto the target, and an uncued look outside the
+   * attended field is refused beside its cued twin.
    *
-   * Scenarios, a performer at the origin facing +Z standing 0.3 s and then
-   * looking at a world point:
+   * The look's events are its contract: `gazeOn` when the eyes reach the
+   * target and `settled` when the head and trunk end their turn; a cue delays
+   * the shift by a simple reaction to its sense. Take-wide verdicts belong to
+   * the bake and the e2e template (#5009).
    *
-   * 1. A point 0.6 m right of the heading and 2 m ahead (17 degrees off it) is
-   *    looked at, and the take passes the verdicts on an m-average body.
+   * Scenarios, the public `look` prepared for a performer at the origin
+   * facing +Z on an m-average body:
+   *
+   * 1. A point 0.6 m right of the heading and 2 m ahead (17 degrees off it):
+   *    the eyes reach it after the start, and the head and trunk settle no
+   *    earlier, within the look.
    * 2. A point behind the performer (180 degrees off the heading) is refused on
    *    `yaw` beyond the attended field without a cue, and admitted with
-   *    `cue: "seen"`.
+   *    `cue: "seen"`, whose gaze lands later than the look ahead's: the
+   *    reaction and the half turn come first.
    */
-  test("A look passes the take verdicts, and an uncued look outside the attended field is refused beside its cued twin", async () => {
+  test("plans the gaze onto the target, and refuses an uncued look outside the attended field beside its cued twin", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const perform = (
-      params: IAutoMovieMotionHumanLook.IParams,
-    ): AutoMovieMotionHumanPerformance =>
-      new AutoMovieMotionHumanPerformance({
-        seed: "look-take",
-        performers: [
-          {
-            subject: "a",
-            body,
-            at: { x: 0, y: 0, z: 0 },
-            yaw: 0,
-            proficiency: { type: "level", level: "trained" },
-          },
-        ],
-        props: [],
-        composition: AutoMovieMotionHumanChain.subject("a")
-          .play({
-            name: "stand",
-            template: AutoMovieMotionHumanEveryday.stand,
-            params: { hold: 0.3 },
-          })
-          .play({ name: "look", template: AutoMovieMotionHumanEveryday.look, params }).node,
-      });
+    const look = (params: IAutoMovieMotionHumanLook.IParams): IAutoMovieMotionHumanPrepared =>
+      AutoMovieMotionHumanEveryday.look(motionActionContext(body, params));
+    const at = (prepared: IAutoMovieMotionHumanPrepared, name: string): number => {
+      const event: IAutoMovieMotionEvent | undefined = prepared.events.find(
+        (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
+      );
+      assert.ok(event !== undefined, `the look declares ${name}`);
+      return event.time;
+    };
 
-    assertTakeClean(
-      "m-average look ahead",
-      perform({
-        target: { kind: "point", at: { x: -0.6, y: 1.6, z: 2 }, frame: "world" },
-      }),
+    // 1. The gaze lands, then the head and trunk settle, inside the look.
+    const ahead: IAutoMovieMotionHumanPrepared = look({
+      target: { kind: "point", at: { x: -0.6, y: 1.6, z: 2 }, frame: "world" },
+    });
+    assert.ok(
+      0 < at(ahead, "gazeOn") &&
+        at(ahead, "gazeOn") <= at(ahead, "settled") &&
+        at(ahead, "settled") <= ahead.end,
+      "the eyes reach the point ahead, then the head and trunk settle, within the look",
     );
 
+    // 2. Refused behind without a cue, admitted with one, landing later.
     const behind: IAutoMovieMotionHumanLook.IParams["target"] = {
       kind: "point",
       at: { x: 0, y: 1.6, z: -2 },
@@ -569,7 +564,7 @@ describe("everyday look take", () => {
     };
     let refused: AutoMovieMotionHumanRefusal | undefined;
     try {
-      perform({ target: behind });
+      look({ target: behind });
     } catch (error: unknown) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       refused = error;
@@ -579,9 +574,10 @@ describe("everyday look take", () => {
         refused.feasible?.kind === "range" &&
         refused.feasible.minimum === -60 &&
         refused.feasible.maximum === 60, "uncued look behind exceeds the admitted yaw range");
-    assertTakeClean(
-      "m-average cued look behind",
-      perform({ target: behind, cue: "seen" }),
+    const cued: IAutoMovieMotionHumanPrepared = look({ target: behind, cue: "seen" });
+    assert.ok(
+      at(cued, "gazeOn") > at(ahead, "gazeOn"),
+      "the cued look behind lands its gaze after the look ahead's",
     );
   });
 });
