@@ -10,10 +10,13 @@ import { renderBudgetTargetFixture } from "../internal/test/engine/renderBudgetT
 import { renderReportBudgetFixture } from "../internal/test/engine/renderReportBudgetFixture";
 
 /**
- * The staged triangles: five boxes and twelve instances, drawn twice for the
- * shadow map.
+ * The staged triangles: five boxes and twelve instances, drawn once. The scene
+ * has no environment, so its beauty pass draws no shadow map.
  */
-const TRIANGLES: number = 2 * (5 * BOX_TRIANGLES + 12 * BOX_TRIANGLES);
+const TRIANGLES: number = 5 * BOX_TRIANGLES + 12 * BOX_TRIANGLES;
+
+/** A triangle limit the staged scene exceeds by four triangles. */
+const TIGHT: number = TRIANGLES - 4;
 
 /** The finding of a metric. */
 function finding(
@@ -30,20 +33,21 @@ describe("AutoMovieEngineRenderTarget", (): void => {
    * `evaluateRenderBudget` sets a measured inventory against a budget's limits,
    * one finding for each metric.
    *
-   * Scenarios, on the staged tower (five boxes, twelve instanced windows, one
-   * shadow-casting light, so 2 x (5 + 12) x 12 = 408 triangles):
+   * Scenarios, on the staged tower (five boxes and twelve instanced windows,
+   * and a shadow-casting light in a scene with no environment, which draws no
+   * shadow map, so (5 + 12) x 12 = 204 triangles):
    *
    * 1. Under the generous review budget the report is "within", the triangle finding
-   *    measures 408 against the limit 1000 with no excess, and the report carries
+   *    measures 204 against the limit 1000 with no excess, and the report carries
    *    the budget's tier.
-   * 2. A triangle limit of 400 is "over" by 8, so the whole report is "over".
+   * 2. A triangle limit of 200 is "over" by 4, so the whole report is "over".
    * 3. With no budget the tier is "unbudgeted" and every finding has no limit.
    * 4. The same inputs give the same digest; a different limit another one.
    * 5. A negative limit and a contributor bound of zero are refused.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names within and over limits, unbudgeted reporting, stable and varied digests, and malformed limit and contributor requests.
    * @evidence contracts/development/testing.md#behavioral-verification Measures an authored render subject through the inventory fixture and passes it to the budget evaluator with two limits and an absent budget.
-   * @evidence contracts/development/testing.md#independent-expectations Five boxes and twelve instances have twelve triangles each. Drawing each twice for the shadow pass yields 408. Limits 1000 and 400 give zero and eight excess, respectively.
+   * @evidence contracts/development/testing.md#independent-expectations Five boxes and twelve instances have twelve triangles each, drawn once with no shadow pass: 204. Limits 1000 and 200 give zero and four excess, respectively.
    */
   test("evaluateRenderBudget sets a measured inventory against a budget's limits, one finding for each metric", (): void => {
     const inventory: IAutoMovieRenderInventory = measureRenderBudgetSubject(
@@ -66,14 +70,14 @@ describe("AutoMovieEngineRenderTarget", (): void => {
       ], ["within", "review", TRIANGLES, 1000, 0], "within the generous budget");
     const over: IAutoMovieRenderReport = evaluateRenderBudgetFixture(
       inventory,
-      { ...budget, limits: { ...budget.limits, triangles: 400 } },
+      { ...budget, limits: { ...budget.limits, triangles: TIGHT } },
       target,
     );
     assert.deepEqual([
         over.status,
         finding(over, "triangles").status,
         finding(over, "triangles").excess,
-      ], ["over", "over", TRIANGLES - 400], "over a tight triangle limit");
+      ], ["over", "over", 4], "over a tight triangle limit");
     const open: IAutoMovieRenderReport = evaluateRenderBudgetFixture(
       inventory,
       null,

@@ -45,7 +45,7 @@ export function measureInventoryPopulation(
       source: string,
       metric: AutoMovieRenderMetric,
       cost: number,
-      kind?: NonNullable<IAutoMovieRenderOwnerCost["kind"]>,
+      kind?: IAutoMovieRenderOwnerCost["kind"],
     ) => void;
   } = props;
   // --- every drawn model, measured once at its agreed tier ------------------

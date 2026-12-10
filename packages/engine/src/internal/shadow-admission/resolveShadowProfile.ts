@@ -5,20 +5,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import type { IResolveShadowProfilePolicy } from "./IResolveShadowProfilePolicy";
-import { normalizeShadowFilter } from "./normalizeShadowFilter";
 
 export function resolveShadowProfile(
   props: IAutoMovieResolveShadowProfile.IProps,
 ): IAutoMovieResolveShadowProfile.IResult {
-  const policy: IResolveShadowProfilePolicy = props.shadows ?? {
-    enabled: true,
-    type: "pcf",
-  };
-  const type: "pcf" | "vsm" = normalizeShadowFilter(policy.type);
+  // A pass with no shadow policy draws no shadow map.
+  const enabled: boolean = props.shadows?.enabled ?? false;
+  const type: "pcf" | "vsm" = props.shadows?.type ?? "pcf";
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
-  if (policy.enabled && type === "vsm")
+  if (enabled && type === "vsm")
     props.lights.forEach(
       (
         light: Pick<IAutoMovieLight, "id" | "type" | "castShadow">,
@@ -37,14 +33,12 @@ export function resolveShadowProfile(
     return { success: false as const, violations: out.items };
   return {
     success: true as const,
-    enabled: policy.enabled,
+    enabled,
     type,
     casters: props.lights
       .filter(
         (light: Pick<IAutoMovieLight, "id" | "type" | "castShadow">): boolean =>
-          policy.enabled &&
-          light?.type !== "area" &&
-          light?.castShadow === true,
+          enabled && light?.type !== "area" && light?.castShadow === true,
       )
       .map(
         (

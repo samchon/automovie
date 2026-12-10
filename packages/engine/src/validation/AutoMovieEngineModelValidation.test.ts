@@ -1201,7 +1201,7 @@ describe("AutoMovieEngineModelValidation.validateTextureAssets", (): void => {
     rotationDeg: 0,
     exposure: 1,
     toneMapping: "acesFilmic",
-    shadows: { enabled: true, type: "pcfSoft" },
+    shadows: { enabled: true, type: "pcf" },
   };
 
   const CLEAN_ASSETS: IAutoMovieAssetProvenance[] = [

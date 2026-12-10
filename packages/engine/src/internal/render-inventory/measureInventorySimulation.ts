@@ -50,7 +50,7 @@ export function measureInventorySimulation(
       source: string,
       metric: AutoMovieRenderMetric,
       cost: number,
-      kind?: NonNullable<IAutoMovieRenderOwnerCost["kind"]>,
+      kind?: IAutoMovieRenderOwnerCost["kind"],
     ) => void;
     cite: (
       material: string | null,
@@ -78,7 +78,7 @@ export function measureInventorySimulation(
       source: string,
       metric: AutoMovieRenderMetric,
       cost: number,
-      kind?: NonNullable<IAutoMovieRenderOwnerCost["kind"]>,
+      kind?: IAutoMovieRenderOwnerCost["kind"],
     ) => void;
     cite: (
       material: string | null,

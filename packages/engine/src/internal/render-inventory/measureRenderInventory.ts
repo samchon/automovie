@@ -123,7 +123,7 @@ export function measureRenderInventory(
     // A row is the owner's own cost unless the caller says it is one further
     // pass over what the rows before it already counted. Only the frame passes
     // below say otherwise, and the report ranks the two differently.
-    kind: NonNullable<IAutoMovieRenderOwnerCost["kind"]> = "own",
+    kind: IAutoMovieRenderOwnerCost["kind"] = "own",
   ): void {
     owners.push({ owner, source, metric, cost, kind });
   }

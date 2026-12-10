@@ -49,7 +49,7 @@ export function measureRenderTextures(
     shadows:
       subject.scene.environment?.shadows ??
       (props.settings === undefined
-        ? undefined
+        ? null
         : {
             enabled: props.settings.shadows,
             type:
@@ -130,7 +130,7 @@ export function measureRenderTextures(
         owner,
         path,
         "textures",
-        texture.allocations ?? 1,
+        texture.allocations,
         texture.asset === null ? "runtime" : "own",
       );
   }

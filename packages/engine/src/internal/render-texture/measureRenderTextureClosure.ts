@@ -105,7 +105,7 @@ export function measureRenderTextureClosure(
           : source.explicitMipmaps === true || source.generateMipmaps;
       const allocationKnown: boolean =
         source !== undefined &&
-        source.allocationStateKnown !== false &&
+        source.allocationStateKnown &&
         (source.samplerState !== null || explicitSampler) &&
         (!multi ||
           (source.sourceIdentity !== undefined &&
@@ -185,15 +185,20 @@ export function measureRenderTextureClosure(
     const environmentColorSpace: "srgb" | "linear-environment" =
       source?.environmentColorSpace ??
       (source?.format === "rgba8" ? "srgb" : "linear-environment");
+    // The host reports its sharp-background factory's sampling by a sampler
+    // or a native key. A null key leaves an inherited or mip-linear sampler
+    // uncertified; a known non-mip-linear sampler needs no factory key.
     const factoryReported: boolean =
-      source?.environmentSampler !== undefined ||
-      source?.environmentSamplerState !== undefined;
+      source !== undefined &&
+      (source.environmentSampler !== undefined ||
+        source.environmentSamplerState !== null);
     const factoryRequired: boolean =
       source?.sampler === undefined ||
       source.sampler.minFilter === "linearMipmapLinear";
     const factoryKnown: boolean =
-      source?.environmentSamplerState !== null &&
-      (factoryReported || !factoryRequired);
+      source === undefined ||
+      source.environmentSamplerState !== null ||
+      !factoryRequired;
     const bounded: IAutoMovieRenderTextureSource | undefined =
       source === undefined || factoryKnown
         ? source
@@ -229,14 +234,10 @@ export function measureRenderTextureClosure(
         : scope.owner;
     let rows: IAutoMovieRenderTextureCost[] | undefined =
       derivatives.get(derivativeKey);
-    const atlasBytes: number | null =
-      knownIdentity && source?.allocationStateKnown !== false
-        ? pmremBytes(source)
-        : null;
-    const cubeBytes: number | null =
-      knownIdentity && source?.allocationStateKnown !== false
-        ? backgroundBytes(source)
-        : null;
+    const allocated: boolean =
+      knownIdentity && (source === undefined || source.allocationStateKnown);
+    const atlasBytes: number | null = allocated ? pmremBytes(source) : null;
+    const cubeBytes: number | null = allocated ? backgroundBytes(source) : null;
     if (rows === undefined) {
       rows = [
         {
@@ -245,7 +246,7 @@ export function measureRenderTextureClosure(
           materials: [],
           residents: [],
           bytes: cubeBytes,
-          ...(!knownIdentity ? { allocations: null } : {}),
+          allocations: knownIdentity ? 1 : null,
         },
       ];
       derivatives.set(derivativeKey, rows);
@@ -283,7 +284,7 @@ export function measureRenderTextureClosure(
           materials: [],
           residents: [],
           bytes: atlasBytes,
-          ...(!knownIdentity ? { allocations: null } : {}),
+          allocations: knownIdentity ? 1 : null,
         };
         rows.push(output);
       } else {
@@ -337,7 +338,7 @@ export function measureRenderTextureClosure(
       source.format ?? null,
     ]);
     const allocationKnown: boolean =
-      source.allocationStateKnown !== false &&
+      source.allocationStateKnown &&
       source.samplerState !== null &&
       source.colorSpace !== undefined &&
       source.sourceIdentity !== undefined &&
@@ -389,7 +390,7 @@ export function measureRenderTextureClosure(
       runtimeOwners: Set<string>;
     }): {
       runtimeOwners: string[];
-      allocations?: null | undefined;
+      allocations: number | null;
       assets: string[];
       materials: string[];
       residents: string[];
@@ -405,7 +406,7 @@ export function measureRenderTextureClosure(
       materials: [...entry.materials].sort(compareCodeUnits),
       residents: [...entry.residents].sort(compareCodeUnits),
       bytes: entry.bytes,
-      ...(entry.allocations === null ? { allocations: null } : {}),
+      allocations: entry.allocations,
       runtimeOwners: [...entry.runtimeOwners].sort(compareCodeUnits),
     }),
   );
@@ -433,8 +434,7 @@ export function measureRenderTextureClosure(
           ? "render-target"
           : "transmission-target",
       variant: `render-target:${target.owner}`,
-      allocations:
-        target.formats.length + (target.depthTexture === true ? 1 : 0),
+      allocations: target.formats.length + (target.depthTexture ? 1 : 0),
       materials: [],
       residents:
         target.transmissionScope === undefined
@@ -535,6 +535,7 @@ export function measureRenderTextureClosure(
       materials: [...pbrMaterials].sort(compareCodeUnits),
       residents: [...pbrOwners].sort(compareCodeUnits),
       bytes: 16 * 16 * 2 * 2,
+      allocations: 1,
     });
   if (blur)
     rows.push({
@@ -544,6 +545,7 @@ export function measureRenderTextureClosure(
       materials: [],
       residents: [...blurOwners].sort(compareCodeUnits),
       bytes: blurBytes,
+      allocations: 1,
     });
   const compositors: Set<string> = new Set<string>();
   for (const compositor of props.residency?.displayCompositors ?? []) {
@@ -565,6 +567,7 @@ export function measureRenderTextureClosure(
         materials: [],
         residents: [],
         bytes: copyBytes,
+        allocations: 1,
       });
   }
   for (const row of rows)
@@ -572,7 +575,7 @@ export function measureRenderTextureClosure(
   return rows.sort(
     (a: IAutoMovieRenderTextureCost, b: IAutoMovieRenderTextureCost): number =>
       compareCodeUnits(a.asset ?? "", b.asset ?? "") ||
-      compareCodeUnits(a.variant ?? "", b.variant ?? "") ||
+      compareCodeUnits(a.variant, b.variant) ||
       compareCodeUnits(
         JSON.stringify(a.residents),
         JSON.stringify(b.residents),
