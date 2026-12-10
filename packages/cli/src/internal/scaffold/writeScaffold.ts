@@ -23,7 +23,7 @@ import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
  * written.
  *
  * @returns The report: written, kept and removed files relative to the
- * target, then the next steps.
+ * target, each list in code-unit order, then the next steps.
  */
 export function writeScaffold(
   directory: string,
@@ -61,15 +61,26 @@ export function writeScaffold(
   }
   return (
     `Scaffolded ${formatCount(written.length, "file")} into ${directory}\n\n` +
-    written.map((relative: string): string => `  ${relative}`).join("\n") +
+    listReportedFiles(written) +
     (kept.length === 0
       ? ""
       : `\n\nKept ${formatCount(kept.length, "existing project file")}\n\n` +
-        kept.map((relative: string): string => `  ${relative}`).join("\n")) +
+        listReportedFiles(kept)) +
     (removed.length === 0
       ? ""
       : `\n\nRemoved ${formatCount(removed.length, "instruction file")} this version no longer ships\n\n` +
-        removed.map((relative: string): string => `  ${relative}`).join("\n")) +
+        listReportedFiles(removed)) +
     renderScaffoldNextSteps(directory, props.kind, kept.length !== 0)
   );
+}
+
+/**
+ * Indent each reported file on a line of its own, in UTF-16 code-unit order
+ * whatever the host's locale, so each folder's files stay together.
+ */
+function listReportedFiles(files: readonly string[]): string {
+  return [...files]
+    .sort((a: string, b: string): number => Number(a > b) - Number(a < b))
+    .map((relative: string): string => `  ${relative}`)
+    .join("\n");
 }

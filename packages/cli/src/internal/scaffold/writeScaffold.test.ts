@@ -11,14 +11,17 @@ import { writeScaffold } from "./writeScaffold";
 const PRODUCTION: IAutoMovieTemplateScaffoldProps = { kind: "production", name: "demo-film" };
 
 describe("writeScaffold", () => {
-  test("writes every scaffold file into a missing directory and reports them before the next steps", () => {
+  test("writes every scaffold file into a missing directory and reports them in code-unit order before the next steps", () => {
     withRoot((root: string): void => {
       const directory: string = path.join(root, "film");
       const files: Record<string, string> = AutoMovieTemplateScaffold.create(PRODUCTION);
       const report: string = writeScaffold(directory, PRODUCTION, false);
       for (const [relative, content] of Object.entries(files))
         assert.equal(fs.readFileSync(path.join(directory, relative), "utf8"), content, relative);
+      // The scaffold lists a folder's shared skill pages before its own pages;
+      // the report lists every path in one order.
       const listed: string = Object.keys(files)
+        .sort()
         .map((relative: string): string => `  ${relative}`)
         .join("\n");
       assert.equal(

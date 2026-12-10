@@ -16,8 +16,7 @@ import * as path from "node:path";
  * @param directory The installation directory.
  * @param files The scaffold `AutoMovieTemplateScaffold.create` returned for it.
  * @returns The removed files relative to the installation, with forward
- *   slashes, in code-unit order whatever the host's locale, as the scaffold
- *   compares its file names.
+ *   slashes.
  */
 export function removeUnshippedInstructions(
   directory: string,
@@ -49,7 +48,5 @@ export function removeUnshippedInstructions(
     }
   }
   visit(root);
-  return removed.sort(
-    (a: string, b: string): number => Number(a > b) - Number(a < b),
-  );
+  return removed;
 }
