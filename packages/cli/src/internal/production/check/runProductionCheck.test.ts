@@ -140,27 +140,44 @@ describe("runProductionCheck", () => {
     });
   });
 
-  test.each(["unversioned", "Git-managed"] as const)("invalidates a validation after a %s SDK link changes, preserving unchanged measurements", async (versioning): Promise<void> => {
+  test.each(["unversioned", "Git-managed", "installed"] as const)("invalidates validation when the %s SDK runtime changes and preserves unchanged measurements", async (versioning): Promise<void> => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {
-      const sdk: string = path.join(root, "linked-sdk");
       const modules: string = path.join(root, "node_modules", "@automovie");
-      await fs.mkdir(sdk);
+      const installed: boolean = versioning === "installed";
+      const packageFolder: string = path.join(modules, "camera-fixture");
+      const sdk: string = installed ? packageFolder : path.join(root, "linked-sdk");
+      const entryFolder: string = installed ? path.join(sdk, "lib") : sdk;
+      const witness: string = path.join(entryFolder, installed ? "witness.mjs" : "witness.cjs");
+      const writeWitness = (clearance: number): Promise<void> => fs.writeFile(
+        witness,
+        installed
+          ? `export const clearance = ${clearance};\n`
+          : `module.exports = { clearance: ${clearance} };\n`,
+      );
       await fs.mkdir(modules, { recursive: true });
+      await fs.mkdir(entryFolder, { recursive: true });
       await fs.writeFile(
         path.join(sdk, "package.json"),
-        '{"name":"@automovie/camera-fixture","version":"1.0.0","main":"index.cjs"}\n',
+        JSON.stringify({
+          name: "@automovie/camera-fixture",
+          version: "1.0.0",
+          ...(installed ? { exports: "./lib/index.mjs" } : { main: "index.cjs" }),
+        }),
       );
       await fs.writeFile(
-        path.join(sdk, "index.cjs"),
-        'module.exports = require("./witness.cjs");\n',
+        path.join(entryFolder, installed ? "index.mjs" : "index.cjs"),
+        installed
+          ? 'export { clearance } from "./witness.mjs";\n'
+          : 'module.exports = require("./witness.cjs");\n',
       );
-      const witness: string = path.join(sdk, "witness.cjs");
-      await fs.writeFile(witness, 'module.exports = { clearance: 1 };\n');
-      await fs.symlink(
-        sdk,
-        path.join(modules, "camera-fixture"),
-        process.platform === "win32" ? "junction" : "dir",
-      );
+      await writeWitness(1);
+      if (!installed) {
+        await fs.symlink(
+          sdk,
+          packageFolder,
+          process.platform === "win32" ? "junction" : "dir",
+        );
+      }
       function commit(...files: string[]): void {
         execFileSync("git", ["-C", root, "add", "--", ...files]);
         execFileSync("git", [
@@ -180,10 +197,10 @@ describe("runProductionCheck", () => {
         title: "Inspect the delivery camera",
         scope: "Wide shot",
         inputs: ["chair.json"],
-        validate: (): IAutoMovieProductionCheckValidation.IResult => ({
-          success: true,
-          data: load("@automovie/camera-fixture"),
-        }),
+        validate: (): IAutoMovieProductionCheckValidation.IResult => {
+          const { clearance }: { clearance: number } = load("@automovie/camera-fixture");
+          return { success: true, data: { clearance } };
+        },
       };
       const checks: readonly IAutoMovieProductionCheck.ICheck[] = [
         gap("chair", measured, 1),
@@ -202,7 +219,7 @@ describe("runProductionCheck", () => {
         assert.equal((await check(root, measured, { checks, run: false })).items[1]?.state, "passed");
       }
 
-      await fs.writeFile(witness, 'module.exports = { clearance: 0 };\n');
+      await writeWitness(0);
       const retained: IAutoMovieProductionCheck.IReport =
         await check(root, measured, { checks, run: false });
       assert.deepEqual(states(retained), [

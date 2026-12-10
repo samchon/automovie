@@ -12,6 +12,7 @@ interface IResolvedSdkPackage {
   readonly folder: string;
   readonly signature: InstalledPackage;
   readonly manifest: string;
+  readonly runtimeEntries: () => string[];
 }
 
 /** An installed package as the digest states it. */
@@ -75,7 +76,14 @@ export async function readProductionSdkPackages(
         manifest.name,
         manifest.version,
         await Promise.all(
-          entryFiles(manifest).map(
+          entryFiles([
+            manifest.main ?? null,
+            manifest.module ?? null,
+            manifest.types ?? null,
+            manifest.typings ?? null,
+            typeof manifest.browser === "string" ? manifest.browser : null,
+            manifest.exports ?? null,
+          ]).map(
             async (file: string): Promise<[string, string | null]> => [
               file,
               await hashPresentFile(path.join(folder, file)),
@@ -83,7 +91,15 @@ export async function readProductionSdkPackages(
           ),
         ),
       ];
-      found.push({ folder, signature, manifest: manifestText });
+      found.push({
+        folder,
+        signature,
+        manifest: manifestText,
+        runtimeEntries: (): string[] =>
+          entryFiles([manifest.exports ?? manifest.main ?? "index.js"]).filter(
+            (file: string): boolean => /\.(?:mjs|cjs|js)$/u.test(file),
+          ),
+      });
       await visit(
         folder,
         [
@@ -136,27 +152,15 @@ async function locate(from: string, name: string): Promise<string | null> {
   return null;
 }
 
-/**
- * The files a manifest names as entries: `main`, `module`, `types`,
- * `typings`, a string `browser` and every `exports` target, relative to the
- * package and sorted. A subpath pattern such as `./lib/*.js` names no single
- * file, so it is left out.
- */
-function entryFiles(manifest: IPackageManifest): string[] {
+/** The named entry paths, excluding wildcard exports, in package-relative order. */
+function entryFiles(values: readonly ExportTarget[]): string[] {
   const targets: string[] = [];
   function collect(value: ExportTarget): void {
     if (typeof value === "string") targets.push(value);
     else if (value !== null)
       for (const inner of Object.values(value)) collect(inner);
   }
-  collect([
-    manifest.main ?? null,
-    manifest.module ?? null,
-    manifest.types ?? null,
-    manifest.typings ?? null,
-    typeof manifest.browser === "string" ? manifest.browser : null,
-    manifest.exports ?? null,
-  ]);
+  values.forEach(collect);
   return [
     ...new Set(
       targets

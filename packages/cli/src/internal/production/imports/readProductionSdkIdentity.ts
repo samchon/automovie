@@ -6,6 +6,7 @@ import * as path from "node:path";
 
 import { hashPresentFile } from "../../file/hashPresentFile";
 import { hashText } from "../../file/hashText";
+import { readErrorCode } from "../../file/readErrorCode";
 import { readProductionSdkPackages } from "./readProductionSdkPackages";
 
 /** Identify the installed SDK and the current source of linked workspace packages. */
@@ -30,15 +31,53 @@ export async function readProductionSdkIdentity(root: string): Promise<string> {
     JSON.stringify([
       packages.map(({ signature, manifest }) => [signature, hashText(manifest)]),
       await Promise.all(
+        packages.map(({ folder, runtimeEntries, signature }) =>
+          folder.split(path.sep).includes("node_modules")
+            ? readPublishedArtifacts(folder, runtimeEntries(), signature[2])
+            : [],
+        ),
+      ),
+      await Promise.all(
         [...checkouts].map(([checkout, folders]) =>
           readCheckout(checkout, folders),
         ),
       ),
       await Promise.all(
-        unversioned.map((folder: string) => readLinkedFiles(folder)),
+        unversioned.map((folder: string) => readFiles(folder, "")),
       ),
     ]),
   );
+}
+
+/** Hash the emitted runtime files next to the Node entries, including shared chunks. */
+async function readPublishedArtifacts(
+  folder: string,
+  entries: readonly string[],
+  hashed: readonly (readonly [string, string | null])[],
+): Promise<readonly (readonly [string, string | null])[]> {
+  const extensions: Set<string> = new Set(entries.map(path.posix.extname));
+  if (extensions.has(".js") || extensions.has(".cjs")) {
+    extensions.add(".js");
+    extensions.add(".cjs");
+  }
+  extensions.add(".json");
+  const admitted: ReadonlySet<string> = new Set(
+    hashed.map(([file]): string => path.normalize(file)),
+  );
+  const directories: string[] = [...new Set(entries.map(path.posix.dirname))].sort();
+  const roots: string[] = [];
+  for (const directory of directories) {
+    if (!roots.some((root: string): boolean =>
+      root === "." || directory.startsWith(`${root}/`),
+    )) roots.push(directory);
+  }
+  return (await Promise.all(
+    roots.map((directory: string) =>
+      readFiles(folder, directory, (file: string): boolean =>
+        extensions.has(path.extname(file)) && !admitted.has(file),
+      ),
+    ),
+  )).flat();
 }
 
 /** Find the nearest Git worktree of a resolved link, if there is one. */
@@ -62,7 +101,7 @@ async function readCheckout(
     return [
       "unrecorded",
       (await Promise.all(
-        selected.map((folder: string) => readLinkedFiles(checkout, folder)),
+        selected.map((folder: string) => readFiles(checkout, folder)),
       )).flat(),
     ];
   }
@@ -91,14 +130,19 @@ async function readCheckout(
   ];
 }
 
-/** Hash the regular files of a link with no recorded Git revision. */
-async function readLinkedFiles(
+/** Hash a package tree's regular files, optionally only of the runtime formats. */
+async function readFiles(
   root: string,
-  folder: string = "",
+  folder: string,
+  accepts?: (file: string) => boolean,
 ): Promise<readonly (readonly [string, string | null])[]> {
-  const files: Dirent[] = await fs.readdir(path.join(root, folder), {
-    withFileTypes: true,
-  });
+  let files: Dirent[];
+  try {
+    files = await fs.readdir(path.join(root, folder), { withFileTypes: true });
+  } catch (error) {
+    if (readErrorCode(error) === "ENOENT") return [];
+    throw error;
+  }
   files.sort((a: Dirent, b: Dirent): number =>
     AutoMovieEngineText.compareCodeUnits(a.name, b.name),
   );
@@ -106,8 +150,8 @@ async function readLinkedFiles(
   for (const file of files) {
     if (file.name === ".git" || file.name === "node_modules") continue;
     const relative: string = path.join(folder, file.name);
-    if (file.isDirectory()) rows.push(...(await readLinkedFiles(root, relative)));
-    else if (file.isFile())
+    if (file.isDirectory()) rows.push(...(await readFiles(root, relative, accepts)));
+    else if (file.isFile() && (accepts === undefined || accepts(relative)))
       rows.push([relative, await hashPresentFile(path.join(root, relative))]);
   }
   return rows;
