@@ -45,6 +45,25 @@ After ec56e95302 and tests-ci's e282a8d1f0 (which removed `@ttsc/unplugin` and a
 | archetypes | none | 1.25 s |
 | motions | none | 1.99 s |
 
+## ES layout (#5069)
+
+The shared config emitted one `.mjs` per source module (`preserveModules`), though each package's `exports` name only its entries: `.` for seven packages, and `.` with eleven subpaths for `archetypes`. A production's Vite build, its dev server's pre-bundle and Node's `require(esm)` then resolve every module the entries reach as a file of its own. Both layouts built locally with Rolldown 1.3.1 from a `git archive` of b9fd77393c, outside the checkout, between the 10:54 and 11:02 clock readings; one build each on the shared machine, so the times are single samples:
+
+| Package | Per file: `.mjs` files | empty | bytes | Rolldown ms | Per entry: `.mjs` files | bytes | Rolldown ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| interface | 4,579 | 4,579 | 0 | 4,798 | 1 | 0 | 8 |
+| engine | 8,711 | 1,831 | 9,447,276 | 21,206 | 1 | 7,464,613 | 4,756 |
+| ingest | 80 | 5 | 133,194 | 300 | 1 | 117,223 | 164 |
+| render | 1,966 | 525 | 2,120,741 | 7,169 | 1 | 1,767,398 | 1,526 |
+| viewer | 123 | 23 | 169,234 | 240 | 1 | 147,629 | 576 |
+| archetypes | 4,789 | 845 | 4,505,333 | 12,107 | 40 | 3,375,318 | 7,080 |
+| motions | 11,702 | 3,248 | 12,975,053 | 58,615 | 1 | 9,056,116 | 9,830 |
+| recovery | 291 | 15 | 965,576 | 654 | 1 | 867,772 | 718 |
+
+The Rolldown columns are `rolldown.build`'s wall time in one Node process on this Windows machine, writing included. CI's Linux `build` 48434398943 reported `motions`' per-file step as 1.99 s, and the gap suggests the local 58.6 s is dominated by writing its 11,702 `.mjs` files and their source maps on this machine (inferred, not measured apart); build time is not this change's acceptance, and the bundle's own CI step time comes from the first `build` on it. `archetypes`' 40 files are its 12 entries and the chunks they share, so a class keeps one identity across its subpaths. three.js builds its published ES entries the same way, five entries of one Rollup run sharing `three.core.js` (`utils/build/rollup.config.js`, MIT, 55ac1a2). A first run of the import and Vite phases was stopped by the harness's 30-minute background limit before printing. The second pass never ran: its 12:18 slot yielded to motion-visual, and user order 11 stopped the work at 12:59 (`scaffold/handover.md`).
+
+The method, for a successor. Extract a `git archive` of each package's `src` and `package.json` outside the checkout. For each layout, make an install tree `<layout>/node_modules`: link (as a junction) every third-party dependency and peer to the copy the workspace resolves for that package, and write each SDK package as `node_modules/@automovie/<package>`, a `package.json` with the manifest's name, version, `"type": "commonjs"`, `imports` and `publishConfig.exports` as `exports`, beside the `lib/` that Rolldown 1.3.1 (`rolldown.build`, run from the package's archive folder) writes: HEAD's per-file options (`preserveModules`, `preserveModulesRoot: "src"`, every `src/**/*.{ts,tsx}` but tests and `src/internal/test/`) for one layout, the branch's `config/rolldown.config.ts` for the other. The file counts above come from this step. The second pass, never run: for each published entry (19: `.` of eight packages and `archetypes`' eleven subpaths) and each layout, import it once, from the layout's folder, in a fresh Node process with the compile cache off (`NODE_DISABLE_COMPILE_CACHE=1`), and record the sorted export names' SHA-256 and the import time; the names must be equal per entry. Then, per layout, `vite.build` one consumer module that imports every runtime entry (all but `@automovie/interface`) with `resolve.dedupe: ["three"]`, counting the modules it transforms, and run one cold `vite.optimizeDeps(config, true)` with `optimizeDeps.include` naming the same entries and a fresh `cacheDir`, timing each. Use the workspace's Vite 7.3.8 (`packages/cli/node_modules/vite`).
+
 ## Measurements
 
 `campaign-cli-startup` run 48370041880 (head 983fa57fc1, SwiftShader, ubuntu runner), the first complete run. The installed CLI's medians, merge base against head:
@@ -67,11 +86,23 @@ Run 48434399042 on 1a50d7719b (after the ES builds of #5058 and #5063) measured 
 
 `capture --subject starter --at 1` took 7,458 ms wall: command load 465 ms, Vite server 39 ms, Chromium launch 1,391 ms, page navigation 2,797 ms and one beauty draw 324 ms. `render` of 450 frames took 123,036 ms wall (121,431 ms of progress, 270 ms per frame). The production's `pnpm run dev` page reached its `#root canvas` 4,610 ms after the dev server started, which was ready in 130 ms.
 
-The same run held #5026's acceptance: under `NODE_DEBUG=module`, `automovie test` loaded the engine's `lib/index.mjs` (2 lines) and no `lib/index.js`. Interface appears in neither form: no `require()` reached it, and `NODE_DEBUG=module` traces only the CommonJS loader (the engine's `.mjs` shows because the CommonJS CLI requires it), so whatever imported interface did so through the ES loader. No CommonJS copy of either package loaded.
+Run 48455450336 on ae1f44c458 (base and head both slower on that runner, so compare within the run):
 
-The production's own `automovie build` in that run's `e2e` (48370041917): 23,346 modules transformed, built in 28.51 s; 23,391 modules in 29.38 s on e2e run 48323457390 before. After tests-ci's e282a8d1f0 gave `motions`, `archetypes` and `recovery` ES builds (#5058), `e2e` 48434399122 on 1a50d7719b transformed 16,033 modules and built in 24.58 s: 7,358 fewer modules (31 %) and 4.8 s (16 %) less. Master's last `e2e` (47877262949, ee3ae020d0) built 22,564 modules in 33.73 s. That run failed after the build, in `test_sdk_motion_compose` (#5018, motion-core's foot-slip verdict).
+| Command | Cold base | Cold head | Warm base | Warm head |
+| --- | ---: | ---: | ---: | ---: |
+| `--version` | 2,390.0 ms | 73.7 ms | 1,292.4 ms | 58.9 ms |
+| `--help` | 2,385.6 ms | 71.5 ms | 1,290.0 ms | 60.5 ms |
+| `create` | 2,404.0 ms | 111.9 ms | 1,316.9 ms | 95.5 ms |
+
+`capture --subject starter --at 1` took 6,643 ms from the command's start: command load 614 ms, Vite server 4,084 ms (it now settles the page's dependency bundles before Chromium loads it, 8c08d7051a), Chromium launch 323 ms, navigation 560 ms and one beauty draw 401 ms. `render` of 450 frames took 101.8 s from `render: mount` to `render: publish` (83.6 s in 48447809859; one sample each). The `dev` page reached its `#root canvas` in 5,551 ms. The step that counts the SDK builds `automovie test` loads exits 1 by design, since the starter ships no `test/features` case and an empty suite never passes; it runs under `continue-on-error` for its counts.
+
+Run 48434399042 held #5026's acceptance: under `NODE_DEBUG=module`, `automovie test` loaded the engine's `lib/index.mjs` (2 lines) and no `lib/index.js`. Interface appears in neither form: no `require()` reached it, and `NODE_DEBUG=module` traces only the CommonJS loader (the engine's `.mjs` shows because the CommonJS CLI requires it), so whatever imported interface did so through the ES loader. No CommonJS copy of either package loaded.
+
+The production's own `automovie build` in that run's `e2e` (48370041917): 23,346 modules transformed, built in 28.51 s; 23,391 modules in 29.38 s on e2e run 48323457390 before. After tests-ci's e282a8d1f0 gave `motions`, `archetypes` and `recovery` ES builds (#5058), `e2e` 48434399122 on 1a50d7719b transformed 16,033 modules and built in 24.58 s: 7,358 fewer modules (31 %) and 4.8 s (16 %) less. Master's last `e2e` (47877262949, ee3ae020d0) built 22,564 modules in 33.73 s. That run failed after the build, in `test_sdk_motion_compose` (#5018, motion-core's foot-slip verdict). The per-file layout's last builds, the baseline for #5069: `e2e` 48452217934 on b9fd77393c transformed 16,015 modules in 24.86 s, and 48455450256 on ae1f44c458 the same 16,015 in 20.59 s; both failed after the build at #5018.
 
 ## Open
 
 - #5058: `human` is excluded and stays CommonJS, so a production's build keeps `strictRequires` for it. The issue closes once `build` and `e2e` pass on one head.
-- #4982 host side: the CLI's frame transport (`internal/page/createFrameTransport.ts`) stores each upload under its transfer id until `take` or `discard`, and render's `drawSessionCall` names each id `<session>-<sequence>`, so overlapping uploads of frames N and N+1 need no host change. Both ends of the per-frame protocol are render's.
+- #4982 host side: the CLI's frame transport (`internal/page/createFrameTransport.ts`) stores each upload under its transfer id until `take` or `discard`, and render's `drawSessionCall` names each id `<session>-<sequence>`, so overlapping uploads of frames N and N+1 need no host change. Both ends of the per-frame protocol are render's. The render report's `progress` assumed one operation at a time; with frames drawn ahead it names the oldest request still waiting (audit round 6). `campaign-cli-startup` 48447809859 (066af25daa) rendered the starter's 450 frames in 83.6 s from `render: mount` to `render: publish`, against 149.9 s in 48370041880 (983fa57fc1), per render-perf's #4982 row.
+- #5069: the import and Vite phases of the layout comparison (method above), and the first CI build and `e2e` on the bundle layout. The config is uncommitted at the stop (`scaffold/handover.md`).
+- #5075: measured at 12:35 on Node 22.21.0 with Vite 7.3.8, a held port and an empty root: after `createServer` and a failed `listen`, the process kept `FSEventWrap, FSEventWrap, ProcessWrap` (chokidar's watchers and the esbuild service) and so never exits; after `server.close()` it kept nothing.
