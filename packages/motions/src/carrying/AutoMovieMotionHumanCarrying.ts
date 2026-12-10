@@ -9,8 +9,10 @@ import type {
 import { carryingCarry } from "../internal/carrying/carryingCarry";
 import { carryingCarryBox } from "../internal/carrying/carryingCarryBox";
 import { carryingCarryTray } from "../internal/carrying/carryingCarryTray";
+import { carryingTurn } from "../internal/carrying/carryingTurn";
+import type { AutoMovieMotionHumanLocomotion } from "../locomotion/AutoMovieMotionHumanLocomotion";
 
-/** Travel with a rigid prop already held in both hands. */
+/** Travel or turn with a rigid prop already held in both hands. */
 export namespace AutoMovieMotionHumanCarrying {
   /** The ground destination and the load's separate world-space arrival. */
   export interface IParams {
@@ -38,6 +40,40 @@ export namespace AutoMovieMotionHumanCarrying {
 
   /** The load and route left open by a rigid carry row. */
   export type IRigidRow = Omit<IParams, "type">;
+
+  /** The held prop, its two gripped sites and the turn's heading and window. */
+  export interface ITurn
+    extends Pick<IParams, "prop" | "leftSite" | "rightSite">,
+      Omit<AutoMovieMotionHumanLocomotion.ITurnInPlace, "wait"> {}
+
+  /**
+   * Turn in place with a rigid prop already held in both hands.
+   *
+   * Begin standing on both feet on a level floor, each hand on its named
+   * prop site. The feet step the turn of
+   * `AutoMovieMotionHumanLocomotion.turnInPlace` toward `facing` within
+   * `seconds`, and the stance holds `hold` more seconds, none when absent.
+   * The prop keeps where it rode on the body at entry, in the performer's
+   * root frame, so it turns with the body, both arms fitted to it and both
+   * grips kept past the act. Skill and seed add no variation of their own.
+   *
+   * Events: the turn's foot events and `arrive` as it settles. A cut to
+   * `stand` opens at `arrive` and keeps the grips.
+   *
+   * @param context The standing performer, carrying sites, heading and window.
+   * @returns The prepared turn, the carried prop and its continuing grips.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a non-standing entry or
+   *   a raised foot. `parameter` for nonpositive `seconds`, a negative `hold`
+   *   or a turn that needs more time than `seconds`. `affordance` for an
+   *   unavailable prop or a hand off its site. `reach` for a grip either arm
+   *   cannot keep.
+   * @mechanics delegated
+   */
+  export function turn(
+    context: IAutoMovieMotionHumanActionContext<ITurn>,
+  ): IAutoMovieMotionHumanPrepared {
+    return carryingTurn(context);
+  }
 
   /**
    * Walk with a rigid box whose attitude follows the authored course.

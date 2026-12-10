@@ -231,4 +231,63 @@ describe("carrying rigid load", () => {
     );
     assert.ok(release?.kind === "affordance" && release.axis === "holders[1].site", "the right grip must already hold the prop");
   });
+
+  /**
+   * Pin the two-hand turn in place.
+   *
+   * Scenarios:
+   *
+   * 1. A quarter turn to the left within 5 s, held 0.2 s more, ends at 5.2 s
+   *    with `arrive` at 5 s, writes one course of the load, keeps both grips
+   *    over the whole act and past it, and opens the stand cut at `arrive`
+   *    keeping them.
+   * 2. A window too short for the turn refuses on `end`, and a nonpositive
+   *    window on `seconds`.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the turn's window, its cues, its grips and its refusals.
+   * @evidence contracts/development/testing.md#behavioral-verification The public turn is prepared from a gripped standing entry and read only for its cues, prop course, contact windows, holds, cuts and refusals.
+   * @evidence contracts/development/testing.md#independent-expectations The cue times follow from the authored window, as the documented clock states.
+   */
+  test("turns in place with the load kept in both hands", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const prop: IAutoMovieMotionHumanProp = load(body);
+    const params: AutoMovieMotionHumanCarrying.ITurn = {
+      prop: prop.subject,
+      leftSite: "left-handle",
+      rightSite: "right-handle",
+      facing: { type: "yaw", yaw: 90 },
+      seconds: 5,
+      hold: 0.2,
+    };
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrying.ITurn> =
+      motionActionContext(body, params, {
+        posture: gripped(body, prop),
+        props: [prop],
+        holds: { left: prop.subject, right: prop.subject },
+      });
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanCarrying.turn(context);
+    assert.ok(nclose(motion.end, 5.2, 1e-9) &&
+        nclose(motion.events.find(({ name }) => name === "arrive")?.time ?? -1, 5, 1e-9), "the turn settles at the end of its window and holds");
+    assert.deepEqual(motion.tracks.flatMap((track) => (track.type === "prop" ? [track.prop] : [])), [prop.subject], "one course of the load");
+    assert.deepEqual(motion.contacts.flatMap(({ part, kind, start, end, support }) =>
+        kind === "grip" && support.kind === "prop"
+          ? [[part, support.subject, support.point, start, end]]
+          : [],
+      ), [
+        ["leftHand", prop.subject, "left-handle", 0, 1],
+        ["rightHand", prop.subject, "right-handle", 0, 1],
+      ], "both grips over the whole turn");
+    assert.deepEqual(motion.holds.map(({ side, prop }) => [side, prop]), [
+        ["left", prop.subject],
+        ["right", prop.subject],
+      ], "both grips continue");
+    assert.ok(motion.interrupts.stand?.every(({ window, keep }) => window.start === "arrive" && keep?.includes("grip")), "the stand cut opens at arrive and keeps the grips");
+    for (const [seconds, axis] of [[0.01, "end"], [0, "seconds"]] as const) {
+      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+        AutoMovieMotionHumanRefusal,
+        () => AutoMovieMotionHumanCarrying.turn({ ...context, params: { ...params, seconds } }),
+      );
+      assert.deepEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `a ${seconds} s window`);
+    }
+  });
 });
