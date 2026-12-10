@@ -17,7 +17,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * with a twist 2-0.5-1 with 0.3 s on top; the step-up 2 s up and 2 s down
  * with no pause; high knees 0.35 s up and 0.35 s
  * down and butt kicks 0.3 s and 0.3 s, both with no pause; the jumping jack
- * 0.18 s flights, the flight of its 4 cm hop, with 0.3 s apart and 0.3 s
+ * 0.18 s flights, whose arc rises 4 cm, with 0.3 s apart and 0.3 s
  * together. The take's seed and the performer's skill scatter each
  * repetition's seconds.
  *
@@ -47,12 +47,16 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  *   standing foot and the opposite arm swung forward. With no pause on top,
  *   the act stands one more concentric span on both feet after the last knee.
  * - Butt kicks: as high knees, with the thigh kept 10 degrees ahead of the
- *   hip, the knee folded to 120 degrees and the ankle pointed, so the heel
- *   swings up behind toward the buttock (provisional).
+ *   hip, the knee folded to 130 degrees (the running swing's peak, Novacheck
+ *   1998) or the performer's own flexion range if less, and the ankle pointed,
+ *   so the heel swings up behind toward the buttock.
  * - Jumping jack: the feet jump apart to 1.5 half shoulder widths each side of
- *   the midline (provisional) with the arms raised overhead, and back; a hop of
- *   4 cm (provisional) lifts the body in each jump, the feet free while they
- *   travel.
+ *   the midline (provisional) with the arms raised overhead, and back. Each
+ *   jump is a flight on gravity's arc, the feet free while they travel, and
+ *   each pause is a bounce on the balls of the feet: the knees give to a dip
+ *   that brakes the landing and drive out of it into the next take-off, as
+ *   deep as the flights and the pause's seconds demand. The set opens with a
+ *   dip from the stand and ends rising out of the last landing.
  *
  * Events: the numbered repetition instants; the split squat's `enter`,
  * `release` and `relax` around them; the step-up's `stepOn`, `top`,

@@ -37,7 +37,8 @@ import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkout
  * the lunge twist alternating its lead and turning the trunk over it, the
  * split squat stepping into its stance once and out after the last
  * repetition, high knees and butt kicks raising alternate legs over the
- * standing foot, and the jumping jack's flights apart and together. The
+ * standing foot, and the jumping jack bouncing on the balls of the feet
+ * between its flights apart and together. The
  * step-up instead moves one foot per stance onto and off its surface over
  * the support planner (`prepareStepUp`). Each moving span is its own
  * trial of the performer's timing, a novice's less regular than an elite's.
@@ -74,8 +75,8 @@ export function prepareStandingExercise(
   const counted: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams> =
     { ...context, params: { ...params, count } };
   const row: IStandingExerciseRow = ROWS[params.kind](counted, tempo, pace.top);
-  const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IAutoMovieMotionHumanExerciseKey.IKey> =
-    AutoMovieMotionHumanPhases.repeat(context, {
+  const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IStandingExerciseRow.Key> =
+    AutoMovieMotionHumanPhases.repeat<IStandingExerciseRow.Key>(context, {
       enter: { name: "enter", length: row.enter?.seconds ?? 0 },
       ...(row.enter === undefined ? {} : { first: row.enter.key }),
       count,
@@ -91,6 +92,13 @@ export function prepareStandingExercise(
         row.steps.flatMap(({ leave, arrive }): string[] => [`${leave}${n}`, `${arrive}${n}`]),
       ),
   );
+  // The body moves through a take-off and a landing, and stops at every
+  // other key.
+  const moving: ReadonlySet<string> = new Set(
+    (row.flights ?? []).flatMap(
+      ({ start, end }: IAutoMovieMotionHumanBase.ISupportFlight<string>): string[] => [start, end],
+    ),
+  );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.support(context, {
@@ -104,14 +112,18 @@ export function prepareStandingExercise(
       keys: keys.map(
         ({ time, value }): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
           time,
-          // An alternating row reaches its mirrored key on even repetitions.
+          // A timed key is read on the clock; an alternating row reaches its
+          // mirrored key on even repetitions.
           posture:
-            alternate !== undefined && even.has(time)
-              ? alternate(value)
-              : value,
-          stop: true,
+            typeof value === "function"
+              ? value(phases, time)
+              : alternate !== undefined && even.has(time)
+                ? alternate(value)
+                : value,
+          stop: !moving.has(time),
         }),
       ),
+      ...(row.flights === undefined ? {} : { flights: row.flights }),
       balance: row.balance,
       ends: "standing",
     }),

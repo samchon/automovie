@@ -20,9 +20,9 @@ import { standingExerciseStrideContact } from "./standingExerciseStrideContact";
  * whose trunk turns toward the lead leg as the hips come down, the lumbar
  * spine 30 degrees and the thoracic 25 with both arms reaching ahead at
  * shoulder height, and turns back as they rise. The lead alternates, the
- * first on `side`; between repetitions both feet stand on their balls, since
- * each one trails in turn (provisional; the angles are the historical
- * workout table's lunge-twist key).
+ * first on `side`; on its entry place each foot bears on its toes
+ * (`standingExerciseToes`), since each one trails in turn (provisional; the
+ * angles are the historical workout table's lunge-twist key).
  *
  * @param context The standing entry and the lunge.
  * @param tempo The spans.
@@ -69,7 +69,7 @@ export function standingExerciseLungeTwist(
               leave: `eccentricStart${n}`,
               time: `top${n}`,
             })),
-            "ball",
+            "toe",
           ),
           ...leads(side).map(
             (n: number): IAutoMovieMotionHumanBase.ISupportContact<string> =>

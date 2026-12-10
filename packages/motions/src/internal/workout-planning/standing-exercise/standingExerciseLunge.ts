@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import type { IStandingExerciseRow } from "./IStandingExerciseRow";
 import type { IStandingExerciseStride } from "./IStandingExerciseStride";
 import { standingExerciseFeet } from "./standingExerciseFeet";
 import { standingExerciseLungeSteps } from "./standingExerciseLungeSteps";
 import { standingExerciseStride } from "./standingExerciseStride";
 import { standingExerciseStrideContact } from "./standingExerciseStrideContact";
+import { standingExerciseToes } from "./standingExerciseToes";
 
 /**
  * The forward lunge's repetition: the lead foot swings out over the first
@@ -39,7 +39,7 @@ export function standingExerciseLunge(
   return {
     steps: standingExerciseLungeSteps(tempo, top, stride, stride.bottom),
     contacts: [
-      AutoMovieMotionHumanFoot.entryContact<string>(context, stride.trail, "ball"),
+      standingExerciseToes(context, stride.trail),
       ...standingExerciseFeet(
         context,
         stride.lead,

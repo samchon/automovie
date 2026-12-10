@@ -520,10 +520,13 @@ describe("exercise beat footwork plan figures", () => {
  *    its stroke ends before the first landing, a beat later, the landings
  *    are a beat apart, the last falls where the hand starts down, and the
  *    left foot bears throughout.
- * 3. Two beats, a fractional count and a zero tempo refuse.
+ * 3. Both turns report the head's lead (`turn.headLead`) and the free arms'
+ *    carriage (`dance.carriageShoulder`, `dance.carriageAbduction`,
+ *    `dance.carriageElbow`) among their defaults.
+ * 4. Two beats, a fractional count and a zero tempo refuse.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each turn's beat clock, its pivot foot, the raised hand's stroke and the refused inputs.
- * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares each turn from one standing body and reads only its events, contact windows, cuts and refusals.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each turn's beat clock, its pivot foot, the raised hand's stroke, the defaults its head and arms read and the refused inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares each turn from one standing body and reads only its events, contact windows, cuts, reported defaults and refusals.
  * @evidence contracts/development/testing.md#independent-expectations The landing seconds follow from 60 / bpm and the documented one step a beat, the pivot from `side`, independently of the plan.
  */
 describe("exercise dance turn plan", () => {
@@ -565,6 +568,9 @@ describe("exercise dance turn plan", () => {
     assert.ok(turn.contacts.some(({ part, kind, start, end }) =>
         part === "leftFoot" && kind === "plant" && nclose(start, 0) && nclose(end, 1),
       ), "the left foot pivots bearing throughout");
+    for (const [name, planned] of [["spin", spin], ["underarmTurn", turn]] as const)
+      for (const key of ["turn.headLead", "dance.carriageShoulder", "dance.carriageAbduction", "dance.carriageElbow"])
+        assert.ok(planned.defaults.some((use) => use.key === key), `${name} reports ${key}`);
 
     for (const [params, axis] of [
       [{ kind: "spin", count: 2 }, "count"],
@@ -615,7 +621,6 @@ describe("exercise workout template plan standing", () => {
     ["frontSquat", "bottom1", 2.6, 3.8, 4.6],
     ["gobletSquat", "bottom1", 2.6, 3.8, 4.6],
     ["goodMorning", "bottom1", 2.6, 3.8, 4.6],
-    ["header", "contact1", 0.42, 0.72, 0.72],
     ["kettlebellSwing", "float1", 1.2, 1.7, 2.5],
     ["lateralRaise", "top1", 1.7, 2.9, 3.7],
     ["legSwings", "front1", 0.4, 1.3, 1.3],

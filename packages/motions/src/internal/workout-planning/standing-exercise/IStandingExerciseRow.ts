@@ -1,9 +1,8 @@
 import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
-
-import type { StandingWorkoutStep } from "../standing-workout/StandingWorkoutStep";
 
 /** One standing exercise's repetition, the feet's support and its balance. */
 export interface IStandingExerciseRow {
@@ -12,10 +11,10 @@ export interface IStandingExerciseRow {
    * `enter`, and the key it lands in as the first repetition leaves; the
    * repetitions start on the entry stance when absent.
    */
-  enter?: IStandingExerciseRow.IStep;
+  enter?: IStandingExerciseRow.IEnter;
 
-  /** One repetition's legs, the first leaving at `eccentricStart`. */
-  steps: [StandingWorkoutStep, ...StandingWorkoutStep[]];
+  /** One repetition's legs, the first repetition's own instants numbered 1. */
+  steps: [IStandingExerciseRow.Step, ...IStandingExerciseRow.Step[]];
 
   /**
    * The key an even repetition reaches in place of an odd one's, for a row
@@ -37,10 +36,31 @@ export interface IStandingExerciseRow {
   /** Every support of the feet over the whole repeated clock. */
   contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[];
 
+  /**
+   * The intervals no foot bears over the whole repeated clock, each a
+   * take-off and a landing; none when absent.
+   */
+  flights?: IAutoMovieMotionHumanBase.ISupportFlight<string>[];
+
   /** Whether the fit keeps the body over its bearing feet. */
   balance: "static" | "free";
 }
 export namespace IStandingExerciseRow {
+  /** A leg of the repetition, its key stated or read on the timed clock. */
+  export type Step = IAutoMovieMotionHumanPhases.IRepeatedStep<Key>;
+
+  /**
+   * A key, or the key a leg reaches read at its arrival `time` on the timed
+   * clock, after the manner and each repetition's own seconds: a bounce's
+   * dip, whose depth follows the seconds the performer takes.
+   */
+  export type Key =
+    | IAutoMovieMotionHumanExerciseKey.IKey
+    | ((
+        phases: IAutoMovieMotionHumanPhases<string>,
+        time: string,
+      ) => IAutoMovieMotionHumanExerciseKey.IKey);
+
   /** A step into or out of the row's stance. */
   export interface IStep {
     /** Seconds the step takes, greater than zero. */
@@ -48,6 +68,15 @@ export namespace IStandingExerciseRow {
 
     /** The key the step lands in. */
     key: IAutoMovieMotionHumanExerciseKey.IKey;
+  }
+
+  /** The step into the row's stance, which may land in a timed key. */
+  export interface IEnter {
+    /** Seconds the step takes, greater than zero. */
+    seconds: number;
+
+    /** The key the step lands in as the first repetition leaves. */
+    key: Key;
   }
 
   /** A row's close after its last repetition. */

@@ -16,9 +16,10 @@ import type { IStandingExerciseTempo } from "./IStandingExerciseTempo";
  *   (provisional).
  * - `stepUp`: 2 s up and 2 s down with no pause, a second for each foot's
  *   move (provisional; the support planner's own move).
- * - `jumpingJack`: each jump's flight 0.18 s, the flight of the contract's
- *   4 cm hop, `2 sqrt(2 h / g)` with `h` 0.04 m and `g` 9.81 m/s², then
- *   0.3 s on the floor apart and 0.3 s together: about a jack a second.
+ * - `jumpingJack`: each jump's flight 0.18 s, the flight of a 4 cm hop,
+ *   `2 sqrt(2 h / g)` with `h` 0.04 m and `g` 9.81 m/s², then 0.3 s on the
+ *   floor apart and 0.3 s together, each shared between the landing's sink
+ *   and the next take-off's push: about a jack a second (provisional).
  */
 export const STANDING_EXERCISE_TEMPI: Readonly<
   Record<IAutoMovieMotionHumanExercise.Kind, IStandingExerciseTempo>

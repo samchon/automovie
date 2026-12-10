@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanExercise,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import type { IStandingExerciseRow } from "./IStandingExerciseRow";
 import type { IStandingExerciseStride } from "./IStandingExerciseStride";
 import { standingExerciseFeet } from "./standingExerciseFeet";
 import { standingExerciseStride } from "./standingExerciseStride";
 import { standingExerciseStrideContact } from "./standingExerciseStrideContact";
+import { standingExerciseToes } from "./standingExerciseToes";
 
 /**
  * The split squat's set: the lead foot steps once into the lunge's split
@@ -53,7 +53,7 @@ export function standingExerciseSplitSquat(
     ],
     release: { type: "step", seconds: STEP, key: stride.standing, settle: top },
     contacts: [
-      AutoMovieMotionHumanFoot.entryContact<string>(context, stride.trail, "ball"),
+      standingExerciseToes(context, stride.trail),
       ...standingExerciseFeet(context, stride.lead, [{ leave: "enter", time: "relax" }]),
       standingExerciseStrideContact(stride, "eccentricStart1", "release"),
     ],

@@ -39,7 +39,6 @@ export namespace AutoMovieMotionHumanWorkout {
     | "frontSquat"
     | "gobletSquat"
     | "goodMorning"
-    | "header"
     | "kettlebellSwing"
     | "lateralRaise"
     | "legSwings"
@@ -216,10 +215,12 @@ export namespace AutoMovieMotionHumanWorkout {
    * A `spin` is a paddle turn: the `side` foot, else the dominant one, turns
    * in place on its ball while the other foot steps around it, landing on
    * each of `count` beats a `count`th of a full turn further, toward the
-   * pivot's side; the act then settles one beat on both feet. An
-   * `underarmTurn` is the same turn under the raised hand on the pivot's
-   * side: the hand rises as the `raiseHand` gesture's stroke, the steps fill
-   * its held stroke, and the hand comes down after the last.
+   * pivot's side; the act then settles one beat on both feet. Through the
+   * steps the head leads the turn by the defaults' `turn.headLead`, and each
+   * free arm is carried rounded before the waist at the `dance.carriage*`
+   * angles. An `underarmTurn` is the same turn under the raised hand on the
+   * pivot's side: the hand rises as the `raiseHand` gesture's stroke, the
+   * steps fill its held stroke, and the hand comes down after the last.
    *
    * @param context The standing entry, figure and tempo or score.
    * @returns The prepared figure with one beat cue per beat, and one footfall
@@ -293,17 +294,25 @@ export namespace AutoMovieMotionHumanWorkout {
    *   at `stepOff<n>`, and the lead foot follows at `down<n>`; each foot on
    *   the surface lies half a forearm and hand in from its near edge. The two
    *   moves up share the concentric seconds and the two down the eccentric
-   *   ones.
+   *   ones, each a moving span of the performer's clock.
    * - `highKnees`: one knee rises per repetition until its thigh is level,
    *   alternating from `side`, the arms swinging opposite with bent elbows,
    *   the hips kept over the standing foot; after the last knee the act
    *   stands one more concentric span on both feet, from `settle`.
    * - `buttKicks`: as `highKnees`, the thigh kept 10 degrees ahead of the
-   *   hip while the knee folds to 120 degrees with the ankle pointed, so
-   *   the heel swings up behind.
+   *   hip while the knee folds to 130 degrees (Novacheck 1998, the running
+   *   swing's peak) or the performer's own flexion range if less, with the
+   *   ankle pointed, so the heel swings up behind.
    * - `jumpingJack`: the feet jump apart to 1.5 half shoulder widths from the
-   *   midline with the arms swept overhead and jump back together, each
-   *   flight lifting the body 4 cm at `apexOut<n>` or `apexIn<n>`.
+   *   midline with the arms swept overhead and jump back together. Each jump
+   *   is a declared flight of the support fit, the body on gravity's arc, from
+   *   `eccentricStart<n>` to `bottom<n>` and from `concentricStart<n>` to
+   *   `top<n>`. Each pause is a bounce on the balls of the feet: the knees give
+   *   to `dipApart<n>` or `dipTogether<n>` and drive into the next take-off.
+   *   The dip sinks `v t / 2` for each half's flight rate `v` over its seconds
+   *   `t` on the timed clock, the deeper half's depth, so it follows the
+   *   manner and each repetition's seconds. The set opens with a dip from the
+   *   stand over `enter` and rises out of the last from `release`.
    *
    * Each repetition but a step-up's emits `eccentricStart<n>`, `bottom<n>`,
    * `concentricStart<n>` and `top<n>`, takes the tempo's eccentric, pause and
@@ -311,7 +320,8 @@ export namespace AutoMovieMotionHumanWorkout {
    * lunge and the split squat, 2-0.5-1 and 0.3 s for the lunge twist,
    * 2-0-2 for the step-up, 0.35-0-0.35 and none for high knees, 0.3-0-0.3 and none for butt kicks,
    * and for the jumping jack 0.18 s flights, the flight of a 4 cm hop, 0.3 s
-   * apart and 0.3 s together. Each moving span is its own trial of the
+   * apart and 0.3 s together, each pause shared between its sink and its
+   * push. Each moving span is its own trial of the
    * performer's timing, a novice's less regular than an elite's. A cut at
    * `relax` into standing, walking, a workout or another exercise keeps both
    * feet. The angles and seconds are provisional (ACSM's Guidelines, 11th
@@ -323,9 +333,16 @@ export namespace AutoMovieMotionHumanWorkout {
    * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding or
    *   unplanted entry; `parameter` on a count that is not a positive whole
    *   number or a negative tempo span, on `on` missing from a step-up or
-   *   given to another kind, and on a step-up's bottom pause, zero-second
-   *   move or manner; and the support fit's refusals.
-   * @mechanics delegated
+   *   given to another kind, on a step-up's bottom pause or zero-second
+   *   move, and on `tempo` for a jumping jack whose bounce sinks deeper than
+   *   the performer's knees and ankles bend; and the support fit's refusals.
+   * @mechanics local the rows' keyed postures and footprints in closed form
+   *   from the leg's lengths and the joints' ranges: the stride's lead
+   *   footprint and trailing knee (`standingExerciseStride`), the butt kick's
+   *   knee within its flexion range (`standingExerciseButtKicks`), and the
+   *   jumping jack's bounce depth from its flights' rates and the knee bend
+   *   that sinks it (`standingExerciseJumpingJack`), which the declared
+   *   flights' landing and take-off would own in `Base.support`
    */
   export function exercise(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
@@ -341,8 +358,9 @@ export namespace AutoMovieMotionHumanWorkout {
    * `enter` sets up the first pose. `release` returns to the entry unless
    * `stay` is set. At `relax`, cuts to `stand`, `walk` and `workout`
    * keep the stance foot. Start with both feet planted on level ground.
-   * The closed hold is a solo ballroom pose. The soccer rows stage the
-   * body around a contact cue. Arabesque, leg swings and thigh trap bear
+   * The closed hold is a solo ballroom pose. The chest and thigh traps
+   * stage the body around a contact cue; a header is
+   * `AutoMovieMotionHumanSport.header`, which heads a live ball. Arabesque, leg swings and thigh trap bear
    * on the left foot. Calf raises bear through the balls of the feet. Other
    * rows keep both feet planted. Power clean keys show an unloaded lift
    * with separate extension, catch and standing rack cues; snatch keys show

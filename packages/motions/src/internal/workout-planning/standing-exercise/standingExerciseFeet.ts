@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
+import { standingExerciseToes } from "./standingExerciseToes";
 
 /**
  * A foot's support on its entry place around the windows it leaves that place
@@ -17,17 +18,20 @@ import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHuma
  * @param side The foot.
  * @param away The windows the foot is off its entry place, in order: it
  *   leaves at `leave` and stands there again from `time`.
- * @param point The point that bears; the sole when absent.
+ * @param point The point that bears: the ball, or the toes, flat on the floor
+ *   under a heel free to rise (`standingExerciseToes`); the sole when absent.
  * @returns The foot's entry supports.
  */
 export function standingExerciseFeet(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   away: readonly IAutoMovieMotionHumanFoot.IPatternWindow<string>[],
-  point?: "ball",
+  point?: "ball" | "toe",
 ): IAutoMovieMotionHumanBase.ISupportContact<string>[] {
   const entry: IAutoMovieMotionHumanBase.ISupportContact<string> =
-    AutoMovieMotionHumanFoot.entryContact<string>(context, side, point);
+    point === "toe"
+      ? standingExerciseToes(context, side)
+      : AutoMovieMotionHumanFoot.entryContact<string>(context, side, point);
   return [undefined, ...away].map(
     (
       before: IAutoMovieMotionHumanFoot.IPatternWindow<string> | undefined,

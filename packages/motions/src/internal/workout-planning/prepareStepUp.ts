@@ -3,10 +3,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
@@ -20,16 +22,18 @@ import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
  * (`down<n>`). Each foot set on the surface lies half a forearm and hand
  * in from its near edge, so the heel bears on it too. The two moves up share
  * the tempo's concentric seconds and the two moves down its eccentric
- * seconds (provisional; ACSM's Guidelines, 11th ed.).
+ * seconds (provisional; ACSM's Guidelines, 11th ed.). Each move is one
+ * moving phase of the performer's clock, which the manner varies as it
+ * varies every other exercise's spans.
  *
  * @param context The standing entry, already admitted standing on planted
  *   feet, and the set.
  * @param count Whole repetitions.
  * @param tempo The spans.
  * @returns The prepared set.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on a missing `on`, a tempo with a pause at the bottom
- *   or a move of no seconds, and a `manner`, which the planner does not take;
- *   and the support planner's refusals.
+ * @throws {AutoMovieMotionHumanRefusal} `parameter` on a missing `on`, or a
+ *   tempo with a pause at the bottom or a move of no seconds; and the support
+ *   planner's refusals.
  */
 export function prepareStepUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
@@ -45,32 +49,44 @@ export function prepareStepUp(
       reason: "a step-up steps onto a raised surface",
       fix: "name the surface the set steps onto, such as a box's top",
     });
-  if (manner !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "manner",
-      value: manner,
-      reason: "the support planner a step-up runs on keeps each move's own seconds",
-      fix: "omit the manner and set the tempo",
-    });
   AutoMovieMotionHumanRefusal.Bound.within("tempo.bottomPauseDuration", tempo.bottomPauseDuration, 0, 0, "s");
   const up: number = AutoMovieMotionHumanRefusal.Bound.above("tempo.concentricDuration", tempo.concentricDuration, 0, "s") / 2;
   const down: number = AutoMovieMotionHumanRefusal.Bound.above("tempo.eccentricDuration", tempo.eccentricDuration, 0, "s") / 2;
   const lead: Part = `${side ?? "right"}Foot`;
   const trail: Part = lead === "rightFoot" ? "leftFoot" : "rightFoot";
   const climb: IAutoMovieMotionHumanLieDown.IPose = climbing(side ?? "right");
-  const stances: IAutoMovieMotionHumanSupport.IStance[] = Array.from(
+  const moves: Omit<IAutoMovieMotionHumanSupport.IStance, "duration">[] = Array.from(
     { length: count },
-    (_, i: number): IAutoMovieMotionHumanSupport.IStance[] => {
+    (_, i: number): Omit<IAutoMovieMotionHumanSupport.IStance, "duration">[] => {
       const n: number = i + 1;
       return [
-        { contacts: [onto(lead), bear(trail)], prefer: climb, duration: up, event: `stepOn${n}` },
-        { contacts: [bear(lead), onto(trail)], prefer: GET_UP_POSES.stood, duration: up, event: `top${n}` },
-        { contacts: [bear(lead), bear(trail, true)], prefer: climb, duration: down, event: `stepOff${n}` },
-        { contacts: [bear(lead, true), bear(trail)], prefer: GET_UP_POSES.stood, duration: down, event: `down${n}` },
+        { contacts: [onto(lead), bear(trail)], prefer: climb, event: `stepOn${n}` },
+        { contacts: [bear(lead), onto(trail)], prefer: GET_UP_POSES.stood, event: `top${n}` },
+        { contacts: [bear(lead), bear(trail, true)], prefer: climb, event: `stepOff${n}` },
+        { contacts: [bear(lead, true), bear(trail)], prefer: GET_UP_POSES.stood, event: `down${n}` },
       ];
     },
   ).flat();
+  // The performer's clock times each move, the manner varying it.
+  const clock: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence<string>(context, {
+    phases: moves.map(
+      (_, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+        name: `move${i}`,
+        length: i % 4 < 2 ? up : down,
+      }),
+    ),
+    ...(manner === undefined ? {} : { manner }),
+  });
+  const stances: IAutoMovieMotionHumanSupport.IStance[] = moves.map(
+    (move, i: number): IAutoMovieMotionHumanSupport.IStance => ({
+      ...move,
+      duration: AutoMovieMotionHumanPhases.span(
+        clock,
+        `move${i}`,
+        i + 1 < moves.length ? `move${i + 1}` : "end",
+      ),
+    }),
+  );
   return AutoMovieMotionHumanTerrain.support({
     ...context,
     params: { stances, on, ...(balance === undefined ? {} : { balance }) },

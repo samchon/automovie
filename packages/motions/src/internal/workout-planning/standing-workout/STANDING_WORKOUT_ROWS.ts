@@ -124,27 +124,6 @@ export const STANDING_WORKOUT_ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.
     { leave: "lower", arrive: "bottom", seconds: 1.8, key: standingWorkoutPitched(65, -10, { ...standingWorkoutLegs(75, 15, 5), ...STANDING_WORKOUT_GOOD_MORNING_RACK }) },
     { leave: "rise", arrive: "top", seconds: 1.2 }, STANDING_WORKOUT_BOTH_FEET,
   ),
-  header: {
-    approach: 0,
-    count: 1,
-    first: STANDING_WORKOUT_REST,
-    steps: [
-      {
-        leave: "load",
-        arrive: "loaded",
-        seconds: 0.3,
-        key: standingWorkoutPitched(-12, -10, { ...standingWorkoutLegs(-12, 0, 0), ...standingWorkoutArms([0, 25, 0], 40) }),
-      },
-      {
-        leave: "snap",
-        arrive: "contact",
-        seconds: 0.12,
-        key: standingWorkoutPitched(15, 15, { ...standingWorkoutLegs(15, 0, 0), ...standingWorkoutArms([0, 25, 0], 40) }),
-      },
-      { leave: "reset", arrive: "stood", seconds: 0.3, key: STANDING_WORKOUT_REST },
-    ],
-    feet: STANDING_WORKOUT_BOTH_FEET,
-  },
   kettlebellSwing: standingWorkoutPair(
     0.8, 8, standingWorkoutPitched(50, -20, { ...standingWorkoutLegs(70, 30, 10), ...standingWorkoutArms([25, 0, 0], 3) }),
     { leave: "swing", arrive: "float", seconds: 0.4, key: standingWorkoutPitched(-3, 0, { ...standingWorkoutLegs(-3, 0, 0), ...standingWorkoutArms([87, 0, 0], 3) }) },

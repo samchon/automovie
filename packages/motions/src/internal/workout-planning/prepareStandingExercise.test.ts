@@ -133,7 +133,7 @@ describe("prepareStandingExercise", () => {
     assert.equal(at(squat({}, "s1"), "bottom1"), at(squat({}, "s1"), "bottom1"));
   });
 
-  test("refuses a count that is not a positive whole number, a negative tempo span, and a surface, manner or bottom pause its kind does not take", () => {
+  test("refuses a count that is not a positive whole number, a negative tempo span, and a surface or bottom pause its kind does not take", () => {
     for (const [params, axis] of [
       [{ kind: "lunge", count: 1.5 }, "count"],
       [{ kind: "highKnees", count: 0 }, "count"],
@@ -146,7 +146,6 @@ describe("prepareStandingExercise", () => {
       ],
       [{ kind: "stepUp" }, "on"],
       [{ kind: "squat", on: BOX }, "on"],
-      [{ kind: "stepUp", on: BOX, manner: { pace: 1.2 } }, "manner"],
       [
         {
           kind: "stepUp",
@@ -188,12 +187,15 @@ describe("prepareStandingExercise", () => {
  *    leaves its place as the act opens has no support there.
  * 3. The step-up moves one foot per stance onto a box and off it, in order
  *    `stepOn`, `top`, `stepOff` and `down` each repetition, both feet
- *    bearing on the box at some point.
+ *    bearing on the box at some point. A brisker manner (`pace` 1.2) takes
+ *    each move sooner, so the same draw reaches every cue earlier.
  * 4. Each stepping kind keeps its own pace when no tempo is given.
- * 5. The jumping jack publishes its flights' `apexOut` and `apexIn` in its
- *    repetition's cues, both feet leaving twice a repetition, and keeps its
- *    own 0.18 s pace; it is pinned on its own, since its flights in place
- *    wait on the support planner's declared flight.
+ * 5. The jumping jack publishes its bounces' `dipApart` and `dipTogether`
+ *    between its flights' take-offs and landings, each cue strictly after
+ *    the one before; both feet leave twice a repetition and bear through the
+ *    opening dip and the closing rise; each flight keeps its own 0.18 s pace.
+ *    The plan prepares only if every bounce sinks deep enough to meet its
+ *    flights' rates, which the support's declared flights refuse otherwise.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names each kind's cues, the feet's support windows and the default paces.
  * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionHumanWorkout.exercise from a standing entry and reads only the published cues and contact windows.
@@ -285,15 +287,15 @@ describe("AutoMovieMotionHumanWorkout.exercise kinds", () => {
     const jacks: IAutoMovieMotionHumanPrepared = plan({ kind: "jumpingJack", count: 2 });
     let previous: number = -Infinity;
     for (const n of [1, 2])
-      for (const cue of ["eccentricStart", "apexOut", "bottom", "concentricStart", "apexIn", "top"]) {
+      for (const cue of ["eccentricStart", "bottom", "dipApart", "concentricStart", "top", "dipTogether"]) {
         const time: number = at(jacks, `${cue}${n}`);
-        assert.ok(time >= previous, `jumpingJack ${cue}${n} at ${time} after ${previous}`);
+        assert.ok(time > previous, `jumpingJack ${cue}${n} at ${time} after ${previous}`);
         previous = time;
       }
-    // The feet leave together as the act opens, then stand apart and
-    // together in turn.
+    // The feet bear together through the opening dip, then apart and
+    // together in turn, and together through the closing rise.
     for (const foot of ["leftFoot", "rightFoot"])
-      assert.equal(windows(jacks, foot), 4, foot);
+      assert.equal(windows(jacks, foot), 5, foot);
     const single: IAutoMovieMotionHumanPrepared = plan({ kind: "jumpingJack", count: 1 });
     const span: number = at(single, "bottom1") - at(single, "eccentricStart1");
     assert.ok(Math.abs(span - 0.18) <= 0.2 * 0.18 + 1e-9, `jumpingJack rises in ${span} s`);
@@ -302,13 +304,15 @@ describe("AutoMovieMotionHumanWorkout.exercise kinds", () => {
   test("steps one foot at a time onto the box and off it", () => {
     // The right foot steps onto the box, the left follows it, steps back
     // down and the right follows, once a repetition.
-    const prepared: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.exercise(
-      motionActionContext<IAutoMovieMotionHumanExercise.IParams>(
-        body,
-        { kind: "stepUp", count: 2, on: BOX },
-        { seed: "unit", props: [box()] },
-      ),
-    );
+    const stepUp = (manner?: IAutoMovieMotionHumanExercise.IParams["manner"]): IAutoMovieMotionHumanPrepared =>
+      AutoMovieMotionHumanWorkout.exercise(
+        motionActionContext<IAutoMovieMotionHumanExercise.IParams>(
+          body,
+          { kind: "stepUp", count: 2, on: BOX, ...(manner === undefined ? {} : { manner }) },
+          { seed: "unit", props: [box()] },
+        ),
+      );
+    const prepared: IAutoMovieMotionHumanPrepared = stepUp();
     let previous: number = -Infinity;
     for (const n of [1, 2])
       for (const cue of ["stepOn", "top", "stepOff", "down"]) {
@@ -321,6 +325,11 @@ describe("AutoMovieMotionHumanWorkout.exercise kinds", () => {
         prepared.contacts.some((c) => c.part === foot && c.support.kind === "prop" && c.support.subject === "box"),
         `${foot} bears on the box`,
       );
+    // The manner's pace divides the moves' seconds.
+    const brisk: IAutoMovieMotionHumanPrepared = stepUp({ pace: 1.2 });
+    for (const n of [1, 2])
+      for (const cue of ["stepOn", "top", "stepOff", "down"])
+        assert.ok(at(brisk, `${cue}${n}`) < at(prepared, `${cue}${n}`), `a brisk ${cue}${n} at ${at(brisk, `${cue}${n}`)} s comes before ${at(prepared, `${cue}${n}`)} s`);
   });
 
   test("keeps each kind's own pace when no tempo is given", () => {
