@@ -54,6 +54,7 @@ import {
 import {
   prepareHumanFlightFeetFirstWaterEntry,
 } from "../internal/airborne-motion/prepareHumanFlightFeetFirstWaterEntry";
+import { JUMP_PUSH_DESCENT } from "../internal/jump/JUMP_PUSH_DESCENT";
 import { jumpLandingHeading } from "../internal/jump/jumpLandingHeading";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { makeRng } from "../internal/test/motions/authoring/makeRng";
@@ -1537,6 +1538,10 @@ describe("flight neutral", () => {
    * 1. Enter still, crouch, roll onto the balls and leave at the requested rate.
    * 2. Start the arc on the push's displayed release without a root jump.
    * 3. Refuse a one-foot push.
+   * 4. A standing broad jump (2 m/s at 35 degrees above level) leaves at that
+   *    velocity, its hips released ahead of the feet by the level speed's
+   *    least course (its speed times the propulsion over 2.5) and lower than
+   *    the vertical push's; a level 20 m/s refuses on `velocity`.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The named cue and root samples describe the push and release.
    * @evidence contracts/development/testing.md#behavioral-verification The public Flight and Authoring operations prepare the two parts.
@@ -1585,6 +1590,40 @@ describe("flight neutral", () => {
       AutoMovieMotionHumanFlight.takeoff(context, { ...props, feet: "left" }),
     );
     assert.deepEqual(refused?.axis, "feet", "single-foot branch has a typed refusal");
+
+    // A standing broad jump: 35 degrees above level, 2 m/s along +Z. The push
+    // leaves at that velocity from hips released ahead of the still feet,
+    // lower than the vertical push's release, and the arc starts there.
+    const broad: IAutoMovieVector3 = {
+      x: 0,
+      y: 2 * Math.sin((35 * Math.PI) / 180),
+      z: 2 * Math.cos((35 * Math.PI) / 180),
+    };
+    const jump: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.takeoff(context, {
+      ...props,
+      velocity: broad,
+      depth: 90,
+    });
+    const flight: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.arc(
+      AutoMovieMotionHumanAuthoring.over(context, [jump]),
+      { phases, start: "flight", end: "end", velocity: broad },
+    );
+    const leap: ReturnType<typeof prepareRead> = prepareRead(context, phases, jump, [flight]);
+    const rate = (axis: "y" | "z"): number => (leap(time).root[axis] - leap(time - dt).root[axis]) / dt;
+    assert.ok(nclose(rate("y"), broad.y, 0.01) && nclose(rate("z"), broad.z, 0.01), `the broad jump leaves at its velocity: ${rate("y")}, ${rate("z")}`);
+    // The hips travel the level speed's least course, v T / 2.5 over the
+    // propulsion T from the bottom of the crouch to the release.
+    const bottom: number = time - phases.time("flight") * (1 - JUMP_PUSH_DESCENT);
+    const course: number = (broad.z * (time - bottom)) / 2.5;
+    assert.ok(nclose(leap(time).root.z - read(time).root.z, course, 1e-6) && leap(time).root.y < read(time).root.y, "the hips release ahead of the feet by the least course, lower than a vertical push's");
+    // A level speed whose course is longer than the legs refuses.
+    const far = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanFlight.takeoff(context, {
+        ...props,
+        velocity: { x: 0, y: 1, z: 20 },
+      }),
+    );
+    assert.ok(far?.axis === "velocity" && far.feasible?.kind === "range", `a level speed beyond the legs' span refuses: ${far?.message}`);
   }
 
   /**

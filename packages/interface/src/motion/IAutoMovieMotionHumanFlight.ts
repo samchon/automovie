@@ -615,7 +615,11 @@ export namespace IAutoMovieMotionHumanFlight {
      */
     feet: "both" | AutoMovieHumanSide;
 
-    /** The velocity at `time`, world metres per second. A two-foot push is vertical. */
+    /**
+     * The velocity at `time`, world metres per second. A two-foot push with a
+     * level component, a standing broad jump's, releases its hips ahead of
+     * the still feet by that component's course.
+     */
     velocity: IAutoMovieVector3;
 
     /** Knee flexion at the deepest, degrees, 0 to 130; 70 when absent. */

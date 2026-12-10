@@ -358,8 +358,13 @@ export namespace AutoMovieMotionHumanFlight {
    * propulsion (Ferreira et al. 2023, Int J Exerc Sci 16(4):1038, Table 2); a
    * one-foot push lowers for half its time and carries the entry's linear
    * velocity from the step into its compression, its root course blending
-   * that rate into the requested one. The vertical rate can reach 2.5
-   * times the mean rate of the rise from the crouch to the release. A two-foot push is vertical.
+   * that rate into the requested one. Each rate can reach 2.5 times the mean
+   * rate of its own travel from the crouch to the release. A two-foot push
+   * with a level velocity, a standing broad jump's, leans the legs only as
+   * far as that bound needs: the hips leave ahead of the still feet by the
+   * level speed's least course, the legs at their standing span from the
+   * raised ankles, so the release is lower than upright; a level speed whose
+   * course the legs cannot span refuses.
    * A one-foot push holds the other leg in its displayed shape, clear of the
    * ground through the crouch. Arms optionally swing forward. Emits
    * `takeoff` at `time` and ends `airborne`. Skill and seed leave this unchanged.
@@ -371,7 +376,8 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The phases, instants, feet, velocity, depth and arms.
    * @returns The prepared part.
    * @throws {AutoMovieMotionHumanRefusal} For a two-foot push from a moving stance,
-   *   a turning or unplanted stance, a loaded opposite foot in a one-foot push, a horizontal two-foot push,
+   *   a turning or unplanted stance, a loaded opposite foot in a one-foot push, a two-foot push
+   *   whose level speed's course the legs cannot span,
    *   an unordered cue, or depth, speed or clearance outside the push's range.
    */
   export function takeoff<Instant extends string>(

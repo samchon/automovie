@@ -59,8 +59,6 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     context,
     feet === "both" ? undefined : [feet],
   );
-  if (feet === "both" && (velocity.x !== 0 || velocity.z !== 0))
-    throw flightTakeoffRefusal("velocity", velocity, "the prepared two-foot push is vertical");
   above("velocity.y", velocity.y, 0, "m/s");
   // The two-foot quintic lowers from rest. The one-foot course carries the
   // entry's linear velocity into its compression, as a running take-off does
@@ -129,20 +127,27 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const down: IAutoMovieVector3 = { ...entry.root, y: entry.root.y - drop };
   // Raising the ankle with the heel keeps the take-off hip-to-ankle span.
   const gain: number = Math.min(left.lift, right.lift);
-  const release: IAutoMovieVector3 = {
-    ...entry.root,
-    y: entry.root.y + gain,
-  };
   // The derivative's quadratic Bernstein coefficients stay nonnegative up to
-  // endpoint velocity 2.5 times the mean speed of the stationary-start quintic.
-  within(
-    "velocity.y",
-    velocity.y,
-    0,
-    (2.5 * (drop + gain)) / propulsion,
-    "m/s",
-    "minimum",
+  // endpoint velocity 2.5 times the mean speed of the stationary-start
+  // quintic, on each axis over its own travel from the crouch. A push with a
+  // level velocity, a standing broad jump's, leans the legs only as far as
+  // that bound needs: the hips travel ahead of the still feet by the level
+  // speed's least course, and the legs keep their standing span from the
+  // raised ankles, so the release is that much lower than upright.
+  const span: number = Math.min(
+    hips.left.y - left.flat.ankle.y,
+    hips.right.y - right.flat.ankle.y,
   );
+  const level: number = Math.hypot(velocity.x, velocity.z);
+  within("velocity", level, 0, (2.5 * span) / propulsion, "m/s");
+  const ahead: number = (level * propulsion) / 2.5;
+  const rise: number = drop + gain - (span - Math.sqrt(span * span - ahead * ahead));
+  within("velocity.y", velocity.y, 0, (2.5 * Math.max(0, rise)) / propulsion, "m/s", "minimum");
+  const release: IAutoMovieVector3 = {
+    x: entry.root.x + (level === 0 ? 0 : (velocity.x / level) * ahead),
+    y: entry.root.y - drop + rise,
+    z: entry.root.z + (level === 0 ? 0 : (velocity.z / level) * ahead),
+  };
   const lower: (t: number) => IAutoMovieVector3 = prepareJumpPath(
     entry.root,
     ZERO,
