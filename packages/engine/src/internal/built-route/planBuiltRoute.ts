@@ -2,6 +2,8 @@ import type {
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltRoute,
+  IAutoMovieBuiltRouteDimensionError,
+  IAutoMovieBuiltSpace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,6 +15,7 @@ import {
 import {
   liftBuiltRouteFloorPoint,
 } from "../built-route-floor/liftBuiltRouteFloorPoint";
+import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
 import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
 import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
@@ -26,6 +29,7 @@ import type { IRouteStep } from "./IRouteStep";
 import type { IRouteStop } from "./IRouteStop";
 import type { ISpaceFloors } from "./ISpaceFloors";
 import type { IStopFault } from "./IStopFault";
+import { checkBuiltRouteDimensions } from "./checkBuiltRouteDimensions";
 import { connectorNodes } from "./connectorNodes";
 import { connectorSpan } from "./connectorSpan";
 import { cumulativeLengths } from "./cumulativeLengths";
@@ -43,11 +47,19 @@ export function planBuiltRoute(
   environment: IAutoMovieBuiltEnvironment,
   props: IAutoMovieBuiltRoute.IProps,
 ): IAutoMovieBuiltRoute.IResult {
-  // A zero radius would let a segment through an edge pass the clearance test.
-  if (props.radius <= 0)
-    throw new Error(
-      `a route through built environment "${environment.id}" needs a positive radius, but was given ${props.radius}`,
-    );
+  const spaces: Map<string, IAutoMovieBuiltSpace> = new Map();
+  for (const space of environment.spaces)
+    if (!spaces.has(space.id)) spaces.set(space.id, space);
+  function spaceOf(id: string): IAutoMovieBuiltSpace {
+    return spaces.get(id) ?? requireBuiltSpace(environment, id);
+  }
+  spaceOf(props.from.space);
+  spaceOf(props.to.space);
+
+  const dimensions: IAutoMovieBuiltRouteDimensionError[] =
+    checkBuiltRouteDimensions(environment.id, props);
+  if (dimensions.length > 0) return { success: false, errors: dimensions };
+
   const radius: number = props.radius;
   const connectors: IAutoMovieBuiltConnector[] = [
     ...environment.connectors,
@@ -63,6 +75,7 @@ export function planBuiltRoute(
     environment,
     geometry,
     props,
+    spaceOf,
   );
   const start: IPlacedEnd = placeEnd(floorsOf, "from", props.from, props);
   const goal: IPlacedEnd = placeEnd(floorsOf, "to", props.to, props);

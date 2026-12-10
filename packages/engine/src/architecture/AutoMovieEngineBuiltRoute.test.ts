@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose, throwsError, vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import type { IAutoMovieBuiltConnector, IAutoMovieBuiltEnvironment, IAutoMovieBuiltRoute, IAutoMovieCrowdAgent, IAutoMovieEnvironment, IAutoMovieFollowPathMotion, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeEnvironment } from "../../../archetypes/src/environments/AutoMovieArchetypeEnvironment";
@@ -439,6 +439,108 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
   }
 
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation Check both dimensions individually and together, then allow zero headroom.
+   * @evidence contracts/development/testing.md#behavioral-verification The public route returns both authored violations without preparing connectors and still creates the point-to-itself route.
+   * @evidence contracts/development/testing.md#independent-expectations A zero radius cannot give edge clearance and a negative height cannot represent required headroom.
+   */
+  test("reports independent authored dimensions before placement", (): void => {
+    const environment: IAutoMovieBuiltEnvironment = levels();
+    const unprepared: IAutoMovieBuiltEnvironment = {
+      ...environment,
+      get connectors(): IAutoMovieBuiltConnector[] {
+        throw new Error("dimension admission must not prepare connectors");
+      },
+    };
+    const point: IAutoMovieVector3 = { x: 13, y: 0, z: 3 };
+    const office: IAutoMovieBuiltRoute.IEnd = { space: "office", point };
+    const props: IAutoMovieBuiltRoute.IProps = {
+      ...MOVER,
+      from: office,
+      to: office,
+      tolerance: -1,
+    };
+    const refused: IAutoMovieBuiltRoute.IResult =
+      AutoMovieEngineBuiltRoute.plan(unprepared, {
+        ...props,
+        radius: 0,
+        height: -1,
+      });
+    assert.equal(refused.success, false);
+    assert.equal("data" in refused, false);
+    assert.deepEqual(refused.errors, [
+      {
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
+        path: "$input.radius",
+        value: 0,
+        expected: "A positive clearance radius in metres",
+        reason: `a route through built environment "${environment.id}" needs a positive radius, but was given 0`,
+        fix: "Set $input.radius to a positive number of metres, such as half the mover's width",
+      },
+      {
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
+        path: "$input.height",
+        value: -1,
+        expected: "A nonnegative headroom requirement in metres",
+        reason: `a route through built environment "${environment.id}" needs a nonnegative height, but was given -1`,
+        fix: "Set $input.height to the mover's height in metres, or to 0 to require no additional headroom",
+      },
+    ]);
+
+    const heightOnly: IAutoMovieBuiltRoute.IResult =
+      AutoMovieEngineBuiltRoute.plan(unprepared, { ...props, height: -1 });
+    assert.equal(heightOnly.success, false);
+    assert.deepEqual(heightOnly.errors, [refused.errors[1]]);
+
+    const radiusOnly: IAutoMovieBuiltRoute.IResult =
+      AutoMovieEngineBuiltRoute.plan(unprepared, { ...props, radius: 0 });
+    assert.equal(radiusOnly.success, false);
+    assert.deepEqual(radiusOnly.errors, [refused.errors[0]]);
+
+    const zeroHeight: IAutoMovieBuiltRoute.IResult =
+      AutoMovieEngineBuiltRoute.plan(environment, { ...props, height: 0 });
+    assert.equal(zeroHeight.success, true);
+    assert.equal(zeroHeight.data.legs.length, 0);
+    assert.equal(zeroHeight.data.waypoints.length, 1);
+    assert.ok(vclose(zeroHeight.data.waypoints[0]!, point));
+    assert.ok(nclose(zeroHeight.data.length, 0));
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Address the missing start and goal independently.
+   * @evidence contracts/development/testing.md#behavioral-verification Both references throw through the route owner with admitted and refused dimensions.
+   * @evidence contracts/development/testing.md#independent-expectations The fixture has no logical space named missing, so the thrown message must name the environment and that id.
+   */
+  test("an undeclared endpoint space remains a programmer error", (): void => {
+    const environment: IAutoMovieBuiltEnvironment = levels();
+    const point: IAutoMovieVector3 = { x: 13, y: 0, z: 3 };
+    const office: IAutoMovieBuiltRoute.IEnd = { space: "office", point };
+    const missing: IAutoMovieBuiltRoute.IEnd = { space: "missing", point };
+    const props: IAutoMovieBuiltRoute.IProps = {
+      ...MOVER,
+      from: office,
+      to: office,
+      tolerance: 0,
+    };
+    for (const overrides of [
+      { from: missing },
+      { to: missing },
+      { from: missing, radius: 0, height: -1 },
+      { to: missing, radius: 0, height: -1 },
+    ])
+      assert.throws(
+        (): IAutoMovieBuiltRoute.IResult =>
+          AutoMovieEngineBuiltRoute.plan(environment, { ...props, ...overrides }),
+        {
+          message: `built environment "${environment.id}" has no logical space "missing"`,
+        },
+      );
+  });
+
+  /**
    * Plan clear routes through built environments, resolve equal routes the same
    * way whatever the record order, read time and height, and refuse unreachable
    * goals by cause.
@@ -724,17 +826,6 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
       ["office"],
     );
     assert.deepEqual(split, [{ type: "floor-split", space: "office" }], "a partition leaving a 0.3 m gap splits the office floor");
-    assert.ok(throwsError(
-        (): IAutoMovieBuiltRoute.IResult =>
-          AutoMovieEngineBuiltRoute.plan(environment, {
-            ...MOVER,
-            from: office,
-            to: office,
-            radius: 0,
-            tolerance: 0,
-          }),
-        "positive radius",
-      ), "a zero radius throws");
 
     // 5. Time.
     const timed: IAutoMovieBuiltEnvironment = levels({ doorOpensAt: 2 });

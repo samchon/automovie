@@ -62,9 +62,11 @@ export namespace AutoMovieEngineBuiltRoute {
    * slack of 1e-9 of the radius.
    *
    * An unreachable goal is refused, never replaced by the nearest reachable
-   * point. The result reports errors for both endpoints in walking order
-   * before searching. When both are admitted but no route exists, the error
-   * lists the spaces reached and the typed blockers on their frontier.
+   * point. The planner resolves the named endpoint spaces and reports
+   * independent dimension constraints before preparing floor geometry. With
+   * admitted dimensions it checks both endpoints in walking order. When both
+   * endpoints are admitted but no route exists, the error lists reached spaces
+   * and the typed blockers on their frontier.
    * Moving obstacles belong to crowd steering.
    *
    * The polyline search follows Godot Engine's `NavMeshQueries3D` (MIT). The
@@ -77,8 +79,7 @@ export namespace AutoMovieEngineBuiltRoute {
    *   the tolerance and any obstacles.
    * @returns The route, with world waypoints for `followPathMotion` or a crowd
    *   agent's goal and the legs it is made of, or the refusal.
-   * @throws {Error} When the radius is not positive or an end names an
-   *   undeclared space.
+   * @throws {Error} When an endpoint names an undeclared space.
    */
   export function plan(
     environment: IAutoMovieBuiltEnvironment,

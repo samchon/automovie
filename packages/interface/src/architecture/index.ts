@@ -44,6 +44,7 @@ export type * from "./IAutoMovieBuiltRouteClosedConnector";
 export type * from "./IAutoMovieBuiltRouteConnectorLeg";
 export type * from "./IAutoMovieBuiltRouteCramped";
 export type * from "./IAutoMovieBuiltRouteCrampedLanding";
+export type * from "./IAutoMovieBuiltRouteDimensionError";
 export type * from "./IAutoMovieBuiltRouteFloorLeg";
 export type * from "./IAutoMovieBuiltRouteFloorSplit";
 export type * from "./IAutoMovieBuiltRouteLandingOffFloor";

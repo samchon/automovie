@@ -4,6 +4,7 @@ import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRoute
 import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";
 import type { IAutoMovieBuiltRouteCramped } from "./IAutoMovieBuiltRouteCramped";
 import type { IAutoMovieBuiltRouteCrampedLanding } from "./IAutoMovieBuiltRouteCrampedLanding";
+import type { IAutoMovieBuiltRouteDimensionError } from "./IAutoMovieBuiltRouteDimensionError";
 import type { IAutoMovieBuiltRouteFloorLeg } from "./IAutoMovieBuiltRouteFloorLeg";
 import type { IAutoMovieBuiltRouteFloorSplit } from "./IAutoMovieBuiltRouteFloorSplit";
 import type { IAutoMovieBuiltRouteLandingOffFloor } from "./IAutoMovieBuiltRouteLandingOffFloor";
@@ -45,9 +46,9 @@ export namespace IAutoMovieBuiltRoute {
     radius: number;
 
     /**
-     * The mover's standing height in metres. A connector whose clear height is
-     * lower is not taken, and a room whose stated volume does not reach this
-     * far above its floor is not walked.
+     * Nonnegative headroom required above the floor, in metres. Use the
+     * mover's standing height, or zero to request no additional headroom.
+     * Connectors and bounded spaces must provide this much height.
      */
     height: number;
 
@@ -93,11 +94,14 @@ export namespace IAutoMovieBuiltRoute {
     footprint: readonly IAutoMovieVector3[];
   }
 
-  /** A clear route or the ordered endpoint and reachability findings. */
+  /** A clear route or findings from dimension, endpoint or connectivity checks. */
   export type IResult = IAutoMovieValidation<IRoute, IError>;
 
-  /** An endpoint admission or connectivity error. */
-  export type IError = IEndpointError | IAutoMovieBuiltRouteUnreachable;
+  /** A dimension constraint, endpoint placement error or blocked route. */
+  export type IError =
+    | IAutoMovieBuiltRouteDimensionError
+    | IEndpointError
+    | IAutoMovieBuiltRouteUnreachable;
 
   /** The reason an independent endpoint cannot be placed. */
   export type IEndpointError =

@@ -2,11 +2,11 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Both endpoints are admitted independently on available walkable surfaces. A successful result holds the route while a refusal retains its endpoint or connectivity evidence.
+A route needs a positive clearance radius in metres and a nonnegative headroom requirement. Each endpoint space id must exist. Admitted dimensions allow both endpoints to be checked independently on available walkable surfaces.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The validation discriminator separates a route with ordered legs and 3D waypoints from findings. The endpoint variants preserve the admitting space and cause.
+The validation discriminator separates a route with ordered legs and 3D waypoints from findings. Invalid dimensions carry the constraint domain and the refused input value. Endpoint and connectivity findings preserve their geometric cause.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

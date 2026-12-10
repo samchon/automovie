@@ -17,7 +17,6 @@ import {
 import {
   prepareBuiltSpaceContainment,
 } from "../built-space-volume/prepareBuiltSpaceContainment";
-import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
 import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IConnectorGeometry } from "./IConnectorGeometry";
@@ -33,15 +32,8 @@ export function floorReader(
   environment: IAutoMovieBuiltEnvironment,
   connectors: readonly IConnectorGeometry[],
   props: IAutoMovieBuiltRoute.IProps,
+  spaceOf: (id: string) => IAutoMovieBuiltSpace,
 ): (space: string) => ISpaceFloors {
-  const spaces = new Map<string, IAutoMovieBuiltSpace>();
-  for (const space of environment.spaces)
-    if (!spaces.has(space.id)) spaces.set(space.id, space);
-  function spaceOf(id: string): IAutoMovieBuiltSpace {
-    return spaces.get(id) ?? requireBuiltSpace(environment, id);
-  }
-  spaceOf(props.from.space);
-  spaceOf(props.to.space);
   const walkable = new Set(environment.walkable);
   const surfacesBySpace = new Map<string, IAutoMovieBuiltSurface[]>();
   for (const entry of environment.surfaces) {

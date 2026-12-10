@@ -11,3 +11,17 @@ The operation delegates to the same Ramer–Douglas–Peucker reduction as the b
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The reduction measures each span before deciding whether it needs to split. It measures clearance for a candidate chord only after every omitted point meets the geometric error bound.
+
+# src/architecture/AutoMovieEngineBuiltRoute.ts#AutoMovieEngineBuiltRoute.plan
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The route reports range constraints in metres and names the refused input. An undeclared endpoint space throws with its id. Endpoint placement and frontier findings describe barriers in the built environment.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The planner resolves both endpoint space ids before dimension admission. Independent dimension failures share one result. Floor construction follows successful dimension admission, and graph search follows successful placement of both endpoints.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+One space index serves both endpoint lookup and lazy floor preparation. Invalid dimensions do no connector geometry or route search. Admitted routes continue to share each prepared space floor and the same weighted frontier search.
