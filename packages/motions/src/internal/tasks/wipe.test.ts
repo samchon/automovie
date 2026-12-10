@@ -83,8 +83,7 @@ describe("wipe", async () => {
   // above never reached.
   for (const name of ["m-average", "f-small"] as const)
     for (const x of [0, -0.1])
-      // Skipped until #4994 fixes the motion it measures.
-      test.skip(`wipes the gallery counter from a hanging arm, ${name}, ${x} m across`, async () => {
+      test(`wipes the gallery counter from a hanging arm, ${name}, ${x} m across`, async () => {
         const person: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
         const wiping = motionActionContext(person, {
           on: { kind: "point", at: { x, y: 0.914, z: 0.33 }, frame: "world" },

@@ -49,6 +49,7 @@ describe("prepareHumanGuardStep", () => {
         error instanceof AutoMovieMotionHumanRefusal &&
         error.axis === "length" &&
         error.feasible?.kind === "range" &&
+        error.feasible.maximum !== null &&
         Math.abs(error.feasible.maximum - longest) < 1e-12,
       "a step past the longest step less the stance is refused on its length",
     );

@@ -59,7 +59,11 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
     for (const contact of part.contacts) assert.ok(0 <= contact.start && contact.start < contact.end && contact.end <= 1);
   });
 
-  test("publishes no plant for a knee depth", () => {
-    assert.deepEqual(crouch({ depth: { type: "knee", degrees: 60 }, pitch: 0 }).contacts, []);
+  test("publishes a knee depth's planted feet as plants over the influence window too", () => {
+    // A knee depth writes both leg tracks, which release the stand's plants;
+    // the crouch states them again, so the feet keep bearing (#4997).
+    const part: IAutoMovieMotionHumanPreparedPart = crouch({ depth: { type: "knee", degrees: 60 }, pitch: 0 });
+    assert.deepEqual(part.contacts.map((contact) => contact.part).sort(), ["leftFoot", "rightFoot"]);
+    for (const contact of part.contacts) assert.ok(0 <= contact.start && contact.start < contact.end && contact.end <= 1);
   });
 });

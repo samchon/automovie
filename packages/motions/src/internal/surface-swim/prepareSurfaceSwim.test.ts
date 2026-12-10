@@ -18,7 +18,10 @@ beforeAll(async (): Promise<void> => {
   body = await humanFixtureBody("m-average");
 });
 
-/** Three cycles of a stroke on a 1.2 m plane at a seed and skill. */
+/**
+ * A stroke's default cycles on a 1.2 m plane at a seed and skill: three
+ * cycles of a repeated stroke, and the one struggle a falter is.
+ */
 function swim(
   kind: IAutoMovieMotionHumanSwim.Kind,
   seed: string,
@@ -28,7 +31,7 @@ function swim(
     {
       ...motionActionContext<IAutoMovieMotionHumanSwim.IParams>(
         body,
-        { kind, water: 1.2, count: 3 },
+        { kind, water: 1.2 },
         { seed },
       ),
       skill: motionActionContext.skill(skill, seed),

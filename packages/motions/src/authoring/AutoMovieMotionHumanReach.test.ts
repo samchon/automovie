@@ -3909,20 +3909,26 @@ describe("reach strike", () => {
       landedHit,
       0,
     );
+    // Pass keys refine the drive's last stretch before the contact, so the
+    // drive's start key is found by its second, as the wind-up's is above.
+    const driven: number = landing.position.times.findIndex(
+      (time: number): boolean => nclose(time, at - fraction * transit),
+    );
     assert.ok(landedHit > 0 &&
+        driven >= 0 &&
+        driven < landedHit &&
         landing.rotation.times[landedHit] === at &&
         vclose(
           fistPoint(landedContact, rotationAtKey(landing, landedHit), fistOffset),
           landedTarget.transform.position,
         ) &&
-        nclose(landing.position.times[landedHit - 1]!, at - fraction * transit) &&
         nclose(
           landing.position.times[landedHit + 1]!,
           at + (1 - fraction) * transit,
         ) &&
         vclose(
           AutoMovieEngineVector3.subtract(
-            positionCoefficient(landing, landedHit - 1, 0),
+            positionCoefficient(landing, driven, 0),
             landedContact,
           ),
           { x: 0, y: 0, z: -distance * covered },
