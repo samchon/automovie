@@ -8,7 +8,7 @@
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
+    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence",
     "capture": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
