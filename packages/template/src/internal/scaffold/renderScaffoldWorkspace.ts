@@ -1,12 +1,16 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { stringify } from "yaml";
 
 import type { IAutoMovieTemplateWorkspaceRequest } from "../../scaffold/IAutoMovieTemplateWorkspaceRequest";
 import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
 import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 
-/** Read packaged catalog settings and apply them to the requested workspace. */
+/**
+ * Read packaged catalog settings and apply them to the requested workspace.
+ *
+ * `yaml` loads on the first rendered workspace, not with the package, so a
+ * caller that only checks a name or an instruction path never loads it.
+ */
 export function renderScaffoldWorkspace(
   workspace: IAutoMovieTemplateWorkspaceRequest.Input,
   packageRoot: string = SCAFFOLD_PACKAGE_ROOT,
@@ -26,7 +30,8 @@ export function renderScaffoldWorkspace(
     ),
     ...settings.catalogs,
   };
-  if (workspace.type === "create")
+  if (workspace.type === "create") {
+    const { stringify }: typeof import("yaml") = require("yaml");
     return stringify({
       ...(workspace.kind === "workspace"
         ? { packages: ["movies/shorts/*", "movies/series/*", "packages/*"] }
@@ -34,7 +39,7 @@ export function renderScaffoldWorkspace(
       catalogs,
       allowBuilds: settings.allowBuilds,
     });
-
+  }
   return completeScaffoldWorkspace(
     workspace.source,
     workspace.directory,
