@@ -41,9 +41,12 @@ import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
 import { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
 import { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
+import { AutoMovieArchetypeCloth } from "../../props/AutoMovieArchetypeCloth";
+import { AutoMovieArchetypeCord } from "../../props/AutoMovieArchetypeCord";
 import { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeHandcuffs } from "../../props/AutoMovieArchetypeHandcuffs";
 import { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
@@ -202,6 +205,15 @@ export function archetypeCaptureCatalog(): Readonly<
         AutoMovieArchetypeLongTool.KINDS,
         (kind: AutoMovieArchetypeLongTool.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeLongTool.create({ kind }),
+      ),
+      ...archetypeCaptureKinds(
+        "handcuffs",
+        Object.keys(AutoMovieArchetypeHandcuffs.MODELS).filter(
+          (model: string): model is AutoMovieArchetypeHandcuffs.Model =>
+            model in AutoMovieArchetypeHandcuffs.MODELS,
+        ),
+        (model: AutoMovieArchetypeHandcuffs.Model): AutoMovieArchetype =>
+          AutoMovieArchetypeHandcuffs.create({ model }),
       ),
     }),
     tableware: createStillArchetypeCaptureSubject({
@@ -373,6 +385,21 @@ export function archetypeCaptureCatalog(): Readonly<
         stem1: 10,
         stem2: 10,
       }),
+    }),
+    // The towel, the sheet and the flag on its staff, and the rope and the lace, each at rest.
+    textiles: createStillArchetypeCaptureSubject({
+      ...archetypeCaptureKinds(
+        "cloth",
+        AutoMovieArchetypeCloth.MODELS,
+        (model: AutoMovieArchetypeCloth.Model): AutoMovieArchetype =>
+          AutoMovieArchetypeCloth.create({ model }),
+      ),
+      ...archetypeCaptureKinds(
+        "cord",
+        AutoMovieArchetypeCord.MODELS,
+        (model: AutoMovieArchetypeCord.Model): AutoMovieArchetype =>
+          AutoMovieArchetypeCord.create({ model }),
+      ),
     }),
     // The honey bee at mid-stroke, and with its wings folded back.
     insect: createStillArchetypeCaptureSubject({
