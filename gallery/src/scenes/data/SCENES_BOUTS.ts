@@ -1,11 +1,31 @@
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import type { SceneBuildTypes } from "./SceneBuildTypes";
 
 const { act, at, mutual, person, scene, sheathed }: typeof SceneBuild =
   SceneBuild;
 
 /** A fencing step's length, metres: within what an advance and a retreat accept for every site body (the smallest takes up to 0.366). */
 const STEP: number = 0.35;
+
+/**
+ * A defence that follows the defender's own defence or strike, opened as its
+ * strike is launched so the combination is met in time rather than late.
+ *
+ * @param kind The defence.
+ * @param against The strike's anchor.
+ * @returns The defence.
+ */
+function answer(
+  kind: SceneBuildTypes.ActionParams<"defend">["kind"],
+  against: string,
+): SceneBuild.Action {
+  return act(
+    "defend",
+    { kind, against },
+    { sync: { of: against, event: "launch" } },
+  );
+}
 
 /**
  * The long combat bouts: two performers trading strikes, defences and
@@ -126,10 +146,10 @@ export const SCENES_BOUTS: readonly IScene[] = [
             { at: at("red", "face"), accuracy: "miss" },
             { sync: { of: "kr-lean", event: "stroke", align: "impact" } },
           ),
-          act("defend", { kind: "sway", against: "kr-feint" }),
-          act("defend", { kind: "parry", against: "kr-jab" }),
-          act("defend", { kind: "cover", against: "kr-cross" }),
-          act("defend", { kind: "check", against: "kr-low" }),
+          answer("sway", "kr-feint"),
+          answer("parry", "kr-jab"),
+          answer("cover", "kr-cross"),
+          answer("check", "kr-low"),
           act(
             "cross",
             { at: at("red", "chin") },
@@ -147,13 +167,13 @@ export const SCENES_BOUTS: readonly IScene[] = [
               },
             },
           ),
-          act("defend", { kind: "roll", against: "kr-counter" }),
+          answer("roll", "kr-counter"),
           act(
             "teep",
             { at: at("red", "abdomen") },
             { sync: { of: "kr-teeped", event: "start", align: "impact" } },
           ),
-          act("defend", { kind: "highBlock", against: "kr-feint2" }),
+          answer("highBlock", "kr-feint2"),
           act(
             "flinch",
             { target: at("red", "handBackLeft"), intensity: 0.8 },
@@ -231,10 +251,10 @@ export const SCENES_BOUTS: readonly IScene[] = [
           facing: at("ana", "face"),
         }),
         act("defend", { kind: "parry", against: "ba-jab1" }),
-        act("defend", { kind: "slip", against: "ba-jab2" }),
-        act("defend", { kind: "sway", against: "ba-cross" }),
-        act("defend", { kind: "elbowBlock", against: "ba-body" }),
-        act("defend", { kind: "roll", against: "ba-hook" }),
+        answer("slip", "ba-jab2"),
+        answer("sway", "ba-cross"),
+        answer("elbowBlock", "ba-body"),
+        answer("roll", "ba-hook"),
         act(
           "jab",
           { at: at("ana", "face") },
@@ -258,8 +278,8 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { sync: { of: "ba-counter", event: "impact" } },
         ),
         act("defend", { kind: "elbowBlock", against: "ba-jab3" }),
-        act("defend", { kind: "cover", against: "ba-up" }),
-        act("defend", { kind: "roll", against: "ba-rhook" }),
+        answer("cover", "ba-up"),
+        answer("roll", "ba-rhook"),
         act(
           "jab",
           { at: at("ana", "face") },
@@ -289,8 +309,8 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { at: at("ana", "jawRight"), accuracy: "miss" },
           { sync: { of: "ba-lean2", event: "stroke", align: "impact" } },
         ),
-        act("defend", { kind: "cover", against: "ba-fin1" }),
-        act("defend", { kind: "cover", against: "ba-fin2" }),
+        answer("cover", "ba-fin1"),
+        answer("cover", "ba-fin2"),
         act("step", { direction: "back", steps: 1, guard: "boxing" }),
         act("strikeGuard", { duration: 1.5, style: "boxing" }),
       ]),

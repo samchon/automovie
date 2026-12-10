@@ -1,3 +1,7 @@
+import {
+  AutoMovieArchetypeCar,
+  AutoMovieArchetypePoolEdge,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieMotionHumanStepMediumWater,
   IAutoMovieVector3,
@@ -6,10 +10,13 @@ import type {
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { TAKE_OFF } from "./TAKE_OFF";
 
 const {
   act,
   at,
+  counter,
+  fitted,
   mutual,
   object,
   person,
@@ -17,7 +24,6 @@ const {
   scene,
   sheathed,
   to,
-  worn,
 }: typeof SceneBuild = SceneBuild;
 
 /** The film second the shot rings out in the square. */
@@ -137,31 +143,50 @@ const WADE: IAutoMovieMotionHumanStepMediumWater = {
 };
 
 /**
- * A knight's armour, each piece worn on the bone it covers from the start,
- * its `wear` socket (its origin) at the centre of that part: a closed helmet
- * midway up the head, and mail under a cuirass hung from the shoulders over
- * the chest.
+ * The diving pool, world metres: its centre, three 2.5 m lanes across and
+ * 10 m long, the water standing 1.35 m over the stage floor, the pool edge's
+ * one depth (FR 2.3's least where starting platforms stand), and the deck
+ * lip the edge's 0.3 m above it.
+ */
+const DIVE_POOL: Readonly<{
+  x: number;
+  z: number;
+  lane: number;
+  length: number;
+  water: number;
+  freeboard: number;
+}> = { x: 4, z: 0, lane: 2.5, length: 10, water: 1.35, freeboard: 0.3 };
+
+/**
+ * The starting platform the diver dives from: its top level and 0.7 m over
+ * the water, inside FR 2.7's 0.5 to 0.75 m, so the dive's support is level.
+ */
+const DIVE_BLOCK: Readonly<Record<string, number>> = {
+  width: DIVE_POOL.lane,
+  freeboard: DIVE_POOL.freeboard,
+  platformHeight: 0.7,
+  slope: 0,
+};
+
+/** The platform's top, in the pool edge's frame (lip at the origin, +Z in). */
+const DIVE_TOP: IAutoMovieVector3 = AutoMovieArchetypePoolEdge.create({
+  kind: "startingPlatform",
+  ...DIVE_BLOCK,
+}).affordance("platform").frame.translation;
+
+/**
+ * A knight's armour, each piece fitted to the knight and worn on the part it
+ * covers from the start: a closed helmet on the head and a cuirass over the
+ * chest. A fitting takes one piece a part, so the cuirass covers the chest
+ * alone, without mail beneath it.
  *
  * @param knight The wearer.
- * @returns The helmet, the mail shirt and the cuirass.
+ * @returns The helmet and the cuirass.
  */
 function armoured(knight: string): IPlaygroundComposition.IObject[] {
   return [
-    worn(`${knight}-helmet`, "createArmour", "closedHelmet", knight, "head", {
-      x: 0,
-      y: 0.11,
-      z: 0.02,
-    }),
-    worn(`${knight}-mail`, "createArmour", "mail", knight, "chest", {
-      x: 0,
-      y: 0.02,
-      z: 0,
-    }),
-    worn(`${knight}-cuirass`, "createArmour", "cuirass", knight, "chest", {
-      x: 0,
-      y: 0.06,
-      z: 0.01,
-    }),
+    fitted(`${knight}-helmet`, "closedHelmet", knight, "head"),
+    fitted(`${knight}-cuirass`, "cuirass", knight, "chest"),
   ];
 }
 
@@ -173,6 +198,166 @@ const KNIGHT_GAP: number = 1.55;
 
 /** The armoured step ser closes by before his cut, metres. */
 const KNIGHT_STEP: number = 0.35;
+
+/** A car as `AutoMovieArchetypeCar.create` builds it. */
+type Car = ReturnType<typeof AutoMovieArchetypeCar.create>;
+
+/**
+ * The van and the pickup the loading scene parks, each as a placed car with no
+ * seed builds it: its class's first read model and tyre, every free dimension
+ * at its band's middle. Their own affordance frames place the scene's stances
+ * and marks.
+ */
+const VAN: Car = AutoMovieArchetypeCar.create({ kind: "van" });
+
+/** The pickup of the loading scene, built as `VAN` is. */
+const PICKUP: Car = AutoMovieArchetypeCar.create({ kind: "pickup" });
+
+/**
+ * Where the loading scene parks the van and the pickup along X, world metres,
+ * each with the middle of its wheelbase on Z = 0 and its front toward +Z.
+ */
+const PARKED: Readonly<{ van: number; pickup: number }> = {
+  van: -1.5,
+  pickup: 1.5,
+};
+
+/**
+ * Where an affordance of a parked car stands in the world.
+ *
+ * @param car The car.
+ * @param x Where it is parked along X.
+ * @param id The affordance.
+ * @returns Its frame's origin, world metres.
+ */
+function parked(
+  car: Car,
+  x: number,
+  id: AutoMovieArchetypeCar.Affordance,
+): IAutoMovieVector3 {
+  const at: IAutoMovieVector3 = car.affordance(id).frame.translation;
+  return { x: x + at.x, y: at.y, z: at.z };
+}
+
+/**
+ * A car's handle or grip a hand takes.
+ *
+ * @param subject The car's scene subject.
+ * @param point The handle's affordance.
+ * @returns The target.
+ */
+function carGrip(
+  subject: string,
+  point: AutoMovieArchetypeCar.Affordance,
+): SceneBuild.PropTarget {
+  return { kind: "prop", subject, point };
+}
+
+/** The van's rear-door handles, each on its own door near the middle. */
+const VAN_HANDLE: Readonly<{ left: IAutoMovieVector3; right: IAutoMovieVector3 }> =
+  {
+    left: parked(VAN, PARKED.van, "cargoLeftDoorHandle"),
+    right: parked(VAN, PARKED.van, "cargoRightDoorHandle"),
+  };
+
+/** The van's rear face: the line its rear doors hinge on. */
+const VAN_REAR: number = parked(VAN, PARKED.van, "cargoLeftDoor").z;
+
+/**
+ * The opener's stance behind the van's rear face, metres: the scene's choice,
+ * the chest a little short of the shut doors, so a shut door's handle lies
+ * within the arm. `operate` takes the handle from where the opener stands
+ * and leans to none farther.
+ */
+const REAR_DOOR_STANCE: number = 0.3;
+
+/**
+ * How far across the middle from the door she opens the opener stands,
+ * metres: the scene's choice, a body's half-breadth and a little more. Each
+ * leaf is half the van wide and hinges at its outer edge, so its free edge
+ * sweeps no farther than the middle and passes the opener.
+ */
+const REAR_DOOR_ASIDE: number = 0.25;
+
+/**
+ * The loader's stance behind the van's rear face to take the case up,
+ * metres: the scene's choice, behind the opened doors' free edges.
+ */
+const CASE_STANCE: number = 0.7;
+
+/**
+ * How far each rear door is swung out, degrees: the scene's choice, wide
+ * enough to carry a case between the two leaves while the handle stays beside
+ * the opener's shoulder rather than behind it.
+ */
+const REAR_DOOR_SWING: number = 60;
+
+/**
+ * A bag on the floor where a standing hand picks it up: beside the right foot
+ * and a little ahead, its handle along the heading, as the porter's cases
+ * stand (`SCENES_LABOUR`), metres to the right and ahead.
+ */
+const AT_HAND: Readonly<{ side: number; ahead: number }> = {
+  side: 0.3,
+  ahead: 0.35,
+};
+
+/**
+ * The loader's stance behind the van's rear face to set the case on the cargo
+ * floor, and the case's place in from the floor's rear edge, metres: the
+ * scene's choice, the case set where a slight lean reaches.
+ */
+const VAN_LOAD: Readonly<{ stance: number; inside: number }> = {
+  stance: 0.3,
+  inside: 0.25,
+};
+
+/** The pickup's tailgate hinge along its foot, at the bed floor. */
+const TAILGATE: IAutoMovieVector3 = parked(PICKUP, PARKED.pickup, "tailgate");
+
+/** The pickup tailgate's grip at its top edge, shut. */
+const TAILGATE_GRIP: IAutoMovieVector3 = parked(
+  PICKUP,
+  PARKED.pickup,
+  "tailgateGrip",
+);
+
+/** How far the tailgate reaches behind the pickup lowered level, metres. */
+const TAILGATE_LENGTH: number = TAILGATE_GRIP.y - TAILGATE.y;
+
+/**
+ * The tailgate's top face lowered level, world metres: half its thickness (the
+ * grip's aperture) above its hinge.
+ */
+const TAILGATE_TOP: number =
+  TAILGATE.y + PICKUP.affordance("tailgateGrip").aperture! / 2;
+
+/**
+ * The tailgate opener's clearance behind the lowered tailgate's end, metres:
+ * the scene's choice, a body's half-depth and a little room, so the tailgate
+ * comes down clear of the opener.
+ */
+const TAILGATE_CLEAR: number = 0.15;
+
+/** The tailgate opener's stance behind the pickup, world metres along Z. */
+const TAILGATE_STANCE: number =
+  TAILGATE_GRIP.z - TAILGATE_LENGTH - TAILGATE_CLEAR;
+
+/**
+ * The walk the tailgate opener carries the toolbox to the pickup over,
+ * metres: the scene's choice.
+ */
+const TOOLBOX_CARRY: number = 1.2;
+
+/** The van's bonnet grip at its leading edge, shut. */
+const BONNET_GRIP: IAutoMovieVector3 = parked(VAN, PARKED.van, "bonnetGrip");
+
+/**
+ * The bonnet opener's stance ahead of the van's front, metres: the scene's
+ * choice, the shut lid's edge within the stooping arm and the raised one
+ * within reach overhead.
+ */
+const BONNET_STANCE: number = 0.4;
 
 /**
  * Turn to the report, after the performer's own drawn reaction time.
@@ -372,20 +557,50 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "sponge, load, ram, prime, point and fire as rows of a mutual join synchronised by cues; recoil on the carriage's track",
     },
   ),
-  planned(
+  scene(
     {
       id: "saloon-gunfight",
       title: "Saloon gunfight",
       summary:
-        "A gunman draws a revolver, cocks and fires; the man at the bar is hit and falls, and a stray shot breaks a bottle.",
+        "A gunman takes a revolver off a table, brings it up and fires once; the man at the bar, hit, goes down away from the shot.",
       setting: "combat",
-      needs: [4953, 4956],
+      roles: { cly: "gunman", dex: "drinker" },
+      needs: [],
+      view: "side",
     },
-    {
-      cast: "a gunman and a man at the bar; a revolver, a bottle",
-      pieces:
-        "cocking the hammer, a shot that launches, a knockdown from the hit, a bottle breaking into fragments",
-    },
+    "saloon-gunfight",
+    [
+      // The revolver fires double-action: cocking its hammer first waits on
+      // #4953, and a stray shot breaking a bottle on #4956.
+      person("cly", "m1", 0, 0, 0, [
+        act("draw", { prop: "revolver" }),
+        act("present", {
+          gun: "revolver",
+          carriage: "highReady",
+          target: at("dex", "sternum"),
+        }),
+        act("present", { gun: "revolver", target: at("dex", "sternum") }),
+        act(
+          "fire",
+          { gun: "revolver", target: at("dex", "sternum") },
+          { anchor: "sg-shot" },
+        ),
+      ]),
+      // He goes down at the shot's break, his back falling away from it.
+      person("dex", "m2", 0, 5, 180, [
+        act("stand", { hold: 1 }),
+        act(
+          "knockdown",
+          { target: at("cly", "sternum"), hold: 1.5 },
+          { sync: { of: "sg-shot", event: "break" } },
+        ),
+      ]),
+    ],
+    [
+      ...counter("table", "revolver", "createHandgun", "revolver", 0, 0),
+      // The bar runs along his left, clear of the floor he falls back onto.
+      object("bar", "createTable", "counter", -1.1, 5, 90),
+    ],
   ),
   planned(
     {
@@ -463,7 +678,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       id: "knights",
       title: "Knights",
       summary:
-        "Two knights in helmets, cuirasses and mail fight with longswords.",
+        "Two knights in helmets and cuirasses fight with longswords.",
       setting: "combat",
       roles: { ser: "knight", tor: "knight" },
       needs: [],
@@ -571,19 +786,132 @@ export const SCENES_PLANNED: readonly IScene[] = [
       pieces: "quadrupeds on the horse's rig, a drawn cart",
     },
   ),
-  planned(
+  scene(
     {
       id: "van-and-pickup",
       title: "Van and pickup",
       summary:
-        "Three people load a van through its rear doors and a pickup over its tailgate, and open the bonnet.",
+        "One loader swings a van's rear doors open and sets a case on its cargo floor, another drops a pickup's tailgate and sets a toolbox on it, and a third lifts the van's bonnet.",
       setting: "ride",
-      needs: [4959],
+      roles: { ann: "loader", ben: "loader", cal: "mechanic" },
+      needs: [],
     },
-    {
-      cast: "three people; a van, a pickup",
-      pieces: "rear doors, a boot, a bonnet, windows",
-    },
+    "van-and-pickup",
+    [
+      // She opens the right door standing across the middle on the left
+      // door's side and the left door from the right door's side, each with
+      // the hand on the door's side, then steps back to the case standing at
+      // her right foot and takes it to the cargo floor.
+      person(
+        "ann",
+        "f1",
+        PARKED.van + REAR_DOOR_ASIDE,
+        VAN_REAR - REAR_DOOR_STANCE,
+        0,
+        [
+          act("operate", {
+            hand: "right",
+            kind: {
+              kind: "hinge",
+              at: carGrip("van", "cargoRightDoorHandle"),
+              swing: REAR_DOOR_SWING,
+            },
+          }),
+          act("walk", {
+            to: to(PARKED.van - REAR_DOOR_ASIDE, VAN_REAR - REAR_DOOR_STANCE),
+            face: 0,
+          }),
+          act("operate", {
+            hand: "left",
+            kind: {
+              kind: "hinge",
+              at: carGrip("van", "cargoLeftDoorHandle"),
+              swing: REAR_DOOR_SWING,
+            },
+          }),
+          act("walk", {
+            to: to(VAN_HANDLE.right.x, VAN_REAR - CASE_STANCE),
+            face: 0,
+          }),
+          act("pickUp", { prop: "case", handle: "handle", hand: "right" }),
+          act("walk", {
+            to: to(PARKED.van, VAN_REAR - VAN_LOAD.stance),
+            face: 0,
+          }),
+          act("putDown", {
+            prop: "case",
+            to: {
+              x: PARKED.van,
+              y: parked(VAN, PARKED.van, "cargo").y,
+              z: VAN_REAR + VAN_LOAD.inside,
+            },
+          }),
+        ],
+      ),
+      // He carries the toolbox up in his right hand, drops the tailgate level
+      // with his left and sets the toolbox on its middle.
+      person(
+        "ben",
+        "m2",
+        TAILGATE_GRIP.x,
+        TAILGATE_STANCE - TOOLBOX_CARRY,
+        0,
+        [
+          act("pickUp", { prop: "toolbox", handle: "handle", hand: "right" }),
+          act("walk", { to: to(TAILGATE_GRIP.x, TAILGATE_STANCE), face: 0 }),
+          act("operate", {
+            hand: "left",
+            kind: {
+              kind: "hinge",
+              at: carGrip("pickup", "tailgateGrip"),
+              swing: PICKUP.affordance("tailgate").travel!,
+            },
+          }),
+          act("putDown", {
+            prop: "toolbox",
+            to: {
+              x: TAILGATE_GRIP.x,
+              y: TAILGATE_TOP,
+              z: TAILGATE_GRIP.z - TAILGATE_LENGTH / 2,
+            },
+          }),
+        ],
+      ),
+      // He lifts the bonnet by its leading edge to its full opening, where
+      // its hinge springs hold it.
+      person("cal", "m1", BONNET_GRIP.x, BONNET_GRIP.z + BONNET_STANCE, 180, [
+        act("operate", {
+          kind: {
+            kind: "hinge",
+            at: carGrip("van", "bonnetGrip"),
+            swing: VAN.affordance("bonnet").travel!,
+          },
+        }),
+        act("stand", { hold: 1 }),
+      ]),
+    ],
+    [
+      object("van", "createCar", "van", PARKED.van, 0),
+      object("pickup", "createCar", "pickup", PARKED.pickup, 0),
+      // Each bag stands at its loader's right foot where the pickUp starts;
+      // the case stands low enough for the van's doors to swing over it.
+      object(
+        "case",
+        "createBag",
+        "briefcase",
+        VAN_HANDLE.right.x - AT_HAND.side,
+        VAN_REAR - CASE_STANCE + AT_HAND.ahead,
+        90,
+      ),
+      object(
+        "toolbox",
+        "createBag",
+        "toolbox",
+        TAILGATE_GRIP.x - AT_HAND.side,
+        TAILGATE_STANCE - TOOLBOX_CARRY + AT_HAND.ahead,
+        90,
+      ),
+    ],
   ),
   planned(
     {
@@ -648,20 +976,116 @@ export const SCENES_PLANNED: readonly IScene[] = [
       pieces: "props with mass and friction moved by the hands' force",
     },
   ),
-  planned(
+  scene(
     {
       id: "diving",
       title: "Diving and twisting",
       summary:
-        "A twisting salto, a platform dive and a tour en l'air, the turns following from the shape in flight.",
+        "One diver drills a twisting back salto and a tour en l'air on the poolside floor; the other dives from a starting platform into the pool.",
       setting: "sport",
-      needs: [4961],
+      roles: { tia: "diver", ugo: "diver" },
+      needs: [],
+      view: "side",
     },
-    {
-      cast: "two divers",
-      pieces:
-        "whole-body momentum and rotation, airborne rotation from conserved angular momentum",
-    },
+    "diving",
+    [
+      // Dryland: each turn is in place, from standing. The 0.9 m and 0.5 m
+      // rises are the scene's choice, a layout's and a dancer's jump.
+      person("ugo", "m2", DIVE_POOL.x - 2 * DIVE_POOL.lane - 1, DIVE_POOL.z, 90, [
+        act("stand", { hold: 0.6 }),
+        act("salto", {
+          apex: 0.9,
+          push: TAKE_OFF.push,
+          depth: 90,
+          somersaults: -1,
+          twists: 1,
+          shape: "straight",
+        }),
+        act("land", { recover: TAKE_OFF.recover }),
+        act("stand", { hold: 0.8 }),
+        act("salto", {
+          apex: 0.5,
+          push: TAKE_OFF.push,
+          somersaults: 0,
+          twists: 2,
+          shape: "straight",
+        }),
+        act("land", { recover: TAKE_OFF.recover }),
+      ]),
+      // On the starting platform's top, diving 2.5 m out. The rise, entry
+      // shape, line-up and stop are the dive test's.
+      {
+        ...person(
+          "tia",
+          "f1",
+          DIVE_POOL.x + DIVE_TOP.x,
+          DIVE_POOL.z - DIVE_POOL.length / 2 + DIVE_TOP.z,
+          0,
+          [
+            act("stand", { hold: 1.2 }),
+            act("dive", {
+              support: { kind: "prop", subject: "block" },
+              water: DIVE_POOL.water,
+              to: {
+                type: "world",
+                transform: {
+                  position: {
+                    x: DIVE_POOL.x + DIVE_TOP.x,
+                    y: DIVE_POOL.water,
+                    z: DIVE_POOL.z - DIVE_POOL.length / 2 + DIVE_TOP.z + 2.5,
+                  },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+              apex: 0.6,
+              push: TAKE_OFF.push,
+              shape: {
+                pitch: 180,
+                joints: {
+                  leftUpperArm: [180, 0, 0],
+                  rightUpperArm: [180, 0, 0],
+                },
+              },
+              lineup: 0.15,
+              stop: 0.8,
+            }),
+          ],
+        ),
+        y: DIVE_POOL.water + DIVE_POOL.freeboard + DIVE_TOP.y,
+      },
+    ],
+    [
+      object(
+        "water",
+        "createPoolWater",
+        undefined,
+        DIVE_POOL.x,
+        DIVE_POOL.z,
+        0,
+        DIVE_POOL.water,
+        { width: 3 * DIVE_POOL.lane, length: DIVE_POOL.length },
+      ),
+      ...([-1, 1] as const).flatMap(
+        (end: -1 | 1): ReturnType<typeof object>[] =>
+          [-1, 0, 1].map(
+            (lane: number): ReturnType<typeof object> => {
+              const block: boolean = end < 0 && lane === 0;
+              return object(
+                block ? "block" : `deck-${end < 0 ? "south" : "north"}-${lane + 2}`,
+                "createPoolEdge",
+                block ? "startingPlatform" : "deckEdge",
+                DIVE_POOL.x + lane * DIVE_POOL.lane,
+                DIVE_POOL.z + (end * DIVE_POOL.length) / 2,
+                end < 0 ? 0 : 180,
+                DIVE_POOL.water + DIVE_POOL.freeboard,
+                block
+                  ? DIVE_BLOCK
+                  : { width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
+              );
+            },
+          ),
+      ),
+    ],
   ),
   planned(
     {

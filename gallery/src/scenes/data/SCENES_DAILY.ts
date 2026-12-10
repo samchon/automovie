@@ -28,22 +28,6 @@ const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
 };
 
 /**
- * A shift of 0.1 m along the seat on the shift law's published clock
- * (IAutoMovieMotionHumanShift): the slide lasts `0.6 + |d|` seconds from
- * `seatOff` to `seatContact`, then the default 0.5 s seated hold. The law
- * publishes no preparation before the buttocks unweight, so the 0.16 s lead
- * is the gallery's own provisional and unsourced choice, the same one its
- * waiting-room example takes, until #4977 has the template take a published
- * lead or admit none.
- */
-const SHIFT: AutoMovieMotionHumanSeatedTransitions.IShift = {
-  by: 0.1,
-  seatOff: 0.16,
-  seatContact: 0.86,
-  seconds: 1.36,
-};
-
-/**
  * A jolt from the front that sends a performer facing +Z back a recovery step:
  * the impulse in world newton-seconds, a moment on the entry footing, and the
  * time to catch it.
@@ -240,7 +224,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
-        act("shift", SHIFT),
+        act("shift", { by: 0.1 }),
         act("handToFace", { contact: { type: "phone" } }),
         act("rise", RISE),
         act("approach", {

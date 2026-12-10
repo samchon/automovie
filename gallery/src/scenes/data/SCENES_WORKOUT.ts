@@ -6,6 +6,7 @@ import type {
 import type { IScene } from "../structures/IScene";
 import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
+import { TAKE_OFF } from "./TAKE_OFF";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -96,7 +97,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("fox", "m1", 0.8, 0, 0, [
         act("workout", { kind: "powerClean", count: 1 }),
         act("selfAction", { kind: "shoulderRoll", count: 1 }),
-        act("snatch", { count: 1 }),
+        act("workout", { kind: "snatch", count: 1 }),
         act("gesture", { kind: "fistPump", count: 1, pump: FIST_PUMP }),
       ]),
       person("gia", "f2", 2.4, 0, 0, [
@@ -123,7 +124,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "leg-day",
     [
       person("hap", "m1", -2.4, 0, 0, [
-        act("splitSquat", { count: 2 }),
+        act("exercise", { kind: "splitSquat", count: 2 }),
         act("wallSit", {
           hold: 1.5,
           on: { kind: "prop", subject: "wall", point: "face" },
@@ -135,7 +136,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("drillDrill", { kind: "squat", count: 3 }),
       ]),
       person("jem", "m2", 0.8, 0, 0, [
-        act("stepUp", {
+        act("exercise", {
+          kind: "stepUp",
           count: 3,
           on: { kind: "prop", subject: "box", point: "surface" },
         }),
@@ -150,13 +152,13 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }),
         act("stand", { hold: 0.3 }),
         // The box jump: up over the box's top and down onto it, the root
-        // rising 0.1 m past the 0.508 m top.
+        // rising 0.1 m past the 0.508 m top, at `TAKE_OFF`'s timing.
         act("aerialJump", {
           apex: 0.6,
-          push: 0.5,
+          push: TAKE_OFF.push,
           to: { type: "site", entity: "box", site: "surface" },
         }),
-        act("land", { recover: 0.6 }),
+        act("land", { recover: TAKE_OFF.recover }),
       ]),
       person("kai", "f1", 2.4, 0, 0, [
         act("hipThrust", {
@@ -365,7 +367,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("xen", "m2", 2.4, -3, 0, [
         // Strides: runs built up down the lane and back.
         act("run", { to: to(2.4, 4) }),
-        act("buttKicks", { count: 4 }),
+        act("exercise", { kind: "buttKicks", count: 4 }),
         act("run", { to: to(2.4, -3) }),
         act("aSkip", {
           count: 6,
@@ -382,37 +384,59 @@ export const SCENES_WORKOUT: readonly IScene[] = [
   scene(
     {
       id: "sled-and-carry",
-      title: "Barrow and carry",
+      title: "Sled and carry",
       summary:
-        "One athlete pushes a wheelbarrow up the lane; another carries mimed weights up and back.",
+        "One athlete pushes a heavy sled up the lane; another carries a kettlebell in each hand up and back.",
       setting: "gym",
       roles: { yul: "athlete", zed: "athlete" },
       needs: [],
-      refusedUntil: 4944,
       view: "side",
+      // A sled's 0.95 m handle tops lie about as far below and beside a
+      // standing shoulder as the arm is long, so `pushPull`, which closes the
+      // hands from the upright stand, cannot take them. The heavy-sled push,
+      // which leans and lowers the body to the poles before it drives, has no
+      // public command until #4944.
+      refusedUntil: 4944,
     },
     "sled-and-carry",
     [
+      // The sled stands where stuck-sled's does from its pusher.
       person("yul", "m2", -1, -2.2, 0, [
         act("sledPush", {
-          sled: "barrow",
+          sled: "sled",
           to: to(-1, 2),
-          left: "leftHandle",
-          right: "rightHandle",
+          left: "left",
+          right: "right",
         }),
         act("selfAction", { kind: "shoulderRoll" }),
         act("walk", { to: to(-1, -2) }),
         act("rest", { left: "hip", right: "hip", hold: 1 }),
       ]),
+      // A farmer's walk, as farmers-carry lays it out: the bells stand before
+      // her feet, and she sets them down before her feet on her return.
       person("zed", "f1", 1, -2, 0, [
-        // A mimed farmer's walk: the arms hang still a little off the sides
-        // under the loads, on shortened steps.
-        act("walk", { to: to(1, 2), armSwing: 0, elbows: 8, stride: 0.85 }),
-        act("walk", { to: to(1, -2), armSwing: 0, elbows: 8, stride: 0.85 }),
+        act("pickUp", { prop: "bellL", handle: "grip", hand: "left" }),
+        act("pickUp", { prop: "bellR", handle: "grip", hand: "right" }),
+        act(
+          "walk",
+          { to: to(1, 2), stride: 0.85 },
+          { over: [act("carryHang", { left: "bellL", right: "bellR", duration: 3 })] },
+        ),
+        act(
+          "walk",
+          { to: to(1, -2), stride: 0.85 },
+          { over: [act("carryHang", { left: "bellL", right: "bellR", duration: 3 })] },
+        ),
+        act("putDown", { prop: "bellL", to: { x: 0.75, y: 0, z: -2.3 } }),
+        act("putDown", { prop: "bellR", to: { x: 1.25, y: 0, z: -2.3 } }),
         act("selfAction", { kind: "shoulderRoll" }),
       ]),
     ],
-    [object("barrow", "createWheelbarrow", undefined, -1, -1.2)],
+    [
+      object("sled", "createSled", undefined, -1, -1.85),
+      object("bellL", "createKettlebell", "competition", 1.25, -1.7),
+      object("bellR", "createKettlebell", "competition", 0.75, -1.7),
+    ],
   ),
   scene(
     {
@@ -459,12 +483,10 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { ama: "member", bex: "member", cas: "member", dov: "member" },
       needs: [],
-      refusedUntil: 4928,
+      refusedUntil: 4929,
     },
     "cool-down",
     [
-      // The yoga rows fix holds of ten and twenty seconds, so the poses are
-      // their own laws with a cool-down's short holds.
       person("ama", "f1", -3.6, 0, 0, [
         act("crouch", { depth: "partial", hold: 1 }),
         act("kneel", { kind: "sitBack", hold: 2.5 }),
@@ -472,13 +494,13 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
       person("bex", "m1", -1.2, 0, 0, [
         act("sunSalutation"),
-        act("triangle", { hold: 1.5 }),
+        act("stretch", { kind: "triangle", hold: 1.5 }),
       ]),
       person("cas", "f2", 1.2, 0, 0, [
         act("drillDrill", { kind: "quadStretch", hold: 0.5 }),
         act("drillDrill", { kind: "neckStretch", hold: 0.5 }),
         act("workout", { kind: "chestStretch", hold: 0.3 }),
-        act("lungeTwist", { count: 2 }),
+        act("exercise", { kind: "lungeTwist", count: 2 }),
       ]),
       person("dov", "m2", 3.6, 0, 0, [
         act("seatedFold", { hold: 1.5, manner: { pace: 1.15 } }),

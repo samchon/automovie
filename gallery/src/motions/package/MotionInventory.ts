@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 import * as Motions from "@automovie/motions";
 import {
+  AutoMovieMotionHumanAerial,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFencing,
   AutoMovieMotionHumanHandling,
@@ -38,8 +39,6 @@ import { checkWatch } from "../../../../packages/motions/src/internal/face-gestu
 import { prepareRubEyes } from "../../../../packages/motions/src/internal/face-gestures/prepareRubEyes";
 import { logRoll } from "../../../../packages/motions/src/internal/floor/logRoll";
 import { turnOver } from "../../../../packages/motions/src/internal/floor/turnOver";
-import { carryHang } from "../../../../packages/motions/src/internal/prop-custody/carryHang";
-import { regrasp } from "../../../../packages/motions/src/internal/prop-custody/regrasp";
 import { HumanAidWalk } from "../../../../packages/motions/src/internal/mobility-aids/support-steps/HumanAidWalk";
 import { assistedTransferMutual } from "../../../../packages/motions/src/internal/assisted-transitions/assistedTransferMutual";
 import { prepareAssistedTransferRole } from "../../../../packages/motions/src/internal/assisted-transitions/prepareAssistedTransferRole";
@@ -348,6 +347,7 @@ export namespace MotionInventory {
       jump: "aerialJump",
       salto: "salto",
       land: "land",
+      dive: "dive",
     },
     AutoMovieMotionHumanAffordance: {
       operate: "operate",
@@ -383,12 +383,15 @@ export namespace MotionInventory {
       push: "push",
     },
     AutoMovieMotionHumanCarrying: {
+      turn: "turn",
       carryBox: "carryBox",
       carryTray: "carryTray",
       carry: "carry",
+      carryHang: "carryHang",
     },
     AutoMovieMotionHumanCourt: {
       chestPass: "chestPass",
+      dribble: "dribble",
       stageCatch: "stageCatch",
       highHandContest: "highHandContest",
     },
@@ -442,6 +445,7 @@ export namespace MotionInventory {
       turnPage: "turnPage",
       dealCard: "dealCard",
       countMoney: "countMoney",
+      regrasp: "regrasp",
     },
     AutoMovieMotionHumanFencing: {
       guard: "fencingGuard",
@@ -493,6 +497,9 @@ export namespace MotionInventory {
       grab: "grab",
       choke: "choke",
       hairPull: "hairPull",
+    },
+    AutoMovieMotionHumanGymnastics: {
+      handstand: "handstand",
     },
     AutoMovieMotionHumanHandling: {
       pickUp: "pickUp",
@@ -565,6 +572,7 @@ export namespace MotionInventory {
       gluteBridge: "gluteBridge",
       russianTwist: "russianTwist",
       birdDog: "birdDog",
+      sunSalutation: "sunSalutation",
     },
     AutoMovieMotionHumanMelee: {
       clubSwing: "clubSwing",
@@ -572,6 +580,7 @@ export namespace MotionInventory {
       knifeSlash: "knifeSlash",
       knifeBackslash: "knifeBackslash",
       knifeStab: "knifeStab",
+      stabOverhand: "stabOverhand",
     },
     AutoMovieMotionHumanMovingSupport: {
       supportTransfer: "movingSupportSupportTransfer",
@@ -608,9 +617,15 @@ export namespace MotionInventory {
       duck: "duck",
       diveForCover: "diveForCover",
       dodge: "dodge",
+      stagger: "stagger",
+      shoved: "shoved",
     },
     AutoMovieMotionHumanRest: {
       rest: "rest",
+    },
+    AutoMovieMotionHumanRitual: {
+      signOfCross: "signOfCross",
+      genuflect: "genuflect",
     },
     AutoMovieMotionHumanSeatedTransitions: {
       sit: "seatedTransitionsSit",
@@ -638,7 +653,11 @@ export namespace MotionInventory {
       athletics: "athletics",
       ballSport: "ballSport",
       kickBall: "kickBall",
+      forehand: "forehand",
       racket: "racket",
+      relayPass: "relayPass",
+      baseball: "baseball",
+      header: "header",
     },
     AutoMovieMotionHumanStageFight: {
       slap: "slap",
@@ -741,6 +760,7 @@ export namespace MotionInventory {
       climbStairs: "climbStairs",
     },
     AutoMovieMotionHumanThrowing: {
+      pass: "pass",
       throwObject: "throwObject",
       throwBall: "throwBall",
       strideThrow: "strideThrow",
@@ -890,7 +910,13 @@ export namespace MotionInventory {
     action("throwing", "twoHandCatch", AutoMovieMotionHumanThrowing.catchObject, "AutoMovieMotionHumanThrowing.catchObject"),
     action("sport", "volleyDig", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "dig" }),
     action("sport", "volleySet", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "set" }),
+    action("sport", "relayIncoming", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "incoming" }),
+    action("sport", "relayOutgoing", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "outgoing" }),
+    action("sport", "catcherCrouch", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "catcherCrouch" }),
+    action("sport", "fieldGrounder", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "groundBall" }),
     action("fencing", "wind", AutoMovieMotionHumanFencing.thrust, "AutoMovieMotionHumanFencing.thrust"),
+    action("aerial", "frontSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: 1 }),
+    action("aerial", "backSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: -1 }),
     action("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
     action("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
     action("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
@@ -927,8 +953,6 @@ export namespace MotionInventory {
     action("affordance", "openDoor", humanTravelLeafOpenDoor, "HumanTravelLeaf.openDoor"),
     action("affordance", "pour", pour, "pour"),
     action<IAutoMovieMotionHumanBikeTransfer, "bikeTransfer">("ride", "bikeTransfer", (context) => prepareMobilityPlan(context, HumanBikeTransfer), "HumanBikeTransfer"),
-    action("handling", "carryHang", carryHang, "carryHang"),
-    action("handling", "regrasp", regrasp, "regrasp"),
     action("stageFight", "stageProp", HumanStageProp, "HumanStageProp"),
     action("support", "borne", humanCarriedBorne, "HumanCarried.borne"),
     action("support", "bearing", humanCarriedBearing, "HumanCarried.bearing"),

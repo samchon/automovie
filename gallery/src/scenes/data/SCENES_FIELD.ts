@@ -32,6 +32,26 @@ const SHOT: { speed: number; lift: number } = { speed: 18, lift: 1 };
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
 
 /**
+ * Where the throw-in's ball passes, world metres: a quarter metre before the
+ * midfielder's forehead toward the thrower, 1.6 m up for the f1 body's
+ * 1.70 m stature (the scene's choice).
+ */
+const THROW_AT: IAutoMovieVector3 = { x: -0.25, y: 1.6, z: 0 };
+
+/**
+ * Seconds from the throw-in's release to its ball passing {@link THROW_AT},
+ * where the header meets it: 0.67 s, the scene's choice, near the flight a
+ * throw-in rising at its 30 degrees takes over the 2.75 m from the thrower.
+ */
+const THROW_FLIGHT: number = 0.67;
+
+/**
+ * The header's flick-on to the striker's chest: 6 m/s level and 1 m/s up, the
+ * scene's choice for a 3 m nod-on.
+ */
+const NOD_ON: { speed: number; lift: number } = { speed: 6, lift: 1 };
+
+/**
  * One side shuffle's foot timing: each foot takes the motion defaults'
  * published `step.period`, 0.35 s, read from the 2 to 3.5 steps a second of
  * footwork (provisional).
@@ -85,6 +105,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     [
       person("ali", "m1", -3, -5.4, 0, [
         act("jog", { to: to(-3, 0), face: 90 }),
+        act("pickUp", { prop: "ball", handle: "grip", lift: 0.15 }),
         act("look", { recruit: "trunk", target: at("bea", "face") }),
         act("gesture", {
           kind: "point",
@@ -94,24 +115,37 @@ export const SCENES_FIELD: readonly IScene[] = [
             at: { ...RECEIVING_MARK, y: 1.4 },
           },
         }),
-        act("throwIn", {}, { anchor: "fs-throw" }),
+        act(
+          "throwIn",
+          { prop: "ball", at: THROW_AT, flightDuration: THROW_FLIGHT },
+          { anchor: "fs-throw" },
+        ),
         act("jog", { to: to(-1.5, 1.5) }),
         act("gesture", { kind: "cheer" }),
       ]),
+      // She faces between the thrower and the striker, so the nod-on turns
+      // the ball through her heading.
       person("bea", "f1", 2.5, -2, 270, [
         act("jog", { to: to(0.5, -3) }),
-        act("jog", { to: to(0, 0), face: 270 }),
+        act("jog", { to: to(0, 0), face: 315 }),
         act("gesture", { kind: "raiseHand", hand: "left" }),
         act(
           "header",
-          {},
+          {
+            ball: "ball",
+            target: at("cyr", "sternum"),
+            // The header test's own lean and recovery spans.
+            impact: 0.4,
+            recovery: 0.5,
+            ...NOD_ON,
+          },
           {
             anchor: "fs-header",
             sync: {
               of: "fs-throw",
               event: "stroke",
-              align: "contact1",
-              offset: 0.6,
+              align: "stroke",
+              offset: THROW_FLIGHT,
             },
           },
         ),
@@ -128,7 +162,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           {
             sync: {
               of: "fs-header",
-              event: "contact1",
+              event: "stroke",
               align: "contact1",
               offset: 0.5,
             },
@@ -164,8 +198,9 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("getUp"),
       ]),
     ],
-    // The ball at the striker's feet, ahead of where the support foot plants.
-    [object("ball", "createSphericalBall", "football", 0, 3.3)],
+    // The ball on the touchline before the thrower's feet; the traps carry
+    // it on to the striker's.
+    [object("ball", "createSphericalBall", "football", -2.55, 0)],
   ),
   scene(
     {
@@ -301,7 +336,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("roundOffRight"),
         act("stand", { hold: 0.3 }),
         act("frontHandspring"),
-        act("handstand"),
+        act("handstand", { hold: 0.5 }),
         act("gesture", { kind: "cheer" }),
       ]),
       person("flo", "f2", -1.5, 1, 90, [
@@ -333,30 +368,23 @@ export const SCENES_FIELD: readonly IScene[] = [
         lum: "swimmer",
       },
       needs: [],
-      // The water entry into an immersed base has no public template until
-      // #4919.
-      refusedUntil: 4919,
     },
     "swim-strokes",
     [
       person("hed", "f1", -1.2, -4.5, 0, [
         act("breaststroke", { count: 6, water: SWIM_POOL.water }),
-        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 3, water: SWIM_POOL.water }),
         act("backstroke", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("ivo", "m1", 0, 4.5, 0, [
         act("backstroke", { count: 6, water: SWIM_POOL.water }),
-        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
         act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
       ]),
-      // Treading and floating start immersed, and a surface stroke leaves the
-      // swimmer on a standing base, so each tread after a stroke follows a
-      // water entry (#4919).
+      // A surface stroke ends immersed, so treading and floating, which
+      // start immersed, follow it directly.
       person("jul", "f2", 1.2, -4.5, 0, [
         act("breaststroke", { count: 2, water: SWIM_POOL.water }),
-        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
         act("floating", { cycles: 3, water: SWIM_POOL.water }),
         act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
@@ -364,16 +392,13 @@ export const SCENES_FIELD: readonly IScene[] = [
       ]),
       person("kip", "m2", 2.4, -4.5, 0, [
         act("frontCrawl", { count: 6, water: SWIM_POOL.water }),
-        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
         act("backstroke", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("lum", "f1", 3.6, -4.5, 0, [
         act("frontCrawl", { count: 2, water: SWIM_POOL.water }),
-        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 3, water: SWIM_POOL.water }),
         act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
-        act("waterEntry", { water: SWIM_POOL.water }),
         act("treadWater", { cycles: 5, water: SWIM_POOL.water }),
       ]),
     ],

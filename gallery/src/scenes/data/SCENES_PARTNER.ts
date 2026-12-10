@@ -47,6 +47,16 @@ const CHARGE_RIDE: number = 30;
  * brings the sabre from the slope to the engage.
  */
 const CHARGE_CUE: number = 31;
+
+/** The partner dance's tempo, beats a minute: the dance law's default `BPM`. */
+const DANCE_BPM: number = 120;
+
+/**
+ * Beats each turn of the partner dance takes, one pivot step a beat: four, as
+ * the dance captures turn (`danceCases`); no measured turn backs a default.
+ */
+const TURN_BEATS: number = 4;
+
 /**
  * A work point on a bench top, just behind its front edge.
  *
@@ -190,8 +200,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "partner-dance",
-      // The spin and the underarm turn have no public template until #4922.
-      refusedUntil: 4922,
       title: "Partner dance",
       summary:
         "A couple spins, she turns under his arm, they walk a promenade and she closes in.",
@@ -204,13 +212,14 @@ export const SCENES_PARTNER: readonly IScene[] = [
     [
       person("lea", "m1", 0, 0, 0, [
         act("workout", { kind: "closedHold", hold: 0.4 }),
-        act("spin"),
+        act("dance", { kind: "spin", count: TURN_BEATS, bpm: DANCE_BPM }),
+        // The arch stays up while she turns under it, one beat a pivot step.
         act(
           "gesture",
           {
             kind: "raiseHand",
             hand: "left",
-            hold: 0.6,
+            hold: (TURN_BEATS * 60) / DANCE_BPM,
             effort: { time: -0.5 },
           },
           { anchor: "dance-arch" },
@@ -225,10 +234,16 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
       person("fol", "f1", 0, 0.45, 180, [
         act("workout", { kind: "closedHold", hold: 0.4 }),
-        act("spin"),
+        act("dance", { kind: "spin", count: TURN_BEATS, bpm: DANCE_BPM }),
+        // She turns under his raised left hand, her own right raised to it.
         act(
-          "underarmTurn",
-          {},
+          "dance",
+          {
+            kind: "underarmTurn",
+            count: TURN_BEATS,
+            bpm: DANCE_BPM,
+            side: "right",
+          },
           { sync: { of: "dance-arch", event: "strokeStart" } },
         ),
         act("step", { direction: "left", steps: 1 }),
@@ -731,8 +746,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "workshop",
-      // The porter's mimed toss has no public template until #4916.
-      refusedUntil: 4916,
       title: "Workshop",
       summary:
         "Two carpenters hammer and saw at a bench while two porters carry and haul loads.",
@@ -812,7 +825,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
           prop: "basket",
           to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
         }),
-        act("toss", { target: at("w3", "sternum") }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
       ]),
     ],

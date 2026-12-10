@@ -1,9 +1,16 @@
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IScene } from "../structures/IScene";
+import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
 import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
+import { TAKE_OFF } from "./TAKE_OFF";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -15,12 +22,18 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 const YARD_KICK_SPEED: number = 12;
 
 /**
+ * Where each relay's outgoing runner holds the open right palm for the
+ * upsweep, from the pelvis along the runner's root frame (`+X` left, `+Y` up,
+ * `+Z` ahead, metres): beside and behind the right hip. No study places it;
+ * it is the point the relay template's own test plays.
+ */
+const RELAY_PALM: IAutoMovieVector3 = { x: -0.2, y: 0.1, z: -0.3 };
+
+/**
  * A two-foot leap to a floor spot, then the landing.
  *
- * The crouch and push take the 672 ms of a measured countermovement to
- * take-off (Ferreira et al. 2023, Int J Exerc Sci 16(4):1038, Table 2). The
- * 0.3 m apex is these scenes' choice, and the landing's 0.6 s recovery is
- * provisional.
+ * The crouch, push and landing take `TAKE_OFF`'s timing, and the 0.3 m apex
+ * is these scenes' choice.
  *
  * @param x The landing spot, world metres.
  * @param z The landing spot, world metres.
@@ -34,25 +47,68 @@ function leap(
   yaw: number,
   more: SceneBuildTypes.IActionOptions = {},
 ): ReturnType<typeof SceneBuild.act>[] {
-  const half: number = (yaw * Math.PI) / 360;
   return [
     act(
       "aerialJump",
-      {
-        apex: 0.3,
-        push: 0.672,
-        to: {
-          type: "world",
-          transform: {
-            position: { x, y: 0, z },
-            rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
-          },
-        },
-      },
+      { apex: 0.3, push: TAKE_OFF.push, to: spot(x, z, yaw) },
       more,
     ),
-    act("land", { recover: 0.6 }),
+    act("land", { recover: TAKE_OFF.recover }),
   ];
+}
+
+/**
+ * A standing tucked salto to a floor spot, forward or back, then the landing.
+ *
+ * The crouch, push and landing take `TAKE_OFF`'s timing. The 0.7 m apex and
+ * the 90-degree crouch are the ones the salto's own test turns a tucked
+ * somersault in.
+ *
+ * @param way The salto's row: head forward or back.
+ * @param x The landing spot, world metres.
+ * @param z The landing spot, world metres.
+ * @param yaw The gymnast's heading, degrees about +Y.
+ * @returns The salto and the landing.
+ */
+function salto(
+  way: "frontSalto" | "backSalto",
+  x: number,
+  z: number,
+  yaw: number,
+): ReturnType<typeof SceneBuild.act>[] {
+  return [
+    act(way, {
+      apex: 0.7,
+      push: TAKE_OFF.push,
+      depth: 90,
+      shape: "tuck",
+      to: spot(x, z, yaw),
+    }),
+    act("land", { recover: TAKE_OFF.recover }),
+  ];
+}
+
+/**
+ * A floor spot a jump comes down on, facing a heading, as a world frame.
+ *
+ * @param x World metres.
+ * @param z World metres.
+ * @param yaw The heading, degrees about +Y.
+ * @returns The frame target.
+ */
+function spot(
+  x: number,
+  z: number,
+  yaw: number,
+): IAutoMovieMotionFrameTarget {
+  const half: number = (yaw * Math.PI) / 360;
+  return {
+    type: "world",
+    transform: {
+      position: { x, y: 0, z },
+      rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+    },
+  };
 }
 
 /** The sport scenes of #3392: games, athletics, gymnastics and forms. */
@@ -60,8 +116,9 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "tennis-rally",
-      // The racket stroke has no public template until #4933.
-      refusedUntil: 4933,
+      // The players' ready positions and split steps have no public template
+      // until #4862.
+      refusedUntil: 4862,
       title: "Tennis feed",
       summary:
         "A feeder hand-feeds a ball over the net and the receiver drives it back with a forehand.",
@@ -74,10 +131,6 @@ export const SCENES_GAMES: readonly IScene[] = [
     "tennis",
     [
       person("bea", "f2", 0, 6, 180, [
-        act("bend", {
-          target: { kind: "prop", subject: "tennis-ball", point: "grip" },
-          hand: "left",
-        }),
         act("pickUp", {
           prop: "tennis-ball",
           hand: "left",
@@ -102,25 +155,13 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "tennis-feed" },
         ),
-        act("racket", {
-          kind: "readyPosition",
-          hold: 0.4,
-          implement: "bea-racket",
-        }),
+        act("readyPosition", { hold: 0.4, implement: "bea-racket" }),
         act("step", { direction: "left", steps: 1 }),
         act("step", { direction: "right", steps: 1 }),
-        act("racket", {
-          kind: "readyPosition",
-          hold: 0.4,
-          implement: "bea-racket",
-        }),
+        act("readyPosition", { hold: 0.4, implement: "bea-racket" }),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
-        act("racket", {
-          kind: "readyPosition",
-          hold: 0.4,
-          implement: "bea-racket",
-        }),
+        act("readyPosition", { hold: 0.4, implement: "bea-racket" }),
       ]),
       person("ana", "f1", 0, 0, 0, [
         act("pickUp", {
@@ -129,16 +170,12 @@ export const SCENES_GAMES: readonly IScene[] = [
           lift: 0.11,
           use: { tip: "sweetSpot", line: "oblique" },
         }),
-        act("racket", {
-          kind: "readyPosition",
-          hold: 0.25,
-          implement: "ana-racket",
-        }),
+        act("readyPosition", { hold: 0.25, implement: "ana-racket" }),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
         act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
         act(
-          "tennisForehandReturn",
+          "forehand",
           {
             tool: "ana-racket",
             ball: "tennis-ball",
@@ -148,6 +185,7 @@ export const SCENES_GAMES: readonly IScene[] = [
               at: { x: 0.8, y: 0, z: 5.6 },
             },
             impact: 0.55,
+            recovery: 0.4,
             speed: 8.9,
           },
           {
@@ -155,23 +193,11 @@ export const SCENES_GAMES: readonly IScene[] = [
             sync: { of: "tennis-feed", event: "stroke", offset: 0.85 - 0.55 },
           },
         ),
-        act("racket", {
-          kind: "splitStep",
-          hold: 0.2,
-          implement: "ana-racket",
-        }),
+        act("splitStep", { hold: 0.2, implement: "ana-racket" }),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
-        act("racket", {
-          kind: "readyPosition",
-          hold: 0.4,
-          implement: "ana-racket",
-        }),
-        act("racket", {
-          kind: "splitStep",
-          hold: 0.2,
-          implement: "ana-racket",
-        }),
+        act("readyPosition", { hold: 0.4, implement: "ana-racket" }),
+        act("splitStep", { hold: 0.2, implement: "ana-racket" }),
         act("step", { direction: "left", steps: 1 }),
         act("step", { direction: "right", steps: 1 }),
       ]),
@@ -226,7 +252,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "at-bat",
-      // The pitch has no public template until #4935.
+      // The batting stance and the hit keep both hands on the bat, which no
+      // public strike does until #4935.
       refusedUntil: 4935,
       title: "At bat",
       summary:
@@ -242,8 +269,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("pickUp", { prop: "baseball", handle: "grip", lift: 0.1 }),
         act("stand", { hold: 1 }),
         act(
-          "pitch",
-          { target: at("cat", "palmLeft"), prop: "baseball" },
+          "throwObject",
+          { style: "overarm", target: at("cat", "palmLeft"), prop: "baseball" },
           { anchor: "pit" },
         ),
       ]),
@@ -268,10 +295,17 @@ export const SCENES_GAMES: readonly IScene[] = [
           { anchor: "hit", sync: { of: "pit", event: "stroke", offset: -0.3 } },
         ),
       ]),
-      person("cat", "f2", 0, 0, 0, [act("catcherCrouch", { hold: 4 })]),
+      person("cat", "f2", 0, 0, 0, [
+        act("catcherCrouch", { hold: 4, glove: CATCHER_GLOVE }),
+      ]),
       person("fie", "f1", -3, 10, 200, [
         act("stand", { hold: 1 }),
-        act("fieldGrounder", {}, { sync: { of: "hit", event: "stroke", offset: 0.4 } }),
+        // Held 1.8 s, as the court drill's fielder holds the grounder.
+        act(
+          "fieldGrounder",
+          { hold: 1.8 },
+          { sync: { of: "hit", event: "stroke", offset: 0.4 } },
+        ),
       ]),
     ],
     [
@@ -508,7 +542,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           lift: 0.05,
           use: { tip: "head", line: "along" },
         }),
-        act("racket", { kind: "golfAddress", implement: "driver", hold: 0.8 }),
+        act("golfAddress", { implement: "driver", hold: 0.8 }),
         act("golfDrive", {
           tool: "driver",
           ball: "golfBall",
@@ -530,7 +564,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           use: { tip: "head", line: "along" },
         }),
         act("crouch", { depth: "full", hold: 1.2 }),
-        act("racket", { kind: "golfAddress", implement: "putter", hold: 0.6 }),
+        act("golfAddress", { implement: "putter", hold: 0.6 }),
         act("golfPutt", {
           tool: "putter",
           ball: "puttBall",
@@ -583,13 +617,15 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("cartwheelRight"),
         act("gesture", { kind: "cheer" }),
       ]),
+      // Each standing salto travels about a metre ahead or 0.7 m back, the
+      // scene's choice: a stand carries the body little, unlike a run-up.
       person("g3", "m1", -3, 4, 90, [
         ...leap(-1.5, 4, 90),
-        act("backSalto", { to: to(-2.2, 4) }),
-        act("frontSalto", { to: to(0, 4) }),
-        ...leap(1.5, 4, 90),
-        act("frontSalto", { to: to(3.2, 4) }),
-        act("backSalto", { to: to(2.5, 4) }),
+        ...salto("backSalto", -2.2, 4, 90),
+        ...salto("frontSalto", -1.2, 4, 90),
+        ...leap(0.3, 4, 90),
+        ...salto("frontSalto", 1.3, 4, 90),
+        ...salto("backSalto", 0.6, 4, 90),
         act("cartwheelRight"),
         act("roundOffRight"),
         act("gesture", { kind: "cheer" }),
@@ -664,8 +700,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "relay",
-      // The baton exchange has no public template until #4932.
-      refusedUntil: 4932,
       title: "Relay",
       summary:
         "Four runners pass a mimed baton down the track, and the anchor runs it in and celebrates.",
@@ -707,7 +741,13 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(2, 0.6) },
           {
             sync: { of: "rl-leg1", event: "start" },
-            over: [act("relayOutgoing", { partner: "r1", time: 4.3 })],
+            over: [
+              act("relayOutgoing", {
+                partner: "r1",
+                time: 4.3,
+                palm: RELAY_PALM,
+              }),
+            ],
           },
         ),
         act(
@@ -731,7 +771,13 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(11, 0) },
           {
             sync: { of: "rl-leg2", event: "start" },
-            over: [act("relayOutgoing", { partner: "r2", time: 6.5 })],
+            over: [
+              act("relayOutgoing", {
+                partner: "r2",
+                time: 6.5,
+                palm: RELAY_PALM,
+              }),
+            ],
           },
         ),
         act(
@@ -755,7 +801,13 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(26, 0.6) },
           {
             sync: { of: "rl-leg3", event: "start" },
-            over: [act("relayOutgoing", { partner: "r3", time: 8.7 })],
+            over: [
+              act("relayOutgoing", {
+                partner: "r3",
+                time: 8.7,
+                palm: RELAY_PALM,
+              }),
+            ],
           },
         ),
         act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
@@ -811,9 +863,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "ball-yard",
-      // The pitch has no public template until #4935, nor the toss until
-      // #4916.
-      refusedUntil: 4935,
       title: "Ball yard",
       summary:
         "A catcher takes a throw and passes it to a kicker, who catches it and kicks two balls.",
@@ -826,8 +875,8 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("th", "m1", 0, 0, 0, [
         act("pickUp", { prop: "handball", handle: "grip" }),
         act(
-          "pitch",
-          { target: at("ca", "sternum"), prop: "handball" },
+          "throwObject",
+          { style: "overarm", target: at("ca", "sternum"), prop: "handball" },
           { anchor: "th" },
         ),
         act("run", { to: to(0, 1.6), pace: "jog" }),
@@ -838,17 +887,16 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
-        // The palms take the pitch 0.5 s after its launch, about 10 m/s over
-        // the 5 m between the two: the scene's choice, which the bake first
-        // checks once the pitch plays (#4935).
+        // The palms take the throw 0.5 s after its launch, about 10 m/s over
+        // the 5 m between the two: the scene's choice, which the bake checks.
         act("twoHandCatch", {
           partner: "th",
           ball: "handball",
           intercept: 0.5,
         }),
         act(
-          "toss",
-          { target: at("ki", "sternum"), prop: "handball" },
+          "throwObject",
+          { style: "toss", target: at("ki", "sternum"), prop: "handball" },
           { anchor: "by-pass" },
         ),
         act("gestureClap"),
@@ -865,7 +913,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("gestureBeckon"),
         // The toss crosses the 3.6 m in 0.6 s: the scene's choice, which the
-        // bake first checks once the toss plays (#4916).
+        // bake checks.
         act("twoHandCatch", {
           partner: "by-pass",
           ball: "handball",
