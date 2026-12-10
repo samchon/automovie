@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanForehand,
+  IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -23,6 +24,7 @@ import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffs
 import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { TouchVerdicts } from "./TouchVerdicts";
 import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
@@ -45,6 +47,12 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   handle) running across the line toward the body, so the head lies out on
  *   the racket side, and the ball 0.1 s after the contact moved along the
  *   return.
+ * - `ball-header`: a football hanging a quarter metre before the head's joint
+ *   at its height, as the header's plan test places it, headed 0.4 s in toward
+ *   a point 8 m ahead at 8 m/s, with a 0.5 s recovery (the case's choices; no
+ *   study times a header). It reports at `stroke` the forehead region's point
+ *   within 15 mm of the ball's surface (the kick's bound) and the ball 0.1 s
+ *   after the contact moved along the line toward the point.
  *
  * Each reports the support foot's slip at most 5 mm and no range-of-motion
  * overshoot.
@@ -57,6 +65,7 @@ export function* ballStrikeCases(
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     out.push(ballForehandCase(id, bodies.length === 1 ? "" : `-${id}`));
+    out.push(ballHeaderCase(id, bodies.length === 1 ? "" : `-${id}`));
     const name: string = `ball-kick${bodies.length === 1 ? "" : `-${id}`}`;
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const foot: IAutoMovieVector3 =
@@ -129,6 +138,90 @@ export function* ballStrikeCases(
     yield* out.splice(0);
   }
   yield* out;
+}
+
+/*
+ * The header case of one body.
+ * Parameter id: The body's population name.
+ * Parameter suffix: The case name's body suffix.
+ * Returns: The case, or its refusal.
+ */
+function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
+  const name: string = `ball-header${suffix}`;
+  const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
+  const head: IAutoMovieVector3 =
+    who.body.rest[AutoMovieEngineBoneIndex.head]!;
+  const ball: ReturnType<typeof ballStrikeCaseBall> = ballStrikeCaseBall(
+    (): IAutoMovieVector3 => ({ x: head.x, y: head.y, z: head.z + 0.25 }),
+  );
+  const { centre, radius } = ball;
+  const goal: IAutoMovieVector3 = { x: head.x, y: 0, z: head.z + 8 };
+  const params: IAutoMovieMotionHumanHeader.IParams = {
+    ball: "ball",
+    target: { kind: "point", frame: "world", at: goal },
+    impact: 0.4,
+    recovery: 0.5,
+    speed: 8,
+  };
+  let performance: IAutoMovieMotionHumanPerformance.IView;
+  // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
+  try {
+    performance = FamilyCaseKit.perform(
+      "ball",
+      [{ subject: "a", body: who.body }],
+      AutoMovieMotionHumanChain.subject("a").play({
+        name: "header",
+        template: AutoMovieMotionHumanSport.header,
+        params,
+      }).node,
+      [ball.prop],
+    );
+  } catch (error) {
+    return FamilyCaseKit.refused(name, error);
+  }
+  const contact: number = FamilyCaseKit.event(performance, "stroke");
+  const forehead: IAutoMovieVector3 = TouchVerdicts.preparePlace(performance, {
+    subject: "a",
+    body: who.body,
+    region: "forehead",
+  })(contact).point;
+  const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    x: goal.x - centre.x,
+    y: 0,
+    z: goal.z - centre.z,
+  });
+  // The ball's root from its rest frame, as the forehand case reads it.
+  const moved: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(
+      performance.prop("ball")(contact + 0.1).position,
+      ball.prop.frame.position,
+    ),
+    line,
+  );
+  return {
+    name,
+    times: FamilyCaseKit.times(performance, 0.1, [[contact, "contact"]]),
+    performers: [FamilyCaseKit.figure(performance, who.man)],
+    targets: [{ at: centre, radius, color: 0xe0e0e0 }],
+    verdicts: [
+      ...everydayVerdicts.standard(performance, "a", who.body),
+      everydayVerdicts.within(
+        "forehead on the ball at contact",
+        Math.abs(
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(forehead, centre),
+          ) - radius,
+        ),
+        0.015,
+        "mm",
+      ),
+      {
+        name: "ball headed along the line",
+        passed: moved > 0,
+        detail: `${(moved * 1000).toFixed(0)} mm along the line 0.1 s after the contact`,
+      },
+    ],
+  };
 }
 
 /*

@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAerial } from "../../airborne/AutoMovieMotionHumanAerial";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
@@ -40,6 +41,15 @@ const TEMPLATE: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanGymnastics.IP
  * about 80 degrees, so the arms lean over the fingers, `IAutoMovieMotionHumanGymnastics`),
  * the hips above the shoulders and the ankles above the hips, and the centre of
  * mass within half a hand of the line between the hands (balanced over the hands).
+ *
+ * Capture cases of the standing saltos, `gymnastics-salto-front` and
+ * `gymnastics-salto-back`: the gallery's gymnastics hall's tucked salto from
+ * quiet standing (a 0.7 m apex, the 0.672 s countermovement push of Ferreira
+ * et al. 2023, a 90 degree crouch), one somersault forward to a spot 1 m ahead
+ * or back to one 0.7 m behind, then landed with the hall's 0.6 s recovery.
+ * Each reports foot slip at most 5 mm and no range-of-motion overshoot, and
+ * the hips' level travel from the entry to `touchdown` within 15 mm of the
+ * spot's offset (the ball strikes' contact bound).
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -204,8 +214,109 @@ export function* gymnasticsCases(
       performers: [TouchVerdicts.figure(performance, "a", man)],
       verdicts,
     });
+    for (const [way, turns, ahead] of [
+      ["front", 1, 1],
+      ["back", -1, -0.7],
+    ] as const)
+      out.push(
+        saltoCase(
+          `gymnastics-salto-${way}${bodies.length === 1 ? "" : `-${id}`}`,
+          man,
+          body,
+          turns,
+          ahead,
+        ),
+      );
     // Release this body's performances before the next body is built.
     yield* out.splice(0);
   }
   yield* out;
+}
+
+/*
+ * A standing tucked salto to a spot on the heading, then its landing.
+ * Parameter name: The case's name.
+ * Parameter man: The figure.
+ * Parameter body: Its motion body.
+ * Parameter somersaults: The turns; positive forward.
+ * Parameter ahead: The spot's distance along the heading, metres.
+ * Returns: The case, or its refusal.
+ */
+function saltoCase(
+  name: string,
+  man: humanPolygonMan.IPolygonMan,
+  body: IAutoMovieMotionHumanBody,
+  somersaults: number,
+  ahead: number,
+): IMotionCaptureCase {
+  const spot: IAutoMovieVector3 = { x: 0, y: 0, z: ahead };
+  let performance: IAutoMovieMotionHumanPerformance.IView;
+  // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
+  try {
+    performance = new AutoMovieMotionHumanPerformance({
+      seed: "gymnastics",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" as const },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({
+          name: "salto",
+          template: AutoMovieMotionHumanAerial.salto,
+          params: {
+            apex: 0.7,
+            push: 0.672,
+            depth: 90,
+            shape: "tuck",
+            somersaults,
+            to: {
+              type: "world",
+              transform: { position: spot, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          },
+        })
+        .play({
+          name: "land",
+          template: AutoMovieMotionHumanAerial.land,
+          params: { recover: 0.6 },
+        }).node,
+    });
+  } catch (error) {
+    return FamilyCaseKit.refused(name, error);
+  }
+  const takeoff: number = TouchVerdicts.event(performance, "a", "takeoff");
+  const touchdown: number = TouchVerdicts.event(performance, "a", "touchdown");
+  // The root lands over the spot as it stood over the floor beneath it at the
+  // start, so the hips travel from their entry by the spot's offset.
+  const hipsAt = (t: number): IAutoMovieVector3 =>
+    performance.bones("a")(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  const entry: IAutoMovieVector3 = hipsAt(0);
+  const landed: IAutoMovieVector3 = hipsAt(touchdown);
+  const hips: IAutoMovieVector3 = {
+    x: landed.x - entry.x,
+    y: 0,
+    z: landed.z - entry.z,
+  };
+  return {
+    name,
+    times: TouchVerdicts.times(performance.end, 0.0625, [
+      [takeoff, "takeoff"],
+      [touchdown, "touchdown"],
+    ]),
+    performers: [TouchVerdicts.figure(performance, "a", man)],
+    verdicts: [
+      ...everydayVerdicts.standard(performance, "a", body),
+      everydayVerdicts.within(
+        "hips carried to the spot at touchdown",
+        Math.hypot(hips.x - spot.x, hips.z - spot.z),
+        0.015,
+        "mm",
+      ),
+    ],
+  };
 }
