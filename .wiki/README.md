@@ -32,7 +32,7 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 ## Standing rules for every writer
 
 - Read open-source sources first from the local corpus `D:/github/contributions` (57 repositories, among them three.js, trajopt, toppra, ruckig, Clarabel.rs, mujoco, dm_control, drake, pinocchio, bullet3, fcl, JoltPhysics, ozz-animation, godot, glTF, vrm-specification, mpfb2 and makehuman). The handover's `d:/github/samchon/contributions` does not exist.
-- Type checks run only in CI (user order 6, 2026-12-10): the lead stopped the shared watch at 09:47 KST, so `type.watch.log` no longer updates. Run no `ttsc`, watch or other local type check, and wait for no CI type check.
+- Type checks run only in CI (user order 6, 2026-12-10): the lead stopped the shared watch at 09:43 KST, so `type.watch.log` no longer updates. Run no `ttsc`, watch or other local type check, and wait for no CI type check.
 - Link a page or a repository file by its path relative to the linking page (`../performance/motion-baseline.md`, `../../packages/motions/src/...`), never by a machine path such as `D:/github/...`, which breaks in any other checkout.
 - Write no scratch, log or temporary file anywhere in the checkout. `.wiki/` and the gitignored capture folders are the only stores.
 - Commit only your own paths with `git commit --only -- <paths>`, retrying while `.git/index.lock` exists. The lead pushes the accumulated commits for CI (user order 7, 2026-12-10).
