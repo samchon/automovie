@@ -237,6 +237,8 @@ Step 3 (suites that judge whole takes through `assertTakeClean`): motion-everyda
 
 Near-duplicates (same title, at least 60% shared lines): motion-core's cd6a833c48 keeps each physical-playback case once (`prepareCompletedPhysicalOwnership`, `prepareSamplePhysicalOwnership`, `prepareCompletedPhysicalPlaybackBreaks`, `prepareLivePhysicalPlaybackBreaks`); it is verified when `test-run` passes the engine on a head that carries it (48471870048 passes 10,377 of 10,377 on 9088fc796e, which does). 6252543828 removed `triangleRegionSelection.test.ts`.
 
+The 2026-12-11 02:59 KST rescan on `60c82b74a1` parsed the 465 added or modified test files against `master`. The 2,249 direct `test` and `it` bodies with at least ten tokens contain no exact cross-file duplicates after removing the `AutoMovie` namespace qualifiers and trivia. This is the scope of the duplicate-body result.
+
 Step 2 (tests that assert nothing a reader relies on) in tests-ci's paths: every config, evidence, gallery and website suite read in full on 2026-12-10. One finding: `website/src/motions/package/MotionInventory.test.ts` judged the gallery's `MotionInventory` from the website suite, beside no module of its name; moved once to `gallery/src/motions/package/MotionInventory.test.ts` in ef3365a967. `SceneBuildTypes.test.ts` holds only `expectTypeOf` assertions, which the test build checks. The package owners' suites are routed in the dossier.
 
 ## #4299 bake keys
