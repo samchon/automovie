@@ -18,6 +18,14 @@ triage-wiki commits locally with `git commit --only` and never pushes; the lead 
 
 ## State at the stop
 
+The user's decision between 13:03 and 13:07, relayed by the lead at about 13:08:
+
+- the workers wrap up and the lead writes the handover as a PR review comment;
+- work continues on a device with 64 GB of RAM;
+- every uncommitted change reaches that device as an unverified work-in-progress commit that the lead pushes, and no uncommitted change may remain.
+
+From 13:09 the workers committed their source that way. The dossier rows name each such commit as "unverified at the stop": its fix exists on the branch, but no round or CI run has checked it.
+
 - **Commits:** local HEAD before this record was 3832057a67. The lead last pushed 2997f68d93 at 12:54:10 KST, which adds only `.wiki/` records to 5fc163f758 (pushed 12:31:38 KST); push times are from GitHub's activity API.
 - **Issues:** GitHub listed 195 open issues at 2997f68d93 (12:54 KST): the dossier's 180 accepted rows and 15 excluded rows, newest #5077. The dossier's "Handover at the stop" section groups every owner's issues by state.
 - **PR #5016 body:**
@@ -38,7 +46,7 @@ triage-wiki commits locally with `git commit --only` and never pushes; the lead 
 
 ## Steps left
 
-1. **Record each running run.** Read its result once, with one `gh run view` between work steps and no waiting. Write it into the dossier's CI list and push sentence, the rows it confirms or contradicts, and the PR body. 48459747998 is the first capture holding #5039's 8c08d7051a, so its `gallery` case confirms or refutes that fix.
+1. **Record each running run,** including the runs of the head that carries the unverified commits. Treat a row marked "unverified at the stop" as developed, not landed, until a run confirms it and the owner verifies it; then move it to Resolved, awaiting merge. Read each result once, with one `gh run view` between work steps and no waiting. Write it into the dossier's CI list and push sentence, the rows it confirms or contradicts, and the PR body. 48459747998 is the first capture holding #5039's 8c08d7051a, so its `gallery` case confirms or refutes that fix.
 2. **Re-run the audit** (Audit method below) after every filing and every commit. Keep the dossier header's counts and GitHub's open list equal.
 3. **Close triage-wiki's three open request lines** under Cross-owner requests. Delete each only when its proving commit exists:
    - **#4369, to motion-core:** three leg tests have been red since 48368579387 (006b88142e), the latest 48465049812. Done when motion-core names its fix and a `test-run` passes them.
