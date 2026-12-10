@@ -16,7 +16,7 @@ Name the participant, effector, prop and interval in the check's `scope`. When t
 
 Use a `kind: "validate"` check to sample the delivery camera before opening the renderer. In the check module, import the film from `src/composition/films`, choose a named subject and call `AutoMovieRenderInspectionCamera.precheckFilm(name, film)` from `validate`. Declare the inputs outside the loaded source graph as for a measurement. The check keeps the report on both result branches.
 
-Declare the subjects the delivery camera must show in the film's `inspectionCamera` reader. If the film and renderer load separate copies of Three.js, pass the film's namespace as `{ three: THREE }` to `precheckFilm`. Inspect unmeasured subjects and confirm their visibility in the rendered view before accepting that criterion.
+Declare the subjects the delivery camera must show in the film's `inspectionCamera` reader. If the film and renderer load separate copies of Three.js, pass the film's namespace as `{ three: THREE }` to `precheckFilm` and include the lockfile that resolves it in the check's `inputs`. Inspect unmeasured subjects and confirm their visibility in the rendered view before accepting that criterion.
 
 Give the check an ID such as `camera` and run `pnpm run check --subject <id> --only camera --run`. Add `--json` to inspect the whole report, including warnings and each sampled finding. Add the ID to a required stage only when that stage requires the sampled criterion to pass. Inspect the named problem interval in a draft preview, then verify the final view on the delivery pixels.
 
