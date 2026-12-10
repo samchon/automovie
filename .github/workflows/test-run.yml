@@ -14,6 +14,7 @@ on:
       - "gallery/src/**/*.ts"
       - "gallery/src/**/*.tsx"
       - "gallery/vitest.config.ts"
+      - "gallery/tsconfig.json"
       - "gallery/package.json"
       - "test/src/**/*.ts"
       - "test/src/**/*.tsx"
@@ -21,6 +22,7 @@ on:
       - "test/src/**/*.mts"
       - "test/package.json"
       - "test/tsconfig.json"
+      - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
   workflow_dispatch:

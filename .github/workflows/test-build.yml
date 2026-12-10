@@ -21,6 +21,7 @@ on:
       - "test/tsconfig.json"
       - "test/lint.config.ts"
       - "test/package.json"
+      - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
   workflow_dispatch:
