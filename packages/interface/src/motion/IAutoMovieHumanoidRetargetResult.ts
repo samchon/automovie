@@ -1,4 +1,4 @@
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieConstraintValidation } from "../validation/IAutoMovieConstraintValidation";
 import type { IAutoMovieHumanoidRetargetCharacterization } from "./IAutoMovieHumanoidRetargetCharacterization";
 import type { IAutoMovieMotion } from "./IAutoMovieMotion";
 
@@ -11,7 +11,7 @@ import type { IAutoMovieMotion } from "./IAutoMovieMotion";
  */
 export interface IAutoMovieHumanoidRetargetResult {
   /** Validation envelope containing field-located failures. */
-  validation: IAutoMovieValidation;
+  validation: IAutoMovieConstraintValidation;
 
   /** Retargeted clip, or `null` when validation failed. */
   motion: IAutoMovieMotion | null;
