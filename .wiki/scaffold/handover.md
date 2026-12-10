@@ -13,7 +13,7 @@ The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST
   - **R4**, the checkpoint fix: `openRenderCheckpoint.test.ts` and `renderVideoImplementation.test.ts`, 26 tests passed, ending 15:01:16.
   - **R5**, the new checkpoint case on the unrepaired wrapper: it failed at its first assertion, ending 15:01:51.
 - Every result above is local. No CI run has seen the seven commits yet.
-- Type check: the watch's pass from 14:44:48 had reported seven projects by 15:10: gallery, archetypes, cli, engine, human, ingest and motions. No error is in a scaffold-cli file.
+- Type check: the watch's pass from 14:44:48 had reported seven projects by the 15:08 reading: gallery, archetypes, cli, engine, human, ingest and motions. No error is in a scaffold-cli file.
   - The cli and ingest projects each report the same 20 errors, in five engine render files (`measureRenderTextures.ts:49`, `sealRenderTarget.ts:92`, `measureRenderTextureClosure.ts`, `normalizeShadowFilter.ts:13`, `resolveShadowProfile.ts:18`). They come from the working tree's uncommitted shadow and texture contract changes in `interface/src/render` and `interface/src/scene` (the dossier's #5079 line).
   - The template and interface projects had not reported yet. CI `build` gives the final type and `@ttsc/lint` check.
 
