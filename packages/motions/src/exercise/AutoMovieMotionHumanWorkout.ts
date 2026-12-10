@@ -236,9 +236,18 @@ export namespace AutoMovieMotionHumanWorkout {
     context: IAutoMovieMotionHumanActionContext<IDance>,
   ): IAutoMovieMotionHumanPrepared {
     const { params } = context;
-    return params.kind === "spin" || params.kind === "underarmTurn"
-      ? prepareDanceTurn({ ...context, params })
-      : prepareWorkoutDance({ ...context, params });
+    // A turn's kind is itself a union, so only a switch over both of its
+    // kinds narrows the figure to the turn.
+    switch (params.kind) {
+      case "spin":
+      case "underarmTurn":
+        return prepareDanceTurn({ ...context, params });
+      case "stepTouch":
+      case "boxStep":
+      case "bounce":
+      case "sway":
+        return prepareWorkoutDance({ ...context, params });
+    }
   }
 
   /**

@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionJointTiming,
   IAutoMovieVector3,
@@ -14,18 +13,10 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
+import type { IPreparedSupportWalk } from "./IPreparedSupportWalk";
 import { SUPPORT_WALK_DURATION } from "./SUPPORT_WALK_DURATION";
 import { SUPPORT_WALK_SPEED } from "./SUPPORT_WALK_SPEED";
 import type { SupportWalkInstant } from "./SupportWalkInstant";
-
-/** One role's clock and walk in a supported walk. */
-export interface IPreparedSupportWalk {
-  /** The act's phases: the arms drawn and taken, then the walk. */
-  phases: IAutoMovieMotionHumanPhases<SupportWalkInstant>;
-
-  /** The walk, the act's base. */
-  walk: IAutoMovieMotionHumanPreparedPart;
-}
 
 /**
  * One role's clock and walk in a supported walk. The arms are drawn and taken
@@ -89,7 +80,7 @@ export function prepareSupportWalk(
     [{ name: "drape", least: need }],
   );
   const drape: number =
-    agreed === undefined ? need : agreed.phases[0]!.to - context.offset;
+    agreed === undefined ? need : agreed.phases[0]!.end - context.offset;
   const phases: IAutoMovieMotionHumanPhases<SupportWalkInstant> =
     AutoMovieMotionHumanPhases.sequence<SupportWalkInstant>(context, {
       phases: [
