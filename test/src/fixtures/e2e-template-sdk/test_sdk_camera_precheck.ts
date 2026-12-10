@@ -2,74 +2,11 @@ import type {
   IAutoMovieCameraError,
   IAutoMovieProductionCheck,
 } from "@automovie/interface";
-import {
-  AutoMovieRenderInspectionCamera,
-  type IAutoMovieRenderFilm,
-} from "@automovie/render";
 import assert from "node:assert/strict";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import * as path from "node:path";
-import {
-  BoxGeometry,
-  Mesh,
-  MeshBasicMaterial,
-  PerspectiveCamera,
-  Scene,
-} from "three";
-
-const film: IAutoMovieRenderFilm = {
-  fps: 24,
-  durationSeconds: 1.5,
-  width: 400,
-  height: 400,
-  create: async () => {
-    const scene: Scene = new Scene();
-    const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
-    const box: BoxGeometry = new BoxGeometry(1, 1, 1);
-    const material: MeshBasicMaterial = new MeshBasicMaterial();
-    const performer: Mesh = new Mesh(box, material);
-    const post: Mesh = new Mesh(box, material);
-    performer.name = "actor.hero";
-    performer.position.z = -5;
-    post.name = "hoop.post";
-    post.position.z = -3;
-    scene.add(performer, post);
-    return {
-      scene,
-      camera,
-      seek: (filmTime: number): void => {
-        post.visible = filmTime < 1;
-      },
-      inspectionCamera: () => ({
-        targets: [{ path: performer.name, target: performer }],
-      }),
-      dispose: (): void => {
-        box.dispose();
-        material.dispose();
-      },
-    };
-  },
-};
-
-export default [
-  {
-    id: "court",
-    checks: [
-      {
-        kind: "validate",
-        id: "camera",
-        title: "Keep the player visible",
-        scope: "Wide shot",
-        inputs: [],
-        validate: () =>
-          AutoMovieRenderInspectionCamera.precheckFilm("wide", film),
-      },
-    ],
-    required: { staging: ["camera"] },
-  },
-] satisfies readonly IAutoMovieProductionCheck[];
 
 /**
  * An installed production checks a delivery camera from its authored module.
@@ -82,7 +19,7 @@ export default [
 export function test_sdk_camera_precheck(): void {
   const root: string = process.cwd();
   const entry: string = path.join(
-    "test", "features", "sdk", "test_sdk_camera_precheck.ts",
+    "test", "features", "sdk", "internal", "cameraPrecheckTargets.ts",
   );
   const manifest: string = createRequire(path.join(root, "package.json")).resolve(
     "automovie/package.json",
