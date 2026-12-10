@@ -387,6 +387,27 @@ describe("renderDrawnVideo", (): void => {
     const struck: IAutoMovieDrawnVideoResult = await renderDrawnVideo(knocked.props);
     assert.notEqual(struck.sound?.sha256, plain.sound?.sha256);
     assert.notDeepEqual(knocked.files.get("frames/soundtrack.wav"), quiet.files.get("frames/soundtrack.wav"));
+
+    // A film whose only sound is its events mixes them over an empty list
+    // into the soundtrack it writes.
+    const alone: IHost = host({ ...SUBJECT, soundEvents: { events: [knock] } }, {});
+    const evented: IAutoMovieDrawnVideoResult = await renderDrawnVideo(alone.props);
+    assert.ok(alone.files.has("frames/soundtrack.wav"));
+    assert.ok(alone.events.includes("write frames/soundtrack.wav"));
+    assert.deepEqual(evented.sound?.receipts, []);
+    assert.ok((evented.sound?.analysis.samplePeak ?? 0) > 0, "the knock alone is audible");
+  });
+
+  test("refuses sound events beside a soundtrack before any effect", async (): Promise<void> => {
+    const { events, props }: IHost = host(
+      { ...SUBJECT, soundEvents: { events: [] } },
+      { audio: "song.wav" },
+    );
+    await assert.rejects(renderDrawnVideo(props), {
+      message:
+        'Subject "clip" declares both sound events and the soundtrack "song.wav"; a film\'s sound comes from one of them.',
+    });
+    assert.deepEqual(events, []);
   });
 
   test("refuses a sound list beside a soundtrack before any effect", async (): Promise<void> => {
@@ -422,5 +443,22 @@ describe("renderDrawnVideo", (): void => {
       "write frames/frame_00000.png",
       "written 0",
     ]);
+  });
+
+  test("asks for no frame after one it already knows is refused", async (): Promise<void> => {
+    const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: 1.25 }, {}, 0.5);
+    await assert.rejects(renderDrawnVideo(props), { message: "frame refused" });
+    assert.deepEqual(
+      events.map((event: string): string => event.split(" ").slice(0, 2).join(" ")),
+      [
+        "frame 0",
+        "frame 0.25",
+        "frame 0.5",
+        "write frames/frame_00000.png",
+        "written 0",
+        "write frames/frame_00001.png",
+        "written 1",
+      ],
+    );
   });
 });

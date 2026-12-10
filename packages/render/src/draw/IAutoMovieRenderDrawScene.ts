@@ -71,7 +71,7 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
   /**
    * Lower the events the subject's shots realize onto its frame grid, mixed
-   * with `sound`; the description reads it once.
+   * with `sound`, or alone without it; the description reads it once.
    */
   soundEvents?: () => IAutoMovieMixFilmSound.IEvents;
 

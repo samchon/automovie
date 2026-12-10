@@ -5,6 +5,7 @@ import type {
   IAutoMovieDrawnMouth,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
+  IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMixFilmSound,
   IAutoMovieRenderSpec,
@@ -61,9 +62,16 @@ export async function renderDrawnVideo(
       fps: subject.fps,
     },
   };
-  if (subject.sound !== undefined && props.audio !== null)
+  // A film with sound events and no sound list mixes its events over an empty
+  // list.
+  const filmSound: IAutoMovieFilmSound | undefined =
+    subject.sound ??
+    (subject.soundEvents === undefined
+      ? undefined
+      : { lines: [], cues: [], speakers: [] });
+  if (filmSound !== undefined && props.audio !== null)
     throw new Error(
-      `Subject "${subject.name}" declares both a sound list and the soundtrack "${props.audio}"; a film's sound comes from one of them.`,
+      `Subject "${subject.name}" declares both ${subject.sound === undefined ? "sound events" : "a sound list"} and the soundtrack "${props.audio}"; a film's sound comes from one of them.`,
     );
   // A transparent layer carries no sound; the film it is composited into does.
   const transparent: boolean = props.background === "transparent";
@@ -73,7 +81,7 @@ export async function renderDrawnVideo(
     );
   const soundtrack: string | null = transparent
     ? null
-    : subject.sound === undefined
+    : filmSound === undefined
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
   const streaming: boolean = props.streamEncode !== undefined;
@@ -102,10 +110,10 @@ export async function renderDrawnVideo(
   };
   let mixed: IAutoMovieMixFilmSound.IResult | undefined;
   let speech: ISpeech | undefined;
-  if (subject.sound !== undefined) {
+  if (filmSound !== undefined) {
     if (soundtrack !== null) {
       mixed = await mixFilmSound({
-        sound: subject.sound,
+        sound: filmSound,
         frameRate,
         totalFrames: plan.frameCount,
         read: props.read,
@@ -121,14 +129,14 @@ export async function renderDrawnVideo(
     const lines: IAutoMovieMixFilmSound.ILine[] =
       mixed?.lines ??
       (await admitFilmDialogue({
-        sound: subject.sound,
+        sound: filmSound,
         frameRate,
         totalFrames: plan.frameCount,
         read: props.read,
       }));
     const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
       lines,
-      speakers: subject.sound.speakers,
+      speakers: filmSound.speakers,
       frameRate,
     });
     await props.session.speak(track);
@@ -194,6 +202,9 @@ export async function renderDrawnVideo(
   const frames: IRenderDrawnVideoFrame[] = [];
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
+  // Set once a requested frame is refused: the run fails when the loop reaches
+  // that frame, so no later frame is asked for.
+  let refused: boolean = false;
   /**
    * Ask the session for one frame. One frame request ties every pass to the
    * same seek and camera. A refusal is held until the loop reaches the frame.
@@ -222,7 +233,10 @@ export async function renderDrawnVideo(
               },
         ),
     );
-    void drawing.catch((): undefined => undefined);
+    void drawing.catch((): undefined => {
+      refused = true;
+      return undefined;
+    });
     return drawing;
   }
   // The frames after the one being written are already asked for: the page
@@ -241,7 +255,8 @@ export async function renderDrawnVideo(
         frameCount: times.length,
       };
       const pictures: IAutoMovieDrawnPass[] = await drawing.shift()!;
-      if (index + DRAWN_AHEAD < times.length)
+      // The refused frame is already queued, so the loop reaches it first.
+      if (!refused && index + DRAWN_AHEAD < times.length)
         drawing.push(draw(index + DRAWN_AHEAD));
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;
       mouths.push(pictures[0]!.mouths);
