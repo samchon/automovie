@@ -17,7 +17,7 @@ export async function runReviewCommand(
    * Run `automovie review` in a production, recording Inspector playback or
    * marking and reopening a file-bound observation.
    *
-   * Options are read by `readCaptureArguments` and admitted by
+   * Options are read by `AutoMovieRenderCapture.readArguments` and admitted by
    * `readReviewOptions`. The recording is
    * `recordReviewPlayback` with
    * the production's `playwright-core`; it and `playback.json`, holding the time

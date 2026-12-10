@@ -1,5 +1,7 @@
 import { parseArgs } from "node:util";
 
+import { CHECK_OPTIONS } from "./CHECK_OPTIONS";
+
 /**
  * Admit the CLI's production check module, subjects, selected checks and one
  * optional gate. Status is read-only without `--run`. A gate evaluates its
@@ -13,14 +15,7 @@ export function readCheckOptions(
 ): IReadCheckOptionsResult {
   const parsed = parseArgs({
     args: [...args],
-    options: {
-      module: { type: "string", multiple: true },
-      subject: { type: "string", multiple: true },
-      only: { type: "string", multiple: true },
-      require: { type: "string", multiple: true },
-      run: { type: "boolean" },
-      json: { type: "boolean" },
-    },
+    options: CHECK_OPTIONS,
   }).values;
   if ((parsed.module?.length ?? 0) > 1 || (parsed.require?.length ?? 0) > 1)
     throw new Error("check takes at most one --module and one --require.");

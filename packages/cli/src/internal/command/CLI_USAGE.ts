@@ -64,9 +64,23 @@ Options:
                   AGENTS.md and .agents/, writes missing files and keeps
                   every other existing file.
   --module        capture, inspect, render: the module whose subjects(props)
-                  the page draws. review: the module a pick is drawn from; a
-                  rebound mark keeps its earlier module when omitted.
+                  the page draws. check: the module whose default export
+                  lists the check targets; default src/executable/check.ts.
+                  review: the module a pick is drawn from; a rebound mark
+                  keeps its earlier module when omitted.
   --port          inspect: the port to serve on; default a free port.
+  --subject       check: a target the check module defines, repeatable;
+                  needed when it defines more than one. capture, inspect,
+                  render: see <request>.
+  --only          check: limit the selection to the named check IDs,
+                  repeatable.
+  --run           check: execute the selected checks, measuring or
+                  refreshing a configured capture; without it, check reads
+                  the evidence already recorded.
+  --require       check: gate a stage: also evaluate each selected target's
+                  checks the stage requires, and exit 1 unless every one
+                  passed. --only limits what runs, not the gate.
+  --json          check: print the report as JSON.
   --props         capture, inspect, render, review: a JSON file the module's
                   subjects(props) is called with; default null.
   --pick          review, with --file and one --at: points u:v, comma

@@ -32,10 +32,17 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
    *   production, resolving to its status: 1 when a cell was not drawn.
    * - `inspect` runs the inspect command in the working directory, serving the
    *   inspector page until the process is interrupted.
+   * - `check` reads the production's check module and prints the selected
+   *   checks' observations, executing them with `--run`, resolving to 1 when
+   *   a stage that `--require` gates has a required check that did not pass.
    * - `render` runs the render command in the working directory as the
    *   production, resolving to 0 once the video is written.
    * - `review` runs the review command, resolving to 1 when the recorded page
    *   reported a script error.
+   * - `physics`, `candidate` and `motion-take` run their command in the
+   *   working directory and print its JSON result: the playback archive's
+   *   manifest, the candidate record's path and outcome or the rating, and
+   *   the motion take, with its anchor poses when opened.
    * - `test` runs the production's tests in the working directory, resolving to
    *   1 when a test failed.
    * - `build` bundles the page with the working directory's own Vite, resolving
