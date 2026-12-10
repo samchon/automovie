@@ -68,7 +68,10 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
    * 2. A standing back tuck of 0.7 m from a 90 degree crouch turns the body
    *    upside down at the middle of its flight and lands with the head above
    *    the hips again.
-   * 3. An apex of no height refuses before any motion is planned.
+   * 3. A front tuck to a spot 1.2 m ahead flies `sqrt(8 apex / g)` seconds,
+   *    since the spot is level with the take-off, turns upside down at the
+   *    middle and stands with the hips 1.2 m ahead of where they stood.
+   * 4. An apex of no height refuses before any motion is planned.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the rise, the inverted middle of the salto, the stand and the refusal.
    * @evidence contracts/development/testing.md#behavioral-verification The public templates play in a performance and the displayed bones are read by film second.
@@ -136,6 +139,41 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
     const flightEnd: number = turn!.offset + turn!.motion.end;
     assert.ok(upright((flightStart + flightEnd) / 2) < 0, "upside down mid-flight");
     assert.ok(upright(landed!.offset + landed!.motion.end) > 0, "upright after landing");
+
+    const ahead: number = 1.2;
+    const travel = perform(body, "salto", AutoMovieMotionHumanAerial.salto, {
+      apex: 0.7,
+      push: 0.5,
+      depth: 90,
+      somersaults: 1,
+      shape: "tuck",
+      to: {
+        type: "world",
+        transform: {
+          position: { x: 0, y: 0, z: ahead },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    });
+    const [front, stood] = travel.segments("j");
+    const across = travel.bones("j");
+    const floor = (t: number) => across(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const leaves: number = event(front!, "takeoff");
+    const lands: number = front!.offset + front!.motion.end;
+    const flipped = (t: number): number =>
+      across(t)[AutoMovieEngineBoneIndex.head]!.worldPosition.y -
+      floor(t).y;
+    assert.ok(
+      nclose(lands - leaves, Math.sqrt((8 * 0.7) / g), 1e-6),
+      `flies ${lands - leaves} s to a spot level with the take-off`,
+    );
+    assert.ok(flipped((leaves + lands) / 2) < 0, "upside down mid-flight");
+    const end: number = stood!.offset + stood!.motion.end;
+    assert.ok(
+      nclose(floor(end).z - floor(0).z, ahead, 0.05) &&
+        nclose(floor(end).x - floor(0).x, 0, 0.05),
+      `stands ${floor(end).z - floor(0).z} m ahead, ${floor(end).x - floor(0).x} m aside`,
+    );
 
     assert.ok(
       captureRefusal(AutoMovieMotionHumanRefusal, () =>
