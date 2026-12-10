@@ -51,6 +51,15 @@ const TEMPLATE: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanGymnastics.IP
  * the hips at `touchdown` level within 15 mm of the spot (the ball strikes'
  * contact bound): the flight runs from the floor beneath the entry root to the
  * spot, and the root follows it at its own height.
+ *
+ * Capture case of the platform dive, `gymnastics-platform-dive`: the dive
+ * test's hands-first dive from a 10 m platform plane into water at the floor's
+ * level, 2 m out, with a 0.6 m rise, the 0.672 s push, the head-down entry
+ * shape with the arms overhead, a 0.15 s line-up and a 0.8 s stop (the values
+ * the gallery's diving record takes). It reports foot slip at most 5 mm and no
+ * range-of-motion overshoot, the leading wrist within 10 mm of the water at
+ * `waterEntry` (the event marks its crossing), and the wrists, head, hips and
+ * ankles under the surface at the end, as the dive's contract states.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -228,11 +237,126 @@ export function* gymnasticsCases(
           ahead,
         ),
       );
+    out.push(
+      diveCase(
+        `gymnastics-platform-dive${bodies.length === 1 ? "" : `-${id}`}`,
+        man,
+        body,
+      ),
+    );
     // Release this body's performances before the next body is built.
     yield* out.splice(0);
   }
   yield* out;
 }
+
+/*
+ * The platform dive of one body.
+ * Parameter name: The case's name.
+ * Parameter man: The figure.
+ * Parameter body: Its motion body.
+ * Returns: The case, or its refusal.
+ */
+function diveCase(
+  name: string,
+  man: humanPolygonMan.IPolygonMan,
+  body: IAutoMovieMotionHumanBody,
+): IMotionCaptureCase {
+  const height: number = 10;
+  const water: number = 0;
+  let performance: IAutoMovieMotionHumanPerformance.IView;
+  // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
+  try {
+    performance = new AutoMovieMotionHumanPerformance({
+      seed: "gymnastics",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: height, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" as const },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "dive",
+        template: AutoMovieMotionHumanAerial.dive,
+        params: {
+          support: { kind: "ground", height },
+          water,
+          to: {
+            type: "world",
+            transform: {
+              position: { x: 0, y: water, z: 2 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+          apex: 0.6,
+          push: 0.672,
+          shape: {
+            pitch: 180,
+            joints: {
+              leftUpperArm: [180, 0, 0],
+              rightUpperArm: [180, 0, 0],
+            },
+          },
+          lineup: 0.15,
+          stop: 0.8,
+        },
+      }).node,
+    });
+  } catch (error) {
+    return FamilyCaseKit.refused(name, error);
+  }
+  const takeoff: number = TouchVerdicts.event(performance, "a", "takeoff");
+  const lined: number = TouchVerdicts.event(performance, "a", "lined");
+  const entry: number = TouchVerdicts.event(performance, "a", "waterEntry");
+  const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
+  const y = (t: number, bone: (typeof UNDER)[number]): number =>
+    bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition.y;
+  // The hand bone's origin is the wrist.
+  const leading: number = Math.min(y(entry, "leftHand"), y(entry, "rightHand"));
+  const highest: number = Math.max(
+    ...UNDER.map((bone): number => y(performance.end, bone)),
+  );
+  return {
+    name,
+    times: TouchVerdicts.times(performance.end, 0.1, [
+      [takeoff, "takeoff"],
+      [lined, "lined"],
+      [entry, "waterEntry"],
+    ]),
+    performers: [TouchVerdicts.figure(performance, "a", man)],
+    verdicts: [
+      ...everydayVerdicts.standard(performance, "a", body),
+      everydayVerdicts.within(
+        "leading wrist off the water at waterEntry",
+        Math.abs(leading - water),
+        0.01,
+        "mm",
+      ),
+      {
+        name: "wrists, head, hips and ankles under the surface at the end",
+        passed: highest < water,
+        detail: `highest ${((highest - water) * 1000).toFixed(1)} mm from the surface`,
+      },
+    ],
+  };
+}
+
+/*
+ * The joints the dive's contract puts under the surface by its end: the
+ * wrists (the hand bones' origins), the head, the hips and the ankles (the
+ * foot bones' origins).
+ */
+const UNDER = [
+  "leftHand",
+  "rightHand",
+  "head",
+  "hips",
+  "leftFoot",
+  "rightFoot",
+] as const;
 
 /*
  * A standing tucked salto to a spot on the heading, then its landing.
