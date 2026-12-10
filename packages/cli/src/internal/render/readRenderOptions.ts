@@ -25,15 +25,16 @@ export function readRenderOptions(
   if (!draft && draftOnly !== undefined)
     throw new Error(`Render --${draftOnly} needs --draft`);
   if (draft) {
-    const deliveryOnly: string | undefined = [
+    const unsupported: string | undefined = [
       "background",
       "checkpoint-dir",
       "checkpoint-identity",
       "passes",
+      "pick",
       "rate",
     ].find((key: string): boolean => values.has(key));
-    if (deliveryOnly !== undefined)
-      throw new Error(`Render --draft does not take --${deliveryOnly}`);
+    if (unsupported !== undefined)
+      throw new Error(`Render --draft does not take --${unsupported}`);
   }
   const { taken, request }: ReturnType<typeof splitPageHostOptions> =
     splitPageHostOptions(rest, [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS], "Render");

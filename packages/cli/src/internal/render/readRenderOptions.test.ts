@@ -110,6 +110,7 @@ describe("readRenderOptions", () => {
       [[["fps", "15"]], /--fps needs --draft/u],
       [[draft, ["background", "scene"]], /--draft does not take --background/u],
       [[draft, ["passes", "depth"]], /--draft does not take --passes/u],
+      [[draft, ["pick", "0.5:0.5"]], /--draft does not take --pick/u],
       [[draft, ["rate", "5"]], /--draft does not take --rate/u],
       [[draft, ["size", "479x270"]], /positive even pixel dimensions/u],
       [[draft, ["slow-motion", "0.0"]], /playback speed above 0/u],
