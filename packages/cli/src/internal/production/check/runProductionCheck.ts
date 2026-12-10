@@ -204,12 +204,11 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
   if (check.kind !== "measure" && check.kind !== "capture")
     throw new Error("Unknown verification check kind.");
 
-  // Retain receipts written before the production command was renamed.
   const file: string = path.join(
     root,
     ".cache",
     "automovie",
-    "verify",
+    "check",
     `${digest([props.target, check.id])}.json`,
   );
   const refresh: boolean =
@@ -239,16 +238,9 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
           message:
             "The criterion or input bytes changed. Run the measurement again.",
         };
-      if (typeof retained.measurement !== "number")
-        return {
-          state: "failed",
-          message:
-            retained.outcome?.state === "failed" &&
-            typeof retained.outcome.message === "string"
-              ? retained.outcome.message
-              : "Run the measurement to record its observed quantity.",
-          evidence: path.relative(root, file),
-        };
+      // A run without a measured quantity recorded why it failed.
+      if (retained.measurement === undefined)
+        return { ...retained.outcome, evidence: path.relative(root, file) };
       return {
         ...measured(check, retained.measurement),
         evidence: path.relative(root, file),

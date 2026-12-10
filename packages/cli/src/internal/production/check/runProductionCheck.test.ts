@@ -149,7 +149,7 @@ describe("runProductionCheck", () => {
       );
       assert.equal(
         path.dirname(path.resolve(root, item.evidence)),
-        path.join(root, ".cache", "automovie", "verify"),
+        path.join(root, ".cache", "automovie", "check"),
       );
       assert.deepEqual(
         states(await check(root, measured, { checks: [chair], run: false, subjects: ["motion"] })),
