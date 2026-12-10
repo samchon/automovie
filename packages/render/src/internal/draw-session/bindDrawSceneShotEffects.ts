@@ -18,6 +18,10 @@ export function bindDrawSceneShotEffects(
   function open(): void {
     if (closed) throw new Error("The shot effect draw subject is closed.");
   }
+  const place: IAutoMovieRenderDrawScene["place"] =
+    subject.place?.bind(subject);
+  const seekShot: IAutoMovieRenderDrawScene["seekShot"] =
+    subject.seekShot?.bind(subject);
   return {
     ...subject,
     seek: async (seconds: number): Promise<void> => {
@@ -26,16 +30,16 @@ export function bindDrawSceneShotEffects(
       open();
       effects.update(subject.camera, placedAt(seconds));
     },
-    ...(subject.place === undefined
+    ...(place === undefined
       ? {}
       : {
           place: (seconds: number): void => {
             open();
-            subject.place!(seconds);
+            place(seconds);
             effects.update(subject.camera, placedAt(seconds));
           },
         }),
-    ...(subject.seekShot === undefined
+    ...(seekShot === undefined
       ? {}
       : {
           seekShot: async (
@@ -44,7 +48,7 @@ export function bindDrawSceneShotEffects(
             seconds: number,
           ): Promise<void> => {
             open();
-            await subject.seekShot!(shot, time, seconds);
+            await seekShot(shot, time, seconds);
             open();
             effects.update(subject.camera, [{ shot, time }]);
           },

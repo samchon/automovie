@@ -7,6 +7,7 @@ import { bindDrawSceneShotEffects } from "../draw-session/bindDrawSceneShotEffec
 import type { ISceneShotEffects } from "../shot-effects/ISceneShotEffects";
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 import { buildSceneShotEffects } from "../shot-effects/buildSceneShotEffects";
+import { refuseFilmMount } from "./refuseFilmMount";
 
 /**
  * Draw a mounted film's declared shot effects at every placement. A film
@@ -24,15 +25,11 @@ export function bindFilmShotEffects(
   try {
     effects = buildSceneShotEffects(subject.scene, shots);
   } catch (error) {
-    try {
-      subject.dispose();
-    } catch (disposeError) {
-      throw new AggregateError(
-        [error, disposeError],
-        "Shot effect construction and film disposal both failed",
-      );
-    }
-    throw error;
+    refuseFilmMount(
+      subject,
+      error,
+      "Shot effect construction and film disposal both failed",
+    );
   }
   const every: readonly string[] = Object.keys(shots);
   return bindDrawSceneShotEffects(

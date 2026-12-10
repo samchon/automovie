@@ -46,6 +46,8 @@ export function observePlacedInspection(
     }
   }
 
+  const place: IAutoMovieRenderDrawScene["place"] =
+    subject.place?.bind(subject);
   const packet: IAutoMovieInspectionDiagnostics = subject.inspectPlaced({
     time,
     scene,
@@ -53,13 +55,13 @@ export function observePlacedInspection(
     width,
     height,
     mode,
-    ...(subject.place === undefined || byShot
+    ...(place === undefined || byShot
       ? {}
       : {
           place: (at: number): void => {
             // The final placement supplies the picture's real mouth reads.
             if (key !== undefined && at === seconds) reuse?.beforeRestore();
-            subject.place!(at);
+            place(at);
             scene.updateMatrixWorld();
             camera.updateWorldMatrix(true, false);
           },

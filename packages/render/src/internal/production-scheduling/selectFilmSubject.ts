@@ -3,7 +3,6 @@ import {
   AutoMovieEnginePhysicalGeometry,
 } from "@automovie/engine";
 import type {
-  IAutoMovieDialogueMouths,
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieInspectionDiagnostics,
@@ -24,6 +23,7 @@ import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFi
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
+import { refuseFilmMount } from "./refuseFilmMount";
 import { traceFilmPath } from "./traceFilmPath";
 
 /**
@@ -59,15 +59,11 @@ export function selectFilmSubject<VerdictSource>(
             [...playback.shots],
           );
         } catch (error) {
-          try {
-            production.dispose();
-          } catch (disposeError) {
-            throw new AggregateError(
-              [error, disposeError],
-              "Played cue projection and film disposal both failed",
-            );
-          }
-          throw error;
+          refuseFilmMount(
+            production,
+            error,
+            "Played cue projection and film disposal both failed",
+          );
         }
       }
       // One reader per mount: a capture or delivery run reads the whole
@@ -85,6 +81,20 @@ export function selectFilmSubject<VerdictSource>(
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
+      // Each optional member is read once, so a closure calls the member its
+      // presence test saw.
+      const eventSound: IAutoMovieRenderFilmProduction<VerdictSource>["eventSound"] =
+        production.eventSound;
+      const speak: IAutoMovieRenderFilmProduction<VerdictSource>["speak"] =
+        production.speak?.bind(production);
+      const optics: IAutoMovieRenderFilmProduction<VerdictSource>["optics"] =
+        production.optics?.bind(production);
+      const shading: IAutoMovieRenderFilmProduction<VerdictSource>["shading"] =
+        production.shading?.bind(production);
+      const beforeDraw: IAutoMovieRenderFilmProduction<VerdictSource>["beforeDraw"] =
+        production.beforeDraw?.bind(production);
+      const seekShot: IAutoMovieRenderFilmProduction<VerdictSource>["seekShot"] =
+        production.seekShot?.bind(production);
       const prepareMarks = prepareMarkFilmProduction(production);
       const inspectPlaced = (
         sample: IAutoMovieRenderDrawScene.IPlacedSample,
@@ -107,23 +117,18 @@ export function selectFilmSubject<VerdictSource>(
           ? {}
           : { delivery: production.delivery }),
         ...(production.sound === undefined ? {} : { sound: production.sound }),
-        ...(production.eventSound === undefined
+        ...(eventSound === undefined
           ? {}
           : {
               soundEvents: (): IAutoMovieMixFilmSound.IEvents =>
                 lowerFilmEventSound(
                   name,
                   film,
-                  production.eventSound!,
+                  eventSound,
                   playback?.timeline.entries,
                 ),
             }),
-        ...(production.speak === undefined
-          ? {}
-          : {
-              speak: (mouths: IAutoMovieDialogueMouths): void =>
-                production.speak!(mouths),
-            }),
+        ...(speak === undefined ? {} : { speak }),
         ...(playback === undefined
           ? {}
           : {
@@ -152,25 +157,25 @@ export function selectFilmSubject<VerdictSource>(
             : ["support/allocated", "support/shortfall"]),
         ],
         ...(production.views === undefined ? {} : { views: production.views }),
-        ...(production.optics === undefined
+        ...(optics === undefined
           ? {}
           : {
               optics: (seconds: number): IAutoMovieFilmOptics =>
-                production.optics!(clamp(seconds)),
+                optics(clamp(seconds)),
             }),
-        ...(production.shading === undefined
+        ...(shading === undefined
           ? {}
           : {
               shading: (seconds: number): IAutoMovieFilmShading =>
-                production.shading!(clamp(seconds)),
+                shading(clamp(seconds)),
             }),
-        ...(production.beforeDraw === undefined
+        ...(beforeDraw === undefined
           ? {}
           : {
               beforeDraw: (
                 renderer: THREE.WebGLRenderer,
                 seconds: number,
-              ): void => production.beforeDraw!(renderer, clamp(seconds)),
+              ): void => beforeDraw(renderer, clamp(seconds)),
             }),
         inspectPlaced,
         marks: (seconds) => prepareMarks(() => true)(seconds),
@@ -178,15 +183,14 @@ export function selectFilmSubject<VerdictSource>(
         seek: async (seconds: number): Promise<void> =>
           production.seek(clamp(seconds)),
         place: (seconds: number): void => production.seek(clamp(seconds)),
-        ...(production.seekShot === undefined
+        ...(seekShot === undefined
           ? {}
           : {
               seekShot: async (
                 shot: string,
                 time: number,
                 seconds: number,
-              ): Promise<void> =>
-                production.seekShot!(shot, time, clamp(seconds)),
+              ): Promise<void> => seekShot(shot, time, clamp(seconds)),
             }),
         dispose: (): void => production.dispose(),
       };
