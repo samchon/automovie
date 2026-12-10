@@ -23,8 +23,9 @@ import { trackingRefusal } from "./trackingRefusal";
 /**
  * A head strike (`AutoMovieMotionHumanWeapon.strike` with a head effector): the
  * head point carried onto its goal by the trunk's hinge about the hips
- * (`AutoMovieMotionHumanTrunk.lean`'s `within`), full from `time`, released by
- * `end`; `contact`, `passed` or `shown` at `time`. A stop and a graze are refused:
+ * (`AutoMovieMotionHumanTrunk.lean`'s `within`), with the neck and head flexed
+ * first when the goal lies nearer the hip axis than the point, full from
+ * `time`, released by `end`; `contact`, `passed` or `shown` at `time`. A stop and a graze are refused:
  * a head offers no limb capsules, and a graze needs an effector width.
  */
 export function headed<Instant extends string>(

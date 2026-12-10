@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionInfluence,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -33,6 +34,7 @@ import { clampClosestTrunkHinge } from "./clampClosestTrunkHinge";
 import { isHumanTrunkHingeEffector } from "./isHumanTrunkHingeEffector";
 import { prepareHumanTrunkHeldLeanAmount } from "./prepareHumanTrunkHeldLeanAmount";
 import { prepareHumanTrunkWithinHinge } from "./prepareHumanTrunkWithinHinge";
+import { prepareHumanTrunkWithinTuck } from "./prepareHumanTrunkWithinTuck";
 import { readHumanTrunkLeanKey } from "./readHumanTrunkLeanKey";
 import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
 
@@ -40,6 +42,10 @@ import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
  * Leans the trunk by the least forward hinge about the hip joints that keeps
  * every goal of an act within reach: the lean
  * `AutoMovieMotionHumanAuthoring.act` adds once over every part's `leans`.
+ * While a head goal is held and lies nearer the hip axis than its head point,
+ * the neck and then the head flex first by the least angles that bring the
+ * point's circle about that axis onto it (`prepareHumanTrunkWithinTuck`), and
+ * the hinge turns the tucked posture.
  *
  * @throws {AutoMovieMotionHumanRefusal} `parameter` on
  *   `leans[i].goal.effector` for an effector other than a hand, a head point
@@ -174,10 +180,18 @@ export function prepareHumanTrunkWithinReach(
         ? [index]
         : [],
   );
+  const headGoals: readonly number[] = props.leans.flatMap(
+    (lean: IAutoMovieMotionHumanTrunk.IWithinLean, index: number): number[] =>
+      lean.goal.effector.type === "head" ? [index] : [],
+  );
   const headLimits: IAutoMovieMotionHumanLimits["joints"] | undefined =
-    surfaceGoals.length === 0
+    surfaceGoals.length === 0 && headGoals.length === 0
       ? undefined
       : AutoMovieMotionHumanLimits.of(context).joints;
+  const tuck: ReturnType<typeof prepareHumanTrunkWithinTuck> | undefined =
+    headGoals.length === 0
+      ? undefined
+      : prepareHumanTrunkWithinTuck(context.body, headLimits!);
   // Every goal is read at its own keys, and between them where it moves; the
   // lean holds the hinge read at `time` while it rises and the one at
   // `readEnd` after it.
@@ -213,21 +227,39 @@ export function prepareHumanTrunkWithinReach(
     );
   const leaning: ReturnType<typeof prepareHumanTrunkPoseLean> =
     prepareHumanTrunkPoseLean(context.body);
+  const holds = (lean: IAutoMovieMotionHumanTrunk.IWithinLean, time: number): boolean =>
+    time >= lean.time && time <= (lean.holdEnd ?? lean.end);
   const fitted: readonly IHumanTrunkWithinHingeKey[] = keys.map(
     (key: IInfluenceKeyTime): IHumanTrunkWithinHingeKey => {
       const beneath: IAutoMovieMotionHumanPosture = before(key.time);
+      // A held head goal nearer the hip axis than its point tucks the neck
+      // and head first, since no hinge brings the point nearer that axis.
+      const carried: IAutoMovieMotionHumanPosture = headGoals.reduce(
+        (posture: IAutoMovieMotionHumanPosture, i: number): IAutoMovieMotionHumanPosture => {
+          const { lean, wrist }: IHumanTrunkWithinHinge = hinges[i]!;
+          if (!holds(lean, key.time)) return posture;
+          const second: number = Math.min(key.time, readHumanTrunkLeanKey(lean));
+          return tuck!(
+            posture,
+            (tucked: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+              wrist(tucked, second).from!,
+            wrist(posture, second).point,
+          );
+        },
+        beneath,
+      );
       const held: readonly (IHumanTrunkPoseWrist | undefined)[] = hinges.map(
         ({ lean, wrist }: IHumanTrunkWithinHinge): IHumanTrunkPoseWrist | undefined =>
-          key.time >= lean.time && key.time <= (lean.holdEnd ?? lean.end)
-            ? wrist(beneath, Math.min(key.time, readHumanTrunkLeanKey(lean)))
+          holds(lean, key.time)
+            ? wrist(carried, Math.min(key.time, readHumanTrunkLeanKey(lean)))
             : undefined,
       );
-      const [low, high] = shared(beneath)(held).reduce((nearest, next) =>
+      const [low, high] = shared(carried)(held).reduce((nearest, next) =>
         Math.abs(clampClosestTrunkHinge(next)) < Math.abs(clampClosestTrunkHinge(nearest))
           ? next
           : nearest,
       );
-      return { key, beneath, held, low, high };
+      return { key, beneath, carried, held, low, high };
     },
   );
   const anchors: ReadonlyMap<number, number> = new Map(
@@ -239,7 +271,7 @@ export function prepareHumanTrunkWithinReach(
     ),
   );
   const changes: readonly IHumanChangeKey[] = fitted.map(
-    ({ key, beneath, held, low, high }: IHumanTrunkWithinHingeKey): IHumanChangeKey => {
+    ({ key, beneath, carried, held, low, high }: IHumanTrunkWithinHingeKey): IHumanChangeKey => {
       let pitch: number = clampClosestTrunkHinge([low, high]);
       for (const [i, lean] of props.leans.entries()) {
         if (held[i] !== undefined) continue;
@@ -252,7 +284,7 @@ export function prepareHumanTrunkWithinReach(
       }
       const accepted: number = Math.min(high, Math.max(low, pitch));
       const changed: IAutoMovieMotionHumanPosture =
-        accepted === 0 ? beneath : leaning(beneath, accepted);
+        accepted === 0 ? carried : leaning(carried, accepted);
       return {
         ...key,
         beneath,
