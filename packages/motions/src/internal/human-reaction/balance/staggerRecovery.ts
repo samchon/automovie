@@ -68,7 +68,7 @@ export function staggerRecovery(
     context.body,
     context.entry,
   );
-  const recovery: IStaggerRecovery | null =
+  const catches: (speed: number) => IStaggerRecovery | null =
     prepareStaggerRecovery(
       context.body,
       context.entry,
@@ -76,6 +76,6 @@ export function staggerRecovery(
       righting,
       true,
       fixed,
-    )(p.speed);
-  return { push, righting, fixed, recovery };
+    );
+  return { push, righting, fixed, recovery: catches(p.speed), catches };
 }
