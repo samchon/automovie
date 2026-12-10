@@ -3,8 +3,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
- * The worker honey bee's (Apis mellifera) body length, and its fresh mass,
- * which no source read gives.
+ * The worker honey bee's (Apis mellifera) body length and fresh mass.
  */
 export const INSECT_BANDS: Readonly<
   Record<AutoMovieArchetypeInsect.Dimension, IAutoMovieArchetypeBand>
@@ -18,7 +17,6 @@ export const INSECT_BANDS: Readonly<
     "kg",
     0.00008,
     0.00012,
-    "a worker honey bee's typical fresh mass, about 0.1 g, not read at a source",
-    true,
+    "80 to 120 mg, a stock worker band inside the measured fresh masses of 77.6 to 188.6 mg in Frontiers in Sustainable Food Systems 6:864741 (2022), Fig. 2 (doi:10.3389/fsufs.2022.864741)",
   ),
 };

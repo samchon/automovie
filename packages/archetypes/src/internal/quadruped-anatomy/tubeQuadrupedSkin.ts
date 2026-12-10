@@ -15,7 +15,8 @@ import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
  * ring of its own, so its rim stays sharp, as a hoof's sole meets its wall.
  * Each section lies square to the tube's axis, except at a bend, where it lies
  * on the bisecting plane and is stretched across the bend to meet both
- * straight runs' surfaces (the mitre). Every vertex takes its section's
+ * straight runs' surfaces (the mitre). A section with an explicit normal
+ * keeps its ellipse in that plane. Every vertex takes its section's
  * influences, padded to four.
  *
  * @param mesh The skin's buffers, extended in place.
@@ -81,7 +82,7 @@ export function tubeQuadrupedSkin(
    * the direction across the bend and how far the mitre stretches along it.
    */
   function frame(i: number): IFrame {
-    const centre: IAutoMovieVector3 = stations[i]!.centre;
+    const { centre, normal }: IQuadrupedSkinStation = stations[i]!;
     const incoming: IAutoMovieVector3 | undefined =
       i > 0
         ? AutoMovieEngineVector3.normalize(
@@ -101,13 +102,15 @@ export function tubeQuadrupedSkin(
         : (incoming ?? outgoing);
     if (sum === undefined || AutoMovieEngineVector3.length(sum) < 1e-9)
       throw new RangeError("A skin tube's axis cannot turn straight back");
-    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(sum);
+    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      normal ?? sum,
+    );
     const across: IAutoMovieVector3 = square(tangent);
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       tangent,
       across,
     );
-    if (incoming === undefined || outgoing === undefined)
+    if (normal !== undefined || incoming === undefined || outgoing === undefined)
       return { tangent, across, along, bend: undefined, stretch: 0 };
     const turn: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       outgoing,

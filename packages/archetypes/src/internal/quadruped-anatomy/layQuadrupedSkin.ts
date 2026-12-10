@@ -94,7 +94,10 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
     const parent: QuadrupedAttachmentsParent = fore ? "trunk" : "hindquarters";
     const nodes: readonly IAutoMovieVector3[] = rig.limbs[limb];
     const root: IAutoMovieVector3 = nodes[0]!;
-    const parentAxis: IAutoMovieVector3 = axisPointQuadrupedAttachments(root, parents[parent]);
+    const parentAxis: IAutoMovieVector3 = axisPointQuadrupedAttachments(
+      root,
+      parents[parent],
+    );
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(parentAxis, root);
     const distance: number = AutoMovieEngineVector3.length(toward);
     const proximalRadius: number = radii[0]!;
@@ -112,7 +115,9 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
     if (distance > 0) {
       // When the joint sits on the parent surface, capping the limb at the
       // joint exposes its cap. Put the seam one section radius inside the
-      // torso, with its coordinates bound to the torso instead.
+      // torso, bound to the torso. The collar's visible rim stays normal to
+      // the bone so the bend in the buried join cannot broaden the shoulder.
+      stations[0]!.normal = AutoMovieEngineVector3.subtract(nodes[1]!, root);
       stations.unshift({
         centre: AutoMovieEngineVector3.addScaled(
           root, toward, Math.min(1, proximalRadius / distance),

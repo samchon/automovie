@@ -21,7 +21,7 @@ const SIDES = ["left", "right"] as const;
 
 test("draws the worker honey bee's band middles and roots each wing pair on the thorax", (): void => {
   const insect = createInsect({});
-  // Animal Diversity Web: workers 10 to 15 mm; a provisional 0.08 to 0.12 g.
+  // Animal Diversity Web: workers 10 to 15 mm. The stock mass band is 80 to 120 mg.
   assert.deepEqual(
     Object.fromEntries(
       Object.entries(insect.dimensions).map(([k, v]) => [k, Math.round(v * 1e9) / 1e9]),

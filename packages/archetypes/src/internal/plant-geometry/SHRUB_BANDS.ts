@@ -14,9 +14,8 @@ export const SHRUB_BANDS: Readonly<
   width: AutoMovieArchetypeBand.metres(1.524, 4.572, `${NC_STATE}: width 5 ft to 15 ft`),
   mass: AutoMovieArchetypeBand.of(
     "kg",
-    30,
-    500,
-    "a mature boxwood's typical fresh aboveground mass, not read at a source",
-    true,
+    0.06,
+    14.74,
+    "De Cáceres et al. (2019), Annals of Forest Science 76:87, Table 5 (doi:10.1007/s13595-019-0873-4): dry aboveground biomass 0.06 to 14.74 kg in 50 common boxwoods",
   ),
 };

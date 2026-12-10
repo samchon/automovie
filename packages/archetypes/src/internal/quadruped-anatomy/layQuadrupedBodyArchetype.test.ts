@@ -5,6 +5,7 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieMeshPartSkin,
   IAutoMovieModelPart,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -19,6 +20,7 @@ import { rigEquineArchetype } from "./rigEquineArchetype";
 function lay(): {
   built: AutoMovieArchetype<string, AutoMovieArchetypeEquine.Dimension>;
   barrel: AutoMovieArchetypeQuadrupedBody.IBarrel;
+  rig: AutoMovieArchetypeQuadrupedBody.IRig;
 } {
   const draw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
     "horse",
@@ -48,7 +50,7 @@ function lay(): {
     material: "skin",
   });
   const barrel = layQuadrupedBodyArchetype(HORSE_PROFILE.body, builder, withers, rig);
-  return { built: builder.build(500), barrel };
+  return { built: builder.build(500), barrel, rig };
 }
 
 function skinOf(model: { readonly parts: readonly IAutoMovieModelPart[] }): {
@@ -76,7 +78,7 @@ function materialOf(
 }
 
 describe("layQuadrupedBodyArchetype", (): void => {
-  const { built, barrel } = lay();
+  const { built, barrel, rig } = lay();
 
   test("lays torso barrels, axial parts and all four limb bone chains on the builder", (): void => {
     assert.ok(barrel.trunk.length > 0 && barrel.hindquarters.length > 0);
@@ -186,5 +188,37 @@ describe("layQuadrupedBodyArchetype", (): void => {
     // The hidden bars still weigh the animal; the skin weighs nothing.
     assert.equal(built.masses["skin"] ?? 0, 0);
     assert.ok((built.masses["trunk"] ?? 0) > 0);
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#independent-expectations The rest glenoid and elbow give the collar plane. The fixture's upper limb gauge at 1.6 m withers gives its section radius independently of the mesh.
+   */
+  test("keeps the fore collar at the upper bone's anatomical section", (): void => {
+    const { positions, skin } = skinOf(built);
+    const [root, elbow] = rig.limbs.leftFore;
+    const a: number = skin.joints.indexOf("leftForeScapula");
+    const b: number = skin.joints.indexOf("leftForeHumerus");
+    const radius: number = 1.6 * HORSE_PROFILE.body.bones.upperLimb;
+    const axis: IAutoMovieVector3 = {
+      x: elbow!.x - root!.x,
+      y: elbow!.y - root!.y,
+      z: elbow!.z - root!.z,
+    };
+    let found: number = 0;
+    for (let v: number = 0; v < positions.length / 3; ++v) {
+      if (
+        skin.boneIndices[4 * v] !== a ||
+        skin.boneIndices[4 * v + 1] !== b ||
+        skin.weights[4 * v] !== 0.5 ||
+        skin.weights[4 * v + 1] !== 0.5
+      ) continue;
+      const dx: number = positions[3 * v]! - root!.x;
+      const dy: number = positions[3 * v + 1]! - root!.y;
+      const dz: number = positions[3 * v + 2]! - root!.z;
+      assert.ok(Math.abs(dx * axis.x + dy * axis.y + dz * axis.z) < 1e-12);
+      assert.ok(Math.abs(Math.hypot(dx, dy, dz) - radius) < 1e-12);
+      ++found;
+    }
+    assert.ok(found >= 8, "the anchored glenoid ring was inspected");
   });
 });

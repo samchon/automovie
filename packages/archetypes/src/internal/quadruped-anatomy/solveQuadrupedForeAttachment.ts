@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -15,6 +16,9 @@ import { leastQuadrupedScapula } from "./leastQuadrupedScapula";
  * each humeral limit. Each circle intersects the corresponding pivot-centred
  * orbit by the law of cosines. A candidate must pass the original limb solve
  * on its anatomical bend branch, since the circle alone has both branches.
+ * Between crossings the planar branch cannot enter or leave the flexion or
+ * reach band. Test the crossings themselves, and if roundoff displaces one,
+ * refine from a feasible point inside the adjacent interval.
  *
  * @param input The geometry and limits at the selected body height.
  * @param solve Fit the existing limb at the candidate shoulder, returning its
@@ -51,12 +55,49 @@ export function solveQuadrupedForeAttachment(
       lower,
     );
   }
-  candidates.sort((a: number, b: number): number => Math.abs(a) - Math.abs(b));
-  for (const turn of candidates) {
-    const found: IQuadrupedForeSolution | undefined = at(turn);
-    if (found !== undefined) return found;
+  let best: IQuadrupedForeSolution | undefined;
+  for (const direction of [-1, 1]) {
+    const ordered: number[] = candidates
+      .filter((turn: number): boolean => turn * direction >= 0)
+      .sort((a: number, b: number): number => direction * (a - b));
+    const found: IQuadrupedForeSolution | undefined = closest(ordered);
+    if (
+      found !== undefined &&
+      (best === undefined || Math.abs(found.turn) < Math.abs(best.turn))
+    )
+      best = found;
   }
-  return undefined;
+  return best;
+
+  /** Read one side of the turn range in order of increasing displacement. */
+  function closest(
+    ordered: readonly number[],
+  ): IQuadrupedForeSolution | undefined {
+    for (let i: number = 0; i < ordered.length; ++i) {
+      const edge: number = ordered[i]!;
+      const actual: IQuadrupedForeSolution | undefined = at(edge);
+      if (actual !== undefined) return actual;
+      const next: number | undefined = ordered[i + 1];
+      if (next === undefined || next === edge) continue;
+      const middle: number = (edge + next) / 2;
+      if (middle === edge || middle === next) continue;
+      let feasible: IQuadrupedForeSolution | undefined = at(middle);
+      if (feasible === undefined) continue;
+      AutoMovieEngineMath.bracketedBisection(
+        (turn: number): boolean => {
+          const candidate: IQuadrupedForeSolution | undefined = at(turn);
+          if (candidate === undefined) return false;
+          feasible = candidate;
+          return true;
+        },
+        middle,
+        edge,
+        Number.MIN_VALUE,
+      );
+      return feasible;
+    }
+    return undefined;
+  }
 
   /** Validate the actual branch's humerus relative to its rotated parent. */
   function at(turn: number): IQuadrupedForeSolution | undefined {
@@ -68,7 +109,10 @@ export function solveQuadrupedForeAttachment(
     if (points === undefined) return undefined;
     const y: number = points[1]!.y - points[0]!.y;
     const z: number = points[1]!.z - points[0]!.z;
-    const absolute: number = Math.atan2(upper.y * z - upper.z * y, upper.y * y + upper.z * z);
+    const absolute: number = Math.atan2(
+      upper.y * z - upper.z * y,
+      upper.y * y + upper.z * z,
+    );
     const degrees: number = (absolute - turn) / degree;
     return degrees >= flexion.min && degrees <= flexion.max
       ? { turn, points }
@@ -87,9 +131,7 @@ export function solveQuadrupedForeAttachment(
     for (const root of [centre - half, centre + half]) {
       const turn: number = Math.atan2(Math.sin(root), Math.cos(root));
       if (Math.abs(turn) > bound) continue;
-      // Adjacent representable rotations allow for roundoff at a closed limit.
-      const epsilon: number = 64 * Number.EPSILON;
-      candidates.push(Math.max(-bound, turn - epsilon), Math.min(bound, turn + epsilon));
+      candidates.push(turn);
     }
   }
 }

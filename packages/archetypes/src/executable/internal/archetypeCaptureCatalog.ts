@@ -316,6 +316,9 @@ export function archetypeCaptureCatalog(): Readonly<
           (kind: AutoMovieArchetypeBoat.Kind): AutoMovieArchetype =>
             AutoMovieArchetypeBoat.create({ kind }),
         ),
+      }),
+    deck: (): IArchetypeCaptureSubject =>
+      createStillArchetypeCaptureSubject({
         deck: AutoMovieArchetypeDeck.create(AutoMovieArchetypeDeck.REFERENCE),
       }),
     horse: (): IArchetypeCaptureSubject =>

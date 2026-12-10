@@ -24,9 +24,8 @@ export const GRASS_BANDS: Readonly<
   ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
-    0.2,
-    1,
-    "a mature bunchgrass clump's typical fresh aboveground mass, not read at a source",
-    true,
+    0.102,
+    0.387,
+    "Boe (2009), Crop Science, doi:10.2135/cropsci2008.04.0208: aboveground biomass 102 to 387 g per plant across 16 little bluestem genotypes",
   ),
 };

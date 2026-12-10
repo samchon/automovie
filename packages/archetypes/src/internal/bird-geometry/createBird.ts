@@ -118,23 +118,64 @@ export function createBird(
   for (const side of SIDES) {
     const x: number = side === "left" ? 1 : -1;
     const legX: number = x * LEG_INSET * radius;
+    const legRadius: number = LEG_RADIUS * length;
+    const toe: number = MIDDLE_TOE * scale;
+    const foot: IAutoMovieVector3 = { x: legX, y: legRadius, z: 0 };
+    const hock: IAutoMovieVector3 = {
+      x: legX,
+      y: foot.y + tarsus * Math.cos(TARSUS_SLOPE),
+      z: -tarsus * Math.sin(TARSUS_SLOPE),
+    };
+    const knee: IAutoMovieVector3 = {
+      x: legX,
+      y: hock.y + tibiotarsus * Math.cos(TIBIA_SLOPE),
+      z: hock.z + tibiotarsus * Math.sin(TIBIA_SLOPE),
+    };
     builder.rod(
-      `${side}-leg`,
-      LEG_RADIUS * length,
-      AutoMovieEngineVector3.create(legX, 0, 0),
-      AutoMovieEngineVector3.create(legX, belly, 0),
+      `${side}-tibiotarsus`,
+      legRadius,
+      knee,
+      hock,
+      { color: SKIN },
+    );
+    builder.rod(
+      `${side}-tarsometatarsus`,
+      legRadius,
+      hock,
+      foot,
       { color: SKIN },
     );
     builder.box(
       `${side}-toes`,
-      AutoMovieEngineVector3.create(
-        2 * LEG_RADIUS * length,
-        LEG_RADIUS * length,
-        tarsus,
-      ),
-      AutoMovieEngineVector3.create(legX, (LEG_RADIUS * length) / 2, tarsus / 4),
+      { x: 2 * legRadius, y: legRadius, z: toe },
+      { x: legX, y: legRadius / 2, z: toe / 2 },
       { color: SKIN },
     );
+    const joints: readonly [
+      AutoMovieArchetypeBird.Leg,
+      IAutoMovieVector3,
+      string,
+      AutoMovieArchetypeBird.Leg | null,
+    ][] = [
+      [`${side}Knee`, knee, `${side}-tibiotarsus`, null],
+      [`${side}Hock`, hock, `${side}-tarsometatarsus`, `${side}Knee`],
+      [`${side}Foot`, foot, `${side}-toes`, `${side}Hock`],
+    ];
+    for (const [id, at, part, parent] of joints)
+      builder.affordance({
+        id,
+        kind: "hinge",
+        frame: AutoMovieArchetypeFrame.facing(
+          at,
+          { x: 1, y: 0, z: 0 },
+          { x: 0, y: 0, z: 1 },
+        ),
+        extent: null,
+        travel: STROKE,
+        reverse: STROKE,
+        parts: [part],
+        ...(parent === null ? {} : { rides: parent }),
+      });
 
     // The arm wing behind its leading edge along the bones.
     builder.box(
@@ -212,7 +253,7 @@ const LENGTH_MIDDLE: number = (BIRD_BANDS.length.minimum + BIRD_BANDS.length.max
 /**
  * Mean adult male rock pigeon bone lengths, metres: Johnston (1990), Variation
  * in size and shape in pigeons, Columba livia, Wilson Bulletin 102:213-225,
- * table 1 (105 males)
+ * table 2 (105 males)
  * (https://sora.unm.edu/sites/default/files/journals/wilson/v102n02/p0213-p0225.pdf).
  */
 const HUMERUS: number = 0.0454;
@@ -225,6 +266,23 @@ const TIBIOTARSUS: number = 0.0581;
 
 /** See `HUMERUS`. */
 const TARSOMETATARSUS: number = 0.0317;
+
+/**
+ * Middle toe, metres. The midpoint of the two Archangel pigeons in Cole
+ * and Hollander (1950), The American Naturalist 84:275–307, table IV
+ * (https://www.jstor.org/stable/2458113).
+ */
+const MIDDLE_TOE: number = 0.029;
+
+/**
+ * The authored standing silhouette's tarsus angle from vertical, radians.
+ * The ankle sits behind the toe, with the concealed knee ahead of the ankle.
+ * The bone lengths are independent of this selected rest posture.
+ */
+const TARSUS_SLOPE: number = Math.PI / 8;
+
+/** The corresponding tibiotarsus angle of the standing silhouette. */
+const TIBIA_SLOPE: number = Math.PI / 6;
 
 /**
  * The rock pigeon's aspect ratio, span squared over wing area: 0.647 m and

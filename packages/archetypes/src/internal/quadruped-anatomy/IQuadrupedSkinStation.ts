@@ -6,6 +6,13 @@ export interface IQuadrupedSkinStation {
   centre: IAutoMovieVector3;
 
   /**
+   * The normal of an anatomical section. A collar uses the bone's axis so
+   * its radius at the joint comes from the bone, even where its inner end
+   * curves toward the supporting body. Other sections use the tube's bisector.
+   */
+  normal?: IAutoMovieVector3;
+
+  /**
    * The semi-axis across the body, metres: along the model's lateral `X`
    * axis as the section sees it.
    */

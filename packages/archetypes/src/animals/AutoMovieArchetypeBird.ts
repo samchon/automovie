@@ -1,11 +1,14 @@
+import type { IAutoMovieEntity } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BIRD_BANDS } from "../internal/bird-geometry/BIRD_BANDS";
 import { BIRD_UNITS } from "../internal/bird-geometry/BIRD_UNITS";
 import { createBird } from "../internal/bird-geometry/createBird";
+import { entityBird } from "../internal/bird-geometry/entityBird";
 
-/** Constructs a pigeon-sized bird whose wings the bird flight law drives. */
+/** Constructs a pigeon for the bird flight and walk laws. */
 export namespace AutoMovieArchetypeBird {
   /**
    * A rock pigeon (Columba livia) standing, wings spread level. The floor is
@@ -13,8 +16,8 @@ export namespace AutoMovieArchetypeBird {
    * spread along `X`.
    *
    * The wings are articulated, so the bird is an entity as it stands:
-   * `AutoMovieEngineEntity.fromModel(bird)` gives a rig whose links are the
-   * four hinges below, and `AutoMovieMotionBird.flight` binds
+   * `AutoMovieEngineEntity.fromModel(bird)` gives the articulation hinges,
+   * and `AutoMovieMotionBird.flight` binds
    * `wings.shoulders` to `leftShoulder` and `rightShoulder` and
    * `wings.folds` to `leftWrist` and `rightWrist`. The bones' lengths are
    * the mean adult male rock pigeon's of Johnston (1990, Wilson Bulletin
@@ -25,7 +28,7 @@ export namespace AutoMovieArchetypeBird {
    * @param params The model id and any fixed dimensions.
    * @param seed A number that draws the remaining dimensions. With no seed,
    *   dimensions take the middle of their bands.
-   * @returns The bird and its wing hinges.
+   * @returns The bird and its wing and leg hinges.
    * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band, or a
    *   span too short for the arm wings the length gives.
    */
@@ -54,12 +57,34 @@ export namespace AutoMovieArchetypeBird {
    *   carries the hand wing, which lies one wing thickness under the arm wing,
    *   so a swept hand slides under the arm as primaries tuck beneath the
    *   secondaries.
+   * - `leftKnee`, `rightKnee`, `leftHock`, `rightHock`, `leftFoot` and
+   *   `rightFoot`: the legs' sagittal hinges for staging. Their spherical
+   *   form and contact frames are available through {@link entity}.
    */
   export type Affordance =
     | "leftShoulder"
     | "rightShoulder"
     | "leftWrist"
-    | "rightWrist";
+    | "rightWrist"
+    | Leg;
+
+  /** The knee, hock and base of the toes of each leg. */
+  export type Leg = `${"left" | "right"}${"Knee" | "Hock" | "Foot"}`;
+
+  /**
+   * Lower a standing bird to a rig with soles for `AutoMovieMotionBird.walk`.
+   *
+   * The wings keep their hinges. Each leg has three rotating links so it
+   * can solve its own footprint and sole normal on a course.
+   *
+   * @param bird The model in its authored standing pose.
+   * @returns The model's bones, carried parts and two foot effectors.
+   */
+  export function entity(
+    bird: AutoMovieArchetype<Affordance, Dimension>,
+  ): IAutoMovieEntity {
+    return entityBird(bird);
+  }
 
   /**
    * Bill tip to tail tip (`length`) and wingtip to wingtip spread level

@@ -24,7 +24,7 @@ test("draws the little bluestem clump's band middles with five culm hinges", ():
     Object.fromEntries(
       Object.entries(plant.dimensions).map(([k, v]) => [k, Math.round(v * 1e6) / 1e6]),
     ),
-    { height: 0.9144, width: 0.6858, blade: 0.27, bladeWidth: 0.00525, mass: 0.6 },
+    { height: 0.9144, width: 0.6858, blade: 0.27, bladeWidth: 0.00525, mass: 0.2445 },
   );
   assert.deepEqual(
     plant.affordances.filter(({ kind }) => kind === "hinge").map(({ id }) => id),

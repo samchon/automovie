@@ -15,7 +15,10 @@ import { solveQuadrupedForeAttachment } from "./solveQuadrupedForeAttachment";
  * @evidence contracts/development/testing.md#behavioral-verification The constrained attachment receives an exact two-link reference fit on its fore branch.
  * @evidence contracts/development/testing.md#independent-expectations The analytic circle intersection of two unit links at five degrees supplies the independent flexion limit and the retained endpoint.
  */
-test("turns a reachable shoulder only until relative humeral flexion is legal", (): void => {
+test.each([
+  { case: "ordinary flexion", lower: 0 },
+  { case: "a narrow closed interval", lower: 54.6657518895425 },
+])("turns a reachable shoulder only until it admits $case", ({ lower: minimum }): void => {
   const target: IAutoMovieVector3 = { x: 0, y: -1.5, z: -1 };
   const input: IQuadrupedForeAttachment = {
     joint: {
@@ -28,7 +31,7 @@ test("turns a reachable shoulder only until relative humeral flexion is legal", 
     margin: 256 * Number.EPSILON,
     upper: { x: 0, y: -1, z: 0 },
     lowerLength: 1,
-    flexion: { min: 0, max: 54.66575188954288 },
+    flexion: { min: minimum, max: 54.66575188954288 },
   };
   assert.equal(
     leastQuadrupedScapula(input.joint, target, input.reach, 0, input.margin),
@@ -40,6 +43,10 @@ test("turns a reachable shoulder only until relative humeral flexion is legal", 
   assert.ok(Math.abs((fitted.turn * 180) / Math.PI - 5) < 1e-9);
   const [shoulder, elbow, , , endpoint] = fitted.points;
   assert.deepEqual(endpoint, target);
+  const flexion: number =
+    ((Math.atan2(shoulder!.z - elbow!.z, shoulder!.y - elbow!.y) -
+      fitted.turn) * 180) / Math.PI;
+  assert.ok(flexion >= minimum && flexion <= 54.66575188954288);
   assert.ok(Math.abs(Math.hypot(elbow!.y - shoulder!.y, elbow!.z - shoulder!.z) - 1) < 1e-12);
   assert.ok(Math.abs(Math.hypot(elbow!.y - target.y, elbow!.z - target.z) - 1) < 1e-12);
 

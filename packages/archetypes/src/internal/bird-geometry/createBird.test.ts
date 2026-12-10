@@ -1,6 +1,7 @@
 import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
+  IAutoMovieEffector,
   IAutoMovieEntity,
   IAutoMovieModelPart,
   IAutoMovieRigidTransform,
@@ -9,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import { createBird } from "./createBird";
 
 /** The model's own placement: the entity's root at the world origin. */
@@ -52,6 +54,34 @@ test("is an entity whose shoulders swing 90 degrees each way and whose wrists ri
       [wrist.parent, wrist.joint.type, wrist.joint.type === "revolute" ? wrist.joint.limit : null],
       [`${side}Shoulder`, "revolute", { type: "range", min: 0, max: 90 }],
     );
+  }
+});
+
+/**
+ * @evidence contracts/development/testing.md#independent-expectations Table 2's 58.1 and 31.7 mm rest bones determine the two chain spans in the middle of the length band. The authored ground plane is Y=0.
+ */
+test("gives each leg the measured bars and a sole the walking law can place", (): void => {
+  const bird: ReturnType<typeof AutoMovieArchetypeBird.create> = createBird({});
+  const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(bird);
+  const rest: IAutoMovieEntity.IPosed = AutoMovieEngineEntity.prepare(entity).pose({
+    root: ROOT,
+    links: {},
+    travels: {},
+  });
+  assert.equal(entity.effectors.length, 2);
+  for (const side of SIDES) {
+    const [knee, hock, foot] = [`${side}Knee`, `${side}Hock`, `${side}Foot`];
+    const chain: readonly string[] = entity.effectors.find(
+      (effector: IAutoMovieEffector): boolean => effector.id === foot,
+    )!.chain;
+    assert.deepEqual(chain, [knee, hock, foot]);
+    const lengths: readonly number[] = [0.0581, 0.0317];
+    for (let step: number = 0; step < 2; ++step) {
+      const a: IAutoMovieVector3 = rest.links[chain[step]!]!.position;
+      const b: IAutoMovieVector3 = rest.links[chain[step + 1]!]!.position;
+      assert.ok(Math.abs(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) - lengths[step]!) < 1e-12);
+    }
+    assert.ok(Math.abs(rest.effectors[foot]!.position.y) < 1e-12);
   }
 });
 

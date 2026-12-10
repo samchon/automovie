@@ -19,12 +19,12 @@ const ROOT: IAutoMovieRigidTransform = {
 
 test("draws the common boxwood's band middles with three stem hinges", (): void => {
   const plant = createShrub({});
-  // NC State: height 5-20 ft, width 5-15 ft; a provisional 30-500 kg.
+  // NC State: height 5-20 ft and width 5-15 ft. De Cáceres et al.: 0.06-14.74 kg dry biomass.
   assert.deepEqual(
     Object.fromEntries(
       Object.entries(plant.dimensions).map(([k, v]) => [k, Math.round(v * 1e6) / 1e6]),
     ),
-    { height: 3.81, width: 3.048, mass: 265 },
+    { height: 3.81, width: 3.048, mass: 7.4 },
   );
   assert.deepEqual(
     plant.affordances.filter(({ kind }) => kind === "hinge").map(({ id }) => id),
