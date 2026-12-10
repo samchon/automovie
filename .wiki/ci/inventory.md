@@ -173,8 +173,8 @@ Verdict: #4299 is closed as unreasonable (closing comment 2026-12-09T17:39Z). Th
 | --- | --- | --- |
 | talking-hands | unchanged: `Invalid array length` at `readHumanArmFrameGrid.ts:42`; its "Another seed" scene check runs out 300 s in the reads over the same grid (`motionHumanArmPlannedReads.ts:46,66`) | motion-core |
 | knights | timeout at 120 s, unchanged; 48440540441's profile puts 79.2% of the last 20 s under `humanSwordThrustThrust.ts:43` (`plan`), re-entered by each pacing attempt inside each `resolveHumanPerformanceSchedule` alignment round, and 20.8% in garbage collection; its scene checks add `tor.flinch#1` on the hand that holds `swordT` and a `tor.lunge#1` sync still moving after 27 rounds | motion-core, motion-combat |
-| shoulder-greeting | a timeout again on the slower runner (a 98 s refusal in 48370041768); the scene checks show the same `a.touch#1` refusal | motion-core |
-| carried-off | a timeout again on the slower runner (a 103 s refusal in 48370041768); the scene checks show the same `fir.comfort#1` refusal | motion-core |
+| shoulder-greeting | a timeout again on the slower runner (a 98 s refusal in 48370041768); 48440540441's profile puts 81.6% of the last 20 s in `optimiseHumanArmTrajectoryStretch.ts:74` (`solve`, mostly KKT factorization in `prepareKktFactor.ts`), reached from the touch's `Reach.arm`; the scene checks show the same `a.touch#1` refusal | motion-core |
+| carried-off | a timeout again on the slower runner (a 103 s refusal in 48370041768); 48440540441's profile puts 86.2% of the last 20 s in the same stretch `solve`; the scene checks show the same `fir.comfort#1` refusal | motion-core |
 
 The bake reports authored refusals, unexpected refusals, worker failures and timeouts apart (f26b50e447), prints a thrown non-`Error` value with its type, and profiles a take that overruns its budget (`bakeTakeProfile.ts`, also in the scene checks since 41cec07b9c).
 
