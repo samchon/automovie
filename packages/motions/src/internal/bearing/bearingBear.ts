@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -70,29 +71,43 @@ export function bearingBear<Instant extends string>(
         fix: "keep a support it does not replace, or let it bear past the action",
       });
   }
-  // A flat palm may turn about its own normal on the surface (the hand's
-  // frame, as every freedom's vectors are); a sole is held whole. A bearing
-  // palm presses into its surface, so it opposes the target's +Y whatever
-  // the target's type (a body place's or a surface's default would align
-  // them).
+  if (
+    props.effector.type !== "hand" &&
+    (props.shape !== undefined || props.align !== undefined)
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: props.shape !== undefined ? "shape" : "align",
+      value: props.shape ?? props.align,
+      reason: `a bearing ${props.effector.type} has no hand shape or hand alignment`,
+      fix: "bear a hand, or drop shape and align",
+    });
+  const shape: IAutoMovieMotionHumanHand.Shape = props.shape ?? "flat";
+  // A pressed hand may turn about its own palm's normal on the surface (the
+  // hand's frame, as every freedom's vectors are); a sole is held whole. A
+  // pressed palm opposes the target's +Y whatever the target's type (a body
+  // place's or a surface's default would align them). A hand aligned to the
+  // target's frame keeps the attitude the target states.
   const goal: IAutoMovieMotionHumanEffectorGoal =
     props.effector.type === "hand"
-      ? {
-          effector: props.effector,
-          target: props.target,
-          align: "contact",
-          freedom: {
-            type: "slab",
-            normal: AutoMovieEngineVector3.normalize(
-              prepareOffset(
-                context.body,
-                props.effector.side,
-                "palm",
-                "flat",
-              )().normal,
-            ),
-          },
-        }
+      ? props.align === "frame"
+        ? { effector: props.effector, target: props.target, align: "frame" }
+        : {
+            effector: props.effector,
+            target: props.target,
+            align: "contact",
+            freedom: {
+              type: "slab",
+              normal: AutoMovieEngineVector3.normalize(
+                prepareOffset(
+                  context.body,
+                  props.effector.side,
+                  "palm",
+                  shape,
+                )().normal,
+              ),
+            },
+          }
       : { effector: props.effector, target: props.target };
   // A held prop's point is carried there by the arm that holds it.
   const arm: AutoMovieHumanSide | null =
@@ -107,11 +122,9 @@ export function bearingBear<Instant extends string>(
           AutoMovieMotionHumanReach.arm(context, {
             phases: props.phases,
             side: arm,
-            // A bearing palm lies flat on its surface; a holding hand keeps
-            // its grip.
-            ...(props.effector.type === "hand"
-              ? { shape: "flat" as const }
-              : {}),
+            // A bearing hand takes its shape (a palm lies flat); a holding
+            // hand keeps its grip.
+            ...(props.effector.type === "hand" ? { shape } : {}),
             stages: [
               {
                 type: "goal",

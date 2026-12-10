@@ -89,3 +89,16 @@ test("refuses a bounded bearing that replaces every support", async () => {
     bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", end: "release", replaces: [feet[0]] }),
   );
 });
+
+test("refuses a hand shape or a hand alignment on a part that is not a hand", async () => {
+  const { context, phases } = await scene();
+  for (const [axis, more] of [
+    ["shape", { shape: "bridge" }],
+    ["align", { align: "frame" }],
+  ] as const)
+    assert.throws(
+      () => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", ...more }),
+      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis,
+      `a pelvis given ${axis} is refused on it`,
+    );
+});

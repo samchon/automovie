@@ -43,6 +43,23 @@ export namespace IAutoMovieMotionHumanBearing {
     replaces?: readonly IAutoMovieMotionHumanEffector[];
 
     /**
+     * A bearing hand's shape: `flat` when absent. A sprinter's set hand bears
+     * as a `bridge`, on its fingertips with the thumb beside the forefinger.
+     * Only a hand effector takes it.
+     */
+    shape?: IAutoMovieMotionHumanHand.Shape;
+
+    /**
+     * How a bearing hand's frame meets the target's (`IAutoMovieMotionGoal`'s
+     * `align`): `contact` when absent, the hand pressed into the target's +Y
+     * and free to turn about its own normal on the surface; `frame`, the
+     * hand's frame on the target's, its attitude held as the target states it
+     * (a set hand at the frame its body fit gives it). Only a hand effector
+     * takes it.
+     */
+    align?: "contact" | "frame";
+
+    /**
      * The weight the part bears, written as the contact window's `load`, a share of
      * body weight: named segments' weight or the trunk's lean. Absent, the window
      * declares no load and shares the body's weight equally with the other bearing

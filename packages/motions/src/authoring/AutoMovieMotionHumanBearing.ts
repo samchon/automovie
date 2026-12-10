@@ -62,12 +62,16 @@ export namespace AutoMovieMotionHumanBearing {
    * site claims that site); `phases`, the act's phases; `from`, the instant it
    * bears from; `to`, the instant it lets go (absent: it bears past the
    * action); `replaces`, the supports it takes over, released once it bears
-   * (absent: none); `load`, the weight it bears (absent: none declared).
+   * (absent: none); `load`, the weight it bears (absent: none declared);
+   * `shape`, a bearing hand's shape (absent: `flat`); `align`, how a bearing
+   * hand meets the target (absent: `contact`, pressed into it; `frame`, at
+   * the target's own frame with its attitude held).
    *
    * Result: a part. A hand or a foot is brought onto the surface by
    * `AutoMovieMotionHumanReach` (its limb's channels, defaults and any trunk
-   * lean are that owner's), a flat palm free to turn about its own normal on
-   * the surface and a sole held whole. A held prop's point is brought there by
+   * lean are that owner's), a pressed hand in its shape free to turn about its
+   * own palm's normal on the surface, a hand aligned to the target's frame
+   * held at it, and a sole held whole. A held prop's point is brought there by
    * the arm holding the prop, and its bearing is recorded on that hand. Any
    * other part writes no channel: the base or an earlier part must bring it
    * there. The part adds one contact window on the surface over the bearing
@@ -91,7 +95,9 @@ export namespace AutoMovieMotionHumanBearing {
    *   point bears; take it into a hand first, or bear the hand itself;
    * - `parameter` (axis `effector`): a worn prop's point, whose wearing segment
    *   the entry does not record; bear that segment (the hand for a glove, the
-   *   forearm for a strapped shield).
+   *   forearm for a strapped shield);
+   * - `parameter` (axis `shape` or `align`): a hand shape or a hand alignment
+   *   on a part that is not a hand; bear a hand, or drop them.
    *
    * Variation: a hand's or foot's path varies with skill and seed as
    * `AutoMovieMotionHumanReach` varies it; the contact and claim do not.
