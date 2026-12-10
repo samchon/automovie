@@ -10,9 +10,10 @@ import type { createDeliveryAudioScan } from "./createDeliveryAudioScan";
  * final decoded frame, are codec padding: they leave the stream's coverage and
  * content and are reported as trailing padding. A longer overrun is kept, so
  * the audit still sees the real duration.
- * Returns: A line consumer, the first decoded frame format and a completion
- * operation that reconciles timing with the PCM byte stream and the
- * container.
+ *
+ * @returns A line consumer, the first decoded frame format and a completion
+ *   operation that reconciles timing with the PCM byte stream and the
+ *   container.
  */
 export function createDeliveryAudioLog() {
   let format: IAudioFormat | undefined;

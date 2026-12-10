@@ -6,8 +6,10 @@
  * (https://nodejs.org/download/release/v22.23.0/docs/api/timers.html). It is
  * not a total build or render deadline. Absence keeps the existing two-minute
  * default.
- * Parameter value: The budget as a number or command text, or absent.
- * Returns: The budget, milliseconds.
+ *
+ * @param value The budget as a number or command text, or absent.
+ * @returns The budget, milliseconds.
+ * @throws For command text outside 1 through the setTimeout limit.
  */
 export function readPageTimeout(
   value: string | number | undefined,

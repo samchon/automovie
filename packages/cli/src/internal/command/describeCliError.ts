@@ -13,7 +13,7 @@ export function describeCliError(error: unknown): string {
   return `${lines.join("\n")}\n`;
 }
 
-/*
+/**
  * Append one error, its causes one level deeper and every aggregated error
  * below the link that holds it.
  */

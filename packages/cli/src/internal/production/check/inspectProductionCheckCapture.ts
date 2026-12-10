@@ -18,10 +18,12 @@ import { hashFile } from "../../file/hashFile";
  * aggregate capture audit carries no cell address, so a record mixing views or
  * passes at one of the chosen times cannot establish this particular
  * observation.
- * Parameter check: The authored capture criterion.
- * Parameter record: The capture writer's persisted JSON.
- * Parameter root: The production directory resolving the record and its stills.
- * Returns: The supported verdict with the exact record to reopen.
+ *
+ * @param check The authored capture criterion.
+ * @param record The capture writer's persisted JSON.
+ * @param root The production directory resolving the record and its stills.
+ * @param hashMedia Digests a still's bytes with SHA-256.
+ * @returns The supported verdict with the exact record to reopen.
  */
 export async function inspectProductionCheckCapture(
   check: IAutoMovieProductionCheckCapture,

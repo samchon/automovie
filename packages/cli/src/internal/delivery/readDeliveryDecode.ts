@@ -4,10 +4,11 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
  * Reads native video timing and detector markers from a successful FFmpeg
  * delivery decode. It also identifies the input's first audio stream when one
  * is listed, allowing the host to decide whether the audio pass is required.
- * Parameter log: Complete stderr from a successful video decode.
- * Parameter expected: Commissioned rational frame rate and frame count.
- * Returns: Decoded video evidence and the independently observed audio stream
- * status.
+ *
+ * @param log Complete stderr from a successful video decode.
+ * @param expected Commissioned rational frame rate and frame count.
+ * @returns Decoded video evidence and the independently observed audio stream
+ *   status.
  */
 export async function readDeliveryDecode(
   log: string,

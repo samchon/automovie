@@ -38,7 +38,7 @@ export function readCliArguments(
   );
 }
 
-/*
+/**
  * The command names that print the usage when `-h` or `--help` alone follows.
  */
 const COMMANDS: ReadonlySet<string> = new Set([

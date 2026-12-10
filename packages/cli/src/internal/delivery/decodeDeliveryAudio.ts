@@ -11,18 +11,19 @@ import { createDeliveryAudioScan } from "./createDeliveryAudioScan";
  * Runs one FFmpeg audio decode that writes f32le PCM to stdout and an
  * `ashowinfo` frame log to stderr, and feeds both to the frame log and the
  * silence scan, which also feeds the presented PCM to the loudness meter.
- * Parameter binary: The FFmpeg executable already resolved by the delivery host.
- * Parameter args: Decode arguments whose PCM and frame log describe the same
- * samples.
- * Parameter streamIndex: The stream index reported with the evidence.
- * Parameter thresholds: The audio silence threshold and minimum duration.
- * Parameter run: The established FFmpeg process owner with separate output
- * consumers.
- * Parameter presented: The container's presented span, or undefined when every
- * decoded sample is presented.
- * Parameter meter: Creates the render's loudness meter, when the presented PCM's
- * loudness and true peak are measured.
- * Returns: Audio evidence or a reason decoded content is uncovered.
+ *
+ * @param binary The FFmpeg executable already resolved by the delivery host.
+ * @param args Decode arguments whose PCM and frame log describe the same
+ *   samples.
+ * @param streamIndex The stream index reported with the evidence.
+ * @param thresholds The audio silence threshold and minimum duration.
+ * @param run The established FFmpeg process owner with separate output
+ *   consumers.
+ * @param presented The container's presented span, or undefined when every
+ *   decoded sample is presented.
+ * @param meter Creates the render's loudness meter, when the presented PCM's
+ *   loudness and true peak are measured.
+ * @returns Audio evidence or a reason decoded content is uncovered.
  */
 export async function decodeDeliveryAudio(
   binary: string,

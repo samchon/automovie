@@ -1,4 +1,4 @@
-/*
+/**
  * Remove one-line authored `@reference` comments outside Markdown fences,
  * without changing fenced Markdown samples.
  *

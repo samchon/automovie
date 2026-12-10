@@ -43,7 +43,7 @@ export function renderScaffoldWorkspace(
   );
 }
 
-/*
+/**
  * Catalog dependencies and build policy collected from shipped manifests.
  */
 interface IScaffoldSettings {
@@ -52,7 +52,7 @@ interface IScaffoldSettings {
   allowBuilds: Record<string, boolean>;
 }
 
-/*
+/**
  * Resolve a missing scoped SDK package beside the workspace's linked SDK
  * packages.
  */

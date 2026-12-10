@@ -13,9 +13,11 @@ import * as path from "node:path";
  * Verify the promoted movie beside its report using the digest of the staged
  * bytes audited before publication. Required controls carry the same digest. A
  * blocked or failed attempt reports any previous movie separately.
- * Parameter check: The production's delivery criterion.
- * Parameter root: The directory holding the production and its outputs.
- * Returns: The file-binding verdict and its owning report.
+ *
+ * @param check The production's delivery criterion.
+ * @param root The directory holding the production and its outputs.
+ * @param hashFile Digests the promoted movie's bytes with SHA-256.
+ * @returns The file-binding verdict and its owning report.
  */
 export async function inspectProductionCheckDelivery(
   check: IAutoMovieProductionCheckDelivery,

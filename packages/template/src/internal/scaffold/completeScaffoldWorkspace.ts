@@ -75,7 +75,7 @@ export function completeScaffoldWorkspace(
   return changed ? document.toString() : source;
 }
 
-/*
+/**
  * Give this path its own entries, preserving the old values at other uses of
  * its anchor.
  */
@@ -98,7 +98,7 @@ function isolateMapping(
     });
 }
 
-/*
+/**
  * Read an optional YAML mapping, refusing malformed pnpm settings before edits.
  */
 function mapping(value: unknown, key: string): Map<string, unknown> {

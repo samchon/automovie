@@ -13,14 +13,15 @@ import type {
  * When a loudness meter is supplied, the presented samples also feed it, so the
  * decoded delivery's loudness and true peak exclude codec padding. The meter
  * measures 48 kHz mono or stereo; other formats are not measured.
- * Parameter format: Decoded sample rate and interleaved channel count.
- * Parameter settings: Maximum normalized amplitude and minimum qualifying duration.
- * Parameter presented: Sample frames the container presents, after which decoded
- * samples are padding.
- * Parameter meter: Creates the render's BS.1770-5 meter for the channel count, when
- * loudness is measured.
- * Returns: A byte stream consumer and its complete sample, interval and
- * loudness evidence.
+ *
+ * @param format Decoded sample rate and interleaved channel count.
+ * @param settings Maximum normalized amplitude and minimum qualifying duration.
+ * @param presented Sample frames the container presents, after which decoded
+ *   samples are padding.
+ * @param meter Creates the render's BS.1770-5 meter for the channel count, when
+ *   loudness is measured.
+ * @returns A byte stream consumer and its complete sample, interval and
+ *   loudness evidence.
  */
 export function createDeliveryAudioScan(
   format: ICreateDeliveryAudioScanFormat,

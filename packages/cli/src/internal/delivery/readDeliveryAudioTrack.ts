@@ -21,11 +21,12 @@ import { readMp4TrackHandler } from "./mp4/readMp4TrackHandler";
  * movie tick of the media end is that end rounded (2133.33 ms is written as
  * 2133 ms). Only an edit ending a whole movie tick or more earlier trims the
  * track. The presented duration is that end less the skipped priming.
- * Parameter path: The delivery file whose bytes are audited.
- * Parameter streamIndex: FFmpeg's input stream index, which counts the file's
- * tracks in order.
- * Returns: The presented duration in the track's media clock, or why it is
- * unknown.
+ *
+ * @param path The delivery file whose bytes are audited.
+ * @param streamIndex FFmpeg's input stream index, which counts the file's
+ *   tracks in order.
+ * @returns The presented duration in the track's media clock, or why it is
+ *   unknown.
  */
 export async function readDeliveryAudioTrack(
   path: string,

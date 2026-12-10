@@ -6,9 +6,11 @@ import { CHECK_OPTIONS } from "./CHECK_OPTIONS";
  * Admit the CLI's production check module, subjects, selected checks and one
  * optional gate. Status is read-only without `--run`. A gate evaluates its
  * whole stage even when `--only` limits execution to named check IDs.
- * Parameter args: The tokens after the command, excluding the executable name.
- * Returns: Production-relative module path, selection and output mode.
- * On malformed options, blank values or a repeated single-value option.
+ *
+ * @param args The tokens after the command, excluding the executable name.
+ * @returns Production-relative module path, selection and output mode.
+ * @throws On malformed options, blank values or a repeated single-value
+ *   option.
  */
 export function readCheckOptions(
   args: readonly string[],

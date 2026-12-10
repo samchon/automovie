@@ -15,13 +15,14 @@ import { runDeliverySourceAudioDecode } from "./runDeliverySourceAudioDecode";
  * is exactly what produced the delivery: the first `-i` with the `-framerate`
  * before it is the picture, a second `-i` is the soundtrack, and the last `-t`
  * is the cut. Call it while the drawn frames still exist.
- * Parameter binary: The FFmpeg executable already resolved by the delivery host.
- * Parameter encoder: The argument vector the delivery encode ran with.
- * Parameter expected: The commissioned frame count and rational frame rate.
- * Parameter thresholds: The effective detector settings of the delivery audit.
- * Parameter run: The established FFmpeg process owner.
- * Returns: Reference evidence per medium: decoded, missing when the encoder had
- * no soundtrack, or uncovered with its reason.
+ *
+ * @param binary The FFmpeg executable already resolved by the delivery host.
+ * @param encoder The argument vector the delivery encode ran with.
+ * @param expected The commissioned frame count and rational frame rate.
+ * @param thresholds The effective detector settings of the delivery audit.
+ * @param run The established FFmpeg process owner.
+ * @returns Reference evidence per medium: decoded, missing when the encoder
+ *   had no soundtrack, or uncovered with its reason.
  */
 export async function runDeliveryReferenceDecode(
   binary: string,

@@ -33,59 +33,60 @@ const SUBFORMAT_TAIL: Uint8Array = Uint8Array.from([
   0x71,
 ]);
 
+/**
+ * Decode one complete supported RIFF/WAVE file into mono samples at a
+ * requested rate.
+ *
+ * The parser walks the RIFF chunks by id, requires the declared RIFF extent,
+ * `nBlockAlign`, and `nAvgBytesPerSec` to agree with the format fields, and
+ * refuses a duplicate `fmt ` or `data` chunk, an odd chunk without its pad
+ * byte, and terminal bytes too short for a chunk header. An extensible header
+ * follows the Microsoft WAVEFORMATEXTENSIBLE contract: "The cbSize member must
+ * be at least 22", `wValidBitsPerSample` "can be any value not exceeding the
+ * container size", "the channels specified in dwChannelMask must be present in
+ * the prescribed order (from least significant bit up)" with
+ * SPEAKER_FRONT_LEFT `0x1`, SPEAKER_FRONT_RIGHT `0x2`, and
+ * SPEAKER_FRONT_CENTER `0x4`, and "the number of bits set in dwChannelMask
+ * should be the same as the number of channels". The SubFormat is admitted
+ * only when every byte after its leading 16-bit tag equals the
+ * `xxxxxxxx-0000-0010-8000-00aa00389b71` template that Ksmedia.h's
+ * `IS_VALID_WAVEFORMATEX_GUID` compares, so a vendor GUID whose low word
+ * happens to read as PCM is not decoded as PCM.
+ *
+ * The supported subset is deliberately narrow: 16-bit PCM in a 16-bit
+ * container, 32-bit IEEE float in a 32-bit container, mono front-center, and
+ * stereo front-left/front-right. A legal declaration outside it, such as 20
+ * valid bits in a 24-bit container or a front-left/front-center pair, is
+ * refused as unsupported by field rather than misread as the nearest supported
+ * layout. Decoding follows the byte grammar alone; sample values are copied as
+ * stored.
+ *
+ * PCM codes scale by 1/32768, so -32768 reads as exactly -1 and 32767 just
+ * under 1. Stereo folds to the mean of its two channels. A source at another
+ * rate is converted by band-limited windowed-sinc interpolation with fixed
+ * coefficients (`resampleProductionAudio`, after Smith and Gossett, ICASSP
+ * 1984) to `round(frames * rate / sourceRate)` samples, which may round to
+ * zero for a short source and a low target rate; its low-pass leaves no images
+ * when upsampling and folds no alias when downsampling.
+ *
+ * Buffer size follows source frames and the requested rate ratio; this
+ * function imposes no product memory budget, so platform allocation errors may
+ * propagate outside the refusal format.
+ *
+ * @param props.path Asset path, used only in refusal messages.
+ * @param props.bytes Complete file bytes; they are only read.
+ * @param props.sampleRate Output rate in samples per second; a positive safe
+ *   integer.
+ * @returns The source facts as declared and new mono samples the caller owns.
+ * @throws `Audio asset "<path>" [<reason>] <message>` for a refused field,
+ *   where the reason names the field, such as `riff-size`, `block-align`, or
+ *   `unsupported-wave-layout`.
+ * @see https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible
+ * @see https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/converting-between-format-tags-and-subformat-guids
+ */
 export function decodeWaveAudio(
   props: IAutoMovieDecodedProductionAudioAsset.IProps,
 ): IAutoMovieDecodedProductionAudioAsset {
-  /*
-   * Decode one complete supported RIFF/WAVE file into mono samples at a
-   * requested rate.
-   *
-   * The parser walks the RIFF chunks by id, requires the declared RIFF extent,
-   * `nBlockAlign`, and `nAvgBytesPerSec` to agree with the format fields, and
-   * refuses a duplicate `fmt ` or `data` chunk, an odd chunk without its pad
-   * byte, and terminal bytes too short for a chunk header. An extensible header
-   * follows the Microsoft WAVEFORMATEXTENSIBLE contract
-   * (https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible):
-   * "The cbSize member must be at least 22", `wValidBitsPerSample` "can be any
-   * value not exceeding the container size", "the channels specified in
-   * dwChannelMask must be present in the prescribed order (from least significant
-   * bit up)" with SPEAKER_FRONT_LEFT `0x1`, SPEAKER_FRONT_RIGHT `0x2`, and
-   * SPEAKER_FRONT_CENTER `0x4`, and "the number of bits set in dwChannelMask
-   * should be the same as the number of channels". The SubFormat is admitted only
-   * when every byte after its leading 16-bit tag equals the
-   * `xxxxxxxx-0000-0010-8000-00aa00389b71` template that Ksmedia.h's
-   * `IS_VALID_WAVEFORMATEX_GUID` compares
-   * (https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/converting-between-format-tags-and-subformat-guids),
-   * so a vendor GUID whose low word happens to read as PCM is not decoded as
-   * PCM.
-   *
-   * The supported subset is deliberately narrow: 16-bit PCM in a 16-bit
-   * container, 32-bit IEEE float in a 32-bit container, mono front-center, and
-   * stereo front-left/front-right. A legal declaration outside it, such as 20
-   * valid bits in a 24-bit container or a front-left/front-center pair, is
-   * refused as unsupported by field rather than misread as the nearest supported
-   * layout. Decoding follows the byte grammar alone; sample values are copied as
-   * stored.
-   *
-   * PCM codes scale by 1/32768, so -32768 reads as exactly -1 and 32767 just
-   * under 1. Stereo folds to the mean of its two channels. A source at another
-   * rate is converted by band-limited windowed-sinc interpolation with fixed
-   * coefficients (`resampleProductionAudio`, after Smith and Gossett, ICASSP
-   * 1984) to `round(frames * rate / sourceRate)` samples, which may round to zero
-   * for a short source and a low target rate; its low-pass leaves no images when
-   * upsampling and folds no alias when downsampling.
-   *
-   * Field admission refusals throw `Audio asset "<path>" [<reason>] <message>`,
-   * where the reason names the field, such as `riff-size`, `block-align`, or
-   * `unsupported-wave-layout`. Buffer size follows source frames and the
-   * requested rate ratio; this function imposes no product memory budget, so
-   * platform allocation errors may propagate outside that refusal format.
-   * Parameter props.path: Asset path, used only in refusal messages.
-   * Parameter props.bytes: Complete file bytes; they are only read.
-   * Parameter props.sampleRate: Output rate in samples per second; a positive safe
-   * integer.
-   * Returns: The source facts as declared and new mono samples the caller owns.
-   */
   if (props.sampleRate <= 0)
     fail(
       props.path,
@@ -364,9 +365,7 @@ interface IChunk {
 }
 
 /**
- * Throw the decoder's refusal. The explicit function type on the constant is
- * what lets TypeScript narrow after a statement call, so callers need no
- * non-null assertion.
+ * Throw the decoder's refusal, `Audio asset "<asset>" [<reason>] <message>`.
  */
 function fail(asset: string, reason: string, message: string): never {
   throw new Error(`Audio asset "${asset}" [${reason}] ${message}`);

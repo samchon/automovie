@@ -16,8 +16,9 @@ import { isProductionCheckPathWithin } from "../imports/isProductionCheckPathWit
  * cannot redirect the verifier beyond those boundaries. Discover the checkout
  * only when a declared file, or a capture record proved current by its Git
  * revision, needs it.
- * Parameter root: The production directory.
- * Returns: Lazy production and checkout directories and an input resolver.
+ *
+ * @param root The production directory.
+ * @returns Lazy production and checkout directories and an input resolver.
  */
 export function createProductionCheckInputScope(
   root: string,

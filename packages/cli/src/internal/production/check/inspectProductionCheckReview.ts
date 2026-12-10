@@ -13,9 +13,11 @@ import { sameReviewFile } from "../../review/sameReviewFile";
  * Check the existing review owner's explicit observation of the exact file. Its
  * author, activity, actual frame scope and decision are all required. A machine
  * locator or a still satisfies no playback or listening check.
- * Parameter check: The production's required file observation and frame interval.
- * Parameter root: The production directory that resolves both source files.
- * Returns: The current review outcome and its owning observation.
+ *
+ * @param check The production's required file observation and frame interval.
+ * @param root The production directory that resolves both source files.
+ * @param hashFile Digests a reviewed file's bytes with SHA-256.
+ * @returns The current review outcome and its owning observation.
  */
 export async function inspectProductionCheckReview(
   check: IAutoMovieProductionCheckReview,
