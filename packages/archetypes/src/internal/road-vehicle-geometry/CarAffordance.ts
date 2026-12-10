@@ -43,13 +43,30 @@
  * - `accelerator`: the accelerator pedal under the driver's right foot.
  * - `bonnet`: the bonnet's hinge at its rear edge; a positive travel lifts its
  *   front.
+ * - `bonnetGrip`: a hook grip on the middle of the bonnet's leading edge, `+Y`
+ *   ahead toward the opener and `+X` along the edge, riding `bonnet`.
  * - `boot`, `load`: a sedan's boot lid or a hatchback's tailgate, a positive
  *   travel lifting it, and the boot's floor.
+ * - `bootGrip`: a hook grip on the middle of the lid's free edge, `+Y` back
+ *   toward the opener and `+X` along the edge, riding `boot`: a sedan lid's
+ *   rear edge, a hatchback tailgate's bottom edge on its outer face.
  * - `slidingDoor`, `slidingAperture`, `cargo`: a van's sliding side door on the
  *   kerb side, running back along `+X` of its frame, the opening it clears, and
  *   the cargo floor.
+ * - `cargoLeftDoor`, `cargoRightDoor`: a van's two rear doors, meeting at the
+ *   middle, each hinged at its outer edge on the body's rear face; a positive
+ *   travel swings a door out behind the van, to 180 degrees, flat beside the
+ *   body.
+ * - `cargoLeftDoorHandle`, `cargoRightDoorHandle`: their outside handles near
+ *   the middle, each riding its door.
  * - `tailgate`, `bed`: a pickup's tailgate, a positive travel lowering it, and
  *   the bed's floor.
+ * - `tailgateGrip`: a hook grip on the middle of the pickup tailgate's top edge
+ *   on its outer face, `+Y` back toward the opener and `+X` along the edge,
+ *   riding `tailgate`.
+ *
+ * Each grip's `aperture` is its leaf's thickness and its `length` a door
+ * handle's.
  */
 export type CarAffordance =
   | "driverDoor"
@@ -97,10 +114,17 @@ export type CarAffordance =
   | "passengerRightRest"
   | "accelerator"
   | "bonnet"
+  | "bonnetGrip"
   | "boot"
+  | "bootGrip"
   | "load"
   | "slidingDoor"
   | "slidingAperture"
   | "cargo"
+  | "cargoLeftDoor"
+  | "cargoRightDoor"
+  | "cargoLeftDoorHandle"
+  | "cargoRightDoorHandle"
   | "tailgate"
+  | "tailgateGrip"
   | "bed";

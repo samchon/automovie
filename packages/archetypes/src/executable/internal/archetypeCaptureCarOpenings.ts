@@ -22,6 +22,8 @@ export function archetypeCaptureCarOpenings(): Readonly<
     "rearRightWindow",
     "boot",
     "slidingDoor",
+    "cargoLeftDoor",
+    "cargoRightDoor",
     "tailgate",
   ]);
   const members: Record<string, AutoMovieArchetype> = {};
