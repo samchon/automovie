@@ -94,7 +94,7 @@ Scene records tests-ci changed that no bake has played yet (each refusal there i
 
 ## Peer-diff audit of tests, tolerances, lint and workflows
 
-Each commit from 5258aa6bcc to 2c07c34bc1 that touches a test, a tolerance, a lint rule or a workflow, read as a diff:
+Each commit from 5258aa6bcc to e9970db07c (17:16) that touches a test, a tolerance, a lint rule or a workflow, read as a diff. tests-ci's own commits are not audited here:
 
 | Commit | Change | Finding |
 | --- | --- | --- |
@@ -147,9 +147,22 @@ Each commit from 5258aa6bcc to 2c07c34bc1 that touches a test, a tolerance, a li
 | 2c07c34bc1 | Conversation, Everyday, Expression, Face and Touch drop `assertTakeClean`/`checkTake`; the look case asserts its `gazeOn` and `settled` order and the cued look's later gaze instead | tasked removal (#5009 step 3, tests-ci's dossier line), stated in the body; the bake plays `cry`, `handToFace` and `look` in 82 scene calls, so their take verdicts stay judged; the look keeps its refusal with its range, and every event it reads is asserted to exist |
 | 2556bd686b | BalanceWalk's beam crossing and Exchange's declined handshake drop `assertTakeClean` | tasked removal (#5009 step 3), stated in the body; BalanceWalk's scenario 2 still says "The whole take passes the audit." (motion-everyday removes it, per the body) |
 | 2d4f7ad43c | Base (swim periods), Intercept (give), Repeat (meeting stroke), Reach (wind-up key) and Gait (arrival) expect the plan's own drawn values (`swim.crawl.period`, `catch.giveTime`) or a re-read datum | Base and Intercept: weakening of the 50d6c2caf6 kind, an expectation read from the plan's own draw, not stated as one. No suite bounds the draws against their ranges; sent at 14:49 KST to a motion-core thread since replaced, then resent to `4e8b1d3a` at 16:58 with the band to assert (dossier line of 16:58); Reach finds the key by its second and Gait compares the pelvis with `to` after c26e858d7f's pelvis stop, which follow their source changes |
-| cd6a833c48 | the four physical-playback suites keep each case once (#5009 step 1) | stated in the body; case-by-case comparison with the kept suites not yet read |
+| cd6a833c48 | the four physical-playback suites keep each case once (#5009 step 1) | consistent, read at 17:19: the ownership cases and the breaks cases each run once over both readers (`describe.each` over the sample and completed readers, and over the completed and live readers); the live-append case stays at the sample reader's suite |
 | e72cf66477 | drops the population runtime's case for an absent `instanceSets`, which e5044161e3 makes required | consistent: the input no longer type-checks and no producer writes it, stated in the body (#5022) |
 | 22448c90a7, 74d074e70a | the throwing-circle span measured once per angle (3 mm unchanged); the stairs case reads its flight from `standFootprints` | consistent |
+| 015a1b6a35 | Throwing: the release second and launch tilt are bounded by each style's stated time, angle and skill ranges; the cue and reported-tilt equalities stay; `assertTakeClean` gives way to the stride's planned plants and grip window | consistent; the `assertTakeClean` removal is #5009 step 3, stated in the body |
+| 06ee9a147e | `prepareEnteredBase`: the "keeps held hands when custody is not asked" case goes with the option; the test asserts the held hand undriven and the free hand driven | consistent: a contract change stated in the body (F1) |
+| 18786380ec | the articulated refusals' message regexes become exact parses of the quantity, value and declared interval | consistent, stricter |
+| 00903f483c | lifts four #4994 skips; a knee-depth crouch now asserts both feet planted inside the window instead of no contacts | consistent (#4997 behaviour) |
+| 902438c6c2 | the tail's rest and carriage checks run over each of the three caudal links; a forked tail is refused | consistent, extended |
+| 1b3574dbf6 | `weaponStrike`: one record per limb, reached and unstopped, instead of a record on every capsule | consistent: `weaponOffer` attaches one record, stated in the body |
+| e1e182c68f | the reinstall case splits into `create . --force` and `add shorts/demo --force`, each asserting the README head and package name | consistent |
+| eadded62de | the "no declared prototypes" case goes with the optional table (`prototypes` is now required) | consistent: contract change stated (#5036 step 3) |
+| eaa020c59a | the legacy two-endpoint loft interval and link-cycle classifier cases go with those forms; the one classifier's events are asserted | consistent (convention: no legacy form) |
+| ac628821db | a no-environment beauty pass asserts unit exposure and no shadow map; the host-VSM refusal case becomes a pass | consistent: the commit's contract change |
+| febfa087eb, 1709d394e9 | renames of "legacy" fixtures; count messages in number agreement | consistent |
+| ea5f5e1a0d, e7d77aa55a, f3b2395f19 | each deleted test goes with its deleted source (timeline-only entry points, the legacy workout law, the dead elbow-pole and placed-wrist helpers) | consistent |
+| e9970db07c, 71cc0b453f, c509ad904a, f80ae2ab84, ca164c8476, 094f91519c, 358e30561b, 9e0173e49a, 8c72e4e63f, af3dcd2966, 3b13254387, 057a3aff3c, 61719662c0, 6c340319a7, a81a6658f7, ed919851c9, a314829f52, 4cf90d527b, 470199a7bf, 442398d932, e93f1c2097, 890c37943f, 1c8c3b71f9, ffe08400d6, 1ad296c2e4, 2be5ded00a, 4f4c67ecda, 0137712496, ab9247ee83, 6dccd70025, a6082a02ec | add tests or bounds, or change them with their source; no removed assertion, skip, timeout or widened bound (screened from each diff's removed lines, 17:19) | consistent |
 
 ## #4994 skip census
 

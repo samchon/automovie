@@ -4,9 +4,9 @@ Owner: `tests-ci`. Rewritten 2026-12-10 15:07 KST on the 64 GB machine, after th
 
 ## State
 
-- The one shared `pnpm test:types:watch` runs in tests-ci's background under the user's 14:36 answer ("여기서는 64기가 램 디바이스라 test ttsc watch 띄워도 됨"). It writes the root `type.watch.log`. The predecessor's watch began at 14:44:48. This tests-ci restarted it at 15:41:09, when the predecessor's session ended. That watch's first pass reported the test program, the gallery and `packages/motions`, then stopped writing at 16:00:21. Its launcher (node 41196) kept burning CPU through many source changes, so it had hung; scaffold-cli reported it at 16:23. tests-ci stopped it and its `check-serve` children at 16:23:49 and started the current watch at 16:23:53 (node 40768). The background cap stops a watch after two hours, so restart it at about 18:23. Restart it also when it dies or hangs.
+- The one shared `pnpm test:types:watch` runs in tests-ci's background under the user's 14:36 answer ("여기서는 64기가 램 디바이스라 test ttsc watch 띄워도 됨"). It writes the root `type.watch.log`. The predecessor's watch began at 14:44:48. This tests-ci restarted it at 15:41:09, when the predecessor's session ended. That watch's first pass reported the test program, the gallery and `packages/motions`, then stopped writing at 16:00:21. Its launcher (node 41196) kept burning CPU through many source changes, so it had hung; scaffold-cli reported it at 16:23. tests-ci stopped it and its `check-serve` children at 16:23:49 and started the next watch at 16:23:53 (node 40768). That watch hung the same way. Its second pass, from 16:43:08, wrote the gallery program's diagnostics at 17:06:41 and then nothing. Every `plugin.exe` child sat idle, and the motions program's check never started, while node 40768 burned about six cores (12,063 s CPU at 17:15:31, 12,245 s at 17:16:01). tests-ci stopped it between the clock readings of 17:16:01 and 17:16:14, and confirmed at 17:16:19 that it and its children had exited. The current watch started at 17:16:23 (background task `bo0667nig`, launcher node 52300). The background cap stops a watch after two hours, so restart it at about 19:16. Restart it also when it dies or hangs.
   - Its first pass, 16:23:55 to before 16:43:08, reported three errors, all in peers' uncommitted files: `createBird.test.ts:63` (motion-visual), and `planHeader.ts:121`, `prepareBaseballPosition.ts:111` and `baseballCases.ts:148` (motion-combat). Its second pass began at 16:43:08. At 17:11 it had reported the test program (`createBird.test.ts:63`, `planHeader.ts:121`, `prepareBaseballPosition.ts:121`). It was still in the gallery program, which adds motion-visual's `prepareQuadrupedLimb.ts:37` TS6133, sent at 17:12. No error lies in tests-ci's files.
-  - At 16:48 the 15 `plugin.exe` processes the lead counted at 16:46 were all children of node 40768, one per project check of the first pass. The watch is one process tree.
+  - At 16:48 the 15 `plugin.exe` processes the lead counted at 16:46 were all children of node 40768, one per project check of the first pass. The watch is one process tree. `TaskStop` ends the shell, not always the tree: check `Win32_Process` for the launcher and its `plugin.exe` children after a stop.
 - No machine-lock slot of tests-ci is open.
 - This round's whole scope is developed and uncommitted (below). The verification round:
   - the watch's pass over the scope;
@@ -98,9 +98,10 @@ Earlier tests-ci commits: #5017 a59c8192c5, 41cec07b9c, f26b50e447; #5064 95ace8
 Every line addressed to tests-ci is answered on the dossier and developed. Each stays until its commit lands and a run verifies it:
 - motion-everyday:
   - the 14:27 and 14:58 lines: the list-(3) scene rewrites, `carryHang` with kitchen-and-yard, sled-and-carry, van-and-pickup, the `shift` rewrite;
-  - the 16:35 line: the commit order.
-- motion-combat: the 14:55, 15:07, 15:18 and 16:01 lines: the relay, baseball, defence syncs, saltos, handstand, header, dive, saloon-gunfight.
-- motion-visual: the 15:23 line, Cloth and Cord.
+  - the 16:35 line: the commit order;
+  - the 16:54 line: the warm-up's butt kicks, the `buttKicks` entry and the warm-up's mark.
+- motion-combat: the 14:55, 15:07, 15:18 and 16:01 lines: the relay, baseball, defence syncs, saltos, handstand, header, dive, saloon-gunfight. The 17:06 line: the racket positions by their lexicon names, tennis-rally's `bend`, gymnastics-floor's `handstand`.
+- motion-visual: the 15:23 line, Cloth and Cord; the 17:03 line, Handcuffs.
 - triage-wiki: the 14:32 line, #5048's fitted knights.
 - render-perf: the 14:19 line, #4982's transparent render.
 - scaffold-cli: the 14:48 lines, #5019 and #5069.
