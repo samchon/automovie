@@ -30,6 +30,8 @@ At handoff, run `pnpm run check --subject <id> --require <stage>`. Add `--run` t
 
 Run the check again when a change to its loaded source or inputs makes the stored result stale.
 
+Headless validation receipts also track the resolved AutoMovie SDK. Rerun the validation after changing or upgrading that SDK.
+
 Use `kind: "delivery"` for an AutoMovie render with its published report. For an externally assembled cut, bind the executable check to the delivered file and measure its decoded streams against the profile. Record observed cue times in the film's acceptance record.
 
 Use independent visual judgment where the stage requires it.

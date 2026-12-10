@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
@@ -136,6 +137,79 @@ describe("runProductionCheck", () => {
       assert.equal(stale.items[0]?.state, "stale");
       assert.equal(stale.items[0]?.validation, undefined);
       assert.equal(calls, 1);
+    });
+  });
+
+  test.each(["unversioned", "Git-managed"] as const)("invalidates a validation after a %s SDK link changes, preserving unchanged measurements", async (versioning): Promise<void> => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      const sdk: string = path.join(root, "linked-sdk");
+      const modules: string = path.join(root, "node_modules", "@automovie");
+      await fs.mkdir(sdk);
+      await fs.mkdir(modules, { recursive: true });
+      await fs.writeFile(
+        path.join(sdk, "package.json"),
+        '{"name":"@automovie/camera-fixture","version":"1.0.0","main":"index.cjs"}\n',
+      );
+      await fs.writeFile(
+        path.join(sdk, "index.cjs"),
+        'module.exports = require("./witness.cjs");\n',
+      );
+      const witness: string = path.join(sdk, "witness.cjs");
+      await fs.writeFile(witness, 'module.exports = { clearance: 1 };\n');
+      await fs.symlink(
+        sdk,
+        path.join(modules, "camera-fixture"),
+        process.platform === "win32" ? "junction" : "dir",
+      );
+      function commit(...files: string[]): void {
+        execFileSync("git", ["-C", root, "add", "--", ...files]);
+        execFileSync("git", [
+          "-C", root, "-c", "user.name=Test", "-c", "user.email=test@example.com",
+          "commit", "-qm", "fixture files",
+        ]);
+      }
+      if (versioning === "Git-managed") {
+        execFileSync("git", ["-C", root, "init", "-q"]);
+        commit("linked-sdk");
+      }
+
+      const load: NodeJS.Require = createRequire(path.join(root, "package.json"));
+      const camera: IAutoMovieProductionCheckValidation = {
+        kind: "validate",
+        id: "camera",
+        title: "Inspect the delivery camera",
+        scope: "Wide shot",
+        inputs: ["chair.json"],
+        validate: (): IAutoMovieProductionCheckValidation.IResult => ({
+          success: true,
+          data: load("@automovie/camera-fixture"),
+        }),
+      };
+      const checks: readonly IAutoMovieProductionCheck.ICheck[] = [
+        gap("chair", measured, 1),
+        camera,
+      ];
+      const first: IAutoMovieProductionCheck.IReport =
+        await check(root, measured, { checks, run: true });
+      assert.deepEqual(states(first), [
+        ["chair", "gap", "passed"], ["chair", "camera", "passed"],
+      ]);
+      assert.deepEqual(first.items[1]?.validation, { success: true, data: { clearance: 1 } });
+
+      if (versioning === "Git-managed") {
+        await fs.writeFile(path.join(root, "outside.txt"), "Unrelated source\n");
+        commit("outside.txt");
+        assert.equal((await check(root, measured, { checks, run: false })).items[1]?.state, "passed");
+      }
+
+      await fs.writeFile(witness, 'module.exports = { clearance: 0 };\n');
+      const retained: IAutoMovieProductionCheck.IReport =
+        await check(root, measured, { checks, run: false });
+      assert.deepEqual(states(retained), [
+        ["chair", "gap", "passed"], ["chair", "camera", "stale"],
+      ]);
+      assert.equal(retained.items[1]?.validation, undefined);
+      assert.deepEqual(measured, ["chair"]);
     });
   });
 

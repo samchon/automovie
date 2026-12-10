@@ -1,13 +1,11 @@
 import { AutoMovieEngineText } from "@automovie/engine";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs/promises";
-import { createRequire } from "node:module";
 import * as path from "node:path";
 
-import { hashFile } from "../file/hashFile";
+import { hashPresentFile } from "../file/hashPresentFile";
 import { hashText } from "../file/hashText";
-import { parseJsonFile } from "../file/parseJsonFile";
-import { readErrorCode } from "../file/readErrorCode";
+import { readProductionSdkPackages } from "../production/imports/readProductionSdkPackages";
 import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 
 /**
@@ -73,169 +71,9 @@ export async function digestCaptureSource(
         : await fs.readFile(path.resolve(root, props.props), "utf8"),
       props.backend,
       files,
-      await readInstalledPackages(root),
+      (await readProductionSdkPackages(root)).map(({ signature }) => signature),
     ]),
   );
-}
-
-/** An installed package as the digest states it. */
-type InstalledPackage = [
-  name: string,
-  version: string,
-  entries: [file: string, sha256: string | null][],
-];
-
-/** The manifest fields that decide what a package is and where it starts. */
-interface IPackageManifest {
-  name: string;
-  version: string;
-  main?: string;
-  module?: string;
-  types?: string;
-  typings?: string;
-  browser?: string | Record<string, string | false>;
-  exports?: ExportTarget;
-  dependencies?: Record<string, string>;
-  optionalDependencies?: Record<string, string>;
-  peerDependencies?: Record<string, string>;
-}
-
-/** A manifest's `exports`: a path, conditions or subpaths, fallbacks, or null. */
-type ExportTarget =
-  | string
-  | null
-  | ExportTarget[]
-  | { [key: string]: ExportTarget };
-
-/** The package scope the digest covers. */
-const SCOPE: string = "@automovie";
-
-/**
- * Every `@automovie/*` package the production resolves, found as
- * `loadProductionModule` finds one: the scope folders on the production's
- * `node_modules` lookup paths, then each found package's own `@automovie/*`
- * dependencies, resolved from that package's real folder, since a pnpm
- * install keeps transitive packages beside their dependent only. The first
- * lookup path holding a name wins, as in Node, and each real folder counts
- * once, sorted so the digest does not follow the file system's listing order.
- */
-async function readInstalledPackages(
-  root: string,
-): Promise<InstalledPackage[]> {
-  const seen: Set<string> = new Set();
-  const found: InstalledPackage[] = [];
-  async function visit(from: string, names: readonly string[]): Promise<void> {
-    for (const name of names) {
-      const folder: string | null = await locate(from, name);
-      if (folder === null || seen.has(folder)) continue;
-      seen.add(folder);
-      const manifestFile: string = path.join(folder, "package.json");
-      const manifest: IPackageManifest = parseJsonFile(
-        await fs.readFile(manifestFile, "utf8"),
-        manifestFile,
-      ) as IPackageManifest;
-      found.push([
-        manifest.name,
-        manifest.version,
-        await Promise.all(
-          entryFiles(manifest).map(
-            async (file: string): Promise<[string, string | null]> => [
-              file,
-              await hashPresentFile(path.join(folder, file)),
-            ],
-          ),
-        ),
-      ]);
-      await visit(
-        folder,
-        [
-          manifest.dependencies,
-          manifest.optionalDependencies,
-          manifest.peerDependencies,
-        ].flatMap((deps: Record<string, string> | undefined): string[] =>
-          Object.keys(deps ?? {}).filter((dep: string): boolean =>
-            dep.startsWith(`${SCOPE}/`),
-          ),
-        ),
-      );
-    }
-  }
-  const scoped: string[] = [];
-  for (const directory of lookupPaths(root))
-    for (const entry of await listFolder(path.join(directory, SCOPE)))
-      scoped.push(`${SCOPE}/${entry}`);
-  await visit(root, [...new Set(scoped)]);
-  return found
-    .map((row: InstalledPackage): [string, InstalledPackage] => [
-      JSON.stringify(row),
-      row,
-    ])
-    .sort(
-      (a: [string, InstalledPackage], b: [string, InstalledPackage]): number =>
-        AutoMovieEngineText.compareCodeUnits(a[0], b[0]),
-    )
-    .map(([, row]: [string, InstalledPackage]): InstalledPackage => row);
-}
-
-/** The `node_modules` folders Node searches from `from`, nearest first. */
-function lookupPaths(from: string): string[] {
-  return (
-    createRequire(path.join(from, "package.json")).resolve.paths(SCOPE) ?? []
-  );
-}
-
-/** The real folder of the package `name` resolves to from `from`, or null. */
-async function locate(from: string, name: string): Promise<string | null> {
-  for (const directory of lookupPaths(from)) {
-    const folder: string = path.join(directory, ...name.split("/"));
-    try {
-      await fs.access(path.join(folder, "package.json"));
-    } catch {
-      continue;
-    }
-    return fs.realpath(folder);
-  }
-  return null;
-}
-
-/**
- * The files a manifest names as entries: `main`, `module`, `types`,
- * `typings`, a string `browser` and every `exports` target, relative to the
- * package and sorted. A subpath pattern such as `./lib/*.js` names no single
- * file, so it is left out.
- */
-function entryFiles(manifest: IPackageManifest): string[] {
-  const targets: string[] = [];
-  function collect(value: ExportTarget): void {
-    if (typeof value === "string") targets.push(value);
-    else if (value !== null)
-      for (const inner of Object.values(value)) collect(inner);
-  }
-  collect([
-    manifest.main ?? null,
-    manifest.module ?? null,
-    manifest.types ?? null,
-    manifest.typings ?? null,
-    typeof manifest.browser === "string" ? manifest.browser : null,
-    manifest.exports ?? null,
-  ]);
-  return [
-    ...new Set(
-      targets
-        .filter((target: string): boolean => !target.includes("*"))
-        .map((target: string): string => path.posix.normalize(target)),
-    ),
-  ].sort(AutoMovieEngineText.compareCodeUnits);
-}
-
-/** The names in a folder, or none when it does not exist. */
-async function listFolder(folder: string): Promise<string[]> {
-  try {
-    return await fs.readdir(folder);
-  } catch (error) {
-    if (readErrorCode(error) === "ENOENT") return [];
-    throw error;
-  }
 }
 
 /** The paths git prints, NUL-separated and relative to `root`. */
@@ -247,13 +85,4 @@ function git(root: string, args: string[]): string[] {
   })
     .split("\0")
     .filter((name: string): boolean => name !== "");
-}
-
-async function hashPresentFile(file: string): Promise<string | null> {
-  try {
-    return await hashFile(file);
-  } catch (error) {
-    if (readErrorCode(error) === "ENOENT") return null;
-    throw error;
-  }
 }

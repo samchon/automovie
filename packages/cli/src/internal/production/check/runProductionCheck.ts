@@ -239,7 +239,9 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
       if (retained.signature !== signature)
         return {
           state: "stale",
-          message: `The criterion or input bytes changed. Run the ${operation} again.`,
+          message: check.kind === "validate"
+            ? "The criterion, inputs or AutoMovie SDK changed. Run the validation again."
+            : "The criterion or input bytes changed. Run the measurement again.",
         };
       // A run without a measured quantity recorded why it failed.
       if (check.kind === "validate" || retained.measurement === undefined)
@@ -276,7 +278,9 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     )
       return {
         state: "stale",
-        message: `Inputs changed while the ${operation} ran. Run it again.`,
+        message: check.kind === "validate"
+          ? "Inputs or the AutoMovie SDK changed while validation ran. Run it again."
+          : "Inputs changed while the measurement ran. Run it again.",
       };
     await writeReceipt(file, {
       signature,

@@ -10,6 +10,7 @@ import * as path from "node:path";
 
 import { hashFile } from "../../file/hashFile";
 import { isProductionCheckPathWithin } from "../imports/isProductionCheckPathWithin";
+import { readProductionSdkIdentity } from "../imports/readProductionSdkIdentity";
 
 /**
  * Resolve explicitly named verification inputs to files in the production or
@@ -111,6 +112,9 @@ export function createProductionCheckInputScope(
                 ? String(check.validate)
                 : null,
             inputs,
+            ...(check.kind === "validate"
+              ? [await readProductionSdkIdentity(root)]
+              : []),
           ]),
         )
         .digest("hex");
