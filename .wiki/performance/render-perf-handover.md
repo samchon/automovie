@@ -1,4 +1,4 @@
-# render-perf handover (2026-12-10, successor session, 15:35 KST; #5083 added 16:33)
+# render-perf handover (2026-12-10, successor session, 15:35 KST; #5083 added 16:33, its self-review batch 16:49)
 
 The lead's brief r4 (14:36 KST) makes render-perf's scope one mission. Research the whole scope, develop all of it in one pass, then verify all of it in one batched round. Every finding of that round is grouped by cause and each cause fixed in one batch.
 
@@ -22,7 +22,7 @@ The causes and measurements behind this page are in [render-findings.md](render-
 | #5042 | c74da51315, 430f955c22, d7568210fa (B) and A landed. Step 2 is committed: motion-core's ea5f5e1a0d (16:16) deletes the timeline-only engine entry points with `productionSoundTimeline.ts` and `productionSoundDigest.ts`, and scaffold-cli's 60293fb1f9 (16:17) the matching `production` contracts | `test-run` 48471870048 passes engine's 10,377 tests and render's 1,666. Step 2 is unverified. The 16:27 round's render suites pass on a tree that holds it | The next pushed head's `test-run` and `build`; closes from the PR body's closing line on a green head |
 | #5079 | render-perf's half committed: eaa020c59a (recovery), febfa087eb (wording), ac628821db (render contracts, no-environment shadows). motion-core's engine half is 1ad296c2e4 (16:18) | The verification round and its fix batch (below). 1ad296c2e4 is unverified | Both halves push together on the next head; read its `test-run` and `build` |
 | #5050 | Blocked | None | motion-core's part-id skin joints in interface `model` and engine skinning (dossier, motion-visual 08:34). Render's half then binds a skin whose joints name part ids to a `THREE.Skeleton` over those sibling part objects, with the interface's inverse bind matrices. |
-| #5083 | 2be5ded00a (16:32, `Refs #5083`), developed in one pass at c87129382d (§ #5083 below) | The 16:27 round (§ Verification round, #5083) | Closes from the PR body's closing line on a green head |
+| #5083 | 2be5ded00a (16:32, `Refs #5083`), developed in one pass at c87129382d, and its comment-only self-review batch adf634b7ee (16:47, `Refs #5083`) (§ #5083 below) | The 16:27 round (§ Verification round, #5083). The shared watch's 16:23:55 pass shows no error in render-perf's paths. adf634b7ee changes comment lines only | Closes from the PR body's closing line on a green head |
 
 A, B and C are ancestors of 9088fc796e, so `test-run` 48471870048 ran their unit tests. That run fails only in `packages/archetypes`. `build`, `test-build`, `e2e`, `website` and `campaign-cli-startup` on 9088fc796e fail in motions code (`ci/inventory.md:37`).
 
@@ -76,6 +76,13 @@ Claims corrected on the way, each checked against the code:
 - `followInspectorSize` claimed a finite size. It tests only that each side is positive.
 
 One code change, type-only: `saveDisplayFrame.ts` declared the same snapshot type twice, as `ICreateViewerDisplaySaveCompleted` and inline. Both read `ICreateViewerDisplaySaveSnapshotResult` now.
+
+Self-review after the commit, against `convention.md` § Comments ("Open with one short line"):
+- 40 JSDoc blocks that 2be5ded00a wrote or touched opened with two or three lines: engine sound 13, render 14, viewer 4 and recovery 9 files. adf634b7ee cuts each opening to one line and moves the rest into the detail paragraph, adding and dropping no claim.
+- Nested docs that 2be5ded00a left alone, such as `buildHumanPolygon`'s `setPose` and `mountInspectorScene`'s inner functions, are unchanged. They predate #5083.
+- Two wrap defects from 2be5ded00a are fixed in the same batch. `approximateRecoveryConicsAhn`'s detail broke mid-sentence after "its", and `updateRecoveryRegularization`'s Ceres citation line ran to 81 columns.
+- To fit 80 columns, `resolveSourceMass`'s variance formula writes the product without an explicit `*`.
+- Every changed line is a comment line, checked over the diff before the commit.
 
 ## Review defects and lost local work
 
@@ -132,7 +139,7 @@ The whole of #5083 was developed before the round. Vitest ran over every changed
 | recovery, 16:29:56–16:31:13 | the 12 changed `internal/` folders | 96 files, 263 tests passed |
 | engine sound, 16:31:14–16:32:02 | `sound`, `sound-limiting`, `sound-mixing`, `sound-planning`, `sound-propagation`, `sound-rasters`, `sound-rendering` | 13 files, 60 tests passed |
 
-The shared type watch, restarted at 16:23:53 after the last source edit but one, ran beside the round and had printed no pass by 16:32. CI's `build` and `test-build` are the type check of record.
+The shared type watch was restarted at 16:23:53, after every source edit but the comment trim below. Its pass, read at 16:45, lists errors at four sites in `archetypes` and `motions`: `createBird.test.ts:63`, `planHeader.ts:121`, `prepareBaseballPosition.ts:111` and `baseballCases.ts:148`. It lists none in render, viewer, recovery or the engine sound domain. A new pass began at 16:43:08. CI's `build` and `test-build` are the type check of record.
 
 The searches that found the four shapes find none now. What they still match is listed as kept in § #5083.
 
@@ -140,7 +147,7 @@ Finding of the round, fixed: `publishDisplayFrame`'s summary repeated the explic
 
 ## Commits of this session
 
-Each one is on `campaign/performance`, unpushed at 16:33 (origin at 8f263bb624), and made with `git commit --only`.
+Each one is on `campaign/performance`, unpushed at 16:48 (origin at 8f263bb624), and made with `git commit --only`.
 
 | Commit | Topic | Verified by |
 | --- | --- | --- |
@@ -150,8 +157,10 @@ Each one is on `campaign/performance`, unpushed at 16:33 (origin at 8f263bb624),
 | ac628821db | #5079 render contracts and no-environment shadows, with R1 and R2 | The 15:03 round and the 15:30 fix batch |
 | 41364b535a | Wiki: the 15:03 round, #4981's paired profile, #5079's commits | None needed |
 | 2be5ded00a | #5083: each function contract in its JSDoc (`Refs #5083`), 104 files | The 16:27 round |
+| e0d82df778 | Wiki: #5083, its round, GPU rows 14 and 15 | None needed |
+| adf634b7ee | #5083 self-review: one-line JSDoc openings (`Refs #5083`), 40 files, comment lines only | None needed: no code line changes |
 
-The wiki commit after 2be5ded00a carries this page, `render-gpu-inventory.md` (rows 14 and 15 state what their rejection rests on) and `architecture/machine-lock.md`. render-perf's rebaseline line in `issues/dossier.md`, rewritten at 16:25 for line 54, is committed after triage-wiki's dossier edits that were in progress at 16:35.
+e0d82df778 carries this page, `render-gpu-inventory.md` (rows 14 and 15 state what their rejection rests on) and `architecture/machine-lock.md`. render-perf's 16:25 dossier line, asking motion-core to replace `optimization/rebaseline.md:54`'s pending after-profile, was left out of it because triage-wiki was editing the dossier at about 16:34. This page's earlier version gave 16:35. triage-wiki's f5045c7fd7 (16:43:56) committed the line. motion-core's 3892319399 (16:47:04) rewrote the rebaseline's render items with the paired profile and #4982's runs, then deleted the line.
 
 ## Next steps
 
