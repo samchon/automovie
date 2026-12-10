@@ -285,6 +285,8 @@ The installed moving-subject fixture rendered a 3-second inspection in 8,323 ms 
 
 The installed camera precheck passed in 1,356 ms with Chromium unavailable. The separate motion composition still failed with 7.6 mm foot slip against 5 mm and 56.3 mm looseness against 50 mm. [Installed SDK job](https://github.com/samchon/automovie/actions/runs/48595274909/job/149326049146)
 
+The capture run on `d68ac3ec7d7e8b3fd3cfc11dc8f7c72c40eefc0b` retained [logs](https://github.com/samchon/automovie/actions/runs/48563935278/artifacts/16431309667) and [media](https://github.com/samchon/automovie/actions/runs/48563935278/artifacts/16431277491) at 2026-12-11 02:15 KST. The job's summary records failures in the motion batch, the archetype batch and both verdict halves. The second verdict half reached its 75-minute backstop. The capture shows the two rest-animal refusals and the `mat-sunSalutation` slip of 107.2 mm against 5 mm. [Capture job](https://github.com/samchon/automovie/actions/runs/48563935278/job/149213420598)
+
 ### Gallery verification follow-up
 
 The 2026-12-11 local diagnostic bake attempted 50 selected takes while the shared source tree changed. It staged 43 results, including `talking-hands`, and reported four entity worker failures, two typed scene refusals and a 120-second timeout for `knights`. The `shoulder-greeting` refusals reported 18.5 and 21.2 mm of arm overlap against 10 mm. The van and pickup refusals reported reach excesses from 3 to 135 mm. Publication and captured stills remain pending.
