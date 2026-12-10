@@ -1,10 +1,12 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
@@ -16,6 +18,7 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
 import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
+import { prepareHumanTrunkHeldPlants } from "./prepareHumanTrunkHeldPlants";
 import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
 
 /**
@@ -132,26 +135,42 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
   );
   const limits: IAutoMovieMotionHumanLimits["joints"] =
     AutoMovieMotionHumanLimits.of(context).joints;
+  const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] =
+    props.toward === undefined || (angle === undefined && !travel)
+      ? []
+      : prepareHumanTrunkStatedLean(context, {
+          toward: props.toward,
+          angle: angle ?? 0,
+          share,
+          shift: props.shift ?? 0,
+          weights,
+          influence,
+          ankle:
+            share === "ankles"
+              ? {
+                  left: limits.leftFoot?.flexion,
+                  right: limits.rightFoot?.flexion,
+                }
+              : { left: undefined, right: undefined },
+        });
+  // The lean lowers the root onto the planted legs it writes, which keep their
+  // feet on the entered ground.
+  const legs: readonly AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+    (side: AutoMovieHumanSide): boolean =>
+      tracks.some(
+        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+          track.type === "limb" && track.limb === `${side}Leg`,
+      ),
+  );
   return joinHumanParts([
     prepareHumanPart({
-      tracks:
-        props.toward === undefined || (angle === undefined && !travel)
-          ? []
-          : prepareHumanTrunkStatedLean(context, {
-              toward: props.toward,
-              angle: angle ?? 0,
-              share,
-              shift: props.shift ?? 0,
-              weights,
-              influence,
-              ankle:
-                share === "ankles"
-                  ? {
-                      left: limits.leftFoot?.flexion,
-                      right: limits.rightFoot?.flexion,
-                    }
-                  : { left: undefined, right: undefined },
-            }),
+      tracks,
+      contacts: prepareHumanTrunkHeldPlants(context, {
+        legs,
+        influence,
+        end: props.phases.end,
+        rolls: false,
+      }),
       defaults: spine.map(
         (read: IAutoMovieMotionHumanDefault.INumbered) => read.use,
       ),

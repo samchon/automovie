@@ -1044,8 +1044,11 @@ describe("trunk refusal", () => {
  *    feet keep their full entered ground plant windows over the prepared act.
  * 8. A bow that prepares a movement starts earlier at elite than at novice
  *    proficiency. Both reach the authored pitch at the original peak time.
+ * 9. A stated lean (10 degrees ahead at the hips with a 0.03 m shift) and a
+ *    60 degree knee-depth crouch each write both legs, and composed over the
+ *    stand's ground plants both feet keep their plant windows over the act.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the depth, the plants, the claims, the bow's pitch and travel, the weight and the counterbalance's shape.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the depth, the plants, the claims, the bow's pitch and travel, the weight, the counterbalance's shape and the plants a lean and a crouch hold.
  * @evidence contracts/development/testing.md#behavioral-verification Builds crouch, bow and counterbalance parts through the owner and reads their writers' postures.
  * @evidence contracts/development/testing.md#independent-expectations The hips' drop is the stated depth, the pitch the stated angle times the weight, and the plants the entry's ankles, all by hand.
  */
@@ -1275,6 +1278,56 @@ describe("trunk shape", () => {
             part === support.part && kind === "plant" && start === 0 && end === 1,
         ),
       ), "counterbalance keeps both standing plant windows whole");
+
+    // A stated lean and a knee-depth crouch write both legs and keep both
+    // entered plants over the span they write, so the stand's plants that
+    // their leg tracks release return as theirs.
+    const based = (part: IAutoMovieMotionHumanPreparedPart) =>
+      AutoMovieMotionHumanAuthoring.prepare(context, {
+        phases,
+        base: preparedMotion.part({
+          contacts: context.entry.supports.map((support) => ({
+            ...support,
+            start: 0,
+            end: 1,
+          })),
+        }),
+        parts: [part],
+      });
+    for (const [name, part] of [
+      [
+        "lean",
+        AutoMovieMotionHumanTrunk.lean(context, {
+          ...window,
+          toward: { type: "heading", azimuth: 0 },
+          angle: 10,
+          share: "hips",
+          shift: 0.03,
+        }),
+      ],
+      [
+        "knee crouch",
+        AutoMovieMotionHumanTrunk.crouch(context, {
+          ...window,
+          depth: { type: "knee", degrees: 60 },
+          pitch: 0,
+        }),
+      ],
+    ] as const) {
+      const legs: readonly string[] = part.tracks.flatMap((track) =>
+        track.type === "limb" && track.limb.endsWith("Leg") ? [track.limb] : [],
+      );
+      assert.deepEqual([...legs].sort(), ["leftLeg", "rightLeg"], `${name} writes both legs`);
+      const motion = based(part);
+      for (const side of ["left", "right"] as const)
+        assert.ok(
+          motion.contacts.some(
+            ({ part: foot, kind, start, end }) =>
+              foot === `${side}Foot` && kind === "plant" && start === 0 && end === 1,
+          ),
+          `${name} keeps the ${side} foot's plant over the act`,
+        );
+    }
   });
 });
 

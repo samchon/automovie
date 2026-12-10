@@ -17,6 +17,7 @@ import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import { prepareHumanTrunkHeldPlants } from "../trunk-authoring/prepareHumanTrunkHeldPlants";
 import { prepareHumanTrunkLedInfluence } from "../trunk-authoring/prepareHumanTrunkLedInfluence";
 import type { IHumanTrunkPoseKneeAngles } from "../trunk-pose/IHumanTrunkPoseKneeAngles";
 import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
@@ -149,15 +150,22 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
             standing,
           }),
         );
-  // The ankle and the pelvis peak early in the descent, at keys of their own.
+  // The ankle and the pelvis peak early in the descent and leave their peak
+  // late in the ascent, at keys of their own.
   const early: readonly IInfluenceKeyTime[] =
     peaks === undefined
       ? []
-      : [peaks.ankle, peaks.pelvis].map(
-          (peak: number): IInfluenceKeyTime => ({
-            type: "pass",
-            time: influence.start + influence.rise * peak,
-          }),
+      : [peaks.ankle, peaks.pelvis].flatMap(
+          (peak: number): IInfluenceKeyTime[] => [
+            {
+              type: "pass",
+              time: influence.start + influence.rise * peak,
+            },
+            {
+              type: "pass",
+              time: influence.end - influence.fall * peak,
+            },
+          ],
         );
   return prepareHumanPart({
     tracks: prepareHumanChange(
@@ -185,30 +193,14 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
         track.type !== "limb" ||
         legs.some((side) => track.limb === `${side}Leg`),
     ),
-    // A metric crouch holds its fitted ankles on the entered ground.
-    // Publish those plants for the span claimed by the crouch's leg tracks.
-    contacts:
-      knee === undefined &&
-      context.carrier === undefined &&
-      (context.beneath?.length ?? 0) === 0
-        ? context.entry.supports.flatMap((support) =>
-            support.kind === "plant" &&
-            support.support.kind === "ground" &&
-            legs.some(
-              (side) =>
-                context.entry.feet[side].planted &&
-                support.part === `${side}Foot`,
-            )
-              ? [
-                  {
-                    ...support,
-                    start: influence.start / props.phases.end,
-                    end: influence.end / props.phases.end,
-                  },
-                ]
-              : [],
-          )
-        : [],
+    // A crouch holds its feet on the entered ground, a knee depth's lifted
+    // heels rolling onto the balls.
+    contacts: prepareHumanTrunkHeldPlants(context, {
+      legs,
+      influence,
+      end: props.phases.end,
+      rolls: heel > 0,
+    }),
     defaults: [lifted, flexed, anklePeak, pelvisPeak].flatMap(
       (read: IAutoMovieMotionHumanDefault.INumbered | undefined) =>
         read === undefined ? [] : [read.use],
