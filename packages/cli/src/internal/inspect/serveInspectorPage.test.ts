@@ -13,18 +13,25 @@ interface IServerConfig {
   server: { host: string; port: number; strictPort: boolean; open: boolean };
 }
 
-/** A recording Vite whose server starts unless told to fail. */
-function recording(failure: Error | null = null) {
+/**
+ * A recording Vite whose server starts unless told to fail, when created or
+ * when it listens.
+ */
+function recording(
+  failure: Error | null = null,
+  at: "create" | "listen" = "create",
+) {
   const calls: string[] = [];
   const configs: IServerConfig[] = [];
   const vite = {
     createServer: async (config: IServerConfig) => {
       calls.push("create");
       configs.push(config);
-      if (failure !== null) throw failure;
+      if (failure !== null && at === "create") throw failure;
       return {
         listen: async (): Promise<void> => {
           calls.push("listen");
+          if (failure !== null && at === "listen") throw failure;
         },
         close: async (): Promise<void> => {
           calls.push("close");
@@ -114,6 +121,29 @@ describe("serveInspectorPage", () => {
         }),
         (error: unknown): boolean => error === failure,
       );
+      assert.deepEqual(
+        configs.map((config) => fs.existsSync(path.join(config.root, config.optimizeDeps.entries[0]!))),
+        [false],
+      );
+    });
+  });
+
+  test("closes the created server and removes the page when its port is taken", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      // Vite creates the server, watching the root, before listen finds the port taken.
+      const failure: Error = new Error("Port 5174 is already in use");
+      const { vite, calls, configs } = recording(failure, "listen");
+      await assert.rejects(
+        serveInspectorPage({
+          root,
+          module: path.join("src", "film.ts"),
+          vite,
+          port: 5174,
+          props: null,
+        }),
+        (error: unknown): boolean => error === failure,
+      );
+      assert.deepEqual(calls, ["create", "listen", "close"]);
       assert.deepEqual(
         configs.map((config) => fs.existsSync(path.join(config.root, config.optimizeDeps.entries[0]!))),
         [false],

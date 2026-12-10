@@ -25,7 +25,14 @@ export async function serveInspectorPage(
         ...planProductionPageViteConfig(page),
         server: { host: "127.0.0.1", port, strictPort: true, open: false },
       });
-    await server.listen();
+    try {
+      await server.listen();
+    } catch (error) {
+      // The server already watches the production root; a failed listen
+      // leaves that watcher, and the process, running until it is closed.
+      await server.close();
+      throw error;
+    }
     return {
       url: `http://127.0.0.1:${port}/${page.entry}`,
       close: async (): Promise<void> => {
