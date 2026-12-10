@@ -275,6 +275,8 @@ Goal 3 while the slot was busy (motion-everyday's line of 16:56 still active at 
   - the hoe and plank refusals;
   - the counter hiding the front view.
 
+Brief r4 (18:11): the replaced motion-core threads `4e8b1d3a` and `8a4d6b2c` acted on #5050 (`f80ae2ab84`, `c509ad904a`, `ca164c8476`), #5051 and #5052 (`902438c6c2`, `18786380ec`). No #4964 commit landed, so the Cloth and Cord contracts went again to `ef510e83` at 18:11.
+
 Lost-work re-check under brief r2: the 28 files of #5045 quadruped design in `a808b08c21..0a5ed23e60` were read again. The decision above (§ Lost tree) stands: W4 supersedes them, and only the capture's carriers were ported.
 
 CI on 746af2276d: build 48502173667, website 48502173502, e2e 48502173469 and campaign-cli-startup 48502173549 all fail on the same motions errors (`AutoMovieMotionHumanWorkout.ts:241` TS2322, `prepareSupportWalk.ts` TS12028 and TS2339), not in this scope. In each run, archetypes built.
@@ -287,7 +289,7 @@ CI on 746af2276d: build 48502173667, website 48502173502, e2e 48502173469 and ca
 | #5028 entity-law archetypes | OPEN. Nine archetypes committed with `Refs`. Stills of 48434399085 inspected; the framing and the bird's wing fixed in the tree (round of brief r4) | Recapture the nine subjects in the round, inspect each, then close | All three requests are to motion-core: #5059 (propeller binder), the snake and fish chain binder, and the `vegetationPose` axis (`entity-archetypes.md`) |
 | #5029, #5043, #5044, #5046, #5047, #5048, #5049, #5053, #5054 | OPEN until PR #5016 merges; their `Close` commits are listed above | None | None |
 | #5045 face joints, #5051 joint limits, #5052 caudal chain | OPEN. In W4 `210cce67d8`, unverified and failing | W4's next steps | None |
-| #5050 skinned quadruped | OPEN. Archetype half developed under brief r2, uncommitted and unverified | Commit after render-perf's render commit, then capture `rest-dog` and `rest-horse` on that tree | motion-core's `f80ae2ab84` is pushed; render's half is pending (render-perf) |
+| #5050 skinned quadruped | OPEN. Archetype half developed under brief r2, uncommitted and unverified | Verify it in the round (`rest-dog`, `rest-horse` and every quadruped still), then commit it after render's `9ee032adb8` | motion-core's `f80ae2ab84` is pushed. Render's half is `9ee032adb8` (render-perf, 18:11, unpushed; its render vitest passed 68 files at 18:07:28-18:08:48), so the skin commit follows it on any pushed head |
 | #5055 rigging standard | OPEN tracker | Closes when #5029 and #5043–#5054 close and no producer rebuilds rest geometry per sample | None |
 | #5031 polygon man (motion-core's) | OPEN | After it lands, motion-visual recaptures `gallery` and `bodies` | Ring corrections F1–F6 in `polygon-man.md` |
 
