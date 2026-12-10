@@ -1,6 +1,6 @@
 import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type {
-  IAutoMovieConstraintViolation,
+  IAutoMovieConstraintError,
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieTransform,
@@ -30,11 +30,7 @@ export function placeEnvironmentSpace(
     { space: local },
   );
   if (!report.success) {
-    const first: IAutoMovieConstraintViolation | undefined =
-      report.violations.find(
-        (violation: IAutoMovieConstraintViolation): boolean =>
-          violation.severity !== "warning",
-      );
+    const first: IAutoMovieConstraintError | undefined = report.errors[0];
     throw new Error(`${id}.space ${first?.path}: ${first?.expected}`);
   }
   if (frame.rotation.x !== 0 || frame.rotation.z !== 0)

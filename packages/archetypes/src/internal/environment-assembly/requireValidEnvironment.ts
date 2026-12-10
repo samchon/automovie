@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieConstraintViolation,
+  IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
@@ -8,11 +8,7 @@ import type {
  */
 export function requireValidEnvironment(validation: IAutoMovieConstraintValidation): void {
   if (validation.success) return;
-  const error: IAutoMovieConstraintViolation | undefined =
-    validation.violations.find(
-      (violation: IAutoMovieConstraintViolation): boolean =>
-        violation.severity !== "warning",
-    );
+  const error: IAutoMovieConstraintError | undefined = validation.errors[0];
   throw new Error(
     error === undefined
       ? "invalid environment"

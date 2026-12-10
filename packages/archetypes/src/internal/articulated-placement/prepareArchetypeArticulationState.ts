@@ -36,8 +36,9 @@ export function prepareArchetypeArticulationState(
       const resolved: IAutoMovieAffordanceArticulation.IInput =
         read(id, input);
       if (!resolved.success) {
-        const at: IAutoMovieAffordance | undefined = byId.get(resolved.id);
-        if (resolved.kind === "range" && at !== undefined) {
+        const error: IAutoMovieAffordanceArticulation.IError = resolved.errors[0]!;
+        const at: IAutoMovieAffordance | undefined = byId.get(error.id);
+        if (error.type === "range" && at !== undefined) {
           const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
             at,
           );
@@ -45,7 +46,7 @@ export function prepareArchetypeArticulationState(
             kind: "articulation",
             archetype,
             axis: at.id,
-            value: resolved.travel,
+            value: error.travel,
             feasible: {
               kind: "range",
               minimum,
@@ -54,45 +55,46 @@ export function prepareArchetypeArticulationState(
                 ? "degrees"
                 : "m",
             },
-            reason: `the ${at.kind} "${at.id}" cannot travel ${resolved.travel}`,
+            reason: `the ${at.kind} "${at.id}" cannot travel ${error.travel}`,
             fix: "set the travel inside the articulation's range",
           });
         }
         throw new AutoMovieArchetypeRefusal({
           kind: "articulation",
           archetype,
-          axis: resolved.kind === "reference" ? "articulation" : resolved.id,
-          value: resolved.kind === "reference" ? id : resolved.travel,
+          axis: error.type === "reference" ? "articulation" : error.id,
+          value: error.type === "reference" ? id : error.travel,
           feasible: {
             kind: "alternatives",
             values:
-              resolved.leader === undefined
+              error.leader === undefined
                 ? [...articulations]
-                : [resolved.leader],
+                : [error.leader],
           },
           reason:
-            resolved.kind === "reference"
+            error.type === "reference"
               ? `"${id}" has no acyclic articulation chain in this model`
-              : resolved.kind === "follower"
-                ? `"${resolved.id}" follows "${resolved.leader}", which sets its travel`
-                : `the coupling from "${resolved.id}" has no unique legal leader travel for ${resolved.travel}`,
+              : error.type === "follower"
+                ? `"${error.id}" follows "${error.leader}", which sets its travel`
+                : `the coupling from "${error.id}" has no unique legal leader travel for ${error.travel}`,
           fix:
-            resolved.kind === "reference"
+            error.type === "reference"
               ? "name an articulation with an acyclic, resolved follows chain"
               : "set its leader or use a travel in the reversible coupling's image",
         });
       }
-      if (inputs.has(resolved.id))
+      const { id: leader, travel } = resolved.data;
+      if (inputs.has(leader))
         throw new AutoMovieArchetypeRefusal({
           kind: "articulation",
           archetype,
           axis: id,
           value: input,
-          feasible: { kind: "alternatives", values: [resolved.id] },
-          reason: `more than one input drives "${resolved.id}"`,
+          feasible: { kind: "alternatives", values: [leader] },
+          reason: `more than one input drives "${leader}"`,
           fix: "name exactly one articulation of each coupled degree of freedom",
         });
-      inputs.set(resolved.id, resolved.travel);
+      inputs.set(leader, travel);
     }
     return inputs;
   };

@@ -48,7 +48,7 @@ describe("appendArchetypePartSkin", (): void => {
     assert.ok(Math.abs((model.masses["lower"] ?? 0) + (model.masses["upper"] ?? 0) - 2) < 1e-9);
     assert.equal(model.shapes().some((shape): boolean => shape.id === "skin"), false);
     const validation = AutoMovieEngineModelValidation.validateModel({ model });
-    assert.ok(validation.success, validation.success ? "" : JSON.stringify(validation.violations.slice(0, 3)));
+    assert.ok(validation.success, validation.success ? "" : JSON.stringify(validation.errors.slice(0, 3)));
   });
 
   test("refuses a joint no part was laid at before the skin", (): void => {

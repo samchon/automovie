@@ -117,7 +117,7 @@ describe("layQuadrupedBodyArchetype", (): void => {
     const validation = AutoMovieEngineModelValidation.validateModel({ model: built });
     assert.ok(
       validation.success,
-      validation.success ? "" : JSON.stringify(validation.violations.slice(0, 3)),
+      validation.success ? "" : JSON.stringify(validation.errors.slice(0, 3)),
     );
   });
 

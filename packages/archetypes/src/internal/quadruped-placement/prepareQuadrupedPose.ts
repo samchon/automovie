@@ -7,7 +7,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
-  IAutoMovieConstraintViolation,
+  IAutoMovieConstraintError,
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -70,10 +70,10 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     });
   if (!validation.success)
     throw new RangeError(
-      `Quadruped pose requires an admitted model: ${validation.violations
+      `Quadruped pose requires an admitted model: ${validation.errors
         .slice(0, 3)
         .map(
-          (violation: IAutoMovieConstraintViolation): string =>
+          (violation: IAutoMovieConstraintError): string =>
             `${violation.path} ${violation.expected}`,
         )
         .join("; ")}`,
