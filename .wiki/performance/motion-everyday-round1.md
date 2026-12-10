@@ -1,8 +1,8 @@
 # motion-everyday performance notes, round 1
 
-Owner: `motion-everyday`. Updated 2026-12-10 13:04.
+Owner: `motion-everyday`. Updated 2026-12-10 13:20.
 
-Work stopped at 13:00 on user order 11. The handover, with every uncommitted path, issue state and open request, is [Everyday exercise vocabulary, round 1, and the motion-everyday handover](../visual/everyday-exercise-round1.md). No measurement was taken after 09:13. The 11:11 to 11:56 per-file loop recorded pass and fail counts only, not times, and it ran without a lock line.
+Work stopped at 13:00 on user order 11, and the unfinished groups were committed unverified at 13:09 to 13:19. The handover, with every WIP commit, issue state and open request, is [Everyday exercise vocabulary, round 1, and the motion-everyday handover](../visual/everyday-exercise-round1.md). No measurement was taken after 09:13. The 11:11 to 11:56 per-file loop recorded pass and fail counts only, not times, and it ran without a lock line.
 
 ## Measurements
 
@@ -32,8 +32,8 @@ Wall times of single plan preparations, read from the local Vitest run of 2026-1
 
 - The Mat's cost is the stance planner's, one fit per stance. A floor set of N repetitions fits 2N + 4 stances, a decline set 2N + 6. Profile before changing anything there: the planner is motion-core's, and the per-stance cost has not been measured in isolation.
 - No CI benchmark covers these templates. Request one only once a regression is suspected.
-- The uncommitted batch adds cost of the same kind, all staged at preparation:
-  - `Mat.sunSalutation` fits one `Terrain.support` stance per pose of the flow;
-  - the yoga stretches fit one split stance each;
-  - `FingerActs.regrasp` makes one `Custody.regrip` call.
+- The unverified WIP commits add cost of the same kind, all staged at preparation:
+  - `Mat.sunSalutation` (642547b224) fits one `Terrain.support` stance per pose of the flow;
+  - the yoga stretches (a73d25fbc4) fit one split stance each;
+  - `FingerActs.regrasp` (eb928ab4c8) makes one `Custody.regrip` call.
   None is measured; time them in the first verification round.
