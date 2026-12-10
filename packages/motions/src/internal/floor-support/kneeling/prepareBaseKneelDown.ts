@@ -16,6 +16,7 @@ import {
   admitBasePhaseSupport,
 } from "../../phase-clock/admitBasePhaseSupport";
 import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
+import { kneelThighHands } from "./kneelThighHands";
 import { planKneel } from "./planKneel";
 import { prepareBaseKneelRise } from "./prepareBaseKneelRise";
 
@@ -118,9 +119,7 @@ export function prepareBaseKneelDown<Instant extends string>(
       ? source
       : {
           ...source,
-          hands: knees === "both"
-            ? ["left", "right"]
-            : [lead === "left" ? "right" : "left"],
+          hands: kneelThighHands(context, knees, lead),
         },
     keys,
     phases.end,

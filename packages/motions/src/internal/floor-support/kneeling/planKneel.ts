@@ -42,6 +42,7 @@ import type { KneelFootTrajectory } from "./KneelFootTrajectory";
 import type { KneelWriter } from "./KneelWriter";
 import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";
+import { kneelThighHands } from "./kneelThighHands";
 import { kneelPhaseSequence } from "./kneelPhaseSequence";
 import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
 import { prepareKneelBalance } from "./prepareKneelBalance";
@@ -336,7 +337,9 @@ export function planKneel(
   };
 
   const handParts: IAutoMovieMotionHumanPrimitive[] = [];
-  if (hands === "thigh") {
+  const sides: readonly AutoMovieHumanSide[] =
+    hands === "thigh" ? kneelThighHands(context, kind, k) : [];
+  if (sides.length !== 0) {
     const { hand, open }: IKneelHands = kneelHands({
       context,
       body,
@@ -345,17 +348,6 @@ export function planKneel(
       next,
       duration,
     });
-    // Only the raised thigh is reachable in a half kneel, and only a free
-    // hand rests on it: a hand that holds a prop keeps it (#4987), as
-    // `Base.footwork` and `Base.dip` leave a held hand to its custody.
-    const sides: readonly AutoMovieHumanSide[] = (
-      kind === "one"
-        ? [k === "left" ? ("right" as const) : ("left" as const)]
-        : (["left", "right"] as const)
-    ).filter(
-      (side: AutoMovieHumanSide): boolean =>
-        context.entry.holds[side] === undefined,
-    );
     handParts.push(...sides.map(hand), ...sides.map(open));
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = kneelContacts(
