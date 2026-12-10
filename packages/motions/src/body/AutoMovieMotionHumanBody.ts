@@ -32,6 +32,8 @@ export namespace AutoMovieMotionHumanBody {
    *   hanging arms, the tangle model and each flat hand's thumb twist, all made
    *   here once and only read after. Recreate it after editing the input rig or
    *   profile.
+   * @throws {RangeError} When the shoulder ranges cannot place the relaxed
+   *   arms clear of the body in the quiet stance.
    */
   export function create(
     skeleton: IAutoMovieSkeleton,

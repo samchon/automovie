@@ -4005,12 +4005,26 @@ describe("base keyed support", () => {
     assert.ok(nclose(root(leaves + T / 2).y - (from.y + to.y) / 2, (g * T * T) / 8, 1e-9), "the hop apexes g T² / 8 above its chord");
     assert.ok(root(phases.time("push")).y < from.y && root(phases.time("recover")).y < to.y, "the push rises into the take-off and the absorption sinks from the landing");
 
-    assert.deepEqual(refusal(() =>
-        AutoMovieMotionHumanBase.support(context, {
-          ...hop,
-          keys: hop.keys!.map((key) => key.time === "push" ? { ...key, posture: upright } : key),
-        }),
-      ), ["parameter", "flights[0]"], "a take-off from a level stance has no push into its launch rate");
+    const levelPush: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.support(context, {
+        ...hop,
+        keys: hop.keys!.map((key) =>
+          key.time === "push" ? { ...key, posture: upright } : key,
+        ),
+      });
+    const levelPlan: IAutoMovieMotionHumanPrepared =
+      AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: levelPush, parts: [] });
+    const levelRead: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, levelPlan);
+    const levelRoot = (time: number): IAutoMovieVector3 =>
+      levelRead(time, [], undefined, context.entry.posture).root;
+    const push: number = phases.time("push");
+    const bottom: number = push + (leaves - push) / 2;
+    const launch: number = (levelRoot(lands).y - levelRoot(leaves).y) / T + g * T / 2;
+    assert.ok(
+      nclose(levelRoot(bottom).y, levelRoot(leaves).y - launch * (leaves - bottom) / 2, 1e-9),
+      "a level key leaves a planted push whose depth comes from the ballistic launch rate",
+    );
     assert.deepEqual(refusal(() =>
         AutoMovieMotionHumanBase.support(context, {
           ...hop,

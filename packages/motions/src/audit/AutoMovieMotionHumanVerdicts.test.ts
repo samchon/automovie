@@ -182,6 +182,11 @@ test("acting rhythm reports full observed spans and honours the declared beats a
   assert.equal(report(view(() => 0, true, [], release), {
     holds: [{ subject, start: 0, end: 2 }],
   }).warnings, undefined);
+  const heldBetweenFrames = report(view(() => 0, true), {
+    holds: [{ subject, start: 0.27, end: 1.37 }],
+  });
+  assert.deepEqual(heldBetweenFrames.warnings?.map(({ kind, span }) => [kind, span]),
+    [["frozen-hold", [1.37, 3]]]);
   const facing = report(view(() => 0, false, [], (t) => t < 1.5 ? 180 : 0), {
     focus: [{ subject, start: 0.25, end: 2, point: () => ({ x: 0, y: 1.5, z: 10 }) }],
   });

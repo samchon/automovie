@@ -63,6 +63,12 @@ export function readHumanActingRhythm(
     const holds: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[] =
       (options.holds ?? []).filter((span) => span.subject === subject)
         .sort((a, b) => a.start - b.start);
+    // A declared beat owns its exact interval even between film ticks. Merge
+    // its endpoints into the lattice before measuring rates or frozen spans.
+    const holdEdges: readonly number[] = [...new Set(holds.flatMap(
+      (span: IAutoMovieMotionHumanVerdicts.IActingSpan): number[] => [span.start, span.end],
+    ))].filter((time: number): boolean => start < time && time < performance.end)
+      .sort((a: number, b: number): number => a - b);
     const focus: readonly IAutoMovieMotionHumanVerdicts.IActingFocus[] =
       (options.focus ?? []).filter((span) => span.subject === subject)
         .sort((a, b) => a.start - b.start);
@@ -76,8 +82,12 @@ export function readHumanActingRhythm(
     let shortStops: number = 0;
     const frozen: Partial<Record<keyof IAutoMovieMotionHumanPerformance.IRhythmBearing, IMeasuredRhythmSpan>> = {};
     let away: IMeasuredFocusSpan | undefined;
-    for (let i: number = 1; i < lattice.length; ++i) {
-      const time: number = start + lattice.at(i);
+    for (let tick: number = 1, edge: number = 0; tick < lattice.length;) {
+      const frameTime: number = start + lattice.at(tick);
+      const holdTime: number = holdEdges[edge] ?? Infinity;
+      const time: number = Math.min(frameTime, holdTime);
+      if (time === frameTime) ++tick;
+      if (time === holdTime) ++edge;
       const shown: IAutoMovieResolvedBones = bones(time);
       const elapsed: number = time - previousTime;
       const middle: number = (previousTime + time) / 2;
