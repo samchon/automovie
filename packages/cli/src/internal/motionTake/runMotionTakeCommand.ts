@@ -1,4 +1,5 @@
 import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
+import { MOTION_TAKE_FORMS } from "./MOTION_TAKE_FORMS";
 import { openMotionTake } from "./openMotionTake";
 
 /** Dispatch a motion-take operation for the production. */
@@ -18,14 +19,7 @@ export async function runMotionTakeCommand(props: {
         (side !== undefined && side !== "before" && side !== "after")
       : (mode !== "open" && mode !== "branch") || seconds !== undefined)
   )
-    throw new Error(
-      [
-        "Usage:",
-        "automovie motion-take save <source-module> <new-artifact> <output-seconds> [entry] [before|after]",
-        "automovie motion-take open <source-module> <artifact>",
-        "automovie motion-take branch <branch-source-module> <new-artifact>",
-      ].join("\n"),
-    );
+    throw new Error(["Usage:", ...MOTION_TAKE_FORMS].join("\n"));
 
   const { take, replay }: AutoMovieCliMotionTake.IOpenResult = await openMotionTake({
     root: props.root,
