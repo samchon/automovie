@@ -42,6 +42,6 @@ export namespace AutoMovieCliCommand {
    *   promise rejects.
    */
   export async function run(argv: readonly string[]): Promise<number> {
-    return runCliCommand(argv, __dirname);
+    return runCliCommand(argv, __dirname, process.cwd());
   }
 }
