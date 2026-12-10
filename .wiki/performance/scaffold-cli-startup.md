@@ -138,6 +138,10 @@ Run 48434399042 held #5026's acceptance: under `NODE_DEBUG=module`, `automovie t
 
 The production's own `automovie build` in that run's `e2e` (48370041917): 23,346 modules transformed, built in 28.51 s; 23,391 modules in 29.38 s on e2e run 48323457390 before. After tests-ci's e282a8d1f0 gave `motions`, `archetypes` and `recovery` ES builds (#5058), `e2e` 48434399122 on 1a50d7719b transformed 16,033 modules and built in 24.58 s: 7,358 fewer modules (31 %) and 4.8 s (16 %) less. Master's last `e2e` (47877262949, ee3ae020d0) built 22,564 modules in 33.73 s. That run failed after the build, in `test_sdk_motion_compose` (#5018, motion-core's foot-slip verdict). The per-file layout's last builds, the baseline for #5069: `e2e` 48452217934 on b9fd77393c transformed 16,015 modules in 24.86 s, and 48455450256 on ae1f44c458 the same 16,015 in 20.59 s; both failed after the build at #5018.
 
+## Unit-suite cost (observation, tests-ci's config)
+
+In `test-run` 48485366953, Vitest timed the ingest suite (34 files, 204 tests) at 106.18 s: transform 91 %, import 8 %, tests 1 %. The cli suite (107 files, 391 tests) took 117.43 s: transform 84 %, import 9 %, tests 7 %. template's took 1.59 s. `config/vitest.config.ts` inlines every `@automovie/*` package (`server.deps.inline`), and ingest imports engine's barrel (`AutoMovieEngineText`, `Math`, `Sound`, `CanonicalJson`). Each package's suite therefore transforms engine's whole source tree through Vite before its tests run. Pre-bundling engine through Vitest's dependency optimizer would cut that, but a cache keyed on the lockfile would then serve a stale engine after an engine source edit. The trade is tests-ci's to weigh (sent 17:33), and no change is made here.
+
 ## Open
 
 - #5058: `human` is excluded and stays CommonJS, so a production's build keeps `strictRequires` for it. The issue closes once `build` and `e2e` pass on one head.
