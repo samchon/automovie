@@ -133,6 +133,7 @@ import { testAffordance } from "../internal/test/motions/testAffordance";
 import { AutoMovieMotionHumanBearing } from "./AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanClearance } from "./AutoMovieMotionHumanClearance";
+import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 
 /**
@@ -818,6 +819,136 @@ describe("reach elbow", () => {
       }),
     );
     assert.ok(refused?.kind === "parameter" && refused.axis === "knee", "a knee given an elbow rule is refused");
+  });
+});
+
+/**
+ * A raised knee goal hangs its shank at the stated fold.
+ *
+ * Scenarios:
+ * 1. A knee goal a thigh ahead of the hip and level with it, with a fold of
+ *    90 degrees and no pole, shows the knee on its goal and the ankle a shank
+ *    plumb below it.
+ * 2. A fold past the knee's flexion range is refused with `parameter` on
+ *    `fold`.
+ * 3. A fold on a leg that moves only its foot is refused with `parameter` on
+ *    `fold`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the hanging shank and both refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the displayed knee and ankle through the public evaluator.
+ * @evidence contracts/development/testing.md#independent-expectations A level thigh's right-angle fold hangs the shank plumb, a shank's length below the knee goal.
+ */
+describe("reach leg fold", () => {
+  test("A check's raised knee hangs its shank", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+    );
+    const demand = body.poseResolution.prepareBones([
+      "rightUpperLeg",
+      "rightLowerLeg",
+      "rightFoot",
+    ]);
+    const hip: IAutoMovieVector3 = demand.map(
+      context.entry.pose,
+    )[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+    const phases = AutoMovieMotionHumanPhases.of(context, {
+      approach: 1,
+      hold: 0.5,
+      release: 1,
+    });
+    const base = AutoMovieMotionHumanBase.entered(context, { phases });
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const knee: IAutoMovieVector3 = { ...hip, z: hip.z + body.measure.thigh };
+    const part = AutoMovieMotionHumanReach.leg(context, {
+      phases,
+      side: "right",
+      fold: 90,
+      stages: [
+        {
+          type: "goal",
+          start: "contact",
+          end: "release",
+          goal: {
+            effector: { type: "knee", side: "right" },
+            target: {
+              type: "world",
+              transform: { position: knee, rotation: IDENTITY },
+            },
+          },
+        },
+      ],
+    });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [part],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const bones = demand.map(
+      display(read(phases.time("contact"), [], undefined, context.entry.posture)),
+    );
+    const shown: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
+    const ankle: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    const limit: number = AutoMovieEngineFilmTolerance.SITE;
+    const gap: number = AutoMovieEngineVector3.distance(shown, knee);
+    assert.ok(gap <= limit, `the knee stands on its goal (gap ${gap} m, limit ${limit} m)`);
+    const hung: number = AutoMovieEngineVector3.distance(ankle, {
+      ...knee,
+      y: knee.y - body.measure.shank,
+    });
+    assert.ok(hung <= limit, `the ankle hangs a shank plumb below the knee (gap ${hung} m, limit ${limit} m)`);
+
+    const flexion: number =
+      AutoMovieMotionHumanLimits.of(context).joints.rightLowerLeg!.flexion!.maximum;
+    const past = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanReach.leg(context, {
+        phases,
+        side: "right",
+        fold: flexion + 1,
+        stages: [
+          {
+            type: "goal",
+            start: "contact",
+            goal: {
+              effector: { type: "knee", side: "right" },
+              target: {
+                type: "world",
+                transform: { position: knee, rotation: IDENTITY },
+              },
+            },
+          },
+        ],
+      }),
+    );
+    assert.ok(past?.kind === "parameter" && past.axis === "fold", "a fold past the knee's range is refused");
+    const footOnly = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanReach.leg(context, {
+        phases,
+        side: "right",
+        fold: 90,
+        stages: [
+          {
+            type: "goal",
+            start: "contact",
+            goal: {
+              effector: { type: "foot", side: "right" },
+              target: {
+                type: "world",
+                transform: {
+                  position: { x: hip.x, y: 0.3, z: 0.4 },
+                  rotation: IDENTITY,
+                },
+              },
+            },
+          },
+        ],
+      }),
+    );
+    assert.ok(footOnly?.kind === "parameter" && footOnly.axis === "fold", "a fold with no knee or shin stage is refused");
   });
 });
 
@@ -1726,6 +1857,31 @@ describe("reach measure", () => {
         margin: { type: "share", share: 0.9 },
       })(0);
     assert.ok(nclose(shared.reach, 0.9 * (upper + fore) + palm), "a share margin reaches that share of the arm");
+
+    // With the goal's alignment, the palm's goal lays the wrist behind it as
+    // the target's frame turns the hand, so the wrist is judged against the
+    // bent arm alone, and a half turn of the same point's frame moves it.
+    const laid: IAutoMovieMotionHumanReach.IMeasured =
+      AutoMovieMotionHumanReach.prepareMeasure(context, {
+        limb: "rightArm",
+        side: "right",
+        target: world(ahead(0.3)),
+        align: "contact",
+      })(0);
+    assert.ok(nclose(laid.reach, bent) && nclose(laid.slack, bent - laid.distance),
+      "an aligned palm is judged at its wrist against the bent arm");
+    const turned: IAutoMovieMotionHumanReach.IMeasured =
+      AutoMovieMotionHumanReach.prepareMeasure(context, {
+        limb: "rightArm",
+        side: "right",
+        target: {
+          type: "world",
+          transform: { position: ahead(0.3), rotation: { x: 1, y: 0, z: 0, w: 0 } },
+        },
+        align: "contact",
+      })(0);
+    assert.ok(!nclose(turned.distance, laid.distance, 1e-3),
+      "the target's turn moves the wrist its aligned goal lays");
 
     const reach: number = bent + palm;
     const measureAhead: (point: IAutoMovieVector3) => IAutoMovieMotionHumanReach.IMeasured =

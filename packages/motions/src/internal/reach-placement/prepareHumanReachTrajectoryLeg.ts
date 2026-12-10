@@ -33,7 +33,8 @@ import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
  * the effector frame, the knee bent toward its hint ahead of the knee along
  * the posture's heading (`AutoMovieMotionHumanBend.prepareKnee`) or toward the
- * named pole.
+ * named pole. A knee or shin goal folds the shank away from the named pole,
+ * or with none to the thigh's back (`prepareFoldHumanReach`).
  * Parameter context: The occurrence's context.
  * Parameter props: The goal and its reading.
  * Returns: The read.
@@ -81,7 +82,7 @@ export function prepareHumanReachTrajectoryLeg(
       "leg",
       effector.type === "shin" ? (effector.at ?? SHIN) : 0,
       prepareHumanReachEffectorFrame(context, props),
-      knee,
+      pole === undefined ? undefined : knee,
     );
     props.uses.push(...folded.uses);
     return folded.read;

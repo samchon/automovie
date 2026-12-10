@@ -122,4 +122,35 @@ describe("weaponStrike", async () => {
         error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "peak",
     );
   });
+
+  test("a landing whose laid wrist lies past the arm refuses on `target` with the distance", () => {
+    const far: IAutoMovieMotionFrameTarget = {
+      type: "world",
+      transform: {
+        position: { x: shoulder.x, y: shoulder.y, z: shoulder.z + 1.2 },
+        rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      },
+    };
+    const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
+    assert.throws(
+      () =>
+        AutoMovieMotionHumanWeapon.strike(context, {
+          phases,
+          limb: "rightArm",
+          effector: { type: "hand", side: "right", surface: "fist" },
+          target: far,
+          outcome: { type: "land" },
+          peak: PEAK,
+          start: "delivery",
+          time: "impact",
+          end: "end",
+        }),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "reach" &&
+        error.axis === "target" &&
+        typeof error.value === "number" &&
+        error.value > arm,
+    );
+  });
 });

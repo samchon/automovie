@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -34,6 +35,7 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
+import { readHumanReachDistalShare } from "../reach-placement/readHumanReachDistalShare";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -187,13 +189,16 @@ export function weaponStrike<Instant extends string>(
   // `u_c` of its time, so its time `T` and length `1.875 D / T = peak` fix
   // the follow-through as the unit's rest past the contact. The
   // follow-through stays within the limb's reach past the contact (its
-  // slack there), so a target near full reach lands with a shorter one.
+  // slack there), so a target near full reach lands with a shorter one. The
+  // slack is the end joint's, where the goal below lays it with its striking
+  // surface on the target (`align: "contact"`).
   const measured: IAutoMovieMotionHumanReach.IMeasured =
     AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb,
       side,
       target,
       effector,
+      align: "contact",
     })(time);
   const travel: number = measured.travel;
   // The follow-through is judged on the peak read at the skill with no
@@ -211,13 +216,33 @@ export function weaponStrike<Instant extends string>(
   const contact: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const covered: number = share(contact);
+  // A strike that meets its target with an end effector lays the end joint
+  // there at the contact, on the body beneath: past the limb's two segments
+  // no key can lay it, so it is refused here with the shortfall.
+  const segments: number = leg
+    ? context.body.measure.thigh + context.body.measure.shank
+    : context.body.measure.upperArm + context.body.measure.forearm;
+  if (
+    (outcome.type === "land" ||
+      outcome.type === "stop" ||
+      outcome.type === "graze") &&
+    readHumanReachDistalShare(effector) === undefined &&
+    measured.distance > segments + AutoMovieEngineFilmTolerance.REFINEMENT
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "target",
+      value: measured.distance,
+      feasible: { kind: "range", minimum: 0, maximum: segments, unit: "m" },
+      reason: `the ${limb} lays its striking surface on the target with its end joint ${(1000 * measured.distance).toFixed(0)} mm from its root at the contact, past its ${(1000 * segments).toFixed(0)} mm`,
+      fix: "stage the striker closer, or step in before the strike (AutoMovieMotionHumanGuard.advance)",
+    });
   // The follow-through at a peak speed, metres, and the unit's time from it.
   // A target the posture at the contact reaches (the entry's, or the body
   // the parts beneath carry, such as a step in) bounds it by the limb's
   // slack there, no shorter than the contact's own tolerance (the defaults'
-  // `contact.point`); a target still beyond it is brought in by a part laid
-  // above this one (a lean), whose posture is not known here, so its
-  // follow-through is the unit's own.
+  // `contact.point`); a target past the margin but within the segments'
+  // length follows through by the unit's own run.
   // An extension meets nothing: toward a point the limb cannot reach at the
   // contact it stops where its reach ends, short of it by the contact's
   // tolerance, and follows through within that tolerance. A feint's shown

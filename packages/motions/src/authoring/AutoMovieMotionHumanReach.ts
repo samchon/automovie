@@ -665,6 +665,11 @@ export namespace AutoMovieMotionHumanReach {
    * A leg moved through its stages (a kick, a step onto a rung, a knee to a
    * pad), planned as `arm` is, the knee bent as `knee` asks.
    *
+   * A knee goal folds the knee to its flexion range end, as a knee strike does,
+   * and a shin goal lands the leg near its extension; `fold` states the knee's
+   * flexion at either instead, so a check raises the knee with the shank
+   * hanging below it.
+   *
    * The ankle leaves its place as the body is entered at `start`, reaches each
    * stage's goal at its `start` and leaves it at its `end`, and is back on its
    * entry place by `back`. The leg is one limb track keyed at those instants,
@@ -686,8 +691,10 @@ export namespace AutoMovieMotionHumanReach {
    * the defaults and skill ranges the stages read.
    *
    * Refuses as `arm` does, with `parameter` (axis `knee`) for a bend other than
-   * a pole (the presets and rules place an elbow), and with `base` (axis
-   * `side`) when that leg bears the body's only support. A key the leg cannot
+   * a pole (the presets and rules place an elbow), with `parameter` (axis
+   * `fold`) for a fold outside the knee's flexion range or with no knee or
+   * shin stage, and with `base` (axis `side`) when that leg bears the body's
+   * only support. A key the leg cannot
    * take refuses with the limb fit's kind, its axis under `keys[i]`.
    *
    * @param context The occurrence's context.
@@ -810,17 +817,24 @@ export namespace AutoMovieMotionHumanReach {
    * length, or the middle joint flexed at least the margin's least, by the
    * law of cosines),
    * plus the effector's own distance from the end joint (the hand surface or
-   * the held point from the wrist, the sole point from the ankle). The lean is
+   * the held point from the wrist, the sole point from the ankle). With the
+   * goal's alignment (`align`), a hand, held, worn or foot effector is judged
+   * where that goal lays the end joint instead: the wrist or the ankle behind
+   * the effector's surface on the target, its end segment turned as the
+   * target's frame turns it, against the two segments' reach alone, so a
+   * strike that lays its surface on the target reads what it lacks on the
+   * goal it is given. The lean is
    * the least forward pitch of the trunk about the hips that brings the target within that reach, up to the defaults' `reach.lean`;
    * where that is not enough, the lean is that limit and the step the slack
    * left there. A leg leans nothing: its step is the whole shortfall. The
    * travel is the effector's straight-line distance from where the entry
    * posture holds it to the target.
    *
-   * No refusal; skill and seed change nothing here.
+   * No refusal but the aligned goal's own (a held prop the hand does not
+   * hold); skill and seed change nothing here.
    *
    * @param context The occurrence's context.
-   * @param props The limb, the target and the margin.
+   * @param props The limb, the target, the margin and the goal's alignment.
    * @returns The reader of a second: the measurement, metres and degrees.
    */
   export function prepareMeasure(
@@ -847,6 +861,8 @@ export namespace AutoMovieMotionHumanReach {
 
   /**
    * Prepare reach measurements for a world-space point supplied by the caller.
+   * A point has no frame for a goal to align on, so the effector's point is
+   * judged with its end segment free to turn toward the limb's root.
    *
    * @param context The occurrence and its entry posture.
    * @param props The limb, effector and reach margin.
@@ -854,7 +870,7 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function prepareMeasurePoint(
     context: IAutoMovieMotionHumanActionContext,
-    props: IMeasuring,
+    props: Omit<IMeasuring, "align">,
   ): (point: IAutoMovieVector3) => IAutoMovieMotionHumanReach.IMeasured {
     return prepareHumanReachPointMeasurement(context, props);
   }

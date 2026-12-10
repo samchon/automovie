@@ -16,7 +16,11 @@ import { measureHumanReachMargin as marginReach } from "./measureHumanReachMargi
 import { readHumanDefaultNumber as numeric } from "./readHumanDefaultNumber";
 import { readHumanReachDistalShare as distalShare } from "./readHumanReachDistalShare";
 
-/** The limb's reach within its margin, through the selected effector. */
+/**
+ * The limb's reach within its margin, through the selected effector, or, for
+ * an aligned end effector, to the end joint its goal lays
+ * (`prepareHumanReachLaidEnd`), which the effector's extent does not lengthen.
+ */
 export function admitHumanMeasuredReach(
   context: IAutoMovieMotionHumanActionContext,
   props: IMeasuring,
@@ -40,6 +44,7 @@ export function admitHumanMeasuredReach(
     least: numeric(bent!),
   };
   return share === undefined
-    ? marginReach(margin, upper, lower) + effectorExtent(context, props, stood)
+    ? marginReach(margin, upper, lower) +
+        (props.align === undefined ? effectorExtent(context, props, stood) : 0)
     : marginReach(margin, upper, share * lower);
 }

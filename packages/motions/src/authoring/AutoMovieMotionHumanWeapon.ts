@@ -221,8 +221,12 @@ export namespace AutoMovieMotionHumanWeapon {
    *   state the share of peak speed it lands at; (axis `end`) when the
    *   follow-through outruns the return: move the return later; (axis
    *   `tracking`) when a head strike or feint would have an online correction:
-   *   choose `live` or `launch`. As
-   *   `AutoMovieMotionHumanReach.strike` refuses the path.
+   *   choose `live` or `launch`. `reach` (axis `target`) for a `land`, `stop`
+   *   or `graze` with a hand, held, worn or foot effector whose surface, laid
+   *   on the target, puts the limb's end joint past its two segments' length
+   *   from its root at the contact, on the body the parts beneath carry: stage
+   *   the striker closer, or step in first (`AutoMovieMotionHumanGuard.advance`).
+   *   As `AutoMovieMotionHumanReach.strike` refuses the path.
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
