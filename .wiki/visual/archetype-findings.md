@@ -157,6 +157,7 @@ The round ran on the uncommitted tree, which moves each dm range from the dog's 
 
 - Archetypes vitest over the affected folders, 15:58:06-16:00:09: 446 files, 14 failed with 17 of 1,567 tests.
 - Motions vitest over the 10 quadruped-consuming files, 16:00:10-16:04:06: 5 failed with 12 of 34 tests.
+- Archetypes evidence, 15:54:32-15:55:40, did not run. The machine was not offline: curl reaches the pinned tree-sitter parser's URL, but Node's fetch trusts only its bundled CA list, not the Windows store, so the download failed (scaffold-cli, 16:25). Evidence needs `NODE_OPTIONS=--use-system-ca` on this machine.
 - CI `test-run` 48485366953 on the pushed 8f263bb624, which holds W4 with the ranges about the rest, fails the same suites. In archetypes it fails 24 tests; in motions, legged `move` (7), `sit`, `prepareShakes` (4), `prepareLeggedImprint` (load), the entity verdicts and `prepareMountHang` (2). The tree clears seven of the archetypes failures: the tail rows, both foal tests, the skeleton expectation, the rig-delta fixture and one lunge case.
 
 Every failure but `prepareMountHang`'s is a declared joint range. The engine's message names neither the value nor the range (request to motion-core, dossier line of 16:09). The values below are the 12:29 diagnostic's, which are joint angles from the rig's rest and so do not depend on where a range sits. The rest angles come from the stance pitches (`HORSE_STANCE`, `*_BODY_CONSTRUCTION`), in degrees from down toward the front, and `QUADRUPED_SCAPULA_SLOPE` (45°).

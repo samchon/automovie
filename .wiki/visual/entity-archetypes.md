@@ -105,7 +105,7 @@ The round of brief r4 recaptures all nine subjects with the new framing and insp
   - `createAircraft.test.ts` (2 tests): dimensions, the POH chord, propeller clearance, and a continuous propeller joint whose axis stays on body +Z.
   - Pairing test: takeoff on the stock entity. The roll stays on Y = 0 until rotation at 24 s (1.4 m/s² to 28 m/s, about the POH's 960 ft ground roll at MTOW). Joint travels stay at rest.
   - Catalog vitest green (vitest transpiles only; it is not a type check), with subject `aircraft` (rest, plus `aircraft-turned` with the propeller at 90).
-- Open: `AutoMovieMotionAircraft.flight` moves only the root. No law turns the propeller in flight, so a running propeller needs a binder. That is #5059 (motion-core, `internal/nonhuman-transport`).
+- Propeller binder (#5059) answered by motion-core's `f59fe14a58` (17:57, Refs #5059, unverified, unpushed). `AutoMovieMotionAircraft.flight` and `.along` take `propeller?: Link`, a free continuous joint about body Z checked at rest. The crank turns at 6 deg/s per rpm, clockwise from the cockpit, at the POH's 2350 rpm on take-off and climb, 2550 level and 600 descending, with a 3 s smoothstep throttle. The archetype's own stills (`aircraft`, `aircraft-turned`) fly nothing, so they bind nothing. A flight capture binds `propeller: "propeller"`.
 
 ## Helicopter (2026-12-10)
 
