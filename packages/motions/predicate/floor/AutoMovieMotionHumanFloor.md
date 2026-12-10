@@ -1,0 +1,27 @@
+# src/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.logRoll
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The performer enters lying and names a side.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The floor's lying roll owns the change of bearing surface and admits the cut after settling.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The template delegates the whole preparation to the same floor law used by the scene.
+
+# src/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.turnOver
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The performer enters lying and supplies the destination orientation, turn side, optional support and nonnegative hold.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+Quarter-turn keys keep the entry's pelvis point. The support is the floor or the authored lying surface.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The floor law prepares its timed keys and support tracks before playback.

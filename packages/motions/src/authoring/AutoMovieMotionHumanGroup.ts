@@ -1,13 +1,20 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAssistedTransfer,
+  IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanManoeuvre,
+  IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { assistedTransferMutual } from "../internal/assisted-transitions/assistedTransferMutual";
+import { humanCarriedBearing } from "../internal/assisted-transitions/humanCarriedBearing";
+import { humanCarriedBorne } from "../internal/assisted-transitions/humanCarriedBorne";
+import { prepareAssistedTransferRole } from "../internal/assisted-transitions/prepareAssistedTransferRole";
 import { resolve as humanEnsembleMembersResolve } from "../internal/ensemble/human-ensemble-members/resolve";
 import { performers as humanEnsemblePerformers } from "../internal/ensemble/human-ensemble/performers";
 import { groupApplause } from "../internal/group/groupApplause";
@@ -23,6 +30,48 @@ import { groupWave } from "../internal/group/groupWave";
  * stadium waves and applause.
  */
 export namespace AutoMovieMotionHumanGroup {
+  /** Assign the helper and helped roles to the same supported transfer. */
+  export const assistedTransfer: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanAssistedTransfer,
+    IAutoMovieMotionHumanAssistedTransfer.Role
+  > = assistedTransferMutual;
+
+  /**
+   * Prepare one role of a supported transfer between two seats.
+   *
+   * @param context The performer, role, partner and named support sites.
+   * @returns The role's prepared body on the shared transfer clock.
+   */
+  export function assistedTransferBody(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareAssistedTransferRole(context);
+  }
+
+  /**
+   * Be carried by another performer through a shared span.
+   *
+   * @param context The carried performer and its bearer.
+   * @returns The prepared body following the bearer's displayed support.
+   */
+  export function borne(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
+  ): IAutoMovieMotionHumanPrepared {
+    return humanCarriedBorne(context);
+  }
+
+  /**
+   * Carry another performer through a shared span with the available support.
+   *
+   * @param context The bearer and carried partner.
+   * @returns The prepared bearing role on the shared clock.
+   */
+  export function bearing(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
+  ): IAutoMovieMotionHumanPrepared {
+    return humanCarriedBearing(context);
+  }
+
   /**
    * Track a group's shared focus and perform one brief individual reaction.
    *

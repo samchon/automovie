@@ -2,17 +2,21 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkFacingYaw,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanNavigation,
 } from "../authoring/AutoMovieMotionHumanNavigation";
+import { prepareMobilityPlan } from "../internal/door-traversal/scene-mobility/prepareMobilityPlan";
+import { HumanAidWalk } from "../internal/mobility-aids/support-steps/HumanAidWalk";
 import {
   prepareHumanCrouchedTravel,
 } from "../internal/travel-actions/prepareHumanCrouchedTravel";
@@ -38,6 +42,37 @@ import {
  * Pass a template and its parameters to `AutoMovieMotionHumanChain.play`.
  */
 export namespace AutoMovieMotionHumanLocomotion {
+  /**
+   * Walk through authored support stations with a cane, crutch or walker.
+   *
+   * Stage the same aid with `prepareAidTrack`. The support contacts and
+   * actor's grip use the timing of each authored station in seconds.
+   *
+   * @param context The performer, aid and stations.
+   * @returns The prepared gait with its foot, grip and aid contacts.
+   */
+  export function aidWalk(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareMobilityPlan(context, HumanAidWalk);
+  }
+
+  /**
+   * Prepare the rigid staging track that accompanies an aided walk.
+   *
+   * @param start The aid's world frame at entry.
+   * @param params The corresponding walk's aid and stations.
+   * @param offset Film second of action time zero, zero when omitted.
+   * @returns The aid's frame at a film second.
+   */
+  export function prepareAidTrack(
+    start: IAutoMovieRigidTransform,
+    params: IAutoMovieMotionHumanAidWalk,
+    offset: number = 0,
+  ): (t: number) => IAutoMovieRigidTransform {
+    return HumanAidWalk.track(start, params, offset);
+  }
+
   /** A fixed travel window on the action clock. */
   export interface IWindow {
     /** Seconds allowed for the motion to settle, positive. */

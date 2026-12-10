@@ -6,9 +6,35 @@ import type {
 } from "@automovie/interface";
 
 import { planHandToFace } from "../internal/human-gesture/planHandToFace";
+import { checkWatch as prepareCheckWatch } from "../internal/face-gestures/checkWatch";
+import { prepareRubEyes } from "../internal/face-gestures/prepareRubEyes";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */
 export namespace AutoMovieMotionHumanFace {
+  /**
+   * Bring up the left wrist to read a watch and return the arm after the hold.
+   *
+   * @param context The occurrence and its entry posture.
+   * @returns The prepared glance with its `atWatch` event.
+   */
+  export function checkWatch(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareCheckWatch(context);
+  }
+
+  /**
+   * Rub across the nose bridge twice before lowering the hand.
+   *
+   * @param context The occurrence and its entry posture.
+   * @returns The prepared fingertip approach, repetitions and release.
+   */
+  export function rubEyes(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareRubEyes(context);
+  }
+
   /** A fingertip touch, palm cover or single wipe with a free hand. */
   export interface IHandContact {
     /** The hand's action at the face. */

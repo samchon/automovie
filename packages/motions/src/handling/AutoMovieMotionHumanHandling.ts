@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieMotionHumanPour,
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
@@ -20,6 +21,7 @@ import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
+import { pour as preparePour } from "../internal/action-preparation/pour";
 import { prepareDrawFromCarrier } from "../internal/carrier-draw/prepareDrawFromCarrier";
 import { prepareFastenAction } from "../internal/fastening/prepareFastenAction";
 import { prepareHarpAction } from "../internal/instrument-performance/prepareHarpAction";
@@ -35,6 +37,23 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {
+  /**
+   * Pour from a held vessel into a placed receiver while keeping the grip.
+   *
+   * The vessel tips about its lip above the receiver, transfers liquid between
+   * `flowStart` and `flowEnd`, then rights and returns to its carry.
+   *
+   * @param context The source, receiver, grip and authored stage lengths.
+   * @returns The prepared pour with its grip and liquid-transfer interval.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, vessel,
+   *   timing or reach.
+   */
+  export function pour(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return preparePour(context);
+  }
+
   /** Before closure the hand may abandon the pickup. After lifting it keeps the grip. */
   export const pickUpCuts: IAutoMovieMotionHumanPreparedCuts = PICKUP_CUTS;
 

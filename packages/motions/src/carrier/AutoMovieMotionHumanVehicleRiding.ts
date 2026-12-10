@@ -3,12 +3,15 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRide,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { HumanBikeTransfer } from "../internal/bicycle-transfers/HumanBikeTransfer";
+import { prepareMobilityPlan } from "../internal/door-traversal/scene-mobility/prepareMobilityPlan";
 import { vehicleRidingKitesurf } from "../internal/vehicle-riding/vehicleRidingKitesurf";
 import { vehicleRidingRideElephant } from "../internal/vehicle-riding/vehicleRidingRideElephant";
 import { vehicleRidingRideMechanicalBull } from "../internal/vehicle-riding/vehicleRidingRideMechanicalBull";
@@ -21,6 +24,18 @@ import { vehicleRidingWindsurf } from "../internal/vehicle-riding/vehicleRidingW
 
 /** Riding and gliding actions on authored carrier and runner motion. */
 export namespace AutoMovieMotionHumanVehicleRiding {
+  /**
+   * Mount or dismount an independently placed bicycle at a standing transfer.
+   *
+   * @param context The rider, bicycle and the permitted side of the race line.
+   * @returns The prepared body, bicycle contacts and ground-contact cue.
+   */
+  export function bikeTransfer(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBikeTransfer>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareMobilityPlan(context, HumanBikeTransfer);
+  }
+
   /** Timed travel on two worn skate runners. */
   export interface IRollerSkate extends Omit<
     IAutoMovieMotionHumanBase.IGlideTravel,

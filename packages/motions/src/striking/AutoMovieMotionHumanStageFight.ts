@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconStageFightParams,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionTarget,
@@ -10,6 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
+import { HumanStageProp } from "../internal/motion-vocabulary/choreography/HumanStageProp";
 import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
 
@@ -33,6 +35,18 @@ import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
  * around. Absent a manner variation the hand lands on the authored point.
  */
 export namespace AutoMovieMotionHumanStageFight {
+  /**
+   * Play an authored stage beat with a held prop.
+   *
+   * @param context The occurrence, prop and choreography beat.
+   * @returns The prepared beat and its held-prop track.
+   */
+  export function stageProp(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp>,
+  ): IAutoMovieMotionHumanPrepared {
+    return HumanStageProp(context);
+  }
+
   /**
    * Slap a partner's region with the open palm: one tap swung across the
    * region (`palm`, `tap`, one stroke, `across`).

@@ -2,12 +2,27 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanTravelLeaf,
 } from "@automovie/interface";
 
 import { affordanceOperate } from "../internal/affordance/affordanceOperate";
+import { humanTravelLeafOpenDoor } from "../internal/door-traversal/humanTravelLeafOpenDoor";
 
 /** Action templates that work an object's affordances. */
 export namespace AutoMovieMotionHumanAffordance {
+  /**
+   * Open an articulated door at its handle and hold the requested opening.
+   *
+   * @param context The performer, door, handle and leaf travel.
+   * @returns The prepared step, handle contact and articulation drive.
+   * @throws {AutoMovieMotionHumanRefusal} If the door or handle cannot follow the requested travel.
+   */
+  export function openDoor(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return humanTravelLeafOpenDoor(context);
+  }
+
   /**
    * Work a mechanism with the chosen hand, then recover.
    *

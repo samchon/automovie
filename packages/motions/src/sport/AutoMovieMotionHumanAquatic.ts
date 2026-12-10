@@ -2,16 +2,33 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSwim,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
 import { aquaticDoubleScull } from "../internal/aquatic/aquaticDoubleScull";
 import { aquaticFloating } from "../internal/aquatic/aquaticFloating";
 import { aquaticTreadWater } from "../internal/aquatic/aquaticTreadWater";
+import { prepareSurfaceSwim } from "../internal/surface-swim/prepareSurfaceSwim";
 import { prepareSurfaceSwimInPlace } from "../internal/surface-swim/prepareSurfaceSwimInPlace";
 
 /** Aquatic action templates on a declared water plane. */
 export namespace AutoMovieMotionHumanAquatic {
+  /**
+   * Travel in a surface stroke on a declared water plane.
+   *
+   * The selected stroke supplies propulsion and its cycle events. The
+   * swimmer remains immersed for a following surface action.
+   *
+   * @param context The swimmer, stroke, water and requested travel.
+   * @returns The prepared swimming action and its cycles.
+   */
+  export function swim(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareSurfaceSwim(context);
+  }
+
   /** Contacts and common cues for one stroke of a placed double scull. */
   export interface IDoubleScull {
     /** The bow and stroke stations bound to the same hull stroke. */

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieRigidTransform,
@@ -10,9 +11,22 @@ import type {
 import { carrierPush } from "../internal/carrier/carrierPush";
 import { carrierPushCart } from "../internal/carrier/carrierPushCart";
 import { carrierSupportTransfer } from "../internal/carrier/carrierSupportTransfer";
+import { HumanHoldHandles } from "../internal/assisted-transitions/HumanHoldHandles";
 
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {
+  /**
+   * Take a placed carrier's handles and keep them through the hold.
+   *
+   * @param context The carrier, named handles and hold.
+   * @returns The prepared bilateral reach and grip windows.
+   */
+  export function holdHandles(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHoldHandles>,
+  ): IAutoMovieMotionHumanPrepared {
+    return HumanHoldHandles(context);
+  }
+
   /**
    * Take two short steps between named, level carrier surfaces.
    *

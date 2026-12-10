@@ -5,8 +5,10 @@ import type {
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanLieOnSurface,
+  IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRoll,
+  IAutoMovieMotionHumanTurnOver,
 } from "@automovie/interface";
 
 import { floorBackwardRoll } from "../internal/floor/floorBackwardRoll";
@@ -23,13 +25,40 @@ import { floorLieStill } from "../internal/floor/floorLieStill";
 import { floorRoll } from "../internal/floor/floorRoll";
 import { floorSitCrossLegged } from "../internal/floor/floorSitCrossLegged";
 import { floorSitSideways } from "../internal/floor/floorSitSideways";
+import { logRoll as prepareLogRoll } from "../internal/floor/logRoll";
 import { sitOnFloorImplementation } from "../internal/floor/sitOnFloorImplementation";
+import { turnOver as prepareTurnOver } from "../internal/floor/turnOver";
 
 /**
  * The floor templates: going down to the floor, moving over it and lying on a
  * surface. Play each template with `AutoMovieMotionHumanChain.play`.
  */
 export namespace AutoMovieMotionHumanFloor {
+  /**
+   * Roll a lying body toward the chosen side, then let it settle.
+   *
+   * @param context The lying entry and the desired side.
+   * @returns The prepared roll and settled cut window.
+   */
+  export function logRoll(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLogRoll>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareLogRoll(context);
+  }
+
+  /**
+   * Reorient a lying body in quarter turns, keeping the pelvis in place.
+   *
+   * @param context The desired facing, turn side, support and optional hold.
+   * @returns The prepared turn and its named settled posture.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible base, support or hold.
+   */
+  export function turnOver(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareTurnOver(context);
+  }
+
   /** Authored seconds for transferring from standing to hands and knees. */
   export interface ICrawlDown {
     /** Positive seconds from entry until both palms plant. */

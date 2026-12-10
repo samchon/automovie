@@ -1,12 +1,24 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBindPartner,
+  IAutoMovieMotionHumanCoatPartner,
   IAutoMovieMotionHumanDress,
+  IAutoMovieMotionHumanDressPartner,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPresentHand,
+  IAutoMovieMotionHumanSlipRing,
+  IAutoMovieMotionHumanTipHat,
   IAutoMovieMotionHumanWardrobeSide,
 } from "@automovie/interface";
 
+import { bindPartner as prepareBindPartner } from "../internal/apparel/bindPartner";
+import { coatPartner as prepareCoatPartner } from "../internal/apparel/coatPartner";
+import { dressPartner as prepareDressPartner } from "../internal/apparel/dressPartner";
+import { presentHand as preparePresentHand } from "../internal/apparel/presentHand";
+import { slipRing as prepareSlipRing } from "../internal/apparel/slipRing";
+import { tipHat as prepareTipHat } from "../internal/apparel/tipHat";
 import { prepareWardrobeDressHelmet } from "../internal/wardrobe/prepareWardrobeDressHelmet";
 import { prepareWardrobeHeadwear } from "../internal/wardrobe/prepareWardrobeHeadwear";
 import { prepareWardrobePlaceOverHead } from "../internal/wardrobe/prepareWardrobePlaceOverHead";
@@ -17,6 +29,78 @@ import { wardrobeDressHat } from "../internal/wardrobe/wardrobeDressHat";
 
 /** Put on headwear, pass a sleeve or shoe, and work a staged zip. */
 export namespace AutoMovieMotionHumanWardrobe {
+  /**
+   * Transfer a held wardrobe prop to the other performer's wearing frame.
+   *
+   * @param context The performer, prop and partner's named regions.
+   * @returns The prepared prop wear and its declared connection.
+   */
+  export function bindPartner(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareBindPartner(context);
+  }
+
+  /**
+   * Place a held jacket onto another performer at its wear socket.
+   *
+   * @param context The jacket, dressing hand, partner and hold.
+   * @returns The prepared jacket placement and custody transfer.
+   */
+  export function coatPartner(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareCoatPartner(context);
+  }
+
+  /**
+   * Place a held accessory onto the recipient's named region.
+   *
+   * @param context The dresser, held accessory and recipient's placement.
+   * @returns The prepared reach and wear beginning when the grip ends.
+   */
+  export function dressPartner(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareDressPartner(context);
+  }
+
+  /**
+   * Present a hand, hold it available to a partner and return it to rest.
+   *
+   * @param context The performer, hand and hold.
+   * @returns The prepared presentation and return.
+   */
+  export function presentHand(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
+  ): IAutoMovieMotionHumanPrepared {
+    return preparePresentHand(context);
+  }
+
+  /**
+   * Place a held ring on the finger of a partner's presented hand.
+   *
+   * @param context The dresser, held ring and partner's hand.
+   * @returns The prepared approach and wear, with the forearm steadied.
+   */
+  export function slipRing(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareSlipRing(context);
+  }
+
+  /**
+   * Briefly lift a worn hat by the brim and reseat it on the same frame.
+   *
+   * @param context The wearer, worn hat and acting hand.
+   * @returns The prepared grip, lift and reseating.
+   */
+  export function tipHat(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareTipHat(context);
+  }
+
   /** The held prop, hand and manner left open by a headwear row. */
   export type IDressRow = Omit<IAutoMovieMotionHumanDress.IParams, "item">;
 
