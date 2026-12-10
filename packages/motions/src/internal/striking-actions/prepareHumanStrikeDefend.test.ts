@@ -320,6 +320,24 @@ describe("prepareHumanStrikeDefend", () => {
     }
   });
 
+  // The striker's own next defence may take over its return once the
+  // strike has landed, so a counter can be defended in time.
+  test("lets a defence cut a punch's or a kick's return from its impact", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const params = { kind: "parry", against: "jab", outcome: "late" } as const;
+    for (const [name, strike] of [
+      ["punch", { punch: { technique: "hook", hand: "rear" } }],
+      ["kick", { kick: { technique: "round", leg: "rear", region: "thighOuterLeft" } }],
+    ] as const) {
+      const segment: IAutoMovieMotionHumanSegment = defended(body, params, strike)
+        .performance.segments("a")
+        .find((candidate) => candidate.name === name)!;
+      const rows = segment.motion.interrupts.defend;
+      assert.ok(rows !== undefined && rows.length === 1, `a defence may cut the ${name}`);
+      assert.deepEqual(rows[0]!.window, { start: "impact", end: 1 }, name);
+    }
+  });
+
   test("refuses a defence against an action that is no strike", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     assert.throws(
