@@ -1,3 +1,5 @@
+import type { ICollisionSyncFrame } from "./ICollisionSyncFrame.cts";
+
 const { createHash }: typeof import("node:crypto") = require("node:crypto");
 const path: typeof import("node:path") = require("node:path");
 
@@ -13,26 +15,6 @@ export type ownerCounters = {
   /** Return the persistent collision world's work since the last call and restart it. */
   collisionFrame(): ICollisionSyncFrame;
 };
-
-/** The persistent collision world's work over one placed-scene inspection. */
-export interface ICollisionSyncFrame {
-  /** Milliseconds in `syncPersistentCollisionWorld`. */
-  syncMs: number;
-  /** Milliseconds in `createPersistentCollisionWorld`, a cold build or a rebuild. */
-  createMs: number;
-  /** Milliseconds in `observePersistentLayerCollisions`. */
-  observeMs: number;
-  /** Calls of each. */
-  syncs: number;
-  creates: number;
-  observes: number;
-  /** Proxies the last sync marked dirty, as the last observe read them. */
-  dirtyProxies: number;
-  /** Broadphase pairs cached after the last observe. */
-  livePairs: number;
-  /** The world's proxies at the last observe. */
-  proxies: number;
-}
 
 /** The members of the persistent collision world the probe reads. */
 interface IObservedCollisionWorld {

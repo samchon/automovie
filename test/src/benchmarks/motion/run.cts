@@ -32,10 +32,8 @@ import type * as Render from "@automovie/render";
 import type * as THREE from "three";
 
 import type { StagedCrowdScenario } from "./StagedCrowdScenario";
-import type {
-  ICollisionSyncFrame,
-  ownerCounters as IOwnerCounters,
-} from "./ownerCounters.cts";
+import type { ICollisionSyncFrame } from "./ICollisionSyncFrame.cts";
+import type { ownerCounters as IOwnerCounters } from "./ownerCounters.cts";
 import type { presentation as IPresentationTools } from "./presentation.cts";
 
 const assert: typeof import("node:assert/strict") = require(

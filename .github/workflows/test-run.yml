@@ -55,6 +55,8 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=8192
       # #5064: the instructions a production installs cite SDK names that
       # must resolve to public declarations. It runs after a unit failure too.
+      # test-build checks the test program's types, so this step only runs the
+      # scenario: a type error elsewhere in the program does not stop it.
       - name: Check the SDK names the installed instructions cite
         if: ${{ !cancelled() }}
-        run: pnpm --filter @automovie/test start --include test_integration_template_instructions
+        run: pnpm --filter @automovie/test exec ttsx --noCheck src/index.ts --include test_integration_template_instructions
