@@ -210,7 +210,7 @@ export namespace bakeCache {
 /** A digest of the source inputs, independent of what Node has loaded. */
 function sourceLoadDigest(): string {
   const files: Set<string> = new Set();
-  for (const source of [...SOURCES, "build", "src"]) {
+  for (const source of [...SOURCES, "build", "src/baked", "src/motions"]) {
     const root: string = path.join(SITE, source);
     if (fs.statSync(root).isDirectory()) tree(root, files);
     else files.add(root);
