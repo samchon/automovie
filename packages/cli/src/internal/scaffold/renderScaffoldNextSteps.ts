@@ -41,7 +41,7 @@ export function renderScaffoldNextSteps(
   return (
     `\n\nNext (from ${directory}):\n` +
     `  1. ${install}\n` +
-    `  2. Run pnpm run dev and open the address it prints to play the films${installed ? "" : "; a new production has only starter"}.\n` +
+    `  2. Run pnpm run dev and open the address it prints to play the films${installed ? "" : "; a new production has only the empty starter film"}.\n` +
     `  3. Open this folder in your coding agent and tell it the film you want.\n` +
     `\nThe guide: ${GUIDE}\n`
   );

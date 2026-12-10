@@ -26,6 +26,11 @@ describe("writeScaffold", () => {
         `Scaffolded ${Object.keys(files).length} files into ${directory}\n\n${listed}` +
           renderScaffoldNextSteps(directory, "production", false),
       );
+      assert.ok(
+        report.includes(
+          "  2. Run pnpm run dev and open the address it prints to play the films; a new production has only the empty starter film.\n",
+        ),
+      );
     });
   });
 
@@ -68,7 +73,7 @@ describe("writeScaffold", () => {
       // An update keeps the production's repository and films.
       assert.ok(report.endsWith(renderScaffoldNextSteps(root, "production", true)));
       assert.equal(report.includes("git init"), false);
-      assert.equal(report.includes("a new production has only starter"), false);
+      assert.equal(report.includes("a new production has only the empty starter film"), false);
     });
   });
 
