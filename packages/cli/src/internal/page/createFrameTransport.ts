@@ -1,3 +1,4 @@
+import { constants } from "node:buffer";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { IFrameTransport } from "./IFrameTransport";
@@ -5,9 +6,9 @@ import type { IFrameTransport } from "./IFrameTransport";
 /**
  * Create a same-origin binary HTTP frame transport bound to `127.0.0.1:<port>`.
  *
- * Each issued URL reserves one transfer. Consume or discard it on completion
- * or timeout. An unreserved or already used URL cannot retain bytes. Known
- * lengths use a single buffer rather than intermediate copies or Base64.
+ * Each issued URL reserves one exact raster. Consume or discard it on
+ * completion or timeout. An unreserved or already used URL cannot retain
+ * bytes. Each upload uses one frame-sized buffer without Base64.
  */
 export function createFrameTransport(port: number): IFrameTransport {
   const transfers: Map<string, IFrameTransfer> = new Map();
@@ -47,71 +48,66 @@ export function createFrameTransport(port: number): IFrameTransport {
       return;
     }
     const headerLength: string | undefined = req.headers["content-length"];
-    const declaredLength: number =
-      headerLength !== undefined && /^\d+$/u.test(headerLength)
-        ? Number(headerLength)
-        : -1;
-    let settled: boolean = false;
-    let fixed: Buffer | undefined =
-      declaredLength >= 0 && Number.isSafeInteger(declaredLength)
-        ? Buffer.allocUnsafe(declaredLength)
-        : undefined;
-    let offset: number = 0;
-    const chunks: Buffer[] = [];
-    function release(): void {
-      settled = true;
-      fixed = undefined;
-      chunks.length = 0;
+    if (
+      headerLength !== undefined && Number(headerLength) !== transfer.length
+    ) {
+      discard(id);
+      req.resume();
+      res.statusCode = 400;
+      res.end(`Expected ${transfer.length} frame bytes`);
+      return;
     }
 
-    transfer.cancel = (): void => {
-      release();
-      res.statusCode = 404;
-      res.end();
+    let buffer: Buffer | undefined = Buffer.allocUnsafe(transfer.length);
+    let offset: number = 0;
+    const finish = (status: number, reason?: string): void => {
+      buffer = undefined;
+      delete transfer.cancel;
+      if (status !== 204) transfers.delete(id);
+      res.statusCode = status;
+      res.end(reason);
     };
+    transfer.cancel = (): void => finish(404);
 
     req.on("data", (chunk: Buffer): void => {
-      if (settled) return;
-      if (fixed !== undefined) {
-        if (offset + chunk.length <= fixed.length) {
-          chunk.copy(fixed, offset);
-          offset += chunk.length;
-          return;
-        }
-        // Fallback if body exceeds Content-Length.
-        if (offset > 0) chunks.push(fixed.subarray(0, offset));
-        fixed = undefined;
+      if (buffer === undefined) return;
+      if (offset + chunk.length > buffer.length) {
+        finish(400, `Expected ${transfer.length} frame bytes`);
+        return;
       }
-      chunks.push(chunk);
+      chunk.copy(buffer, offset);
+      offset += chunk.length;
     });
 
     req.on("error", (): void => {
-      if (settled) return;
-      release();
-      transfers.delete(id);
+      if (buffer !== undefined) finish(400);
     });
 
     req.on("end", (): void => {
-      if (settled) return;
-      transfer.bytes =
-        fixed !== undefined
-          ? offset === fixed.length
-            ? fixed
-            : fixed.subarray(0, offset)
-          : Buffer.concat(chunks);
-      release();
-      delete transfer.cancel;
-      res.statusCode = 204;
-      res.end();
+      if (buffer === undefined) return;
+      if (offset !== buffer.length) {
+        finish(400, `Expected ${transfer.length} frame bytes`);
+        return;
+      }
+      transfer.bytes = buffer;
+      finish(204);
     });
   }
 
   return {
     handle: {
-      url: (id: string): string => {
+      url: (id: string, length: number): string => {
         if (transfers.has(id))
           throw new Error(`Frame transfer ${id} is already reserved`);
-        transfers.set(id, {});
+        if (
+          !Number.isSafeInteger(length) ||
+          length < 1 ||
+          length > constants.MAX_LENGTH
+        )
+          throw new RangeError(
+            `Frame transfer ${id} has invalid byte length ${length}`,
+          );
+        transfers.set(id, { length });
         return `http://127.0.0.1:${port}${FRAME_ENDPOINT_PATH}?id=${encodeURIComponent(id)}`;
       },
       take: (id: string): Uint8Array | undefined => {
@@ -130,6 +126,7 @@ export function createFrameTransport(port: number): IFrameTransport {
 
 /** One requested frame and either its live upload or its completed bytes. */
 interface IFrameTransfer {
+  readonly length: number;
   cancel?: () => void;
   bytes?: Uint8Array;
 }
