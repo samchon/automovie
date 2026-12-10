@@ -48,6 +48,8 @@ async function main(): Promise<void> {
     },
   });
 
+  if (report.executions.length === 0)
+    throw new Error("No integration scenarios matched the selection");
   const failures: DynamicExecutor.IExecution[] = report.executions.filter(
     (exec: DynamicExecutor.IExecution): boolean => exec.error !== null,
   );

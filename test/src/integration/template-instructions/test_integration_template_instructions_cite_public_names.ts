@@ -2,15 +2,25 @@ import { AutoMovieTemplateScaffold } from "@automovie/template";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import {
+  API,
+  ModifierFlags,
+  type Checker,
+  type Project,
+  type Snapshot,
+  type Symbol as ExportedSymbol,
+  SymbolFlags,
+} from "typescript/unstable/sync";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 
 /** An SDK name as the instructions cite it, with its member path. */
 const CITATION: RegExp = /\bI?AutoMovie[A-Z]\w*(?:\.\w+)*/g;
 
-/** An exported top-level declaration of an SDK name. */
-const DECLARATION: RegExp =
-  /\bexport\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:const|let|var|function\*?|class|interface|type|namespace|enum)\s+(I?AutoMovie[A-Z]\w*)\b/g;
+interface IPublishedDeclaration {
+  symbol: ExportedSymbol;
+  checker: Checker;
+}
 
 /**
  * Every SDK name the scaffold's installed instructions cite resolves to a
@@ -25,9 +35,8 @@ const DECLARATION: RegExp =
  * 1. The instruction files `AutoMovieTemplateScaffold.create` installs for a
  *    production, a workspace root and a workspace member cite owners and
  *    `Owner.member` paths.
- * 2. Each cited owner is exported by a source file outside every `internal/`
- *    folder of some package, and each cited first member is declared in a file
- *    that exports its owner.
+ * 2. Each cited owner resolves from a package's entry point to a declaration
+ *    outside `internal/`. The cited first member belongs to that owner.
  * 3. The same check reports a cited owner and a cited first member once
  *    renamed, so it cannot pass by reading nothing.
  *
@@ -37,24 +46,45 @@ const DECLARATION: RegExp =
  */
 export async function test_integration_template_instructions_cite_public_names(): Promise<void> {
   const cited: Map<string, string> = citedNames();
-  const index: Map<string, string[]> = publicDeclarations(
-    path.join(repositoryRoot(), "packages"),
-  );
+  const root: string = repositoryRoot();
+  const packages: string = path.join(root, "packages");
+  const entries: string[] = publishedEntries(packages);
+  const config: string = path.join(root, "test", "tsconfig.json");
+  const api: API = new API({ cwd: root });
+  try {
+    const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
+    try {
+      const project: Project | undefined = snapshot.getProject(config);
+      assert.ok(project, `TypeScript did not open ${config}`);
+      const additional: string[] = entries.filter((entry) => project.program.getSourceFile(entry) === undefined);
+      const subpaths: Snapshot | undefined = additional.length === 0
+        ? undefined : api.updateSnapshot({ openFiles: additional });
+      try {
+        const index: Map<string, IPublishedDeclaration[]> =
+          publicDeclarations(project, subpaths, packages, entries);
+        const failures: string[] = [];
+        for (const [name, file] of cited) {
+          const reason: string | null = unresolved(name, index);
+          if (reason !== null) failures.push(`${name} (${file}): ${reason}`);
+        }
+        assert.deepEqual(failures, []);
 
-  const failures: string[] = [];
-  for (const [name, file] of cited) {
-    const reason: string | null = unresolved(name, index);
-    if (reason !== null) failures.push(`${name} (${file}): ${reason}`);
+        const sample: string | undefined = [...cited.keys()].find(
+          (name: string): boolean => name.includes("."),
+        );
+        assert.ok(sample !== undefined, "the instructions cite no Owner.member path");
+        const [owner, member] = sample.split(".") as [string, string];
+        assert.notEqual(unresolved(`${owner}Renamed.${member}`, index), null);
+        assert.notEqual(unresolved(`${owner}.${member}Renamed`, index), null);
+      } finally {
+        subpaths?.dispose();
+      }
+    } finally {
+      snapshot.dispose();
+    }
+  } finally {
+    api.close();
   }
-  assert.deepEqual(failures, []);
-
-  const sample: string | undefined = [...cited.keys()].find(
-    (name: string): boolean => name.includes("."),
-  );
-  assert.ok(sample !== undefined, "the instructions cite no Owner.member path");
-  const [owner, member] = sample.split(".") as [string, string];
-  assert.notEqual(unresolved(`${owner}Renamed.${member}`, index), null);
-  assert.notEqual(unresolved(`${owner}.${member}Renamed`, index), null);
 }
 
 /**
@@ -84,36 +114,76 @@ function citedNames(): Map<string, string> {
 }
 
 /**
- * Index the declarations each package exports from its public source.
+ * Index the source declarations that the package entry points export.
  *
+ * @param test The main program, which already loads most published entries.
+ * @param subpaths Programs owning entries that the test program did not load.
  * @param packages The repository's `packages/` folder.
- * @returns Each exported `I?AutoMovie<Name>` declaration, keyed to the source
- *   files outside `internal/` folders that declare it.
+ * @param entries The source file behind each published declaration entry.
+ * @returns The public symbols under each exported name.
  */
-function publicDeclarations(packages: string): Map<string, string[]> {
-  const index: Map<string, string[]> = new Map();
-  const visit = (directory: string): void => {
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      const location: string = path.join(directory, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== "internal") visit(location);
-        continue;
-      }
-      if (!/\.tsx?$/.test(entry.name) || /\.test\.tsx?$/.test(entry.name))
-        continue;
-      const text: string = fs.readFileSync(location, "utf8");
-      for (const match of text.matchAll(DECLARATION)) {
-        const files: string[] = index.get(match[1]!) ?? [];
-        if (!files.includes(location)) files.push(location);
-        index.set(match[1]!, files);
-      }
+function publicDeclarations(
+  test: Project,
+  subpaths: Snapshot | undefined,
+  packages: string,
+  entries: readonly string[],
+): Map<string, IPublishedDeclaration[]> {
+  const index: Map<string, IPublishedDeclaration[]> = new Map();
+  for (const entry of entries) {
+    const project: Project | undefined = test.program.getSourceFile(entry) === undefined
+      ? subpaths?.getDefaultProjectForFile(entry)
+      : test;
+    assert.ok(project, `TypeScript did not open ${entry}`);
+    const source: ReturnType<Project["program"]["getSourceFile"]> =
+      project.program.getSourceFile(entry);
+    assert.ok(source, `${entry} is missing from the test program`);
+    const root: ExportedSymbol | undefined = project.checker.getSymbolAtLocation(source);
+    assert.ok(root, `${entry} has no module symbol`);
+    for (const exported of project.checker.getExportsOfModule(root)) {
+      if (!/^I?AutoMovie[A-Z]/.test(exported.name)) continue;
+      const declaration: ExportedSymbol = (exported.flags & SymbolFlags.Alias) === 0
+        ? exported
+        : project.checker.getAliasedSymbol(exported);
+      if (!declaration.declarations.some(({ path: sourcePath }): boolean => {
+        const relative: string[] = path.relative(packages, sourcePath).split(path.sep);
+        return relative[1] === "src" && !relative.includes("internal");
+      })) continue;
+      const declarations: IPublishedDeclaration[] = index.get(exported.name) ?? [];
+      declarations.push({ symbol: declaration, checker: project.checker });
+      index.set(exported.name, declarations);
     }
-  };
-  for (const name of fs.readdirSync(packages)) {
-    const source: string = path.join(packages, name, "src");
-    if (fs.existsSync(source)) visit(source);
   }
   return index;
+}
+
+/** Resolve the published type exports to their authoring files. */
+function publishedEntries(packages: string): string[] {
+  const entries: Set<string> = new Set();
+  for (const name of fs.readdirSync(packages)) {
+    const directory: string = path.join(packages, name);
+    const file: string = path.join(directory, "package.json");
+    if (!fs.existsSync(file)) continue;
+    const manifest: {
+      private?: boolean;
+      publishConfig?: {
+        exports?: Record<string, string | { types?: string }>;
+      };
+    } = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (manifest.private === true) continue;
+    for (const target of Object.values(manifest.publishConfig?.exports ?? {})) {
+      if (typeof target === "string" || target.types === undefined) continue;
+      const match: RegExpExecArray | null = /^\.\/lib\/(.+)\.d\.ts$/.exec(target.types);
+      assert.ok(match, `${name} publishes an unknown declaration path ${target.types}`);
+      const stem: string = path.join(directory, "src", match[1]!);
+      const source: string | undefined = [".ts", ".tsx"].map((suffix) =>
+        stem + suffix,
+      ).find((filename) => fs.existsSync(filename));
+      assert.ok(source, `${target.types} has no source entry in ${name}`);
+      entries.add(source);
+    }
+  }
+  assert.ok(entries.size > 0, "no published type entries were found");
+  return [...entries];
 }
 
 /**
@@ -121,25 +191,40 @@ function publicDeclarations(packages: string): Map<string, string[]> {
  *
  * @param name The cited `Owner` or `Owner.member(.more)*` text.
  * @param index The exported declarations by name.
- * @returns `null` when the owner is exported and its first member, if cited,
- *   is declared in a file exporting the owner; otherwise the reason.
+ * @returns `null` when the owner and cited first member resolve.
  */
 function unresolved(
   name: string,
-  index: ReadonlyMap<string, readonly string[]>,
+  index: ReadonlyMap<string, readonly IPublishedDeclaration[]>,
 ): string | null {
   const [owner, member] = name.split(".") as [string, string | undefined];
-  const files: readonly string[] = index.get(owner) ?? [];
-  if (files.length === 0) return `no package exports ${owner} outside internal/`;
-  if (member === undefined) return null;
-  const declared: RegExp = new RegExp(
-    String.raw`(?:^|[\s{(,;])(?:(?:export|declare|async|abstract|static|readonly|public|get|set|function\*?|const|let|var|type|interface|class|enum|namespace)\s+)*["']?${member}["']?\s*[?!]?\s*(?:[:(<={]|extends\b)`,
-    "m",
+  const symbols: IPublishedDeclaration[] = (index.get(owner) ?? []).filter(
+    ({ symbol, checker }): boolean => !checker.getJsDocTagsOfSymbol(symbol)
+      .some((tag) => tag.name === "internal"),
   );
-  return files.some((file: string): boolean =>
-    declared.test(fs.readFileSync(file, "utf8")),
-  )
-    ? null
-    : `${member} is not declared in ${files.map((file: string): string => path.basename(file)).join(", ")}`;
+  if (symbols.length === 0) return `no package exports ${owner} outside internal/`;
+  if (member === undefined) return null;
+  for (const { symbol, checker } of symbols) {
+    const types = [checker.getTypeOfSymbol(symbol)];
+    if ((symbol.flags & SymbolFlags.Type) !== 0)
+      types.push(checker.getDeclaredTypeOfSymbol(symbol));
+    const candidates: (ExportedSymbol | undefined)[] = [
+      checker.getMemberInModuleExports(symbol, member),
+      ...types.map((type) => type === undefined ? undefined : checker.getPropertyOfType(type, member)),
+    ];
+    for (const property of candidates) {
+      if (property === undefined ||
+          checker.getJsDocTagsOfSymbol(property).some((tag) => tag.name === "internal"))
+        continue;
+      if (property.declarations.some((declaration): boolean => {
+        if (!symbol.declarations.some(({ path: ownerPath }): boolean => ownerPath === declaration.path))
+          return false;
+        const node = declaration.resolve();
+        return node !== undefined && (!("modifierFlags" in node) ||
+          typeof node.modifierFlags !== "number" ||
+          (node.modifierFlags & ModifierFlags.NonPublicAccessibilityModifier) === 0);
+      })) return null;
+    }
+  }
+  return `${owner} has no public member ${member}`;
 }
-
