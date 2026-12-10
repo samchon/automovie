@@ -289,6 +289,8 @@ The capture run on `d68ac3ec7d7e8b3fd3cfc11dc8f7c72c40eefc0b` retained [logs](ht
 
 ### Gallery verification follow-up
 
+The `test-run` integration step on `b91bb01ca74698467d489e09a40efdb8c4b3bb4e` passed all four scenarios at 2026-12-11 02:19:45 KST. Motion take save, open and branch took 5,915 ms. Native production verification took 9,686 ms. Ordinary prop exchange took 8,745 ms, including its typed refusal and retained fallback. Installed SDK citation resolution took 6,799 ms. The unit step still failed, with 29 of 30 gallery tests passing. [Test job](https://github.com/samchon/automovie/actions/runs/48595274192/job/149326047274)
+
 The 2026-12-11 local diagnostic bake attempted 50 selected takes while the shared source tree changed. It staged 43 results, including `talking-hands`, and reported four entity worker failures, two typed scene refusals and a 120-second timeout for `knights`. The `shoulder-greeting` refusals reported 18.5 and 21.2 mm of arm overlap against 10 mm. The van and pickup refusals reported reach excesses from 3 to 135 mm. Publication and captured stills remain pending.
 
 `3c6908171f` connects the gallery motion inventory and evidence readers to public SDK exports. It checks the cache source identity before retaining or publishing takes. `959ed4f283` gives the pigeon the intended 62.5% duty factor as 0.25 seconds of a 0.4-second stride. `cf6e712f80` requires a decoded water or cloth subject and a successful static take request. These changes require a fresh website check.
