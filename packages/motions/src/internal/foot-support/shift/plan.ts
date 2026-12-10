@@ -32,6 +32,7 @@ import { HUMAN_FOOT_BEARING } from "../HUMAN_FOOT_BEARING";
 import { prepareStandFeet } from "../prepareStandFeet";
 import { prepareStandingLegs } from "../prepareStandingLegs";
 import { UNWEIGHT as SHIFT_UNWEIGHT } from "./UNWEIGHT";
+import { slideSeconds } from "./slideSeconds";
 import { travel as shiftTravel } from "./travel";
 
 /*
@@ -94,7 +95,7 @@ export function plan(
   })({ x: by, y: 0, z: 0 });
   const travelX: number = goal.x - origin.x;
   const travelZ: number = goal.z - origin.z;
-  const slide: number = 0.6 + Math.abs(by);
+  const slide: number = slideSeconds(by);
   const duration: number = slide + (context.params.hold ?? 0.5);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();

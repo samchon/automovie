@@ -1160,6 +1160,27 @@ export namespace IAutoMovieMotionHumanBase {
     side?: AutoMovieHumanSide;
   }
 
+  /** `measureScoot`'s inputs. */
+  export interface IMeasureScoot {
+    /** Metres along the seat. */
+    by: number;
+  }
+
+  /** A scoot's natural slide: `measureScoot`'s result. */
+  export interface IScootMeasure {
+    /** The slide, seconds. */
+    slide: number;
+
+    /**
+     * The share of the slide by which the seat bones have unweighted, the
+     * instant `seatOff` names, 0 to 1.
+     */
+    seatOff: number;
+
+    /** The share at which they bear fully again (`seatContact`), 0 to 1. */
+    seatContact: number;
+  }
+
   /** `scoot`'s instants. */
   export interface IScootAt<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -1437,7 +1458,10 @@ export namespace IAutoMovieMotionHumanBase {
   export interface ISupport<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant> {
-    /** The supports, at least one open at every second. */
+    /**
+     * The supports, at least one open at every second outside the declared
+     * flights.
+     */
     contacts: readonly ISupportContact<Instant>[];
 
     /**
@@ -1454,6 +1478,35 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The base the act ends on; read from the last supports when absent. */
     ends?: Kind;
+
+    /**
+     * Intervals no contact bears: a hop on the spot, a jumping jack's or a
+     * skipping rope's flight. None when absent.
+     */
+    flights?: readonly ISupportFlight<Instant>[];
+  }
+
+  /**
+   * One interval a supported body flies, between a take-off and a landing
+   * (`ISupport.flights`). The root leaves the supports at `start` from where
+   * the fit places it with the supports that end there and lands at `end`
+   * where the fit places it with the supports that start there, on the
+   * ballistic arc of standard gravity between the two (rising to its apex
+   * `g t² / 8` above their chord over a flight of `t` seconds); the joints
+   * pass from the take-off posture through any keys inside to the landing
+   * posture. The push before the take-off rises into the arc's launch speed
+   * and the landing's absorption sinks from its touchdown speed.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISupportFlight<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The take-off: every contact bearing before it ends here. */
+    start: Instant;
+
+    /** The landing: the contacts bearing after it start here. */
+    end: Instant;
   }
 
   /**

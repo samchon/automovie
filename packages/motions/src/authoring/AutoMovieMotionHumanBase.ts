@@ -35,6 +35,7 @@ import { baseLieDown } from "../internal/base/baseLieDown";
 import { baseLieOn } from "../internal/base/baseLieOn";
 import { baseLower } from "../internal/base/baseLower";
 import { baseMeasureRise } from "../internal/base/baseMeasureRise";
+import { baseMeasureScoot } from "../internal/base/baseMeasureScoot";
 import { baseNestle } from "../internal/base/baseNestle";
 import { basePrepareSeating } from "../internal/base/basePrepareSeating";
 import { basePump } from "../internal/base/basePump";
@@ -466,6 +467,31 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IScoot<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return baseScoot<Instant>(context, props);
+  }
+
+  /**
+   * Read how long a scoot's slide takes for this body and where its seat
+   * events fall.
+   *
+   * The slide lasts `0.6 + |by|` seconds (provisional). The seat bones
+   * unweight over its first 15 % and bear fully again over its last 15 %
+   * (provisional), so `seatOff` and `seatContact` are those shares of it: time
+   * `times.seatOff` at least the first share after the act's start, since the
+   * unweighting is the scoot's own preparation.
+   *
+   * Skill and seed change nothing here.
+   *
+   * @param context The occurrence's context.
+   * @param props The distance along the seat.
+   * @returns The slide's seconds and its seat events' shares.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `by` beyond 0.35 thigh
+   *   lengths.
+   */
+  export function measureScoot(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IMeasureScoot,
+  ): IAutoMovieMotionHumanBase.IScootMeasure {
+    return baseMeasureScoot(context, props);
   }
 
   /**
