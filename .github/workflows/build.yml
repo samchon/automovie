@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/build.yml"
+      - ".agents/skills/**"
       - "config/**"
       - "packages/*/src/**/*.ts"
       - "packages/*/src/**/*.tsx"
@@ -13,6 +14,8 @@ on:
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
       - "packages/*/package.json"
+      - "packages/template/build/**"
+      - "packages/template/scaffold/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"

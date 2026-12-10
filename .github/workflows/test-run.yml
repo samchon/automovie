@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/test-run.yml"
+      - ".agents/skills/**"
       - "config/**"
       - "packages/*/src/**/*.ts"
       - "packages/*/src/**/*.tsx"
@@ -10,6 +11,7 @@ on:
       - "packages/*/tsconfig.json"
       - "packages/*/vitest.config.ts"
       - "packages/*/package.json"
+      - "packages/template/build/**"
       - "packages/template/scaffold/**"
       - "gallery/src/**/*.ts"
       - "gallery/src/**/*.tsx"

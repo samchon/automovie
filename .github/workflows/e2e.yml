@@ -3,8 +3,10 @@ on:
   pull_request:
     paths:
       - ".github/workflows/e2e.yml"
+      - ".agents/skills/**"
       - "config/**"
       - "experimental/e2e-template.ts"
+      - "scripts/copy-package-files.ts"
       - "test/src/fixtures/e2e-template-sdk/**"
       - "test/src/internal/people/M_AVERAGE.ts"
       - "test/src/internal/people/IMotionHumanPerson.ts"
