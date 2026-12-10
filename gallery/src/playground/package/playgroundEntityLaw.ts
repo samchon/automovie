@@ -242,6 +242,7 @@ function draw<Link extends string>(
   model: SceneArchetype.Model,
   plan: IAutoMovieMotionEntityPlan<Link>,
   prepared?: IAutoMovieEntity.IPrepared<Link>,
+  restLinks?: Readonly<Record<Link, IAutoMovieRigidTransform>>,
 ): playgroundEntityLaw.IPlan {
   const links: Map<Link, IAutoMovieArticulatedRig.IBone<Link>> = new Map(
     plan.entity.rig.bones.map((bone) => [bone.bone, bone]),
@@ -260,10 +261,17 @@ function draw<Link extends string>(
     .filter((body: IAutoMovieLinkBody<Link>): boolean => driven(body.link))
     .flatMap((body: IAutoMovieLinkBody<Link>): readonly string[] => body.parts));
   const parts: IAutoMovieModelPart[] = model.parts.filter((part) => partIds.has(part.id));
-  const poseModel = parts.length === 0 ? undefined : AutoMovieEngineEntity.prepareDraw(
-    { ...model, parts },
-    prepared ?? AutoMovieEngineEntity.prepare(plan.entity),
-  );
+  let drawParts: ((pose: IAutoMovieMotionPose<Link>) => readonly IAutoMovieModelPart[]) | undefined;
+  if (parts.length !== 0) {
+    const admitted: IAutoMovieEntity.IPrepared<Link> = prepared ?? AutoMovieEngineEntity.prepare(plan.entity);
+    const project = AutoMovieEngineEntity.prepareDrawFromLinks(
+      { ...model, parts },
+      admitted.entity,
+      restLinks ?? admitted.pose({ root: ORIGIN, links: {}, travels: {} }).links,
+    );
+    drawParts = (pose): readonly IAutoMovieModelPart[] =>
+      project(admitted.pose({ root: ORIGIN, links: pose.links, travels: pose.travels }).links).parts;
+  }
   return {
     start: plan.start,
     end: plan.end,
@@ -272,7 +280,7 @@ function draw<Link extends string>(
       const pose: IAutoMovieMotionPose<Link> = plan.pose(seconds);
       return {
         root: pose.root,
-        parts: poseModel?.(pose).parts ?? [],
+        parts: drawParts?.(pose) ?? [],
       };
     },
   };

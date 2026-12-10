@@ -24,7 +24,9 @@ export function playgroundEntityGroupLaw(
       if (models.length !== 2)
         throw new Error("A tow needs a harnessed leader followed by one cart");
       const [horse, towed] = models as [SceneArchetype.Model, SceneArchetype.Model];
-      const { plan, prepared } = playgroundLeggedMove.prepare(SceneArchetype.physical(horse), law.params.trajectory);
+      const { plan, prepared, restLinks } = playgroundLeggedMove.prepare(
+        SceneArchetype.physical(horse), law.params.trajectory,
+      );
       const cart = towed as ReturnType<typeof AutoMovieArchetypeCart.create>;
       const result = AutoMovieMotionVehicle.tow({
         entity: AutoMovieEngineEntity.fromModel(cart),
@@ -36,7 +38,7 @@ export function playgroundEntityGroupLaw(
       });
       if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
       return [
-        playgroundEntityLaw.bind(horse, plan, prepared),
+        playgroundEntityLaw.bind(horse, plan, prepared, restLinks),
         playgroundEntityLaw.bind(cart, result.plan),
       ];
     }
