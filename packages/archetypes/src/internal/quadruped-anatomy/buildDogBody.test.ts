@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildDogBody } from "./buildDogBody";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
+import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
 
 /** The lateral inset of a track built at a construction inset. */
 function inset(track: AutoMovieArchetypeQuadrupedBody.ITrack): number {
@@ -18,32 +19,33 @@ describe("buildDogBody", (): void => {
       const body = buildDogBody(cohort);
       const [a, b, c, d] = body.lengths.fore;
       assert.ok(Math.abs(a + b + c + d + body.withers - 1) < 1e-15, cohort);
-      assert.deepEqual(body.stance.fore, [0, 0, 0, 0]);
+      assert.ok(body.stance.fore.every((angle: number): boolean => angle === 0), cohort);
       assert.ok(Math.abs(body.back + body.withers - 1) < 1e-15, cohort);
     }
   });
 
-  test("closes the hind triangle from tail base to hind foot by the law of cosines", (): void => {
+  test("hangs the hind limb from the hip joint below the tail base, through the tape's patella, onto the hock under the tail base", (): void => {
+    const sites = DOG_SKELETON_SITES;
     for (const cohort of COHORTS) {
       const m = DOG_BODY_MEASURES[cohort];
+      const h: number = m.withers;
       const body = buildDogBody(cohort);
+      const [femur, tibia] = body.lengths.hind;
       const [upper, lower] = body.stance.hind;
       const u: number = (upper * Math.PI) / 180;
       const l: number = (lower * Math.PI) / 180;
-      // Thigh and leg meet at the stifle and stand on the hock's height.
-      assert.ok(
-        Math.abs(
-          m.upperHind * Math.cos(u) +
-            m.lowerHind * Math.cos(l) -
-            (m.tailBase - m.hindFoot),
-        ) < 1e-12,
-        cohort,
-      );
-      assert.ok(
-        Math.abs(m.upperHind * Math.sin(u) + m.lowerHind * Math.sin(l)) < 1e-12,
-        cohort,
-      );
+      // The patella from the hip, ahead and down, centimetres.
+      const patella = { ahead: femur * h * Math.sin(u), down: femur * h * Math.cos(u) };
+      // From the tail base, the patella lies the upper hind leg's tape length away.
+      const fromBase = { ahead: patella.ahead - sites.hipBehind * h, down: patella.down + sites.hipDrop * h };
+      assert.ok(Math.abs(Math.hypot(fromBase.ahead, fromBase.down) - m.upperHind) < 1e-12, cohort);
+      // The tibia is the lower hind leg's tape and ends on the hock, under the tail base at the hind foot's height.
+      assert.ok(Math.abs(tibia * h - m.lowerHind) < 1e-12, cohort);
+      assert.ok(Math.abs(patella.ahead + m.lowerHind * Math.sin(l) - sites.hipBehind * h) < 1e-12, cohort);
+      assert.ok(Math.abs(patella.down + m.lowerHind * Math.cos(l) - (m.tailBase - sites.hipDrop * h - m.hindFoot)) < 1e-12, cohort);
       assert.ok(upper > 0 && lower < 0, cohort);
+      // The tail's root stands at the tail base's height over the hip.
+      assert.ok(Math.abs(body.tail.dock * (m.girth / (2 * Math.PI)) - sites.hipDrop * h) < 1e-12, cohort);
     }
   });
 
@@ -53,12 +55,8 @@ describe("buildDogBody", (): void => {
       const body = buildDogBody(cohort);
       const radius: number = m.foreCircumference / (2 * Math.PI * m.withers);
       assert.ok(Math.abs(body.tail.radius - radius) < 1e-15, cohort);
-      assert.deepEqual(body.bones, {
-        upperLimb: body.tail.radius,
-        lowerLimb: body.tail.radius,
-        cannon: body.tail.radius,
-        pastern: body.tail.radius,
-      });
+      for (const bone of [body.bones.upperLimb, body.bones.lowerLimb, body.bones.cannon, body.bones.pastern])
+        assert.ok(Math.abs(bone - radius) < 1e-15, cohort);
       assert.ok(
         Math.abs(body.neck.radius - m.neck / (2 * Math.PI) / m.withers) < 1e-15,
         cohort,
