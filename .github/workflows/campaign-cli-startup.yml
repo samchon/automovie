@@ -408,11 +408,25 @@ jobs:
         run: |
           delivery="$RUNNER_TEMP/render"
           before=$(sha256sum "$delivery/film.mp4" "$delivery/render-report.json")
+          status=0
+          started=$(date +%s%N)
           pnpm exec automovie render --module src/subjects.ts --subject starter --backend software \
-            --draft --from 1 --to 4 --fps 15 --grid '-2,-2,2,2' --overlay --out "$delivery"
+            --draft --from 1 --to 4 --fps 15 --grid '-2,-2,2,2' --overlay --out "$delivery" || status=$?
+          inspection_ms=$(( ($(date +%s%N) - started) / 1000000 ))
+          slow_status=0
+          started=$(date +%s%N)
           pnpm exec automovie render --module src/subjects.ts --subject starter --backend software \
-            --draft --from 2 --to 4 --fps 15 --slow-motion 0.2 --out "$RUNNER_TEMP/slow"
+            --draft --from 2 --to 4 --fps 15 --slow-motion 0.2 --out "$RUNNER_TEMP/slow" || slow_status=$?
+          slow_ms=$(( ($(date +%s%N) - started) / 1000000 ))
+          {
+            echo
+            echo "| Installed starter draft | wall ms | exit |"
+            echo "| --- | ---: | ---: |"
+            echo "| 3 s inspection with grid and overlay | $inspection_ms | $status |"
+            echo "| 2 s sampled at 0.2x playback | $slow_ms | $slow_status |"
+          } | tee "$RUNNER_TEMP/cli-startup/drafts.md" >> "$GITHUB_STEP_SUMMARY"
           test "$before" = "$(sha256sum "$delivery/film.mp4" "$delivery/render-report.json")"
+          if [[ "$status" != 0 || "$slow_status" != 0 ]]; then exit 1; fi
           node --input-type=module - "$delivery/draft.mp4" "$RUNNER_TEMP/slow/draft.mp4" <<'EOF'
           import assert from "node:assert/strict";
           import { spawnSync } from "node:child_process";
