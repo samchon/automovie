@@ -149,8 +149,9 @@ export namespace AutoMovieMotionHumanAerial {
    * The push and the take-off velocity are {@link jump}'s: the vertical speed
    * `sqrt(2 g apex)` and, with `to`, the level speed that carries the floor
    * beneath the entry root to that spot. The flight's seconds come from
-   * `AutoMovieMotionHumanFlight.measureRotate` for that velocity, landing on
-   * `to` (or the take-off level), and `AutoMovieMotionHumanFlight.rotate`
+   * `AutoMovieMotionHumanFlight.measureRotate` for that velocity, read from
+   * the push's displayed release and landing on `to` (or the take-off
+   * level), and `AutoMovieMotionHumanFlight.rotate`
    * turns the body through `somersaults` and `twists`, closing into `shape`
    * and opening for the landing (`closed`, `apex`, `opened`). The action ends
    * airborne, also named `touchdown`; play {@link land} next. A standing back
@@ -170,7 +171,21 @@ export namespace AutoMovieMotionHumanAerial {
   ): IAutoMovieMotionHumanPrepared {
     const p: ISalto = context.params;
     const flight: IAutoMovieMotionHumanFlight.ISolved = solve(context);
-    const turn: IAutoMovieMotionHumanFlight.IMeasureRotate = {
+    // The push's clock does not depend on the flight's length, so the push
+    // planned on the ballistic flight leaves at the same second as on the
+    // measured one, and the flight is measured from its displayed release.
+    const launch: IAutoMovieMotionHumanPhases<Instant> = sequence(
+      context,
+      flight.duration,
+    );
+    const takeoff: IAutoMovieMotionHumanPreparedPart = push(
+      context,
+      launch,
+      flight.velocity,
+    );
+    const over: IAutoMovieMotionHumanActionContext =
+      AutoMovieMotionHumanAuthoring.over(context, [takeoff]);
+    const turn: Omit<IAutoMovieMotionHumanFlight.IMeasureRotate, "release"> = {
       somersaults: p.somersaults,
       ...(p.twists === undefined ? {} : { twists: p.twists }),
       ...(p.axis === undefined ? {} : { axis: p.axis }),
@@ -179,25 +194,25 @@ export namespace AutoMovieMotionHumanAerial {
       ...(p.to === undefined ? {} : { land: p.to }),
     };
     const measured = AutoMovieMotionHumanRefusal.unwrap(
-      AutoMovieMotionHumanFlight.measureRotate(context, turn),
+      AutoMovieMotionHumanFlight.measureRotate(over, {
+        ...turn,
+        release: launch.time("flight"),
+      }),
     );
     const phases: IAutoMovieMotionHumanPhases<Instant> = sequence(
       context,
       measured.duration,
     );
-    const takeoff: IAutoMovieMotionHumanPreparedPart = push(
-      context,
-      phases,
-      flight.velocity,
-    );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: takeoff,
       parts: [
-        AutoMovieMotionHumanFlight.rotate(
-          AutoMovieMotionHumanAuthoring.over(context, [takeoff]),
-          { ...turn, phases, start: "flight", end: "end" },
-        ),
+        AutoMovieMotionHumanFlight.rotate(over, {
+          ...turn,
+          phases,
+          start: "flight",
+          end: "end",
+        }),
       ],
       decisive: "takeoff",
     });

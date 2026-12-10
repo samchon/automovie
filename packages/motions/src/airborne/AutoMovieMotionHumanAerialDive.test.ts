@@ -25,7 +25,7 @@ describe("AutoMovieMotionHumanAerial dive", () => {
    *    stop of no seconds refuses on `stop`.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the line-up, entry and stop and each refusal's axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry on the platform plane and its events are read.
+   * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry on the platform plane, both feet planted on the 10 m ground support, and its events are read.
    * @evidence contracts/development/testing.md#independent-expectations The line-up and stop are the authored spans around the measured entry.
    */
   test("lines up, enters and stops on the authored spans", async () => {
@@ -57,7 +57,13 @@ describe("AutoMovieMotionHumanAerial dive", () => {
         motionActionContext<IAutoMovieMotionHumanPlatformDive.IParams>(
           body,
           { ...params, ...more },
-          { at: { x: 0, y: height, z: 0 } },
+          {
+            at: { x: 0, y: height, z: 0 },
+            supports: [
+              { part: "leftFoot", kind: "plant", support: { kind: "ground", height } },
+              { part: "rightFoot", kind: "plant", support: { kind: "ground", height } },
+            ],
+          },
         ),
       );
     const prepared: IAutoMovieMotionHumanPrepared = dive({});

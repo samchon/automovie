@@ -4,6 +4,7 @@ import { nclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -68,14 +69,16 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
    * 2. A standing back tuck of 0.7 m from a 90 degree crouch turns the body
    *    upside down at the middle of its flight and lands with the head above
    *    the hips again.
-   * 3. A front tuck to a spot 1.2 m ahead flies `sqrt(8 apex / g)` seconds,
-   *    since the spot is level with the take-off, turns upside down at the
-   *    middle and stands with the hips 1.2 m ahead of where they stood.
+   * 3. A front tuck to a spot 1.2 m ahead flies from the push's displayed
+   *    release: its centre of mass rises at `sqrt(2 g apex)` from there and
+   *    follows the ballistic path to the touchdown, where the landing takes
+   *    the soles on the floor. It turns upside down at the middle and stands
+   *    with the hips 1.2 m ahead of where they stood.
    * 4. An apex of no height refuses before any motion is planned.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the rise, the inverted middle of the salto, the stand and the refusal.
    * @evidence contracts/development/testing.md#behavioral-verification The public templates play in a performance and the displayed bones are read by film second.
-   * @evidence contracts/development/testing.md#independent-expectations Projectile flight fixes the flight time and the rise; half a somersault fixes the inverted middle.
+   * @evidence contracts/development/testing.md#independent-expectations Projectile flight fixes the jump's flight time, the rise and the salto's centre-of-mass path from its release; half a somersault fixes the inverted middle.
    */
   test("jumps, somersaults and lands from standing", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -163,10 +166,19 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
     const flipped = (t: number): number =>
       across(t)[AutoMovieEngineBoneIndex.head]!.worldPosition.y -
       floor(t).y;
-    assert.ok(
-      nclose(lands - leaves, Math.sqrt((8 * 0.7) / g), 1e-6),
-      `flies ${lands - leaves} s to a spot level with the take-off`,
+    const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      body.massModel,
     );
+    const rise: number = Math.sqrt(2 * g * 0.7);
+    const left: number = centre(across(leaves)).y;
+    for (const t of [(leaves + lands) / 2, lands]) {
+      const flown: number = t - leaves;
+      const height: number = centre(across(t)).y;
+      assert.ok(
+        nclose(height, left + rise * flown - (g / 2) * flown ** 2, 0.002),
+        `the centre of mass ${height} m at ${flown} s follows its ballistic rise from the release`,
+      );
+    }
     assert.ok(flipped((leaves + lands) / 2) < 0, "upside down mid-flight");
     const end: number = stood!.offset + stood!.motion.end;
     assert.ok(
