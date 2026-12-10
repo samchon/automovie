@@ -45,7 +45,11 @@ export function repeatHumanPhases<Value>(
       props.enter,
       ...cycle.flatMap(
         (step: IRepeatedHumanPhase<Value>): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
-          { name: step.leave, length: step.seconds },
+          {
+            name: step.leave,
+            length: step.seconds,
+            ...(step.fixed === undefined ? {} : { fixed: step.fixed }),
+          },
           { name: step.arrive, length: step.hold, still: true },
         ],
       ),

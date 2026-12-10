@@ -74,6 +74,24 @@ test("holds an instantaneous step for the repeat's hold", () => {
   ]);
 });
 
+test("keeps a fixed leg's seconds under the manner's pace while a free leg takes it", () => {
+  const { phases } = repeatHumanPhases(context, {
+    enter: { name: "in", length: 0.5, fixed: true },
+    steps: [
+      { leave: "flyOut", arrive: "out", seconds: 0.3, key: 1, fixed: true },
+      { leave: "bend", arrive: "low", seconds: 0.4, key: 0 },
+    ],
+    count: 1,
+    end: "done",
+    manner: { pace: 2 },
+  });
+  // in 0.5 s (fixed); flyOut1 0.3 s (fixed); bend1 0.4 s halved to 0.2 s.
+  const expected: readonly number[] = [0.5, 0.8, 0.8, 1, 1];
+  ["flyOut1", "out1", "bend1", "low1", "done"].forEach((name: string, i: number): void => {
+    assert.ok(Math.abs(phases.time(name) - expected[i]!) < 1e-12, `${name} at ${expected[i]} s`);
+  });
+});
+
 test("refuses a count that is not whole and a negative hold", () => {
   const spec = {
     enter: { name: "in", length: 1 },

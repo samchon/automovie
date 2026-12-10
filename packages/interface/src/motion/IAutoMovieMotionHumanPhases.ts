@@ -243,6 +243,13 @@ export namespace IAutoMovieMotionHumanPhases {
 
     /** The arrival hold in seconds, zero when absent. */
     hold?: number;
+
+    /**
+     * Whether the leg keeps its authored seconds with no manner draw while it
+     * moves, as `IPhase.fixed` does (a flight, whose length the body's launch
+     * fixes); varied by the manner when absent.
+     */
+    fixed?: boolean;
   }
 
   /** The authored bookends and repeatable legs of a keyed sequence. */
