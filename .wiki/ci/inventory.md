@@ -20,39 +20,35 @@ GitHub keeps one pending run per concurrency group, so a newer push replaces the
 
 Type and `@ttsc/lint` errors come only from CI (user order 6): `build` compiles every package, and `test-build`'s step `Type-check the test program` checks the test program, which spans the packages' tests, `gallery/` and `test/`. Read them with `gh run view <run> --repo samchon/automovie --log-failed | grep "error"`.
 
-## Round 9 (2026-12-10 10:00 KST, heads 1a50d7719b to 2aeeee1283)
+## Round 10 (2026-12-10 11:04 KST, heads 2aeeee1283 and 066af25daa)
 
-The latest completed run of each workflow: `build` 48440540434 (2aeeee1283) and `campaign-cli-startup` 48434399042 (1a50d7719b) passed; `test-build` 48440540551 (2aeeee1283), `test-run` 48434399194 (1a50d7719b), `e2e` 48440541050 (2aeeee1283) and `website` 48434398903 (1a50d7719b) failed. `campaign-capture` 48434399085 has run since 08:51 KST. On 2aeeee1283, `test-run` 48440540451 and `website` 48440540441 are running and both campaign checks are queued. `test-build` 48440540551 no longer reports 48434399188's lint errors in `ownerCounters.cts`, which confirms 95ace8cb58.
+The latest completed run of each workflow: `build` 48447809954 and `campaign-cli-startup` 48447809859 passed; `test-build` 48447809989, `test-run` 48447809999, `e2e` 48447809894 and `website` 48447809711 failed (all on 066af25daa, which the lead pushed at 10:22 KST). `campaign-capture` 48447809952 waits; 2aeeee1283's 48440540487 was cancelled in the queue. On 2aeeee1283, `test-run` 48440540451 and `website` 48440540441 completed. The local commits from 417b2feaf7 to 281f2cdbd3 have not reached CI.
 
-Every command of the CLI end-to-end step (f378eeca14) exited 0 in 48434399042 (artifact `cli-startup`, `production.md`):
+Confirmed on these heads:
 
-- `create --workspace` 7.1 s, the workspace install 1.4 s, `add shorts/demo` 0.7 s, the member install 4.0 s and `pnpm --filter demo run build` 21.3 s;
-- `inspect` to its address 1.5 s, `review --seconds 2` 7.0 s and `check --json` 1.0 s.
-
-The production's `automovie test` loads engine's `lib/index.mjs` and neither engine's nor interface's `lib/index.js`.
-
-1a50d7719b's runners were slower than 983fa57fc1's. In `website` 48434398903 against 48370041768, every step took longer (cache restore 15 to 32 s, `Type check` 16 to 26 s, `Prepare website export` 148 to 224 s, `Unit tests` 68 to 105 s), and the 228 scene-check jobs both runs ran took 6,077 s against 3,889 s (1.56 times). `test-run` 48434399194's Reach file took 1.51 times as long as in 48380464973. That a slower runner rather than one commit caused it is an inference from the spread. Take and queue budgets are wall-clock, so on such a runner a slow take becomes a timeout.
+- render-perf's fixes: `test-build` 48447809989 no longer reports 48440540551's TS2339 at `persistentCollisionWorld.test.ts:201`, and render passes all 1,663 tests in `test-run` 48447809999 (8e107d14fc, 9e5c91b744, 375c3404a1).
+- The engine passes all 10,375 tests in 48440540451 and 48447809999, so 4d49c901a2's population runtime test and 8a4bda2657's refusal assertions hold (#4883).
+- #5064: the step "Check the SDK names the installed instructions cite" ran `test_integration_template_instructions_cite_public_names`, which passed 1/1 in 48440540451 (30.0 s) and 48447809999 (36.4 s). In 48447809999 the step took 6 min 11 s, about 5.5 min of it building the ttsc plugins cold; 281f2cdbd3 restores and saves `test-run`'s plugin cache as `test-build` does.
+- motions: Gesture chin lift, `prepareCrossing`, the three arm-trajectory tests and the Throwing catch-give timeout no longer fail.
 
 | Check | Run | Failure | Cause | Owner | State |
 | --- | --- | --- | --- | --- | --- |
-| `test-build` | 48440540551 | TS2339 at `persistentCollisionWorld.test.ts:201` (`unboundedParts`) | b861043771 removed the field and left the test reading it | render-perf | fixed in 8e107d14fc (not pushed): the test asserts the whole result |
-| `test-run`, #5064 step | 48434399194 | `ttsx: project check failed` before the scenario ran | the step ran `ttsx src/index.ts`, whose project check covers the whole test program | tests-ci | fixed in 95ace8cb58 (`ttsx --noCheck`, `test-build` checks the types); its first run is 48440540451 |
-| `test-run`, unit suites | 48434399194 | motions 43 tests in 28 files; engine 1; render 2 | listed by owner below | as listed | open; config, evidence, cli, human, archetypes, ingest, template, recovery, viewer, interface and gallery pass, so cdf7d7d999's bindings and 10c59b94f6's mail wall pass |
-| `e2e` | 48434399122, 48440032003, 48440541050 | `test_sdk_motion_compose`: `a.stand#1` slip 7.6 mm over 5 mm at 1.79 s, loose 56.3 mm over 50 mm at 1.13 s (left foot), identical on 1a50d7719b, 80212e318d and 2aeeee1283 | a composed stand's feet are not held planted (#5018) | motion-core | open. The production's `automovie build` transformed 16,033 modules in 24.58 s, against 23,391 in 29.38 s before #5058 (48323457390) |
-| `website`, bake | 48434398903 | 35 unexpected scene refusals, 8 motion trial refusals, 1 worker failure, 3 timeouts | [below](#website-48434398903) | by owner below | open |
-| `website`, scene checks | 48434398903 | 157 of 386 jobs failed; the queue used 2,098 s of its 2,100 s budget | [below](#website-48434398903) | by owner below | open |
+| `test-build`; `website` project check | 48447809989, 48447809711 | TS2769 at `gallery/src/scenes/data/SCENES_GAMES.ts:828` and `:843`; the website stopped before its bake | 066af25daa bound `twoHandCatch` to `Throwing.catchObject`, whose `intercept` 59ed11a2ce's lexicon row also requires, and ball-yard's two catches gave none | tests-ci | fixed in 281f2cdbd3 (not pushed): the catches give `intercept` 0.5 s and 0.6 s |
+| `test-run`, unit suites | 48447809999 | motions 37 tests in 23 files; cli 2 tests in 1 file | listed by owner below | as listed | open; config, evidence, gallery, human, archetypes, ingest, template, recovery, viewer, engine and render pass |
+| `e2e` | 48440541050, 48447809894 | `test_sdk_motion_compose`: `a.stand#1` slip 7.6 mm over 5 mm at 1.79 s, loose 56.3 mm over 50 mm at 1.13 s (left foot), unchanged since 1a50d7719b | a composed stand's feet are not held planted (#5018) | motion-core | open |
+| `website`, bake | 48440540441 (2aeeee1283) | "Gallery unchanged": 35 unexpected scene refusals, 8 motion trial refusals, talking-hands' worker failure, timeouts of shoulder-greeting, carried-off and knights | as in 48434398903, [below](#website-48434398903) | by owner below | open |
+| `website`, scene checks | 48440540441 | 229 of 386 jobs passed in 1,650 s of the 2,100 s budget; `rescue` "Other bodies" killed its worker on the 4 GB heap again; talking-hands "Another seed" timed out at 300 s | as in 48434398903 | by owner below | open; a59c8192c5's per-take heap lines first print in the first bake of a head after 066af25daa |
 
-`test-run` 48434399194 failures by owner (`gh run view 48434399194 --repo samchon/automovie --log-failed`):
+`test-run` 48447809999 failures by owner (`gh run view 48447809999 --repo samchon/automovie --log-failed`):
 
-- motion-core (22): round 7's 21 (Base x3, Gesture chin lift, Intercept, Meeting mixed rig, Reach ankle cross and strike keys, Repeat meeting stroke, Step locomote turn, Weapon strike, `prepareFitHumanLimb`, `prepareCrossing`, `prepareHumanArmTrajectoryEvaluate` x2, `prepareHumanArmTrajectoryPlayback`, `prepareMountHang` x2, Gait x2, Touch shoulder pat). Also Reach "Exercise hand and held-prop reaches and their public input refusals", which ran out its 120 s at 177.6 s; it took 118.7 s in 48380464973, already at the limit.
-- motion-combat (16): round 7's 15 (WeaponStageBlade hanging guard, Firearm shot, Fencing x3, Melee x2, StageFight x3, StrikeKick, Reaction rows, Court defender, `prepareSprintStart` x2). Also Throwing "a catch's give replays its seed, varies by another, and spreads wider for a novice": 130.9 s against 120 s, 78.4 s in 48380464973.
-- motion-everyday (5): SeatedTransitions, `seatedTransitionsCrossAnkleOverKnee`, `prepareStandingExercise` x3.
-- motion-core: engine `AutoMovieEnginePopulationRuntime.test.ts`, which 4d49c901a2 rewrites to the slot shape c39a0df988 compiles.
-- render-perf: `persistentCollisionWorld.test.ts` and `selectFilmSubject.test.ts`, which 8e107d14fc, 9e5c91b744 and 375c3404a1 change (not pushed).
+- motion-core (17 tests in 11 files): Base x3 (neutral transitions, the surface swimmer's waterline, the surface swim strokes), Intercept's staged two-hand catch, Meeting mixed rig, Reach ankle cross and strike keys, Repeat meeting stroke, Step locomote turn, Weapon strike, `prepareFitHumanLimb` continuation, `prepareMountHang` x2, Gait x2 and Touch shoulder pat. Also Reach "Exercise hand and held-prop reaches and their public input refusals", which ran out its 120 s at 154.8 s (177.6 s in 48434399194).
+- motion-combat (15 tests in 9 files): WeaponStageBlade hanging guard, Firearm shot, Fencing x3, Melee x2, StageFight x3, StrikeKick, Reaction rows, Court defender and `prepareSprintStart` x2.
+- motion-everyday (5 tests in 3 files): SeatedTransitions, `seatedTransitionsCrossAnkleOverKnee` and `prepareStandingExercise` x3.
+- cli, new: two `renderVideoImplementation.test.ts` tests. "render progress" expects the draw host's last call `['draw-frame', 2]` when the draw stops and gets `['write-frame', 1]`; "render checkpoint resume" expects the redrawn suffix `[0, 0.25, 0.5]` and gets `0.75` as well. cli passed in 48440540451 (2aeeee1283). Of the commits since, e82a6668f1 overlaps each frame's readback and upload with the next frame's draw, and both diffs show a stop one frame behind the draw. That this commit caused it is an inference from the diffs; nobody has reproduced it. The test is scaffold-cli's and the pipeline render-perf's, routed by triage-wiki's 11:03 dossier line (#4982): `renderDrawnVideo` now draws `DRAWN_AHEAD` (2) frames ahead.
 
 ### Website 48434398903
 
-Against 48370041768 (983fa57fc1), read with `gh run view 48434398903 --repo samchon/automovie --log | grep -E "refused |timeout |worker-failure |FAIL "`:
+48440540441 (2aeeee1283) repeated every count and red below. Against 48370041768 (983fa57fc1), read with `gh run view 48434398903 --repo samchon/automovie --log | grep -E "refused |timeout |worker-failure |FAIL "`:
 
 - `dojo` bakes: `sensei.martialArt#2` no longer refuses. The `karatePunches` trial no longer refuses.
 - `shoulder-greeting` and `carried-off` refused in 98 s and 103 s there. Here both time out at the 120 s take budget, and their scene checks refuse with the same reasons, so the timeouts follow the slower runner.
@@ -70,11 +66,14 @@ Every red by owner:
 - motion-combat: martial-forms, stage-slap, chokehold and scuffle (above); kickboxing-round `blu.jab` cut window, boxing-counters `bea.defend` reads no jab, sparring `blue.defend#2` 10 ms early, boxing-class `m2.leadHook` elbow, knife-drill `cal.fencingCut` 28 mm, low-table-scramble `ath.aerialJump` vertical push and swimming `ula.floating` entry; trials `aerialJump` and `racket`. Scene checks only: knights "Other bodies" `tor.flinch#1` needs the right hand, which holds `swordT` (flinch closes both fists before the face); carried-off "Other bodies" `gst.borne#1`, which flinch declares no cut window into.
 - motion-everyday: the arm starting inside the hips proxy (left-luggage `att.wipe`, drop-test `photographer.victorySign`, victory-lap `w2.thumbsUp`, and upper-bench-break "Other bodies" `lee.wipe`); stance misses (gym-floor `di.hangingKneeRaise` 62.7 mm, core-class `ha.birdDog` 99.0 mm, mat-work `quin.bicycleCrunch` 28.1 mm); ride-out `rid.sitCarried`; stuck-sled `ath.pushPull` (#4896); trials `bicycleCrunch`, `lyingLegRaise`, `russianTwist` and `birdDog`. Scene checks only: floor-circuit "Other bodies" `ana.pushUp#1` left foot 232.1 mm off its target; rescue's novice `res.walk#1` finds the right foot bearing nothing after `kneelBriefly`.
 
-Scene records tests-ci changed after this run, which no CI run has played yet: collect-and-shoot's `nia` shoots at the ring with `setShot` instead of an overarm `throwBall`, which no throw style lets reach the ring 19.6 degrees above the release line; shoot-around plays, and five-a-side waits on #4965, since #4915's `throwIn`, `setShot` and `twoHandCatch` are bound; the kickboxing round's Kai sways, parries, covers, checks, rolls and high-blocks with `defend` again (#4881).
+Scene records tests-ci changed after 2aeeee1283, which no bake has played yet:
+
+- 066af25daa: collect-and-shoot's `nia` shoots at the ring with `setShot` instead of an overarm `throwBall`, which no throw style lets reach the ring 19.6 degrees above the release line. shoot-around plays, and five-a-side waits on #4965, since #4915's `throwIn`, `setShot` and `twoHandCatch` are bound. The kickboxing round's Kai sways, parries, covers, checks, rolls and high-blocks with `defend` again (#4881).
+- 281f2cdbd3: volleyball and the longsword duel play, since `volleyDig`, `volleySet` and `wind` are bound. Every kick (`kickBall`, `kickRight`, `kickLeft`) gives the `ball-kick` capture case's backswing, follow-through and return. penalty waits on #4965 (the keeper's dive, the sliding tackle), and ball-yard on #4935 (the pitch) and #4916 (the toss).
 
 ## Peer-diff audit of tests, tolerances, lint and workflows
 
-Each commit from 5258aa6bcc to cf31c668d1 that touches a test, a tolerance, a lint rule or a workflow, read as a diff:
+Each commit from 5258aa6bcc to 281f2cdbd3 that touches a test, a tolerance, a lint rule or a workflow, read as a diff:
 
 | Commit | Change | Finding |
 | --- | --- | --- |
@@ -115,10 +114,15 @@ Each commit from 5258aa6bcc to cf31c668d1 that touches a test, a tolerance, a li
 | 14db01ff25 | the usage test adds the check options and a case that each has its own entry | adds checks |
 | 445bb217b3 | the forced scaffold test adds a retired instruction that `--force` removes and a workspace case that removes nothing | adds checks |
 | 8c08d7051a | the draw page tests expect the entry's warm-up before close and read the entry script by its new field; `settleProductionPageDependencies.test.ts` is new | consistent with the source change; adds checks |
+| ec56e95302, e282a8d1f0 | `config/rolldown.config.ts` drops the ttsc plugin from the ES build, and `config/package.json` the `@ttsc/unplugin` it imported | consistent: each package's `build` runs `ttsc` (type check and lint) before `rolldown`, and no package uses a ttsc transform, so no check is lost |
+| 813fd80b0a | the capture record fixtures carry `fileSha256`, and the record test refuses a drawn row whose digest is missing, uppercase or 63 digits long | adds checks |
+| b08276c4a0 | the pose and depth pass tests add a grown-capacity case, the viewport the pass restores and the reducer's min and max channels | adds checks |
+| 417b2feaf7 | `AutoMovieMotionHumanSport.test.ts` adds the instep kick: its five beats at exact times (1e-9 s) and each documented refusal beside an admitted neighbour | adds checks |
+| 281f2cdbd3 | tests-ci's own: `SceneBuildTypes.test.ts` adds the case that a fixed variant still owes its template's other required inputs; `test-run` restores and saves the ttsc plugin cache | adds a check; the cache step changes no step's command |
 
 ## #4994 skip census
 
-2026-12-10 10:00, HEAD 375c3404a1: 10 `Skipped until #4994` sites in 5 files. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1. 8e107d14fc lifted the `mountInspectorScene.test.ts` site. 0c919ed04c lifted the nine of 9378ae0087.
+2026-12-10 11:04, HEAD 832a0078fa: 10 `Skipped until #4994` sites in 5 files, unchanged since 375c3404a1. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1. 8e107d14fc lifted the `mountInspectorScene.test.ts` site. 0c919ed04c lifted the nine of 9378ae0087.
 
 ## #4883 vacuous-pass audit
 
@@ -128,16 +132,16 @@ Pattern scan of every `*.test.ts(x)` under `packages`, `gallery`, `website` and 
 - An early `return` inside a test: every site follows an assertion of the same condition (type narrowing) or is a `forEach` continue or a fixture's recursion.
 - A loop over a filtered collection: every site collects findings asserted empty or counts its checks and asserts the count.
 - A swallowing `catch {}`: `packages/engine/src/physics/AutoMovieEnginePhysics.test.ts:2929,3079,3100` treated any thrown error as the expected refusal, so a crash in `Playback.decode` passed as a refusal. motion-core's 8a4bda2657 asserts each refusal's message instead.
-- Rescan at 2aeeee1283 (09:37): no swallowing `catch`, `only`, `todo`, `skipIf` or `runIf` in any suite, and no `skip` outside the #4994 census. The audit's one finding is fixed; #4883 is resolved once the engine suite passes in `test-run` 48440540451.
+- Rescan at 2aeeee1283 (09:37) and 832a0078fa (11:04): no swallowing `catch`, `only`, `todo`, `skipIf` or `runIf` in any suite, and no `skip` outside the #4994 census. The audit's one finding is fixed, and the engine suite passes in `test-run` 48440540451 and 48447809999, so #4883 is resolved.
 - Earlier rounds: `website/src/**/*.test.ts` and `packages/evidence/src/**/*.test.ts` read in full, no vacuous pass.
 
 ## #5009 duplicate tests
 
-Tests whose bodies are identical once `AutoMovie<Name>.` qualifiers and whitespace are removed, in two files. motion-core's 6252543828 removed every engine copy and the meeting-timing copy, keeping each at its kernel; motion-visual's 0c3f844381 removed the hand-tool draw copies. Open at 2aeeee1283:
+Tests whose bodies are identical once `AutoMovie<Name>.` qualifiers and whitespace are removed, in two files. motion-core's 6252543828 removed every engine copy and the meeting-timing copy, keeping each at its kernel; motion-visual's 0c3f844381 removed the hand-tool draw copies. Open at 832a0078fa:
 
 | Test | Same body in | Owner |
 | --- | --- | --- |
-| `motions/src/internal/standing-transitions/standingTransitionsTakeAKnee.test.ts:16,26` | `standingTransitionsKneelBriefly.test.ts:15`, `standingTransitionsKneelSit.test.ts:26` | motion-everyday (deletions staged, not committed, at 09:37) |
+| `motions/src/internal/standing-transitions/standingTransitionsTakeAKnee.test.ts:16,26` | `standingTransitionsKneelBriefly.test.ts:15`, `standingTransitionsKneelSit.test.ts:26` | motion-everyday (deletions staged, not committed, at 11:04) |
 
 Near-duplicates (same title, at least 60% shared lines), open: `engine/src/internal/physical-playback/prepareCompletedPhysicalOwnership.test.ts` and `prepareSamplePhysicalOwnership.test.ts`; `prepareCompletedPhysicalPlaybackBreaks.test.ts` and `prepareLivePhysicalPlaybackBreaks.test.ts` (motion-core). 6252543828 removed `triangleRegionSelection.test.ts`.
 
@@ -162,7 +166,7 @@ Verdict: #4299 is closed as unreasonable (closing comment 2026-12-09T17:39Z). Th
 
 ## #5017 causes
 
-| Scene | State on 1a50d7719b (`website` 48434398903) | Owner |
+| Scene | State on 1a50d7719b (`website` 48434398903), unchanged on 2aeeee1283 (48440540441) | Owner |
 | --- | --- | --- |
 | talking-hands | unchanged: `Invalid array length` at `readHumanArmFrameGrid.ts:42`; its "Another seed" scene check runs out 300 s in the reads over the same grid (`motionHumanArmPlannedReads.ts:46,66`) | motion-core |
 | knights | timeout at 120 s, unchanged; its scene checks add `tor.flinch#1` on the hand that holds `swordT` and an unsettled `tor.lunge#1` sync | motion-core, motion-combat |
@@ -183,8 +187,8 @@ The bake reports authored refusals, unexpected refusals, worker failures and tim
 
 ## Open items from the hardcoding audit
 
-- `gallery/src/motions/package/MotionInventory.ts` binds 68 internals of `packages/motions/src/internal/**` by relative path, so the gallery shows calls a production cannot make (#4882). Each owner publishes the act; tests-ci moves the binding to the public name in the round it lands. cdf7d7d999 moved the 34 strikes, `perturb`, and `Firearm.draw` and `holster` (gallery acts `draw` and `holster`) to their public rows, and named `frontStance` as a public `martialArt` kind.
+- `gallery/src/motions/package/MotionInventory.ts` binds 68 internals of `packages/motions/src/internal/**` by relative path, so the gallery shows calls a production cannot make (#4882). Each owner publishes the act; tests-ci moves the binding to the public name in the round it lands. cdf7d7d999 moved the 34 strikes, `perturb`, and `Firearm.draw` and `holster` (gallery acts `draw` and `holster`) to their public rows, and named `frontStance` as a public `martialArt` kind. 066af25daa bound `throwIn`, `setShot` and `twoHandCatch`; 281f2cdbd3 bound `kickBall`, `kickRight`, `kickLeft`, `volleyDig`, `volleySet` and `wind`. `pitch` and `tennisForehandReturn` stay missing: no public template takes their lexicon rows (the dossier's 10:30 line to motion-combat).
 - `gallery/src/checks/check{VehicleScenes,Tourists,FarewellScene,EverydayScenes}.ts` read motions internals (`collider-audit` tangle and partner contact, `HUMAN_FOOT_BEARING`, seated `point`); they need public audit readers from motion-core (and motion-everyday's seated `point`), requested in the dossier on 2026-12-10.
 - `gallery/src/playground/data/playgroundActionParams.ts` injects the cast `sex` for `athletics`/`sprintStart` until motion-combat reads the stratum from the body.
-- No CI workflow runs the three older scenarios under `test/src/integration/` (`motion-take`, `production-check`, `prop-exchange`): `test-build` only type-checks them, and bd14446dfc's `test-run` step runs only #5064's scenario. Whether they join CI is triage-wiki's call.
+- No CI workflow runs the three older scenarios under `test/src/integration/` (`motion-take`, `production-check`, `prop-exchange`): `test-build` only type-checks them, and bd14446dfc's `test-run` step runs only #5064's scenario. Whether they join CI is triage-wiki's call, asked in the dossier on 2026-12-10 11:06; none of tests-ci's accepted issues covers them.
 - `.github/workflows/evidence.txt`: the evidence workflow is switched off by its extension since #4331/#4651; re-enabling it is the user's scope decision.
