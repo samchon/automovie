@@ -319,17 +319,22 @@ export namespace IAutoMovieMotionLegged {
     lean?: boolean;
 
     /**
-     * An unlocked spherical link with a free limit, such as a quadruped's
-     * `tail`. The branch hangs from the body, clear of the planted limb chains
-     * in either direction, and uses a different link from `neck`. The link
-     * needs a body whose centre of mass lies away from its joint, as
-     * `AutoMovieArchetypeQuadrupedEntity.of` gives it.
+     * The root of a tail, an unlocked spherical link such as a quadruped's
+     * `tail`, with the unlocked spherical links that hang from it one from
+     * another (a quadruped's `tailMiddle` and `tailTip`). The branch hangs
+     * from the body, clear of the planted limb chains in either direction,
+     * forks nowhere and holds no `neck`. Each link's segment runs from its
+     * joint to the next link's; the last link's runs to twice its centre of
+     * mass, so the last link needs a body whose centre of mass lies away
+     * from its joint, as `AutoMovieArchetypeQuadrupedEntity.of` gives it.
      *
-     * The tail trails its accelerating parent as a damped uniform rod, with
-     * length `L` twice its centre-of-mass distance in metres and a natural
-     * angular frequency of `sqrt(3 g / (2 L))` radians per second. Damping
-     * follows Bechthold et al.'s measured hanging-hair decrement through
-     * `AutoMovieEngineMotionSecondary`. Absent, the tail is carried rigidly.
+     * The tail trails its accelerating parent as a chain of damped uniform
+     * rods: each joint swings at the natural angular frequency
+     * `sqrt(3 g / (2 L))` radians per second of the rod it carries, `L` the
+     * length in metres from that joint to the tail's far end, so the chain
+     * curls toward its tip. Damping follows Bechthold et al.'s measured
+     * hanging-hair decrement through `AutoMovieEngineMotionSecondary`.
+     * Absent, the tail is carried rigidly.
      */
     tail?: Link;
   }

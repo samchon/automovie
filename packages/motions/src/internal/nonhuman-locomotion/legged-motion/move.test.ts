@@ -220,13 +220,13 @@ describe("legged mirrored pose", () => {
  *    stride clock's share.
  * 3. The first pose reads the trajectory at the requested second alone. Standing at
  *    the start, the root is the trajectory's placement and the neck and the tail at
- *    rest; accelerating away, the tail swings off its carriage.
+ *    rest; accelerating away, each of the tail's three links swings off its carriage.
  * 4. A swinging hoof rises above the ground.
  * 5. Before the plan's start it holds its first pose, and after its end its last.
  * 6. The same props give the same poses twice, and reads forward, backward and
  *    shuffled agree.
  * 7. Missing or incompatible joints refuse on their input axes. The neck and tail
- *    cannot compete with planting or each other.
+ *    cannot compete with planting or each other, and a tail may not fork.
  * 8. Cantering a 10 m left-hand circle at 5 m/s with `lean`, the body rolls by
  *    `atan(v² κ / g)` about its long axis, and every planted hoof stays put.
  *
@@ -377,24 +377,29 @@ describe("legged move", () => {
       "standing, the neck is at rest",
       qclose(standing.links.neck!, identity, 1e-12),
     );
-    predicate(
-      "standing, the tail hangs at rest",
-      qclose(standing.links.tail!, identity, 1e-9),
-    );
+    const caudal = ["tail", "tailMiddle", "tailTip"] as const;
+    for (const link of caudal)
+      predicate(
+        `standing, the tail hangs at rest at ${link}`,
+        qclose(standing.links[link]!, identity, 1e-9),
+      );
     // Accelerating at 1 m/s² from the stand, the tail swings off its rigid
-    // carriage: a driven damped pendulum leaves rest.
-    const swung: number = Math.max(
-      ...[0.5, 1, 1.5, 2].map((t: number): number =>
-        AutoMovieEngineQuaternion.angle(
-          plan.pose(plan.start + t).links.tail!,
-          identity,
+    // carriage: a driven damped chain leaves rest, each link turning on its
+    // own joint, so it curls rather than swinging stiff from the dock.
+    for (const link of caudal) {
+      const swung: number = Math.max(
+        ...[0.5, 1, 1.5, 2].map((t: number): number =>
+          AutoMovieEngineQuaternion.angle(
+            plan.pose(plan.start + t).links[link]!,
+            identity,
+          ),
         ),
-      ),
-    );
-    predicate(
-      `accelerating, the tail swings behind its carriage (${swung})`,
-      swung > 0,
-    );
+      );
+      predicate(
+        `accelerating, the tail's ${link} swings behind its carriage (${swung})`,
+        swung > 0,
+      );
+    }
 
     // 4. A swing rises.
     const swing: IAutoMovieMotionLegged.IStance = moved.footfalls.stances.find(
@@ -503,15 +508,33 @@ describe("legged move", () => {
       "tail",
     );
     equals(
-      "a tail without its own body centre",
+      "a tail whose last link has no body centre",
       axis({
         entity: {
           ...entity,
           bodies: entity.bodies.filter(
             (
               body: IAutoMovieEntity<AutoMovieQuadrupedLink>["bodies"][number],
-            ): boolean => body.link !== "tail",
+            ): boolean => body.link !== "tailTip",
           ),
+        },
+      }),
+      "tail",
+    );
+    equals(
+      "a tail that forks",
+      axis({
+        entity: {
+          ...entity,
+          rig: {
+            ...entity.rig,
+            bones: entity.rig.bones.map(
+              (
+                bone: IAutoMovieArticulatedRig.IBone<AutoMovieQuadrupedLink>,
+              ): IAutoMovieArticulatedRig.IBone<AutoMovieQuadrupedLink> =>
+                bone.bone === "tailTip" ? { ...bone, parent: "tail" } : bone,
+            ),
+          },
         },
       }),
       "tail",

@@ -64,10 +64,14 @@ describe("legged quadruped actions", () => {
         mass: dog.properties.mass,
       },
     };
+    // The seated tail tucks by 65 degrees, curled in equal shares over its
+    // three caudal links.
+    const CAUDAL = ["tail", "tailMiddle", "tailTip"] as const;
+    const tuck: number = 65 / CAUDAL.length;
     const seatedTurns: IAutoMovieMotionLegged.IPoseKey<
       string,
       AutoMovieQuadrupedLink
-    >["turns"] = { tail: [65, 0, 0] };
+    >["turns"] = { tail: [tuck, 0, 0], tailMiddle: [tuck, 0, 0], tailTip: [tuck, 0, 0] };
     const sit: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = expectPlan(
       quadrupedSit({
         ...context,
@@ -147,12 +151,13 @@ describe("legged quadruped actions", () => {
       ),
     );
     const seatedTail: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(65);
-    predicate(
-      "both seated keys carry the authored tail turn",
-      qclose(sit.pose(3.75).links.tail!, seatedTail) &&
-        qclose(stand.pose(5.25).links.tail!, seatedTail),
-    );
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(tuck);
+    for (const link of CAUDAL)
+      predicate(
+        `both seated keys carry the authored tail turn at ${link}`,
+        qclose(sit.pose(3.75).links[link]!, seatedTail) &&
+          qclose(stand.pose(5.25).links[link]!, seatedTail),
+      );
     predicate(
       "the initial and final square stands lift the haunches clear of the floor",
       haunches(sit, 0.25).y > AutoMovieEngineFilmTolerance.SITE &&

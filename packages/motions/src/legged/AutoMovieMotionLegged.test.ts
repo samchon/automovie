@@ -63,10 +63,14 @@ describe("legged postures sit", () => {
       hip: rest.links.leftHindFemur.position.y,
       mass: dog.properties.mass,
     };
+    // The seated tail tucks by 65 degrees, curled in equal shares over its
+    // three caudal links.
+    const tuck = [65 / 3, 0, 0] as const;
+    const tucked = { tail: tuck, tailMiddle: tuck, tailTip: tuck } as const;
     const keys = [
       { time: 0.75, posture: "stand", stop: true },
-      { time: 3.75, posture: "sit", turns: { tail: [65, 0, 0] }, stop: true },
-      { time: 5.25, posture: "sit", turns: { tail: [65, 0, 0] }, stop: true },
+      { time: 3.75, posture: "sit", turns: tucked, stop: true },
+      { time: 5.25, posture: "sit", turns: tucked, stop: true },
       { time: 8.25, posture: "stand", stop: true },
     ] as const;
     const result = AutoMovieMotionLegged.pose({ entity, table, body, keys });

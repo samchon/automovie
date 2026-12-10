@@ -48,15 +48,16 @@ export function prepareLeggedPostureLimb<
   const chain: IAutoMovieMotionChain.ILink[] = [];
   for (const id of links) {
     const bone: IAutoMovieArticulatedRig.IBone<Link> = bones[id]!;
+    // The closure turns each link about all three axes; a declared range
+    // bounds the turn and the rig admits each fitted key below.
     if (
       bone.joint.type !== "spherical" ||
-      bone.joint.limit.type !== "free" ||
       (bone.joint.locked?.length ?? 0) > 0
     )
       return refuseLeggedPosture(
         "entity.rig",
         id,
-        "Use freely turning spherical joints in the planted chain.",
+        "Use unlocked spherical joints in the planted chain.",
       );
     chain.push({
       link: id,
@@ -173,10 +174,12 @@ export function prepareLeggedPostureLimb<
     }
     return { id: plant.id, links, parent, keys: fitted, close, bend };
   } catch (error) {
+    // A degenerate chain, or a fitted key the rig refuses outside a joint's
+    // declared range.
     return refuseLeggedPosture(
       "entity.effectors",
       plant.id,
-      "Give a nondegenerate limb chain.",
+      "Give a nondegenerate limb chain that reaches its plants inside its joints' ranges.",
       String(error),
     );
   }

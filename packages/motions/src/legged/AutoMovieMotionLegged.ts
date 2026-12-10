@@ -139,15 +139,19 @@ export namespace AutoMovieMotionLegged {
    * at contact and trajectory keys, refusing a foot they cannot keep within
    * the film's rigid-contact tolerance. A one-link chain turns in closed form.
    * The sole aligns to `props.ground.normal` when given, else keeps its rest
-   * attitude at the stance heading. A `props.tail` trails its parent by the
-   * engine's damped secondary motion. An effector with `swingFold` folds its
+   * attitude at the stance heading. A tail rooted at `props.tail` trails its
+   * parent by the engine's damped secondary motion, its chain curling link by
+   * link. An effector with `swingFold` folds its
    * next-to-last joint to the gait's `fold` at swing apex on a minimum-jerk
    * share, adding nothing at lift-off or touchdown. The pose is a pure
    * function of film seconds and holds its endpoints outside its plan.
    *
-   * Draw the result with `AutoMovieEngineEntity.draw`; a rider or leader
+   * Draw the result with the reader `AutoMovieEngineEntity.prepareDraw(model,
+   * prepared)` gives, called with each pose; an archetype whose parts ride
+   * more than one link (a harnessed or packed horse's backstrap and croup
+   * piece) lays them again through its `reposed(parts)`. A rider or leader
    * reads its sites, `stride` cycle and footfall instants through
-   * `AutoMovieEngineEntity.reader`.
+   * `AutoMovieEngineEntity.prepareReader`.
    *
    * @example
    *   const horse = AutoMovieArchetypeHorse.create({}, 1);
@@ -181,11 +185,13 @@ export namespace AutoMovieMotionLegged {
    *   effector carries or a foot path the fitted articulation cannot hold
    *   (`entity.effectors`), a chain link off a spherical joint
    *   or a chain with no parent (`entity.rig`), or a swing fold whose link is
-   *   not the next-to-last, with a flexion axis, of a chain of four or five
-   *   unlocked, freely turning spherical joints (`entity.effectors.swingFold`).
+   *   not the next-to-last, with a flexion axis whose declared range holds
+   *   the rest, of a chain of four or five unlocked spherical joints
+   *   (`entity.effectors.swingFold`).
    *   Use a spherical neck joint outside the limb chains (`neck`), a separate
-   *   free spherical tail branch with a body centre away from its joint
-   *   (`tail`) and upward directions for every supplied terrain normal
+   *   unforked chain of unlocked spherical tail links, each joint away from
+   *   the next and the last with a body centre away from its joint (`tail`),
+   *   and upward directions for every supplied terrain normal
    *   (`ground.normal`).
    */
   export function move<

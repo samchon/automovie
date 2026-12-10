@@ -18,7 +18,7 @@ import { prepareReachTip } from "./prepareLeggedArticulationClosure-operations/p
 
 /**
  * The chain's articulation with its tip link's joint on `tip` and the tip
- * link at `rotation`, from guides on a free chain of three links or more.
+ * link at `rotation`, from guides on an unlocked chain of three links or more.
  * With three, the first two links reach the tip's joint directly. A supplied
  * world bend direction chooses the intermediate joint's side independently
  * of how the parent is tilted. A world attitude can also guide the bent link
