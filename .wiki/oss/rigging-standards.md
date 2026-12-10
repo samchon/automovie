@@ -2,7 +2,9 @@
 
 Owner: `motion-visual`. Evidence for the open-source standard issue #5055 rigs every
 archetype by. Verified 2026-12-10 against the cited upstream sources; each row names what
-was read and the rule automovie takes from it.
+was read and the rule automovie takes from it. The rules applied for #5045, #5051 and
+#5052, the dog's skeleton sites and the capsule bars are in commits W3 and W4 of
+`../visual/motion-visual-handover.md`. They were committed unverified at user order 11.
 
 ## Sources read
 
@@ -21,6 +23,13 @@ was read and the rule automovie takes from it.
   finger −15..100°; scapula supinate −15..35°, abduct −15..20°, extend ±30°. Ranges are in
   degrees, MuJoCo's default, since the file's `<compiler>` sets no `angle`. Rule: a rig
   publishes measured per-joint bounds, never a blanket free limit (#5051).
+- Each range is an offset from the model's zero pose (`qpos0`) about the joint's own
+  axis. Rule: a rig whose rest differs from dm's zero pose converts a range through
+  the included angle at dm's zero pose before applying it about its own rest. The first
+  #5051 implementation (W4 of `../visual/motion-visual-handover.md`, committed
+  unverified on 2026-12-10) applies the offsets about the rig's rest. That is the likely
+  cause of its ride violations (`../visual/archetype-findings.md` § Verification round of
+  12:18).
 - Spine layout, read from the whole file on 2026-12-10 by 08:10: 7 lumbar bodies (`L_1`…`L_7`)
   carry 4 extend and 4 bend joints (on L_1, L_3, L_5, L_7) and 3 twist joints (L_2, L_4,
   L_6); 7 cervical bodies (`C_1`…`C_7`) the same pattern, with `atlas` on the skull; 21
