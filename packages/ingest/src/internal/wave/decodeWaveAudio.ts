@@ -140,7 +140,7 @@ export function decodeWaveAudio(
       fail(
         props.path,
         "chunk-extent",
-        `is a truncated RIFF/WAVE container: its "${id}" chunk declares ${formatCount(size, "byte")} but only ${bytes.byteLength - body} remain.`,
+        `is a truncated RIFF/WAVE container: its "${id}" chunk declares ${formatCount(size, "byte")}${size % 2 === 0 ? "" : " and a pad byte"}, but the file ends ${formatCount(bytes.byteLength - body, "byte")} after the chunk header.`,
       );
     if (id === "fmt ") {
       if (format !== null)
