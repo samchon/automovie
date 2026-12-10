@@ -1,7 +1,7 @@
 import type {
   IAutoMovieIndexedSoftCloth,
-  IAutoMovieValidation,
-  IAutoMovieValidationFailure,
+  IAutoMovieConstraintValidation,
+  IAutoMovieConstraintValidationFailure,
 } from "@automovie/interface";
 
 import type {
@@ -29,7 +29,7 @@ import {
  */
 export function prepareIndexedSoftClothDomain(
   domain: IAutoMovieIndexedSoftCloth,
-): IAutoMovieValidationFailure | {
+): IAutoMovieConstraintValidationFailure | {
   success: true;
   prepareStepWithBoundaries(
     state?: string | null,
@@ -37,7 +37,7 @@ export function prepareIndexedSoftClothDomain(
   ): ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries>;
 } {
   let indexed: IIndexedSoftClothTopology | undefined;
-  const validation: IAutoMovieValidation = inspectSoftBodyDomain(
+  const validation: IAutoMovieConstraintValidation = inspectSoftBodyDomain(
     { domain },
     (cloth: IAutoMovieIndexedSoftCloth): number => {
       indexed = prepareIndexedSoftCloth(cloth);

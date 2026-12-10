@@ -15,7 +15,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -137,7 +137,7 @@ export namespace preparePhysicalSupportInput {
       /** Source film duration in seconds. */
       duration: number;
       /** Ordinary clinical schema and motion limits of the public pose. */
-      clinical: IAutoMovieValidation;
+      clinical: IAutoMovieConstraintValidation;
       /**
        * Physical measurements before the handoff, including any native
        * disagreement.

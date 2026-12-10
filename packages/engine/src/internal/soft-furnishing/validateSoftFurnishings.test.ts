@@ -5,7 +5,7 @@ import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
   IAutoMovieValidateSoftFurnishings,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validateSoftFurnishings } from "./validateSoftFurnishings";
@@ -108,7 +108,7 @@ function props(
   return { environment, furnishings: [drape()], domains: [panel()], ...partial };
 }
 
-function refusals(validation: IAutoMovieValidation): [string, string][] {
+function refusals(validation: IAutoMovieConstraintValidation): [string, string][] {
   return validation.success
     ? []
     : validation.violations.map((v) => [v.path, v.expected]);
@@ -162,7 +162,7 @@ test("reports ownership duplicates unless they are prevalidated", () => {
 
 test("re-paths each domain's own findings and refuses a duplicated domain id", () => {
   const broken: IAutoMovieSoftBodyDomain = panel({ mass: [1] });
-  const validation: IAutoMovieValidation = validateSoftFurnishings(
+  const validation: IAutoMovieConstraintValidation = validateSoftFurnishings(
     props({ domains: [panel(), broken], furnishings: [] }),
   );
   const paths: string[] = validation.success ? [] : validation.violations.map((v) => v.path);

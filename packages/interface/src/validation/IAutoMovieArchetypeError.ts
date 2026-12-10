@@ -1,0 +1,20 @@
+import type { IAutoMovieError } from "./IAutoMovieError";
+
+/** A finding about a modeled archetype's input, affordance or articulation. */
+export interface IAutoMovieArchetypeError
+  extends IAutoMovieError<"archetype", IAutoMovieArchetypeError.Kind> {
+  /** Producer that owns the admitted contract. */
+  readonly archetype: string;
+
+  /** Parameter or contact axis on which admission failed. */
+  readonly axis: string;
+
+  /** Feasible input, or null when no range or list applies. */
+  readonly feasible: IAutoMovieError.IFeasible | null;
+}
+
+/** Archetype finding categories. */
+export namespace IAutoMovieArchetypeError {
+  /** Parameter admission, affordance lookup, articulation or contact site. */
+  export type Kind = "parameter" | "affordance" | "articulation" | "site";
+}

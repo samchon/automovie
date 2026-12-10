@@ -1,13 +1,13 @@
 import type {
   AutoMovieViolationKind,
   IAutoMovieConstraintViolation,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 
 /** Match an advisory kind and path fragment only on a successful validation. */
 export function hasWarning(
-  v: IAutoMovieValidation,
+  v: IAutoMovieConstraintValidation,
   kind: AutoMovieViolationKind,
   pathIncludes: string,
 ): boolean {

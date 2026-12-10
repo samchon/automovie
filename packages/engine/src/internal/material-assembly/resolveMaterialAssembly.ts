@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedAssembly,
   IAutoMovieResolvedLayer,
   IAutoMovieValidateMaterialAssembly,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validateMaterialAssembly } from "./validateMaterialAssembly";
@@ -13,7 +13,7 @@ import { validateMaterialAssembly } from "./validateMaterialAssembly";
 export function resolveMaterialAssembly(
   props: IAutoMovieValidateMaterialAssembly.IProps,
 ): IAutoMovieResolvedAssembly {
-  const validated: IAutoMovieValidation =
+  const validated: IAutoMovieConstraintValidation =
     validateMaterialAssembly(props);
   if (validated.success === false) {
     const first: IAutoMovieConstraintViolation = validated.violations[0]!;

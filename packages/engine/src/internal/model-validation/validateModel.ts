@@ -6,7 +6,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieValidateModel,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -41,7 +41,7 @@ import { validateUniqueValues } from "./validateUniqueValues";
  */
 export function validateModel(
   props: IAutoMovieValidateModel.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const path: string = "$input";
   const collector: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
@@ -205,7 +205,7 @@ export function validateModel(
 
   if (model.body !== null) validateBody(model.body, `${path}.body`, collector);
 
-  const profileValidation: IAutoMovieValidation = validateProfileCapabilities({
+  const profileValidation: IAutoMovieConstraintValidation = validateProfileCapabilities({
     profiles: model.profiles ?? [],
   });
   collector.items.push(

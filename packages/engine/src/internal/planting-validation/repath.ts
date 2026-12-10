@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -7,7 +7,7 @@ import type {
 export function repath(
   out: IAutoMovieViolationCollector,
   path: string,
-  validation: IAutoMovieValidation,
+  validation: IAutoMovieConstraintValidation,
 ): void {
   if (validation.success === true) return;
   for (const item of validation.violations)

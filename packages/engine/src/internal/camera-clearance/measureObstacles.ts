@@ -1,7 +1,7 @@
 import {
   IAutoMovieModel,
   IAutoMovieScene,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   type IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
@@ -46,7 +46,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
       let extent: IAutoMovieSubjectBox | null;
       let radius: number = 0;
       try {
-        const validation: IAutoMovieValidation = validateModel({
+        const validation: IAutoMovieConstraintValidation = validateModel({
           model,
         });
         if (validation.success === false) {

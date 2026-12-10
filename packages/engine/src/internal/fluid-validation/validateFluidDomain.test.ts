@@ -3,7 +3,7 @@ import { test } from "vitest";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validateFluidDomain } from "./validateFluidDomain";
@@ -49,7 +49,7 @@ function pond(partial: Partial<IAutoMovieFluidDomain> = {}): IAutoMovieFluidDoma
   };
 }
 
-function refusals(validation: IAutoMovieValidation): [string, string][] {
+function refusals(validation: IAutoMovieConstraintValidation): [string, string][] {
   return validation.success
     ? []
     : validation.violations.map((v) => [v.path, v.expected]);

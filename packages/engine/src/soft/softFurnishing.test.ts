@@ -4,7 +4,7 @@ import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
   IAutoMovieSoftFurnishingFrame,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,7 +31,7 @@ function check(props: {
   furnishings?: IAutoMovieSoftFurnishing[];
   domains?: IAutoMovieSoftBodyDomain[];
   semantic?: boolean;
-}): IAutoMovieValidation {
+}): IAutoMovieConstraintValidation {
   return AutoMovieEngineSoftFurnishing.validateSoftFurnishings({
     environment: roomEnvironment({ semantic: props.semantic }),
     furnishings: props.furnishings ?? [softFurnishing()],
@@ -40,7 +40,7 @@ function check(props: {
 }
 
 /** Whether no violation lands on the furnishing's containment path. */
-function notAccusedOfHanging(validation: IAutoMovieValidation): boolean {
+function notAccusedOfHanging(validation: IAutoMovieConstraintValidation): boolean {
   return validation.success === false && validation.violations.every((item) => !item.path.includes("furnishings[0].domain"));
 }
 
@@ -50,7 +50,7 @@ describe("AutoMovieEngineSoftFurnishing.validateSoftFurnishings", () => {
   });
 
   it("names every broken reference and accepts a declared state", () => {
-    const cases: [string, IAutoMovieValidation, string][] = [
+    const cases: [string, IAutoMovieConstraintValidation, string][] = [
       ["environment", check({ furnishings: [softFurnishing({ environment: "other" })] }), "furnishings[0].environment"],
       ["space", check({ furnishings: [softFurnishing({ space: "attic" })] }), "furnishings[0].space"],
       ["support", check({ furnishings: [softFurnishing({ supports: ["rail"] })] }), "furnishings[0].supports[0]"],

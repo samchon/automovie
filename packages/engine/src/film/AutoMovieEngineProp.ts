@@ -11,7 +11,7 @@ import {
   IAutoMoviePropSpec,
   IAutoMovieStageSetPiece,
   IAutoMovieTransform,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   type IAutoMovieFootprint,
   type IAutoMovieForgedProp,
@@ -124,7 +124,7 @@ export namespace AutoMovieEngineProp {
         spec.model.skeleton.id,
       );
 
-    const validated: IAutoMovieValidation = AutoMovieEngineModelValidation.validateModel(
+    const validated: IAutoMovieConstraintValidation = AutoMovieEngineModelValidation.validateModel(
       {
         model: spec.model,
       },
@@ -629,7 +629,7 @@ export namespace AutoMovieEngineProp {
    */
   export function validatePropPlacements(
     props: IAutoMovieValidatePropPlacements.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
     const byNode: Props = indexBy(

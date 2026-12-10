@@ -22,7 +22,7 @@ import {
   type IAutoMovieSkeleton,
   type IAutoMovieStageSetPiece,
   type IAutoMovieTransform,
-  type IAutoMovieValidation,
+  type IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import {
@@ -1110,7 +1110,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
         props?: IAutoMoviePropSpec[],
         set?: IAutoMovieStageSetPiece[],
         builtEnvironments?: IAutoMovieBuiltEnvironment[],
-      ) => IAutoMovieValidation;
+      ) => IAutoMovieConstraintValidation;
       violated: (
         mutate: (
           props: IAutoMoviePropSpec[],
@@ -1146,7 +1146,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
         props?: IAutoMoviePropSpec[],
         set?: IAutoMovieStageSetPiece[],
         builtEnvironments?: IAutoMovieBuiltEnvironment[],
-      ) => IAutoMovieValidation;
+      ) => IAutoMovieConstraintValidation;
       violated: (
         mutate: (
           props: IAutoMoviePropSpec[],
@@ -1201,7 +1201,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
         props?: IAutoMoviePropSpec[],
         set?: IAutoMovieStageSetPiece[],
         builtEnvironments?: IAutoMovieBuiltEnvironment[],
-      ) => IAutoMovieValidation;
+      ) => IAutoMovieConstraintValidation;
       violated: (
         mutate: (
           props: IAutoMoviePropSpec[],
@@ -1246,7 +1246,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
         props?: IAutoMoviePropSpec[],
         set?: IAutoMovieStageSetPiece[],
         builtEnvironments?: IAutoMovieBuiltEnvironment[],
-      ) => IAutoMovieValidation;
+      ) => IAutoMovieConstraintValidation;
       violated: (
         mutate: (
           props: IAutoMoviePropSpec[],
@@ -1362,7 +1362,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
             props[LAMP]!.placement!.clearance[0]!.min.x =
               props[LAMP]!.placement!.clearance[0]!.max.x + 1;
             set[CHARGER]!.position = { x: 1.5, y: 0.9, z: 0 };
-            const result: IAutoMovieValidation = validate(
+            const result: IAutoMovieConstraintValidation = validate(
               props,
               set,
               environments,
@@ -1403,7 +1403,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
             ];
             props[CABINET]!.placement!.footprint!.min.x =
               props[CABINET]!.placement!.footprint!.max.x + 1;
-            const result: IAutoMovieValidation = validate(
+            const result: IAutoMovieConstraintValidation = validate(
               props,
               set,
               environments,
@@ -1515,7 +1515,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
             ];
             props.push(props[TABLE]!);
             set[LAMP]!.position.y = 1.2;
-            const result: IAutoMovieValidation = validate(
+            const result: IAutoMovieConstraintValidation = validate(
               props,
               set,
               environments,
@@ -1551,7 +1551,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
                 affordance: "top",
               },
             };
-            const result: IAutoMovieValidation = validate(
+            const result: IAutoMovieConstraintValidation = validate(
               props,
               set,
               environments,
@@ -1648,7 +1648,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
         [
           "unrelatedPairStillRefused",
           (): boolean => {
-            const result: IAutoMovieValidation = validate(pairProps, pairSet);
+            const result: IAutoMovieConstraintValidation = validate(pairProps, pairSet);
             return (
               result.success === false &&
               result.violations.some(
@@ -1690,7 +1690,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
         props?: IAutoMoviePropSpec[],
         set?: IAutoMovieStageSetPiece[],
         builtEnvironments?: IAutoMovieBuiltEnvironment[],
-      ) => IAutoMovieValidation;
+      ) => IAutoMovieConstraintValidation;
       violated: (
         mutate: (
           props: IAutoMoviePropSpec[],
@@ -1772,7 +1772,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
         props?: IAutoMoviePropSpec[],
         set?: IAutoMovieStageSetPiece[],
         builtEnvironments?: IAutoMovieBuiltEnvironment[],
-      ) => IAutoMovieValidation;
+      ) => IAutoMovieConstraintValidation;
       violated: (
         mutate: (
           props: IAutoMoviePropSpec[],
@@ -1846,7 +1846,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
         }),
       );
       prop.placement!.relations = relations;
-      const distinct: IAutoMovieValidation = AutoMovieEngineProp.validatePropPlacements(
+      const distinct: IAutoMovieConstraintValidation = AutoMovieEngineProp.validatePropPlacements(
         {
           props: [prop],
           set: [],
@@ -1859,7 +1859,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
             item.expected.includes("declared twice for the same target"),
         ).length, 0, `${targets[0].kind} distinct fields retain identity`);
       relations.push(relations[0]!);
-      const repeated: IAutoMovieValidation = AutoMovieEngineProp.validatePropPlacements(
+      const repeated: IAutoMovieConstraintValidation = AutoMovieEngineProp.validatePropPlacements(
         {
           props: [prop],
           set: [],
@@ -2273,7 +2273,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
     props: IAutoMoviePropSpec[] = registry(),
     pieces: IAutoMovieStageSetPiece[] = set(),
     environments: IAutoMovieBuiltEnvironment[] = [propEnvironment()],
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return AutoMovieEngineProp.validatePropPlacements({
       props,
       set: pieces,
@@ -2295,7 +2295,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
     const pieces: IAutoMovieStageSetPiece[] = set();
     const environments: IAutoMovieBuiltEnvironment[] = [propEnvironment()];
     mutate(props, pieces, environments);
-    const result: IAutoMovieValidation = validate(props, pieces, environments);
+    const result: IAutoMovieConstraintValidation = validate(props, pieces, environments);
     return (
       result.success === false &&
       result.violations.some(
@@ -2462,7 +2462,7 @@ describe("AutoMovieEngineProp.validatePropPlacements", (): void => {
             ];
             props[CHAIR]!.model.imported!.lod[0]!.digest = "sha256:not-a-digest";
             pieces[CHAIR]!.position.y = 0.95;
-            const result: IAutoMovieValidation = validate(
+            const result: IAutoMovieConstraintValidation = validate(
               props,
               pieces,
               environments,
@@ -2688,7 +2688,7 @@ describe("AutoMovieEngineProp.propBlockedPassages", (): void => {
       "a probe clear of everything blocks nothing",
     );
 
-    const validation: IAutoMovieValidation =
+    const validation: IAutoMovieConstraintValidation =
       AutoMovieEngineArchitecture.validateBuiltEnvironment({
         environment: corridors(),
       });

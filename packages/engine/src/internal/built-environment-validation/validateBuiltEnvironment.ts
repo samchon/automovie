@@ -8,7 +8,7 @@ import type {
   IAutoMovieModel,
   IAutoMoviePlanarPoint,
   IAutoMovieValidateBuiltEnvironment,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -46,7 +46,7 @@ const CONNECTOR_KINDS: readonly IAutoMovieBuiltConnector["kind"][] = [
 
 export function validateBuiltEnvironment(
   props: IAutoMovieValidateBuiltEnvironment.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const environment: IAutoMovieBuiltEnvironment = props.environment;
   const collector: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();

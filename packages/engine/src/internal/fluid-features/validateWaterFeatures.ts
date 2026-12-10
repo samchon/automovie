@@ -4,7 +4,7 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieFluidDomain,
   IAutoMovieValidateWaterFeatures,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
   IAutoMovieWaterFeature,
@@ -22,7 +22,7 @@ import { strayCell } from "./strayCell";
  */
 export function validateWaterFeatures(
   props: IAutoMovieValidateWaterFeatures.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const environment: IAutoMovieBuiltEnvironment = props.environment;
   const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";
@@ -66,7 +66,7 @@ export function validateWaterFeatures(
           domain.id,
         );
       seenDomains.add(domain.id);
-      const validation: IAutoMovieValidation = validateFluidDomain({ domain });
+      const validation: IAutoMovieConstraintValidation = validateFluidDomain({ domain });
       soundness.set(domain.id, validation.success);
       // Re-path rather than re-word: the domain's own violation keeps its kind,
       // its measured overshoot and its severity, so a binding report reads as the

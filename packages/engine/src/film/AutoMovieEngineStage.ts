@@ -10,7 +10,7 @@ import {
   IAutoMovieStageCamera,
   IAutoMovieStageLight,
   IAutoMovieStageSetPiece,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   type IAutoMovieFog,
   type IAutoMovieMedium,
@@ -156,7 +156,7 @@ export namespace AutoMovieEngineStage {
 
     let supportSpace: IAutoMovieSpace | undefined;
     if (staging.space !== undefined) {
-      const validated: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSpace(
+      const validated: IAutoMovieConstraintValidation = AutoMovieEngineProductionValidation.validateSpace(
         {
           space: staging.space,
         },
@@ -178,7 +178,7 @@ export namespace AutoMovieEngineStage {
       out,
     );
     if (staging.environment !== undefined) {
-      const validated: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSceneEnvironment({
+      const validated: IAutoMovieConstraintValidation = AutoMovieEngineProductionValidation.validateSceneEnvironment({
         environment: staging.environment,
         lights: staging.lights.map(
           (

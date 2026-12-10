@@ -5,7 +5,7 @@ import type {
   IAutoMovieMeasureQuantities,
   IAutoMovieQuantityFinding,
   IAutoMovieQuantityReport,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
@@ -36,7 +36,7 @@ export function measureQuantities(
     throw new Error(
       `quantity report contributor bound must be at least 1, but was ${bound}`,
     );
-  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+  const validated: IAutoMovieConstraintValidation = validateBuiltEnvironment({
     environment,
   });
   if (validated.success === false) {

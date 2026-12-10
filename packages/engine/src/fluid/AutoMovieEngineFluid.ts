@@ -9,7 +9,7 @@ import type {
   IAutoMovieSampleFluidSpray,
   IAutoMovieValidateFluidDomain,
   IAutoMovieValidateWaterFeatures,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
 
@@ -366,7 +366,7 @@ export namespace AutoMovieEngineFluid {
 
   export function validateFluidDomain(
     props: IAutoMovieValidateFluidDomain.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateFluidDomainInternal(props);
   }
 
@@ -400,7 +400,7 @@ export namespace AutoMovieEngineFluid {
 
   export function validateWaterFeatures(
     props: IAutoMovieValidateWaterFeatures.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateWaterFeaturesInternal(props);
   }
 }

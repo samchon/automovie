@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieConstraintViolation, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieBuiltEnvironment, IAutoMovieConstraintViolation, IAutoMovieConstraintValidation } from "@automovie/interface";
 import { AutoMovieEngineArchitecture } from "../../../architecture/AutoMovieEngineArchitecture";
 import { builtConnectorTestLevels as levels } from "./builtConnectorTestLevels";
 
@@ -22,7 +22,7 @@ export function builtConnectorTestRefusalPaths(
 ): string[] {
   const value: IAutoMovieBuiltEnvironment = levels();
   mutate(value);
-  const validation: IAutoMovieValidation =
+  const validation: IAutoMovieConstraintValidation =
     AutoMovieEngineArchitecture.validateBuiltEnvironment({
       environment: value,
     });

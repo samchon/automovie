@@ -5,7 +5,7 @@ import type {
   IAutoMovieConstraintViolation,
   IAutoMovieStageSetPiece,
   IAutoMovieSubjectContribution,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
@@ -22,7 +22,7 @@ import { stageSpaces } from "./stageSpaces";
 export function lowerBuiltEnvironment(
   environment: IAutoMovieBuiltEnvironment,
 ): IAutoMovieSubjectContribution {
-  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+  const validated: IAutoMovieConstraintValidation = validateBuiltEnvironment({
     environment,
   });
   if (validated.success === false) {

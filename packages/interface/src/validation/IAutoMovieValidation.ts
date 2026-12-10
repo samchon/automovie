@@ -1,16 +1,24 @@
-import type { IAutoMovieValidationFailure } from "./IAutoMovieValidationFailure";
-import type { IAutoMovieValidationSuccess } from "./IAutoMovieValidationSuccess";
+import type { IAutoMovieError } from "./IAutoMovieError";
+import type { IAutoMovieValidationFailed } from "./IAutoMovieValidationFailed";
+import type { IAutoMovieValidationFallback } from "./IAutoMovieValidationFallback";
+import type { IAutoMovieValidationPassed } from "./IAutoMovieValidationPassed";
 
-/**
- * Result of the engine validation checks actually invoked for an artifact.
- *
- * The success discriminator means no collected error-severity violation;
- * warning-only results retain advice without failing. Failure carries the
- * complete collected violations. Selected Production ingress uses typia's
- * separate data/errors envelope and projects schema findings at its boundary;
- * this record neither shares those fields nor proves that every structural or
- * domain validator ran.
- */
-export type IAutoMovieValidation =
-  | IAutoMovieValidationSuccess
-  | IAutoMovieValidationFailure;
+/** A realized SDK value or its collected errors and declared fallback. */
+export type IAutoMovieValidation<
+  T,
+  E extends IAutoMovieError = IAutoMovieError,
+  Fallback = never,
+> = IAutoMovieValidation.ISuccess<T, E> | IAutoMovieValidation.IFailure<E, Fallback>;
+
+/** Branch shapes of a public SDK validation. */
+export namespace IAutoMovieValidation {
+  /** The operation realized its requested value. */
+  export type ISuccess<T, E extends IAutoMovieError> =
+    IAutoMovieValidationPassed<T, E>;
+
+  /** A failure exposes data only when its operation supplies a fallback. */
+  export type IFailure<E extends IAutoMovieError, Fallback = never> =
+    [Fallback] extends [never]
+      ? IAutoMovieValidationFailed<E>
+      : IAutoMovieValidationFallback<E, Fallback>;
+}

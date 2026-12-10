@@ -5,7 +5,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshTopologyValidationProps,
   IAutoMovieValidateSelfIntersection,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationAppendRangeSink,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -38,7 +38,7 @@ export namespace AutoMovieEngineShapeValidation {
    */
   export function validateMeshTopology(
     props: IAutoMovieMeshTopologyValidationProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateMeshTopologyImplementation(props);
   }
 
@@ -84,7 +84,7 @@ export namespace AutoMovieEngineShapeValidation {
    */
   export function validateSelfIntersection(
     props: IAutoMovieValidateSelfIntersection.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateSelfIntersectionImplementation(props);
   }
 }

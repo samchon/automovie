@@ -4,7 +4,7 @@ import type {
   IAutoMovieSoftFurnishing,
   IAutoMovieSoftNamedState,
   IAutoMovieValidateSoftFurnishings,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -22,13 +22,13 @@ import { validateAutoMovieSoftFurnishingDomainOwnership } from "./validateAutoMo
  */
 export function validateSoftFurnishings(
   props: IAutoMovieValidateSoftFurnishings.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const { environment, furnishings, domains }: typeof props = props;
   const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   if (props.domainOwnership !== "prevalidated") {
-    const ownership: IAutoMovieValidation =
+    const ownership: IAutoMovieConstraintValidation =
       validateAutoMovieSoftFurnishingDomainOwnership(furnishings);
     if (ownership.success === false) out.items.push(...ownership.violations);
   }
@@ -46,7 +46,7 @@ export function validateSoftFurnishings(
         domain.id,
       );
 
-    const validation: IAutoMovieValidation = validateSoftBodyDomain({ domain });
+    const validation: IAutoMovieConstraintValidation = validateSoftBodyDomain({ domain });
     // Re-path rather than re-word: the domain's own violation keeps its kind,
     // its measured overshoot and its severity, so a binding report reads as the
     // same finding `validateSoftBodyDomain` would give, at the address the

@@ -6,7 +6,7 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieValidateSelfIntersection,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validateSelfIntersection } from "./validateSelfIntersection";
@@ -45,7 +45,7 @@ const pair = {
   second: { from: "rightUpperArm", to: "rightLowerArm", radius: 0.1 },
 };
 
-function check(rightY: number, extra: object = {}): IAutoMovieValidation {
+function check(rightY: number, extra: object = {}): IAutoMovieConstraintValidation {
   return validateSelfIntersection({
     motion: { id: "m", skeleton: "rig", duration: 1, loop: "none", keyframes: [key(0), key(1)] },
     skeleton: skeleton(rightY),
@@ -55,7 +55,7 @@ function check(rightY: number, extra: object = {}): IAutoMovieValidation {
   } as IAutoMovieValidateSelfIntersection.IProps);
 }
 
-const findings = (result: IAutoMovieValidation): IAutoMovieConstraintViolation[] =>
+const findings = (result: IAutoMovieConstraintValidation): IAutoMovieConstraintViolation[] =>
   result.success ? (result.warnings ?? []) : result.violations;
 
 describe("validateSelfIntersection", (): void => {

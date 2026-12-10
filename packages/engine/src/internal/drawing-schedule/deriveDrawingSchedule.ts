@@ -5,7 +5,7 @@ import type {
   IAutoMovieDrawingGap,
   IAutoMovieDrawingSchedule,
   IAutoMovieDrawingScheduleRow,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
@@ -31,7 +31,7 @@ export function deriveDrawingSchedule(
     environment: IAutoMovieBuiltEnvironment;
     subject: AutoMovieDrawingScheduleSubject;
   } = props;
-  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+  const validated: IAutoMovieConstraintValidation = validateBuiltEnvironment({
     environment,
   });
   if (validated.success === false) {

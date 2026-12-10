@@ -2,7 +2,7 @@ import type {
   AutoMovieViolationKind,
   IAutoMovieConstraintViolation,
   IAutoMovieQuaternion,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -164,7 +164,7 @@ export class AutoMovieEngineViolationCollector
    * Wrap the current findings with canonical severity folding and shared
    * storage.
    */
-  public toValidation(): IAutoMovieValidation {
+  public toValidation(): IAutoMovieConstraintValidation {
     return toValidation(this.items);
   }
 }

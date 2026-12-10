@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
 import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";
 import type { IAutoMovieBuiltRouteCramped } from "./IAutoMovieBuiltRouteCramped";
@@ -13,7 +14,6 @@ import type { IAutoMovieBuiltRouteNarrowConnector } from "./IAutoMovieBuiltRoute
 import type { IAutoMovieBuiltRouteOffFloor } from "./IAutoMovieBuiltRouteOffFloor";
 import type { IAutoMovieBuiltRouteOneWayConnector } from "./IAutoMovieBuiltRouteOneWayConnector";
 import type { IAutoMovieBuiltRouteOpeningWithoutConnector } from "./IAutoMovieBuiltRouteOpeningWithoutConnector";
-import type { IAutoMovieBuiltRouteSuccess } from "./IAutoMovieBuiltRouteSuccess";
 import type { IAutoMovieBuiltRouteUnavailable } from "./IAutoMovieBuiltRouteUnavailable";
 import type { IAutoMovieBuiltRouteUnavailableLanding } from "./IAutoMovieBuiltRouteUnavailableLanding";
 import type { IAutoMovieBuiltRouteUnreachable } from "./IAutoMovieBuiltRouteUnreachable";
@@ -93,14 +93,18 @@ export namespace IAutoMovieBuiltRoute {
     footprint: readonly IAutoMovieVector3[];
   }
 
-  /** A planned route, or the reason none exists. */
-  export type IResult =
-    | IAutoMovieBuiltRouteSuccess
+  /** A clear route or the ordered endpoint and reachability findings. */
+  export type IResult = IAutoMovieValidation<IRoute, IError>;
+
+  /** An endpoint admission or connectivity error. */
+  export type IError = IEndpointError | IAutoMovieBuiltRouteUnreachable;
+
+  /** The reason an independent endpoint cannot be placed. */
+  export type IEndpointError =
     | IAutoMovieBuiltRouteOffFloor
     | IAutoMovieBuiltRouteCramped
     | IAutoMovieBuiltRouteUnavailable
-    | IAutoMovieBuiltRouteLowHeadroom
-    | IAutoMovieBuiltRouteUnreachable;
+    | IAutoMovieBuiltRouteLowHeadroom;
 
   /** A clear route from one end to the other. */
   export interface IRoute {

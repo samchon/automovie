@@ -4,7 +4,7 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieFluidDomain,
   IAutoMovieValidateWaterFeatures,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 
@@ -95,7 +95,7 @@ function props(
   return { environment: house, features: [feature()], domains: [pool()], ...partial };
 }
 
-function refusals(validation: IAutoMovieValidation): [string, string][] {
+function refusals(validation: IAutoMovieConstraintValidation): [string, string][] {
   return validation.success
     ? []
     : validation.violations.map((v) => [v.path, v.expected]);

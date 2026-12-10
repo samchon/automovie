@@ -8,7 +8,7 @@ import type {
   IAutoMovieDesignWithholding,
   IAutoMovieObservedPrimitive,
   IAutoMoviePromoteDesignObservations,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,7 +20,7 @@ import { validateDesignReference } from "./validateDesignReference";
 export function promoteDesignObservations(
   props: IAutoMoviePromoteDesignObservations.IProps,
 ): IAutoMovieDesignPromotion {
-  const validated: IAutoMovieValidation = validateDesignReference({
+  const validated: IAutoMovieConstraintValidation = validateDesignReference({
     reference: props.reference,
   });
   if (validated.success === false) {

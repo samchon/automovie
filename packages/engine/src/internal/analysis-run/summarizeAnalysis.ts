@@ -5,7 +5,7 @@ import {
   IAutoMovieAnalysisMetric,
   IAutoMovieAnalysisReport,
   IAutoMovieConstraintViolation,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   type IAutoMovieSummarizeAnalysis,
 } from "@automovie/interface";
 
@@ -70,7 +70,7 @@ export function summarizeAnalysis(
   }
   const seen: Set<string> = new Set<string>();
   for (const run of props.runs) {
-    const validated: IAutoMovieValidation = validateAnalysisRun({
+    const validated: IAutoMovieConstraintValidation = validateAnalysisRun({
       run,
     });
     if (validated.success === false) {

@@ -1,7 +1,7 @@
 import {
   IAutoMovieAnalysisRun,
   IAutoMovieConstraintViolation,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   type IAutoMovieSealAnalysisRun,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -27,7 +27,7 @@ export function sealAnalysisRun(
   };
   const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   validateAnalysisRunContents(draft, out);
-  const validated: IAutoMovieValidation = out.toValidation();
+  const validated: IAutoMovieConstraintValidation = out.toValidation();
   if (validated.success === false) {
     const first: IAutoMovieConstraintViolation = validated.violations[0]!;
     throw new Error(

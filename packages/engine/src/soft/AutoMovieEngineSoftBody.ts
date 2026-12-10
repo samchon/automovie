@@ -18,8 +18,8 @@ import {
   type IAutoMovieSoftCollider,
   type IAutoMovieSolveSoftBodyCompliantSweep,
   type IAutoMovieValidateSoftBodyDomain,
-  type IAutoMovieValidation,
-  type IAutoMovieValidationFailure,
+  type IAutoMovieConstraintValidation,
+  type IAutoMovieConstraintValidationFailure,
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieWearableSoftResult,
@@ -480,7 +480,7 @@ export namespace AutoMovieEngineSoftBody {
    */
   export function validateSoftBodyDomain(
     props: IAutoMovieValidateSoftBodyDomain.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateSoftBodyDomainInternal(props);
   }
 
@@ -729,7 +729,7 @@ export namespace AutoMovieEngineSoftBody {
    */
   export function prepareIndexedSoftClothDomain(
     domain: IAutoMovieIndexedSoftCloth,
-  ): IAutoMovieValidationFailure | {
+  ): IAutoMovieConstraintValidationFailure | {
     success: true;
     prepareStepWithBoundaries(
       state?: string | null,

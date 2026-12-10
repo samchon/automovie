@@ -1,0 +1,12 @@
+import type { AutoMovieViolationKind } from "./AutoMovieViolationKind";
+import type { IAutoMovieError } from "./IAutoMovieError";
+
+/** An authored value that breaches an engine constraint. */
+export interface IAutoMovieConstraintError
+  extends IAutoMovieError<"constraint", AutoMovieViolationKind> {
+  /** Signed distance beyond the bound in the constrained quantity's units. */
+  readonly overshoot?: number;
+
+  /** Refinement-graph node where the authored constraint was checked. */
+  readonly node?: string;
+}

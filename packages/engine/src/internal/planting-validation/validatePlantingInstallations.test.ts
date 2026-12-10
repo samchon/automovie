@@ -7,7 +7,7 @@ import type {
   IAutoMoviePlantingDomain,
   IAutoMoviePlantingInstallation,
   IAutoMovieValidatePlantingInstallations,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validatePlantingInstallations } from "./validatePlantingInstallations";
@@ -136,7 +136,7 @@ function props(
   };
 }
 
-function refusals(validation: IAutoMovieValidation): [string, string][] {
+function refusals(validation: IAutoMovieConstraintValidation): [string, string][] {
   return validation.success
     ? []
     : validation.violations.map((v) => [v.path, v.expected]);

@@ -1,20 +1,13 @@
-/** An end lies on no walkable surface of its space. */
-export interface IAutoMovieBuiltRouteOffFloor {
-  /** Selects a refusal. */
-  success: false;
+import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
 
+/** An end lies on no walkable surface of its space. */
+export interface IAutoMovieBuiltRouteOffFloor extends IAutoMovieRouteError {
   /** Selects the off-floor refusal. */
-  type: "off-floor";
+  readonly kind: "offFloor";
 
   /** Which end. */
   end: "from" | "to";
 
   /** The space the end was given in. */
   space: string;
-
-  /** What is wrong. */
-  reason: string;
-
-  /** How to fix it. */
-  remedy: string;
 }

@@ -27,7 +27,7 @@ import type {
   IAutoMovieValidateGeneratedAcquisition,
   IAutoMovieValidateMaterialAssembly,
   IAutoMovieValidateMaterialSubstance,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationAppendSink,
   IAutoMovieViolationAppendTextSink,
 } from "@automovie/interface";
@@ -279,7 +279,7 @@ export namespace AutoMovieEngineArchitecture {
    */
   export function validateMaterialAssembly(
     props: IAutoMovieValidateMaterialAssembly.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateMaterialAssemblyOwner(props);
   }
 
@@ -305,7 +305,7 @@ export namespace AutoMovieEngineArchitecture {
    */
   export function validateMaterialSubstance(
     props: IAutoMovieValidateMaterialSubstance.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateMaterialSubstanceOwner(props);
   }
 
@@ -518,7 +518,7 @@ export namespace AutoMovieEngineArchitecture {
    */
   export function validateBuiltEnvironment(
     props: IAutoMovieValidateBuiltEnvironment.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateBuiltEnvironmentOwner(props);
   }
 
@@ -805,7 +805,7 @@ export namespace AutoMovieEngineArchitecture {
    */
   export function validateDesignEvidence(
     props: IAutoMovieValidateDesignEvidence.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateDesignEvidenceOwner(props);
   }
 
@@ -851,7 +851,7 @@ export namespace AutoMovieEngineArchitecture {
    */
   export function validateDesignLineage(
     props: IAutoMovieValidateDesignLineage.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateDesignLineageOwner(props);
   }
 
@@ -879,7 +879,7 @@ export namespace AutoMovieEngineArchitecture {
    */
   export function validateDesignLineageBinding(
     props: IAutoMovieValidateDesignLineageBinding.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateDesignLineageBindingOwner(props);
   }
 
@@ -955,7 +955,7 @@ export namespace AutoMovieEngineArchitecture {
    */
   export function validateDesignReference(
     props: IAutoMovieValidateDesignReference.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateDesignReferenceOwner(props);
   }
 
@@ -1014,7 +1014,7 @@ export namespace AutoMovieEngineArchitecture {
    */
   export function validateGeneratedAcquisition(
     props: IAutoMovieValidateGeneratedAcquisition.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateGeneratedAcquisitionOwner(props);
   }
 }

@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotion,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { makeMotion } from "../test/engine/makeMotion";
@@ -45,11 +45,11 @@ function key(time: number, x: number): IAutoMovieKeyframe {
 /** The whole rig slides 0.2 m/s along x. */
 const SLIDE: IAutoMovieMotion = makeMotion([key(0, 0), key(0.5, 0.1), key(1, 0.2)], 1);
 
-function skate(contacts: IAutoMovieFootContactWindow[], extra: { sampleRate?: number; path?: string; physicsIntent?: string } = {}): IAutoMovieValidation {
+function skate(contacts: IAutoMovieFootContactWindow[], extra: { sampleRate?: number; path?: string; physicsIntent?: string } = {}): IAutoMovieConstraintValidation {
   return validateFootSkate({ motion: SLIDE, skeleton: LEG, contacts, sampleRate: 2, ...extra });
 }
 
-function rows(validation: IAutoMovieValidation): IAutoMovieConstraintViolation[] {
+function rows(validation: IAutoMovieConstraintValidation): IAutoMovieConstraintViolation[] {
   return validation.success ? (validation.warnings ?? []) : validation.violations;
 }
 

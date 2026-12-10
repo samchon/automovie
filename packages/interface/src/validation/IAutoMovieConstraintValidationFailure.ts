@@ -1,7 +1,7 @@
 import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";
 
 /** One or more collected violations have error severity. */
-export interface IAutoMovieValidationFailure {
+export interface IAutoMovieConstraintValidationFailure {
   /** Discriminator. */
   success: false;
 

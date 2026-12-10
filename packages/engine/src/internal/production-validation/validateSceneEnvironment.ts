@@ -2,7 +2,7 @@ import type {
   IAutoMovieResolveShadowProfile,
   IAutoMovieSceneEnvironment,
   IAutoMovieValidateSceneEnvironment,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -24,7 +24,7 @@ import { intervalRange } from "./intervalRange";
  */
 export function validateSceneEnvironment(
   props: IAutoMovieValidateSceneEnvironment.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
   const value: IAutoMovieSceneEnvironment = props.environment;

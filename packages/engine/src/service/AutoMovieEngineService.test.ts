@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieServiceDiscipline, AutoMovieServiceFlow, AutoMovieServiceMedium, AutoMovieServiceUnit, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
+import { AutoMovieServiceDiscipline, AutoMovieServiceFlow, AutoMovieServiceMedium, AutoMovieServiceUnit, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieEngineArchitecture } from "../architecture/AutoMovieEngineArchitecture";
 import { AutoMovieEngineFluid } from "../fluid/AutoMovieEngineFluid";
@@ -307,7 +307,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         everyDirectionValidates: true,
       }, "the walk closes rather than running, whichever way the ring is read");
 
-    const consumingRing: IAutoMovieValidation =
+    const consumingRing: IAutoMovieConstraintValidation =
       AutoMovieEngineService.validateServiceNetwork({
         network: withPort(
           loop,
@@ -360,7 +360,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         countedAtNeitherEnd: true,
       }, "a ring fitting is a port a run may leave and a port a run may enter");
 
-    const starved: IAutoMovieValidation =
+    const starved: IAutoMovieConstraintValidation =
       AutoMovieEngineService.validateServiceNetwork({
         network: circulation({
           systems: circulation().systems.map(
@@ -449,7 +449,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         (entry: IAutoMovieServiceSegment): boolean => entry.id !== "return-leg",
       ),
     });
-    const broken: IAutoMovieValidation =
+    const broken: IAutoMovieConstraintValidation =
       AutoMovieEngineService.validateServiceNetwork({
         network: opened,
         environment,
@@ -503,7 +503,7 @@ describe("AutoMovieEngineService network defects", (): void => {
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return AutoMovieEngineService.validateServiceNetwork({
       network,
       environment,
@@ -565,7 +565,7 @@ describe("AutoMovieEngineService network defects", (): void => {
   test("selected header, identity, load and spatial defects report their owning field rather than an unrelated network property", (): void => {
     const clean: IAutoMovieServiceNetwork = serviceNetwork();
 
-    const header: IAutoMovieValidation = refuse({
+    const header: IAutoMovieConstraintValidation = refuse({
       ...clean,
       environment: "somewhere-else",
     });
@@ -573,7 +573,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         ["environment", () => hasViolation(header, "type", "$input.environment")],
       ]), { environment: true }, "the record's own header is checked before anything it cites");
 
-    const identity: IAutoMovieValidation = refuse({
+    const identity: IAutoMovieConstraintValidation = refuse({
       ...clean,
       systems: [...clean.systems, system({ id: "cold" })],
       nodes: [
@@ -622,7 +622,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         penetration: true,
       }, "identity is enforced per record kind, and per network for ports");
 
-    const vocabulary: IAutoMovieValidation = refuse(
+    const vocabulary: IAutoMovieConstraintValidation = refuse(
       withSystem(
         clean,
         "cold",
@@ -641,7 +641,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         capacity: true,
       }, "a zero capacity is refused at its system");
 
-    const mismatch: IAutoMovieValidation = refuse(
+    const mismatch: IAutoMovieConstraintValidation = refuse(
       withSystem(
         clean,
         "cold",
@@ -652,7 +652,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         }),
       ),
     );
-    const wrongUnit: IAutoMovieValidation = refuse(
+    const wrongUnit: IAutoMovieConstraintValidation = refuse(
       withSystem(
         clean,
         "lighting",
@@ -690,7 +690,7 @@ describe("AutoMovieEngineService network defects", (): void => {
       discipline: AutoMovieServiceDiscipline,
       medium: AutoMovieServiceMedium,
       unit: AutoMovieServiceUnit,
-    ): IAutoMovieValidation {
+    ): IAutoMovieConstraintValidation {
       return refuse(
         withPort(
           withPort(
@@ -734,7 +734,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         [
           "dataRefusesAControlSignal",
           () => {
-            const wrong: IAutoMovieValidation = circuit(
+            const wrong: IAutoMovieConstraintValidation = circuit(
               "data",
               "control-signal",
               "dimensionless",
@@ -748,7 +748,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         [
           "controlRefusesABitRate",
           () => {
-            const wrong: IAutoMovieValidation = circuit(
+            const wrong: IAutoMovieConstraintValidation = circuit(
               "control",
               "control-signal",
               "bit-per-second",
@@ -766,7 +766,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         controlRefusesABitRate: true,
       }, "the two disciplines this building never carries answer to the same table");
 
-    const portMedium: IAutoMovieValidation = refuse(
+    const portMedium: IAutoMovieConstraintValidation = refuse(
       withPort(
         clean,
         "basin-cold",
@@ -776,7 +776,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         }),
       ),
     );
-    const portUnit: IAutoMovieValidation = refuse(
+    const portUnit: IAutoMovieConstraintValidation = refuse(
       withPort(
         clean,
         "basin-cold",
@@ -803,7 +803,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         ],
       ]), { medium: true, unit: true }, "one port disagreeing with its system is caught without accusing the system");
 
-    const stub: IAutoMovieValidation = refuse(
+    const stub: IAutoMovieConstraintValidation = refuse(
       withNode(
         clean,
         "bath-valve",
@@ -834,7 +834,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         demand: 0.02,
       }),
     );
-    const overloaded: IAutoMovieValidation = refuse(overloadedNetwork);
+    const overloaded: IAutoMovieConstraintValidation = refuse(overloadedNetwork);
     assert.deepEqual(namedFacts([
         [
           "reported",
@@ -892,7 +892,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         nclose(firstAppend.overshoot ?? -1, 0.01, 1e-12), "the public service append operations only need a caller's push method");
 
     {
-        const discharging: IAutoMovieValidation = refuse(
+        const discharging: IAutoMovieConstraintValidation = refuse(
           withSystem(
             clean,
             "waste",
@@ -948,7 +948,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             overshoot: true,
             alone: true,
           }, "a stack is loaded by what discharges into it, not by what it receives");
-        const strayPort: IAutoMovieValidation = refuse(
+        const strayPort: IAutoMovieConstraintValidation = refuse(
           withSegment(
             withPort(
               clean,
@@ -1005,7 +1005,7 @@ describe("AutoMovieEngineService network defects", (): void => {
                 ).length === 1,
             ],
           ]), { refused: true, named: true, nodeUnaccused: true, onlyDefect: true }, "a port may not stand in a room its own fitting is not in");
-        const orphan: IAutoMovieValidation = refuse({
+        const orphan: IAutoMovieConstraintValidation = refuse({
           ...clean,
           segments: clean.segments.filter(
             (entry: IAutoMovieServiceSegment): boolean => entry.id !== "cold-branch",
@@ -1026,7 +1026,7 @@ describe("AutoMovieEngineService network defects", (): void => {
               () => orphan.success === false && orphan.violations.length === 3,
             ],
           ]), { emitterStub: true, consumerStub: true, orphan: true, exactly: true }, "deleting one branch leaves two stubs and one orphan, and nothing else");
-        const missingRoot: IAutoMovieValidation = refuse(
+        const missingRoot: IAutoMovieConstraintValidation = refuse(
           withSystem(
             clean,
             "cold",
@@ -1036,7 +1036,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             }),
           ),
         );
-        const foreignRoot: IAutoMovieValidation = refuse(
+        const foreignRoot: IAutoMovieConstraintValidation = refuse(
           withSystem(
             clean,
             "cold",
@@ -1046,7 +1046,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             }),
           ),
         );
-        const receivingRoot: IAutoMovieValidation = refuse(
+        const receivingRoot: IAutoMovieConstraintValidation = refuse(
           withSystem(
             clean,
             "cold",
@@ -1056,7 +1056,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             }),
           ),
         );
-        const emittingRoot: IAutoMovieValidation = refuse(
+        const emittingRoot: IAutoMovieConstraintValidation = refuse(
           withSystem(
             clean,
             "waste",
@@ -1084,7 +1084,7 @@ describe("AutoMovieEngineService network defects", (): void => {
               () => hasViolation(emittingRoot, "type", "$input.systems[2].root"),
             ],
           ]), { missing: true, foreign: true, receiving: true, emitting: true }, "a root must exist, belong to its system, and face the way the flow does");
-        const placement: IAutoMovieValidation = refuse(
+        const placement: IAutoMovieConstraintValidation = refuse(
           withNode(
             clean,
             "basin",
@@ -1095,7 +1095,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             }),
           ),
         );
-        const outside: IAutoMovieValidation = refuse(
+        const outside: IAutoMovieConstraintValidation = refuse(
           withNode(
             clean,
             "basin",
@@ -1120,7 +1120,7 @@ describe("AutoMovieEngineService network defects", (): void => {
               () => outside.success === false && outside.violations.length === 1,
             ],
           ]), { space: true, element: true, outside: true, outsideAlone: true }, "a node must name a real space and element, and stand inside that space");
-        const state: IAutoMovieValidation = refuse(
+        const state: IAutoMovieConstraintValidation = refuse(
           withNode(
             withNode(
               clean,
@@ -1151,7 +1151,7 @@ describe("AutoMovieEngineService network defects", (): void => {
               () => hasViolation(state, "range", "$input.nodes[5].maintenance.max.x"),
             ],
           ]), { name: true, opening: true, collapsed: true }, "operating state and access volumes are range-checked");
-        const numbers: IAutoMovieValidation = refuse(
+        const numbers: IAutoMovieConstraintValidation = refuse(
           withPort(
             clean,
             "basin-cold",
@@ -1176,7 +1176,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             demand: true,
             section: true,
           }, "negative numbers are refused wherever a real one is required");
-        const orphanPort: IAutoMovieValidation = refuse(
+        const orphanPort: IAutoMovieConstraintValidation = refuse(
           withPort(
             clean,
             "basin-cold",
@@ -1186,7 +1186,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             }),
           ),
         );
-        const sleeveShape: IAutoMovieValidation = refuse({
+        const sleeveShape: IAutoMovieConstraintValidation = refuse({
           ...clean,
           penetrations: clean.penetrations.map(
             (
@@ -1435,7 +1435,7 @@ describe("AutoMovieEngineService network geometry", (): void => {
         position: { x: 4, y: 2.5, z: 1 },
       }),
     );
-    const clashed: IAutoMovieValidation =
+    const clashed: IAutoMovieConstraintValidation =
       AutoMovieEngineService.validateServiceNetwork({
         network: crossed,
         environment,
@@ -1495,7 +1495,7 @@ describe("AutoMovieEngineService network geometry", (): void => {
         },
       }),
     );
-    const obstruction: IAutoMovieValidation =
+    const obstruction: IAutoMovieConstraintValidation =
       AutoMovieEngineService.validateServiceNetwork({
         network: blocked,
         environment,
@@ -1750,7 +1750,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return AutoMovieEngineService.validateServiceNetwork({
       network,
       environment,
@@ -1822,7 +1822,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
   test("A run that leaves the room it started in has been through a wall, and the record has to say so", (): void => {
     const clean: IAutoMovieServiceNetwork = serviceNetwork();
 
-    const bare: IAutoMovieValidation = refuse(
+    const bare: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -1863,7 +1863,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         exactly: true,
       }, "a run that leaves its room without a sleeve is refused");
 
-    const spare: IAutoMovieValidation =
+    const spare: IAutoMovieConstraintValidation =
       AutoMovieEngineService.validateServiceNetwork({
         network: {
           ...clean,
@@ -1895,7 +1895,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         ],
       ]), { warned: true, onlyWarning: true }, "a sleeve nobody runs through is advice, not a failure");
 
-    const tight: IAutoMovieValidation = refuse(
+    const tight: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "cold-bath-hall",
@@ -1923,7 +1923,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         ["alone", (): boolean => violationCount(tight) === 1],
       ]), { refused: true, overshoot: true, alone: true }, "a run does not pass through a sleeve narrower than itself");
 
-    const adrift: IAutoMovieValidation = refuse(
+    const adrift: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "cold-bath-hall",
@@ -1933,7 +1933,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         }),
       ),
     );
-    const unknown: IAutoMovieValidation = refuse(
+    const unknown: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -1943,7 +1943,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         }),
       ),
     );
-    const twice: IAutoMovieValidation = refuse(
+    const twice: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -1974,7 +1974,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         ],
       ]), { adrift: true, unknown: true, twice: true }, "a citation is checked as a citation, not as the sleeve it names");
 
-    const homeless: IAutoMovieValidation = refuse(
+    const homeless: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "cold-bath-hall",
@@ -1993,7 +1993,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         ["alone", (): boolean => violationCount(homeless) === 1],
       ]), { refused: true, alone: true }, "a sleeve on a boundary that does not exist is refused exactly once");
 
-    const ghostOpening: IAutoMovieValidation = refuse(
+    const ghostOpening: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "waste-bath-hall",
@@ -2003,7 +2003,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         }),
       ),
     );
-    const wrongOpening: IAutoMovieValidation = refuse(
+    const wrongOpening: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "waste-bath-hall",
@@ -2034,7 +2034,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         ],
       ]), { ghost: true, wrongBoundary: true }, "a sleeve may only cite an opening cut through its own boundary");
 
-    const leaking: IAutoMovieValidation = refuse(
+    const leaking: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "cold-bath-hall",
@@ -2058,7 +2058,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         ],
       ]), { refused: true, alone: true, untankedBoundaryUnaffected: true }, "waterproofing is only waterproof where the sleeves through it were made good");
 
-    const offPlane: IAutoMovieValidation = refuse(
+    const offPlane: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "cold-bath-hall",
@@ -2068,7 +2068,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         }),
       ),
     );
-    const oversize: IAutoMovieValidation = refuse(
+    const oversize: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "cold-bath-hall",
@@ -2078,7 +2078,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         }),
       ),
     );
-    const offVoid: IAutoMovieValidation = refuse(
+    const offVoid: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "waste-bath-hall",
@@ -2088,7 +2088,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         }),
       ),
     );
-    const faceless: IAutoMovieValidation = refuse(
+    const faceless: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "cold-bath-hall",
@@ -2098,7 +2098,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         }),
       ),
     );
-    const plainHatch: IAutoMovieValidation = refuse(
+    const plainHatch: IAutoMovieConstraintValidation = refuse(
       withSleeve(
         clean,
         "air-hall-plant",
@@ -2147,7 +2147,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
         profilelessOpeningSkipped: true,
       }, "a sleeve is held inside the face it pierces, and inside the void it cites");
 
-    const nowhere: IAutoMovieValidation =
+    const nowhere: IAutoMovieConstraintValidation =
       AutoMovieEngineService.validateServiceNetwork({
         network: withSegment(
           clean,
@@ -2177,7 +2177,7 @@ describe("AutoMovieEngineService run defects", (): void => {
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return AutoMovieEngineService.validateServiceNetwork({
       network,
       environment,
@@ -2226,7 +2226,7 @@ describe("AutoMovieEngineService run defects", (): void => {
   test("what a run is allowed to be: two real ports on its own system, joined the way the medium actually travels, along a line that starts and ends where it says", (): void => {
     const clean: IAutoMovieServiceNetwork = serviceNetwork();
 
-    const foreignSystem: IAutoMovieValidation = refuse(
+    const foreignSystem: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2270,7 +2270,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         exactly: true,
       }, "a run on an unknown system takes its ports down with it");
 
-    const ghostPorts: IAutoMovieValidation = refuse(
+    const ghostPorts: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2304,7 +2304,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         ],
       ]), { from: true, to: true, emitterStub: true, consumerStub: true }, "ports that do not resolve are refused, and their fittings become stubs");
 
-    const loop: IAutoMovieValidation = refuse(
+    const loop: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2314,7 +2314,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         }),
       ),
     );
-    const foreignPort: IAutoMovieValidation = refuse(
+    const foreignPort: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-branch",
@@ -2336,7 +2336,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         ],
       ]), { loop: true, foreign: true }, "a run joins two different ports of its own system");
 
-    const reversedEmitter: IAutoMovieValidation = refuse(
+    const reversedEmitter: IAutoMovieConstraintValidation = refuse(
       withPort(
         clean,
         "cold-main-out",
@@ -2346,7 +2346,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         }),
       ),
     );
-    const reversedConsumer: IAutoMovieValidation = refuse(
+    const reversedConsumer: IAutoMovieConstraintValidation = refuse(
       withPort(
         clean,
         "bath-valve-in",
@@ -2356,7 +2356,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         }),
       ),
     );
-    const ringTap: IAutoMovieValidation = refuse(
+    const ringTap: IAutoMovieConstraintValidation = refuse(
       withPort(
         clean,
         "bath-valve-in",
@@ -2386,7 +2386,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         ["bidirectional", (): boolean => ringTap.success === true],
       ]), { emitter: true, rootToo: true, consumer: true, bidirectional: true }, "a run leaves an emitter and arrives at a consumer, and a ring tap is both");
 
-    const section: IAutoMovieValidation = refuse(
+    const section: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2424,7 +2424,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         sectionlessPortImposesNothing: true,
       }, "a run's section answers to every port that states one");
 
-    const empty: IAutoMovieValidation = refuse(
+    const empty: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2434,7 +2434,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         }),
       ),
     );
-    const single: IAutoMovieValidation = refuse(
+    const single: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2469,7 +2469,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         singleExactly: true,
       }, "a route needs two points before it can be a line at all");
 
-    const repeated: IAutoMovieValidation = refuse(
+    const repeated: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2492,7 +2492,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         ],
       ]), { repeated: true }, "repeated route points are refused where they stand");
 
-    const shapeless: IAutoMovieValidation = refuse(
+    const shapeless: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2503,7 +2503,7 @@ describe("AutoMovieEngineService run defects", (): void => {
         }),
       ),
     );
-    const drifted: IAutoMovieValidation = refuse(
+    const drifted: IAutoMovieConstraintValidation = refuse(
       withSegment(
         clean,
         "cold-run",
@@ -2550,7 +2550,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return AutoMovieEngineService.validateWetZones({ network, environment });
   }
 
@@ -2650,7 +2650,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
 
     assert.deepEqual(refuse().success, true, "the fixture's zones validate clean");
 
-    const identity: IAutoMovieValidation = refuse({
+    const identity: IAutoMovieConstraintValidation = refuse({
       ...clean,
       zones: [
         ...clean.zones,
@@ -2699,7 +2699,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
       }, "identity and the two ratios are each checked");
     for (const grade of ["dry", "wet"] as const)
       for (const scalar of [-1]) {
-        const invalid: IAutoMovieValidation = refuse(
+        const invalid: IAutoMovieConstraintValidation = refuse(
           withZone(
             clean,
             "bath-zone",
@@ -2725,7 +2725,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         assert.deepEqual(at, ["$input.zones[0].upturn", "$input.zones[0].slope"], `${grade} zone locates each malformed scalar once at ${scalar}`);
       }
 
-    const nowhere: IAutoMovieValidation = refuse(
+    const nowhere: IAutoMovieConstraintValidation = refuse(
       withZone(
         clean,
         "bath-zone",
@@ -2740,7 +2740,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         ["alone", () => violationCount(nowhere) === 1],
       ]), { space: true, alone: true }, "a zone on a space that does not resolve stops there");
 
-    const citations: IAutoMovieValidation = refuse(
+    const citations: IAutoMovieConstraintValidation = refuse(
       withZone(
         clean,
         "bath-zone",
@@ -2781,7 +2781,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         thresholdForeign: true,
       }, "membrane and threshold citations must resolve, not repeat, and bound the space");
 
-    const uncovered: IAutoMovieValidation = refuse(
+    const uncovered: IAutoMovieConstraintValidation = refuse(
       withZone(
         clean,
         "bath-zone",
@@ -2791,7 +2791,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         }),
       ),
     );
-    const unbridged: IAutoMovieValidation = refuse(
+    const unbridged: IAutoMovieConstraintValidation = refuse(
       withZone(
         clean,
         "bath-zone",
@@ -2801,7 +2801,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         }),
       ),
     );
-    const evenGrade: IAutoMovieValidation = refuse(
+    const evenGrade: IAutoMovieConstraintValidation = refuse(
       withZone(
         clean,
         "plant-zone",
@@ -2846,7 +2846,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         grade: "immersed",
       }),
     );
-    const tiered: IAutoMovieValidation = refuse({
+    const tiered: IAutoMovieConstraintValidation = refuse({
       ...clean,
       zones: [
         { ...basin.zones[0]!, thresholds: [] },
@@ -2898,7 +2898,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         exactly: true,
       }, "the grades are an order, not a pair of buckets");
 
-    const flat: IAutoMovieValidation = refuse(
+    const flat: IAutoMovieConstraintValidation = refuse(
       withZone(
         clean,
         "bath-zone",
@@ -2918,7 +2918,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         ["exactly", () => violationCount(flat) === 2],
       ]), { drains: true, slope: true, exactly: true }, "a tanked room must fall, and must fall to something");
 
-    const drains: IAutoMovieValidation = refuse(
+    const drains: IAutoMovieConstraintValidation = refuse(
       withZone(
         clean,
         "bath-zone",
@@ -2965,7 +2965,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         ],
       ]), { unknown: true, elsewhere: true, noWastePort: true, repeated: true }, "a drain must exist, stand in the room, and really discharge");
     {
-        const strandedDrain: IAutoMovieValidation = refuse(
+        const strandedDrain: IAutoMovieConstraintValidation = refuse(
           withPort(
             clean,
             "gully-waste",

@@ -14,7 +14,7 @@ import type {
   IAutoMovieDrawingOpeningMark,
   IAutoMovieDrawingRegion,
   IAutoMovieDrawingView,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
@@ -49,7 +49,7 @@ export function deriveDrawing(
     view,
   }: { environment: IAutoMovieBuiltEnvironment; view: IAutoMovieDrawingView } =
     props;
-  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+  const validated: IAutoMovieConstraintValidation = validateBuiltEnvironment({
     environment,
   });
   if (validated.success === false) {

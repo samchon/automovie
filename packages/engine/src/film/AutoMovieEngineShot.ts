@@ -16,7 +16,7 @@ import {
   IAutoMovieShot,
   IAutoMovieShotPerformance,
   IAutoMovieSkeleton,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   type IAutoMovieActionSynthesizer,
   type IAutoMovieCompiledPerformance,
@@ -472,7 +472,7 @@ export namespace AutoMovieEngineShot {
       duration: performance.duration,
     };
 
-    const assembled: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateShotArtifact(
+    const assembled: IAutoMovieConstraintValidation = AutoMovieEngineProductionValidation.validateShotArtifact(
       shot,
       staged.scene,
       new Set(

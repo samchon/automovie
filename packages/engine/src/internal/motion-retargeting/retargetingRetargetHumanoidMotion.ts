@@ -7,7 +7,7 @@ import {
   type IAutoMovieHumanoidRetargetResult,
   type IAutoMovieHumanoidRigCharacterization,
   type IAutoMovieRestFrame,
-  type IAutoMovieValidation,
+  type IAutoMovieConstraintValidation,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -44,7 +44,7 @@ export function retargetingRetargetHumanoidMotion(
     new AutoMovieEngineViolationCollector();
   const requiredBones: AutoMovieHumanoidBone[] = collectRequiredBones(props);
 
-  const sourceValidation: IAutoMovieValidation =
+  const sourceValidation: IAutoMovieConstraintValidation =
     AutoMovieEngineMotionValidation.validateMotion({
       motion: props.motion,
       skeleton: props.source,
@@ -213,7 +213,7 @@ export function retargetingRetargetHumanoidMotion(
       })({ sourceMotion: props.motion, retargeted: scaled })
     : scaled;
 
-  const targetValidation: IAutoMovieValidation =
+  const targetValidation: IAutoMovieConstraintValidation =
     AutoMovieEngineMotionValidation.validateMotion({
       motion,
       skeleton: props.target,

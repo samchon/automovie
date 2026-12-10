@@ -1,12 +1,12 @@
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieServiceNetwork,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 export function refuse(
   network: IAutoMovieServiceNetwork,
-  validation: IAutoMovieValidation,
+  validation: IAutoMovieConstraintValidation,
 ): void {
   if (validation.success === true) return;
   const first: IAutoMovieConstraintViolation = validation.violations[0]!;

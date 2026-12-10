@@ -44,10 +44,10 @@ export namespace AutoMovieEngineBuiltRoute {
    * slack of 1e-9 of the radius.
    *
    * An unreachable goal is refused, never replaced by the nearest reachable
-   * point. A refusal is `off-floor`, `cramped`, `unavailable` or `low-headroom`
-   * for an end, or `unreachable` with the spaces reached and the typed blockers
-   * on their frontier. Moving obstacles are not read; crowd steering owns
-   * them.
+   * point. The result reports errors for both endpoints in walking order
+   * before searching. When both are admitted but no route exists, the error
+   * lists the spaces reached and the typed blockers on their frontier.
+   * Moving obstacles belong to crowd steering.
    *
    * The polyline search follows Godot Engine's `NavMeshQueries3D` (MIT). The
    * simplification is ported from its `simplify_path_segment`. Clearance tests

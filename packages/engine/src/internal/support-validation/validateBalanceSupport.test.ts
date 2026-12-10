@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotion,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { makeMotion } from "../test/engine/makeMotion";
@@ -56,11 +56,11 @@ function check(
   skeleton: IAutoMovieSkeleton,
   supports: IAutoMovieBalanceSupportWindow[],
   extra: { sampleRate?: number; path?: string; physicsIntent?: string } = {},
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   return validateBalanceSupport({ motion: still(skeleton), skeleton, supports, sampleRate: 1, ...extra });
 }
 
-function rows(validation: IAutoMovieValidation): [string, string][] {
+function rows(validation: IAutoMovieConstraintValidation): [string, string][] {
   const list: IAutoMovieConstraintViolation[] =
     validation.success ? (validation.warnings ?? []) : validation.violations;
   return list.map(({ kind, path }) => [kind, path]);

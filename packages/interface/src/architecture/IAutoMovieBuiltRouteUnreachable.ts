@@ -1,12 +1,10 @@
+import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
 import type { IAutoMovieBuiltRoute } from "./IAutoMovieBuiltRoute";
 
 /** Both ends stand clear, but no clear route joins them. */
-export interface IAutoMovieBuiltRouteUnreachable {
-  /** Selects a refusal. */
-  success: false;
-
+export interface IAutoMovieBuiltRouteUnreachable extends IAutoMovieRouteError {
   /** Selects the unreachable refusal. */
-  type: "unreachable";
+  readonly kind: "unreachable";
 
   /** Ids of the spaces reached from the start, in code-unit order. */
   reached: string[];
@@ -16,10 +14,4 @@ export interface IAutoMovieBuiltRouteUnreachable {
    * and then by id. Empty when nothing declared leads out of them.
    */
   blockers: IAutoMovieBuiltRoute.IBlocker[];
-
-  /** What is wrong. */
-  reason: string;
-
-  /** How to fix it. */
-  remedy: string;
 }

@@ -1,0 +1,28 @@
+import type { IAutoMovieError } from "./IAutoMovieError";
+
+/** A measured visibility or framing finding in a film shot. */
+export interface IAutoMovieCameraError
+  extends IAutoMovieError<"camera", "occlusion" | "clipped" | "scale"> {
+  /** Shot whose camera was sampled. */
+  readonly shot: string;
+
+  /** Path of the occluding drawable, when a witness identifies one. */
+  readonly blocker?: string;
+
+  /** Fraction of visibility witnesses blocked, in [0, 1]. */
+  readonly occludedShare?: number;
+
+  /** Projected bounds in normalized device coordinates. */
+  readonly screenBox?: IAutoMovieCameraError.IScreenBox;
+}
+
+/** Screen geometry used by camera findings. */
+export namespace IAutoMovieCameraError {
+  /** Bounds relative to the viewport, where each visible axis spans [-1, 1]. */
+  export interface IScreenBox {
+    readonly minX: number;
+    readonly minY: number;
+    readonly maxX: number;
+    readonly maxY: number;
+  }
+}

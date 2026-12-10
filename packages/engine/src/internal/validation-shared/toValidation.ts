@@ -1,6 +1,6 @@
 import {
   IAutoMovieConstraintViolation,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 /**
@@ -9,7 +9,7 @@ import {
  */
 export function toValidation(
   violations: IAutoMovieConstraintViolation[],
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   if (
     violations.some(
       (v: IAutoMovieConstraintViolation): boolean => v.severity === "error",

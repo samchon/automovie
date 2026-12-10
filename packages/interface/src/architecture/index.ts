@@ -54,7 +54,6 @@ export type * from "./IAutoMovieBuiltRouteNarrowConnector";
 export type * from "./IAutoMovieBuiltRouteOffFloor";
 export type * from "./IAutoMovieBuiltRouteOneWayConnector";
 export type * from "./IAutoMovieBuiltRouteOpeningWithoutConnector";
-export type * from "./IAutoMovieBuiltRouteSuccess";
 export type * from "./IAutoMovieBuiltRouteUnavailable";
 export type * from "./IAutoMovieBuiltRouteUnavailableLanding";
 export type * from "./IAutoMovieBuiltRouteUnreachable";

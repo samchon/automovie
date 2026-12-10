@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
-import { IAutoMovieBuiltElement, IAutoMovieBuiltEnvironment, IAutoMovieBuiltOpening, type IAutoMovieBuiltPopulation, IAutoMovieConstraintViolation, type IAutoMovieDesignEvidence, type IAutoMovieDesignLifecycle, type IAutoMovieDesignLineage, type IAutoMovieDesignReference, type IAutoMovieDesignSubject, type IAutoMovieGeneratedAcquisition, type IAutoMovieInstanceSetDesign, type IAutoMovieMaterialAssembly, type IAutoMovieMaterialLayer, IAutoMovieValidation } from "@automovie/interface";
+import { IAutoMovieBuiltElement, IAutoMovieBuiltEnvironment, IAutoMovieBuiltOpening, type IAutoMovieBuiltPopulation, IAutoMovieConstraintViolation, type IAutoMovieDesignEvidence, type IAutoMovieDesignLifecycle, type IAutoMovieDesignLineage, type IAutoMovieDesignReference, type IAutoMovieDesignSubject, type IAutoMovieGeneratedAcquisition, type IAutoMovieInstanceSetDesign, type IAutoMovieMaterialAssembly, type IAutoMovieMaterialLayer, IAutoMovieConstraintValidation } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
@@ -597,7 +597,7 @@ describe("AutoMovieEngineArchitecture.validateBuiltEnvironment operating shear",
       operatingOpening("parent-opening", parent.id, Math.PI / 2),
       operatingOpening("child-opening", child.id, Math.PI / 4),
     ];
-    const combined: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+    const combined: IAutoMovieConstraintValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
       {
         environment: source,
       },
@@ -620,7 +620,7 @@ describe("AutoMovieEngineArchitecture.validateBuiltEnvironment operating shear",
     distant.elements[0]!.transform.translation.x = 1e12;
     distant.openings[0]!.operation!.state = "active";
     distant.openings[1]!.operation!.state = "active";
-    const distantResult: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+    const distantResult: IAutoMovieConstraintValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
       {
         environment: distant,
       },
@@ -635,7 +635,7 @@ describe("AutoMovieEngineArchitecture.validateBuiltEnvironment operating shear",
     overflow.openings = [];
     overflow.elements[0]!.transform.scale.x = 1e200;
     overflow.elements[1]!.transform.scale.x = 1e200;
-    const overflowResult: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+    const overflowResult: IAutoMovieConstraintValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
       {
         environment: overflow,
       },
@@ -1628,7 +1628,7 @@ describe("AutoMovieEngineArchitecture.validateDesignReference", (): void => {
   ): string[] {
     const value: IAutoMovieDesignReference = observation();
     mutate(value);
-    const validation: IAutoMovieValidation =
+    const validation: IAutoMovieConstraintValidation =
       AutoMovieEngineArchitecture.validateDesignReference({
         reference: value,
       });
@@ -1710,7 +1710,7 @@ describe("AutoMovieEngineArchitecture.validateDesignReference", (): void => {
             acquisition: { ...generated(), reproducible: true, seed: 4211 },
             digest: STUDY_DIGEST,
           }).success, true, "a reproducible claim carrying its seed is accepted");
-        const decorated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateGeneratedAcquisition(
+        const decorated: IAutoMovieConstraintValidation = AutoMovieEngineArchitecture.validateGeneratedAcquisition(
           {
             acquisition: { ...generated(), seed: 4211 },
             digest: STUDY_DIGEST,
@@ -1750,7 +1750,7 @@ describe("AutoMovieEngineArchitecture.validateDesignReference", (): void => {
               "range",
               "$input.seed",
             ), `${name} is refused rather than accepted as a replay handle`);
-          const irreproducible: IAutoMovieValidation = AutoMovieEngineArchitecture.validateGeneratedAcquisition(
+          const irreproducible: IAutoMovieConstraintValidation = AutoMovieEngineArchitecture.validateGeneratedAcquisition(
             {
               acquisition: { ...generated(), seed },
               digest: STUDY_DIGEST,
@@ -1885,7 +1885,7 @@ describe("AutoMovieEngineArchitecture.validateDesignReference", (): void => {
           ]): void => {
             const value: IAutoMovieDesignEvidence[] = evidence();
             mutate(value);
-            const validation: IAutoMovieValidation = AutoMovieEngineArchitecture.validateDesignEvidence({
+            const validation: IAutoMovieConstraintValidation = AutoMovieEngineArchitecture.validateDesignEvidence({
               references: [source],
               evidence: value,
             });
@@ -2276,7 +2276,7 @@ describe("AutoMovieEngineArchitecture.validateMaterialAssembly", (): void => {
   function judge(
     one: IAutoMovieMaterialAssembly,
     host?: { thickness: number },
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return AutoMovieEngineArchitecture.validateMaterialAssembly({
       assembly: one,
       host,
@@ -2588,7 +2588,7 @@ describe("AutoMovieEngineArchitecture.validateMaterialAssembly", (): void => {
           );
         }
         function solitary(
-          one: IAutoMovieValidation,
+          one: IAutoMovieConstraintValidation,
           path: string,
           fragment: string,
         ): boolean {
@@ -2774,7 +2774,7 @@ describe("AutoMovieEngineArchitecture.validateMaterialAssembly", (): void => {
         [
           "zero",
           (): boolean => {
-            const judged: IAutoMovieValidation = judge(twoLayer(), {
+            const judged: IAutoMovieConstraintValidation = judge(twoLayer(), {
               thickness: 0,
             });
             return (

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstraintViolation,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -10,7 +10,7 @@ import type {
  */
 export function appendNested(
   collector: IAutoMovieViolationCollector,
-  validation: IAutoMovieValidation,
+  validation: IAutoMovieConstraintValidation,
   reroot: (path: string) => string,
 ): void {
   const items: readonly IAutoMovieConstraintViolation[] =

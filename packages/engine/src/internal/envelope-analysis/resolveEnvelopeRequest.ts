@@ -1,7 +1,7 @@
 import {
   IAutoMovieConstraintViolation,
   IAutoMovieEnvironmentInstant,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   type IAutoMovieEnvelopeRequest,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ export function resolveEnvelopeRequest(
   ] as const)
     if (value.trim().length === 0)
       throw new Error(`an envelope study must state a non-blank ${label}`);
-  const validated: IAutoMovieValidation = validateEnvironmentContext({
+  const validated: IAutoMovieConstraintValidation = validateEnvironmentContext({
     context: request.context,
   });
   if (validated.success === false) {

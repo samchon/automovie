@@ -8,7 +8,7 @@ import type {
   IAutoMovieValidateSceneEnvironment,
   IAutoMovieValidateScriptTree,
   IAutoMovieValidateSpace,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -28,7 +28,7 @@ export namespace AutoMovieEngineProductionValidation {
    */
   export function validateFilmContinuity(
     props: IAutoMovieValidateFilmContinuity.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateFilmContinuity(props);
   }
 
@@ -61,7 +61,7 @@ export namespace AutoMovieEngineProductionValidation {
    */
   export function validateScriptTree(
     props: IAutoMovieValidateScriptTree.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateScriptTree(props);
   }
 
@@ -81,7 +81,7 @@ export namespace AutoMovieEngineProductionValidation {
     scene: IAutoMovieScene,
     motionIds: ReadonlySet<string> | null,
     skeleton?: (subject: string) => IAutoMovieSkeleton | null,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateShotArtifact(shot, scene, motionIds, skeleton);
   }
 
@@ -98,7 +98,7 @@ export namespace AutoMovieEngineProductionValidation {
    */
   export function validateSceneEnvironment(
     props: IAutoMovieValidateSceneEnvironment.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateSceneEnvironment(props);
   }
 
@@ -109,7 +109,7 @@ export namespace AutoMovieEngineProductionValidation {
    */
   export function validateSpace(
     props: IAutoMovieValidateSpace.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateSpace(props);
   }
 

@@ -3,7 +3,7 @@ import { test } from "vitest";
 import type {
   IAutoMoviePlantingChild,
   IAutoMoviePlantingDomain,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validatePlantingDomain } from "./validatePlantingDomain";
@@ -54,7 +54,7 @@ function structure(
 }
 
 function refusals(domain: IAutoMoviePlantingDomain): [string, string][] {
-  const validation: IAutoMovieValidation = validatePlantingDomain({ domain });
+  const validation: IAutoMovieConstraintValidation = validatePlantingDomain({ domain });
   return validation.success
     ? []
     : validation.violations.map((v) => [v.path, v.expected]);
@@ -127,7 +127,7 @@ test("refuses seventeen children with an overshoot of one", () => {
     { length: 17 },
     (_, index: number): IAutoMoviePlantingChild => ({ ...child, id: `c${index}` }),
   );
-  const validation: IAutoMovieValidation = validatePlantingDomain({
+  const validation: IAutoMovieConstraintValidation = validatePlantingDomain({
     domain: recipe({ ...structure({ levels: 1, children }), foliage: null }),
   });
   assert.deepEqual(validation, {
@@ -166,7 +166,7 @@ test("refuses a duplicated child, a zero child direction and an offset above one
 
 test("refuses an onset that would keep the deepest level from emerging", () => {
   // onset * (levels - 1) = 0.5 * 2 reaches 1 exactly.
-  const validation: IAutoMovieValidation = validatePlantingDomain({
+  const validation: IAutoMovieConstraintValidation = validatePlantingDomain({
     domain: recipe({
       ...structure({ levels: 3 }),
       growth: { stage: 1, onset: 0.5 },
@@ -242,7 +242,7 @@ test("refuses each foliage field outside its interval", () => {
 });
 
 test("refuses caps the unpruned worst case exceeds, with the excess as overshoot", () => {
-  const validation: IAutoMovieValidation = validatePlantingDomain({
+  const validation: IAutoMovieConstraintValidation = validatePlantingDomain({
     domain: recipe({ budget: { maxBranches: 1, maxLeaves: 5 } }),
   });
   assert.deepEqual(validation, {

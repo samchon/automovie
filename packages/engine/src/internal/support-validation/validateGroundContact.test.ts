@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotion,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { makeMotion } from "../test/engine/makeMotion";
@@ -44,7 +44,7 @@ function key(time: number, y: number): IAutoMovieKeyframe {
 const DIP: IAutoMovieMotion = makeMotion([key(0, 0), key(0.5, -0.2), key(1, 0)], 1);
 const STILL: IAutoMovieMotion = makeMotion([key(0, 0), key(1, 0)], 1);
 
-function warnings(validation: IAutoMovieValidation): IAutoMovieConstraintViolation[] {
+function warnings(validation: IAutoMovieConstraintValidation): IAutoMovieConstraintViolation[] {
   return validation.success ? (validation.warnings ?? []) : [];
 }
 

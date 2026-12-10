@@ -9,7 +9,7 @@ import type {
   IAutoMovieValidateContinuity,
   IAutoMovieValidateFormationSlotMotions,
   IAutoMovieValidateMotion,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { clipTrackShapeFaults as internalClipTrackShapeFaults } from "../internal/motion-validation/clipTrackShapeFaults";
@@ -27,7 +27,7 @@ export namespace AutoMovieEngineMotionValidation {
    */
   export function validateMotion(
     props: IAutoMovieValidateMotion.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateMotion(props);
   }
 
@@ -37,7 +37,7 @@ export namespace AutoMovieEngineMotionValidation {
    */
   export function validateContinuity(
     props: IAutoMovieValidateContinuity.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateContinuity(props);
   }
 

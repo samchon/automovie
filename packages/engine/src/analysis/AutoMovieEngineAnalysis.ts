@@ -5,7 +5,7 @@ import {
   IAutoMovieAnalysisTarget,
   IAutoMovieEnvironmentInstant,
   IAutoMovieHalfSpacePlane,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   type AutoMovieAnalysisComparison,
   type IAutoMovieAnalysisMetricInput,
@@ -311,7 +311,7 @@ export namespace AutoMovieEngineAnalysis {
    */
   export function validateAnalysisRun(
     props: IAutoMovieValidateAnalysisRun.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateAnalysisRunInternal(props);
   }
 

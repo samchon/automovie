@@ -23,7 +23,7 @@ import type {
   IAutoMovieSubjectContribution,
   IAutoMovieValidateServiceNetwork,
   IAutoMovieValidateWetZones,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -405,7 +405,7 @@ export namespace AutoMovieEngineService {
    */
   export function validateServiceNetwork(
     props: IAutoMovieValidateServiceNetwork.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateServiceNetworkImplementation(props);
   }
 
@@ -418,7 +418,7 @@ export namespace AutoMovieEngineService {
    */
   export function validateWetZones(
     props: IAutoMovieValidateWetZones.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateWetZonesImplementation(props);
   }
 }

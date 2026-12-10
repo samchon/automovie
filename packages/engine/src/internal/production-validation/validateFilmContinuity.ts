@@ -2,7 +2,7 @@ import type {
   IAutoMovieContinuityTolerances,
   IAutoMovieResolveBeatProps,
   IAutoMovieValidateFilmContinuity,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -18,7 +18,7 @@ import type { IBeatBoundary } from "./IBeatBoundary";
  */
 export function validateFilmContinuity(
   props: IAutoMovieValidateFilmContinuity.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const collector: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
   const tolerances: IAutoMovieContinuityTolerances | null =

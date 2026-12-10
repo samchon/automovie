@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieAnalysisDomain, type IAutoMovieAcousticRequest, type IAutoMovieAnalysisDomainRollup, type IAutoMovieAnalysisGap, type IAutoMovieAnalysisMetric, type IAutoMovieAnalysisReport, type IAutoMovieAnalysisRun, type IAutoMovieAnalysisSample, type IAutoMovieAnalysisWarning, type IAutoMovieAnalysisWorkplane, type IAutoMovieDaylightRequest, type IAutoMovieEnvelopeAssembly, type IAutoMovieEnvelopeLayer, type IAutoMovieEnvelopeRequest, type IAutoMovieEnvironmentContext, type IAutoMovieHalfSpacePlane, type IAutoMovieSpaceAirRequest, type IAutoMovieValidation, type IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieAnalysisDomain, type IAutoMovieAcousticRequest, type IAutoMovieAnalysisDomainRollup, type IAutoMovieAnalysisGap, type IAutoMovieAnalysisMetric, type IAutoMovieAnalysisReport, type IAutoMovieAnalysisRun, type IAutoMovieAnalysisSample, type IAutoMovieAnalysisWarning, type IAutoMovieAnalysisWorkplane, type IAutoMovieDaylightRequest, type IAutoMovieEnvelopeAssembly, type IAutoMovieEnvelopeLayer, type IAutoMovieEnvelopeRequest, type IAutoMovieEnvironmentContext, type IAutoMovieHalfSpacePlane, type IAutoMovieSpaceAirRequest, type IAutoMovieConstraintValidation, type IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
@@ -2665,7 +2665,7 @@ describe("AutoMovieEngineAnalysis run contract", (): void => {
     }
     function check(
       overrides: Partial<Omit<IAutoMovieAnalysisRun, "digest">> = {},
-    ): IAutoMovieValidation {
+    ): IAutoMovieConstraintValidation {
       return AutoMovieEngineAnalysis.validateAnalysisRun({
         run: sealedAnalysisRun(draft(overrides)),
       });
@@ -2674,7 +2674,7 @@ describe("AutoMovieEngineAnalysis run contract", (): void => {
       metrics: IAutoMovieAnalysisMetric[],
       samples: IAutoMovieAnalysisSample[] = [],
       warnings: IAutoMovieAnalysisWarning[] = [],
-    ): IAutoMovieValidation {
+    ): IAutoMovieConstraintValidation {
       return check({ outcome: { success: true, metrics, samples, warnings } });
     }
     const sealed: IAutoMovieAnalysisRun = AutoMovieEngineAnalysis.sealAnalysisRun(

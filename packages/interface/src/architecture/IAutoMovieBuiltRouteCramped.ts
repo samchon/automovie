@@ -1,10 +1,9 @@
-/** An end lies on a floor but closer than the radius to one of its edges. */
-export interface IAutoMovieBuiltRouteCramped {
-  /** Selects a refusal. */
-  success: false;
+import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
 
+/** An end lies on a floor but closer than the radius to one of its edges. */
+export interface IAutoMovieBuiltRouteCramped extends IAutoMovieRouteError {
   /** Selects the cramped refusal. */
-  type: "cramped";
+  readonly kind: "cramped";
 
   /** Which end. */
   end: "from" | "to";
@@ -17,10 +16,4 @@ export interface IAutoMovieBuiltRouteCramped {
    * walkable surfaces holding it.
    */
   clearance: number;
-
-  /** What is wrong. */
-  reason: string;
-
-  /** How to fix it. */
-  remedy: string;
 }

@@ -2,7 +2,7 @@ import type {
   IAutoMovieCompiledPerformance,
   IAutoMovieMaskedContent,
   IAutoMovieSkeleton,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieViolationAppendItemsSink,
 } from "@automovie/interface";
 
@@ -39,7 +39,7 @@ export function gatePerformShotCompiledMotions(
   for (const [node, motion] of Object.entries(compiled.performances)) {
     const rig: IAutoMovieSkeleton | null = skeleton(node);
     if (rig === null) continue;
-    const validated: IAutoMovieValidation = AutoMovieEngineMotionValidation.validateMotion(
+    const validated: IAutoMovieConstraintValidation = AutoMovieEngineMotionValidation.validateMotion(
       {
         motion,
         skeleton: rig,

@@ -65,9 +65,10 @@ export function planBuiltRoute(
     props,
   );
   const start: IPlacedEnd = placeEnd(floorsOf, "from", props.from, props);
-  if (start.success === false) return start;
   const goal: IPlacedEnd = placeEnd(floorsOf, "to", props.to, props);
-  if (goal.success === false) return goal;
+  if (!("node" in start))
+    return { success: false, errors: "node" in goal ? [start] : [start, goal] };
+  if (!("node" in goal)) return { success: false, errors: [goal] };
 
   const faults: IStopFault[] = [];
   const stops: IRouteNode[] = [];
@@ -163,15 +164,10 @@ export function planBuiltRoute(
     }
   }
   if (!settled[goal.node.place])
-    return unreachable(
-      environment,
-      props,
-      connectors,
-      nodes,
-      settled,
-      goal.node,
-      faults,
-    );
+    return {
+      success: false,
+      errors: [unreachable(environment, props, connectors, nodes, settled, goal.node, faults)],
+    };
 
   const steps: IRouteStep[] = [];
   for (let node: IRouteNode = goal.node; node !== start.node; ) {
@@ -201,5 +197,5 @@ export function planBuiltRoute(
   let length: number = 0;
   for (let index: number = 1; index < waypoints.length; ++index)
     length += spatialDistance(waypoints[index - 1]!, waypoints[index]!);
-  return { success: true, value: { waypoints, legs, length } };
+  return { success: true, data: { waypoints, legs, length } };
 }

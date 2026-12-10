@@ -2,7 +2,7 @@ import {
   IAutoMovieCastMember,
   IAutoMovieForgeEntry,
   IAutoMovieModel,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   type IAutoMovieForgedCast,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -104,7 +104,7 @@ export function admitForgedCastEntries(
         entry.model.skeleton,
       );
 
-    const validated: IAutoMovieValidation = validateModel({
+    const validated: IAutoMovieConstraintValidation = validateModel({
       model: entry.model,
     });
     if (validated.success === false)

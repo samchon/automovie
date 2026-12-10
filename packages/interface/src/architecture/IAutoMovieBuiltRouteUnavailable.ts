@@ -1,13 +1,12 @@
+import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
+
 /**
  * An end lies only on walkable surfaces that are not yet available at the
  * planned time.
  */
-export interface IAutoMovieBuiltRouteUnavailable {
-  /** Selects a refusal. */
-  success: false;
-
+export interface IAutoMovieBuiltRouteUnavailable extends IAutoMovieRouteError {
   /** Selects the unavailable refusal. */
-  type: "unavailable";
+  readonly kind: "unavailable";
 
   /** Which end. */
   end: "from" | "to";
@@ -20,10 +19,4 @@ export interface IAutoMovieBuiltRouteUnavailable {
 
   /** The shot-local second that surface becomes available. */
   availableFrom: number;
-
-  /** What is wrong. */
-  reason: string;
-
-  /** How to fix it. */
-  remedy: string;
 }
