@@ -35,7 +35,11 @@ import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
  * the film's dialogue mouths before the first picture. Each call is bounded by
  * the session's timeout, so a subject that never reports ready fails the call
  * with the cell or frame it was drawing instead of holding the host forever.
- * Calls must not overlap.
+ * `draw`, `drawing` and `frame` calls may overlap: the page draws them one at
+ * a time in call order, reading one back while it places the next, and a
+ * call's timeout starts once the call before it has answered, so its wait
+ * behind that call spends none of it. Call `speak` and `close` while no draw
+ * is pending.
  *
  * ```ts
  * const session = await AutoMovieRenderDrawSession.open({
@@ -115,8 +119,10 @@ export class AutoMovieRenderDrawSession {
   /**
    * Draw one call and decode its picture.
    *
-   * It rejects when the page's draw throws, when it does not answer within the
-   * timeout, naming `what`, and when the picture is not the call's raster.
+   * Its timeout starts once the session's previous draw call has answered or
+   * run out of time. It rejects when the page's draw throws, when it does not
+   * answer within the timeout, naming `what`, and when the picture is not the
+   * call's raster.
    */
   public draw(
     call: IAutoMovieDrawCall,

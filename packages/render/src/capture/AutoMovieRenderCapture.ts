@@ -183,8 +183,10 @@ export namespace AutoMovieRenderCapture {
   /**
    * Draw and write planned stills, sheets and the capture record.
    *
-   * Draw in plan order. Record a failed cell and continue if drawing fails or
-   * returns the wrong raster. Preserve straight alpha in graphics stills.
+   * Ask for draws in plan order, up to two cells ahead of the one being
+   * written, and write every still, sheet and journal entry in plan order.
+   * Record a failed cell and continue if drawing fails or returns the wrong
+   * raster. Preserve straight alpha in graphics stills.
    *
    * Under resume and reuse, reuse only cells with verified seals and stills.
    * Claim files in the running record before writing them. Remove resume
