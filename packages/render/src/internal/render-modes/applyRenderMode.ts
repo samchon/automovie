@@ -46,7 +46,7 @@ import { suspendFog } from "./suspendFog";
  *   `AutoMovieRenderSemanticMask.attach` is painted by
  *   `AutoMovieRenderSemanticMask.apply`, so every colour is the one that entity's
  *   own semantic id earned and survives a rebuild in a different order. A scene
- *   handed none keeps the legacy ramp, where each top-level child gets a flat
+ *   handed none draws the index ramp, where each top-level child gets a flat
  *   unlit colour by its index: readable as coverage and silhouette, never as
  *   identity, because inserting one node repaints everything after it.
  * - `normal`: every mesh swapped to `MeshNormalMaterial`: the unlit

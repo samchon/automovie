@@ -90,8 +90,8 @@ export interface IAutoMovieMaterial {
   doubleSided?: boolean;
 
   /**
-   * Explicit alpha handling. Omitted derives legacy blend behavior from
-   * opacity.
+   * Alpha handling. Omitted, it is `blend` below opacity one and `opaque`
+   * otherwise.
    */
   alphaMode?: "opaque" | "mask" | "blend";
 

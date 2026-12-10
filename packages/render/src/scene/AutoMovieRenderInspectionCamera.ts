@@ -544,8 +544,8 @@ export namespace AutoMovieRenderInspectionCamera {
    *
    * Return null when no projection identity was recorded.
    *
-   * @param identity A camera record's `projectionIdentity`, absent for an older
-   *   record.
+   * @param identity A camera record's `projectionIdentity`, absent when its
+   *   view or projection matrix was singular.
    * @returns The canonical key, or null when the record has no identity.
    */
   export function projectionKey(

@@ -515,11 +515,11 @@ describe("lowerFilmSoundEvents", (): void => {
     const wood: Float32Array = left(render([participant("wood", 0.3)], 1));
     assert.ok(tailEnergy(metal) > 100 * tailEnergy(wood), "metal rings on after wood of the same size has died away");
 
-    const legacy: Float32Array = left(render(undefined, 1));
+    const bare: Float32Array = left(render(undefined, 1));
     const replay: Float32Array = left(render(undefined, 1));
     const explicit: Float32Array = left(render([participant("soft", 0.3)], 1));
-    assert.ok(legacy.some((value: number): boolean => value !== 0) &&
-        legacy.every(
+    assert.ok(bare.some((value: number): boolean => value !== 0) &&
+        bare.every(
           (value: number, index: number): boolean =>
             value === replay[index] && value === explicit[index],
         ), "a contact stored without quantities plays the defined soft default");

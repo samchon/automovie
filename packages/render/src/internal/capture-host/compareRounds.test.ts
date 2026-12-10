@@ -243,7 +243,7 @@ test("pairs, measures and sheets two rounds, keeping unmatched cells and distinc
   const full = resolve();
   camera.setViewOffset(2, 2, 0, 0, 1, 2);
   const cropped = resolve();
-  const { projectionIdentity: _uncopied, ...legacy } = full;
+  const { projectionIdentity: _uncopied, ...unprojected } = full;
   async function byProjection(
     previous: string,
     current: string,
@@ -273,7 +273,7 @@ test("pairs, measures and sheets two rounds, keeping unmatched cells and distinc
   assert.deepEqual(await byProjection(exact, JSON.stringify(cropped)),
     ["unmatched"],
   );
-  assert.deepEqual(await byProjection(JSON.stringify(legacy), exact),
+  assert.deepEqual(await byProjection(JSON.stringify(unprojected), exact),
     ["unmatched"],
   );
 });

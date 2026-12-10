@@ -13,8 +13,8 @@ import { wrapMode } from "./wrapMode";
  * Resolve one material texture binding to a configured `three.js` texture.
  *
  * A missing binding, a missing resolver or an unresolved asset leaves the slot
- * empty. A legacy string binding reads with the slot's legacy colour space and
- * UV set 0. The resolver lends a binding-private texture, onto which this
+ * empty. A bare asset-id binding reads in the slot's colour space and UV set
+ * 0. The resolver lends a binding-private texture, onto which this
  * writes the colour space, UV channel, optional offset/scale/rotation and
  * optional wrap modes and filters, then marks it for upload; disposal remains
  * with its resolver/cache owner, and decoding may be shared through separate
@@ -22,7 +22,7 @@ import { wrapMode } from "./wrapMode";
  */
 export function resolveMaterialTexture(
   binding: AutoMovieTextureBinding | null | undefined,
-  legacyColorSpace: "srgb" | "linear",
+  slotColorSpace: "srgb" | "linear",
   resolver: IAutoMovieRenderTextureResolver | undefined,
 ): THREE.Texture | null {
   if (binding === null || binding === undefined || resolver === undefined)
@@ -30,7 +30,7 @@ export function resolveMaterialTexture(
   // The slot is known here, so this is the one normalization on this path;
   // the resolver and every state write below read the canonical reference.
   const reference: IAutoMovieTextureReference =
-    AutoMovieEngineRenderTexture.normalizeBinding(binding, legacyColorSpace);
+    AutoMovieEngineRenderTexture.normalizeBinding(binding, slotColorSpace);
   const texture: THREE.Texture | undefined = resolver(reference);
   if (texture === undefined) return null;
   const colorSpace: THREE.ColorSpace =

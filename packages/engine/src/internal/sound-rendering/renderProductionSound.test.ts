@@ -24,7 +24,7 @@ import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 import { renderProductionSound } from "./renderProductionSound";
 
 describe("renderProductionSound", (): void => {
-  test("direct-path receipts and the actual native mix preserve emission, cross-cut arrival, exact legacy bytes and trim silence", (): void => {
+  test("direct-path receipts and the actual native mix preserve emission, cross-cut arrival, exact unpropagated bytes and trim silence", (): void => {
     const {
       profile,
       eventPlan,
@@ -66,7 +66,7 @@ describe("renderProductionSound", (): void => {
           gain: zero.distanceGain,
           high: zero.highFrequencyGain,
           boundary: zero.boundary,
-          legacyBytes: Buffer.from(
+          unpropagatedBytes: Buffer.from(
             renderProductionSound({ plan: eventPlan(zero) })
               .pcm.buffer,
           ).equals(
@@ -81,7 +81,7 @@ describe("renderProductionSound", (): void => {
           gain: 1,
           high: null,
           boundary: "inside-segment",
-          legacyBytes: true,
+          unpropagatedBytes: true,
         },
       ), "zero distance is exact and an explicit no-spectral choice stays null");
 

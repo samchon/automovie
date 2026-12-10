@@ -113,7 +113,7 @@ export class AutoMovieRenderTextureCache {
    * source, colour space, UV transform and sampler) make
    * `resolveMaterialTexture` write the same state onto their wrapper, so they
    * can share it; each distinct binding still receives its own wrapper, issued
-   * once by {@link resolve}. A legacy string binding takes its colour space from
+   * once by {@link resolve}. A bare asset-id binding takes its colour space from
    * the slot it fills, which the binding does not name, so it always receives a
    * fresh wrapper. Environment scenes need a wrapper of their own and must keep
    * using {@link resolve}.

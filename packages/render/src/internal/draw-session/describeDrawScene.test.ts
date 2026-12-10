@@ -103,8 +103,8 @@ test("admits kinds declared before they appear without seeking or inventing mark
     ],
   };
   delete initial.markKinds;
-  const legacy = describeDrawScene("legacy", initial);
-  assert.ok(legacy.marks.includes("curve"));
+  const undeclared = describeDrawScene("undeclared", initial);
+  assert.ok(undeclared.marks.includes("curve"));
   const mixed: ReturnType<typeof describeDrawScene> = describeDrawScene(
     "mixed",
     {
@@ -127,7 +127,7 @@ test("admits kinds declared before they appear without seeking or inventing mark
   });
   assert.deepEqual(
     authored.marks.filter((kind) => kind !== "trail/route"),
-    legacy.marks,
+    undeclared.marks,
   );
   assert.equal(
     authored.marks.filter((kind) => kind === "trail/route").length,
@@ -142,7 +142,7 @@ test("admits kinds declared before they appear without seeking or inventing mark
     1,
   );
   assert.throws(
-    () => AutoMovieRenderCapture.plan({ request, subject: legacy, cuts: [] }),
+    () => AutoMovieRenderCapture.plan({ request, subject: undeclared, cuts: [] }),
     /Mark pattern "trail\/route"/u,
   );
   assert.deepEqual([seeks, sourceReads], [0, 0]);
@@ -153,7 +153,7 @@ test("admits kinds declared before they appear without seeking or inventing mark
       request: AutoMovieRenderCapture.parsePlanRequest(
         new URLSearchParams("at=1&grid=-1,-1,1,1&marks=grid"),
       ),
-      subject: legacy,
+      subject: undeclared,
       cuts: [],
     }).cells.length,
     1,

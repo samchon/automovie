@@ -295,7 +295,7 @@ describe("planRenderCapture", (): void => {
       views: [],
       drawables: [],
       marks: [],
-      instants: [{ seconds: 0.25, label: "legacy beat" }],
+      instants: [{ seconds: 0.25, label: "authored beat" }],
       playedCues: [
         source,
         { ...source, entry: 1, globalTime: 1.5000008 },
@@ -342,7 +342,7 @@ describe("planRenderCapture", (): void => {
           nclose(selected.times[k]!.seconds, seconds, 1e-12),
       ),
     );
-    assert.equal(selected.cells[1]!.label, "legacy beat");
+    assert.equal(selected.cells[1]!.label, "authored beat");
     assert.equal(selected.cells[2]!.label, "seat.contact");
     assert.match(selected.cells[2]!.name, /-pose-/u);
 

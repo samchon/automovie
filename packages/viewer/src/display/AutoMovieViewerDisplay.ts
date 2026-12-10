@@ -95,7 +95,7 @@ export namespace AutoMovieViewerDisplay {
     readFrame(): Omit<ICompletedFrame, "control"> | undefined;
     /** Original draw; must throw if it refuses the requested state. */
     produce(seconds: number): void;
-    /** Publish a newly supplied legacy observation at these seconds. */
+    /** Publish a newly supplied producer observation at these seconds. */
     publish(frame: Omit<ICompletedFrame, "control">, seconds: number): void;
   }
 

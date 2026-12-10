@@ -299,7 +299,7 @@ describe("compareWorldRoots", (): void => {
         { success: false, type: "incomparable", side: "current", reason: "sample" },
       ],
       [
-        await capture({ name: "legacy", second: 1, position: 5, withoutSeal: true }),
+        await capture({ name: "unsealed", second: 1, position: 5, withoutSeal: true }),
         { success: false, type: "unsupported", side: "current", reason: "source" },
       ],
     ];

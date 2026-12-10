@@ -297,13 +297,13 @@ test("records the played clock, author baseline and placed forward of an authore
   );
   assert.equal(reads, 3);
   assert.equal(calls.length, 0);
-  const legacy: IAutoMovieRenderDrawScene<never> = {
+  const sourceless: IAutoMovieRenderDrawScene<never> = {
     ...stock,
     seek: subject.seek,
   };
   const earlier = await AutoMovieRenderDraw.samplePlayedTrails(
     "two shots",
-    legacy,
+    sourceless,
     request,
     2,
   );

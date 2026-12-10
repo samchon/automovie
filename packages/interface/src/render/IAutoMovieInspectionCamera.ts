@@ -42,8 +42,9 @@ export interface IAutoMovieInspectionCamera {
   far: number;
 
   /**
-   * Exact state used to project geometry. An older or inadmissible record
-   * can omit it, leaving the descriptive settings available for display.
+   * Exact state used to project geometry. A record whose view or projection
+   * matrix is singular omits it, leaving the descriptive settings available
+   * for display.
    */
   projectionIdentity?: IAutoMovieInspectionCamera.IProjectionIdentity;
 }

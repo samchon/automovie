@@ -132,7 +132,7 @@ describe("motion trails", (): void => {
     });
     try {
       const inactive = await capture(undefined);
-      const legacy = await capture([providerless]);
+      const motionless = await capture([providerless]);
       const selected = await capture([
         providerless,
         { ...trail, path: "another-actor" },
@@ -145,8 +145,8 @@ describe("motion trails", (): void => {
       assert.equal(unsolicited.bytes, unselected.bytes);
       assert.deepEqual(unsolicited.stills, unselected.stills);
       assert.equal("motionTrails" in unsolicited.row, false);
-      assert.equal(legacy.bytes, inactive.bytes);
-      assert.deepEqual(legacy.stills, inactive.stills);
+      assert.equal(motionless.bytes, inactive.bytes);
+      assert.deepEqual(motionless.stills, inactive.stills);
       assert.deepEqual(selected.stills, inactive.stills);
       assert.equal("motionTrails" in inactive.row, false);
       assert.deepEqual(selected.row.motionTrails, [trail]);
@@ -159,10 +159,10 @@ describe("motion trails", (): void => {
       assert.equal(observed.rows[0]?.success, true);
       assert.deepEqual(observed.rows[0]?.motionTrails, [trail]);
       assert.equal(
-        AutoMovieEngineCaptureRecord.observe(legacy.record).success,
+        AutoMovieEngineCaptureRecord.observe(motionless.record).success,
         true,
       );
-      assert(AutoMovieEngineCaptureRecord.comparison(legacy.record));
+      assert(AutoMovieEngineCaptureRecord.comparison(motionless.record));
 
       const excessiveTimes = Array.from({ length: 1_202 }, (_, at) => at / 60);
       for (const value of [
@@ -1038,23 +1038,23 @@ describe("finding diff", (): void => {
       ],
     );
 
-    const legacyPath: string = "out/rounds/k4/record.json";
-    const legacy: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
-      JSON.parse(memory.text(legacyPath));
+    const unclockedPath: string = "out/rounds/k4/record.json";
+    const unclocked: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
+      JSON.parse(memory.text(unclockedPath));
     await memory.storage.writeFile(
-      legacyPath,
+      unclockedPath,
       JSON.stringify({
-        ...legacy,
+        ...unclocked,
         diagnostics: {
-          ...legacy.diagnostics,
-          coverage: legacy.diagnostics?.coverage.map((range) => ({
+          ...unclocked.diagnostics,
+          coverage: unclocked.diagnostics?.coverage.map((range) => ({
             ...range,
             sampledShotClock: undefined,
           })),
         },
       }),
     );
-    async function atLegacy(
+    async function atUnclocked(
       seconds: string,
       round: string,
     ): Promise<IAutoMovieCaptureFindingDiff | undefined> {
@@ -1066,7 +1066,7 @@ describe("finding diff", (): void => {
         shotTime,
       );
     }
-    assert.deepEqual([await atLegacy("1", "k5"), await atLegacy("0.5", "k6")].map(states),
+    assert.deepEqual([await atUnclocked("1", "k5"), await atUnclocked("0.5", "k6")].map(states),
       [
         ["same", ["a:unmatched:not-sampled"]],
         ["worse", ["a:new"]],
