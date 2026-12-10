@@ -16,6 +16,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { variationBand } from "../internal/test/motions/variationBand";
 
 describe("striking target refusal", () => {
   /**
@@ -71,10 +72,12 @@ describe("striking target refusal", () => {
  * 3. Over the same six seeds a novice's delivery varies more, relative to its
  *    mean, than an elite's: the drawn scatter is 7 % against 2.5 % of the
  *    round kick's chamber-and-extension time (Gavagan and Sayers 2017).
+ * 4. At a novice's, a trained and an elite skill each draw lies within the
+ *    cited delivery at that skill and its scatter there.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn delivery, the replay, and the seed and skill dependence.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the drawn delivery, the replay, the seed and skill dependence and the cited band.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares the public knee template on seeded contexts and reads the plan's reported variations.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation, independent of the nominal values.
+ * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation; the band is computed from the cited figures written here, not from the plan.
  */
 describe("knee variation", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -113,5 +116,19 @@ describe("knee variation", async () => {
     const novice: number = spread(0);
     const elite: number = spread(1);
     assert.ok(novice > elite, `novice ${novice} elite ${elite}`);
+  });
+
+  test("draws each delivery within the cited delivery's scatter at the skill", () => {
+    // Gavagan and Sayers 2017: the round kick's 0.074 s preparation and its
+    // chamber and extension, 25 % of the 1.02 s execution, 1.06 times slower
+    // at novice, scattered 7 % at novice and 2.5 % at elite.
+    const elite: number = 0.074 + 0.25 * 1.02;
+    for (const p of [0, 2 / 3, 1]) {
+      const [shortest, longest] = variationBand(p, elite * 1.06, elite, [0.07, 0.025]);
+      for (let i: number = 0; i < 6; ++i) {
+        const drawn: number = delivery(`band-${i}`, p);
+        assert.ok(shortest <= drawn && drawn <= longest, `skill ${p}: the drawn ${drawn} s delivery lies within [${shortest}, ${longest}] s`);
+      }
+    }
   });
 });

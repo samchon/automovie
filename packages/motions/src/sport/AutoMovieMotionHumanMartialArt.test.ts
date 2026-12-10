@@ -10,6 +10,7 @@ import type {
 import { AutoMovieMotionHumanMartialArt, AutoMovieMotionHumanRefusal } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { variationBand } from "../internal/test/motions/variationBand";
 
 describe("AutoMovieMotionHumanMartialArt", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -72,14 +73,20 @@ describe("AutoMovieMotionHumanMartialArt", () => {
 
   test("times each chokuZuki punch inside the measured 400 ms", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
-    const prepared: IAutoMovieMotionHumanPrepared = play(performer, {
+    const context = motionActionContext<IAutoMovieMotionHumanMartialArt.IParams>(performer, {
       kind: "chokuZuki",
       count: 2,
     });
-    // prepare=0.6 + (2*2 + 1) punches of the drawn punch time + retract=0.6
-    // (VencesBrito et al. 2011).
+    const prepared: IAutoMovieMotionHumanPrepared =
+      AutoMovieMotionHumanMartialArt.martialArt(context);
     const use = prepared.variations?.find((u) => u.key === "martialArt.punch");
     assert.ok(use !== undefined, "the punch time is drawn and reported");
+    // The draw lies within the cited punch, 0.24 s at novice to 0.2 s at
+    // elite (VencesBrito et al. 2011), and its 7 to 2.5 % scatter at this
+    // karateka's speed skill.
+    const [shortest, longest] = variationBand(context.skill.axes.speed, 0.24, 0.2, [0.07, 0.025]);
+    assert.ok(shortest <= use.value && use.value <= longest, `the drawn ${use.value} s punch lies within [${shortest}, ${longest}] s`);
+    // prepare=0.6 + (2*2 + 1) punches of the drawn punch time + retract=0.6.
     assert.ok(nclose(prepared.end, 0.6 + 5 * use.value + 0.6, 1e-9));
   });
 
@@ -115,10 +122,12 @@ describe("AutoMovieMotionHumanMartialArt", () => {
  * 3. Over the same six seeds a novice's sink varies more, relative to its
  *    mean, than an elite's: the drawn scatter is 15 % against 6 %
  *    (provisional band until a measured kiba-dachi sink by skill).
+ * 4. At a novice's, a trained and an elite skill each draw lies within the
+ *    declared sink at that skill and its scatter there.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn sink, the replay, and the seed and skill dependence.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the drawn sink, the replay, the seed and skill dependence and the declared band.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares the public martialArt template on seeded contexts and reads the plan's reported variations.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation, independent of the nominal values.
+ * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation; the band is computed from the declared figures written here, not from the plan.
  */
 describe("martialArt variation", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -157,5 +166,17 @@ describe("martialArt variation", async () => {
     const novice: number = spread(0);
     const elite: number = spread(1);
     assert.ok(novice > elite, `novice ${novice} elite ${elite}`);
+  });
+
+  test("draws each sink within the declared sink's scatter at the skill", () => {
+    // The provisional kiba-dachi sink: 0.12 of the thigh at novice to 0.2 at
+    // elite, scattered 15 % at novice and 6 % at elite.
+    for (const p of [0, 2 / 3, 1]) {
+      const [shallowest, deepest] = variationBand(p, 0.12, 0.2, [0.15, 0.06]);
+      for (let i: number = 0; i < 6; ++i) {
+        const drawn: number = sink(`band-${i}`, p);
+        assert.ok(shallowest <= drawn && drawn <= deepest, `skill ${p}: the drawn ${drawn} sink lies within [${shallowest}, ${deepest}]`);
+      }
+    }
   });
 });

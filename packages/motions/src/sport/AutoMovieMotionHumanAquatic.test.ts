@@ -27,6 +27,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { variationBand } from "../internal/test/motions/variationBand";
 
 describe("sport aquatic surface plan", () => {
   /** The independent neutral cadence and extra cycle cues of one row. */
@@ -289,10 +290,12 @@ describe("sport aquatic surface plan", () => {
  * 3. Over the same six seeds a novice's period varies more, relative to its
  *    mean, than an elite's: the drawn scatter is 6 % against 2 %, the stroke
  *    rate itself even across levels (Kapus et al. 2008; Matsuda et al. 2014).
+ * 4. At a novice's, a trained and an elite skill each draw lies within the
+ *    cited 1.4 s cycle and its scatter at that skill.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn period, the replay, and the seed and skill dependence.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the drawn period, the replay, the seed and skill dependence and the cited band.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares the public surface row on seeded contexts and reads the plan's reported variations.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation, independent of the nominal values.
+ * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation; the band is computed from the cited figures written here, not from the plan.
  */
 describe("swim variation", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -343,6 +346,18 @@ describe("swim variation", async () => {
     const novice: number = spread(0);
     const elite: number = spread(1);
     assert.ok(novice > elite, `novice ${novice} elite ${elite}`);
+  });
+
+  test("draws each period within the cited cycle's scatter at the skill", () => {
+    // The crawl's 1.4 s cycle at every level, scattered 6 % at novice and 2 %
+    // at elite (Kapus et al. 2008; Matsuda et al. 2014).
+    for (const p of [0, 2 / 3, 1]) {
+      const [shortest, longest] = variationBand(p, 1.4, 1.4, [0.06, 0.02]);
+      for (let i: number = 0; i < 6; ++i) {
+        const drawn: number = period(`band-${i}`, p);
+        assert.ok(shortest <= drawn && drawn <= longest, `skill ${p}: the drawn ${drawn} s cycle lies within [${shortest}, ${longest}] s`);
+      }
+    }
   });
 });
 

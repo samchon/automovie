@@ -44,6 +44,7 @@ import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset"
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { variationBand } from "../internal/test/motions/variationBand";
 
 describe("AutoMovieMotionHumanSport", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -798,10 +799,12 @@ describe("baseball", async () => {
  * 3. Over the same six seeds a novice's crouch varies more, relative to its
  *    mean, than an elite's. The reaction to the gun is the generic heard band,
  *    the same at every skill (Kida, Oda and Matsumura 2005).
+ * 4. At a novice's, a trained and an elite skill each drawn crouch lies within
+ *    the declared crouch at that skill and its scatter there.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn crouch and reaction, the replay, and the seed and skill dependence.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the drawn crouch and reaction, the replay, the seed and skill dependence and the declared band.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares the public athletics template on seeded contexts and reads the plan's events and reported variations.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation, independent of the nominal values.
+ * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation; the band is computed from the declared figures written here, not from the plan.
  */
 describe("athletics variation", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -846,5 +849,19 @@ describe("athletics variation", async () => {
     const novice: number = spread(0);
     const elite: number = spread(1);
     assert.ok(novice > elite, `novice ${novice} elite ${elite}`);
+  });
+
+  test("draws each crouch within the declared crouch's scatter at the skill", () => {
+    // The provisional crouch from behind the blocks to the settled set:
+    // 1.8 s at novice to 1.3 s at elite, scattered 12 % at novice and 5 % at
+    // elite.
+    for (const p of [0, 2 / 3, 1]) {
+      const [shortest, longest] = variationBand(p, 1.8, 1.3, [0.12, 0.05]);
+      for (let i: number = 0; i < 6; ++i) {
+        const use = start(`band-${i}`, p).variations?.find((u) => u.key === "athletics.crouch");
+        assert.ok(use !== undefined, "the crouch is drawn and reported");
+        assert.ok(shortest <= use.value && use.value <= longest, `skill ${p}: the drawn ${use.value} s crouch lies within [${shortest}, ${longest}] s`);
+      }
+    }
   });
 });
