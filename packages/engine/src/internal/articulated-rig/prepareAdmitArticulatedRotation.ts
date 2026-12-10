@@ -6,7 +6,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
+import { swingConeAngle } from "../joint-rom/swingConeAngle";
+import { ARTICULATED_ANGLE_ROUNDOFF } from "./ARTICULATED_ANGLE_ROUNDOFF";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { ISwingTwistAngles } from "./ISwingTwistAngles";
 import { prepareAdmitSwingTwist } from "./prepareAdmitSwingTwist";
@@ -18,10 +19,8 @@ import { prepareAdmitSwingTwist } from "./prepareAdmitSwingTwist";
  * decomposition about the joint's twist axis (Dobrowolski 2015), the swing
  * angle within the cone or reach and the twist within its interval.
  *
- * Every angle is read back from a turn, so a pose laid on a bound reads a
- * rounding past it: each bound admits the range verdict's tolerance,
- * `AutoMovieEngineRomTolerance` degrees past it, as every other range
- * verdict does.
+ * Authored clinical coordinates are checked as given. Derived swing and
+ * twist allow floating-point rounding from trigonometry on a full turn.
  *
  * Each refusal names the bone, the quantity, its value in degrees and the
  * declared interval it leaves, as `Articulated <bone>.<quantity> <value>
@@ -40,26 +39,15 @@ export function prepareAdmitArticulatedRotation(
       for (const axis of ["flexion", "abduction", "twist"] as const) {
         const value: number = angles[axis] ?? 0;
         const allowed: IAutoMovieAngleRange = c[axis] ?? IMMOBILE;
-        if (
-          value < allowed.min - ROM_TOLERANCE ||
-          value > allowed.max + ROM_TOLERANCE
-        )
+        if (value < allowed.min || value > allowed.max)
           refuse(bone, axis, value, allowed.min, allowed.max);
       }
       if (c.swingDeg !== undefined && c.swingDeg !== null) {
-        const half: number = Math.PI / 360;
-        const swing: number =
-          (2 *
-            Math.acos(
-              Math.min(
-                1,
-                Math.cos((angles.flexion ?? 0) * half) *
-                  Math.cos((angles.abduction ?? 0) * half),
-              ),
-            ) *
-            180) /
-          Math.PI;
-        if (swing > c.swingDeg + ROM_TOLERANCE)
+        const swing: number = swingConeAngle(
+          angles.flexion ?? 0,
+          angles.abduction ?? 0,
+        );
+        if (swing > c.swingDeg + ARTICULATED_ANGLE_ROUNDOFF)
           refuse(bone, "swing", swing, 0, c.swingDeg);
       }
     };
@@ -72,10 +60,11 @@ export function prepareAdmitArticulatedRotation(
     limit.type === "cone" ? limit.twist : limit.limit.twist;
   return (_angles: ArticulatedRotation, turn: IAutoMovieQuaternion): void => {
     const { swing, twist }: ISwingTwistAngles = read(turn);
-    if (swing > reach + ROM_TOLERANCE) refuse(bone, "swing", swing, 0, reach);
+    if (swing > reach + ARTICULATED_ANGLE_ROUNDOFF)
+      refuse(bone, "swing", swing, 0, reach);
     if (
-      twist < interval.min - ROM_TOLERANCE ||
-      twist > interval.max + ROM_TOLERANCE
+      twist < interval.min - ARTICULATED_ANGLE_ROUNDOFF ||
+      twist > interval.max + ARTICULATED_ANGLE_ROUNDOFF
     )
       refuse(bone, "twist", twist, interval.min, interval.max);
   };
