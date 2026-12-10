@@ -1109,7 +1109,8 @@ describe("scene mount placed diagnostics", () => {
  * Scenarios:
  *
  * 1. Two named unit boxes touch at frame zero, penetrate at frames one and two,
- *    and separate at frame three. Only penetration yields a diagnostic cube.
+ *    and separate at frame three. Exact contact is clear, as separation is:
+ *    only penetration yields a pair row and a diagnostic cube.
  * 2. Seeking backward with cubes hidden still reports the collision. Showing
  *    them and seeking backward again puts the cube back at each measured point.
  * 3. The same frame schedule for a plain subject and a film subject gives the
@@ -1125,8 +1126,7 @@ describe("scene mount film collision", () => {
   const FPS: number = 8;
   const CENTRES: readonly number[] = [1, 0.875, 0.75, 1.25];
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("draws the film observer's collision witness at the measured time, after backward seeks too", async (): Promise<void> => {
+  test("draws the film observer's collision witness at the measured time, after backward seeks too", async (): Promise<void> => {
     const baseline: ICollisionRecording = await record(false);
     const film: ICollisionRecording = await record(true);
     const frames: number[] = [0, 1, 2, 3, 2, 2, 1];
@@ -1164,11 +1164,17 @@ describe("scene mount film collision", () => {
       assert.deepEqual(collisions.map((finding) => finding.key), gap < 0 ? [pair] : [], `frame ${frame} collision keys`);
       assert.ok(
         packet.coverage.some(
-          (row) => row.check === "collision" && row.key === (gap <= 0 ? pair : JSON.stringify([FILM, "layer"])) && row.success,
+          (row) => row.check === "collision" && row.key === (gap < 0 ? pair : JSON.stringify([FILM, "layer"])) && row.success,
         ),
         `frame ${frame} completes the static collision check: ${JSON.stringify(
           packet.coverage.filter((row) => row.check === "collision"),
         )}`,
+      );
+      // Exact contact is clear (resolveCollisionHit): only penetration checks the pair.
+      assert.equal(
+        packet.coverage.some((row) => row.check === "collision" && row.key === pair),
+        gap < 0,
+        `frame ${frame} checks the pair only while it penetrates`,
       );
       if (gap >= 0) continue;
 

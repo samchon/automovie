@@ -197,8 +197,19 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
         refinement: "region" as const,
         limits: SETTLED_COLLISION_LIMITS,
       };
+      // The floor alone is checked: no part row names the pool or the cards.
       const cold = observePlacedSceneCollisions(props);
-      assert.deepEqual([cold.findings, cold.unboundedParts], [[], []]);
+      assert.deepEqual(cold, {
+        findings: [],
+        coverage: [
+          {
+            check: "collision",
+            key: JSON.stringify(["main", "layer"]),
+            required: false,
+            success: true,
+          },
+        ],
+      });
       assert.deepEqual(observePersistentLayerCollisions(world, props, layer).result, cold);
 
       // Effects showing and hiding inside the subtree need no rebuild.
