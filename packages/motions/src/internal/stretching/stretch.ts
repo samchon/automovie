@@ -22,6 +22,8 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
+import { stretchCalf } from "./stretchCalf";
+import { stretchYoga } from "./stretchYoga";
 
 /** The stretch's instants. */
 type StretchInstant = "start" | "enter" | "reachEnd" | "release" | "end";
@@ -50,6 +52,14 @@ const SPINE: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
  *   palms facing in as they hang; the spine bends toward the other side by the
  *   share of its joints' summed lateral range, the feet planted and the arms
  *   riding the chest, since their angles are the shoulders' own.
+ * - `calf`: the `side` foot steps back into a split stance and the straight
+ *   rear leg leans forward by the share of that ankle's dorsiflexion range
+ *   over a bending front knee, the heel down (`stretchCalf`).
+ * - `warriorOne`, `warriorTwo` and `triangle`: the other foot steps back into
+ *   a split stance in front of the `side` leg and lands turned out, and the
+ *   body takes the yoga pose as deep as the share of each joint's range
+ *   allows (`stretchYoga`), reading the overhead arms of `warriorOne` from
+ *   `stretch.overheadShoulder` and `stretch.overheadElbow`.
  *
  * Parameter context: The standing entry and the stretch.
  * Returns: The prepared stretch, with `enter`, `reachEnd` and `release`.
@@ -60,13 +70,13 @@ export function stretch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const { kind, manner } = context.params;
-  if (kind !== "neckSide" && kind !== "overheadSide")
+  if (kind === "crossBody" || kind === "quadriceps" || kind === "tree")
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "kind",
       value: kind,
       reason: `the ${kind} stretch needs an own-body contact law no command holds yet (#4892)`,
-      fix: "choose neckSide or overheadSide",
+      fix: "choose neckSide, overheadSide, calf, warriorOne, warriorTwo or triangle",
     });
   const side: AutoMovieHumanSide = context.params.side ?? "right";
   const toward: AutoMovieHumanSide = side === "right" ? "left" : "right";
@@ -87,6 +97,9 @@ export function stretch(
   const share: number = read(
     context.params.depth === "mild" ? "stretch.mild" : "stretch.moderate",
   );
+  if (kind === "calf") return stretchCalf(context, { enter, hold, share, uses });
+  if (kind === "warriorOne" || kind === "warriorTwo" || kind === "triangle")
+    return stretchYoga(context, { kind, enter, hold, share, read, uses });
   const phases: IAutoMovieMotionHumanPhases<StretchInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(manner === undefined ? {} : { manner }),

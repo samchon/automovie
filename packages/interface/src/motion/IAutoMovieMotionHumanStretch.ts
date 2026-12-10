@@ -2,9 +2,11 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * A standing static stretch or yoga pose held and released: the neck side bend,
- * the cross-body shoulder stretch, the overhead side bend, the standing
- * quadriceps stretch holding the ankle, and the tree pose (ACSM's Guidelines,
- * 11th ed.; the hold of 30 s, Bandy et al. 1997).
+ * the cross-body shoulder stretch, the overhead side bend, the standing calf
+ * stretch, the standing quadriceps stretch holding the ankle, the tree pose,
+ * and the warrior I, warrior II and triangle poses (ACSM's Guidelines, 11th
+ * ed.; the hold of 30 s, Bandy et al. 1997; B. K. S. Iyengar, Light on Yoga,
+ * 1966).
  *
  * Each pose is a phrase: `enter` to `reachEnd` over 1.5 s (provisional, a
  * stretch is entered slowly), the hold, and the release over 1.5 s. The
@@ -20,14 +22,35 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * - Overhead side bend: both arms overhead, palms facing, the spine and the
  *   chest bent to one side by the share of their lateral ranges, the pelvis
  *   level over the planted feet and the arms riding the chest.
+ * - Calf: the stretched side's foot steps straight back into a split stance;
+ *   the hips travel forward over a bending front knee, its shank upright,
+ *   until the straight rear leg leans by the share of that ankle's
+ *   dorsiflexion range with the heel down; the foot steps back beside the
+ *   other after the release. The step takes a third of the entry and of the
+ *   release.
  * - Quadriceps: the hips move over the standing foot, the other knee bends to
  *   at least 130 degrees (provisional) and as far as the same-side hand needs
  *   to hold the ankle.
  * - Tree: the hips over the standing foot, the other foot's sole on the inside
  *   of the standing calf, the knee turned out, the palms together before the
  *   chest.
+ * - Warrior I, warrior II and triangle: the foot behind the `side` leg steps
+ *   back into a split stance and lands turned out, so its ankle carries the
+ *   rear leg's lean on both of its axes. Warrior I sinks over the
+ *   front knee, its thigh at most level and its shank upright, the pelvis
+ *   square, the back arched as far as the rear hip needs and the arms
+ *   overhead. Warrior II sinks the same way with the pelvis opened toward the
+ *   rear leg, the chest turned across the stance, the arms level along it and
+ *   the head turned toward the front hand. Triangle keeps both legs straight
+ *   and bends the trunk sideways over the front leg, the arms in one line
+ *   across the chest and the head turned up toward the upper hand. Each joint
+ *   goes the depth's share of its own range, so a pose is as deep as the first
+ *   range it meets allows.
  *
- * Events: `enter`, `reachEnd`, `release`, with the phrase instants.
+ * Events: `enter`, `reachEnd`, `release`, with the phrase instants; the calf
+ * stretch and the three yoga poses add `planted` as the foot lands behind,
+ * `lifted` as it leaves to step back, and `settled` as the act stands on both
+ * feet.
  *
  * Not drafted: seated and floor stretches, PNF, dynamic stretches and the flows
  * (sun salutation); they need floor supports for the hands and seat.
@@ -38,7 +61,10 @@ export namespace IAutoMovieMotionHumanStretch {
     /** The pose. */
     kind: IAutoMovieMotionHumanStretch.Kind;
 
-    /** The side stretched or lifted; `right` when absent. */
+    /**
+     * The side stretched or lifted, or the front leg's side of a yoga pose on a
+     * split stance; `right` when absent.
+     */
     side?: "left" | "right";
 
     /**
@@ -67,6 +93,10 @@ export namespace IAutoMovieMotionHumanStretch {
     | "neckSide"
     | "crossBody"
     | "overheadSide"
+    | "calf"
     | "quadriceps"
-    | "tree";
+    | "tree"
+    | "warriorOne"
+    | "warriorTwo"
+    | "triangle";
 }
