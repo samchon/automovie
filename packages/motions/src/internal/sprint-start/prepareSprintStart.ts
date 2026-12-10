@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { SIDES } from "../reference-frames/SIDES";
@@ -24,13 +24,12 @@ import { planSprintStart } from "./planSprintStart";
 /**
  * Prepare the sprint set and the optional drive away from the blocks.
  *
- * The legs, trunk and contacts are the sprint plan's (`planSprintStart`).
- * Each arm is one keyed reach (`AutoMovieMotionHumanReach.arm`): it leaves the
- * hanging rest at the start, lays its palm on the line where the set's fit
- * stands its bridge by `set`, holds it through the gun, and with a drive
- * leaves the line at `release` and is back at rest by block exit. Its keys are
- * fitted once on the crouching body beneath, and minimum-jerk quintics join
- * them (Flash and Hogan 1985).
+ * The legs, trunk and feet are the sprint plan's (`planSprintStart`). Each
+ * hand is a bearing (`AutoMovieMotionHumanBearing.bear`): its arm leaves the
+ * hanging rest at the start, lays the bridge on the line where the set's fit
+ * stands it by `set`, bears through the gun, and with a drive leaves the line
+ * at `release` and is back at rest by block exit; its window is the hand's
+ * own contact, which no limb track releases.
  *
  * Refuse a negative hold, a nonpositive drive or a named pair of blocks that
  * cannot support the requested foot placement.
@@ -68,43 +67,24 @@ export function prepareSprintStart(
   const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(start);
   const crouched: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base]);
+  // Each set hand bears on the line (`AutoMovieMotionHumanBearing.bear`): its
+  // own bridge (`sprintStartSetHands`) at the frame the set's fit stood it,
+  // from `set` through the gun, and with a drive until `release`; without
+  // one it bears past the act, so the next act enters on four supports.
   const arms: IAutoMovieMotionHumanPreparedPart[] = SIDES.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart => {
       const palm: ISprintSetPalm = planned.palms[side];
-      return AutoMovieMotionHumanReach.arm(crouched, {
+      return AutoMovieMotionHumanBearing.bear(crouched, {
         phases,
-        side,
-        stages: [
-          {
-            type: "goal",
-            goal: {
-              effector: { type: "hand", side },
-              target: {
-                type: "world",
-                transform: handEffectorFrame(
-                  palm.point,
-                  palm.facing,
-                  palm.forward,
-                ),
-              },
-              align: "frame",
-              track: "frozen",
-              // A set arm bears the body near straight, past the elbow
-              // flexion of daily reaches (`reach.margin`): the fit leaves
-              // its extension free within the arm's length.
-              margin: { type: "share", share: 1 },
-            },
-            start: "set",
-            end: planned.drives ? "release" : "end",
-          },
-        ],
-        ...(planned.drives ? { back: "end" as const } : {}),
-        // The set's own bridge hand (`sprintStartSetHands`), the hand the
-        // fit stood on the line.
+        effector: { type: "hand", side },
+        target: {
+          type: "world",
+          transform: handEffectorFrame(palm.point, palm.facing, palm.forward),
+        },
+        start: "set",
+        ...(planned.drives ? { end: "release" as const } : {}),
         shape: "bridge",
-        elbow: { type: "preset", preset: "front" },
-        // The set's fit already stands the shoulders within the arms' reach.
-        recourse: [],
+        align: "frame",
       });
     },
   );

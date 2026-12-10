@@ -56,7 +56,8 @@ import { sprintStartSet } from "./sprintStartSet";
  * The hands lie on the line a shoulder width apart with the four support frames
  * fixed by the measured body. One whole-body fit (`sprintStartSet`) keeps those
  * supports, the front knee at 90, rear knee within 117 +/- 11 and front hip
- * within 43 +/- 6 degrees, and the sex-matched centre of mass behind the line.
+ * within 43 +/- 6 degrees, and the centre of mass behind the line measured for
+ * the body's sex; a body with no sex is refused.
  * Arm extension is free, rather than a fixed fraction consuming a degree of
  * freedom the measured posture needs. Hip height and the trunk's inclination
  * are results of that shared constrained fit.
@@ -71,6 +72,12 @@ import { sprintStartSet } from "./sprintStartSet";
  * acceleration and rear-foot recovery while the front foot still bears. The
  * drive's shape shares are provisional. The first airborne stride belongs to
  * the subsequent act.
+ *
+ * The manner's tempo and hold time the crouch, the set and the drive; its
+ * extent sizes the drive's excursions off the set (the hips' push, the
+ * trunk's rise and the rear foot's recovery), which are free-space
+ * amplitudes. The set itself, its contacts and its measured offsets, keeps
+ * its place under any manner.
  *
  * With `on`, the feet sit on a placed starting block's `front` and `rear`
  * plates instead of the body-scaled setting, each ball at its plate's lower
@@ -102,11 +109,22 @@ export function planSprintStart(
   const front: AutoMovieHumanSide = blocks?.front ?? p.front ?? "left";
   const rear: AutoMovieHumanSide = front === "left" ? "right" : "left";
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  // The centre of mass behind the line is measured by sex, and no quantity of
+  // the mass model gives the stratum: the body carries it.
+  if (body.sex === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "sex",
+      value: "absent",
+      reason:
+        "the set's centre of mass behind the line is measured by sex, and this body carries none",
+      fix: "create the body with the person's sex (`AutoMovieMotionHumanBody.create`'s `sex`)",
+    });
   const target: ReturnType<typeof sprintStartSet> = sprintStartSet(
     context,
     entry,
     front,
-    p.sex ?? "male",
+    body.sex,
     blocks?.feet,
   );
   const crouch: IAutoMovieMotionHumanVariation.IQuantified =
@@ -158,9 +176,13 @@ export function planSprintStart(
   const hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
     AutoMovieEngineVector3.prepareLerp(standingHips, target.hips);
   const ahead: IAutoMovieVector3 = humanFrameForward(entry.yaw);
+  // The drive's excursions off the set, the hips' push, the trunk's rise and
+  // the rear foot's recovery, are free-space amplitudes, so the manner's
+  // extent sizes them; the set keeps its contacts and measured offsets.
+  const extent: number = modifiers.extent;
   const push: IAutoMovieVector3 = {
-    ...AutoMovieEngineVector3.scale(ahead, 0.12 * body.measure.stature),
-    y: 0.04 * body.measure.stature,
+    ...AutoMovieEngineVector3.scale(ahead, 0.12 * body.measure.stature * extent),
+    y: 0.04 * body.measure.stature * extent,
   };
   const pitchDelta: number = target.pitch - entry.pitch;
   // A trunk joint's flexion, carried from the entered posture to the set's
@@ -197,6 +219,7 @@ export function planSprintStart(
     hipsAt,
     push,
     hipsRest,
+    extent,
   });
   for (const [side, from, to] of [
     [front, "start", "half"],
@@ -229,9 +252,9 @@ export function planSprintStart(
               ankle: AutoMovieEngineVector3.add(block.ankle, {
                 ...AutoMovieEngineVector3.scale(
                   ahead,
-                  0.24 * body.measure.stature,
+                  0.24 * body.measure.stature * extent,
                 ),
-                y: 0.11 * body.measure.stature,
+                y: 0.11 * body.measure.stature * extent,
               }),
               rotation: stance.rotation,
             },

@@ -74,7 +74,7 @@ export function sprintStartSet(
   context: Pick<IAutoMovieMotionHumanActionContext, SprintSetContext>,
   entry: IAutoMovieMotionHumanPosture,
   front: AutoMovieHumanSide,
-  sex: SprintSetSex = "male",
+  sex: SprintSetSex,
   placedFeet?: IPlacedSprintStartBlocks["feet"],
 ): ISprintSetFit {
   const body: IAutoMovieMotionHumanBody = context.body;

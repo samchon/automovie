@@ -54,9 +54,16 @@ export interface ISprintStartPrimitives {
   hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp>;
 
   /**
-   * The `push` `athletics.plan` prepared.
+   * The `push` `athletics.plan` prepared: the hips' travel over the drive,
+   * already sized by the manner's extent.
    */
   push: IAutoMovieVector3;
+
+  /**
+   * The manner's extent, the factor on the drive's excursions off the set
+   * (the trunk's rise as well as the hips' push).
+   */
+  extent: number;
 
   /**
    * The `hipsRest` `athletics.plan` prepared.
