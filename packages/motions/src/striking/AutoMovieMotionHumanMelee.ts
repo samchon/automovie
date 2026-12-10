@@ -4,11 +4,13 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFencing } from "./AutoMovieMotionHumanFencing";
 
 /**
  * Street and stage melee with a club or a knife: a level club swing, a club
- * brought down from overhead, a knife's slash, backslash and stab. Each is a
+ * brought down from overhead, a knife's slash, backslash, stab and overhand
+ * stab. Each is a
  * row of `AutoMovieMotionHumanFencing.cut` or `.thrust` that fixes the line
  * the stroke comes from and, for a club, the implement's working point, so
  * the wind-up, the stroke's path and timing at the performer's skill, the
@@ -127,6 +129,50 @@ export namespace AutoMovieMotionHumanMelee {
     >,
   ): IAutoMovieMotionHumanPrepared {
     return AutoMovieMotionHumanFencing.thrust(context);
+  }
+
+  /**
+   * Drive a knife held point down onto its target from overhead: the staged
+   * cut from `above` with the knife's `point` meeting what it hits, absent an
+   * authored `edge`.
+   *
+   * The knife is held by its `reverseGrip` (`pickUp` with `handle:
+   * "reverseGrip"`), so its point runs below the fist, and the staged blade
+   * reads the knife as it lies in the hand. An entry that records no grip for
+   * the blade hand is taken to hold it so.
+   *
+   * Events: as `clubSwing`.
+   *
+   * @param context The occurrence holding the knife, and the stab.
+   * @returns The prepared stab.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `blade`) when the
+   *   blade hand records another grip site than `reverseGrip`; take the knife
+   *   by its `reverseGrip`. Each refusal of `AutoMovieMotionHumanFencing.cut`.
+   * @mechanics delegated
+   */
+  export function stabOverhand(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconWeaponMeleeParams["stabOverhand"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    const site: string | undefined =
+      context.entry.holdSites?.[context.params.hand ?? "right"]?.site;
+    if (context.params.blade !== undefined && site !== undefined && site !== "reverseGrip")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "blade",
+        value: site,
+        reason: "an overhand stab holds the knife point down, by its reverseGrip",
+        fix: "take the knife by its reverseGrip before the stab",
+      });
+    return AutoMovieMotionHumanFencing.cut({
+      ...context,
+      params: {
+        ...context.params,
+        from: "above",
+        edge: context.params.edge ?? "point",
+      },
+    });
   }
 
   /** A club's cut from a line, its `strike` place leading. */

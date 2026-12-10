@@ -16,7 +16,9 @@ import {
   AutoMovieMotionHumanFencing,
   AutoMovieMotionHumanMelee,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanRefusal,
 } from "../index";
+import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 
@@ -84,11 +86,14 @@ function shape(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
  *    forehand and from above with the club's `strike` place as tip and edge.
  * 2. An authored edge on a club row is kept.
  * 3. A knife's slash and backslash are the staged cut from the forehand and
- *    the backhand, its stab the staged thrust.
- * 4. A bare-hand swing mimes the same cut as the bare-hand base command.
+ *    the backhand, its stab the staged thrust, and its overhand stab the
+ *    staged cut from above with the knife's point meeting the target.
+ * 4. An overhand stab is refused on its blade when the hand records another
+ *    grip than the knife's `reverseGrip`.
+ * 5. A bare-hand swing mimes the same cut as the bare-hand base command.
  *
- * The bare-hand swing and the knife slash must plan, so a refusal on both
- * sides cannot pass for a match.
+ * The bare-hand swing, the knife slash and the overhand stab must plan, so a
+ * refusal on both sides cannot pass for a match.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
  * @evidence contracts/development/testing.md#behavioral-verification Each row is prepared through its public entry and compared with the public Fencing command it fixes.
@@ -151,6 +156,29 @@ describe("AutoMovieMotionHumanMelee", () => {
       shape(() => AutoMovieMotionHumanMelee.knifeStab(context)),
       shape(() => AutoMovieMotionHumanFencing.thrust(context)),
     );
+
+    const overhand: unknown = shape(() => AutoMovieMotionHumanMelee.stabOverhand(context));
+    assert.ok(!("refused" in (overhand as object)), JSON.stringify(overhand));
+    assert.deepStrictEqual(
+      overhand,
+      shape(() =>
+        AutoMovieMotionHumanFencing.cut({
+          ...context,
+          params: { ...context.params, from: "above", edge: "point" },
+        }),
+      ),
+      "above",
+    );
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () =>
+        AutoMovieMotionHumanMelee.stabOverhand({
+          ...context,
+          entry: { ...context.entry, holdSites: { right: { site: "grip" } } },
+        }),
+    );
+    assert.equal(refusal?.axis, "blade", "a knife held by its grip is refused on the blade");
+    assert.equal(refusal?.value, "grip");
   });
 
   test("a bare-hand swing mimes the same cut", async () => {
