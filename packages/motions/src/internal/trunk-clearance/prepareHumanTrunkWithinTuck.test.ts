@@ -54,22 +54,35 @@ describe("prepareHumanTrunkWithinTuck", async () => {
 
   test("tucks the neck until the forehead's circle about the hip axis meets a nearer goal", () => {
     const goal: IAutoMovieVector3 = nearer(0.02);
-    const tucked: IAutoMovieMotionHumanPosture = tuck(standing, forehead, goal);
+    const tucked: IAutoMovieMotionHumanPosture = tuck(standing, forehead, goal, 0);
     assert.ok(Math.abs(radius(forehead(tucked)) - radius(goal)) < 1e-6, "the forehead lies at the goal's distance from the axis");
     assert.ok(flexion(tucked, "neck") > flexion(standing, "neck"), "the neck flexes");
     assert.equal(flexion(tucked, "head"), flexion(standing, "head"), "the neck alone suffices");
   });
 
+  test("tucks only until the circle passes the goal within its tolerance", () => {
+    // The goal lies on the forehead's own line from the axis, so its whole
+    // tolerance is radial.
+    const goal: IAutoMovieVector3 = nearer(0.02);
+    const tucked: IAutoMovieMotionHumanPosture = tuck(standing, forehead, goal, 0.005);
+    assert.ok(Math.abs(radius(forehead(tucked)) - (radius(goal) + 0.005)) < 1e-6, "the forehead stops the tolerance short of the goal's distance");
+    assert.ok(flexion(tucked, "neck") < flexion(tuck(standing, forehead, goal, 0), "neck"), "a tolerance leaves the neck less to flex");
+  });
+
   test("gives the head what the neck's range leaves, and both stay within their ranges", () => {
     const goal: IAutoMovieVector3 = nearer(0.2);
-    const tucked: IAutoMovieMotionHumanPosture = tuck(standing, forehead, goal);
+    const tucked: IAutoMovieMotionHumanPosture = tuck(standing, forehead, goal, 0);
     assert.ok(Math.abs(flexion(tucked, "neck") - limits.neck!.flexion.maximum) < 1e-9, "the neck takes its whole range first");
     assert.ok(flexion(tucked, "head") > flexion(standing, "head"), "the head flexes too");
     assert.ok(flexion(tucked, "head") <= limits.head!.flexion.maximum + 1e-9, "within the head's range");
     assert.ok(radius(forehead(tucked)) < radius(forehead(standing)), "the forehead comes nearer the axis");
   });
 
-  test("keeps a posture whose head point is no farther from the axis than the goal", () => {
-    assert.equal(tuck(standing, forehead, nearer(-0.05)), standing);
+  test("keeps a posture whose head point is no farther from the axis than the goal, or within the goal's tolerance of it", () => {
+    assert.equal(tuck(standing, forehead, nearer(-0.05), 0), standing);
+    // A peek's goal lies at the forehead's own distance, read back a rounding
+    // nearer, and a goal nearer by less than its tolerance needs no tuck.
+    assert.equal(tuck(standing, forehead, nearer(1e-12), 0.005), standing);
+    assert.equal(tuck(standing, forehead, nearer(0.004), 0.005), standing);
   });
 });

@@ -43,9 +43,11 @@ import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
  * every goal of an act within reach: the lean
  * `AutoMovieMotionHumanAuthoring.act` adds once over every part's `leans`.
  * While a head goal is held and lies nearer the hip axis than its head point,
- * the neck and then the head flex first by the least angles that bring the
- * point's circle about that axis onto it (`prepareHumanTrunkWithinTuck`), and
- * the hinge turns the tucked posture.
+ * by more than the goal's tolerance, the neck and then the head flex first by
+ * the least angles that bring the point's circle about that axis within that
+ * tolerance of it (`prepareHumanTrunkWithinTuck`), and the hinge turns the
+ * tucked posture. A goal the circle already passes within its tolerance, such
+ * as a peek's, leaves the neck and head to the posture beneath.
  *
  * @throws {AutoMovieMotionHumanRefusal} `parameter` on
  *   `leans[i].goal.effector` for an effector other than a hand, a head point
@@ -232,18 +234,21 @@ export function prepareHumanTrunkWithinReach(
   const fitted: readonly IHumanTrunkWithinHingeKey[] = keys.map(
     (key: IInfluenceKeyTime): IHumanTrunkWithinHingeKey => {
       const beneath: IAutoMovieMotionHumanPosture = before(key.time);
-      // A held head goal nearer the hip axis than its point tucks the neck
-      // and head first, since no hinge brings the point nearer that axis.
+      // A held head goal nearer the hip axis than its point, by more than
+      // its tolerance, tucks the neck and head first, since no hinge brings
+      // the point nearer that axis.
       const carried: IAutoMovieMotionHumanPosture = headGoals.reduce(
         (posture: IAutoMovieMotionHumanPosture, i: number): IAutoMovieMotionHumanPosture => {
           const { lean, wrist }: IHumanTrunkWithinHinge = hinges[i]!;
           if (!holds(lean, key.time)) return posture;
           const second: number = Math.min(key.time, readHumanTrunkLeanKey(lean));
+          const read: IHumanTrunkPoseWrist = wrist(posture, second);
           return tuck!(
             posture,
             (tucked: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
               wrist(tucked, second).from!,
-            wrist(posture, second).point,
+            read.point,
+            read.reach ?? 0,
           );
         },
         beneath,
