@@ -793,6 +793,16 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The path's frame; the world when absent. */
     frame?: IAutoMovieMotionFrameTarget;
 
+    /**
+     * The trunk starts leaning into the haul and the hands leave where they
+     * stand for the handles, at or before `start`: the lean reaches its full
+     * weight at `start`, where the hands close on the handles of the leaned
+     * trunk, so a handle past the upright arm's reach (a sled's low poles) is
+     * reached. Absent, the hands are on the handles as the act enters and the
+     * lean opens at `start`.
+     */
+    set?: Instant;
+
     /** The hands are on the handles and the carrier starts. */
     start: Instant;
 

@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -19,12 +20,15 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
+import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
@@ -35,7 +39,13 @@ import { preparePushUnderlay } from "./prepare-custody-push/preparePushUnderlay"
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
-/** Prepare the carrier track and the arms that close on its moving frame. */
+/**
+ * Prepare the carrier track and the arms that close on its moving frame. With
+ * a set (`IAutoMovieMotionHumanCustody.IPush.set`), the haul's lean grows from
+ * the set to its full weight at the start, and each hand travels from where
+ * it stands to its handle over the same span, so it closes on the handle of
+ * the leaned trunk.
+ */
 export function prepareCustodyPush<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IPush<Instant>,
@@ -74,6 +84,19 @@ export function prepareCustodyPush<Instant extends string>(
       reason: "the handles are released before the carrier stops",
       fix: "release at or after the stop",
     });
+  // The set: the lean grows and the hands travel to the handles before the
+  // carrier starts.
+  const set: number =
+    props.set === undefined ? start : props.phases.time(props.set);
+  if (set > start)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "set",
+      value: set,
+      feasible: { kind: "range", minimum: 0, maximum: start, unit: "s" },
+      reason: "the hands set on the handles after the carrier starts",
+      fix: "name a set instant at or before the start",
+    });
 
   const beneath: ReturnType<typeof prepareHumanBeneath> =
     preparePushUnderlay(context, motionEnd);
@@ -84,13 +107,16 @@ export function prepareCustodyPush<Instant extends string>(
     beneath,
   });
   const lean: number = measured.effort.lean;
+  // With a set, the lean opens there and is at full weight as the hands
+  // close and the carrier starts.
   const trunk: IAutoMovieMotionHumanPreparedPart =
     lean === 0
       ? prepareHumanPart({})
       : AutoMovieMotionHumanTrunk.lean(context, {
           phases: props.phases,
-          start: props.start,
+          start: props.set ?? props.start,
           end: props.end,
+          ...(set < start ? { rise: start - set } : {}),
           toward: { type: "heading", azimuth: lean > 0 ? 0 : 180 },
           angle: Math.abs(lean),
         });
@@ -111,6 +137,37 @@ export function prepareCustodyPush<Instant extends string>(
     key(time, course.at(time)),
   );
   if (release > end) keys.push(key(release, keys[keys.length - 1]!.frame));
+  // The entry arm's own key in the carrier's frame: its wrist where it
+  // stands and the swivel and twist it stands with (degrees, a fit seed's
+  // unit), so the track opens on the displayed arm.
+  const displayed: IAutoMovieResolvedBones = context.body.poseResolution.read(
+    context.entry.pose,
+  );
+  function entered(
+    limb: "leftArm" | "rightArm",
+    at: IContactKey,
+  ): IHumanLimbKey {
+    const posed: IPreparedLimbGoal = prepareReadPosedLimb(context.body, limb)(
+      prepareFrameHumanBone(
+        context.body,
+        context.body.chains[limb]!.parent!,
+      )(displayed),
+      context.entry.pose,
+    );
+    const placed: IAutoMovieRigidTransform = bind({
+      position: posed.position,
+      rotation: posed.rotation,
+    });
+    return {
+      ...at,
+      type: "stop",
+      goal: { reach: "exact", point: placed.position, rotation: placed.rotation },
+      fitted: {
+        swivel: (posed.swivel * 180) / Math.PI,
+        twist: (posed.twist * 180) / Math.PI,
+      },
+    };
+  }
   const input: IAutoMovieMotionHumanPreparedInput = {
     name: `custody.push:${props.carrier}:handles`,
     target: { type: "root", entity: props.carrier },
@@ -151,20 +208,27 @@ export function prepareCustodyPush<Instant extends string>(
       };
       const carries: boolean = index === 0;
       const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
+      // With a set, the hand leaves its entry place at the set, its arm as it
+      // stands (its own swivel and twist), and reaches the handle at the start.
+      const approach: IHumanLimbKey[] =
+        set < start ? [entered(`${side}Arm`, key(set, measured.entry))] : [];
       try {
         const limb: IAutoMovieMotionHumanPreparedLimb = prepareHumanLimbTrack({
-          start,
+          start: set,
           end: release,
           body: context.body,
           limb: `${side}Arm`,
           input: input.name,
-          keys: keys.map(
-            (key: IContactKey): IHumanLimbKey => ({
-              ...key,
-              type: "stop",
-              goal,
-            }),
-          ),
+          keys: [
+            ...approach,
+            ...keys.map(
+              (key: IContactKey): IHumanLimbKey => ({
+                ...key,
+                type: "stop",
+                goal,
+              }),
+            ),
+          ],
           command: "AutoMovieMotionHumanCustody.push",
           ...(context.work === undefined ? {} : { work: context.work }),
         });

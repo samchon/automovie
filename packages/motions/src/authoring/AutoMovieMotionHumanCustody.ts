@@ -461,7 +461,11 @@ export namespace AutoMovieMotionHumanCustody {
    * Prepare a carrier's course, its handle grips and the lean against it.
    *
    * Use over a walking base and size its pace with `measurePush`. Bring the
-   * hands to the handles by `start`. Contact lasts to `release` or the act's end;
+   * hands to the handles by `start`, or name a `set` before it: the lean then
+   * grows from the set to its full weight at `start`, and each hand travels
+   * from where it stands to its handle over the same span, closing on the
+   * handle of the leaned trunk (a sled's poles below the upright arm's reach).
+   * Contact lasts to `release` or the act's end;
    * omitting `release` keeps the carrier with the first hand after the act.
    * Give ascending pose keys inside `start` to `end`, in `frame` or the world,
    * starting at the carrier's entry placement. A fixed prop's root can frame
@@ -473,7 +477,9 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The carrier, its handles, the travel window and resistance.
    * @returns The carrier root track, arm and trunk tracks, and grip contacts.
    * @throws {AutoMovieMotionHumanRefusal} For the same effort failures as
-   *   `measurePush`, reversed windows, unordered keys, or an unreachable grip.
+   *   `measurePush`, reversed windows, a `set` after `start` (`parameter` on
+   *   `set`, with the start as its bound), unordered keys, or an unreachable
+   *   grip.
    *   Wheel steering and roll need wheel geometry, as in Jolt
    *   `7f019b7` (`Jolt/Physics/Vehicle/WheeledVehicleController.cpp`).
    */

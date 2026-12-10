@@ -641,6 +641,9 @@ describe("custody fixed held regrip", () => {
       far.position,
       near.position,
     );
+    // Every read that misses is reported together, so one failure shows
+    // which seconds of the shift and the carry after it lose the prop.
+    const misses: string[] = [];
     for (const [t, share] of [
       [1.5, 1],
       [0, 0],
@@ -653,9 +656,9 @@ describe("custody fixed held regrip", () => {
     ] as const) {
       const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
         AutoMovieEngineRigidTransform.prepareRelative(wristAt(t));
-      for (const [before, shown] of [
-        [near, nearAt(t)],
-        [far, farAt(t)],
+      for (const [name, before, shown] of [
+        ["near", near, nearAt(t)],
+        ["far", far, farAt(t)],
       ] as const) {
         const actual: IAutoMovieRigidTransform = relative(shown);
         const expected: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -663,16 +666,17 @@ describe("custody fixed held regrip", () => {
           axis,
           -share,
         );
-        assert.ok(
-          vclose(actual.position, expected, EPSILON),
-          `material site at ${t} s`,
-        );
-        assert.ok(
-          qclose(actual.rotation, before.rotation, EPSILON),
-          `site attitude at ${t} s`,
-        );
+        if (!vclose(actual.position, expected, EPSILON))
+          misses.push(
+            `${name} site at ${t} s: ${JSON.stringify(actual.position)} in the wrist, not ${JSON.stringify(expected)}`,
+          );
+        if (!qclose(actual.rotation, before.rotation, EPSILON))
+          misses.push(
+            `${name} attitude at ${t} s: ${JSON.stringify(actual.rotation)} in the wrist, not ${JSON.stringify(before.rotation)}`,
+          );
       }
     }
+    assert.deepEqual(misses, [], "every material site keeps its shift in the wrist");
     assert.ok(
       AutoMovieEngineVector3.distance(farAt(1.5).position, farAt(1).position) > 0.05,
     );
@@ -2319,6 +2323,9 @@ describe("custody push", () => {
    *    evaluator. The displayed grasp points stay on the two rigid handles.
    * 2. Re-read the midpoint after the other instants. The grasp points replay.
    * 3. A stop preceding the start refuses before arm fitting.
+   * 4. With a set at the act's start, each hand stands where the entry holds
+   *    it at the set and grips its handle from the contact through the stop.
+   * 5. A set after the start refuses on `set` before arm fitting.
    */
   async function push(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -2376,10 +2383,9 @@ describe("custody push", () => {
     const from: number = phases.time("contact");
     const stop: number = phases.time("release");
     const middle: number = (from + stop) / 2;
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const poseOf: (posture: ReturnType<typeof read>) => IAutoMoviePose =
-      AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const poseOf: (
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IAutoMoviePose = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const held = props.handles.map(({ side, site }) => ({
       side,
@@ -2389,39 +2395,63 @@ describe("custody push", () => {
         target: { type: "site", entity: prop.subject, site },
       })(0).goal.contact!,
     }));
-    function displayed(t: number, transform: IAutoMovieRigidTransform): IAutoMovieVector3[] {
-      const inputs: IAutoMovieMotionFrameSample[] = motion.inputs.map(() => ({
-        transform,
-        velocity: zero,
-        angularVelocity: zero,
-        acceleration: zero,
-      }));
-      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-        poseOf(read(t, inputs, undefined, context.entry.posture)),
-      );
-      return held.map(({ side, offset }): IAutoMovieVector3 => {
-        const hand = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-        return AutoMovieEngineVector3.add(
-          hand.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, offset),
+    /** The displayed bones of a prepared push at a second, the carrier at a frame. */
+    function prepareBones(
+      prepared: IAutoMovieMotionHumanPrepared,
+    ): (t: number, transform: IAutoMovieRigidTransform) => IAutoMovieResolvedBones {
+      const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+        AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
+      return (t, transform) => {
+        const inputs: IAutoMovieMotionFrameSample[] = prepared.inputs.map(() => ({
+          transform,
+          velocity: zero,
+          angularVelocity: zero,
+          acceleration: zero,
+        }));
+        return body.poseResolution.resolveMap(
+          poseOf(read(t, inputs, undefined, context.entry.posture)),
         );
-      });
+      };
     }
-    const first: IAutoMovieVector3[] = displayed(middle, frame(0.5));
-    for (const [t, share] of [
-      [from, 0],
-      [stop, 1],
-      [middle, 0.5],
-    ] as const) {
-      const at: IAutoMovieRigidTransform = frame(share);
-      const actual: IAutoMovieVector3[] = displayed(t, at);
-      const expected = AutoMovieEngineRigidTransform.preparePoint(at);
-      for (const [i, { side, point }] of held.entries()) {
-        const residual: number = error(actual[i]!, expected(point));
-        const limit: number = AutoMovieEngineFilmTolerance.SITE;
-        assert.ok(residual <= limit, `${side} grip on its turning handle at ${t} s (gap ${residual} m, limit ${limit} m)`);
+    /** The displayed grasp points of a prepared push at a second. */
+    function prepareDisplayed(
+      prepared: IAutoMovieMotionHumanPrepared,
+    ): (t: number, transform: IAutoMovieRigidTransform) => IAutoMovieVector3[] {
+      const bonesAt = prepareBones(prepared);
+      return (t, transform) => {
+        const bones: IAutoMovieResolvedBones = bonesAt(t, transform);
+        return held.map(({ side, offset }): IAutoMovieVector3 => {
+          const hand = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+          return AutoMovieEngineVector3.add(
+            hand.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, offset),
+          );
+        });
+      };
+    }
+    /** Each grasp point on its handle at the travel's start, middle and stop. */
+    function gripsHandles(
+      displayed: (t: number, transform: IAutoMovieRigidTransform) => IAutoMovieVector3[],
+      label: string,
+    ): void {
+      for (const [t, share] of [
+        [from, 0],
+        [stop, 1],
+        [middle, 0.5],
+      ] as const) {
+        const at: IAutoMovieRigidTransform = frame(share);
+        const actual: IAutoMovieVector3[] = displayed(t, at);
+        const expected = AutoMovieEngineRigidTransform.preparePoint(at);
+        for (const [i, { side, point }] of held.entries()) {
+          const residual: number = error(actual[i]!, expected(point));
+          const limit: number = AutoMovieEngineFilmTolerance.SITE;
+          assert.ok(residual <= limit, `${label}: ${side} grip on its turning handle at ${t} s (gap ${residual} m, limit ${limit} m)`);
+        }
       }
     }
+    const displayed = prepareDisplayed(motion);
+    const first: IAutoMovieVector3[] = displayed(middle, frame(0.5));
+    gripsHandles(displayed, "entered on the handles");
     for (const [i, point] of displayed(middle, frame(0.5)).entries())
       assert.ok(error(point, first[i]!) < 1e-9, "the midpoint grip replays");
 
@@ -2430,6 +2460,38 @@ describe("custody push", () => {
       () => AutoMovieMotionHumanCustody.push(over, { ...props, end: "start" }),
     );
     assert.ok(refused?.axis === "end", "reversed travel refuses on end");
+
+    // A set at the act's start: the hands leave where the entry holds them.
+    const setting: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      {
+        phases,
+        base,
+        parts: [AutoMovieMotionHumanCustody.push(over, { ...props, set: "start" })],
+      },
+    );
+    const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      context.entry.pose,
+    );
+    const atSet: IAutoMovieResolvedBones = prepareBones(setting)(
+      phases.time("start"),
+      frame(0),
+    );
+    for (const { side } of held) {
+      const index: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+      const gap: number = error(
+        atSet[index]!.worldPosition,
+        entered[index]!.worldPosition,
+      );
+      assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `the ${side} hand stands where it entered at the set (gap ${gap} m)`);
+    }
+    gripsHandles(prepareDisplayed(setting), "set from the entry");
+
+    const late: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanCustody.push(over, { ...props, set: "release" }),
+    );
+    assert.ok(late?.kind === "parameter" && late.axis === "set", "a set after the start refuses on set");
   }
 
   /** Check the two machine-readable fields of a failed measure. */
