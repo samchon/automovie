@@ -71,7 +71,7 @@ const TABLE = {
   crouch: FULL,
   kneel: FULL,
   climbStairs: FULL,
-  throwObject: FULL,
+  throwObject: [],
   catchObject: [],
   stageCatch: [],
   release: [],
