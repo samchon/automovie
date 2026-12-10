@@ -255,17 +255,19 @@ describe("selectFilmSubject", (): void => {
       fixedStepSeconds: 1 / 24,
       cues: [{ id: "mist", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
     });
-    // A walled two-cell dam with one upward jet, flowing from step zero.
+    // A walled two-by-two dam, deeper in its west column, with one upward jet,
+    // flowing from step zero. The surface joins cell centres, so it needs a
+    // wet two-by-two block of cells to draw one quad.
     const dam: IAutoMovieFluidDomain = {
       version: 1,
       id: "dam",
       units: "meter",
-      grid: { columns: 2, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+      grid: { columns: 2, rows: 2, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
       solver: { fixedStepDuration: 0.1, gravity: 10, drag: 0, dryDepth: 0, referenceDepth: 1, maxSteps: 20 },
       boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
-      bed: [0, 0],
-      depth: [1, 0],
-      solid: [false, false],
+      bed: [0, 0, 0, 0],
+      depth: [1, 0.5, 1, 0.5],
+      solid: [false, false, false, false],
       sources: [],
       drains: [],
       sprays: [
@@ -326,7 +328,10 @@ describe("selectFilmSubject", (): void => {
       );
       await mounted.seekShot!("pond", 0.5, 0.125);
       const early = drawn();
-      assert.ok(early.every((object) => object.visible && object.values.length > 0));
+      assert.deepEqual(
+        early.filter((object) => !object.visible || object.values.length === 0).map((object) => object.name),
+        [],
+      );
       await mounted.seekShot!("pond", 1, 0.375);
       assert.notDeepStrictEqual(drawn(), early);
       // The film second 0.125 shows the same shot second, replayed from zero.
