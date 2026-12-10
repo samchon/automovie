@@ -114,13 +114,13 @@ export function checkArchetypeAliases(): void {
   );
   assert.equal(
     listed.length,
-    356,
+    368,
     "the gallery preserves its visible root IDs",
   );
   const aliases: readonly NonNullable<typeof catalogue.aliases>[number][] =
     catalogue.aliases ?? [];
   assert.equal(aliases.length, 34, "the gallery preserves dispatcher aliases");
-  assert.equal(listed.length + aliases.length, 390);
+  assert.equal(listed.length + aliases.length, 402);
   assert.equal(listed.filter((id) => id === "createCar").length, 1);
   assert.equal(listed.filter((id) => id === "createBicycle").length, 1);
   assert.equal(listed.filter((id) => id === "createMotorcycle").length, 1);
@@ -165,11 +165,11 @@ export function checkArchetypeAliases(): void {
   assert(vehicleSubjects.includes("createBicycle"));
   assert(vehicleSubjects.includes("createMotorcycle"));
   const factories: string[] = ArchetypeRegistry.factoryIds();
-  assert.equal(factories.length, 584);
-  assert.equal(new Set(factories).size, 584);
+  assert.equal(factories.length, 596);
+  assert.equal(new Set(factories).size, 596);
   const roots: string[] = ArchetypeRegistry.rootIds();
-  assert.equal(roots.length, 390);
-  assert.equal(new Set(roots).size, 390);
+  assert.equal(roots.length, 402);
+  assert.equal(new Set(roots).size, 402);
   assert.equal(Object.hasOwn(archetypes, "createCar"), false);
   assert.equal(Object.hasOwn(archetypes, "createBicycle"), false);
   assert.equal(Object.hasOwn(archetypes, "createMotorcycle"), false);

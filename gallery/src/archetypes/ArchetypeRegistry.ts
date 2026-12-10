@@ -376,6 +376,7 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypeArmour: "createArmour",
   AutoMovieArchetypeLongGun: "createLongGun",
   AutoMovieArchetypeHolster: "createHolster",
+  AutoMovieArchetypeHandcuffs: "createHandcuffs",
   AutoMovieArchetypeHandgun: "createHandgun",
   AutoMovieArchetypeClub: "createClub",
   AutoMovieArchetypeCannon: "createCannon",
@@ -401,6 +402,17 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypeTableKnife: "createTableKnife",
   AutoMovieArchetypeZipperPouch: "createZipperPouch",
   AutoMovieArchetypePaper: "createPaper",
+  AutoMovieArchetypeCloth: "createCloth",
+  AutoMovieArchetypeCord: "createCord",
+  AutoMovieArchetypeAircraft: "createAircraft",
+  AutoMovieArchetypeHelicopter: "createHelicopter",
+  AutoMovieArchetypeBird: "createBird",
+  AutoMovieArchetypeFish: "createFish",
+  AutoMovieArchetypeInsect: "createInsect",
+  AutoMovieArchetypeSnake: "createSnake",
+  AutoMovieArchetypeFlower: "createFlower",
+  AutoMovieArchetypeGrass: "createGrass",
+  AutoMovieArchetypeShrub: "createShrub",
 };
 
 /**
