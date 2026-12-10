@@ -408,19 +408,21 @@ jobs:
         run: |
           delivery="$RUNNER_TEMP/render"
           before=$(sha256sum "$delivery/film.mp4" "$delivery/render-report.json")
+          cp "$GITHUB_WORKSPACE/test/src/fixtures/e2e-template-sdk/internal/draft/subjects.ts" src/draft-subjects.ts
+          draft=(render --module src/draft-subjects.ts --subject moving --backend software
+            --draft --fps 15 --views 'side@focus=actor@follow' --shade beauty
+            --grid '-8,-8,8,8@step=0.5@y=0.15' --overlay)
           status=0
           started=$(date +%s%N)
-          pnpm exec automovie render --module src/subjects.ts --subject starter --backend software \
-            --draft --from 1 --to 4 --fps 15 --grid '-2,-2,2,2' --overlay --out "$delivery" || status=$?
+          pnpm exec automovie "${draft[@]}" --from 1 --to 4 --out "$delivery" || status=$?
           inspection_ms=$(( ($(date +%s%N) - started) / 1000000 ))
           slow_status=0
           started=$(date +%s%N)
-          pnpm exec automovie render --module src/subjects.ts --subject starter --backend software \
-            --draft --from 2 --to 4 --fps 15 --slow-motion 0.2 --out "$RUNNER_TEMP/slow" || slow_status=$?
+          pnpm exec automovie "${draft[@]}" --from 2 --to 4 --slow-motion 0.2 --out "$RUNNER_TEMP/slow" || slow_status=$?
           slow_ms=$(( ($(date +%s%N) - started) / 1000000 ))
           {
             echo
-            echo "| Installed starter draft | wall ms | exit |"
+            echo "| Installed moving subject | wall ms | exit |"
             echo "| --- | ---: | ---: |"
             echo "| 3 s inspection with grid and overlay | $inspection_ms | $status |"
             echo "| 2 s sampled at 0.2x playback | $slow_ms | $slow_status |"
@@ -431,17 +433,57 @@ jobs:
           import assert from "node:assert/strict";
           import { spawnSync } from "node:child_process";
           import ffmpeg from "ffmpeg-static";
-          const videos = process.argv.slice(2);
-          for (const [i, seconds, frames] of [[0, 3, 45], [1, 10, 30]]) {
+          const [regular, slow] = process.argv.slice(2);
+          const width = 480;
+          const height = 270;
+          const stride = width * height * 3;
+          function decode(video, seconds, frames) {
             const read = spawnSync(ffmpeg, [
-              "-hide_banner", "-nostats", "-i", videos[i], "-map", "0:v:0",
-              "-progress", "pipe:1", "-f", "null", "-",
-            ], { encoding: "utf8" });
-            assert.equal(read.status, 0, read.stderr);
-            assert.match(read.stderr, /Video: h264.*480x270/u);
-            assert.match(read.stderr, new RegExp(`Duration: 00:00:${String(seconds).padStart(2, "0")}\\.00`, "u"));
-            assert.equal(Number([...read.stdout.matchAll(/^frame=(\d+)$/gmu)].at(-1)?.[1]), frames);
-            console.log(`${videos[i]}: H.264 480x270, ${frames} frames, ${seconds} seconds`);
+              "-hide_banner", "-nostats", "-i", video, "-map", "0:v:0",
+              "-vsync", "0", "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+            ], { maxBuffer: 32 * 1024 ** 2 });
+            const log = read.stderr.toString("utf8");
+            assert.equal(read.status, 0, log);
+            assert.match(log, /Video: h264.*480x270/u);
+            assert.match(log, new RegExp(`Duration: 00:00:${String(seconds).padStart(2, "0")}\\.00`, "u"));
+            assert.equal(read.stdout.byteLength, stride * frames);
+            console.log(`${video}: H.264 480x270, ${frames} frames, ${seconds} seconds`);
+            return (index) => read.stdout.subarray(index * stride, (index + 1) * stride);
+          }
+          function checkFollowAndGrid(frame, label) {
+            let actor = 0;
+            let sumX = 0;
+            let grid = 0;
+            for (let p = 0; p < frame.length; p += 3) {
+              const r = frame[p];
+              const g = frame[p + 1];
+              const b = frame[p + 2];
+              if (r > g + 45 && b > g + 25) {
+                ++actor;
+                sumX += (p / 3) % width;
+              }
+              if (g > r + 40 && b > r + 40) ++grid;
+            }
+            assert.ok(actor >= 300, `${label} draws the magenta actor`);
+            assert.ok(Math.abs(sumX / actor - width / 2) <= 0.08 * width, `${label} follows the actor across the shot`);
+            assert.ok(grid >= 12, `${label} draws the cyan reference grid`);
+          }
+          function difference(a, b) {
+            let total = 0;
+            for (let i = 0; i < a.length; ++i) total += Math.abs(a[i] - b[i]);
+            return total / a.length;
+          }
+          const inspect = decode(regular, 3, 45);
+          const slowed = decode(slow, 10, 30);
+          assert.ok(difference(inspect(0), inspect(44)) > 1, "the inspection pictures advance");
+          for (const i of [0, 12, 29]) {
+            const picture = inspect(15 + i);
+            const slowPicture = slowed(i);
+            checkFollowAndGrid(picture, `source frame ${15 + i}`);
+            checkFollowAndGrid(slowPicture, `slow picture ${i}`);
+            const delta = difference(picture, slowPicture);
+            assert.ok(delta <= 4, `slow picture ${i} matches source ${15 + i} within encoding error (${delta})`);
+            console.log(`Frame ${i} matches source ${15 + i}; mean RGB error ${delta.toFixed(3)}`);
           }
           EOF
 
