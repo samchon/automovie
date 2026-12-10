@@ -10,7 +10,9 @@ const START: number = 2;
 const END: number = 3;
 
 /** Expose the same one-second trolley interval for opaque and alpha publication. */
-export const subjects: AutoMovieRenderDrawSubjects = {
+export const subjects: AutoMovieRenderDrawSubjects = (): Readonly<
+  Record<string, IAutoMovieRenderDrawSubject>
+> => ({
   "ride-trolley": {
     async create(): Promise<IAutoMovieRenderDrawScene> {
       const trolley: IAutoMovieRenderDrawSubject | undefined = archetypeSubjects()["ride-trolley"];
@@ -32,4 +34,4 @@ export const subjects: AutoMovieRenderDrawSubjects = {
       };
     },
   },
-};
+});
