@@ -92,6 +92,7 @@ When one head is green, each issue's closing line, `Close #n: <title>`, goes in 
 | 15:56 | (self) | The resends to motion-core's and tests-ci's successors carried "16:00 KST" and "16:01 KST", which were not read from the clock. A 15:56:56 reading showed them wrong | Corrections sent to both threads at once. The dossier line names the 15:52:41 reading instead |
 | 16:08:46 (#78) | auditor | 16:03:46: `Get-ChildItem -Recurse \| Sort-Object \| Select-Object \| ForEach-Object` over repository folders; 16:06:01: `ForEach-Object` and `Sort-Object` over `git diff --name-only` output, both to read file recency | Changed files come from `git status --short` or `git diff --name-only` as printed, and recency from Glob. No PowerShell pipeline runs over repository files or git output |
 | 16:17:51 | (self) | `git show --stat --format= HEAD \| tail -3` after committing 60293fb1f9: `tail` over git output, which rule 4 does not allow | Commit sizes come from `git show --shortstat --format=` from then on |
+| about 16:28 | (self) | A shell `for` loop over `recovery` and `viewer` ran `git grep` per package to list their workspace imports. It reshaped no output, but rule 4 names loops over git output | One `git grep` per question, with git's own pathspecs, and no shell loop |
 
 Also disclosed, from the first machine:
 - The busy-port reproduction of #5075 (12:35:11-12:35:15) ran without a lock line, judged light.

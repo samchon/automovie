@@ -56,12 +56,16 @@ Each workspace package's `main` is `src/index.ts`. A downstream package's `ttsc`
 | interface | none | 06:12:23-06:12:56, 33 s |
 | engine | interface | to 06:13:58, 62 s |
 | ingest | engine, interface | 06:13:58-06:15:37, 99 s |
+| recovery | engine, interface | 06:13:58-06:15:41.9, 103.6 s |
 | render | engine, ingest, interface | to 06:17:00, 83 s |
+| viewer | render and its dependencies | 06:17:00-06:19:20.6, 140 s |
 | cli | engine, ingest, interface, render, template | 06:17:00-06:19:26, 146 s (ended on #4982's lint error) |
+
+`motions` and `archetypes` never started in that run: the recursive build stopped at the cli's failure.
 
 Since dd76f64010, the cli and ingest builds run `ttsc -p tsconfig.build.json`. That file extends the package's `tsconfig.json` and maps each workspace dependency to its built `lib/index.d.ts` through `paths`. `pnpm -r build` builds dependencies first, so the declarations exist. `paths` changes only resolution, never the emitted specifiers. A declaration file is neither linted nor, under `skipLibCheck`, checked, and `rootDir` ignores it since it emits nothing. No lint coverage is lost: each dependency's own build lints its source with its own `lint.config.ts`. The shared watch (`test/tsconfig.json`), Vitest and `ttsx` still read the sources, so a source edit is still checked across packages. No source under `engine`, `interface`, `render`, `ingest` or `template` carries `@internal`, so `stripInternal` removes nothing either package reads. A lone `pnpm --filter automovie build` now needs its dependencies built first (`pnpm --filter automovie... build`). No workflow or script runs one: the root `build` is `pnpm --filter=./packages/** -r build`.
 
-scaffold-cli's other two builds carry no such cost. interface has no workspace dependency. template's source imports no workspace package: its one `@automovie/evidence` mention, `createScaffold.ts:102`, is text it writes into a production. Its build, `prepare` included, took 14 s in the same run (06:12:46.5-06:13:00.8), beside interface's and off the cli's critical path. The next CI `build` gives the after-spans; they belong in this table when read. engine and render, whose packages motion-core and render-perf own, carry the same cost: engine re-checks interface and render re-checks three packages.
+scaffold-cli's other two builds carry no such cost. interface has no workspace dependency. template's source imports no workspace package: its one `@automovie/evidence` mention, `createScaffold.ts:102`, is text it writes into a production. Its build, `prepare` included, took 14 s in the same run (06:12:46.5-06:13:00.8), beside interface's and off the cli's critical path. The next CI `build` gives the after-spans; they belong in this table when read. Other owners' packages carry the same cost. engine (motion-core's) re-checks interface. render, recovery and viewer (render-perf's) re-check up to four packages each. Once that run measures the cli and ingest gain, this page names it to both owners.
 
 ## ES layout (#5069)
 
