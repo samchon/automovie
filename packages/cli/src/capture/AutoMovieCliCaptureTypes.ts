@@ -35,24 +35,30 @@ export namespace AutoMovieCliCaptureTypes {
     recorded?: (file: string, text: string) => void;
   }
 
-  /** Result of splitting capture host options from request options. */
+  /**
+   * Result of splitting capture host options from request options.
+   *
+   * Exactly one mode is set: a drawn `module`, a video `file`, a `retained`
+   * lookup or a `review` plan. An option a mode does not read was refused, so
+   * it holds its default there.
+   */
   export interface HostOptions {
-    /** Subject module path, or null for a video file. */
+    /** Subject module path; null for a video file and in the read modes. */
     module: string | null;
 
-    /** Video file path, or null for a drawn subject. */
+    /** Video file path; null for a drawn subject and in the read modes. */
     file: string | null;
 
-    /** Path of the props JSON file, or null for none. */
+    /** Path of the drawn subject's props JSON file, or null for none. */
     props: string | null;
 
-    /** Root folder, or null for the default. */
+    /** Root folder, or null for the default; null in the read modes. */
     out: string | null;
 
-    /** The graphics backend Chromium draws with. */
+    /** The graphics backend Chromium draws a drawn subject with. */
     backend: AutoMovieCliCaptureBackend;
 
-    /** Milliseconds per readiness, subject or draw operation. */
+    /** Milliseconds per readiness, subject or draw operation of a drawn subject. */
     timeout: number;
 
     /** The role and root path a drawn capture seals for comparison, or null. */
@@ -67,7 +73,10 @@ export namespace AutoMovieCliCaptureTypes {
     /** A native review cadence to plan and print instead of capturing, or null. */
     review: IReviewQuery | null;
 
-    /** The remaining options, keyed by the capture request grammar. */
+    /**
+     * The remaining options, keyed by the capture request grammar; in the read
+     * modes, at most the lookup's `subject`.
+     */
     request: Map<string, string>;
   }
 
