@@ -70,13 +70,14 @@ export namespace AutoMovieMotionHumanReaction {
    * Flinch from a threat: a reflex rise to the startle's peak and the return.
    *
    * The trunk tilts and the hips carry away from the `target` (straight back
-   * when absent), the neck ducks, and both fists close with the palms before
-   * the face; every part is back by the end. The rise is the startle's 0.2 s
-   * to its peak (Brown et al. 1991), which the manner never stretches; the
-   * return takes 0.4 s, and the tilt (11.25° at full intensity), the hips'
-   * travel (0.018 of the stature) and the neck's duck (a quarter of its
-   * flexion) scale with `intensity` (provisional, missing: a measured startle
-   * posture and its recovery).
+   * when absent), the neck ducks, and each free hand closes into a fist with
+   * its palm before the face, a hand that holds a prop keeping its grip; every
+   * part is back by the end. Being borne off may cut it at any time. The rise
+   * is the startle's 0.2 s to its peak (Brown et al. 1991), which the manner
+   * never stretches; the return takes 0.4 s, and the tilt (11.25° at full
+   * intensity), the hips' travel (0.018 of the stature) and the neck's duck
+   * (a quarter of its flexion) scale with `intensity` (provisional, missing: a
+   * measured startle posture and its recovery).
    *
    * Events: `strokeStart` at the start, and `stroke`, the decisive peak, where
    * `relax` opens the return.

@@ -20,6 +20,7 @@ import {
   AutoMovieMotionHumanStrike,
   AutoMovieMotionHumanTouch,
 } from "../index";
+import { humanMotionDrives } from "../internal/held-stroke/humanMotionDrives";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -148,10 +149,13 @@ describe("reaction perturbation plan", () => {
  * 2. Intensity sizes the flinch but not its clock: half and full intensity
  *    keep the same events and end.
  * 3. An intensity of 0 or above 1 refuses `parameter` on `intensity`.
+ * 4. A hand holding a sword keeps its grip: only the free hand covers the
+ *    face, while both hands cover when neither holds anything.
+ * 5. Being borne off may cut the flinch at any time.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the peak, the unchanged clock and the refused intensities.
- * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry and its plan is read.
- * @evidence contracts/development/testing.md#independent-expectations The peak follows the start, and the half-intensity plan is compared with the full one on the same seed.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the peak, the unchanged clock, the refused intensities, the held hand and the cut.
+ * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry, bare-handed or holding a sword, and its plan is read.
+ * @evidence contracts/development/testing.md#independent-expectations The peak follows the start, the half-intensity plan is compared with the full one on the same seed, and the armed plan with the bare-handed one.
  */
 describe("AutoMovieMotionHumanReaction.flinch", () => {
   test("Flinch on the startle's clock", async () => {
@@ -196,6 +200,23 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
         ["intensity"],
         `intensity ${intensity}`,
       );
+
+    // A hand holding a sword keeps its grip: only the free hand covers.
+    const sword: IAutoMovieMotionHumanProp = {
+      subject: "sword",
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      points: {},
+    };
+    const armed: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.flinch(
+      motionActionContext(body, { target: at, intensity: 1 }, {
+        props: [source, sword],
+        holds: { right: "sword" },
+      }),
+    );
+    assert.ok(humanMotionDrives(armed, "left") && humanMotionDrives(full, "left"), "the free hand covers");
+    assert.ok(humanMotionDrives(full, "right"), "a free right hand covers too");
+    assert.ok(!humanMotionDrives(armed, "right"), "the sword hand keeps its grip");
+    assert.deepEqual(full.interrupts.borne?.[0]?.window, { start: 0, end: 1 }, "being borne off cuts the flinch at any time");
   });
 });
 
