@@ -13,13 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
-import { EQUINE_BREATHING_RIBCAGE } from "../quadruped-anatomy/EQUINE_BREATHING_RIBCAGE";
+import { displayQuadrupedFootingPart } from "./displayQuadrupedFootingPart";
 
 /**
  * Prepare the exact lowest world Y of one rigid solid used by a rest cycle.
  * @param part The part, whose geometry and identity are fixed.
  * @param cells The producer-owned convex cells, when the model supplies them.
+ * @param ribcage The producer's display-only ribcage joint, when present.
  * @returns The reader of the part's finite unit-scale transform: the lowest
  * surface height, metres. Drawing planes, part skins and the equid's display
  * ribcage have no physical surface here and give Infinity.
@@ -29,14 +29,13 @@ import { EQUINE_BREATHING_RIBCAGE } from "../quadruped-anatomy/EQUINE_BREATHING_
 export function prepareQuadrupedRestFloor(
   part: IAutoMovieModelPart,
   cells?: AutoMovieArchetypeConvexCell.Table,
+  ribcage?: string,
 ): (transform: IAutoMovieTransform | null) => number {
   const shape: IAutoMoviePrimitiveShape | undefined =
     part.geometry.type === "primitive" ? part.geometry.shape : undefined;
   const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
     shape === undefined ? cells?.get(part.id) : undefined;
-  const display: boolean =
-    skinnedArchetypePart(part) ||
-    (part.id === EQUINE_BREATHING_RIBCAGE && shape === undefined && cell === undefined);
+  const display: boolean = displayQuadrupedFootingPart(part, cells, ribcage);
   if (shape === undefined) {
     if (!display && (cell === undefined || cell.geometry !== part.geometry))
       throw new RangeError(`Rest requires matching convex material: ${part.id}`);

@@ -14,7 +14,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
+import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import type { IEquineRecumbencyCue } from "./IEquineRecumbencyCue";
 import { prepareEquineBlend } from "./prepareEquineBlend";
 
@@ -72,16 +72,15 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
     ),
   };
   const posed: AutoMovieArchetype<Id, D> = halt.archetype;
-  const cells: AutoMovieArchetype["convexCells"] = posed.convexCells;
+  const floors: ReturnType<typeof preparePoseQuadrupedRestFloor> =
+    preparePoseQuadrupedRestFloor(posed);
   const lowest: number = Math.min(
-    ...posed.parts
-      .filter((part: IAutoMovieModelPart): boolean => part.transform !== null)
-      .map((part: IAutoMovieModelPart): number =>
-        prepareQuadrupedRestFloor(
-          part,
-          cells,
-        )(AutoMovieArchetypeFrame.compose(turned, part.transform!)),
-      ),
+    ...posed.parts.map(
+      (part: IAutoMovieModelPart, index: number): number =>
+        part.transform === null
+          ? Infinity
+          : floors[index]!(part, AutoMovieArchetypeFrame.compose(turned, part.transform)),
+    ),
   );
   const lying: IAutoMovieTransform = {
     ...turned,

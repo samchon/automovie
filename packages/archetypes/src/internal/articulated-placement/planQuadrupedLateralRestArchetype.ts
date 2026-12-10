@@ -19,7 +19,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArch
 import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
+import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import { copyArchetypePose } from "./copyArchetypePose";
 
@@ -46,6 +46,7 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     );
   const rest: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> =
     AutoMovieArchetypeQuadrupedRest.plan(animal, restParams);
+  const support: ReturnType<typeof prepareSupport> = prepareSupport(animal);
   const start: number = rest.events.riseStart;
   const sideOn: number = start + turnSeconds;
   const sideOff: number = sideOn + holdSeconds;
@@ -260,42 +261,47 @@ interface Bound {
 /**
  * Find the exact set support over the transformed rigid solids.
  */
-function support(
+function prepareSupport(
   animal: Pick<
     AutoMovieArchetype,
-    "archetype" | "record" | "parts" | "convexCells"
+    "archetype" | "record" | "parts" | "convexCells" | "spans"
   >,
+): (
+  posed: Pick<AutoMovieArchetype, "parts">,
   placement: IAutoMovieTransform,
-): Bound {
-  let lowest: number = Infinity;
-  let body: number = Infinity;
-  const bounds: ISupportBound[] = [];
-  const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
+) => Bound {
+  const floors: ReturnType<typeof preparePoseQuadrupedRestFloor> =
+    preparePoseQuadrupedRestFloor(animal);
   // The body is the barrel its producer published.
   const barrel: AutoMovieArchetypeQuadrupedBody.IBarrel =
     QuadrupedRecord(animal).barrel;
-  for (const part of animal.parts) {
-    if (part.transform === null)
-      throw new RangeError(`Lateral rest requires a posed part ${part.id}`);
-    const height: number = prepareQuadrupedRestFloor(
-      part,
-      cells,
-    )(AutoMovieArchetypeFrame.compose(placement, part.transform));
-    lowest = Math.min(height, lowest);
-    if (Object.hasOwn(barrel, part.id)) body = Math.min(body, height);
-    bounds.push({ id: part.id, height });
-  }
-  if (lowest === Infinity || body === Infinity)
-    throw new RangeError("Lateral rest requires the actual supported body");
-  return {
-    lowest,
-    body,
-    sites: bounds
-      .filter(
-        (bound: { height: number }): boolean =>
-          Math.abs(bound.height - lowest) <= 1e-9,
-      )
-      .map((bound: { id: string }): string => bound.id),
+  return (posed: Pick<AutoMovieArchetype, "parts">, placement: IAutoMovieTransform): Bound => {
+    let lowest: number = Infinity;
+    let body: number = Infinity;
+    const bounds: ISupportBound[] = [];
+    for (const [index, part] of posed.parts.entries()) {
+      if (part.transform === null)
+        throw new RangeError(`Lateral rest requires a posed part ${part.id}`);
+      const height: number = floors[index]!(
+        part,
+        AutoMovieArchetypeFrame.compose(placement, part.transform),
+      );
+      lowest = Math.min(height, lowest);
+      if (Object.hasOwn(barrel, part.id)) body = Math.min(body, height);
+      bounds.push({ id: part.id, height });
+    }
+    if (lowest === Infinity || body === Infinity)
+      throw new RangeError("Lateral rest requires the actual supported body");
+    return {
+      lowest,
+      body,
+      sites: bounds
+        .filter(
+          (bound: ISupportBound): boolean =>
+            Math.abs(bound.height - lowest) <= 1e-9,
+        )
+        .map((bound: ISupportBound): string => bound.id),
+    };
   };
 }
 

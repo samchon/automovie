@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { EQUINE_BREATHING_NOSTRILS } from "../quadruped-anatomy/EQUINE_BREATHING_NOSTRILS";
+import { widenedEquineBreathing } from "../quadruped-anatomy/widenedEquineBreathing";
 import { prepareQuadrupedFootingArchetype } from "./prepareQuadrupedFootingArchetype";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -40,6 +43,57 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: str
 }
 
 describe("prepareQuadrupedFootingArchetype", (): void => {
+  test("verifies the same equid solids when the coat has a display joint and the nostrils flare", (): void => {
+    const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+      AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 });
+    const parts: IAutoMovieModelPart[] = horse.parts.map(
+      (part: IAutoMovieModelPart): IAutoMovieModelPart =>
+        EQUINE_BREATHING_NOSTRILS.includes(part.id)
+          ? widenedEquineBreathing(part, 0.5)
+          : part,
+    );
+    const expanded: Pick<typeof horse, "parts" | "convexCells" | "record"> = {
+      parts,
+      convexCells: horse.convexCells,
+      record: horse.record,
+    };
+    const scene: AutoMovieArchetypeQuadrupedFooting.IScene = { planes: [FLOOR] };
+    const prepared: ReturnType<typeof prepareQuadrupedFootingArchetype> =
+      prepareQuadrupedFootingArchetype("horse", scene, false, horse);
+    assert.ok(prepared !== undefined);
+    prepared.verify(expanded, PLACEMENT);
+    plan(scene).verify(expanded, PLACEMENT);
+
+    assert.ok(horse.record?.kind === "quadruped");
+    const { breathing, ...earlierRecord } = horse.record;
+    assert.ok(breathing !== undefined);
+    const legacy = { ...expanded, record: earlierRecord, spans: horse.spans };
+    const earlier = prepareQuadrupedFootingArchetype("horse", scene, false, legacy);
+    assert.ok(earlier !== undefined);
+    earlier.verify(legacy, PLACEMENT);
+    plan(scene).verify(legacy, PLACEMENT);
+
+    const ribcage: string = breathing.ribcage;
+    const displayPart: IAutoMovieModelPart | undefined =
+      parts.find((part: IAutoMovieModelPart): boolean => part.id === ribcage);
+    assert.ok(displayPart !== undefined);
+    assert.throws(
+      (): void => plan(scene).verify({ parts: [displayPart] }, PLACEMENT),
+      { axis: "footing", value: ribcage },
+    );
+
+    const renamed: IAutoMovieModelPart = { ...ball(1), id: "leftNostril" };
+    const scaled: IAutoMovieModelPart = widenedEquineBreathing(renamed, 1);
+    assert.throws(
+      (): void => plan(scene).verify({ parts: [scaled] }, PLACEMENT),
+      /Rest requires a rigid part: leftNostril/,
+    );
+    assert.throws(
+      (): void => prepared.verify(expanded, { ...PLACEMENT, scale: { x: 2, y: 2, z: 2 } }),
+      { axis: "footing", reason: "Footing needs a rigid world placement." },
+    );
+  });
+
   test("prepares nothing without a scene", (): void => {
     assert.equal(prepareQuadrupedFootingArchetype("horse", undefined, true), undefined);
   });

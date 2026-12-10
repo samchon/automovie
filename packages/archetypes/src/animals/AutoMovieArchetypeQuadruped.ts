@@ -309,10 +309,21 @@ export namespace AutoMovieArchetypeQuadruped {
 
     /**
      * The barrel its trunk and hindquarters are generated from, at rest. A
-     * posed sample keeps it: a breath swells the trunk through its part's
-     * frame scale instead.
+     * posed sample keeps it while the coat deforms through its display joint.
      */
     barrel: AutoMovieArchetypeQuadrupedBody.IBarrel;
+
+    /** The equid's available display-only breathing transforms. */
+    breathing?: IBreathingDisplay;
+  }
+
+  /** Parts owned by an equid's breathing layer. */
+  export interface IBreathingDisplay {
+    /** The coat joint that has no physical solid. */
+    readonly ribcage: string;
+
+    /** Nostril part ids whose display scale leaves their rest spheres fixed. */
+    readonly nostrils: readonly string[];
   }
 
   /**

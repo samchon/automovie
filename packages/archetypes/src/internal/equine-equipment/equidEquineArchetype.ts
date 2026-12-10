@@ -7,6 +7,8 @@ import { EquineHeaded } from "../equine-body-placement/EquineHeaded";
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
 import { EquineQuartered } from "../equine-body-placement/EquineQuartered";
 import { massEquineArchetype } from "../equine-body-placement/massEquineArchetype";
+import { EQUINE_BREATHING_NOSTRILS } from "../quadruped-anatomy/EQUINE_BREATHING_NOSTRILS";
+import { EQUINE_BREATHING_RIBCAGE } from "../quadruped-anatomy/EQUINE_BREATHING_RIBCAGE";
 import { layQuadrupedBodyArchetype } from "../quadruped-anatomy/layQuadrupedBodyArchetype";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { EQUINE_PACK_BANDS } from "./EQUINE_PACK_BANDS";
@@ -89,6 +91,10 @@ export function equidEquineArchetype(
       noddingContacts: [],
     },
     barrel: layQuadrupedBodyArchetype(profile.body, builder, h, at, true),
+    breathing: {
+      ribcage: EQUINE_BREATHING_RIBCAGE,
+      nostrils: EQUINE_BREATHING_NOSTRILS,
+    },
   });
 
   // The tack's read weight is its own, beside the equid's (`layEquineTack`).

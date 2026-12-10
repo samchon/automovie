@@ -13,6 +13,7 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import { EQUINE_BREATHING_FLARE } from "./EQUINE_BREATHING_FLARE";
 import { EQUINE_BREATHING_NOSTRILS } from "./EQUINE_BREATHING_NOSTRILS";
@@ -51,7 +52,12 @@ describe("layerEquineBreathingArchetype", (): void => {
   test("holds the physical barrel and withers through ribcage expansion", (): void => {
     const base = ride.at(0).archetype;
     const swollen = breathing.at(0).archetype;
-    const fixed: Set<string> = new Set(["trunk", "hindquarters", "withers"]);
+    const fixed: Set<string> = new Set([
+      "trunk",
+      "hindquarters",
+      "withers",
+      ...EQUINE_BREATHING_NOSTRILS,
+    ]);
     assert.deepEqual(
       swollen.shapes().filter((shape: IAutoMoviePhysicalShape): boolean => fixed.has(shape.id)),
       base.shapes().filter((shape: IAutoMoviePhysicalShape): boolean => fixed.has(shape.id)),
@@ -84,11 +90,24 @@ describe("layerEquineBreathingArchetype", (): void => {
     assert.equal(ribcage.transform.scale.y, 1);
     const whole: THREE.Matrix4 = matrix(rest.transform);
     const fit: THREE.Matrix4 = matrix(ribcage.transform).multiply(whole.invert());
+    const spans: ReadonlySet<string> = new Set(
+      base.spans.map((span: AutoMovieArchetypeSpan.ISpan): string => span.id),
+    );
     let moved: number = 0;
     for (const [place, part] of base.parts.entries()) {
       const after: IAutoMovieModelPart | undefined = swollen.parts[place];
       assert.ok(after !== undefined);
       if (part.transform === null || after.transform === null || part.id === EQUINE_BREATHING_RIBCAGE) continue;
+      if (spans.has(part.id)) {
+        const state: AutoMovieArchetypeSpan.IState = swollen.span(part.id);
+        assert.ok(after.geometry.type === "primitive" && after.geometry.shape.type === "cylinder", part.id);
+        assert.ok(Math.abs(after.geometry.shape.height - state.length) <= 1e-12, part.id);
+        assert.ok(AutoMovieEngineVector3.distance(
+          after.transform.translation,
+          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(state.from, state.to), 0.5),
+        ) <= 1e-12, part.id);
+        continue;
+      }
       const shift: number = AutoMovieEngineVector3.distance(after.transform.translation, part.transform.translation);
       if (carriers.parts[place] === "trunk" && part.id !== "withers") {
         const { x, y, z } = part.transform.translation;

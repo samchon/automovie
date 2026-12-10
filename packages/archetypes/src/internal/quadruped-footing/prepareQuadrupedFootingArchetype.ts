@@ -12,12 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
-import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
+import { equineBreathingDisplay } from "../quadruped-anatomy/equineBreathingDisplay";
 import { UP } from "../world-axes/UP";
 import type { IQuadrupedFootingGeometry } from "./IQuadrupedFootingGeometry";
 import type { IQuadrupedFootingPatch } from "./IQuadrupedFootingPatch";
@@ -28,12 +29,14 @@ import type { QuadrupedFootingSolidCheck } from "./QuadrupedFootingSolidCheck";
 import type { QuadrupedFootingVerify } from "./QuadrupedFootingVerify";
 import { QuadrupedObstacleShape } from "./QuadrupedObstacleShape";
 import { coversQuadrupedFootingPlane } from "./coversQuadrupedFootingPlane";
+import { displayQuadrupedFootingPart } from "./displayQuadrupedFootingPart";
 import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
 import { heightQuadrupedFootingPlane } from "./heightQuadrupedFootingPlane";
 import { orderedQuadrupedFootingInterval } from "./orderedQuadrupedFootingInterval";
 import { prepareQuadrupedFootingClip } from "./prepareQuadrupedFootingClip";
 import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap";
 import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
+import { prepareQuadrupedFootingPartFrame } from "./prepareQuadrupedFootingPartFrame";
 import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
 
 /** Snapshot the route's requested terrain and make its two independent queries. */
@@ -91,15 +94,23 @@ export function prepareQuadrupedFootingArchetype(
     0,
     ...surfaces.map(({ plane }): number => plane.yield?.depth ?? 0),
   );
+  const verifyModel: QuadrupedFootingVerify =
+    source === undefined ? verify : prepareVerify(source);
   return {
     swingLift: swingLift + deepest,
     poles,
     landing,
-    verify: source === undefined ? verify : prepareVerify(source),
+    verify: (animal: IQuadrupedFootingGeometry, placement: IAutoMovieTransform): void => {
+      if (placement.scale.x !== 1 || placement.scale.y !== 1 || placement.scale.z !== 1)
+        throw refusal("Footing needs a rigid world placement.", placement.scale);
+      verifyModel(animal, placement);
+    },
   };
   function verify(animal: IQuadrupedFootingGeometry, placement: IAutoMovieTransform): void {
+    const display: AutoMovieArchetypeQuadruped.IBreathingDisplay | undefined =
+      equineBreathingDisplay(animal);
     for (const part of animal.parts)
-      verifyPart(part, animal.convexCells, placement);
+      verifyPart(part, animal.convexCells, placement, display);
   }
 
   /**
@@ -107,6 +118,8 @@ export function prepareQuadrupedFootingArchetype(
    * alone supplies a live cylinder, whose length follows its two anchors.
    */
   function prepareVerify(source: IQuadrupedFootingSource): QuadrupedFootingVerify {
+    const display: AutoMovieArchetypeQuadruped.IBreathingDisplay | undefined =
+      equineBreathingDisplay(source);
     const flexible: ReadonlySet<string> = new Set(
       source.spans.map(
         (span: IQuadrupedFootingSource["spans"][number]): string => span.id,
@@ -116,10 +129,10 @@ export function prepareQuadrupedFootingArchetype(
       (part: IAutoMovieModelPart, index: number): QuadrupedFootingVerify => {
         if (flexible.has(part.id))
           return (animal: IQuadrupedFootingGeometry, placement: IAutoMovieTransform): void =>
-            verifyPart(animal.parts[index]!, animal.convexCells, placement);
+            verifyPart(animal.parts[index]!, animal.convexCells, placement, display);
         // A part skin's joint parts are its solids.
-        if (skinnedArchetypePart(part)) return (): void => undefined;
         const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
+        if (displayQuadrupedFootingPart(part, cells, display?.ribcage)) return (): void => undefined;
         if (
           part.geometry.type !== "primitive" &&
           cells.get(part.id)?.geometry !== part.geometry
@@ -130,10 +143,12 @@ export function prepareQuadrupedFootingArchetype(
             if (animal.parts[index]!.transform === null) throw missingSolid(part.id);
           };
         const check: QuadrupedFootingSolidCheck = prepareSolid(part, cells);
+        const rigid: ReturnType<typeof prepareQuadrupedFootingPartFrame> =
+          prepareQuadrupedFootingPartFrame(part, display);
         return (animal: IQuadrupedFootingGeometry, placement: IAutoMovieTransform): void => {
           const transform: IAutoMovieTransform | null = animal.parts[index]!.transform;
           if (transform === null) throw missingSolid(part.id);
-          check(AutoMovieArchetypeFrame.compose(placement, transform));
+          check(AutoMovieArchetypeFrame.compose(placement, rigid(transform)));
         };
       },
     );
@@ -146,17 +161,20 @@ export function prepareQuadrupedFootingArchetype(
     part: IAutoMovieModelPart,
     cells: AutoMovieArchetypeConvexCell.Table | undefined,
     placement: IAutoMovieTransform,
+    display: AutoMovieArchetypeQuadruped.IBreathingDisplay | undefined,
   ): void {
     // A part skin's joint parts are its solids.
-    if (skinnedArchetypePart(part)) return;
+    if (displayQuadrupedFootingPart(part, cells, display?.ribcage)) return;
     if (
       part.transform === null ||
       (part.geometry.type !== "primitive" && cells?.get(part.id)?.geometry !== part.geometry)
     )
       throw missingSolid(part.id);
     if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane") return;
+    const rigid: ReturnType<typeof prepareQuadrupedFootingPartFrame> =
+      prepareQuadrupedFootingPartFrame(part, display);
     prepareSolid(part, cells)(
-      AutoMovieArchetypeFrame.compose(placement, part.transform),
+      AutoMovieArchetypeFrame.compose(placement, rigid(part.transform)),
     );
   }
 

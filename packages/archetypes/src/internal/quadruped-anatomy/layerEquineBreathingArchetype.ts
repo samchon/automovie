@@ -21,12 +21,11 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import { EQUINE_BREATHING_FLARE } from "./EQUINE_BREATHING_FLARE";
-import { EQUINE_BREATHING_NOSTRILS } from "./EQUINE_BREATHING_NOSTRILS";
 import { EQUINE_BREATHING_REST_RATE } from "./EQUINE_BREATHING_REST_RATE";
-import { EQUINE_BREATHING_RIBCAGE } from "./EQUINE_BREATHING_RIBCAGE";
 import { EQUINE_BREATHING_STRIDE_DEPTH } from "./EQUINE_BREATHING_STRIDE_DEPTH";
 import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
 import { admitEquineBreathing } from "./admitEquineBreathing";
+import { equineBreathingDisplay } from "./equineBreathingDisplay";
 import { grownQuadrupedBarrel } from "./grownQuadrupedBarrel";
 import { prepareClockEquineBreathing } from "./prepareClockEquineBreathing";
 import { widenedEquineBreathing } from "./widenedEquineBreathing";
@@ -81,10 +80,12 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     );
 
   // The display ribcage owns expansion. Collision and mass stay on the trunk.
+  const display: AutoMovieArchetypeQuadruped.IBreathingDisplay | undefined =
+    equineBreathingDisplay(animal);
   const ribcage: number = animal.parts.findIndex(
-    (part: IAutoMovieModelPart): boolean => part.id === EQUINE_BREATHING_RIBCAGE,
+    (part: IAutoMovieModelPart): boolean => part.id === display?.ribcage,
   );
-  if (ribcage === -1)
+  if (display === undefined || ribcage === -1)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: animal.archetype,
@@ -94,9 +95,10 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
       fix: "Construct the equid with the current stock horse, pony, donkey or mule producer.",
     });
   const section: IQuadrupedBarrelSection = record.barrel.trunk.section;
+  const ribcageId: string = display.ribcage;
   const nostril: readonly boolean[] = animal.parts.map(
     (part: IAutoMovieModelPart): boolean =>
-      EQUINE_BREATHING_NOSTRILS.includes(part.id),
+      display.nostrils.includes(part.id),
   );
   const carried: readonly boolean[] = animal.parts.map(
     (part: IAutoMovieModelPart, place: number): boolean =>
@@ -148,7 +150,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     const model: AutoMovieArchetype<Id, D> = base.archetype;
     const posed: IAutoMovieModelPart = model.parts[ribcage]!;
     const frame: IAutoMovieTransform | null = posed.transform;
-    if (posed.id !== EQUINE_BREATHING_RIBCAGE || frame === null)
+    if (posed.id !== ribcageId || frame === null)
       throw new RangeError("A breathing ride must carry its display ribcage");
     const grown: IQuadrupedBarrelSection = grownQuadrupedBarrel(
       section,

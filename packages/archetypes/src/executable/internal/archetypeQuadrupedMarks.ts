@@ -15,6 +15,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArch
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IQuadrupedBarrelBar } from "../../internal/quadruped-anatomy/IQuadrupedBarrelBar";
 import { findQuadrupedBarrel } from "../../internal/quadruped-anatomy/findQuadrupedBarrel";
+import { preparePoseQuadrupedRestFloor } from "../../internal/quadruped-footing/preparePoseQuadrupedRestFloor";
 import { prepareQuadrupedRestFloor } from "../../internal/quadruped-footing/prepareQuadrupedRestFloor";
 
 /**
@@ -42,6 +43,8 @@ export function archetypeQuadrupedMarks(
     return (): readonly IAutoMovieMark[] => [];
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieArchetypeQuadrupedSkeleton.prepareOf(reference)(reference);
+  const floors: ReturnType<typeof preparePoseQuadrupedRestFloor> =
+    preparePoseQuadrupedRestFloor(reference);
 
   return (
     animal: AutoMovieArchetype,
@@ -134,11 +137,9 @@ export function archetypeQuadrupedMarks(
     }
 
     const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
-    // The rulers report exact heights at each part's horizontal centre. A part with no lowest height, a plane or the skin that follows the bars it covers, gets no ruler.
-    for (const part of animal.parts) {
-      const height: number = prepareQuadrupedRestFloor(part, cells)(
-        part.transform,
-      );
+    // The rulers report exact heights at each solid's horizontal centre.
+    for (const [index, part] of animal.parts.entries()) {
+      const height: number = floors[index]!(part, part.transform);
       if (!Number.isFinite(height)) continue;
       const centre: IAutoMovieVector3 = part.transform!.translation;
       marks.push(

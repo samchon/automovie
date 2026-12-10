@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
     ) => ILanding;
     /**
      * Reject a currently emitted body whose solid geometry enters the named
-     * terrain.
+     * terrain. Placement is a world translation and rotation with unit scale.
      */
     verify: QuadrupedFootingVerify;
   }
