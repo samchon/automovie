@@ -11,13 +11,16 @@ import type {
   IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanGuard,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStrike,
 } from "../index";
@@ -186,5 +189,69 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
         }),
     );
     assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "feint"]);
+  });
+
+  /**
+   * Redirect a middle round kick into a higher one before its chamber key.
+   *
+   * Scenarios:
+   *
+   * 1. A round kick with no leg at a waist-high point 0.8 m ahead, cut at
+   *    0.15 of its duration, redirects into a round kick at a chest-high
+   *    point: the redirect strikes with the lower shin of the rear leg the
+   *    first kick lifted, though that leg enters chambered and nearer the
+   *    point than the support.
+   * 2. The same redirect naming the `lead` leg refuses `parameter` on `leg`:
+   *    a redirect drives on with the leg already lifted.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the cut share, the striking segment and the refusal axis.
+   * @evidence contracts/development/testing.md#behavioral-verification The public template plays twice in a performance cut by share, and the displayed bones are read at the redirect's impact.
+   * @evidence contracts/development/testing.md#independent-expectations The striking leg comes from the public stance reader on the first kick's entry, and the segment from the displayed joints.
+   */
+  test("drives a redirected kick on with the leg its interrupted kick lifted and refuses the other leg", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const point = (share: number): IAutoMovieMotionHumanKick.IParams["at"] => ({
+      kind: "point",
+      at: { x: 0, y: share * body.measure.stature, z: 0.8 },
+      frame: "world",
+    });
+    const perform = (leg?: IAutoMovieMotionHumanKick.Leg): AutoMovieMotionHumanPerformance =>
+      new AutoMovieMotionHumanPerformance({
+        seed: "redirect",
+        performers: [{
+          subject: "k",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        composition: AutoMovieMotionHumanChain.subject("k")
+          .play({
+            name: "kick",
+            template: AutoMovieMotionHumanStrike.kick,
+            params: { technique: "round", at: point(0.55) },
+          })
+          .until({ type: "share", ratio: 0.15 })
+          .play({
+            name: "kick",
+            template: AutoMovieMotionHumanStrike.kick,
+            params: { technique: "round", at: point(0.7), ...(leg === undefined ? {} : { leg }) },
+          }).node,
+      });
+    const take: AutoMovieMotionHumanPerformance = perform();
+    const [middle, high]: readonly IAutoMovieMotionHumanSegment[] = take.segments("k");
+    const rear: AutoMovieHumanSide = AutoMovieMotionHumanGuard.stance(middle!.context).rear;
+    const impact: number =
+      high!.offset + high!.motion.events.find((event: IAutoMovieMotionEvent) => event.name === "impact")!.time;
+    assert.equal(
+      nearest(take.bones("k")(impact), { x: 0, y: 0.7 * body.measure.stature, z: 0.8 }),
+      `${rear}LowerLeg`,
+      "the redirect strikes with the leg the first kick lifted",
+    );
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => perform("lead").segments("k"),
+    );
+    assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "leg"]);
   });
 });

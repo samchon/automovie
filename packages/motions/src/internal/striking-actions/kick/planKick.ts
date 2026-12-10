@@ -41,10 +41,12 @@ import {
 } from "../../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_MISS } from "../STRIKING_MISS";
 import { STRIKING_RANGES } from "../STRIKING_RANGES";
+import { readStrikeParams } from "../readStrikeParams";
 import { CHAMBER } from "./CHAMBER";
 import { INTERRUPTS } from "./INTERRUPTS";
 import { PUSH } from "./PUSH";
 import { SHIN } from "./SHIN";
+import { chambered } from "./chambered";
 import { deliver } from "./deliver";
 
 export function planKick(
@@ -69,8 +71,32 @@ export function planKick(
   const stance: IAutoMovieMotionHumanGuard.IStance =
     AutoMovieMotionHumanGuard.stance(context);
   const round: boolean = p.technique === "round";
-  const which: "lead" | "rear" = p.leg ?? (round ? "rear" : "lead");
-  const side: AutoMovieHumanSide = which === "lead" ? stance.lead : stance.rear;
+  // A redirect drives on with the leg its interrupted kick lifted and keeps
+  // the guard that kick led with: its entry ankles, one of them chambered,
+  // read no stance.
+  const source: Partial<IAutoMovieMotionHumanKick.IParams> | undefined =
+    context.entry.from?.family === "kick"
+      ? readStrikeParams(context.entry.from)
+      : undefined;
+  const lifted: AutoMovieHumanSide | undefined =
+    source === undefined ? undefined : chambered(context);
+  const lifting: "lead" | "rear" =
+    source?.leg ?? (source?.technique === "round" ? "rear" : "lead");
+  if (lifted !== undefined && p.leg !== undefined && p.leg !== lifting)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "leg",
+      value: p.leg,
+      reason: `a redirected kick drives on with the ${lifting} leg its interrupted kick lifted`,
+      fix: `kick with the ${lifting} leg, or let the interrupted kick land first`,
+    });
+  const which: "lead" | "rear" =
+    lifted !== undefined ? lifting : (p.leg ?? (round ? "rear" : "lead"));
+  const side: AutoMovieHumanSide =
+    lifted ?? (which === "lead" ? stance.lead : stance.rear);
+  const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const lead: AutoMovieHumanSide =
+    lifted === undefined ? stance.lead : which === "lead" ? side : support;
   // A kick at nobody drives to a virtual opponent at the leg's range.
   const target: IAutoMovieMotionFrameTarget =
     p.at.kind === "none"
@@ -113,15 +139,18 @@ export function planKick(
   // The round kick's support foot turns outward on its ball, its heel
   // raised, as the hips open to the kick, and returns with the recoil; a
   // feint shows the chamber alone and keeps the foot flat. The turn is a
-  // share of the support hip's outward rotation, so no draw passes it. The
-  // strike is fitted on the body the pivot carries.
-  const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  // share of the support hip's outward rotation, so no draw passes it. A
+  // redirect's support, entered turned on its ball by the interrupted kick,
+  // keeps that turn. The strike is fitted on the body the pivot carries.
   const outward: number =
     AutoMovieMotionHumanLimits.of(context).joints[
       support === "left" ? "leftUpperLeg" : "rightUpperLeg"
     ]?.twist?.maximum ?? 0;
   const pivot: readonly IAutoMovieMotionHumanPreparedPart[] =
-    round && p.feint === undefined && outward > 0
+    round &&
+    p.feint === undefined &&
+    outward > 0 &&
+    (lifted === undefined || context.entry.feet[support].planted)
       ? [
           AutoMovieMotionHumanFoot.pivot(context, {
             phases,
@@ -149,7 +178,7 @@ export function planKick(
       phases,
       start: "start",
       end: "end",
-      lead: stance.lead,
+      lead,
     }),
     AutoMovieMotionHumanWeapon.strike(over, {
       phases,
@@ -190,5 +219,6 @@ export function planKick(
     parts,
     decisive: "impact",
     interrupts: INTERRUPTS,
+    family: "kick",
   };
 }
