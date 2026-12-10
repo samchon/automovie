@@ -1,6 +1,7 @@
 import type {
   IAutoMovieProductionCheckCapture,
   IAutoMovieProductionCheckMeasurement,
+  IAutoMovieProductionCheckValidation,
 } from "@automovie/interface";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -73,10 +74,11 @@ export function createProductionCheckInputScope(
      */
     identify: async (check, sources): Promise<string> => {
       const names: readonly string[] = check.inputs ?? [];
+      const local: boolean = check.kind === "measure" || check.kind === "validate";
       const source: string | undefined =
-        check.kind === "measure" ? check.source : undefined;
+        local ? check.source : undefined;
       const graph: ReadonlyMap<string, string> | undefined =
-        check.kind === "measure" && sources !== undefined
+        local && sources !== undefined
           ? sources(
               source === undefined ? undefined : (await resolve(source))[1],
             )
@@ -103,7 +105,11 @@ export function createProductionCheckInputScope(
         .update(
           JSON.stringify([
             { ...check, enabled: undefined },
-            check.kind === "measure" ? String(check.measure) : null,
+            check.kind === "measure"
+              ? String(check.measure)
+              : check.kind === "validate"
+                ? String(check.validate)
+                : null,
             inputs,
           ]),
         )
@@ -158,6 +164,7 @@ interface ICreateProductionCheckInputScopeResult {
   readonly identify: (
     check:
       | IAutoMovieProductionCheckMeasurement
+      | IAutoMovieProductionCheckValidation
       | IAutoMovieProductionCheckCapture,
     sources?: (file: string | undefined) => ReadonlyMap<string, string>,
   ) => Promise<string>;

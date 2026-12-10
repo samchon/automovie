@@ -1,6 +1,7 @@
 import type {
   IAutoMovieProductionCheck,
   IAutoMovieProductionCheckMeasurement,
+  IAutoMovieProductionCheckValidation,
 } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -14,6 +15,7 @@ import { readErrorCode } from "../../file/readErrorCode";
 import { readProductionRevision } from "../readProductionRevision";
 import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
 import { createProductionCheckMediaHash } from "./createProductionCheckMediaHash";
+import { describeProductionValidation } from "./describeProductionValidation";
 import { inspectProductionCheckCapture } from "./inspectProductionCheckCapture";
 import { inspectProductionCheckDelivery } from "./inspectProductionCheckDelivery";
 import { inspectProductionCheckReview } from "./inspectProductionCheckReview";
@@ -172,7 +174,7 @@ const INVALID_MEASUREMENT_OUTCOME: IOutcome = {
  */
 type IOutcome = Pick<
   IAutoMovieProductionCheck.IResult,
-  "state" | "message" | "evidence"
+  "state" | "message" | "evidence" | "validation"
 >;
 
 /**
@@ -201,7 +203,7 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     return inspectProductionCheckDelivery(check, root, props.hashMedia);
   if (check.kind === "review")
     return inspectProductionCheckReview(check, root, props.hashMedia);
-  if (check.kind !== "measure" && check.kind !== "capture")
+  if (check.kind !== "measure" && check.kind !== "capture" && check.kind !== "validate")
     throw new Error("Unknown verification check kind.");
 
   const file: string = path.join(
@@ -212,7 +214,7 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     `${digest([props.target, check.id])}.json`,
   );
   const refresh: boolean =
-    props.execute && (check.kind === "measure" || check.capture !== undefined);
+    props.execute && (check.kind !== "capture" || check.capture !== undefined);
   const retained: IReceipt | undefined | typeof DAMAGED_JSON = refresh
     ? undefined
     : ((await readJson(file)) as IReceipt | undefined | typeof DAMAGED_JSON);
@@ -221,7 +223,9 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
       path.relative(root, file),
       "Run check --run for this check to rebuild its receipt.",
     );
-  if (check.kind === "measure") {
+  if (check.kind !== "capture") {
+    const operation: "measurement" | "validation" =
+      check.kind === "measure" ? "measurement" : "validation";
     const signature: string = await props.inputScope.identify(
       check,
       props.measurementSources,
@@ -230,16 +234,15 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
       if (retained === undefined)
         return {
           state: "not-run",
-          message: "Run this measurement with check --run.",
+          message: `Run this ${operation} with check --run.`,
         };
       if (retained.signature !== signature)
         return {
           state: "stale",
-          message:
-            "The criterion or input bytes changed. Run the measurement again.",
+          message: `The criterion or input bytes changed. Run the ${operation} again.`,
         };
       // A run without a measured quantity recorded why it failed.
-      if (retained.measurement === undefined)
+      if (check.kind === "validate" || retained.measurement === undefined)
         return { ...retained.outcome, evidence: path.relative(root, file) };
       return {
         ...measured(check, retained.measurement),
@@ -249,7 +252,15 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     let outcome: IOutcome = INVALID_MEASUREMENT_OUTCOME;
     let measurement: number | undefined;
     try {
-      if (validMeasurementCriterion(check)) {
+      if (check.kind === "validate") {
+        const validation: IAutoMovieProductionCheckValidation.IResult =
+          await check.validate(root);
+        outcome = {
+          state: validation.success ? "passed" : "failed",
+          message: describeProductionValidation(validation),
+          validation,
+        };
+      } else if (validMeasurementCriterion(check)) {
         measurement = await check.measure(root);
         outcome = measured(check, measurement);
       }
@@ -265,7 +276,7 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     )
       return {
         state: "stale",
-        message: "Inputs changed while the measurement ran. Run it again.",
+        message: `Inputs changed while the ${operation} ran. Run it again.`,
       };
     await writeReceipt(file, {
       signature,

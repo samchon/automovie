@@ -38,6 +38,7 @@ import { publishRenderAttempt } from "./publishRenderAttempt";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
 import { writeRenderReportJson } from "./writeRenderReportJson";
+import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
 
 /**
  * Renders one subject and publishes an approved film beside its shared report.
@@ -156,7 +157,7 @@ export async function renderVideoImplementation(
       checkpoint = await openRenderCheckpoint(
         props,
         props.checkpoint,
-        SPEC,
+        PRODUCTION_RENDER_SPEC,
         open,
       );
     session = checkpoint?.session ?? (await open());
@@ -430,7 +431,7 @@ export async function renderVideoImplementation(
       const result: IAutoMovieDrawnVideoResult =
         await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
           session,
-          spec: SPEC,
+          spec: PRODUCTION_RENDER_SPEC,
           frameDir: scratch.split(path.sep).join("/"),
           outputPath: candidate,
           ...(transparent ? { background: "transparent" as const } : {}),
@@ -893,14 +894,6 @@ interface IRenderProgress {
 /**
  * Delivery encoding uses the drawn subject's own clock and raster.
  */
-const SPEC: IAutoMovieRenderDrawnVideoProps["spec"] = {
-  target: "production",
-  toneMapping: "none",
-  codec: "h264",
-  pixelFormat: "yuv420p",
-  crf: 18,
-};
-
 /**
  * Defaults measure long enough intervals to distinguish them from a transient
  * frame or sample.

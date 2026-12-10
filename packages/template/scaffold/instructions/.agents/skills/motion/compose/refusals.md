@@ -2,6 +2,12 @@
 
 The vocabulary refuses an unsupported composition when it builds the performance. Read the installed package's JSDoc for the specific cause.
 
+## Read the result
+
+<!-- @reference `AutoMovieMotionHumanPerformance.prepare` in `@automovie/motions`; `IAutoMovieValidation` and `IAutoMovieMotionError` in `@automovie/interface`. -->
+
+Prepare the performance with `AutoMovieMotionHumanPerformance.prepare`. Inspect `errors` when `success` is false and `warnings` on either branch. The playable `data` covers the scene for inspection even when an action cannot be realized. Use a [draft preview overlay](../../video/rendering/preview.md#preview-the-cut) to locate red error witnesses and amber warning witnesses beside the movement.
+
 ## Repairing the named axis
 
 Change the axis the refusal names and rebuild. When the refusal gives a `feasible` range or a `fix` value, choose the repair within it. Adjust the preceding action when its exit pose, support or custody causes the refusal. For an infeasible force, use a studied force or return the outcome to the screenplay.

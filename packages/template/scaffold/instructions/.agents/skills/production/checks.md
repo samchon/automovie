@@ -10,9 +10,17 @@ Import the measuring code statically from the check module and name that module 
 
 Name the participant, effector, prop and interval in the check's `scope`. When the witness is missing, throw an error that names it instead of returning a number. Keep that criterion pending until the witness exists. When several conditions form one criterion, require them on the same effector at the same played occurrence. Locate an interrupted action from what played, not from its planned time. Use a [bounded capture](../visual-debugging/capture.md#times) for a picture question.
 
+## Headless camera checks
+
+<!-- @reference `IAutoMovieProductionCheckValidation` and `IAutoMovieValidation` in `@automovie/interface`; `AutoMovieRenderInspectionCamera.precheckFilm` in `@automovie/render`. -->
+
+Use a `kind: "validate"` check to sample the delivery camera before opening the renderer. In the check module, import the film from `src/composition/films`, choose a named subject and call `AutoMovieRenderInspectionCamera.precheckFilm(name, film)` from `validate`. Declare the inputs outside the loaded source graph as for a measurement. The check keeps the report on both result branches.
+
+Give the check an ID such as `camera` and run `pnpm run check --subject <id> --only camera --run`. Add `--json` to inspect the whole report, including warnings and each sampled finding. Add the ID to a required stage only when that stage requires the sampled criterion to pass. Inspect the named problem interval through [segment review](../motion/segment-review.md#review-rounds), then verify the final view on the delivery pixels.
+
 ## Handoff
 
-At handoff, run `pnpm run check --subject <id> --require <stage>`. Add `--run` to execute a needed measurement or refresh a configured capture. Record the result and keep the stage open until all required checks pass.
+At handoff, run `pnpm run check --subject <id> --require <stage>`. Add `--run` to execute a needed measurement or validation, or refresh a configured capture. Record the result and keep the stage open until all required checks pass.
 
 Run the check again when a change to its loaded source or inputs makes the stored result stale.
 

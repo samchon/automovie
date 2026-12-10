@@ -241,6 +241,7 @@ export type * from "./IAutoMovieProductionCheckCaptureSecond";
 export type * from "./IAutoMovieProductionCheckDelivery";
 export type * from "./IAutoMovieProductionCheckMeasurement";
 export type * from "./IAutoMovieProductionCheckReview";
+export type * from "./IAutoMovieProductionCheckValidation";
 export type * from "./IAutoMovieProductionDesign";
 export type * from "./IAutoMovieProductionDialogueLine";
 export type * from "./IAutoMovieProductionFrameBoundaryToGridTick";

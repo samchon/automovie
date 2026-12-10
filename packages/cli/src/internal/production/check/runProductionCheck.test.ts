@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieCameraError,
   IAutoMovieProductionCheck,
   IAutoMovieProductionCheckCapture,
   IAutoMovieProductionCheckDelivery,
   IAutoMovieProductionCheckMeasurement,
+  IAutoMovieProductionCheckValidation,
 } from "@automovie/interface";
 import { AutoMovieRenderPicture } from "@automovie/render";
 import assert from "node:assert/strict";
@@ -84,6 +86,58 @@ describe("runProductionCheck", () => {
   function states(report: IAutoMovieProductionCheck.IReport): string[][] {
     return report.items.map((item) => [item.target, item.id, item.state]);
   }
+
+  test("retains the headless validation report and invalidates it when the declared input changes", async (): Promise<void> => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      const shot: string = "wide";
+      const error: IAutoMovieCameraError = {
+        domain: "camera",
+        kind: "occlusion",
+        severity: "error",
+        shot,
+        blocker: "set/pillar",
+        occludedShare: 0.75,
+        path: "$input.shots.wide.camera",
+        value: 0.75,
+        expected: "At most one half of witnesses blocked",
+        reason: "set/pillar blocks the chair in wide",
+        fix: "Move the camera to the open side",
+        location: { subject: "chair", filmTime: 2 },
+      };
+      let calls: number = 0;
+      const camera: IAutoMovieProductionCheckValidation = {
+        kind: "validate",
+        id: "camera",
+        title: "Inspect the delivery camera",
+        scope: "wide at 2 s",
+        inputs: ["chair.json"],
+        validate: (): IAutoMovieProductionCheckValidation.IResult => {
+          ++calls;
+          return { success: false, data: { shot }, errors: [error] };
+        },
+      };
+      const executed: IAutoMovieProductionCheck.IReport = await check(root, measured, {
+        checks: [camera], run: true, only: ["camera"],
+      });
+      assert.equal(executed.blocked, false);
+      assert.equal(executed.items[0]?.state, "failed");
+      assert.match(executed.items[0]?.message ?? "", /chair at 2 s.*set\/pillar blocks the chair in wide/u);
+      assert.deepEqual(executed.items[0]?.validation, {
+        success: false, data: { shot }, errors: [error],
+      });
+      const retained: IAutoMovieProductionCheck.IReport = await check(root, measured, {
+        checks: [camera], run: false,
+      });
+      assert.deepEqual(retained.items[0]?.validation, executed.items[0]?.validation);
+      await fs.writeFile(path.join(root, "chair.json"), "2");
+      const stale: IAutoMovieProductionCheck.IReport = await check(root, measured, {
+        checks: [camera], run: false,
+      });
+      assert.equal(stale.items[0]?.state, "stale");
+      assert.equal(stale.items[0]?.validation, undefined);
+      assert.equal(calls, 1);
+    });
+  });
 
   test("refuses malformed targets and selections before measuring anything", async () => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {
