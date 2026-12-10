@@ -74,4 +74,44 @@ describe("validateModel", (): void => {
     assert.ok(paths.includes("$input.parts[0].attachedBone"));
     assert.ok(paths.includes("$input.materials[0].opacity"));
   });
+
+  test("binds a part skin to rigid sibling parts only", (): void => {
+    const bar = (id: string): IAutoMovieModel["parts"][number] => ({ ...VALID_MODEL.parts[0]!, id });
+    const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const sheath = (joints: string[], attachedBone: IAutoMovieModel["parts"][number]["attachedBone"] = null): IAutoMovieModel["parts"][number] => ({
+      ...VALID_MODEL.parts[0]!,
+      id: "sheath",
+      attachedBone,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          positions,
+          normals: null,
+          uvs: null,
+          indices: [0, 1, 2],
+          skin: null,
+          partSkin: { joints, boneIndices: [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
+        },
+      },
+    });
+    assert.deepEqual(validateModel({ model: { ...VALID_MODEL, parts: [bar("thigh"), bar("shin"), sheath(["thigh", "shin"])] } }), { success: true });
+
+    const skinned: IAutoMovieModel["parts"][number] = { ...sheath(["thigh", "shin"]), id: "cuff" };
+    const refused = validateModel({
+      model: { ...VALID_MODEL, parts: [bar("thigh"), skinned, sheath(["thigh", "cuff", "thigh", "sheath", "tail"], "hips")] },
+    });
+    assert.equal(refused.success, false);
+    if (refused.success) return;
+    assert.deepEqual(
+      refused.violations.map((v) => v.path).filter((path) => path.startsWith("$input.parts[2]")),
+      [
+        "$input.parts[2].attachedBone",
+        "$input.parts[2].attachedBone",
+        "$input.parts[2].geometry.mesh.partSkin.joints[1]",
+        "$input.parts[2].geometry.mesh.partSkin.joints[2]",
+        "$input.parts[2].geometry.mesh.partSkin.joints[3]",
+        "$input.parts[2].geometry.mesh.partSkin.joints[4]",
+      ],
+    );
+  });
 });

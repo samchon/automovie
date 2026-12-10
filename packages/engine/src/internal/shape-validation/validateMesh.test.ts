@@ -40,6 +40,17 @@ describe("validateMesh", (): void => {
     ]);
   });
 
+  test("a part skin is packed as a skin is, and a mesh binds through one skin only", (): void => {
+    const partSkin = { joints: ["thigh", "shin"], boneIndices: [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0] };
+    assert.deepEqual(check({ partSkin }), [
+      ["range", "$m.partSkin.boneIndices[5]", 2],
+      ["range", "$m.partSkin.weights[8]", [0.5, 0.25, 0, 0]],
+    ]);
+    const skin = { joints: ["hips"], boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] };
+    const both = { ...partSkin, boneIndices: skin.boneIndices, weights: skin.weights };
+    assert.deepEqual(check({ skin, partSkin: both }), [["type", "$m.partSkin", both]]);
+  });
+
   test("an index must be an integer vertex reference", (): void => {
     const items = check({ indices: [0, 3, 0.5] }).filter((item) => String(item[1]).startsWith("$m.indices["));
     assert.deepEqual(items, [

@@ -27,6 +27,7 @@ import { validateMaterialOverlays } from "./validateMaterialOverlays";
 import { validateMaterialProcedural } from "./validateMaterialProcedural";
 import { validateMaterialWear } from "./validateMaterialWear";
 import { validateModelImages } from "./validateModelImages";
+import { validatePartSkin } from "./validatePartSkin";
 import { validateProfileCapabilities } from "./validateProfileCapabilities";
 import { validateSkeletonGraph } from "./validateSkeletonGraph";
 import { validateTextureReference } from "./validateTextureReference";
@@ -121,6 +122,14 @@ export function validateModel(
           boneNames,
           collector,
         );
+        if (part.geometry.mesh.partSkin !== undefined)
+          validatePartSkin(
+            part,
+            part.geometry.mesh.partSkin,
+            model.parts,
+            pp,
+            collector,
+          );
         break;
       case "bicubic-atlas":
         try {
@@ -154,7 +163,8 @@ export function validateModel(
       part.transform !== null &&
       part.attachedBone === null &&
       part.geometry.type === "mesh" &&
-      part.geometry.mesh.skin?.method === "dual-quaternion"
+      (part.geometry.mesh.skin?.method === "dual-quaternion" ||
+        part.geometry.mesh.partSkin?.method === "dual-quaternion")
     ) {
       // The shader conjugates each joint transform by the part transform, which
       // stays rigid only under a uniform scale.

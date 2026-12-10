@@ -20,8 +20,8 @@ import { validateSelfIntersection as validateSelfIntersectionImplementation } fr
 export namespace AutoMovieEngineShapeValidation {
   /**
    * Admit tuple/cardinality buffers, dense numeric elements, vertex references,
-   * skin bindings, morph targets and their drivers, and shared welded
-   * topology.
+   * skin bindings, a part skin's packing (its joints are the owning model's to
+   * judge), morph targets and their drivers, and shared welded topology.
    */
   export function validateMesh(
     mesh: IAutoMovieMesh,
