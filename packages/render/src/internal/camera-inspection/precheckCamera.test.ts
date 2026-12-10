@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "vitest";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PerspectiveCamera, Scene, SphereGeometry, Sprite } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, OrthographicCamera, PerspectiveCamera, Scene, SphereGeometry, Sprite } from "three";
 
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { AutoMovieRenderPreparedModel } from "../../scene/AutoMovieRenderPreparedModel";
@@ -195,6 +195,32 @@ test("reads opaque blockers and side clipping through the mounted film without a
   } finally {
     box.dispose();
     material.dispose();
+  }
+});
+
+test("reports tangent and authored in-frame edge margins as warnings", async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: OrthographicCamera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  const box: BoxGeometry = new BoxGeometry();
+  const material: MeshBasicMaterial = new MeshBasicMaterial();
+  const actor: Mesh = new Mesh(box, material);
+  actor.position.z = -5;
+  scene.add(actor);
+  try {
+    const result: AutoMovieRenderInspectionCamera.IPrecheckResult = await AutoMovieRenderInspectionCamera.precheck({
+      shots: [{ id: "close", from: 0, to: 1.5, sample: (filmTime: number) => {
+        actor.position.y = filmTime === 0 ? 0.5 : filmTime === 0.5 ? 0.4 : 0;
+        return { scene, camera, targets: [{ path: "actor", target: actor, minScreenMargin: filmTime === 0 ? 0 : 0.1 }] };
+      } }],
+    });
+    assert.equal(result.success, true);
+    assert.deepEqual(result.data.observations.map(({ result }) => result.framing), ["possible", "possible", "possible"]);
+    assert.deepEqual(result.warnings?.map(({ kind, location }) => [kind, location?.filmTime]), [["clipped", 0], ["clipped", 0.5]]);
+    assert.equal(result.warnings[0]?.value, 0);
+    assert.ok(Math.abs(Number(result.warnings[1]?.value) - 0.05) < 1e-12);
+  } finally {
+    material.dispose();
+    box.dispose();
   }
 });
 

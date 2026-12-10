@@ -59,3 +59,24 @@ test("holds timed expressions and gives focused, resting and conversing actors d
   assert.ok(counts[0]! >= 4 && counts[0]! <= 5);
   assert.deepEqual(counts.slice(1), [17, 26]);
 });
+
+test("closes a seeded blink in 80 ms and reopens it over 160 ms", (): void => {
+  const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+    seed: "performer", blink: "rest",
+  });
+  const closed = (millisecond: number): number =>
+    read(millisecond / 1_000, HEAD).expression.units.find(
+      (row) => row.unit === "eyesClosed" && row.side === "left",
+    )?.intensity ?? 0;
+  const samples: number[] = Array.from({ length: 4_001 }, (_, time) => closed(time));
+  const start: number = samples.findIndex((value) => value > 0);
+  const halfClosed: number = samples.findIndex((value) => value >= 0.5);
+  const peak: number = samples.findIndex((value) => value >= 0.999);
+  const halfOpen: number = samples.findIndex((value, time) => time > peak && value <= 0.5);
+  const end: number = samples.findIndex((value, time) => time > peak && value === 0);
+  assert.ok(start >= 0 && start < halfClosed && halfClosed < peak && peak < halfOpen && halfOpen < end);
+  assert.ok(Math.abs(halfClosed - start - 40) <= 2);
+  assert.ok(Math.abs(end - halfOpen - 80) <= 2);
+  assert.ok(Math.abs(end - start - 240) <= 2);
+  assert.equal(closed(peak), samples[peak]);
+});

@@ -210,6 +210,9 @@ export namespace AutoMovieRenderInspectionCamera {
 
     /** Minimum projected height as a fraction of the frame for a planned shot scale. */
     readonly minScreenHeight?: number;
+
+    /** Headless check clearance at each edge, from zero to half the frame size. */
+    readonly minScreenMargin?: number;
   }
 
   /** Settled sample and its active source requirements. */

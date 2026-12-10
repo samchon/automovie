@@ -115,9 +115,25 @@ export async function precheckCamera(
             fix: "Review the camera framing and the subject's intended headroom",
             location: { subject, filmTime }, ...screen,
           });
-        if (result.framing === "possible" && screenBox !== undefined && requirement.minScreenHeight !== undefined) {
+        if (result.framing === "possible" && screenBox !== undefined) {
+          const margin: number = requirement.minScreenMargin ?? 0;
+          if (!(margin >= 0 && margin <= 0.5))
+            throw new RangeError(`Camera margin for ${subject} must be a frame fraction in [0, 0.5]`);
+          const inset: number = (1 - Math.max(
+            Math.abs(screenBox.minX), Math.abs(screenBox.maxX),
+            Math.abs(screenBox.minY), Math.abs(screenBox.maxY),
+          )) / 2;
+          if (inset <= 0 || inset < margin)
+            warnings.push({
+              domain: "camera", kind: "clipped", severity: "warning", shot: shot.id,
+              path: subject, value: inset,
+              expected: margin === 0 ? "Clearance from every frame edge" : `A frame margin of at least ${margin}`,
+              reason: `The projected subject has insufficient clearance from a frame edge at ${JSON.stringify(screenBox)}`,
+              fix: "Review the camera framing and the subject's intended headroom",
+              location: { subject, filmTime }, ...screen,
+            });
           const height: number = (screenBox.maxY - screenBox.minY) / 2;
-          if (height < requirement.minScreenHeight)
+          if (requirement.minScreenHeight !== undefined && height < requirement.minScreenHeight)
             warnings.push({
               domain: "camera", kind: "scale", severity: "warning", shot: shot.id,
               path: subject, value: height,
