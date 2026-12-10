@@ -63,15 +63,17 @@ export function playgroundWaterLaw(
       (_, step) => ({ ...initial, step, time: step * dt }),
     );
     const spray = AutoMovieMotionWave.spray({ domain, states, start: 0 });
-    if (!spray.success) throw new Error(JSON.stringify(spray.violations));
-    const surface: IAutoMovieFluidSurface = spray.value.surface(0)!;
+    if (!spray.success) throw new Error(JSON.stringify(spray.errors));
+    const prepared: AutoMovieMotionWave.IPreparedSpray = spray.data;
+    const surface: IAutoMovieFluidSurface | null = prepared.surface(0);
+    if (surface === null) throw new Error("The stock spray has no water surface at its cue");
     const { mesh, ...shape } = surface;
     const { indices, uvs, positions, normals } = mesh;
     return (seconds: readonly number[]): ITake.IWater => ({
       subject: object.subject,
       topology: { indices, uvs },
       surfaces: [{ ...shape, mesh: { positions, normals } }],
-      spray: seconds.map((time) => spray.value.at(time)),
+      spray: seconds.map((time) => prepared.at(time)),
     });
   }
 

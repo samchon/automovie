@@ -96,13 +96,13 @@ export function playgroundClothExchange(
     domain, start: 0, prop, velocity, from: playgroundEntityLaw.placement(capsule),
     pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
   });
-  if (!coupled.success) throw new Error(JSON.stringify(coupled.violations));
+  if (!coupled.success) throw new Error(JSON.stringify(coupled.errors));
+  const exchange = coupled.data;
   const surface = AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
   return {
-    prop: playgroundEntityLaw.bind(model, coupled.value.prop),
+    prop: playgroundEntityLaw.bind(model, exchange.prop),
     at: (seconds: number): IAutoMovieRenderSoftPropFrame => {
-      const { positions } = coupled.value.at(seconds);
-      const step: number = Math.max(0, Math.min(maxSteps, Math.floor(seconds / fixedStepDuration)));
+      const { positions, step } = exchange.at(seconds);
       return { subject: cloth.subject, status: "solved", surface: surface({ positions: [...positions], step }) };
     },
   };
