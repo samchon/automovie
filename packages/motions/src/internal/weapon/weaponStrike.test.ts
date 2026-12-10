@@ -96,11 +96,11 @@ describe("weaponStrike", async () => {
       },
     );
     assert.ok(part.events.some((event) => event.name === "extended"));
-    assert.ok(part.weapons.length > 0);
-    for (const weapon of part.weapons) {
-      const record = weapon.record?.();
-      assert.ok(record !== undefined && record.status === "reached", "each offered capsule records the strike");
-      assert.ok(record.stop(phases.end) === undefined, "nothing in its line stops it");
-    }
+    assert.ok(part.weapons.length > 0, "the limb's capsules are offered");
+    // A limb offers one record, on its first capsule.
+    const records = part.weapons.flatMap((weapon) => (weapon.record === undefined ? [] : [weapon.record()]));
+    assert.equal(records.length, 1, "the limb records its strike once");
+    assert.equal(records[0]!.status, "reached", "the planned point is reached");
+    assert.equal(records[0]!.stop(phases.end), undefined, "nothing in its line stops it");
   });
 });

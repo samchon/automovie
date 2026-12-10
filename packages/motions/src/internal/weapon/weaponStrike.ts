@@ -211,10 +211,14 @@ export function weaponStrike<Instant extends string>(
   // follow-through is the unit's own.
   // An extension meets nothing: toward a point the limb cannot reach at the
   // contact it stops where its reach ends, short of it by the contact's
-  // tolerance, and follows through within that tolerance.
+  // tolerance, and follows through within that tolerance. A feint's shown
+  // point, its share of the travel back from the target, is held to the same
+  // reach: the body takes no advance for a feint, so a point past the limb is
+  // shown where its reach ends.
   const extended: boolean = outcome.type === "extend" && measured.slack < 0;
+  const pulled: boolean = extended || outcome.type === "feint";
   const tolerance: IAutoMovieMotionHumanDefault.INumbered | undefined =
-    measured.slack > 0 || extended
+    measured.slack > 0 || pulled
       ? AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" })
       : undefined;
   const defaults: readonly IAutoMovieMotionHumanDefault.IUse[] = [
@@ -222,11 +226,11 @@ export function weaponStrike<Instant extends string>(
     ...(tolerance === undefined ? [] : [tolerance.use]),
   ];
   const room: number =
-    tolerance === undefined
-      ? Infinity
+    measured.slack > 0
+      ? Math.max(measured.slack, tolerance!.value)
       : extended
-        ? tolerance.value
-        : Math.max(measured.slack, tolerance.value);
+        ? tolerance!.value
+        : Infinity;
   const longest: number = (time - start) / (2 * contact);
   const run: number = 1.875 * travel;
   const rest: number = 1 - covered;
@@ -295,12 +299,12 @@ export function weaponStrike<Instant extends string>(
     },
     drawn.offset[2] ?? 0,
   );
-  // An extension past the limb's reach stops one contact tolerance short of
-  // it: the limb's end goal the scattered aim asks, its end segment turned as
-  // the goal turns it, read on the body beneath at the contact and drawn
-  // back along the line from the limb's root until it lies the tolerance
-  // within the limb's length.
-  const short: IAutoMovieVector3 = extended
+  // An extension or a feint past the limb's reach stops one contact tolerance
+  // short of it: the limb's end goal the scattered aim asks, its end segment
+  // turned as the goal turns it, read on the body beneath at the contact and
+  // drawn back along the line from the limb's root until it lies the
+  // tolerance within the limb's length; a point within it stays.
+  const short: IAutoMovieVector3 = pulled
     ? ((): IAutoMovieVector3 => {
         const scattered: IAutoMovieMotionFrameTarget = {
           type: "offset",
@@ -313,7 +317,7 @@ export function weaponStrike<Instant extends string>(
           leg ? prepareHumanReachTrajectoryLeg : prepareHumanReachTrajectoryArm
         )(context, {
           side,
-          goal: { effector, target: scattered, track: "live" },
+          goal: { effector, target: scattered, align: "contact", track: "live" },
           shape: "relaxed",
           opening: time,
           contact: time,
@@ -348,9 +352,13 @@ export function weaponStrike<Instant extends string>(
       rotation: IDENTITY,
     },
   };
+  // The striking surface lies on the struck one: the effector's outward +Y
+  // faces into the target's, which the aim's offset frame keeps (an offset
+  // target would otherwise make the two coincide, the surface's back leading).
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     effector,
     target: aimed,
+    align: "contact",
     track: "live",
   };
 
