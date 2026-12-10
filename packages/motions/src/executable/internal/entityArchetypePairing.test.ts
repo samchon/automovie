@@ -189,7 +189,8 @@ test("the body-and-tail pose plays its wave on the stock fish archetype's own hi
  *
  * The archetype's origin is on the ground under its main wheels, so a
  * takeoff from a runway at `Y = 0` rolls with the wheels on it until
- * rotation. The law moves the root only; the propeller's crank stays at rest.
+ * rotation. With no propeller bound the law moves the root only; the
+ * propeller's crank stays at rest.
  * The ground run follows the POH's distance: a 172S at maximum weight lifts
  * off 960 ft from brake release, about 1.3 m/s^2 to a 55 KIAS rotation.
  */
