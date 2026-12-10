@@ -18,7 +18,7 @@ All except `release` also take `workflow_dispatch` (`gh workflow run <file> --re
 
 GitHub keeps one pending run per concurrency group, so a newer push replaces the pending run of an older head; the in-progress run completes (campaign exception, #5033). A `cancelled` run is queue noise. Only a completed `failure` on a head counts, and it is attributed to the commit set since the previous green head of that workflow (`git log <green>..<red>`), not to the pusher alone.
 
-## Round 8 (2026-12-10 09:45 KST, head 1a50d7719b)
+## Round 8 (2026-12-10 09:37 KST, head 1a50d7719b)
 
 1a50d7719b is the first head after the master merge 667e992da7 (#5005), so every workflow ran on it. `build` 48434398943 and `campaign-cli-startup` 48434399042 passed, which verifies 30ac0a64a5's `FORM.ts` fix and #5058's three ES builds. `test-build` no longer reports cdf7d7d999's TS2322. Every command of the CLI end-to-end step (f378eeca14) exited 0 (artifact `cli-startup`, `production.md`):
 
@@ -34,7 +34,7 @@ The production's `automovie test` loads engine's `lib/index.mjs` and neither eng
 | `test-run`, #5064 step | 48434399194 | `ttsx: project check failed` on the four errors above, so the scenario never ran | the step ran `ttsx src/index.ts`, whose project check covers the whole test program | tests-ci | fixed in 95ace8cb58: `ttsx --noCheck`, with `test-build` as the type gate |
 | `test-run`, unit suites | 48434399194 | motions 43 tests in 28 files; engine 1; render 2 | listed by owner below | as listed | open; config, evidence, cli, human, archetypes, ingest, template, recovery, viewer, interface and gallery pass, so cdf7d7d999's bindings and 10c59b94f6's mail wall pass |
 | `e2e` | 48434399122 | `test_sdk_motion_compose`: `a.stand#1` slip 7.6 mm over 5 mm at 1.79 s, loose 56.3 mm over 50 mm at 1.13 s (left foot) | a composed stand's feet are not held planted (#5018) | motion-core | open. The production's `automovie build` transformed 16,033 modules in 24.58 s, against 23,391 in 29.38 s before #5058 (48323457390) |
-| `website`, `campaign-capture` | 48434398903, 48434399085 | running at 09:45 | | | read next round; the latest completed bake is below |
+| `website`, `campaign-capture` | 48434398903, 48434399085 | running at 09:37 | | | read next round; the latest completed bake is below |
 
 `test-run` 48434399194 failures by owner (`gh run view 48434399194 --repo samchon/automovie --log-failed`):
 
@@ -44,7 +44,7 @@ The production's `automovie test` loads engine's `lib/index.mjs` and neither eng
 - motion-core: engine `AutoMovieEnginePopulationRuntime.test.ts`, which 4d49c901a2 rewrites to the slot shape c39a0df988 compiles.
 - render-perf: `persistentCollisionWorld.test.ts` and `selectFilmSubject.test.ts`, as in round 7.
 
-Queued on 2aeeee1283 (pushed 09:40 KST): `build` 48440540434, `test-build` 48440540551, `test-run` 48440540451, `e2e` 48440541050, `website` 48440540441, `campaign-cli-startup` 48440540429 and `campaign-capture` 48440540487.
+Queued on 2aeeee1283 (pushed 09:31 KST): `build` 48440540434, `test-build` 48440540551 (finished 09:38: only render-perf's `unboundedParts` remains, so 95ace8cb58's lint fix holds), `test-run` 48440540451, `e2e` 48440541050, `website` 48440540441, `campaign-cli-startup` 48440540429 and `campaign-capture` 48440540487.
 
 ### Website bake 48370041768
 
@@ -90,7 +90,7 @@ Each commit since 5258aa6bcc that touches a test, a tolerance, a lint rule or a 
 
 ## #4994 skip census
 
-2026-12-10 09:45, HEAD 2aeeee1283: 11 `Skipped until #4994` sites in 6 files, unchanged since cb27edfbf2. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1, `mountInspectorScene.test.ts` 1. 0c919ed04c lifted the nine of 9378ae0087. The working tree holds one site fewer, a peer's uncommitted lift.
+2026-12-10 09:37, HEAD 2aeeee1283: 11 `Skipped until #4994` sites in 6 files, unchanged since cb27edfbf2. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1, `mountInspectorScene.test.ts` 1. 0c919ed04c lifted the nine of 9378ae0087. The working tree holds one site fewer, a peer's uncommitted lift.
 
 ## #4883 vacuous-pass audit
 
@@ -100,7 +100,7 @@ Pattern scan of every `*.test.ts(x)` under `packages`, `gallery`, `website` and 
 - An early `return` inside a test: every site follows an assertion of the same condition (type narrowing) or is a `forEach` continue or a fixture's recursion.
 - A loop over a filtered collection: every site collects findings asserted empty or counts its checks and asserts the count.
 - A swallowing `catch {}`: `packages/engine/src/physics/AutoMovieEnginePhysics.test.ts:2929,3079,3100` treated any thrown error as the expected refusal, so a crash in `Playback.decode` passed as a refusal. motion-core's 8a4bda2657 asserts each refusal's message instead.
-- Rescan at 2aeeee1283 (09:45): no swallowing `catch`, `only`, `todo`, `skipIf` or `runIf` in any suite, and no `skip` outside the #4994 census. The audit's one finding is fixed; #4883 is resolved once the engine suite passes in `test-run` 48440540451.
+- Rescan at 2aeeee1283 (09:37): no swallowing `catch`, `only`, `todo`, `skipIf` or `runIf` in any suite, and no `skip` outside the #4994 census. The audit's one finding is fixed; #4883 is resolved once the engine suite passes in `test-run` 48440540451.
 - Earlier rounds: `website/src/**/*.test.ts` and `packages/evidence/src/**/*.test.ts` read in full, no vacuous pass.
 
 ## #5009 duplicate tests
@@ -109,7 +109,7 @@ Tests whose bodies are identical once `AutoMovie<Name>.` qualifiers and whitespa
 
 | Test | Same body in | Owner |
 | --- | --- | --- |
-| `motions/src/internal/standing-transitions/standingTransitionsTakeAKnee.test.ts:16,26` | `standingTransitionsKneelBriefly.test.ts:15`, `standingTransitionsKneelSit.test.ts:26` | motion-everyday (deletions staged, not committed, at 09:45) |
+| `motions/src/internal/standing-transitions/standingTransitionsTakeAKnee.test.ts:16,26` | `standingTransitionsKneelBriefly.test.ts:15`, `standingTransitionsKneelSit.test.ts:26` | motion-everyday (deletions staged, not committed, at 09:37) |
 
 Near-duplicates (same title, at least 60% shared lines), open: `engine/src/internal/physical-playback/prepareCompletedPhysicalOwnership.test.ts` and `prepareSamplePhysicalOwnership.test.ts`; `prepareCompletedPhysicalPlaybackBreaks.test.ts` and `prepareLivePhysicalPlaybackBreaks.test.ts` (motion-core). 6252543828 removed `triangleRegionSelection.test.ts`.
 
