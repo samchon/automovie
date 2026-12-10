@@ -21,6 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 
+import { checkLoadedBakeInputs } from "./bakeInputs";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
 import { BakedTake, SCENE_FPS, SCENES } from "@automovie/gallery";
@@ -232,6 +233,7 @@ async function main(): Promise<void> {
   const started: number = Date.now();
   const sources: string = bakeCache.fingerprint();
   const checks: string = bakeCache.checks();
+  checkLoadedBakeInputs!();
   const played: Set<string> = new Set(sceneChecks.PLAYED);
   const catalog: IBakeJob[] = BakeJobs.list();
   const jobs: IBakeJob[] = catalog.filter(
@@ -240,7 +242,7 @@ async function main(): Promise<void> {
   );
   if (jobs.length === 0) throw new Error("No take matches --only");
   const keyed: IKeyed[] = jobs.map((job: IBakeJob): IKeyed => {
-    const key: string = bakeCache.take(sources, job.composition);
+    const key: string = bakeCache.take(sources, job.composition, SCENE_FPS);
     // A scene job performs its scene's first take.
     const take: checkSceneTakes.ITakeJob | undefined =
       job.kind === "scene" && played.has(job.id)
@@ -326,6 +328,7 @@ async function main(): Promise<void> {
     // A resident child may load modules after the parent selects a key.
     // Retain and publish results only while the key still matches the sources.
     bakeCache.assertCurrent(sources, checks);
+    checkLoadedBakeInputs!();
     if (staged !== null)
       for (const { key, check } of accepted) {
         if (check !== null)

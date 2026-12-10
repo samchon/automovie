@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { SCENE_FPS } from "@automovie/gallery";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import { MotionUsage } from "../src/motions/MotionUsage";
@@ -266,11 +267,17 @@ function checkBakeCheckKeys(jobs: readonly IBakeJob[]): void {
   for (const job of scenes) {
     const take: checkSceneTakes.ITakeJob = checkSceneTakes.list([job.id])[0]!;
     assert.equal(
-      bakeCache.take("sources", job.composition),
-      bakeCache.take("sources", checkSceneTakes.compose(take)),
+      bakeCache.take("sources", job.composition, SCENE_FPS),
+      bakeCache.take("sources", checkSceneTakes.compose(take), SCENE_FPS),
       job.id,
     );
   }
+  const { composition } = scenes[0]!;
+  assert.notEqual(
+    bakeCache.take("sources", composition, SCENE_FPS),
+    bakeCache.take("sources", composition, SCENE_FPS * 2),
+    "a take produced at another frame rate cannot supply a verdict",
+  );
   const take: checkSceneTakes.ITakeJob = checkSceneTakes.list([
     scenes[0]!.id,
   ])[0]!;

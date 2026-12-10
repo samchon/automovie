@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { SCENE_FPS } from "@automovie/gallery";
 import type { IPlaygroundComposition } from "@automovie/gallery";
 import type { checkSceneTakes } from "@automovie/gallery/checks";
 
@@ -71,6 +70,19 @@ export namespace bakeCache {
   export const RESULTS: string = path.join(DIRECTORY, "results");
 
   /**
+   * Bind the source tree before the runner loads its catalog and checks. The
+   * loaded modules will identify the actual cache keys, but a later file hash
+   * alone cannot tell if the parent loaded the previous version of a module.
+   */
+  export function prepareSourceLoadCheck(): () => void {
+    const selected: string = sourceLoadDigest();
+    return (): void => {
+      if (sourceLoadDigest() !== selected)
+        throw new Error("Gallery sources changed while verification loaded its inputs");
+    };
+  }
+
+  /**
    * Hash the runtime, the source trees and the computation's loaded modules, in
    * a stable order. Installed packages are identified by the lockfile.
    *
@@ -106,16 +118,18 @@ export namespace bakeCache {
    *
    * @param fingerprint What `fingerprint` returned.
    * @param composition What the take performs.
+   * @param fps The take's sampling rate.
    * @returns The hex key.
    */
   export function take(
     fingerprint: string,
     composition: IPlaygroundComposition,
+    fps: number,
   ): string {
     return crypto
       .createHash("sha256")
       .update(fingerprint)
-      .update(String(SCENE_FPS))
+      .update(String(fps))
       .update(JSON.stringify(composition))
       .digest("hex");
   }
@@ -191,6 +205,17 @@ export namespace bakeCache {
   export function checkPath(directory: string, key: string): string {
     return path.join(directory, `${key}.check`);
   }
+}
+
+/** A digest of the source inputs, independent of what Node has loaded. */
+function sourceLoadDigest(): string {
+  const files: Set<string> = new Set();
+  for (const source of [...SOURCES, "build", "src"]) {
+    const root: string = path.join(SITE, source);
+    if (fs.statSync(root).isDirectory()) tree(root, files);
+    else files.add(root);
+  }
+  return digest("gallery-load\0", files);
 }
 
 /*

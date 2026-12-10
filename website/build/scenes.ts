@@ -32,6 +32,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { checkLoadedBakeInputs } from "./bakeInputs";
 import { bakeCache } from "./bakeCache";
 import { type IBakeCheck, readBakeCheck } from "./bakeResults";
 import { bakeTakeProfile } from "./bakeTakeProfile";
@@ -41,7 +42,7 @@ import {
   type IBakeWorkerJob,
   runBakeWorkers,
 } from "./bakeWorkerPool";
-import { SCENES } from "@automovie/gallery";
+import { SCENE_FPS, SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { SceneStatus } from "@automovie/gallery/compute";
@@ -175,6 +176,9 @@ async function main(): Promise<void> {
   if (/^[1-9][0-9]*$/.test(budget) === false)
     throw new Error("--budget requires a whole number of seconds");
   const started: number = performance.now();
+  const sources: string = bakeCache.fingerprint();
+  const checks: string = bakeCache.checks();
+  checkLoadedBakeInputs!();
   const takes: ISceneJob.ITake[] = checkSceneTakes
     .list(sceneChecks.PLAYED)
     .map(
@@ -204,14 +208,12 @@ async function main(): Promise<void> {
 
   // The bake's verdicts, each found only under the key of this very take,
   // these sources and these checks.
-  const sources: string = bakeCache.fingerprint();
-  const checks: string = bakeCache.checks();
   const failed: string[] = [];
   const remaining: ISceneJob.ITake[] = [];
   let judged: number = 0;
   for (const job of takes) {
     const key: string = bakeCache.check(
-      bakeCache.take(sources, checkSceneTakes.compose(job.take)),
+      bakeCache.take(sources, checkSceneTakes.compose(job.take), SCENE_FPS),
       checks,
       job.take,
     );
@@ -280,6 +282,7 @@ async function main(): Promise<void> {
   for (const { job, type, stage, message } of failures)
     console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
   bakeCache.assertCurrent(sources, checks);
+  checkLoadedBakeInputs!();
   // Each marked scene is checked once, by its mark's issue.
   const total: number = jobs.length + judged + scenes.length;
   const passed: number = total - failed.length - failures.length;
