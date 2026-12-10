@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { standFootprints } from "../../internal/foot-support/standFootprints";
 import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import {
   prepareClimbStairsFlightFlight,
@@ -75,10 +76,11 @@ export function* stairsCases(
               use.key === "stairs.start",
           )?.value ?? 0,
         );
-        // The action's own posture at its start, the standing the flight is read from.
+        // The settled standing the climb reads its flight from: the entry's
+        // feet set flat, as `standFootprints` gives the template.
         const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
           prepareClimbStairsFlightFlight(who.body)(
-            segment.composed.own(segment.offset),
+            standFootprints(segment.context).standing,
             params,
             start,
           );
