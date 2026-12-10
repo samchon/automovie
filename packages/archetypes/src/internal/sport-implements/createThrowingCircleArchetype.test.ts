@@ -45,9 +45,9 @@ describe("createThrowingCircleArchetype", (): void => {
       const place = createThrowingCircleArchetype({ event }, 2);
       const across: number = archetypeExtent(place, "x").size;
       for (let k: number = 0; k < 16; ++k) {
-        const angle: number = (Math.PI * k) / 16;
+        const measured: number = span(place, (Math.PI * k) / 16);
         // Under 3 mm on the discus's 2.5 m, inside the rule's ±5 mm.
-        assert(Math.abs(span(place, angle) - across) <= 0.003, `${event} ${k}: ${span(place, angle)}`);
+        assert(Math.abs(measured - across) <= 0.003, `${event} ${k}: ${measured}`);
       }
     }
   });
