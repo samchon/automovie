@@ -54,6 +54,7 @@ export function listMotionCaptureCases(): readonly string[] {
     "striking-kicks",
     "striking-redirect",
     "striking-fooled",
+    "striking-check",
     "striking-knee",
     "striking-air",
     "variation",

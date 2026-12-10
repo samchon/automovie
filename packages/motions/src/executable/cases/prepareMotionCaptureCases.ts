@@ -156,6 +156,8 @@ export function prepareMotionCaptureCases(
       return strikingCases("striking-redirect", only);
     case "striking-fooled":
       return strikingCases("striking-fooled", only);
+    case "striking-check":
+      return strikingCases("striking-check", only);
     case "striking-knee":
       return strikingCases("striking-knee", only);
     case "striking-air":
