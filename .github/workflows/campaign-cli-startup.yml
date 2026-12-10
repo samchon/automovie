@@ -1,11 +1,14 @@
 # campaign-only (remove before merging PR #5016, tracked in #5033): scaffold-cli's startup
 # measurement for #5019 and #4982's host side. It times the CLI installed from
-# packed packages at the merge base with master and at head, cold and warm. In a
-# production generated from head's packed packages it times capture, render and
-# the dev preview page, and counts the engine and interface builds its test
-# loads (#5026). It then runs the commands no other job runs: a workspace's
-# `create --workspace`, `add` and member build, and the production's
-# `inspect`, `review` against it and `check --json`.
+# packed packages at the merge base with master and at head, cold and warm, and
+# requires head's --version, --help and create to load no engine module (#5019).
+# It requires each published ES entry to export its CommonJS build's names
+# (#5069). In a production generated from head's packed packages it times
+# capture, the scene and transparent renders, whose films it requires published
+# (#4982), and the dev preview page, and counts the engine and interface builds
+# its test loads (#5026). It then runs the commands no other job runs: a
+# workspace's `create --workspace`, `add` and member build, and the
+# production's `inspect`, `review` against it and `check --json`.
 name: campaign-cli-startup
 on:
   pull_request:
@@ -184,11 +187,27 @@ jobs:
           AUTOMOVIE_CAPTURE_TIMING=1 pnpm exec automovie capture --module src/subjects.ts --subject starter --at 1 --backend software \
             2> >(tee "$RUNNER_TEMP/cli-startup/capture-timing.log" >&2)
           capture=$(( ($(clock) - start) / 1000000 ))
-          start=$(clock)
-          pnpm exec automovie render --module src/subjects.ts --backend software --out "$RUNNER_TEMP/render"
-          render=$(( ($(clock) - start) / 1000000 ))
-          elapsed=$(node -p "require(process.argv[1]).progress.elapsedMilliseconds" "$RUNNER_TEMP/render/render-report.json")
-          cp "$RUNNER_TEMP/render/render-report.json" "$RUNNER_TEMP/cli-startup/"
+          # Each render's report goes to the artifact under its own name, and a
+          # failed render stops neither the next render nor the preview.
+          # render <name> <options...> sets <name>_ms, <name>_status and
+          # <name>_elapsed (the report's progress.elapsedMilliseconds), with
+          # each dash in <name> an underscore.
+          render() {
+            local name=$1 out="$RUNNER_TEMP/$1" status=0 begin
+            shift
+            begin=$(clock)
+            pnpm exec automovie render --module src/subjects.ts --backend software --out "$out" "$@" || status=$?
+            printf -v "${name//-/_}_ms" '%s' "$(( ($(clock) - begin) / 1000000 ))"
+            printf -v "${name//-/_}_status" '%s' "$status"
+            if [ -f "$out/render-report.json" ]; then
+              cp "$out/render-report.json" "$RUNNER_TEMP/cli-startup/$name-report.json"
+              printf -v "${name//-/_}_elapsed" '%s' "$(node -p "require(process.argv[1]).progress.elapsedMilliseconds" "$out/render-report.json")"
+            else
+              printf -v "${name//-/_}_elapsed" '%s' "no report"
+            fi
+          }
+          render render
+          render render-transparent --background transparent
           # The page the production README previews films on: Vite serves
           # index.html, whose src/main.ts mounts the Viewer inspector. The
           # browser launches as `--backend software` does
@@ -236,11 +255,15 @@ jobs:
             echo "| production command | wall ms |"
             echo "| --- | ---: |"
             echo "| capture --subject starter --at 1 | $capture |"
-            echo "| render | $render |"
-            echo "| render-report progress.elapsedMilliseconds | $elapsed |"
+            echo "| render (exit $render_status) | $render_ms |"
+            echo "| render-report progress.elapsedMilliseconds | $render_elapsed |"
+            echo "| render --background transparent (exit $render_transparent_status) | $render_transparent_ms |"
+            echo "| render-transparent-report progress.elapsedMilliseconds | $render_transparent_elapsed |"
             echo "| dev, ?subject=starter to #root canvas | ${preview:-failed, see preview.log} |"
           } | tee "$RUNNER_TEMP/cli-startup/production.md" >> "$GITHUB_STEP_SUMMARY"
-          exit "$preview_status"
+          for status in "$render_status" "$render_transparent_status" "$preview_status"; do
+            [ "$status" = 0 ] || exit 1
+          done
 
       # #5026: a production's modules share one engine and one interface
       # instance only when no CommonJS build of either loads beside its ES build.
@@ -323,6 +346,155 @@ jobs:
             printf '%s\n' "${rows[@]}"
           } | tee -a "$logs/production.md" >> "$GITHUB_STEP_SUMMARY"
           exit "$failed"
+
+      # The three checks below fail the job. They run after the measurements,
+      # so a failed check stops none of them, and each runs after a failure of
+      # the checks before it.
+
+      # #4982: the scene render publishes film.mp4 and the transparent render
+      # film.mov as a layer, as renderVideoImplementation.ts's report states.
+      - name: Check the scene and transparent renders publish their films
+        id: published
+        run: |
+          status=0
+          node - "$RUNNER_TEMP/cli-startup/render-report.json" "$RUNNER_TEMP/cli-startup/render-transparent-report.json" <<'EOF' | tee "$RUNNER_TEMP/cli-startup/publication.md" || status=$?
+          const fs = require("node:fs");
+          const [scene, transparent] = process.argv.slice(2).map((file) =>
+            fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null,
+          );
+          console.log("| render | status | video | layer | expected |");
+          console.log("| --- | --- | --- | --- | --- |");
+          const row = (label, report, video, layered) => {
+            const right =
+              report?.status === "published" &&
+              report.video === video &&
+              (!layered || report.layer !== undefined);
+            if (!right) process.exitCode = 1;
+            console.log(
+              `| ${label} | ${report?.status ?? "no report"} | ${report?.video ?? "none"} | ${report?.layer === undefined ? "absent" : "present"} | published ${video}${layered ? " with a layer" : ""} |`,
+            );
+          };
+          row("render", scene, "film.mp4", false);
+          row("render --background transparent", transparent, "film.mov", true);
+          EOF
+          cat "$RUNNER_TEMP/cli-startup/publication.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      # #5019: head's installed CLI loads no engine module for --version,
+      # --help or create. NODE_DEBUG names each module Node's CommonJS
+      # (module) and ES (esm) loaders resolve and load.
+      - name: Check the CLI commands load no engine module
+        id: modules
+        if: ${{ success() || steps.published.outcome == 'failure' }}
+        run: |
+          status=0
+          node - <<'EOF' | tee "$RUNNER_TEMP/cli-startup/command-modules.md" || status=$?
+          const { spawnSync } = require("node:child_process");
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const temp = process.env.RUNNER_TEMP;
+          const bin = path.join(temp, "cli-head", "project", "node_modules", "automovie", "lib", "bin.js");
+          console.log("| command | exit status | debug lines naming @automovie/ | lines naming the engine (expected 0) |");
+          console.log("| --- | --- | ---: | ---: |");
+          for (const command of ["--version", "--help", "create"]) {
+            const args =
+              command === "create"
+                ? ["create", path.join(fs.mkdtempSync(path.join(temp, "create-")), "p")]
+                : [command];
+            const result = spawnSync(process.execPath, [bin, ...args], {
+              env: { ...process.env, NODE_DEBUG: "module,esm" },
+              encoding: "utf8",
+              maxBuffer: 1 << 30,
+              stdio: ["ignore", "ignore", "pipe"],
+            });
+            const lines = result.stderr.split("\n");
+            const named = lines.filter((line) => line.includes("@automovie/")).length;
+            const engine = lines.filter(
+              (line) => line.includes("@automovie/engine") || line.includes("packages/engine"),
+            ).length;
+            console.log(`| ${command} | ${result.status} | ${named} | ${engine} |`);
+            if (result.status !== 0 || engine !== 0) process.exitCode = 1;
+          }
+          EOF
+          cat "$RUNNER_TEMP/cli-startup/command-modules.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      # #5069: each published ES entry exports the names of the CommonJS build
+      # ttsc writes beside it. A workspace package resolves through its
+      # source, so every public package whose packed exports name a `.mjs`
+      # default is installed from head's archive into an empty project, where
+      # each such entry's `.mjs` is imported and its sibling `.js` required.
+      - name: Compare each ES entry's export names with its CommonJS build
+        if: ${{ success() || steps.published.outcome == 'failure' || steps.modules.outcome == 'failure' }}
+        run: |
+          project="$RUNNER_TEMP/es-exports"
+          mkdir -p "$project"
+          node - "$GITHUB_WORKSPACE" "$RUNNER_TEMP/tarballs" "$project" <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const [root, tarballs, project] = process.argv.slice(2);
+          const dependencies = {};
+          for (const folder of fs.readdirSync(path.join(root, "packages"))) {
+            const file = path.join(root, "packages", folder, "package.json");
+            if (!fs.existsSync(file)) continue;
+            const manifest = require(file);
+            if (manifest.private === true) continue;
+            if (
+              Object.values(manifest.publishConfig?.exports ?? {}).some(
+                (target) => typeof target?.default === "string" && target.default.endsWith(".mjs"),
+              )
+            )
+              dependencies[manifest.name] =
+                `file:${path.join(tarballs, manifest.name.replace(/^@/, "").replace("/", "-"))}.tgz`;
+          }
+          fs.writeFileSync(
+            path.join(project, "package.json"),
+            `${JSON.stringify({ private: true, dependencies }, null, 2)}\n`,
+          );
+          EOF
+          cp "$RUNNER_TEMP/overrides.yaml" "$project/pnpm-workspace.yaml"
+          cd "$project"
+          pnpm install --no-frozen-lockfile
+          status=0
+          node - <<'EOF' | tee "$RUNNER_TEMP/cli-startup/es-exports.md" || status=$?
+          const path = require("node:path");
+          const { pathToFileURL } = require("node:url");
+          const project = process.cwd();
+          const names = (module) =>
+            Object.keys(module).filter((key) => key !== "default" && key !== "__esModule").sort();
+          const cell = (text) => text.replace(/\|/g, "\\|");
+          (async () => {
+            console.log("| entry | ES names | CommonJS names | only in CommonJS | only in ES |");
+            console.log("| --- | ---: | ---: | --- | --- |");
+            for (const name of Object.keys(require(path.join(project, "package.json")).dependencies)) {
+              const directory = path.join(project, "node_modules", ...name.split("/"));
+              const manifest = require(path.join(directory, "package.json"));
+              for (const [entry, target] of Object.entries(manifest.exports ?? {})) {
+                if (typeof target?.default !== "string" || !target.default.endsWith(".mjs")) continue;
+                const label = path.posix.join(name, entry);
+                const file = path.join(directory, target.default);
+                try {
+                  const es = names(await import(pathToFileURL(file).href));
+                  const common = names(require(file.replace(/\.mjs$/, ".js")));
+                  const onlyCommon = common.filter((key) => !es.includes(key));
+                  const onlyEs = es.filter((key) => !common.includes(key));
+                  if (onlyCommon.length + onlyEs.length !== 0) process.exitCode = 1;
+                  console.log(
+                    `| ${label} | ${es.length} | ${common.length} | ${onlyCommon.join(", ") || "none"} | ${onlyEs.join(", ") || "none"} |`,
+                  );
+                } catch (error) {
+                  process.exitCode = 1;
+                  console.log(`| ${label} | failed: ${cell(String(error?.message ?? error).split("\n")[0])} | | | |`);
+                }
+              }
+            }
+          })().catch((error) => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          EOF
+          cat "$RUNNER_TEMP/cli-startup/es-exports.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
