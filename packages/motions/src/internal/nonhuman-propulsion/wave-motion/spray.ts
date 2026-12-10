@@ -10,8 +10,8 @@ import type {
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
   IAutoMovieMotionPreparationSuccess,
-  IAutoMovieValidation,
-  IAutoMovieValidationFailure,
+  IAutoMovieConstraintValidation,
+  IAutoMovieConstraintValidationFailure,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
@@ -36,9 +36,9 @@ import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
  */
 export function spray(
   props: AutoMovieMotionWave.ISpray,
-): IAutoMovieMotionPreparationSuccess<AutoMovieMotionWave.IPreparedSpray> | IAutoMovieValidationFailure {
+): IAutoMovieMotionPreparationSuccess<AutoMovieMotionWave.IPreparedSpray> | IAutoMovieConstraintValidationFailure {
   const { domain, start }: AutoMovieMotionWave.ISpray = props;
-  const domainCheck: IAutoMovieValidation =
+  const domainCheck: IAutoMovieConstraintValidation =
     AutoMovieEngineFluid.validateFluidDomain({ domain });
   if (!domainCheck.success)
     return {
@@ -110,7 +110,7 @@ export function spray(
       );
     return filmTime;
   });
-  const validation: IAutoMovieValidation = findings.toValidation();
+  const validation: IAutoMovieConstraintValidation = findings.toValidation();
   if (!validation.success) return validation;
 
   const contains: (time: number) => boolean =

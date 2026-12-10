@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
@@ -16,7 +18,10 @@ import type {
 
 import {
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSeatedTransitions,
 } from "../index";
@@ -104,6 +109,47 @@ describe("everyday seated transitions plan", () => {
       depth: 0.45,
     };
   }
+
+  test("upper-body overlays preserve seated and kneeling bearing contacts", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const performer: IAutoMovieMotionHumanPerformer = {
+      subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    };
+    const seat: IAutoMovieMotionHumanSeated.ISeat = ordinarySeat(body);
+    const bases: readonly (readonly [IAutoMovieMotionHumanPlaying, string, IAutoMovieMotionHumanPreparedContact["part"]])[] = [
+      [{ name: "sit", template: AutoMovieMotionHumanEveryday.sit, params: { seat, hold: 2 } }, "seated", "seat"],
+      [{ name: "sit", template: AutoMovieMotionHumanSeatedTransitions.sit, params: { seat, hold: 2 } }, "seated", "seat"],
+      [{ name: "kneel", template: AutoMovieMotionHumanEveryday.kneel, params: { kind: "one", hold: 2, rise: false } }, "settled", "rightLowerLeg"],
+    ];
+    for (const [base, settled, bearing] of bases) {
+      const composition = AutoMovieMotionHumanChain.subject(performer.subject)
+        .play({ ...base, anchor: "base" })
+        .over((overlay) => overlay
+          .play({
+            name: "look", template: AutoMovieMotionHumanEveryday.look,
+            params: { target: { kind: "point", frame: "world", at: { x: 2, y: 1.5, z: 3 } }, recruit: "trunk", duration: 0.8 },
+          })
+          .sync({ of: "base", event: settled })
+          .play({
+            name: "headTilt", template: AutoMovieMotionHumanEveryday.headTilt,
+            params: { degrees: 12, duration: 0.75 },
+          }),
+        ).node;
+      const result = AutoMovieMotionHumanPerformance.prepare({
+        seed: "upper-body-bearing-overlays", performers: [performer], composition,
+      });
+      assert.ok(result.success, JSON.stringify(result.data.errors));
+      assert.deepEqual(result.data.overlays(performer.subject).map(({ name }) => name), ["look", "headTilt"]);
+      const display = result.data.frame({ people: [{ subject: performer.subject, contacts: true }] });
+      assert.ok(display.success);
+      const time: number = result.data.time({ of: "base", event: settled });
+      for (const offset of [0.4, 1.2, 1.95]) {
+        const active = display.data(time + offset).people[0]!.contacts!.active;
+        assert.ok(active.some(({ window }) => window.contact.part === bearing));
+      }
+    }
+  });
 
   /** Match a seating refusal by cause and input. */
   function refuses(

@@ -12,7 +12,7 @@ import type {
   IAutoMovieProjectileState,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieStagedSetSuccess,
+  IAutoMovieStagedSet,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -455,7 +455,7 @@ export namespace AutoMovieEngineMotionBallistic {
   /** Props and launch rates for one loose sphere in a staged set. */
   export interface ISceneFlightInput {
     /** The staged set that places every participant. */
-    readonly staged: IAutoMovieStagedSetSuccess;
+    readonly staged: IAutoMovieStagedSet;
 
     /** The participants' models, matched to their nodes. */
     readonly models: readonly IAutoMovieModel[];

@@ -6,7 +6,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanChannelClaims } from "../../action-channels/humanChannelClaims";
-import { locate as humanPerformanceOverlaysLocate } from "./locate";
 
 /*
  * A planned action placed over its carrier: the channels it claims checked
@@ -32,6 +31,15 @@ export function finish(
   const overlay: IAutoMovieMotionHumanSegment.IOverlay =
     person.overlays.at(-1)!;
   overlay.end = entry.end;
+  if (entry.intent.until?.type === "proximity")
+    requireUnclaimed(person, overlay);
+}
+
+/** Admit an overlay only where the earlier overlays leave its channels free. */
+export function requireUnclaimed(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  overlay: Pick<IAutoMovieMotionHumanSegment.IOverlay, "index" | "entryTime" | "end" | "channels" | "name" | "id">,
+): void {
   for (let i: number = 0; i < overlay.index; ++i) {
     const other: IAutoMovieMotionHumanSegment.IOverlay = person.overlays[i]!;
     const start: number = Math.max(overlay.entryTime, other.entryTime);
@@ -47,17 +55,12 @@ export function finish(
           ),
       );
     if (shared.length !== 0)
-      throw humanPerformanceOverlaysLocate(
-        person,
-        overlay,
-        new AutoMovieMotionHumanRefusal({
-          kind: "channel",
-          axis: "over",
-          value: shared,
-          reason: `${overlay.name} claims ${overlay.channels.join(", ")} while ${other.name} (${other.id}) claims ${other.channels.join(", ")}: both take ${shared.join(", ")} from ${start.toFixed(2)} s`,
-          fix: `give one of them the other hand, or let ${other.name} end first (put ${overlay.name} after it in the same overlay)`,
-        }),
-        entry.intent.capability,
-      );
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "channel",
+        axis: "over",
+        value: shared,
+        reason: `${overlay.name} claims ${overlay.channels.join(", ")} while ${other.name} (${other.id}) claims ${other.channels.join(", ")}: both take ${shared.join(", ")} from ${start.toFixed(2)} s`,
+        fix: `give one of them the other hand, or let ${other.name} end first (put ${overlay.name} after it in the same overlay)`,
+      });
   }
 }

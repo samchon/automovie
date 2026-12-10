@@ -764,7 +764,7 @@ describe("AutoMovieEngineMotionClip.motionToClip", (): void => {
     const skeleton = createSkeleton(),
       model = createModel(skeleton);
     const nodes = AutoMovieEngineResolve.sceneToNodes({
-      scene: staged.scene,
+      scene: staged.data.scene,
       models: {
         stickman: { ...model, id: "stickman" },
         knightB: { ...model, id: "knightB" },
@@ -805,7 +805,7 @@ describe("AutoMovieEngineMotionClip.motionToClip", (): void => {
     });
     const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(skeleton);
     const readers = players.map(([actor, motion]) => {
-      const placement = staged.scene.nodes.find((node) => node.id === actor)!
+      const placement = staged.data.scene.nodes.find((node) => node.id === actor)!
         .transform;
       return {
         actor,

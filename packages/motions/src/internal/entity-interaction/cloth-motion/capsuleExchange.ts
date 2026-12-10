@@ -2,7 +2,7 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
-  IAutoMovieValidationFailure,
+  IAutoMovieConstraintValidationFailure,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionCloth } from "../../../entity/AutoMovieMotionCloth";
@@ -13,7 +13,7 @@ export function capsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
 ):
   | IAutoMovieMotionPreparationSuccess<AutoMovieMotionCloth.ICapsuleExchangePlan<Link>>
-  | IAutoMovieValidationFailure {
+  | IAutoMovieConstraintValidationFailure {
   const prepared: ReturnType<typeof prepareClothCapsuleExchange<Link>> =
     prepareClothCapsuleExchange(props);
   if (!prepared.success) return prepared;

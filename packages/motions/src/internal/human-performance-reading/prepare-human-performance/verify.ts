@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { findHumanAnchor } from "../../action-placement";
-import { warnHumanRefusal } from "../../human-refusal-diagnostics/warnHumanRefusal";
+import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareHumanBearingDisplay } from "../prepareHumanBearingDisplay";
 import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
@@ -36,7 +36,7 @@ export function verify(self: IHumanPerformanceState): void {
             );
           } catch (error) {
             if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-            warnHumanRefusal(error);
+            recordHumanRefusal(self, error);
           }
         }
     }

@@ -20,6 +20,7 @@ import type { IAutoMovieMotionHumanPlacedAction } from "./IAutoMovieMotionHumanP
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPropReader } from "./IAutoMovieMotionHumanPropReader";
+import type { IAutoMovieMotionHumanRefusal } from "./IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";
@@ -345,6 +346,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * test can count them; untold when absent.
    */
   work?: (work: IAutoMovieMotionHumanWork) => void;
+
+  /** Report a plausibility concern while admitting the motion as authored. */
+  notice?: (finding: IAutoMovieMotionHumanRefusal.IProps) => void;
 }
 
 /** Contracts of the context a template prepares from. */
@@ -361,7 +365,7 @@ export namespace IAutoMovieMotionHumanActionContext {
     next(): number;
 
     /** Identify the group that raised a refusal without replacing its error. */
-    refuse?(group: string, error: unknown): void;
+    refuse?(group: string, error: unknown, stretches?: boolean): void;
   }
 
   /** Resolve an event of an earlier action or a cue track into film seconds. */

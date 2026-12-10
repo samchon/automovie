@@ -505,7 +505,7 @@ export namespace meetingLinkArmBearing {
       people: [{ subject: "actor", contacts: true }],
     });
     if (!display.success) throw new Error(`Could not bind the displayed ${effector} contact`);
-    assert.deepEqual(display.value.contacts.map(({ start, end, contact }) => ({
+    assert.deepEqual(display.data.contacts.map(({ start, end, contact }) => ({
         start,
         end,
         kind: contact.kind,
@@ -529,10 +529,10 @@ export namespace meetingLinkArmBearing {
           },
         },
       ], "the exact placed interval carries zero load");
-    assert.deepEqual(display.value(start - 0.01).people[0]?.contacts?.active.length, 0, "the bearing is absent during approach");
-    assert.deepEqual(display.value(start).people[0]?.contacts?.active.length, 1, "the bearing closes at the first film instant");
-    assert.deepEqual(display.value(AutoMovieEngineMath.adjacentFloat64(end, false)).people[0]?.contacts?.active.length, 1, "the bearing persists to the last instant before release");
-    assert.deepEqual(display.value(end).people[0]?.contacts?.active.length, 0, "the bearing opens at the last film instant");
+    assert.deepEqual(display.data(start - 0.01).people[0]?.contacts?.active.length, 0, "the bearing is absent during approach");
+    assert.deepEqual(display.data(start).people[0]?.contacts?.active.length, 1, "the bearing closes at the first film instant");
+    assert.deepEqual(display.data(AutoMovieEngineMath.adjacentFloat64(end, false)).people[0]?.contacts?.active.length, 1, "the bearing persists to the last instant before release");
+    assert.deepEqual(display.data(end).people[0]?.contacts?.active.length, 0, "the bearing opens at the last film instant");
     const readActor = take.bones("actor");
     const readPartner = take.bones("partner");
     const opening: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
@@ -563,7 +563,7 @@ export namespace meetingLinkArmBearing {
       const theirs: IAutoMovieResolvedBones = readPartner(t);
       const left = place(own, surface);
       const right = place(theirs, reception);
-      const active = display.value(t).people[0]?.contacts?.active[0];
+      const active = display.data(t).people[0]?.contacts?.active[0];
       const ownSite = active?.effector.geometry;
       const partnerSite = active?.support.geometry;
       const displacement: number = jerk

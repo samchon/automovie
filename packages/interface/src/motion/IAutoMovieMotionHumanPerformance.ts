@@ -8,6 +8,8 @@ import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieCheckLegality } from "./IAutoMovieCheckLegality";
 import type { IAutoMovieComposition } from "./IAutoMovieComposition";
@@ -18,7 +20,6 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanObject } from "./IAutoMovieMotionHumanObject";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
@@ -33,7 +34,6 @@ import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegmen
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanSimulation } from "./IAutoMovieMotionHumanSimulation";
 import type { IAutoMovieMotionInterval } from "./IAutoMovieMotionInterval";
-import type { IAutoMovieMotionPreparationSuccess } from "./IAutoMovieMotionPreparationSuccess";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieSchedule } from "./IAutoMovieSchedule";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
@@ -462,13 +462,11 @@ export namespace IAutoMovieMotionHumanPerformance {
      * unknown subjects, sites and unavailable hand geometry fail at binding.
      *
      * @param demand The fixed person and prop projections in caller order.
-     * @returns The admitted reader or the first binding failure.
+     * @returns The admitted reader or the binding errors.
      */
     frame(
       demand: IDisplayDemand,
-    ):
-      | IAutoMovieMotionPreparationSuccess<IDisplayReader>
-      | IAutoMovieMotionHumanMeasureFailure;
+    ): IAutoMovieValidation<IDisplayReader, IAutoMovieMotionError>;
 
     /** The resolved schedule. Use {@link time} to resolve a played action cue. */
     readonly schedule: IAutoMovieSchedule;

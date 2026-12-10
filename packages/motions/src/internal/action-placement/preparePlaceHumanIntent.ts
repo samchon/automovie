@@ -1,34 +1,34 @@
 import type {
   AutoMovieMotionHumanActionKey,
-  AutoMovieMotionHumanChannel,
+  AutoMovieMotionHumanChannelClaim,
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanOverlayChannels } from "../action-channels/humanOverlayChannels";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
-import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
 import { hold as humanPerformanceContactsHold } from "../human-contact-windows/human-performance-contacts/hold";
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
 import { prepareHumanContext } from "../human-performance-aim/prepareHumanContext";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import { requireUnclaimed } from "../human-performance-reading/human-performance-overlays/finish";
 import { place as humanPerformanceOverlaysPlace } from "../human-performance-reading/human-performance-overlays/place";
+import { requireYielded } from "../human-performance-reading/human-performance-overlays/requireYielded";
 import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
 import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
-import { warnHumanRefusal } from "../human-refusal-diagnostics/warnHumanRefusal";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
@@ -72,7 +72,7 @@ export function preparePlaceHumanIntent(
   trial: boolean,
   meetings: HumanMeetingIndex,
   prefixes?: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
-  fallbackEvents?: ReadonlyMap<string, readonly string[]>,
+  admitCut?: (timing: IAutoMovieIntentTiming) => number,
 ): (start: number) => IAutoMovieIntentTiming {
   const person: IAutoMovieMotionHumanSegment.IPerson =
     readHumanPerformancePerson(self, intent.subject);
@@ -97,185 +97,21 @@ export function preparePlaceHumanIntent(
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       meetings.truncate(initialRecorded);
       self.timings.length = initialTimings;
-      warnHumanRefusal(error.locate(readHumanPerformanceWhere(self, intent)));
-      return placeFallback(start);
+      if (trial) throw error;
+      recordFailure(start, error.locate(readHumanPerformanceWhere(self, intent)));
+      return { duration: 0, refused: true };
     }
   };
 
-  function placeFallback(start: number): IAutoMovieIntentTiming {
-    const record: Readonly<Record<string, unknown>> =
-      params as Readonly<Record<string, unknown>>;
-    const requested: number | undefined = [
-      record.duration,
-      record.seconds,
-      record.hold,
-      record.time,
-    ].find(
-      (candidate: unknown): candidate is number =>
-        typeof candidate === "number" &&
-        Number.isFinite(candidate) &&
-        candidate > 1e-3,
-    );
-    const duration: number = requested ?? 0.5;
-    const eventNames: Set<string> = new Set<string>();
-    if (intent.until?.type === "event") eventNames.add(intent.until.event);
-    if (intent.anchor !== undefined) {
-      for (const referenced of fallbackEvents?.get(intent.anchor) ?? [])
-        eventNames.add(referenced);
-    }
-    const events: IAutoMovieMotionEvent[] = [...eventNames].map(
-      (eventName: string): IAutoMovieMotionEvent => ({
-        name: eventName,
-        time: duration * 0.5,
-      }),
-    );
-    const timing: IAutoMovieIntentTiming = { duration, events };
-    if (trial) return timing;
-
-    const fallbackPrevious: IAutoMovieMotionHumanSegment | undefined = over
-      ? (prepareFindEnteredHumanSegment(person.segments)(start) ??
-          person.segments.at(-1))
-      : person.segments.at(-1);
-    const isOverlay: boolean = over && fallbackPrevious !== undefined;
-    let fallbackEntry: IAutoMovieMotionHumanEntryState;
-    try {
-      fallbackEntry = prepareReadHumanEntry(person, fallbackPrevious)(start, 0);
-    } catch {
-      fallbackEntry = prepareReadHumanEntry(person, undefined)(start, 0);
-    }
-    const { context, rebase }: IPrepareHumanContextResult = prepareHumanContext(
-      self,
-      {
-        intent,
-        person,
-        playing,
-        params,
-        entry: fallbackEntry,
-        start,
-        entries,
-        previous: fallbackPrevious,
-        over: isOverlay,
-        meetings,
-      },
-    );
-    const placedContext: IAutoMovieMotionHumanActionContext = rebase(
-      context,
-      start,
-    );
-    const fallbackPosture: IAutoMovieMotionHumanPosture = fallbackEntry.posture;
-    const fallbackChannels: readonly AutoMovieMotionHumanChannel[] = isOverlay
-      ? []
-      : [
-          "root",
-          "trunk",
-          "head",
-          "leftArm",
-          "rightArm",
-          "leftLeg",
-          "rightLeg",
-        ];
-    const fallbackTrack: IAutoMovieMotionHumanPreparedPosture = {
-      type: "posture",
-      name: "fallback",
-      slot: 0,
-      over: false,
-      start: 0,
-      end: duration,
-      channels: fallbackChannels,
-      driven: [],
-      still: { start: 0, end: duration },
-      read: (): IAutoMovieMotionHumanPosture => fallbackPosture,
-    };
-    const fallbackCut: IAutoMovieMotionHumanInterruptRow = {
-      window: { start: 0, end: 1 },
-      kind: "inertialize",
-      entry: 0,
-      blend: BLEND,
-    };
-    const fallbackMotion: IAutoMovieMotionHumanPrepared = {
-      end: duration,
-      tracks: isOverlay ? [] : [fallbackTrack],
-      inputs: [],
-      events,
-      contacts: [],
-      claims: [],
-      defaults: [],
-      variations: [],
-      holds: [],
-      wears: [],
-      mounts: [],
-      drives: [],
-      launches: [],
-      cues: [],
-      weapons: [],
-      limits: [],
-      flights: 0,
-      forces: [],
-      interrupts: { any: [fallbackCut] },
-      accepts: { any: [fallbackCut] },
-      ...(isOverlay ? { overlay: true } : {}),
-    };
-    const truncated: boolean =
-      !isOverlay &&
-      fallbackPrevious !== undefined &&
-      start < fallbackPrevious.end - 1e-9;
-    if (truncated && fallbackPrevious !== undefined) {
-      fallbackPrevious.end = start;
-      self.clipped[fallbackPrevious.entry] = start;
-      humanPerformanceContactsCutHolds(person, fallbackPrevious.entry, start);
-    }
-    const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
-      index: isOverlay ? person.overlays.length : person.segments.length,
-      entry: entries.length,
-      id: intent.anchor ?? name,
-      name,
-      params,
-      context: placedContext,
-      motion: fallbackMotion,
-      offset: start,
-      entryTime: start,
-      end: start + duration,
-      stops: [],
-    };
-    const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
-      composed: composeHumanSegment(person, bare),
-    });
-    if (isOverlay && fallbackPrevious !== undefined) {
-      humanPerformanceOverlaysPlace(self, person, fallbackPrevious, segment);
-    } else {
-      if (fallbackPrevious !== undefined) {
-        try {
-          segment.transition = prepareHumanTransition(
-            person,
-            fallbackPrevious,
-            segment,
-            fallbackCut,
-          );
-        } catch {
-          segment.transition = {
-            kind: "inertialize",
-            duration: 0,
-            source: fallbackPrevious,
-            cut: start,
-          };
-        }
-      }
-      person.segments.push(segment);
-    }
-    const anchor:
-      | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
-      | undefined =
-      intent.anchor === undefined
-        ? undefined
-        : Object.assign(segment, { subject: intent.subject });
-    if (anchor !== undefined) self.anchors.push(anchor);
-    indexPlacedHumanAction(self, person, segment, isOverlay, anchor);
-    composeHumanPerson(
-      person,
-      !isOverlay && !truncated && fallbackPrevious === person.segments.at(-2),
-      prefixes,
-    );
-    return timing;
+  function recordFailure(
+    start: number,
+    refusal: IAutoMovieMotionHumanRefusal,
+  ): void {
+    const previous: IAutoMovieMotionHumanSegment | undefined =
+      prepareFindEnteredHumanSegment(person.segments)(start);
+    const resolved: IAutoMovieMotionHumanEntryState =
+      prepareReadHumanEntry(person, previous)(start, 0);
+    recordHumanRefusal(self, refusal, start, resolved.posture.root);
   }
 
   function place(start: number): IAutoMovieIntentTiming {
@@ -295,6 +131,7 @@ export function preparePlaceHumanIntent(
       over,
     )(start);
     admit(start);
+    let warnings: Map<string, IAutoMovieMotionHumanRefusal.IProps> | undefined;
     function prepared(
       blend: number | undefined,
       results?: IPreparePaceHumanMotionResults,
@@ -315,7 +152,17 @@ export function preparePlaceHumanIntent(
           meetings,
         },
       );
-      return { ...pace(context, results), rebase, settle };
+      const authoring: IAutoMovieMotionHumanActionContext =
+        trial
+          ? context
+          : {
+              ...context,
+              notice: (finding: IAutoMovieMotionHumanRefusal.IProps): void => {
+                const notices = (warnings ??= new Map<string, IAutoMovieMotionHumanRefusal.IProps>());
+                notices.set(finding.axis, finding);
+              },
+            };
+      return { ...pace(authoring, results), rebase, settle };
     }
     function entering({
       accepts,
@@ -360,13 +207,9 @@ export function preparePlaceHumanIntent(
         reusedCut?.kind === saved.cut?.kind &&
         reusedCut?.blend === saved.cut?.blend
       ) {
+        const length: number = admitCut?.(saved.timing) ?? saved.timing.duration;
         const truncated: boolean =
           previous !== undefined && start < previous.end - 1e-9;
-        if (truncated && previous !== undefined) {
-          previous.end = start;
-          self.clipped[previous.entry] = start;
-          humanPerformanceContactsCutHolds(person, previous.entry, start);
-        }
         const located: ReturnType<typeof locate> = locate();
         const origin: number = start - saved.entrySecond;
         const fresh: IPrepareHumanContextResult = prepareHumanContext(self, {
@@ -399,7 +242,7 @@ export function preparePlaceHumanIntent(
           motion: located(saved.motion),
           offset: origin,
           entryTime: start,
-          end: start + saved.timing.duration,
+          end: start + length,
           stops: [],
           prepare: prepareAgain(
             fresh.settle,
@@ -410,7 +253,14 @@ export function preparePlaceHumanIntent(
             saved.results,
           ),
         };
+        const custody: ReturnType<typeof humanPerformanceContactsHold> =
+          humanPerformanceContactsHold(person, bare, false, truncated ? previous?.entry : undefined);
         placeHumanDrivenProps(self, bare);
+        if (truncated && previous !== undefined) {
+          previous.end = start;
+          self.clipped[previous.entry] = start;
+          custody.cut?.();
+        }
         const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
           composed: composeHumanSegment(person, bare),
         });
@@ -421,7 +271,7 @@ export function preparePlaceHumanIntent(
             segment,
             reusedCut,
           );
-        humanPerformanceContactsHold(person, segment, false);
+        custody.place(segment);
         person.segments.push(segment);
         const anchor:
           | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
@@ -474,22 +324,7 @@ export function preparePlaceHumanIntent(
         cut = undefined;
       } else if (trial) {
         cut = humanSegmentCutProvisional(entering(guess.motion));
-      } else {
-        try {
-          cut = humanSegmentCutRow(entering(guess.motion));
-        } catch (error) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-          warnHumanRefusal(
-            error.locate(readHumanPerformanceWhere(self, intent)),
-          );
-          cut = {
-            window: { start: 0, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            blend: BLEND,
-          };
-        }
-      }
+      } else cut = humanSegmentCutRow(entering(guess.motion));
       blend = over ? undefined : (cut?.blend ?? BLEND);
       function again(): IPreparedPlacement {
         meetings.truncate(recorded);
@@ -517,8 +352,68 @@ export function preparePlaceHumanIntent(
     const timing: IAutoMovieIntentTiming =
       prepareHumanPlacedTiming(motion)(entrySecond);
     if (trial) return timing;
+    const end: number = start + (admitCut?.(timing) ?? timing.duration);
+    const carrier: IAutoMovieMotionHumanSegment | undefined = over ? previous : undefined;
+    const channels: readonly AutoMovieMotionHumanChannelClaim[] | undefined =
+      carrier === undefined ? undefined : humanOverlayChannels(motion);
+    const id: string = intent.anchor ?? name;
+    const origin: number = start - entrySecond;
+    if (carrier !== undefined) {
+      requireYielded(carrier, name, channels!, {
+        start,
+        end: Math.min(end, person.segments[carrier.index + 1]?.entryTime ?? Infinity),
+      });
+      if (intent.until?.type !== "proximity")
+        requireUnclaimed(person, {
+          index: person.overlays.length, name, id, entryTime: start, end,
+          channels: channels!,
+        });
+    } else if (motion.yields !== undefined) {
+      const entering = { name, id, motion, offset: origin };
+      for (const overlay of person.overlays)
+        if (overlay.end > start + 1e-9 && overlay.entryTime < end - 1e-9)
+          requireYielded(entering, overlay.name, overlay.channels, {
+            start: Math.max(start, overlay.entryTime),
+            end: Math.min(end, overlay.end),
+          });
+    }
+    const warningPlace: IAutoMovieMotionHumanRefusal.IWhere | undefined =
+      warnings === undefined ? undefined : readHumanPerformanceWhere(self, intent);
+    // An action aligned into its performer's previous one ends that one where
+    // it starts, as the cut the motions just allowed.
+    const truncated: boolean =
+      !over && previous !== undefined && start < previous.end - 1e-9;
+    const located: ReturnType<typeof locate> = locate();
+    const placedContext: IAutoMovieMotionHumanActionContext = first.rebase(
+      context,
+      origin,
+    );
+    const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
+      index: over ? person.overlays.length : person.segments.length,
+      entry: entries.length,
+      id,
+      name,
+      params,
+      context: placedContext,
+      motion: located(motion),
+      offset: origin,
+      entryTime: start,
+      end,
+      stops: [],
+      prepare: prepareAgain(
+        first.settle,
+        playing,
+        placedContext,
+        motion,
+        located,
+        results,
+      ),
+    };
+    const custody: ReturnType<typeof humanPerformanceContactsHold> =
+      humanPerformanceContactsHold(person, bare, over, truncated ? previous?.entry : undefined);
+    placeHumanDrivenProps(self, bare);
     if (tracking !== undefined && session?.recorded !== undefined) {
-      if (session.recorded.has(intent))
+      if (session.recorded.has(intent) || warnings !== undefined)
         session.unrecordedSubjects?.add(intent.subject);
       else
         session.recorded.set(intent, {
@@ -538,52 +433,16 @@ export function preparePlaceHumanIntent(
           dependency: tracking,
         });
     }
-
-    // An action aligned into its performer's previous one ends that one where
-    // it starts, as the cut the motions just allowed.
-    const truncated: boolean =
-      !over && previous !== undefined && start < previous.end - 1e-9;
     if (truncated && previous !== undefined) {
       previous.end = start;
       self.clipped[previous.entry] = start;
-      humanPerformanceContactsCutHolds(person, previous.entry, start);
+      custody.cut?.();
     }
-    const located: ReturnType<typeof locate> = locate();
-    const origin: number = start - entrySecond;
-    const placedContext: IAutoMovieMotionHumanActionContext = first.rebase(
-      context,
-      origin,
-    );
-    const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
-      index: over ? person.overlays.length : person.segments.length,
-      entry: entries.length,
-      id: intent.anchor ?? name,
-      name,
-      params,
-      context: placedContext,
-      motion: located(motion),
-      offset: origin,
-      entryTime: start,
-      end: start + timing.duration,
-      stops: [],
-      prepare: prepareAgain(
-        first.settle,
-        playing,
-        placedContext,
-        motion,
-        located,
-        results,
-      ),
-    };
-    placeHumanDrivenProps(self, bare);
     const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
       composed: composeHumanSegment(person, bare),
     });
-    const carrier: IAutoMovieMotionHumanSegment | undefined = over
-      ? previous
-      : undefined;
     if (carrier !== undefined)
-      humanPerformanceOverlaysPlace(self, person, carrier, segment);
+      humanPerformanceOverlaysPlace(self, person, segment, channels!);
     else {
       if (previous !== undefined)
         segment.transition = prepareHumanTransition(
@@ -592,9 +451,9 @@ export function preparePlaceHumanIntent(
           segment,
           cut,
         );
-      humanPerformanceContactsHold(person, segment, false);
       person.segments.push(segment);
     }
+    custody.place(segment);
     const anchor:
       | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
       | undefined =
@@ -609,6 +468,17 @@ export function preparePlaceHumanIntent(
       carrier !== undefined,
       anchor,
     );
+    for (const finding of warnings?.values() ?? [])
+      recordHumanRefusal(
+        self,
+        new AutoMovieMotionHumanRefusal({
+          ...warningPlace,
+          ...finding,
+        }),
+        start,
+        context.entry.posture.root,
+        "warning",
+      );
     composeHumanPerson(
       person,
       !over && !truncated && previous === person.segments.at(-2),

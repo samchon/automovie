@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_PLANNED_STEP } from "../arm-pose-planning/HUMAN_ARM_PLANNED_STEP";
 import type { IRefusedGroup } from "./IRefusedGroup";
 import type { ISource } from "./ISource";
 import type { ISpan } from "./ISpan";
@@ -24,11 +23,11 @@ import { span } from "./span";
  * path stays. A span held by another clock at one end, such as speech or a
  * partner, grows by less than that proportion: a source's second refusal steps
  * to the later of that factor's time and the time the secant through its two
- * refusals puts the need at. The secant is read only over a span that grew by
- * at least one displayed frame (`HUMAN_ARM_PLANNED_STEP`) between them: a
- * smaller change cannot be told from none on film, and its tiny slope would
- * put the need at an unbounded time. A span that grew less steps by the factor
- * alone, as a span held at both ends does. A preparation stops at the first
+ * refusals puts the need at. The secant can accelerate placement within two
+ * ordinary factor steps, the greatest tempo those steps would ask at the
+ * current reading. A distant estimate leaves the next step to the measured
+ * factor so weak slopes cannot trigger an arbitrarily large extrapolation.
+ * A group that declares a fixed clock refuses immediately. A preparation stops at the first
  * arm group that refuses, so one that meets a group's need can reveal
  * another's, stepped to in turn: each refusing source has its own replans
  * (`REPLANS`), a group of the preparation by its place among them, any other
@@ -58,8 +57,8 @@ export function preparePaceHumanMotion<Motion>(
       const handover: IPreparePaceHumanMotionHandover =
         preparePaceHumanMotionHandover(
           earlier,
-          (group: string, error: unknown): void => {
-            refused = { group, error };
+          (group: string, error: unknown, stretches?: boolean): void => {
+            refused = { group, error, stretches };
           },
         );
       try {
@@ -71,11 +70,13 @@ export function preparePaceHumanMotion<Motion>(
       } catch (error: unknown) {
         const read: ISpan | undefined = span(error);
         const factor: number = read === undefined ? 1 : read.needs / read.had;
-        if (read === undefined || factor <= 1) throw error;
-        const group: ISource["group"] =
+        const source: IRefusedGroup | undefined =
           refused !== undefined && refused.error === error
-            ? refused.group
-            : read.group;
+            ? refused
+            : undefined;
+        if (read === undefined || factor <= 1 || source?.stretches === false)
+          throw error;
+        const group: ISource["group"] = source?.group ?? read.group;
         const last: ISource | undefined = sources.find(
           (source: ISource): boolean => source.group === group,
         );
@@ -88,19 +89,24 @@ export function preparePaceHumanMotion<Motion>(
             value: total,
             feasible: null,
             reason: `the action needs at least ${total.toFixed(3)} times its time for its hands to move within the speed bound: replanned at ${(tempo / first).toFixed(3)} times its time, it still needs ${factor.toFixed(3)} times that`,
-            fix: "give the action more time",
+            fix: last !== undefined && read.had <= last.had
+              ? "move a cue that holds the movement span, or shorten the hand path"
+              : "give the action more time",
           });
         }
-        // The secant through the source's two refusals, over a span that grew
-        // by a displayed frame at least; none otherwise.
+        // Ask for at most the extrapolation of two measured factor steps.
+        const measured: number = tempo * factor;
+        if (!Number.isFinite(measured)) throw error;
         const grown: number =
           last === undefined || tempo <= last.tempo ? 0 : read.had - last.had;
         const secant: number =
-          grown >= HUMAN_ARM_PLANNED_STEP
+          grown > 0
             ? tempo + ((read.needs - read.had) * (tempo - last!.tempo)) / grown
             : 0;
         return attempt(
-          Math.max(secant, tempo * factor),
+          Number.isFinite(secant) && secant > measured && secant / measured <= factor
+            ? secant
+            : measured,
           [
             ...sources.filter((source: ISource): boolean => source !== last),
             { group, replans: replans + 1, tempo, had: read.had },

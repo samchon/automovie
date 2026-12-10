@@ -2,21 +2,48 @@ import type {
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanChannelClaims } from "../../action-channels/humanChannelClaims";
 
 /**
- * Refuses a claimed channel that the carrier keeps for itself.
+ * Refuses a claimed channel that the carrier keeps or needs for a bearing
+ * arm in the shared span.
  */
 export function requireYielded(
-  carrier: IAutoMovieMotionHumanSegment,
+  carrier: Pick<IAutoMovieMotionHumanSegment, "motion" | "name" | "id" | "offset">,
   name: AutoMovieMotionHumanActionKey,
   channels: readonly AutoMovieMotionHumanChannelClaim[],
+  span: IAutoMovieMotionInterval,
 ): void {
+  const support: AutoMovieMotionHumanChannelClaim[] = [];
+  for (const contact of carrier.motion.contacts) {
+    if (
+      contact.load === 0 || contact.kind === "grip" || contact.kind === "strike" ||
+      span.end <= carrier.offset + contact.start * carrier.motion.end + 1e-9 ||
+      (contact.end < 1 && carrier.offset + contact.end * carrier.motion.end <= span.start + 1e-9)
+    )
+      continue;
+    switch (contact.part) {
+      case "leftHand":
+      case "leftLowerArm":
+      case "leftUpperArm":
+        support.push("leftHand", "leftArm");
+        break;
+      case "rightHand":
+      case "rightLowerArm":
+      case "rightUpperArm":
+        support.push("rightHand", "rightArm");
+        break;
+    }
+  }
   const yielded: readonly AutoMovieMotionHumanChannelClaim[] =
-    carrier.motion.yields ?? [];
+    (carrier.motion.yields ?? []).filter(
+      (channel: AutoMovieMotionHumanChannelClaim): boolean =>
+        !humanChannelClaims(support, channel),
+    );
 
   // A yielded hand covers its digits. Yielding one digit does not give
   // up the rest of the hand.

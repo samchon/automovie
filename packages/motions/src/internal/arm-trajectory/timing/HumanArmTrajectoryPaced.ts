@@ -54,8 +54,11 @@ export function HumanArmTrajectoryPaced(
   const span: number = at[at.length - 1]! - at[0]!;
   const timing: IHumanArmTrajectoryTiming =
     prepareHumanArmTrajectoryTiming(grid.fine)(loose.played.x);
-  const least: number =
-    timing.status === "ok" ? timing.timed.times.at(-1)! : Infinity;
+  if (!timing.success) return undefined;
+  const least: number = timing.timed.times.at(-1)!;
+  const factor: number | undefined =
+    prepareReadHumanArmPaceSlower(grid.fine)(loose.played.x);
+  if (factor === undefined) return undefined;
   return {
     state: { times: [...at], x: loose.x, penalty: loose.penalty },
     refusal: new AutoMovieMotionHumanRefusal({
@@ -64,12 +67,7 @@ export function HumanArmTrajectoryPaced(
       value: span,
       feasible: {
         kind: "range",
-        minimum: closeHumanArmPaceDuration(
-          Math.max(
-            least,
-            span * prepareReadHumanArmPaceSlower(grid.fine)(loose.played.x),
-          ),
-        ),
+        minimum: closeHumanArmPaceDuration(Math.max(least, span * factor)),
         maximum: null,
         unit: "s",
       },

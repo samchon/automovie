@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyResolvedAnchor,
-  IAutoMovieValidationFailure,
+  IAutoMovieConstraintValidationFailure,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -102,7 +102,7 @@ export namespace AutoMovieMotionCloth {
     props: ICapsuleExchange<Link>,
   ):
     | IAutoMovieMotionPreparationSuccess<ICapsuleExchangePlan<Link>>
-    | IAutoMovieValidationFailure {
+    | IAutoMovieConstraintValidationFailure {
     return capsuleExchangeImplementation<Link>(props);
   }
 }

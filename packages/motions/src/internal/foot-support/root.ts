@@ -68,6 +68,18 @@ export function root(
     stand,
     props.side ?? "right",
   );
+  // Prieto et al. (1996) measured quiet stance sway in millimetres. This
+  // provisional warning flags authored sway roughly an order above that band.
+  const quietMaximum: number = 0.05;
+  if (stand.sway > quietMaximum)
+    context.notice?.({
+      kind: "parameter",
+      axis: "sway",
+      value: stand.sway,
+      feasible: { kind: "range", minimum: 0, maximum: quietMaximum, unit: "m" },
+      reason: "the standing sway is large for quiet stance",
+      fix: "use quiet-stance sway or author a deliberate weight shift",
+    });
   const local: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
     frame === undefined
       ? undefined

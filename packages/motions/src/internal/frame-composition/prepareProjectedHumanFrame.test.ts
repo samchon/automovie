@@ -82,9 +82,9 @@ test("binds moving ancestors and support frames without reading unused fingers",
     assert.deepEqual(one(time), select(expected, ["head"]));
     assert.deepEqual(six(time), select(expected, SIX));
     const projected: IAutoMovieMotionHumanPerformance.IDisplayedFrame =
-      display.value(time).people[0]!;
+      display.data(time).people[0]!;
     const full: IAutoMovieMotionHumanPerformance.IDisplayedFrame =
-      complete.value(time).people[0]!;
+      complete.data(time).people[0]!;
     assert.deepEqual(projected.bones, full.bones);
     assert.deepEqual(projected.contacts, full.contacts);
   }

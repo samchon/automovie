@@ -48,6 +48,7 @@ export function readHumanMotionVerdicts(
   performance: IAutoMovieMotionHumanVerdicts.IPerformance,
   rate: number,
   span?: IAutoMovieMotionHumanVerdicts.IOfSpan,
+  sampled?: (bones: IAutoMovieMotionHumanVerdicts.IActingRhythmView["bones"]) => void,
 ): IAutoMovieMotionHumanVerdicts.IReport {
   const start: number = span?.start ?? 0;
   const end: number = span?.end ?? performance.end;
@@ -390,5 +391,14 @@ export function readHumanMotionVerdicts(
       )
         unended.push(`${prop}@${f.launch.toFixed(3)}`);
     }
+  sampled?.((subject: string): ((t: number) => IAutoMovieResolvedBones) => {
+    const bones = readCachedBones(subject);
+    return (t: number): IAutoMovieResolvedBones => {
+      const relative: number = t - start;
+      const place: number = t === end ? sampleCount - 1 : Math.round(relative * rate);
+      const onGrid: number | undefined = times[place];
+      return bones(onGrid !== undefined && absolute(onGrid) === t ? onGrid : relative);
+    };
+  });
   return { clean: findings.length === 0, findings, unended };
 }

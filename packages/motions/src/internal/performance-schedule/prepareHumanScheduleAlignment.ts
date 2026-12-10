@@ -2,6 +2,7 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieRootSearch,
   IAutoMovieScheduleAlignment,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
@@ -10,7 +11,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
-import { warnHumanRefusal } from "../human-refusal-diagnostics/warnHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
@@ -72,7 +72,7 @@ export function prepareHumanScheduleAlignment(
       const after: number = errorAt(late);
       if (Math.abs(after) <= HUMAN_SCHEDULE_CUT_TOLERANCE) return late;
       if (before < 0 && after > 0) {
-        const candidate: number = AutoMovieEngineMath.bracketedRoot(
+        const candidate: IAutoMovieRootSearch = AutoMovieEngineMath.bracketedRootSearch(
           (t: number): number => {
             const error: number = errorAt(t);
             return Math.abs(error) <= HUMAN_SCHEDULE_CUT_TOLERANCE ? 0 : error;
@@ -84,22 +84,20 @@ export function prepareHumanScheduleAlignment(
         );
         // A narrow sign bracket can enclose a discontinuity. Keep only the
         // exact trial whose recomputed event reaches the named instant.
-        if (Math.abs(errorAt(candidate)) <= HUMAN_SCHEDULE_CUT_TOLERANCE) return candidate;
+        if (candidate.success &&
+            Math.abs(errorAt(candidate.value)) <= HUMAN_SCHEDULE_CUT_TOLERANCE)
+          return candidate.value;
       }
     }
-    if (moved > HUMAN_SCHEDULE_CUT_TOLERANCE) {
-      warnHumanRefusal(
-        new AutoMovieMotionHumanRefusal({
+    if (moved > HUMAN_SCHEDULE_CUT_TOLERANCE)
+      throw new AutoMovieMotionHumanRefusal({
           kind: "cut",
           axis: "sync",
           value: target,
           feasible: null,
           reason: `${intent.capability}'s time to its ${instant} changes with its start and did not settle: after ${rounds} rounds its start still moved ${moved.toExponential(2)} s`,
           fix: "sync it to an instant its performer reaches at rest, or give the action before it more time",
-        }),
-      );
-      return Math.max(floor, planned);
-    }
+      });
     if (start < floor - 1e-9) {
       // The instants of the same name the anchor or track still offers: the
       // first one late enough is what the author can sync to instead.
@@ -115,8 +113,7 @@ export function prepareHumanScheduleAlignment(
         (cue: IAutoMovieScheduleCue): boolean =>
           cue.time + anchor.offset >= floor + lead - 1e-9,
       );
-      warnHumanRefusal(
-        new AutoMovieMotionHumanRefusal({
+      throw new AutoMovieMotionHumanRefusal({
           kind: "cut",
           axis: "sync",
           value: target,
@@ -137,9 +134,7 @@ export function prepareHumanScheduleAlignment(
               : earliest < 0
                 ? `none of the ${same.length} ${anchor.event} instants of ${anchor.of} is late enough: sync it to another anchor or track, or shorten what its performer does before it`
                 : `sync it to ${anchor.event} index ${earliest} of ${anchor.of} (${same[earliest]!.time.toFixed(3)} s), the earliest it can meet, or shorten what its performer does before it`,
-        }),
-      );
-      return floor;
+      });
     }
     return planned;
   };

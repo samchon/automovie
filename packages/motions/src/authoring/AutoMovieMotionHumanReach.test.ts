@@ -6387,11 +6387,16 @@ describe("reach thread sock", () => {
       () => perform(cuff(carryCue), undefined, true, "jump"),
       refused("at", "incoming ankle"),
     );
-    await assert.rejects(
-      moving.simulate({ start: transferTime + 0.2, end: transferTime + 0.4, subjects: [wearer.subject], released: [wearer.subject] }, { kind: "simulated" }),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "affordance" && error.axis === "window" && error.reason.includes("trajectory carrying sock"),
+    const simulation = await moving.simulate(
+      { start: transferTime + 0.2, end: transferTime + 0.4, subjects: [wearer.subject], released: [wearer.subject] },
+      { kind: "simulated" },
     );
+    assert.equal(simulation.success, false);
+    if (!simulation.success) {
+      const error = simulation.errors[0];
+      assert.ok(error?.kind === "affordance" && error.axis === "window" && error.reason.includes("trajectory carrying sock"));
+    }
+    assert.equal(simulation.data, moving);
     assert.deepEqual(findings, []);
   });
 });

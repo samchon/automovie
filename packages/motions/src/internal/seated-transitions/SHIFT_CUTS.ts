@@ -8,6 +8,7 @@ export const SHIFT_CUTS: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHuma
     rows: [
       { target: "rise", window: { start: "seatContact", end: 1 } },
       { target: "shift", window: { start: "seatContact", end: 1 } },
+      { target: "any", window: { start: "seatContact", end: 1 } },
     ],
   },
 );

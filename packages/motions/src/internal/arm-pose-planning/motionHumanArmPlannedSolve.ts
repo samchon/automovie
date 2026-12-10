@@ -74,7 +74,7 @@ export function motionHumanArmPlannedSolve(
         .map((c: IAutoMovieMotionHumanArmPlanned.IPlanned): string => c.side)
         .join("+");
     function reject(error: unknown): never {
-      if (!tentative) plan?.refuse?.(key, error);
+      if (!tentative) plan?.refuse?.(key, error, plan.stretches === true);
       const refused: IHumanArmPlannedRefusal | undefined = refusal();
       if (refused !== undefined) {
         refused.group = key;

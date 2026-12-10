@@ -13,6 +13,7 @@ import { findHumanProp } from "../action-placement";
 import {
   prepareHumanPerformanceProp,
 } from "../human-performance-reading/prepareHumanPerformanceProp";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { prepareDrivenHumanObject } from "../object-articulation/prepareDrivenHumanObject";
 import { createHumanCordRestParticles } from "../object-cords/createHumanCordRestParticles";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -25,14 +26,17 @@ export function prepareHumanSoftBoundarySeed(
   count: number,
 ): IHumanSoftBoundarySeedResult {
   if (span === undefined) return { seed: domain };
-  if (!("lattice" in domain))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "softSpan",
-      value: span.id,
-      reason: `the indexed cloth ${domain.id} has no lattice cord endpoints`,
-      fix: "bind the cloth's individual particles with authored anchors",
-    });
+  if (!("lattice" in domain)) {
+    recordHumanRefusal(state, new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "softSpan",
+        value: span.id,
+        reason: `the indexed cloth ${domain.id} has no lattice cord endpoints`,
+        fix: "bind the cloth's individual particles with authored anchors",
+      }),
+    );
+    return { seed: domain };
+  }
 
   const placed: (t: number) => IAutoMovieMotionHumanObject.ISpanEnds =
     prepareHumanSoftPlacedSpan(state, domain, span);

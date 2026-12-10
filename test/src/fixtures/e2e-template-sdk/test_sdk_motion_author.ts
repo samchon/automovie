@@ -222,29 +222,25 @@ export function test_sdk_motion_author(): void {
   );
   sdkAssertTake("an authored template and a specialized stand", take, prepared);
 
-  let collision: unknown = null;
-  try {
-    new AutoMovieMotionHumanPerformance(input({ bell: target }, "settle"));
-  } catch (error: unknown) {
-    collision = error;
-  }
+  const repeated = AutoMovieMotionHumanPerformance.prepare(
+    input({ bell: target }, "settle"),
+  );
+  const collision = repeated.success ? undefined : repeated.errors[0];
   TestValidator.predicate(
-    `a repeated playing anchor is refused: ${String(collision)}`,
-    collision instanceof AutoMovieMotionHumanRefusal &&
+    "a repeated playing anchor is refused",
+    collision !== undefined &&
       collision.kind === "parameter" &&
       collision.axis === "anchor" &&
       collision.value === "settle",
   );
 
-  let bounded: unknown = null;
-  try {
-    new AutoMovieMotionHumanPerformance(input({ bell: target, hold: 5 }));
-  } catch (error: unknown) {
-    bounded = error;
-  }
+  const outside = AutoMovieMotionHumanPerformance.prepare(
+    input({ bell: target, hold: 5 }),
+  );
+  const bounded = outside.success ? undefined : outside.errors[0];
   TestValidator.predicate(
-    `an authored law refuses its parameter as a shipped one does: ${bounded instanceof AutoMovieMotionHumanRefusal ? `${bounded.kind} on ${bounded.axis} = ${String(bounded.value)} at ${bounded.performer} ${bounded.act}#${bounded.instance}, ${bounded.fix}` : String(bounded)}`,
-    bounded instanceof AutoMovieMotionHumanRefusal &&
+    "an authored law refuses its parameter as a shipped one does",
+    bounded !== undefined &&
       bounded.kind === "parameter" &&
       bounded.axis === "hold" &&
       bounded.value === 5 &&
@@ -255,6 +251,11 @@ export function test_sdk_motion_author(): void {
       bounded.act === "pressBell" &&
       bounded.instance === 1 &&
       bounded.fix.includes("hold"),
+  );
+  TestValidator.equals(
+    "the refused press does not add a motion before the subsequent stand",
+    outside.data.segments("a").map(({ name }) => name),
+    ["quiet", "quiet"],
   );
 }
 

@@ -83,6 +83,9 @@ export interface IGesturePlanningScope {
   /** The shared clock for the base and the active gesture. */
   phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>;
 
+  /** Whether this gesture owns the clock and can grow its span by tempo. */
+  stretches: boolean;
+
   /**
    * The plan's events.
    */

@@ -622,7 +622,11 @@ export namespace IAutoMovieMotionHumanFlight {
      */
     velocity: IAutoMovieVector3;
 
-    /** Knee flexion at the deepest, degrees, 0 to 130; 70 when absent. */
+    /**
+     * Knee flexion at the deepest, degrees, 0 to 130. When absent, a one-foot
+     * push uses 70 and a two-foot push starts from 70, lowering farther if
+     * its launch speed requires the time and travel.
+     */
     depth?: number;
 
     /** Whether the arms swing up with the push; they do when absent. */

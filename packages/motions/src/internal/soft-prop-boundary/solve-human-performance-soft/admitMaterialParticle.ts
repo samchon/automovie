@@ -14,6 +14,7 @@ export function admitMaterialParticle(
     reserved.has(particle)
   )
     throw new AutoMovieMotionHumanRefusal({
+      structural: !Number.isFinite(particle),
       kind: "parameter",
       axis: "particle",
       value: particle,

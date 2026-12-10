@@ -319,7 +319,7 @@ export function humanArmPlannedPlanned(
       const timing: IHumanArmTrajectoryTiming =
         prepareHumanArmTrajectoryTiming(context)(laid.read.x);
       return (
-        timing.status === "ok" &&
+        timing.success &&
         timing.timed.times[timing.timed.times.length - 1]! <=
           context.times[context.n - 1]! - context.times[0]!
       );

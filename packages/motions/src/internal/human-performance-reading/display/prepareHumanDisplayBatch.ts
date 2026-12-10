@@ -41,6 +41,7 @@ export function prepareHumanDisplayBatch(
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
   show: (subject: string) => Show | undefined,
+  refusal?: (error: AutoMovieMotionHumanRefusal) => void,
 ): IAutoMovieMotionHumanPerformance.IDisplayReader {
   const people: (IPersonDemand | undefined)[] = Array.from(
     self.people,
@@ -53,6 +54,10 @@ export function prepareHumanDisplayBatch(
   const personSlots: number[] = [];
   const propSlots: number[] = [];
   const carriers: Map<string, number> = new Map();
+  function refuse(error: AutoMovieMotionHumanRefusal): void {
+    if (refusal === undefined) throw error;
+    refusal(error);
+  }
   function personAt(index: number): IPersonDemand {
     const registered: IPersonDemand | undefined = people[index];
     if (registered !== undefined) return registered;
@@ -86,12 +91,14 @@ export function prepareHumanDisplayBatch(
   )) {
     const subject: string = rows[0]!.subject;
     const index: number = findHumanPersonSlot(self, subject);
-    if (index < 0)
-      throw refuseHumanMissing(
+    if (index < 0) {
+      refuse(refuseHumanMissing(
         "performer",
         subject,
         self.people.map((p) => p.performer.subject),
-      );
+      ));
+      continue;
+    }
     const person: IPersonDemand = personAt(index);
     const hands: Hand[] = [];
     let handRequested: boolean = false;
@@ -121,8 +128,8 @@ export function prepareHumanDisplayBatch(
   )) {
     const subject: string = rows[0]!.subject;
     const index: number = findHumanPropSlot(self, subject);
-    if (index < 0)
-      throw new AutoMovieMotionHumanRefusal({
+    if (index < 0) {
+      refuse(new AutoMovieMotionHumanRefusal({
         kind: "participant",
         axis: "prop",
         value: subject,
@@ -132,7 +139,9 @@ export function prepareHumanDisplayBatch(
         },
         reason: `the performance has no prop named ${subject}`,
         fix: "name one of the performance's props",
-      });
+      }));
+      continue;
+    }
     const prop: IPropDemand = propAt(index);
     const sites: string[] = [];
     let siteRequested: boolean = false;
@@ -144,24 +153,31 @@ export function prepareHumanDisplayBatch(
         sites.push(...row.sites);
       }
     }
-    if (prop.frame) admitDisplayPropFrame(prop.state);
     if (siteRequested)
-      prop.requestedSites = groupDisplayRows(sites, (id) => id).map(
+      prop.requestedSites = groupDisplayRows(sites, (id) => id).flatMap(
         ({ rows }) => {
           const id: string = rows[0]!;
           const slot: number = bindDisplaySite(prop, id);
-          if (slot < 0)
-            throw new AutoMovieMotionHumanRefusal({
+          if (slot < 0) {
+            refuse(new AutoMovieMotionHumanRefusal({
               kind: "affordance",
               axis: "point",
               value: id,
               reason: `the prop ${subject} names no point ${id}`,
               fix: "name one of the prop's own points",
-            });
-          admitDisplayPropFrame(prop.state);
-          return slot;
+            }));
+            return [];
+          }
+          return [slot];
         },
       );
+    if (prop.frame || (prop.requestedSites?.length ?? 0) > 0)
+      try {
+        admitDisplayPropFrame(prop.state);
+      } catch (error) {
+        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        refuse(error);
+      }
     if (
       (prop.frame || (prop.requestedSites?.length ?? 0) > 0) &&
       prop.state.prop.motion === undefined
@@ -284,7 +300,7 @@ export function prepareHumanDisplayBatch(
     }
   }
   const readPeople = people.map((person) =>
-    person === undefined ? undefined : prepareDisplayPerson(person, show),
+    person === undefined ? undefined : prepareDisplayPerson(person, show, refusal),
   );
   const readProps = props.map((prop) =>
     prop === undefined ? undefined : prepareDisplayProp(prop),

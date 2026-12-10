@@ -11,6 +11,7 @@ export function locateHumanRefusal(
   if (refusal.performer !== "" && refusal.act !== "" && refusal.instance !== 0)
     return refusal;
   return new Refusal({
+    ...(refusal.structural === true ? { structural: true } : {}),
     kind: refusal.kind,
     performer: refusal.performer === "" ? where.performer : refusal.performer,
     act: refusal.act === "" ? where.act : refusal.act,

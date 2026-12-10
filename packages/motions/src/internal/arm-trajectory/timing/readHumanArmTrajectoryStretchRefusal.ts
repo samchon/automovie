@@ -46,6 +46,21 @@ export function readHumanArmTrajectoryStretchRefusal(grid: IHumanArmTrajectorySt
       fix: "put the hand on a site its arm reaches with the body clear",
       }),
     };
+  const atKnots: number | undefined =
+    prepareReadHumanArmPaceSlower(last.context)(last.x);
+  const displayed: number | undefined =
+    prepareReadHumanArmPaceSlower(grid.fine)(last.played.x);
+  if (atKnots === undefined || displayed === undefined)
+    return {
+      refusal: new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "duration",
+        value: span,
+        feasible: null,
+        reason: `the path of the ${arms} arm cannot move through a span with the declared speed limits`,
+        fix: "change the hand path or open a movement interval with a positive speed limit",
+      }),
+    };
   return {
     state: { times: [...at], x: last.x, penalty: last.penalty },
     refusal: new AutoMovieMotionHumanRefusal({
@@ -54,13 +69,7 @@ export function readHumanArmTrajectoryStretchRefusal(grid: IHumanArmTrajectorySt
     value: span,
     feasible: {
       kind: "range",
-      minimum: closeHumanArmPaceDuration(
-        span *
-          Math.max(
-            prepareReadHumanArmPaceSlower(last.context)(last.x),
-            prepareReadHumanArmPaceSlower(grid.fine)(last.played.x),
-          ),
-      ),
+      minimum: closeHumanArmPaceDuration(span * Math.max(atKnots, displayed)),
       maximum: null,
       unit: "s",
     },

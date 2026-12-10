@@ -119,8 +119,8 @@ export function prepareStandPart(
   return prepareHumanPart({
     tracks: [
       root(context, stand, pose, props, settle, share, window, frame),
-      leg(context, "left", keys, window, frame),
-      leg(context, "right", keys, window, frame),
+      leg(context, "left", keys, window, frame, stand.feet.left),
+      leg(context, "right", keys, window, frame, stand.feet.right),
       ...joints(keys, end, held),
     ],
     inputs:

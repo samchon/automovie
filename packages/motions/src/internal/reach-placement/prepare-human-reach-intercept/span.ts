@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanRefusalRange } from "@automovie/interface";
+import type { IAutoMovieErrorRange } from "@automovie/interface";
 
 import type { IArm } from "./IArm";
 import type { IFlight } from "./IFlight";
@@ -12,7 +12,7 @@ import { meets } from "./meets";
 export function span(
   flight: IFlight,
   arms: readonly IArm[],
-): IAutoMovieMotionHumanRefusalRange | null {
+): IAutoMovieErrorRange | null {
   let opening: number | null = null;
   let closing: number | null = null;
   const count: number = Math.ceil((flight.end - flight.start) / STEP);

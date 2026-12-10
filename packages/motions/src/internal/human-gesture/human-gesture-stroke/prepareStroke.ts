@@ -473,6 +473,7 @@ export function prepareStroke(
       moving,
       input,
       phases,
+      stretches: phases === natural,
       events,
       // The drawn amplitude sizes the hands' strokes only (`prepareInput`).
       variations: [

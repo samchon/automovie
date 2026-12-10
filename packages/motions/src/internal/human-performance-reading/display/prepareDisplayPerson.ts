@@ -30,13 +30,14 @@ import { canonicalBoneSlots } from "./prepare-display-person/canonicalBoneSlots"
 export function prepareDisplayPerson(
   demand: IPersonDemand,
   show: (subject: string) => Show | undefined,
+  refuse?: (error: AutoMovieMotionHumanRefusal) => void,
 ): IDisplayPersonReader {
   const { body, subject }: IAutoMovieMotionHumanPerformer =
     demand.person.performer;
   const required: AutoMovieHumanoidBone[] = [...(demand.bones ?? [])];
   const hands:
     | readonly ReturnType<typeof prepareFrameRead>[]
-    | undefined = demand.hands?.map(({ side, surface }) => {
+    | undefined = demand.hands?.flatMap(({ side, surface }) => {
     try {
       const hand = prepareFrameRead(body, side, surface, "relaxed");
       const bones: readonly AutoMovieHumanoidBone[] = hand.requiredBones();
@@ -47,16 +48,19 @@ export function prepareDisplayPerson(
       )
         throw new TypeError("A required hand bone is unreachable");
       required.push(...bones);
-      return hand;
+      return [hand];
     } catch (error) {
       if (!(error instanceof TypeError)) throw error;
-      throw new AutoMovieMotionHumanRefusal({
+      const refusal: AutoMovieMotionHumanRefusal = new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "handSurface",
         value: { side, surface },
         reason: `${subject} cannot display its ${side} ${surface}: ${error.message}`,
         fix: "choose a surface supplied by this performer's body",
       });
+      if (refuse === undefined) throw refusal;
+      refuse(refusal);
+      return [];
     }
   });
   const requested: number[] | undefined =

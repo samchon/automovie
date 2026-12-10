@@ -11,7 +11,7 @@ import {
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { WALK_YIELDS } from "../locomotion/WALK_YIELDS";
+import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 import { walkCuts } from "../locomotion/walkCuts";
 
 /** Prepare the route and contacts to the authored approach gap. */
@@ -26,7 +26,7 @@ export function prepareHumanApproachAction(
     });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: walkCuts,
-    yields: WALK_YIELDS,
+    yields: GAIT_YIELDS,
     decisive: "arrive",
     phases,
     base,

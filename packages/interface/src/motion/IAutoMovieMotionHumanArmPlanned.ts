@@ -66,7 +66,7 @@ export namespace IAutoMovieMotionHumanArmPlanned {
     last?: IWarm[];
 
     /** The preparation's recipient for this group's original refusal. */
-    refuse?(group: string, error: unknown): void;
+    refuse?(group: string, error: unknown, stretches?: boolean): void;
 
     /**
      * The group's place among the groups its action's plan makes, from 0, in

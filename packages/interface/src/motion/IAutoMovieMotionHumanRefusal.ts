@@ -1,5 +1,4 @@
-import type { IAutoMovieMotionHumanRefusalAlternatives } from "./IAutoMovieMotionHumanRefusalAlternatives";
-import type { IAutoMovieMotionHumanRefusalRange } from "./IAutoMovieMotionHumanRefusalRange";
+import type { IAutoMovieError } from "../validation/IAutoMovieError";
 
 /**
  * A composition the vocabulary refuses to perform, as a value its author can
@@ -12,12 +11,10 @@ import type { IAutoMovieMotionHumanRefusalRange } from "./IAutoMovieMotionHumanR
  * program reads them without parsing the message:
  *
  * ```ts
- * try {
- *   new AutoMovieMotionHumanPerformance(input);
- * } catch (error) {
- *   if (error instanceof AutoMovieMotionHumanRefusal)
+ * const prepared = AutoMovieMotionHumanPerformance.prepare(input);
+ * if (!prepared.success)
+ *   for (const error of prepared.errors)
  *     console.log(error.axis, error.feasible, error.fix);
- * }
  * ```
  *
  * A refusal is deterministic: it depends on the composition, the bodies and the
@@ -30,6 +27,9 @@ import type { IAutoMovieMotionHumanRefusalRange } from "./IAutoMovieMotionHumanR
  * ({@link AutoMovieMotionHumanRefusal.locate}) before it reaches the author.
  */
 export interface IAutoMovieMotionHumanRefusal extends Error {
+  /** The authoring data cannot provide the referenced subject or pose. */
+  readonly structural?: boolean;
+
   /** The class of refusal. */
   readonly kind: IAutoMovieMotionHumanRefusal.Kind;
 
@@ -112,9 +112,7 @@ export namespace IAutoMovieMotionHumanRefusal {
     | "rule";
 
   /** What an axis accepts: a numeric range or a list of alternatives. */
-  export type IFeasible =
-    | IAutoMovieMotionHumanRefusalRange
-    | IAutoMovieMotionHumanRefusalAlternatives;
+  export type IFeasible = IAutoMovieError.IFeasible;
 
   /**
    * The message of a refusal: `performer.act#instance axis: reason; feasible:
@@ -122,6 +120,9 @@ export namespace IAutoMovieMotionHumanRefusal {
    * refusal.
    */
   export interface IProps extends Partial<IAutoMovieMotionHumanRefusal.IWhere> {
+    /** Throw at preparation when a playable performance cannot be constructed. */
+    structural?: boolean;
+
     /** The class. */
     kind: IAutoMovieMotionHumanRefusal.Kind;
 

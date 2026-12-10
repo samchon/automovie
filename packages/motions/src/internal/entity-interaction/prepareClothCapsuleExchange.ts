@@ -16,7 +16,7 @@ import type {
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyObserver,
   IAutoMovieSoftBodyState,
-  IAutoMovieValidationFailure,
+  IAutoMovieConstraintValidationFailure,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -35,7 +35,7 @@ import { validateClothExchangePins } from "./validateClothExchangePins";
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
 export function prepareClothCapsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
-): IAutoMovieMotionPreparationSuccess<IExchange> | IAutoMovieValidationFailure {
+): IAutoMovieMotionPreparationSuccess<IExchange> | IAutoMovieConstraintValidationFailure {
   const { domain, from, pins, prop, start }: typeof props = props;
   const validation = AutoMovieEngineSoftBody.prepareIndexedSoftClothDomain(
     domain,

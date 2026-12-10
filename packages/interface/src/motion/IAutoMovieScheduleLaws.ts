@@ -4,6 +4,8 @@ import type { IAutoMovieScheduleAlignment } from "./IAutoMovieScheduleAlignment"
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
+import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
+import type { IAutoMovieScheduleSite } from "./IAutoMovieScheduleSite";
 
 /** The production's pure laws. */
 export interface IAutoMovieScheduleLaws {
@@ -33,14 +35,14 @@ export interface IAutoMovieScheduleLaws {
   /**
    * The second an intent must start at for its named instant to fall on a
    * target second. It places nothing: the intent is timed again when it is
-   * placed at the second returned.
+   * placed at the second returned. Undefined skips an unfulfilled alignment.
    */
   align?(
     intent: IAutoMovieIntent,
     instant: string,
     target: number,
     context: IAutoMovieScheduleAlignment,
-  ): number;
+  ): number | undefined;
 
   /**
    * An earlier closing film second accepted by a later placement.
@@ -56,6 +58,15 @@ export interface IAutoMovieScheduleLaws {
     intent: IAutoMovieIntent,
     context: IAutoMovieScheduleContext,
   ): IAutoMovieIntentTiming;
+
+  /**
+   * Observe an unresolved alignment or duplicate anchor before its part is
+   * placed. Return true to omit that part and keep walking its siblings.
+   */
+  skipUnplaced?(
+    error: IAutoMovieScheduleLaws.IUnplaced,
+    site: IAutoMovieScheduleSite,
+  ): boolean;
 
   /**
    * The ratio of an intent's duration at which a `proximity` cut happens, found
@@ -90,6 +101,11 @@ export interface IAutoMovieScheduleLaws {
 
 /** Named shapes of `IAutoMovieScheduleLaws`. */
 export namespace IAutoMovieScheduleLaws {
+  /** A resolver diagnostic known before the affected part places anything. */
+  export interface IUnplaced extends Error, IAutoMovieScheduleError.IProps {
+    alternatives: readonly string[];
+  }
+
   /** The `placed` argument of `IAutoMovieScheduleLaws.until`. */
   export interface IUntilPlaced {
     /** Proposed start in film seconds. */

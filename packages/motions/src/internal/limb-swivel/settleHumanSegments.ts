@@ -32,7 +32,7 @@ import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/ca
 import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
 import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
 import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
-import { warnHumanRefusal } from "../human-refusal-diagnostics/warnHumanRefusal";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -59,7 +59,7 @@ import {
  * depend on the cast array.
  */
 export function settleHumanSegments(
-  self: Pick<IHumanPerformanceState, "people" | "props" | "strikes" | "index">,
+  self: Pick<IHumanPerformanceState, "people" | "props" | "strikes" | "index" | "diagnostics">,
 ): void {
   const { people } = self;
   // The contact sweep is complete. Keep its order without scanning unrelated
@@ -111,7 +111,7 @@ interface IPlacedAction {
  * composed without it, carries and overlays included.
  */
 function solve(
-  self: Pick<IHumanPerformanceState, "props" | "index">,
+  self: Pick<IHumanPerformanceState, "props" | "index" | "diagnostics">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   begun: boolean[],
   index: number,
@@ -139,7 +139,7 @@ function solve(
     segment.anchors = anchored(person, segment);
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    warnHumanRefusal(error);
+    recordHumanRefusal(self, error);
     segment.anchors = undefined;
   }
   if (segment.anchors !== undefined)
@@ -161,7 +161,7 @@ function solve(
       segment.composed = shown(segment.transition, segment.anchors);
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      warnHumanRefusal(error);
+      recordHumanRefusal(self, error);
     }
   }
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
@@ -206,7 +206,7 @@ function solve(
         if (earlier.entry < action.entry && earlier.id === action.id) ++instance;
       for (const earlier of person.overlays)
         if (earlier.entry < action.entry && earlier.id === action.id) ++instance;
-      warnHumanRefusal(
+      recordHumanRefusal(self,
         error.locate({
           performer: person.performer.subject,
           act: action.name,

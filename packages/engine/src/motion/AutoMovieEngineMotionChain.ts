@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointLimitRotation,
   IAutoMovieMotionChain,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
@@ -15,6 +17,7 @@ import { chainPrepareAim } from "../internal/motion-chain/chainPrepareAim";
 import { chainPrepareReach } from "../internal/motion-chain/chainPrepareReach";
 import { chainPrepareReachAttitude } from "../internal/motion-chain/chainPrepareReachAttitude";
 import { chainWave } from "../internal/motion-chain/chainWave";
+import { prepareProject } from "../internal/motion-chain/prepareProject";
 import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
 import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineMotionChainHinges } from "./IAutoMovieEngineMotionChainHinges";
@@ -36,6 +39,21 @@ import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
  * residual, for the caller to accept or refuse.
  */
 export namespace AutoMovieEngineMotionChain {
+  /**
+   * Prepare the projection of a link's local rotation into its authored
+   * range. A rotation already within that range is returned by reference.
+   *
+   * @param limit The link's rotation limits.
+   * @param axes The axes of the link's rest-frame chart.
+   * @returns The projection of each requested local rotation.
+   */
+  export function prepareProjectRotation(
+    limit: IAutoMovieJointLimitRotation,
+    axes: IAutoMovieJointAxes,
+  ): (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
+    return prepareProject(limit, axes);
+  }
+
   /** The pass budget for a joint-limited aim fitted at a key. */
   export const AIM_ITERATIONS: number = INTERNAL_AIM_ITERATIONS;
 

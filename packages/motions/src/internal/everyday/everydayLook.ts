@@ -24,6 +24,8 @@ export function everydayLook(
   const cue: IAutoMovieMotionHumanLook.IParams["cue"] = context.params.cue;
   const recruit: IAutoMovieMotionHumanGaze.Recruit =
     context.params.recruit ?? "auto";
+  const standing: boolean =
+    context.carrier === undefined && context.entry.base.kind === "standing";
   const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
     context,
     { target: context.params.target },
@@ -42,7 +44,7 @@ export function everydayLook(
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     // A look holds no contact beyond the stand, so it can be cut anywhere.
     interrupts: {
-      stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
       walk: [
         {
           window: { start: 0, end: 1 },
@@ -51,14 +53,21 @@ export function everydayLook(
           blend: AutoMovieMotionHumanCut.blend("deliberate"),
         },
       ],
-      look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      run: [
+        {
+          window: { start: 0, end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+      ],
     },
     // Over a carrier a look claims the head, and the trunk when the shift
     // recruits it.
     overlay: true,
     phases,
     base:
-      context.carrier === undefined
+      standing
         ? AutoMovieMotionHumanBase.stand(context, { phases })
         : AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -75,7 +84,7 @@ export function everydayLook(
         ...(cue === undefined ? {} : { cue }),
         // A trunk turned on the look's own stand lets the hanging arms out
         // as a swinging arm is.
-        ...(context.carrier === undefined
+        ...(standing
           ? { hanging: ["left", "right"] as const }
           : {}),
       }),

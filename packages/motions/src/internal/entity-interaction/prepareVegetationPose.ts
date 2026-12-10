@@ -146,14 +146,20 @@ export function prepareVegetationPose<Link extends string>(
     AutoMovieEngineWind.prepare(wind);
   if (!field.success) return field;
   const travels: ITravel<Link>[] = [];
-  for (const { link, branch, sign, path } of world) {
+  for (const { link, branch, projection, path } of world) {
     const bend: ReturnType<typeof AutoMovieEngineWind.sway> =
       AutoMovieEngineWind.sway(branch, field.value);
     if (!bend.success) return { ...bend, axis: `${path}${bend.axis}` };
     const sway: (t: number) => AutoMovieEngineWind.IBend = bend.value;
     travels.push({
       link,
-      angle: (t: number): number => sign * sway(t).angle(1),
+      angle: (t: number): number => {
+        // Match the beam's tip tangent after projecting it into the hinge's
+        // plane: its along-branch component is cos(turn), and the component
+        // along the permitted bend is sin(turn) scaled by the axis alignment.
+        const turn: number = sway(t).angle(1) * Math.PI / 180;
+        return Math.atan2(projection * Math.sin(turn), Math.cos(turn)) * 180 / Math.PI;
+      },
     });
   }
   function anglesAt(t: number): Partial<Record<Link, number>> {

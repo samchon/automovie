@@ -1,7 +1,7 @@
-import type { AutoMovieEngineScheduleError } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieMotionHumanRefusalAlternatives,
+  IAutoMovieErrorAlternatives,
+  IAutoMovieScheduleLaws,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -12,7 +12,7 @@ import {
 
 /** Translate repairable scheduler errors with occurrence context while preserving law and timing errors by identity. */
 export function createHumanScheduleRefusal(
-  error: AutoMovieEngineScheduleError,
+  error: IAutoMovieScheduleLaws.IUnplaced,
   instance: (subject: string, capability: string) => number,
   abandoned?: (of: string, event: string) => string | undefined,
 ): Error {
@@ -24,7 +24,7 @@ export function createHumanScheduleRefusal(
           act: error.capability,
           instance: instance(error.subject, error.capability),
         };
-  const alternatives: IAutoMovieMotionHumanRefusalAlternatives = {
+  const alternatives: IAutoMovieErrorAlternatives = {
     kind: "alternatives",
     values: error.alternatives,
   };
@@ -107,6 +107,7 @@ export function createHumanScheduleRefusal(
     case "share":
       return new AutoMovieMotionHumanRefusal({
         ...where,
+        structural: typeof error.value === "number" && !Number.isFinite(error.value),
         kind: "cut",
         axis: "until",
         value: error.value,

@@ -15,6 +15,7 @@ import type {
 import type {
   IHumanPathParameterizationResult,
 } from "../../path-timing/IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "../../path-timing/IHumanPathParameterizationTimed";
 import { parametrizeHumanPath } from "../../path-timing/parametrizeHumanPath";
 import { timeHumanPath } from "../../path-timing/timeHumanPath";
 import type {
@@ -169,10 +170,13 @@ export function prepareHumanArmTrajectoryTiming(
         end: 0,
       },
     );
-    return {
-      status: parametrization.status,
-      timed: timeHumanPath(s, parametrization.parametrization),
-    };
+    if (parametrization.status !== "ok")
+      return { success: false, type: parametrization.status };
+    const timed: IHumanPathParameterizationTimed | undefined =
+      timeHumanPath(s, parametrization.parametrization);
+    return timed === undefined
+      ? { success: false, type: "untraversable" }
+      : { success: true, timed };
   };
 }
 

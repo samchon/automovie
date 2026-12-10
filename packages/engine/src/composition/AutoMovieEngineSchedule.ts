@@ -357,6 +357,7 @@ export namespace AutoMovieEngineSchedule {
         ...(laws.realizedEnd && {
           realizedEnd: callback("realizedEnd", laws.realizedEnd),
         }),
+        ...(laws.skipUnplaced && { skipUnplaced: laws.skipUnplaced }),
         ...(laws.outcome && { outcome: callback("outcome", laws.outcome) }),
         ...(laws.state && { state: callback("state", laws.state) }),
       }),
@@ -629,13 +630,15 @@ export namespace AutoMovieEngineSchedule {
         if (until !== undefined && until(references)) return;
         const first: number = walk.entries.length;
         progress.at = place(progress.at);
+        const last: IAutoMovieScheduleEntry | undefined = walk.entries.at(-1);
         const own: IAutoMovieScheduleEntry | undefined = part.type === "intent"
-          ? walk.entries.at(-1)
+          ? (walk.entries.length > first && last?.intent === leading ? last : undefined)
           : progress.cut === undefined
             ? undefined
             : walk.entries.find(
                 (entry, i): boolean => i >= first && entry.intent === leading,
               );
+        if (own === undefined && walk.entries.length === first) continue;
         if (progress.cut !== undefined && own !== undefined)
           walk.interrupted[progress.cut] = own.index;
         progress.cut =
@@ -752,8 +755,18 @@ export namespace AutoMovieEngineSchedule {
       try {
         return place(start);
       } catch (error) {
-        if (error instanceof AutoMovieEngineScheduleError)
-          throw new Failure({ success: false, type: "schedule", error, site: walk.site() });
+        if (error instanceof AutoMovieEngineScheduleError) {
+          const site: IAutoMovieScheduleSite = walk.site();
+          if (
+            ((error.code === "duplicate" && node.type === "intent" &&
+              !walk.entries.some((entry: IAutoMovieScheduleEntry): boolean => entry.intent === node.intent)) ||
+              (node.type === "at" &&
+                (error.code === "anchor" || error.code === "event" || error.code === "index"))) &&
+            walk.laws.skipUnplaced?.(error, site) === true
+          )
+            return start;
+          throw new Failure({ success: false, type: "schedule", error, site });
+        }
         throw error;
       } finally {
         walk.site = outer;

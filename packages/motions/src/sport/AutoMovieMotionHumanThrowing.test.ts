@@ -855,7 +855,7 @@ describe("throwing release drop", () => {
     const display = take.frame({ people: [{ subject: "a", contacts: true }] });
     assert.ok(display.success);
     const grips: readonly IAutoMovieMotionHumanPerformance.IPlacedContact[] =
-      display.value.contacts.filter(
+      display.data.contacts.filter(
         ({ contact }): boolean =>
           contact.kind === "grip" &&
           contact.part === "rightHand" &&

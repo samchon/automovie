@@ -3,12 +3,16 @@ import {
   AutoMovieArchetypeBird,
   AutoMovieArchetypeFish,
   AutoMovieArchetypeFlower,
+  AutoMovieArchetypeGrass,
   AutoMovieArchetypeHelicopter,
   AutoMovieArchetypeInsect,
+  AutoMovieArchetypeShrub,
   AutoMovieArchetypeSnake,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -17,6 +21,7 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -93,6 +98,60 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
       Math.abs((pause.travels[`${side}Wrist`] ?? 0) - 60) <= 1e-9,
       `${side} wrist tucked in the pause: ${pause.travels[`${side}Wrist`]}`,
     );
+});
+
+/** The ground walk reads the stock pigeon's heel-strike clock and toe sole. */
+test("the bird walk plants each stock pigeon foot on its own rig", (): void => {
+  const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(
+    AutoMovieArchetypeBird.create(),
+  );
+  const prepared: IAutoMovieEntity.IPrepared<string> = AutoMovieEngineEntity.prepare(entity);
+  const rest = prepared.pose({
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    links: {},
+    travels: {},
+  });
+  const knee: number = rest.links.leftKnee!.position.y;
+  const speed: number = 0.15;
+  const course = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    start: { x: 0, z: 0, heading: 0 },
+    legs: [{ kind: "straight", length: 0.24 }],
+    cruise: speed,
+    startSpeed: speed,
+    endSpeed: speed,
+  });
+  if (!course.success) assert.fail(course.reason);
+  const walk = AutoMovieMotionBird.walk({
+    entity,
+    trajectory: course.plan,
+    body: { withers: knee, hip: knee },
+    reference: knee,
+    gait: {
+      rows: [{ speed, stride: 0.4, deviation: 0, stance: 0.625 }],
+      bob: 0,
+      nod: { range: 0, timing: "bob" },
+      fold: { legs: 0 },
+      lift: { legs: 0.1 },
+    },
+  });
+  if (!walk.success) assert.fail(walk.reason);
+  for (const side of ["left", "right"] as const) {
+    const foot = `${side}Foot` as const;
+    const link = entity.effectors.find(({ id }) => id === foot);
+    assert.deepEqual(link?.chain, [`${side}Knee`, `${side}Hock`, foot]);
+    const stance = walk.footfalls.stances.find(
+      ({ effector, start, end }) => effector === foot &&
+        start >= walk.plan.start && end <= walk.plan.end,
+    );
+    assert.ok(stance);
+    const read = (t: number): IAutoMovieVector3 =>
+      prepared.pose(walk.plan.pose(t)).effectors[foot]!.position;
+    const span: number = stance.end - stance.start;
+    const first: IAutoMovieVector3 = read(stance.start + 0.25 * span);
+    const last: IAutoMovieVector3 = read(stance.start + 0.75 * span);
+    assert.ok(Math.abs(first.y) <= AutoMovieEngineFilmTolerance.RIGID);
+    assert.ok(AutoMovieEngineVector3.distance(first, last) <= AutoMovieEngineFilmTolerance.SLIP);
+  }
 });
 
 /**
@@ -422,6 +481,87 @@ test("the vegetation pose bends the stock flower's stem on its own hinge", (): v
       assert.ok(Math.abs(tip[axis] - expected) <= 1e-9, `tip ${axis} at ${t} s: ${tip[axis]} vs ${expected}`);
     }
     assert.ok(across.z > 0 && tip.z > stem.translation.z + branch.length * along.z, `downwind at ${t} s`);
+  }
+});
+
+test("stock grass culms and shrub stems bend independently on their material hinges", (): void => {
+  const fixtures = [
+    {
+      model: AutoMovieArchetypeGrass.create(),
+      prefix: "culm",
+      segments: ["culm", "raceme"],
+      count: 5,
+    },
+    {
+      model: AutoMovieArchetypeShrub.create(),
+      prefix: "stem",
+      segments: ["stem"],
+      count: 3,
+    },
+  ] as const;
+  for (const { model, prefix, segments, count } of fixtures) {
+    const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
+    const shown = AutoMovieEngineEntity.prepare(entity);
+    const initial = shown.pose({ root: PLACEMENT, links: {}, travels: {} }).links;
+    function branch(index: number): AutoMovieMotionProp.IVegetationHinge<string> {
+      const cylinders = segments.map((part) => {
+        const geometry = model.parts.find(({ id }) => id === `${part}-${index}`)?.geometry;
+        assert.ok(geometry?.type === "primitive" && geometry.shape.type === "cylinder");
+        return geometry.shape;
+      });
+      return {
+        link: `${prefix}${index}`,
+        branch: {
+          length: cylinders.reduce((length, cylinder) => length + cylinder.height, 0),
+          radius: cylinders[0]!.radius,
+          tip: cylinders.at(-1)!.radius,
+          stiffness: 1e9,
+          density: 600,
+          leaves: 0,
+          damping: 0.2,
+        },
+      };
+    }
+    const bindings: Parameters<typeof AutoMovieMotionProp.vegetationSiblingPose>[0]["branches"] = [
+      branch(0), branch(1), ...Array.from({ length: count - 2 }, (_, i) => branch(i + 2)),
+    ];
+    const wind = {
+      mean: AutoMovieEngineQuaternion.rotateVector(PLACEMENT.rotation, { x: 0, y: 0, z: 0.75 }),
+    };
+    const result = AutoMovieMotionProp.vegetationSiblingPose({
+      entity, branches: bindings, placement: PLACEMENT, wind, start: 2, end: 6,
+    });
+    if (!result.success) assert.fail(`${model.id}: ${result.axis} ${result.fix}`);
+    const { pose } = result.value;
+    for (const time of [2, 4, 6]) {
+      const frame = pose(time);
+      const displayed = shown.pose(frame).links;
+      assert.equal(Object.keys(frame.travels).length, count);
+      for (const binding of bindings) {
+        const { link, branch } = binding;
+        const rest = initial[link]!;
+        const current = displayed[link]!;
+        const direction = AutoMovieEngineQuaternion.rotateVector(rest.rotation, { x: 1, y: 0, z: 0 });
+        const beam = AutoMovieMotionProp.vegetation({
+          branch: { ...branch, base: rest.position, direction }, wind,
+        });
+        if (!beam.success) assert.fail(`${link}: ${beam.axis} ${beam.fix}`);
+        assert.ok(AutoMovieEngineVector3.distance(current.position, rest.position) <= 1e-9);
+        assert.ok(frame.travels[link]! > 0 && frame.travels[link]! < 90);
+        const leaned = AutoMovieEngineQuaternion.rotateVector(current.rotation, { x: 1, y: 0, z: 0 });
+        const bend = beam.value(time);
+        const free = AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.prepareAxisAngle(bend.axis)(bend.angle(1)),
+          direction,
+        );
+        const axis = AutoMovieEngineQuaternion.rotateVector(rest.rotation, { x: 0, y: 1, z: 0 });
+        const projected = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.addScaled(
+          free, axis, -AutoMovieEngineVector3.dot(free, axis),
+        ));
+        assert.ok(AutoMovieEngineVector3.distance(leaned, projected) <= 1e-9);
+        assert.ok(AutoMovieEngineVector3.dot(leaned, wind.mean) > AutoMovieEngineVector3.dot(direction, wind.mean));
+      }
+    }
   }
 });
 

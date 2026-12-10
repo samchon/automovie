@@ -68,7 +68,7 @@ describe("preparePaceHumanMotion", () => {
     assert.ok(typeof outcome === "number" && nclose(outcome, 2.5, 1e-12), "met at the secant's time");
   });
 
-  test("steps a span held at both ends by its factor alone, then refuses with the whole time it needs", async () => {
+  test("reports non-moving endpoints when the supplied span stays fixed through the trial tempos", async () => {
     // A stroke pinned to speech at both ends keeps its span however slow the
     // action runs: 1.5 times slower at each refusal until the replans run out.
     const { tempos, outcome } = await pace((): number => 0.4);
@@ -84,7 +84,7 @@ describe("preparePaceHumanMotion", () => {
     );
   });
 
-  test("reads a growth below one displayed frame as none, never stepping to the secant's distant time", async () => {
+  test("uses measured factors when the secant predicts a distant time", async () => {
     // A span that grows 0.01 s per unit of time scale grows 0.005 s between
     // the first two preparations, a sixth of a frame: the secant through them
     // would put the need at 1.5 + 0.195 x 0.5 / 0.005 = 21 times the time.
@@ -100,5 +100,25 @@ describe("preparePaceHumanMotion", () => {
         outcome.feasible === null,
       "refused with the whole time, not prepared at the secant's",
     );
+  });
+
+  test("preserves a refusal from a group that cannot move its clock", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const error: AutoMovieMotionHumanRefusal = new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "duration",
+      value: 0.2,
+      feasible: { kind: "range", minimum: 0.4, maximum: null, unit: "s" },
+      reason: "the two authored cues leave too little travel time",
+      fix: "move one of the cues or shorten the hand path",
+    });
+    let calls: number = 0;
+    const prepare = preparePaceHumanMotion((context: IAutoMovieMotionHumanActionContext): never => {
+      ++calls;
+      context.handover?.refuse?.("left#0", error, false);
+      throw error;
+    });
+    assert.throws(() => prepare(motionActionContext(body, {})), (actual) => actual === error);
+    assert.equal(calls, 1);
   });
 });

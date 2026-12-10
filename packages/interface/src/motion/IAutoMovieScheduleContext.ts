@@ -1,3 +1,4 @@
+import type { IAutoMovieIntentTiming } from "./IAutoMovieIntentTiming";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
 
 /** What the laws see while an intent is placed. */
@@ -13,6 +14,13 @@ export interface IAutoMovieScheduleContext {
    * or decided; take an explicit copy for a snapshot.
    */
   entries: readonly IAutoMovieScheduleEntry[];
+
+  /**
+   * Admit the chosen timing's static cut before a production publishes
+   * its placement and return its realized duration in seconds. Absent for
+   * actions without a cut or with a proximity cut, which reads the placed action.
+   */
+  checkCut?: (timing: IAutoMovieIntentTiming) => number;
 
   /**
    * Place a subject's actions that a parallel group declares but has not placed

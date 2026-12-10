@@ -913,7 +913,7 @@ function measureHuman(
     : undefined;
   const fidelityHash = contact?.success === true
     ? verifySeekOrder(
-        (time) => hash(evidenceJson(contact.value(time))),
+        (time) => hash(evidenceJson(contact.data(time))),
         performance.end,
         boundaries,
         seed,
@@ -2142,7 +2142,7 @@ function measureStagedCrowd(specification: StagedCrowdScenario.IStagedCrowdSpeci
   });
   assert.equal(contacts.success, true, JSON.stringify(contacts));
   const expectedWindows = groups.flatMap(({ contacts }) => contacts);
-  assert.equal(contacts.value.contacts.length, 2 * expectedWindows.length);
+  assert.equal(contacts.data.contacts.length, 2 * expectedWindows.length);
   const edges = [
     ...new Set(expectedWindows.flatMap(({ start, end }) => [start, end])),
   ];
@@ -2167,7 +2167,7 @@ function measureStagedCrowd(specification: StagedCrowdScenario.IStagedCrowdSpeci
     ...edges,
     ...expectedWindows.map(({ start, end }) => (start + end) / 2),
   ]) {
-    const active: readonly IAutoMovieMotionHumanPerformance.IDisplayedContact[] = contacts.value(time).people.flatMap(
+    const active: readonly IAutoMovieMotionHumanPerformance.IDisplayedContact[] = contacts.data(time).people.flatMap(
       (person) => person.contacts?.active ?? [],
     );
     const expected = expectedWindows.filter(

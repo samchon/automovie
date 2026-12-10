@@ -253,7 +253,7 @@ describe("preparePackedHumanDisplay", () => {
     if (!prepared.success) return;
     const afterPrepare: number = reads;
     for (const time of [...instants, ...[...instants].reverse()]) {
-      prepared.value(time);
+      prepared.data(time);
     }
     assert.equal(reads, afterPrepare);
   });

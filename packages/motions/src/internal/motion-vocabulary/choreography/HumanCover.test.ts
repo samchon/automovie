@@ -121,14 +121,14 @@ describe("cover travel", () => {
       people: [{ subject: "a", posture: true, bones: feet, contacts: true }],
     });
     assert.ok(sideFrame.success && windowFrame.success);
-    const sideEnd = sideFrame.value(sideways.end).people[0]!;
-    const windowEnd = windowFrame.value(window.end).people[0]!;
+    const sideEnd = sideFrame.data(sideways.end).people[0]!;
+    const windowEnd = windowFrame.data(window.end).people[0]!;
     function ankleCentre(bones: IAutoMovieResolvedBones, axis: "x" | "z"): number {
       const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
       const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
       return (left[axis] + right[axis]) / 2;
     }
-    const finalPlants = windowFrame.value.contacts.filter(
+    const finalPlants = windowFrame.data.contacts.filter(
       ({ contact, end }): boolean =>
         contact.kind === "plant" &&
         contact.support.kind === "ground" &&

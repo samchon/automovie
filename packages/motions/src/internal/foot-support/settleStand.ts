@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStandClearArms } from "../body-kinematics/prepareStandClearArms";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 import { STAND_SWAY } from "../locomotion/STAND_SWAY";
@@ -44,7 +43,6 @@ export function settleStand(
   );
   const sway: number =
     context.params.sway ?? STAND_SWAY * humanSkillSway(context.skill);
-  AutoMovieMotionHumanRefusal.Bound.least("sway", sway, 0, "m");
   const left: IAutoMovieMotionHumanContactWindow.ISupport =
     humanSupportFrameContact(context, "leftFoot");
   const right: IAutoMovieMotionHumanContactWindow.ISupport =

@@ -47,6 +47,7 @@ export function assertTakeClean(
       }),
     )
     .sort((a: IWindow, b: IWindow): number => a.start - b.start);
+  assert.ok(acting.length > 0, `${label} must play at least one action`);
   const windows: IWindow[] = [];
   for (const window of acting) {
     const last: IWindow | undefined = windows.at(-1);

@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { STAND_SECONDS } from "../locomotion/STAND_SECONDS";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 
@@ -41,14 +42,7 @@ export function everydayStand(
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
     },
     // Parts a simultaneous action can move while the stance holds.
-    yields: [
-      "head",
-      "leftHand",
-      "rightHand",
-      "leftArm",
-      "rightArm",
-      "trunkTurn",
-    ],
+    yields: UPPER_BODY_YIELDS,
     phases,
     base: AutoMovieMotionHumanBase.stand(context, {
       phases,

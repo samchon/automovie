@@ -158,26 +158,30 @@ export function planHumanArmTrajectory(
       trajectory.read.x,
       trajectory.read.evaluation.failing,
     );
-    if (retimed.ratio <= 1) {
-      const x: number[][][] = retimed.x;
-      const evaluation: IHumanArmTrajectoryModelEvaluation =
-        trajectory.read.evaluate(x);
-      if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        return solvedAt(x);
-    } else if (stretches)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "duration",
-        value: span,
-        feasible: {
-          kind: "range",
-          minimum: closeHumanArmPaceDuration(span * retimed.ratio),
-          maximum: null,
-          unit: "s",
-        },
-        reason: `the laid trajectory of the ${problem.arms.map((a: IHumanArmTrajectoryArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
-        fix: "give the action more time",
-      });
+    if (retimed.success) {
+      if (retimed.ratio <= 1) {
+        const x: number[][][] = retimed.x;
+        const evaluation: IHumanArmTrajectoryModelEvaluation =
+          trajectory.read.evaluate(x);
+        if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+          return solvedAt(x);
+      } else if (stretches)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "duration",
+          value: span,
+          feasible: {
+            kind: "range",
+            minimum: closeHumanArmPaceDuration(span * retimed.ratio),
+            maximum: null,
+            unit: "s",
+          },
+          reason: `the laid trajectory of the ${problem.arms.map((a: IHumanArmTrajectoryArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
+          fix: "give the action more time",
+        });
+    }
+    // A failed TOPP-RA solve on this fixed path cannot establish a required
+    // duration. Optimise the trajectory's geometry before publishing a refusal.
   }
 
   // A hold whose hand pose its law prescribes is tracked frame by frame

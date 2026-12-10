@@ -14,7 +14,7 @@ import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfac
 /**
  * Bind one water feature to its domain once for repeated reads of its state,
  * surface and spray at shot seconds. A static feature reads step zero, and
- * reads of one step share its state and surface.
+ * reads of one step share its immutable state and surface.
  */
 export function prepareLowerWaterFeature(
   props: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
@@ -38,7 +38,22 @@ export function prepareLowerWaterFeature(
       feature.mode === "static" ? 0 : fluidDomainStep(domain, time);
     if (held === undefined || held.state.step !== step) {
       const state: IAutoMovieFluidState = replay(step);
-      held = { state, surface: surface(state) };
+      const water: IAutoMovieFluidSurface = surface(state);
+      Object.freeze(state.depth);
+      Object.freeze(state.velocityX);
+      Object.freeze(state.velocityZ);
+      Object.freeze(water.flow);
+      Object.freeze(water.mesh.positions);
+      Object.freeze(water.mesh.normals);
+      Object.freeze(water.mesh.uvs);
+      Object.freeze(water.mesh.indices);
+      Object.freeze(water.mesh);
+      if (water.bounds !== null) {
+        Object.freeze(water.bounds.min);
+        Object.freeze(water.bounds.max);
+        Object.freeze(water.bounds);
+      }
+      held = { state: Object.freeze(state), surface: Object.freeze(water) };
     }
     return {
       feature: feature.id,

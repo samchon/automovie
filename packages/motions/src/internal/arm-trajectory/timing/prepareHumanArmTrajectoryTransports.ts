@@ -23,7 +23,7 @@ import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajec
  * each waypoint takes part in a failing reading, of the trajectory with each
  * fitting transport retimed, and the largest ratio of a failing transport's
  * least duration to its span: at most one when every failing transport fits
- * its span.
+ * its span. An infeasible fixed path cannot suggest a duration.
  */
 export function prepareHumanArmTrajectoryTransports(
   c: IHumanArmTrajectoryModelContext,
@@ -80,17 +80,17 @@ export function prepareHumanArmTrajectoryTransports(
           arm.slice(from, to + 1),
         );
         if (to - from === 1) {
-        // One interval between pinned waypoints, a hold's step: no path is
-        // left to retime, and the span its probes need is their speed over
-        // the pace (`prepareReadHumanArmPaceSlower`).
-          ratio = Math.max(ratio, slower!(own));
+          // One interval between pinned waypoints, a hold's step: no path is
+          // left to retime. The probes' speed over their pace gives the ratio.
+          const needed: number | undefined = slower!(own);
+          if (needed === undefined) return { success: false };
+          ratio = Math.max(ratio, needed);
           continue;
         }
         const timed: IHumanArmTrajectoryTiming = timing(own);
+        if (!timed.success) return { success: false };
         const least: number =
         timed.timed.times[timed.timed.times.length - 1]!;
-        if (timed.status !== "ok" || least === Infinity)
-        return { ratio: Infinity, x: out };
         ratio = Math.max(ratio, least / span);
         if (least <= span) {
           const slowed: number[][][] = retimed(own, timed.timed);
@@ -101,7 +101,7 @@ export function prepareHumanArmTrajectoryTransports(
         }
       }
     }
-    return { ratio, x: out };
+    return { success: true, ratio, x: out };
   };
 }
 

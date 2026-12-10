@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { planHumanGait } from "../gait-admission/planHumanGait";
-import { WALK_YIELDS } from "./WALK_YIELDS";
+import { GAIT_YIELDS } from "./GAIT_YIELDS";
 import { walkCuts } from "./walkCuts";
 
 /**
@@ -24,7 +24,7 @@ export function prepareHumanGaitStyled<P extends IAutoMovieMotionHumanGait.IPara
     name,
     family: "walk",
     interrupts: walkCuts,
-    yields: WALK_YIELDS,
+    yields: GAIT_YIELDS,
     plan: (
       context: IAutoMovieMotionHumanActionContext<P>,
     ): IAutoMovieMotionHumanActionPlan =>

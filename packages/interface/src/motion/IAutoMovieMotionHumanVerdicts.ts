@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
@@ -57,6 +58,46 @@ import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegmen
  * - None: `timing`, whose finding reads zero.
  */
 export namespace IAutoMovieMotionHumanVerdicts {
+  /** The displayed motion a rhythm audit samples. */
+  export type IActingRhythmView = Pick<
+    IPerformance,
+    "end" | "performers" | "bones" | "segments"
+  >;
+
+  /** A beat intentionally held or an explicitly authored attention window. */
+  export interface IActingSpan {
+    /** The performer being judged. */
+    subject: string;
+    /** Film seconds at which the span opens. */
+    start: number;
+    /** Film seconds at which the span closes. */
+    end: number;
+  }
+
+  /** The live point an interaction asks a performer to attend to. */
+  export interface IActingFocus extends IActingSpan {
+    /** Read the intended target's world position at film seconds. */
+    point(t: number): IAutoMovieVector3;
+  }
+
+  /** Authored beats and interaction targets the rhythm check should respect. */
+  export interface IActingRhythmOptions {
+    /** Intentionally stationary beats excluded from stop and hold warnings. */
+    holds?: readonly IActingSpan[];
+    /** Explicit attention requests, with at most one active per subject. */
+    focus?: readonly IActingFocus[];
+    /** Grid samples per second, 24 when absent. */
+    rate?: number;
+  }
+
+  /** Film span and cast the rhythm audit sampled. */
+  export interface IActingRhythmReport {
+    /** Sampled performers, in performance order. */
+    subjects: readonly string[];
+    /** Last sampled film second. */
+    end: number;
+  }
+
   /** A bound that does not hold. */
   export interface IFinding {
     /** The bound. */
@@ -183,7 +224,12 @@ export namespace IAutoMovieMotionHumanVerdicts {
    */
   export interface ISource {
     /** The film's human performance. */
-    performance: IAutoMovieMotionHumanPerformance.IView;
+    performance: IAutoMovieMotionHumanPerformance.IView & {
+      /** Refused authoring requirements collected during preparation. */
+      readonly errors?: readonly IAutoMovieMotionError[];
+      /** Plausibility findings collected during preparation. */
+      readonly warnings?: readonly IAutoMovieMotionError[];
+    };
 
     /** The film's canonical entity path of each performer, by subject. */
     paths: Readonly<Record<string, string>>;
@@ -200,5 +246,9 @@ export namespace IAutoMovieMotionHumanVerdicts {
      * absent. Nothing after it is judged.
      */
     end?: number;
+
+    /** Authored hold and focus spans on the performance clock. */
+    rhythm?: IActingRhythmOptions;
   }
 }
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";

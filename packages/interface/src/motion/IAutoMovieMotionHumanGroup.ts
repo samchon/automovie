@@ -5,10 +5,20 @@ import type { IAutoMovieMotionHumanGroupSteered } from "./IAutoMovieMotionHumanG
 import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieSteerCrowd } from "./IAutoMovieSteerCrowd";
 
 /** Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`). */
 export namespace IAutoMovieMotionHumanGroup {
+  /** A performer's grounded response to a shared cue. */
+  export interface IReaction {
+    /** The person, prop or world point the performer continues watching. */
+    target: IAutoMovieMotionTarget;
+
+    /** The response to show before the performer settles. */
+    reaction: "cheer" | "deject" | "startle" | "brace" | "applaud";
+  }
+
   /** A member's place in a moving formation. */
   export interface IStationProps {
     /** The group. */

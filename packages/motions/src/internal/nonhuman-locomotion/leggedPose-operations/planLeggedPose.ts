@@ -338,6 +338,7 @@ export function planLeggedPose<
   let tailed: ILeggedPoseTail<Link> | null = null;
   if (props.tail !== undefined) {
     const bones: IAutoMovieArticulatedRig.IBone<Link>[] = [];
+    const project: ((rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion)[] = [];
     let link: Link | null = props.tail;
     while (link !== null) {
       const bone: IAutoMovieArticulatedRig.IBone<Link> | undefined =
@@ -354,6 +355,7 @@ export function planLeggedPose<
           `the rig has no unlocked spherical link ${link} hanging from another`,
         );
       bones.push(bone);
+      project.push(AutoMovieEngineMotionChain.prepareProjectRotation(bone.joint.limit, bone.joint.axes));
       const children: readonly IAutoMovieArticulatedRig.IBone<Link>[] =
         entity.rig.bones.filter(
           (child: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
@@ -450,6 +452,7 @@ export function planLeggedPose<
       root: bones[0]!.rest.translation,
       rests,
       tips,
+      project,
       frequencies: carries.map(
         (length: number): number =>
           Math.sqrt((3 * AutoMovieEngineGravity.STANDARD) / (2 * length)) /
@@ -1160,9 +1163,10 @@ export function planLeggedPose<
           tail.rests[i]!,
         );
         const swing: IAutoMovieQuaternion = segments[i]!.swing;
-        links[link] = AutoMovieEngineQuaternion.normalize(
+        const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(carriage);
+        const requested: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(carriage),
+            inverse,
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.multiply(
                 AutoMovieEngineQuaternion.inverse(shown),
@@ -1172,7 +1176,18 @@ export function planLeggedPose<
             ),
           ),
         );
-        shown = swing;
+        const admitted: IAutoMovieQuaternion = tail.project[i]!(requested);
+        links[link] = admitted;
+        // The next joint starts from the turn its parent actually reached.
+        shown = admitted === requested
+          ? swing
+          : AutoMovieEngineQuaternion.multiply(
+              shown,
+              AutoMovieEngineQuaternion.multiply(
+                AutoMovieEngineQuaternion.multiply(carriage, admitted),
+                inverse,
+              ),
+            );
       });
     }
     return { root, links, travels: {} };

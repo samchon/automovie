@@ -3579,18 +3579,18 @@ describe("perform flight successor landing", () => {
           },
         }).node,
     });
-    const { value: read } = AutoMovieMotionHumanRefusal.unwrap(
-      show.frame({
-        people: [
-          {
-            subject: actor,
-            pose: true,
-            bones: ["leftFoot", "rightFoot"],
-            contacts: true,
-          },
-        ],
-      }),
-    );
+    const display = show.frame({
+      people: [
+        {
+          subject: actor,
+          pose: true,
+          bones: ["leftFoot", "rightFoot"],
+          contacts: true,
+        },
+      ],
+    });
+    assert.ok(display.success);
+    const read = display.data;
     const at = (time: number) => read(time).people[0]!;
     const height = (time: number): number => at(time).pose!.root!.translation.y;
     type Support = [

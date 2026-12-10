@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanRefusalRange } from "@automovie/interface";
+import type { IAutoMovieErrorRange } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanRangeRefusal } from "./createHumanRangeRefusal";
@@ -10,7 +10,7 @@ export function admitHumanRefusalBand(
   minimum: number,
   maximum: number,
   unit: string,
-  open: IAutoMovieMotionHumanRefusalRange["open"],
+  open: IAutoMovieErrorRange["open"],
   Refusal: typeof AutoMovieMotionHumanRefusal,
 ): number {
   const low: boolean =

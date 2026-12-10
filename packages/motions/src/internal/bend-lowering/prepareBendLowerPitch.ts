@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRefusalRange,
+  IAutoMovieErrorRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -109,7 +109,7 @@ export function prepareBendLowerPitch(
       hi += SCAN;
     }
     if (hi > DEEPEST) {
-      const feasible: IAutoMovieMotionHumanRefusalRange = {
+      const feasible: IAutoMovieErrorRange = {
         kind: "range",
         minimum: lowest,
         maximum: null,

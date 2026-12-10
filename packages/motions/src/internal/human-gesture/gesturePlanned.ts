@@ -51,6 +51,7 @@ export function gesturePlanned(
     moving,
     input,
     phases,
+    stretches,
     events,
     variations,
     window,
@@ -155,8 +156,7 @@ export function gesturePlanned(
             projection?: IAutoMovieMotionHumanPosture.Projection,
           ): IGestureHandsPrior => prior(t, true, projection),
           weight,
-          // The gesture's span is its own, timed by its tempo.
-          humanArmPlannedTogether(context.handover, true, context.tempo),
+          humanArmPlannedTogether(context.handover, stretches, context.tempo),
         );
 
   const written: ReturnType<typeof gestureHandsPrepareWritten> | undefined =

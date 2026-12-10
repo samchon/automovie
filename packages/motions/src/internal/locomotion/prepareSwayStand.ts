@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
@@ -19,8 +20,19 @@ export function prepareSwayStand(
       origin: { x: 0, y: 0, z: 0 },
       yaw: stand.feet.yaw,
     });
-  const aside: number = (side === "left" ? -1 : 1) * stand.sway * Math.SQRT2;
-  const ahead: number = stand.sway * Math.SQRT2;
-  return (across, along) =>
-    place({ x: aside * across, y: 0, z: ahead * along });
+  const amplitude: number = stand.sway * Math.SQRT2;
+  // This amplitude is multiplied by every signed sway sample. An unbounded
+  // or unordered displacement cannot make a root track.
+  if (!Number.isFinite(amplitude))
+    throw new AutoMovieMotionHumanRefusal({
+      structural: true,
+      kind: "parameter",
+      axis: "sway",
+      value: stand.sway,
+      reason: "the sway has no representable standing displacement",
+      fix: "give a sway amplitude the stance can represent in metres",
+    });
+  AutoMovieMotionHumanRefusal.Bound.least("sway", stand.sway, 0, "m");
+  const aside: number = side === "left" ? -amplitude : amplitude;
+  return (across, along) => place({ x: aside * across, y: 0, z: amplitude * along });
 }

@@ -12,7 +12,7 @@ import {
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { RUN_INTERRUPTS } from "../locomotion/RUN_INTERRUPTS";
-import { RUN_YIELDS } from "../locomotion/RUN_YIELDS";
+import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 
 /** Prepare running footfalls and the legal end and in-travel cuts. */
 export function prepareHumanRunAction(
@@ -28,7 +28,7 @@ export function prepareHumanRunAction(
     });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: RUN_INTERRUPTS,
-    yields: RUN_YIELDS,
+    yields: GAIT_YIELDS,
     phases,
     base,
     parts: [],

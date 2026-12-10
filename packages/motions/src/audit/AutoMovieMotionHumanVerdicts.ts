@@ -1,5 +1,10 @@
-import type { IAutoMovieMotionHumanVerdicts } from "@automovie/interface";
+import type {
+  IAutoMovieActingRhythmError,
+  IAutoMovieMotionHumanVerdicts,
+  IAutoMovieValidation,
+} from "@automovie/interface";
 
+import { readHumanActingRhythm } from "../internal/human-motion-verdict/readHumanActingRhythm";
 import { HUMAN_VERDICT_AIRBORNE } from "../internal/human-motion-verdict/HUMAN_VERDICT_AIRBORNE";
 import { describeHumanMotionVerdict } from "../internal/human-motion-verdict/describeHumanMotionVerdict";
 import { readHumanMotionVerdicts } from "../internal/human-motion-verdict/readHumanMotionVerdicts";
@@ -64,6 +69,27 @@ import { verdictsAirborne } from "../internal/verdicts/verdictsAirborne";
  * reads it.
  */
 export namespace AutoMovieMotionHumanVerdicts {
+  /**
+   * Read visible acting rhythm and attention at a regular film grid.
+   *
+   * Inspect rapid sequences of stops, unsupported frozen poses, and facing
+   * away during a declared focus window. Authored beats mask deliberate still
+   * movement. The findings are advisory and include their displayed spans.
+   *
+   * @param performance The displayed motion.
+   * @param options The authored holds, targets and sampling rate.
+   * @returns The sampled scope and any acting-rhythm warnings.
+   */
+  export function readActingRhythm(
+    performance: IAutoMovieMotionHumanVerdicts.IActingRhythmView,
+    options: IAutoMovieMotionHumanVerdicts.IActingRhythmOptions = {},
+  ): IAutoMovieValidation<
+    IAutoMovieMotionHumanVerdicts.IActingRhythmReport,
+    IAutoMovieActingRhythmError,
+    IAutoMovieMotionHumanVerdicts.IActingRhythmReport
+  > {
+    return readHumanActingRhythm(performance, options);
+  }
   /**
    * Read every bound on a performance, or on one span of its film.
    *

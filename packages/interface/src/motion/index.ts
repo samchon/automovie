@@ -844,8 +844,6 @@ export type * from "./IAutoMovieMotionHumanReachTraceStage";
 export type * from "./IAutoMovieMotionHumanReaction";
 export type * from "./IAutoMovieMotionHumanReceive";
 export type * from "./IAutoMovieMotionHumanRefusal";
-export type * from "./IAutoMovieMotionHumanRefusalAlternatives";
-export type * from "./IAutoMovieMotionHumanRefusalRange";
 export type * from "./IAutoMovieMotionHumanRegrasp";
 export type * from "./IAutoMovieMotionHumanRelayPass";
 export type * from "./IAutoMovieMotionHumanRelease";

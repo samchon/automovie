@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
 import { seat as humanPerformanceHoldSeat } from "../human-contact-windows/human-performance-hold/seat";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
-import { warnHumanRefusal } from "../human-refusal-diagnostics/warnHumanRefusal";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { settleHumanSegments } from "../limb-swivel/settleHumanSegments";
 import { prepareHumanPropFrame } from "../object-grips/prepareHumanPropFrame";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -50,7 +50,7 @@ export function prepareHumanPerformance(
         tied.start = beginHumanTether(self, tied.tether);
       } catch (error) {
         if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        warnHumanRefusal(error);
+        recordHumanRefusal(self, error);
       }
     }
   // Every action is placed, so each carried prop's declarations are indexed
@@ -93,7 +93,7 @@ export function prepareHumanPerformance(
             grip.offset = humanPerformanceHoldSeat(self, subject, grips, grip);
           } catch (error) {
             if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-            warnHumanRefusal(error);
+            recordHumanRefusal(self, error);
           }
         }
         return grips;
@@ -113,7 +113,7 @@ export function prepareHumanPerformance(
           flights = humanPropFlightPrepareSweep(self, state, seat)();
         } catch (error) {
           if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-          warnHumanRefusal(error);
+          recordHumanRefusal(self, error);
         }
         state.flights =
           (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
@@ -124,7 +124,7 @@ export function prepareHumanPerformance(
               grip.offset = humanPerformanceHoldSeat(self, state.prop.subject, grips, grip);
             } catch (error) {
               if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-              warnHumanRefusal(error);
+              recordHumanRefusal(self, error);
             }
           }
         return flights;
@@ -135,7 +135,7 @@ export function prepareHumanPerformance(
       placeGripArrivals(self, prop.subject, held[i]!);
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      warnHumanRefusal(error);
+      recordHumanRefusal(self, error);
     }
   }
   const frames: ReturnType<typeof prepareHumanPropFrame>[] = [];
@@ -172,14 +172,14 @@ export function prepareHumanPerformance(
         grip.offset = humanPerformanceHoldSeat(self, subject, grips, grip);
       } catch (error) {
         if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        warnHumanRefusal(error);
+        recordHumanRefusal(self, error);
       }
     }
     try {
       placeGripArrivals(self, subject, grips);
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      warnHumanRefusal(error);
+      recordHumanRefusal(self, error);
     }
     const prepared: ReturnType<typeof prepareHumanPropFrame> =
       prepareHumanPropFrame(self, state, grips, flown[index]!, state.custody);
@@ -196,7 +196,7 @@ export function prepareHumanPerformance(
     hits = humanPerformanceHitsSolve(self);
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    warnHumanRefusal(error);
+    recordHumanRefusal(self, error);
   }
   for (const state of self.props)
     if (state.prop.soft !== undefined) {
@@ -204,7 +204,7 @@ export function prepareHumanPerformance(
         state.soft = solveHumanPerformanceSoft(self, state);
       } catch (error) {
         if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        warnHumanRefusal(error);
+        recordHumanRefusal(self, error);
       }
     }
   return hits;

@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanRefusalRange } from "@automovie/interface";
+import type { IAutoMovieErrorRange } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -11,7 +11,7 @@ export function admitHumanRefusalReach(
   Refusal: typeof AutoMovieMotionHumanRefusal,
 ): number {
   if (value >= minimum && value <= maximum) return value;
-  const feasible: IAutoMovieMotionHumanRefusalRange = {
+  const feasible: IAutoMovieErrorRange = {
     kind: "range",
     minimum,
     maximum: maximum === Infinity ? null : maximum,

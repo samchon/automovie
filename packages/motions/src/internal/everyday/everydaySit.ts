@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { interrupts as sitInterrupts } from "../seated-placement/sit/interrupts";
 
 /**
@@ -28,6 +29,7 @@ export function everydaySit(
     base: seating.part,
     parts: [],
     interrupts: sitInterrupts,
+    yields: UPPER_BODY_YIELDS,
     ...(seating.decisive === undefined ? {} : { decisive: seating.decisive }),
   });
 }

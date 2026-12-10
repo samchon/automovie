@@ -12,6 +12,7 @@ import {
   AutoMovieMotionHumanCut,
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 
 /**
  * Lowers the performer onto a chair, bench or stool and holds the seat.
@@ -29,6 +30,7 @@ export function seatedTransitionsSit(
     phases,
     base: seating.part,
     parts: [],
+    yields: UPPER_BODY_YIELDS,
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         {
@@ -42,6 +44,7 @@ export function seatedTransitionsSit(
           blend: "deliberate",
         },
         { target: "shift", window: { start: "seated", end: 1 } },
+        { target: "any", window: { start: "seated", end: 1 } },
       ],
     }),
     ...(seating.decisive === undefined ? {} : { decisive: seating.decisive }),

@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { resolve as humanEnsembleMembersResolve } from "../internal/ensemble/human-ensemble-members/resolve";
@@ -12,6 +14,7 @@ import { groupApplause } from "../internal/group/groupApplause";
 import { groupCrowd } from "../internal/group/groupCrowd";
 import { groupManoeuvre } from "../internal/group/groupManoeuvre";
 import { groupQueue } from "../internal/group/groupQueue";
+import { prepareGroupReaction } from "../internal/group/prepareGroupReaction";
 import { groupStation } from "../internal/group/groupStation";
 import { groupWave } from "../internal/group/groupWave";
 
@@ -20,6 +23,23 @@ import { groupWave } from "../internal/group/groupWave";
  * stadium waves and applause.
  */
 export namespace AutoMovieMotionHumanGroup {
+  /**
+   * Track a group's shared focus and perform one brief individual reaction.
+   *
+   * Sync each actor's action to the same cue. Each actor's seed sets its
+   * onset and gesture size. The existing gesture law returns the moving
+   * limbs to rest while the gaze continues tracking the focal target.
+   *
+   * @param context The reacting performer, focus and response.
+   * @returns The prepared response with its `reaction` and `settled` events.
+   * @mechanics delegated
+   */
+  export function reactToCue(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroup.IReaction>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareGroupReaction(context);
+  }
+
   /**
    * Resolve a group's members: their bodies, roles, places and proficiency.
    *

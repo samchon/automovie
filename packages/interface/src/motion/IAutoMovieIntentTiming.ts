@@ -9,6 +9,12 @@ export interface IAutoMovieIntentTiming {
   duration: number;
 
   /**
+   * The production refused the intent before placing it. The schedule keeps
+   * its cursor and publishes no entry, anchor, cut or events for the intent.
+   */
+  refused?: true;
+
+  /**
    * The name of the event in `events` at its contact or decisive instant.
    * AutoMovieEngineSchedulePlace places the contact where it places that event,
    * `start + event.time`, and keeps it when the event is no later

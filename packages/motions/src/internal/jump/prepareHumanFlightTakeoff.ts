@@ -141,21 +141,20 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   );
   const left: IFlightTakeoffPushFoot = prepareFoot("left");
   const right: IFlightTakeoffPushFoot = prepareFoot("right");
-  const short: ReturnType<ReturnType<typeof prepareHumanPostureShort>> = prepareHumanPostureShort(body)(
-    depth,
-  );
+  const shorten: ReturnType<typeof prepareHumanPostureShort> =
+    prepareHumanPostureShort(body);
   const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = prepareHipJoints(body)(
     entry.root,
     humanPostureHeading(entry),
     entry.joints.hips,
   );
+  const preferred: ReturnType<typeof shorten> = shorten(depth);
   const drop: number = Math.max(
-    short(hips.left, left.flat.ankle),
-    short(hips.right, right.flat.ankle),
+    preferred(hips.left, left.flat.ankle),
+    preferred(hips.right, right.flat.ankle),
   );
   if (drop <= 0)
     throw flightTakeoffRefusal("depth", depth, "the depth must lower the hip over both fixed feet");
-  const down: IAutoMovieVector3 = { ...entry.root, y: entry.root.y - drop };
   // Raising the ankle with the heel keeps the take-off hip-to-ankle span.
   const gain: number = Math.min(left.lift, right.lift);
   // The derivative's quadratic Bernstein coefficients stay nonnegative up to
@@ -172,11 +171,26 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const level: number = Math.hypot(velocity.x, velocity.z);
   within("velocity", level, 0, (2.5 * span) / propulsion, "m/s");
   const ahead: number = (level * propulsion) / 2.5;
-  const rise: number = drop + gain - (span - Math.sqrt(span * span - ahead * ahead));
-  within("velocity.y", velocity.y, 0, (2.5 * Math.max(0, rise)) / propulsion, "m/s", "minimum");
+  const raised: number = gain - (span - Math.sqrt(span * span - ahead * ahead));
+  const required: number = (velocity.y * propulsion) / 2.5 - raised;
+  let lowered: number = drop;
+  if (required > drop) {
+    const deepest: ReturnType<typeof shorten> | undefined =
+      props.depth === undefined ? shorten(130) : undefined;
+    const capacity: number = deepest === undefined
+      ? drop
+      : Math.min(deepest(hips.left, left.flat.ankle), deepest(hips.right, right.flat.ankle));
+    within(
+      "velocity.y", velocity.y, 0,
+      (2.5 * Math.max(0, capacity + raised)) / propulsion, "m/s", "minimum",
+    );
+    // The unauthored crouch may accommodate the push's necessary travel.
+    if (deepest !== undefined) lowered = required;
+  }
+  const down: IAutoMovieVector3 = { ...entry.root, y: entry.root.y - lowered };
   const release: IAutoMovieVector3 = {
     x: entry.root.x + (level === 0 ? 0 : (velocity.x / level) * ahead),
-    y: entry.root.y - drop + rise,
+    y: entry.root.y + raised,
     z: entry.root.z + (level === 0 ? 0 : (velocity.z / level) * ahead),
   };
   const lower: (t: number) => IAutoMovieVector3 = prepareJumpPath(

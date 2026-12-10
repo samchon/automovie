@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { findHumanAnchor } from "../action-placement";
-import { warnHumanRefusal } from "../human-refusal-diagnostics/warnHumanRefusal";
 import {
   UNPLAYED_HUMAN_ACTION_EVENT_FIX,
 } from "../performance-cues/UNPLAYED_HUMAN_ACTION_EVENT_FIX";
@@ -43,9 +42,8 @@ export function readHumanPerformanceInstant(
   const track: readonly IAutoMovieScheduleCue[] | undefined =
     self.cues[at.of] ??
     (waiting === undefined || waiting.length === 0 ? undefined : waiting);
-  if (placed === undefined && track === undefined) {
-    warnHumanRefusal(
-      new AutoMovieMotionHumanRefusal({
+  if (placed === undefined && track === undefined)
+    throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
         axis: "of",
         value: at.of,
@@ -65,10 +63,7 @@ export function readHumanPerformanceInstant(
           waiting === undefined
             ? "name an action's anchor, a cue track or an anchored layer"
             : "name a layer given earlier in the list, or give that layer a window of film seconds and cue instants",
-      }),
-    );
-    return Math.max(0, at.offset ?? 0);
-  }
+    });
   const entry: IAutoMovieScheduleEntry | undefined =
     placed === undefined
       ? undefined
@@ -109,9 +104,8 @@ export function readHumanPerformanceInstant(
   const found: IAutoMovieScheduleCue | undefined = events.filter(
     (e: IAutoMovieScheduleCue): boolean => e.name === at.event,
   )[at.index ?? 0];
-  if (found === undefined) {
-    warnHumanRefusal(
-      new AutoMovieMotionHumanRefusal({
+  if (found === undefined)
+    throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "event",
         value:
@@ -135,13 +129,6 @@ export function readHumanPerformanceInstant(
           lost === undefined
             ? "name one of its events, or a lower index of a repeated one"
             : UNPLAYED_HUMAN_ACTION_EVENT_FIX,
-      }),
-    );
-    const fallbackTime: number =
-      placed !== undefined
-        ? (placed.entryTime + stopped) * 0.5
-        : (events[0]?.time ?? 0);
-    return Math.max(0, fallbackTime + (at.offset ?? 0));
-  }
+    });
   return found.time + (at.offset ?? 0);
 }

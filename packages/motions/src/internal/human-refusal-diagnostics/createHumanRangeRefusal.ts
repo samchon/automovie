@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanRefusalRange } from "@automovie/interface";
+import type { IAutoMovieErrorRange } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -6,7 +6,7 @@ import type { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHuman
 export function createHumanRangeRefusal(
   axis: string,
   value: number,
-  feasible: IAutoMovieMotionHumanRefusalRange,
+  feasible: IAutoMovieErrorRange,
   Refusal: typeof AutoMovieMotionHumanRefusal,
 ): AutoMovieMotionHumanRefusal {
   const accepted: string = Refusal.describe(feasible);

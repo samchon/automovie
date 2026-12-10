@@ -26,6 +26,7 @@ import type {
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -157,6 +158,142 @@ import {
 } from "../internal/stair-contact/prepareBearPreparedToes";
 import { preparedCurve } from "../internal/test/motions/preparedCurve";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+
+test("collects refusals without publishing an unrealized action or its event", async () => {
+  const { state } = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const chain = AutoMovieMotionHumanChain.subject(performer.subject);
+  const stand: IAutoMovieMotionHumanPlaying = {
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: { hold: 0.5, sway: 0 },
+  };
+  const failing = chain
+    .play({ ...stand, anchor: "first" })
+    .over((overlay) => overlay.play({
+      name: "whole-body-overlay",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.3 },
+    }))
+    .play({
+      name: "unreachable-touch",
+      anchor: "touch",
+      params: {},
+      template(): IAutoMovieMotionHumanPrepared {
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "target",
+          value: 2,
+          reason: "the touch is beyond reach",
+          fix: "move the target closer",
+        });
+      },
+    })
+    .play({ ...stand, anchor: "dependent" })
+    .sync({ of: "touch", event: "contact" })
+    .play({ ...stand, name: "invalid-cut" })
+    .until({ type: "event", event: "unknown-cut" })
+    .play({
+      ...stand,
+      name: "negative-sway",
+      params: { hold: 0.5, sway: -0.01 },
+    })
+    .play({ ...stand, name: "next", anchor: "next" });
+  const input: IAutoMovieMotionHumanPerformance.IInput = {
+    seed: "preparation-refusals",
+    performers: [performer],
+    composition: failing.node,
+  };
+  const refused = AutoMovieMotionHumanPerformance.prepare(input);
+  assert.equal(refused.success, false);
+  if (refused.success) return;
+  assert.deepEqual(
+    refused.errors.map(({ kind, axis }) => [kind, axis]),
+    [
+      ["channel", "over"],
+      ["reach", "target"],
+      ["participant", "of"],
+      ["parameter", "event"],
+      ["parameter", "sway"],
+    ],
+  );
+  assert.deepEqual(
+    refused.data.segments(performer.subject).map(({ id }) => id),
+    ["first", "next"],
+  );
+  assert.throws(() => refused.data.time({ of: "touch", event: "contact" }), AutoMovieMotionHumanRefusal);
+  const reach = refused.errors.find(({ kind }) => kind === "reach")!;
+  assert.equal(reach.performer, performer.subject);
+  assert.equal(reach.domain, "motion");
+  assert.equal(reach.severity, "error");
+  assert.equal(reach.location?.filmTime, 0.5);
+  assert.ok(reach.location?.point);
+  const instants: readonly number[] = [0, 0.25, 0.5, 0.75, 0.99];
+  const display = refused.data.frame({
+    people: [{ subject: performer.subject, bones: "all", contacts: true }],
+    instants,
+  });
+  assert.equal(display.success, true);
+  if (!display.success) return;
+  for (const time of instants) {
+    const shown = display.data(time).people[0]!;
+    const bones = shown.bones!.filter((bone) => bone !== undefined);
+    assert.ok(bones.length > 20);
+    for (const { worldPosition, worldRotation } of bones)
+      assert.ok([...Object.values(worldPosition), ...Object.values(worldRotation)].every(Number.isFinite));
+    const planted = shown.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
+    assert.deepEqual(planted.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
+    for (const { effector, support } of planted) {
+      assert.ok(effector.geometry.type !== "unavailable" && support.geometry.type !== "unavailable");
+      assert.ok(AutoMovieEngineVector3.distance(effector.geometry.point, support.geometry.point) <= 0.006, `grounded at ${time} s`);
+    }
+  }
+  const continued = AutoMovieMotionHumanPerformance.prepare({
+    ...input,
+    composition: chain.play({ ...stand, params: { hold: 0.5, sway: 0.4 } }).node,
+  });
+  assert.equal(continued.success, true);
+  assert.deepEqual(
+    continued.warnings?.map(({ severity, axis, value }) => [severity, axis, value]),
+    [["warning", "sway", 0.4]],
+  );
+  assert.equal(continued.data.end, 0.5);
+  assert.throws(
+    () => AutoMovieMotionHumanPerformance.prepare({
+      ...input,
+      composition: chain.play({ ...stand, params: { hold: 0.5, sway: Number.MAX_VALUE } }).node,
+    }),
+    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+      error.structural && error.axis === "sway",
+  );
+  assert.throws(
+    () => AutoMovieMotionHumanPerformance.prepare({
+      ...input,
+      composition: chain.play(stand).until({ type: "share", ratio: Number.NaN }).node,
+    }),
+    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+      error.structural && error.kind === "cut" && error.axis === "until",
+  );
+  assert.throws(
+    () => AutoMovieMotionHumanPerformance.prepare({
+      ...input,
+      composition: {
+        type: "at",
+        anchor: "absent",
+        offset: 0,
+        part: {
+          type: "sequence",
+          parts: [
+            chain.play(stand).node,
+            AutoMovieMotionHumanChain.subject("missing").play(stand).node,
+          ],
+        },
+      },
+    }),
+    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+      error.structural && error.performer === "missing" && error.axis === "performer",
+  );
+});
 
 /**
  * Read a moving performer's region through the placed performance's aim API.
@@ -358,6 +495,69 @@ describe("perform airborne launch grip", () => {
   });
 });
 
+test("a refused hand takeover preserves the preceding motion and its events", async () => {
+  const { state } = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const ball: IAutoMovieMotionHumanProp = {
+    ...stockCourtBall(),
+    held: { subject: performer.subject, side: "right", site: "grip" },
+  };
+  const wait: IAutoMovieMotionHumanPrepared = {
+    ...preparedMotion.of([]),
+    events: [{ name: "kept", time: 0.8 }],
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "occupy", window: "anytime", blend: 0 }],
+    }),
+  };
+  const occupy: IAutoMovieMotionHumanPrepared = {
+    ...preparedMotion.of([]),
+    contacts: [
+      { part: "rightHand", kind: "plant", start: 0, end: 1, support: { kind: "ground" } },
+    ],
+  };
+  const composition = AutoMovieMotionHumanChain.subject(performer.subject)
+    .play({ name: "wait", anchor: "wait", params: {}, template: () => wait })
+    .play({ name: "occupy", anchor: "occupy", params: {}, template: () => occupy })
+    .sync({ of: "bell", event: "cut" })
+    .play({ name: "after", params: {}, template: () => preparedMotion.of([]) });
+  const result = AutoMovieMotionHumanPerformance.prepare({
+    seed: "occupied-hand-cut",
+    performers: [performer],
+    props: [ball],
+    cues: { bell: [{ name: "cut", time: 0.5 }] },
+    composition: composition.node,
+  });
+  assert.equal(result.success, false);
+  if (result.success) return;
+  assert.deepEqual(
+    result.errors.map(({ kind, act, axis, value }) => [kind, act, axis, value]),
+    [["affordance", "occupy", "hand", "right"]],
+  );
+  assert.deepEqual(
+    result.data.segments(performer.subject).map(({ id, entryTime, end }) => [id, entryTime, end]),
+    [["wait", 0, 1], ["after", 1, 2]],
+  );
+  assert.equal(result.data.time({ of: "wait", event: "kept" }), 0.8);
+  const display = result.data.frame({
+    people: [{ subject: performer.subject, bones: ["rightHand"] }],
+    props: [{ subject: ball.subject, frame: true }],
+  });
+  assert.equal(display.success, true);
+  if (!display.success) return;
+  const relative = (time: number): IAutoMovieRigidTransform => {
+    const { people, props } = display.data(time);
+    const hand = people[0]!.bones![AutoMovieEngineBoneIndex.rightHand]!;
+    return AutoMovieEngineRigidTransform.prepareRelative({
+      position: hand.worldPosition,
+      rotation: hand.worldRotation,
+    })(props[0]!.frame!);
+  };
+  const before = relative(0.49);
+  const after = relative(0.51);
+  assert.ok(vclose(before.position, after.position, 1e-9));
+  assert.ok(qclose(before.rotation, after.rotation, 1e-9));
+});
+
 /**
  * An action synced by its own instant enters through its performer's lead-in at
  * the start the alignment settles on, and the lead-in's cut table is read
@@ -465,16 +665,8 @@ describe("perform align lead in", () => {
         nclose(synced!.context.offset, 0.35, HUMAN_SCHEDULE_CUT_TOLERANCE), "the only preparation at the beat is the initial trial");
 
     // 3. The start itself past the window.
-    const refused: unknown = ((): unknown => {
-      try {
-        play(2);
-      } catch (error) {
-        return error;
-      }
-      return undefined;
-    })();
-    assert.ok(refused instanceof AutoMovieMotionHumanRefusal &&
-        refused.kind === "cut" &&
+    const refused: IAutoMovieMotionError | undefined = play(2).errors[0];
+    assert.ok(refused?.kind === "cut" &&
         refused.reason.includes(
           "tread cannot be cut into block at share 0.326",
         ) &&
@@ -551,19 +743,10 @@ describe("perform align start residual", () => {
     function refused(
       lead: (start: number) => number,
       target?: number,
-    ): AutoMovieMotionHumanRefusal {
-      try {
-        play(lead, target);
-      } catch (error) {
-        if (
-          error instanceof AutoMovieMotionHumanRefusal &&
-          error.kind === "cut" &&
-          error.axis === "sync"
-        )
-          return error;
-        throw error;
-      }
-      throw new Error("The cue should have been refused");
+    ): IAutoMovieMotionError {
+      const error: IAutoMovieMotionError | undefined = play(lead, target).errors[0];
+      assert.ok(error?.kind === "cut" && error.axis === "sync");
+      return error;
     }
     assert.deepEqual(refused((start) => (start < 1.5 ? 0.25 : 0.75)).feasible, null, "a discontinuity with opposite signs has no matching event");
     assert.deepEqual(refused(() => 0.75, 0.5).feasible, { kind: "range", minimum: 0.75, maximum: null, unit: "s" }, "a root before the film keeps the timing range");
@@ -984,9 +1167,9 @@ describe("perform display carrier reads", () => {
         };
       });
       const standalone = single.map((read) => read(t));
-      const combined = sampleOnce(joint.value, t);
-      const propOnly = sampleOnce(alone.value, t);
-      const simulated = sampleOnce(layered.value, t);
+      const combined = sampleOnce(joint.data, t);
+      const propOnly = sampleOnce(alone.data, t);
+      const simulated = sampleOnce(layered.data, t);
       assert.deepEqual(propOnly.people, []);
       assert.deepEqual(
         combined.people[0]!.bones!.flatMap((bone) => bone?.bone ?? []),
@@ -1017,9 +1200,9 @@ describe("perform display carrier reads", () => {
     const released: IAutoMovieRigidTransform = token(0.75);
     assert.ok(!vclose(inHand.position, released.position, 1e-3));
     const before: number = authoredReads.length;
-    const carried = held.value(0.5);
-    const settled = held.value(0.875);
-    const replay = held.value(0.5);
+    const carried = held.data(0.5);
+    const settled = held.data(0.875);
+    const replay = held.data(0.5);
     assert.deepEqual(authoredReads.slice(before), [0.5, 0.875, 0.75, 0.5]);
     for (const [actual, expected] of [
       [carried.props[0]!.frame!, inHand],
@@ -1247,7 +1430,7 @@ describe("perform displayed performer", () => {
       ],
     });
     assert.ok(result.success);
-    const read: IAutoMovieMotionHumanPerformance.IDisplayReader = result.value;
+    const read: IAutoMovieMotionHumanPerformance.IDisplayReader = result.data;
     batchBones[0] = "leftHand";
     batchSites[0] = "changed";
     const [planted, instant] = read.contacts.slice(-2);
@@ -1350,7 +1533,7 @@ describe("perform displayed performer", () => {
       people: [{ subject, bones: [], handSurfaces: [] }],
     });
     assert.ok(empty.success);
-    assert.deepEqual(empty.value(0.75).people[0], {
+    assert.deepEqual(empty.data(0.75).people[0], {
       subject,
       time: 0.75,
       bones: [],
@@ -1364,8 +1547,22 @@ describe("perform displayed performer", () => {
       const refusal = performance.frame(demand);
       assert.equal(refusal.success, false);
       if (!refusal.success)
-        assert.deepEqual([refusal.kind, refusal.value], [kind, value]);
+        assert.deepEqual([refusal.errors[0]?.kind, refusal.errors[0]?.value], [kind, value]);
     }
+    const unbound = performance.frame({
+      people: [{ subject: "ghost" }],
+      props: [{ subject: "missing" }, { subject: "prop", sites: ["unknown"] }],
+    });
+    assert.equal(unbound.success, false);
+    if (!unbound.success)
+      assert.deepEqual(
+        unbound.errors.map(({ kind, axis, value }) => [kind, axis, value]),
+        [
+          ["participant", "performer", "ghost"],
+          ["participant", "prop", "missing"],
+          ["affordance", "point", "unknown"],
+        ],
+      );
 
     const ghostPose: ReturnType<typeof performance.pose> =
       performance.pose("ghost");
@@ -1509,8 +1706,8 @@ describe("perform event share refusal", () => {
       yaw: 0,
       proficiency: { type: "level", level: "trained" },
     };
-    function play(time: number): AutoMovieMotionHumanPerformance {
-      return new AutoMovieMotionHumanPerformance({
+    function play(time: number): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
+      return AutoMovieMotionHumanPerformance.prepare({
         seed: "event-share-refusal",
         performers: [performer],
         composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
@@ -1534,20 +1731,19 @@ describe("perform event share refusal", () => {
 
     // 1. Within the action.
     for (const time of [0, 0.5, 1]) {
-      const performance = play(time);
+      const result = play(time);
+      assert.ok(result.success);
+      const performance: AutoMovieMotionHumanPerformance = result.data;
       assert.ok(Math.abs(performance.end - 1) <= 1e-9 &&
           Math.abs(performance.time({ of: "turning", event: "turn" }) - time) <= 1e-9, `the event at ${time} s is placed on the film clock`);
     }
 
     // 2. Outside it.
-    for (const time of [1.5, -0.25, Number.NaN]) {
-      let refused: AutoMovieMotionHumanRefusal | undefined;
-      try {
-        play(time);
-      } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        refused = error;
-      }
+    for (const time of [1.5, -0.25]) {
+      const result = play(time);
+      assert.equal(result.success, false);
+      if (result.success) continue;
+      const refused: IAutoMovieMotionError | undefined = result.errors[0];
       assert.ok(refused !== undefined &&
           refused.kind === "parameter" &&
           refused.axis === "events" &&
@@ -1556,7 +1752,16 @@ describe("perform event share refusal", () => {
           refused.act === "eventShare" &&
           refused.instance === 1 &&
           refused.reason.includes('"turn"'), `an event at ${time} s is refused on events, naming it and its action`);
+      assert.deepEqual(result.data.schedule.entries, []);
+      assert.ok(Number.isFinite(result.data.pose(performer.subject)(0).root!.translation.y));
     }
+    assert.throws(
+      () => play(Number.NaN),
+      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+        error.structural && error.axis === "events" &&
+        error.performer === performer.subject && error.act === "eventShare" &&
+        error.instance === 1 && Number.isNaN(error.value) && error.reason.includes('"turn"'),
+    );
   });
 });
 
@@ -1885,6 +2090,14 @@ describe("perform group contacts", () => {
       });
     };
 
+    function assertRecorded(
+      prepare: () => AutoMovieMotionHumanPerformance,
+      matches: (finding: IAutoMovieMotionError) => boolean,
+    ): void {
+      const rejected: AutoMovieMotionHumanPerformance = prepare();
+      assert.ok(rejected.errors.some(matches), JSON.stringify(rejected.errors));
+    }
+
     const film = make(members);
     const reversed = make([...members].reverse(), [6, 3, 0], {
       ...group,
@@ -1902,12 +2115,12 @@ describe("perform group contacts", () => {
       people: members.map((subject) => ({ subject, contacts: true })),
     });
     assert.ok(reader.success);
-    const show = (time: number) => reader.value(time).people.map(({ contacts }) =>
+    const show = (time: number) => reader.data(time).people.map(({ contacts }) =>
       contacts!.active.filter(
         ({ window }) => window.contact.support.kind === "person",
       ),
     );
-    const handoff = reader.value(0.625).people[1]!.contacts!;
+    const handoff = reader.data(0.625).people[1]!.contacts!;
     assert.deepEqual(
       handoff.events.filter(({ event }) => event.contact.window.contact.support.kind === "person")
         .map(({ event }) => event.type),
@@ -1944,7 +2157,7 @@ describe("perform group contacts", () => {
     });
     assert.ok(movingReader.success);
     const readMoving: IAutoMovieMotionHumanPerformance.IDisplayReader =
-      movingReader.value;
+      movingReader.data;
     const startZ = moving.pose("a")(0).root!.translation.z;
     for (const time of [1, 0.25, 0.625]) {
       const progress = time / 2;
@@ -2003,7 +2216,7 @@ describe("perform group contacts", () => {
       for (const [i, left] of roots.entries())
         for (const right of roots.slice(i + 1))
           assert.ok(Math.hypot(right.x - left.x, right.y - left.y, right.z - left.z) >= 0.2 - 1e-9);
-      const frame = independentReader.value(time);
+      const frame = independentReader.data(time);
       const active = frame.people.map(({ contacts }) =>
         contacts!.active.filter(
           ({ window }) => window.contact.support.kind === "person",
@@ -2102,7 +2315,7 @@ describe("perform group contacts", () => {
     assert.ok(showArticulated.success);
     for (const time of [0.5, 0.125, 0.625, 0.875]) {
       const active: IAutoMovieMotionHumanPerformance.IDisplayedContact[] =
-        showArticulated.value(time).people.flatMap(({ contacts }) =>
+        showArticulated.data(time).people.flatMap(({ contacts }) =>
           contacts!.active.filter(
             ({ window }) => window.contact.support.kind === "person",
           ),
@@ -2140,9 +2353,9 @@ describe("perform group contacts", () => {
     assert.ok(
       gap(unbound, 0.25) > 0 && gap(unbound, 0.625) > 0 && gap(unbound, 0.4375) < -AutoMovieEngineFilmTolerance.SELF,
     );
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, group, undefined, articulatedBody, collision),
-      (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" &&
+      (error) => error.axis === "groupContacts[0]" &&
         error.reason.includes("interpenetrate"),
     );
 
@@ -2243,7 +2456,7 @@ describe("perform group contacts", () => {
       assert.ok(nclose(axis.y, Math.sin(angle), 1e-9));
       assert.ok(nclose(axis.z, 0, 1e-9));
       const active: IAutoMovieMotionHumanPerformance.IDisplayedContact[] =
-        showTilted.value(time).people.flatMap(({ contacts }) =>
+        showTilted.data(time).people.flatMap(({ contacts }) =>
           contacts!.active.filter(
             ({ window }) => window.contact.support.kind === "person",
           ),
@@ -2285,10 +2498,9 @@ describe("perform group contacts", () => {
     );
     assert.ok(gap(freeRoll, turnStart) > 0 && gap(freeRoll, turnEnd) > 0);
     assert.ok(gap(freeRoll, turnMiddle) < -AutoMovieEngineFilmTolerance.SELF);
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, interrupted, undefined, articulatedBody, sweep),
       (error) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
         error.axis === "groupContacts[0]" &&
         error.reason.includes("interpenetrate") &&
         typeof error.value === "object" && error.value !== null &&
@@ -2429,7 +2641,7 @@ describe("perform group contacts", () => {
         turnStart,
         ...turnSamples,
       ]) {
-        const { people } = readPitch.value(time);
+        const { people } = readPitch.data(time);
         let activeCount: number = 0;
         for (const person of people) {
           const angle: number = initialPitch * (Math.PI / 180) + (person.subject === "b" ? turnAngle(pitchPeak, time) : 0);
@@ -2514,9 +2726,9 @@ describe("perform group contacts", () => {
       [splitTurn(Math.PI / 2), "pitch interval bounded within 45 degrees"],
     ];
     for (const [rotation, reason] of refused)
-      assert.throws(
+      assertRecorded(
         () => make(members, stations, pitchGroup, undefined, pitchedBody, travelPitch(rotation)),
-        (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" && error.reason.includes(reason),
+        (error) => error.axis === "groupContacts[0]" && error.reason.includes(reason),
       );
 
     // Move B's actual head sphere beside A's, clear by 8 mm at the held pitch.
@@ -2574,9 +2786,9 @@ describe("perform group contacts", () => {
     assert.ok(pitchGap(turnStart) > 0 && pitchGap(turnEnd) > 0);
     assert.ok(pitchGap(seam) > -AutoMovieEngineFilmTolerance.SELF);
     assert.ok(pitchGap(turnMiddle) < -AutoMovieEngineFilmTolerance.SELF);
-    assert.throws(
+    assertRecorded(
       () => make(members, stations, betweenContacts, undefined, collisionBody, collisionSweep),
-      (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" &&
+      (error) => error.axis === "groupContacts[0]" &&
         error.reason.includes("interpenetrate") && typeof error.value === "object" && error.value !== null &&
         "time" in error.value && typeof error.value.time === "number" && seam < error.value.time && error.value.time < turnEnd,
     );
@@ -2646,7 +2858,7 @@ describe("perform group contacts", () => {
       turnStart,
       mixedEnd,
     ]) {
-      const { people } = showMixed.value(time);
+      const { people } = showMixed.data(time);
       const middle = people.find(({ subject }) => subject === "b")!;
       const roll: number = turnAngle(mixedPeak, time, turnStart, axisChange);
       const pitch: number = turnAngle(mixedPeak, time, axisChange, mixedEnd);
@@ -2739,9 +2951,9 @@ describe("perform group contacts", () => {
       [secondChange, "change world axis only once"],
     ];
     for (const [rotation, reason] of mixedRefusals)
-      assert.throws(
+      assertRecorded(
         () => make(members, stations, pitchGroup, undefined, pitchedBody, travelMixed(rotation)),
-        (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" && error.reason.includes(reason),
+        (error) => error.axis === "groupContacts[0]" && error.reason.includes(reason),
       );
 
     const mixedSweep: readonly Travel[] = travelMixed(mixedTurn(1 / 16));
@@ -2757,9 +2969,9 @@ describe("perform group contacts", () => {
     for (const time of [0.125, turnStart, axisChange, turnEnd, mixedEnd, 1.125])
       assert.ok(gap(freeMixed, time) > 0);
     assert.ok(gap(freeMixed, rollMiddle) < -AutoMovieEngineFilmTolerance.SELF);
-    assert.throws(
+    assertRecorded(
       () => make(members, stations, betweenContacts, undefined, pitchedBody, mixedSweep),
-      (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" &&
+      (error) => error.axis === "groupContacts[0]" &&
         error.reason.includes("interpenetrate") && typeof error.value === "object" && error.value !== null &&
         "time" in error.value && typeof error.value.time === "number" && turnStart < error.value.time && error.value.time < axisChange &&
         gap(freeMixed, error.value.time) < -AutoMovieEngineFilmTolerance.SELF,
@@ -2793,9 +3005,9 @@ describe("perform group contacts", () => {
       );
       assertClearance(members.map((subject) => freePitch.bones(subject)(time)));
     }
-    assert.throws(
+    assertRecorded(
       () => make(members, stations, pitchGroup, undefined, pitchedBody, singular),
-      (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" &&
+      (error) => error.axis === "groupContacts[0]" &&
         error.reason.includes("pitch interval bounded within 45 degrees"),
     );
 
@@ -2803,31 +3015,28 @@ describe("perform group contacts", () => {
       ...group,
       contacts: [{ ...group.contacts[0]!, start: 0.25 }, group.contacts[1]!],
     };
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, between, undefined, body,
         [{ ...own, midVelocity: vector(0.9) }, relay, incoming]),
-      (error) => error instanceof AutoMovieMotionHumanRefusal &&
-        error.axis === "groupContacts[0]" &&
+      (error) => error.axis === "groupContacts[0]" &&
         error.reason.includes("contact points"),
     );
     const crossing: ITravel = {
       positions: [origin, vector(0.1, -0.016), vector(0.3), vector(0.6)],
     };
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, group, undefined, body, [own, relay, crossing]),
-      (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" &&
+      (error) => error.axis === "groupContacts[0]" &&
         error.reason.includes("interpenetrate"),
     );
 
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, group, undefined, body, [1, 1, 0.75]),
-      (error) => error instanceof AutoMovieMotionHumanRefusal &&
-        error.reason.includes("contact points"),
+      (error) => error.reason.includes("contact points"),
     );
-    assert.throws(
+    assertRecorded(
       () => make(members, [0, 0.1, 0.4], { members, contacts: group.contacts }),
-      (error) => error instanceof AutoMovieMotionHumanRefusal &&
-        error.reason.includes("interpenetrate"),
+      (error) => error.reason.includes("interpenetrate"),
     );
     const offMaterial: IAutoMovieMotionHumanBody = {
       ...body,
@@ -2846,12 +3055,11 @@ describe("perform group contacts", () => {
         },
       },
     };
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, group, undefined, offMaterial),
-      (error) => error instanceof AutoMovieMotionHumanRefusal &&
-        error.reason.includes("no corresponding material contact"),
+      (error) => error.reason.includes("no corresponding material contact"),
     );
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, {
         ...group,
         contacts: [...group.contacts, {
@@ -2860,13 +3068,11 @@ describe("perform group contacts", () => {
           b: { subject: "a", part: "seat", region: "hipRight" },
         }],
       }),
-      (error) => error instanceof AutoMovieMotionHumanRefusal &&
-        error.reason.includes("cycle cannot close"),
+      (error) => error.reason.includes("cycle cannot close"),
     );
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, group, 0.5),
-      (error) => error instanceof AutoMovieMotionHumanRefusal &&
-        error.reason.includes("placed span"),
+      (error) => error.reason.includes("placed span"),
     );
 
     const roster: string[] = Array.from({ length: 24 }, (_, i) => `performer-${i}`);
@@ -2886,7 +3092,7 @@ describe("perform group contacts", () => {
     assert.ok(playedChain.success);
     for (const time of [0.125001, 0.125, 0.124999, 1.125, 1.124999])
       assert.deepEqual(
-        playedChain.value(time).people.map(({ contacts }) => contacts!.active.filter(
+        playedChain.data(time).people.map(({ contacts }) => contacts!.active.filter(
           ({ window }) => window.contact.support.kind === "person",
         ).length),
         roster.map((_, index) => time < 0.125 || 1.125 <= time ? 0
@@ -2929,7 +3135,7 @@ describe("perform group contacts", () => {
     const playedDense = denseFilm.frame({ people: [{ subject: "b", contacts: true }] });
     assert.ok(playedDense.success);
     const handoffTimes = [0.624999, 0.625, 0.625001];
-    const frames = handoffTimes.map((time) => playedDense.value(time));
+    const frames = handoffTimes.map((time) => playedDense.data(time));
     assert.deepEqual(frames.map(({ people }) => people[0]!.contacts!.active.filter(
       ({ window }) => window.contact.support.kind === "person",
     ).length), [2, 3, 3]);
@@ -2940,18 +3146,17 @@ describe("perform group contacts", () => {
       ["end", "start", "start"],
     );
     for (let i = handoffTimes.length - 1; i >= 0; --i)
-      assert.deepEqual(playedDense.value(handoffTimes[i]!), frames[i]);
+      assert.deepEqual(playedDense.data(handoffTimes[i]!), frames[i]);
 
     // The unlinked outer performers have two coincident radius-0.1 m spheres
     // beyond the rest of the first performer's shapes. The first one must win.
     const far = Array.from({ length: 12 }, (_, index) => vector(1 + index));
     const leftCollision = withSpheres([...far, vector(0.4, 0.4), vector(0.4, 0.4)]);
     const rightCollision = withSpheres([vector(0.4), ...far.map(({ z }) => vector(z + 20))]);
-    assert.throws(
+    assertRecorded(
       () => make(members, undefined, group, 2, (subject) =>
         subject === "a" ? leftCollision : subject === "c" ? rightCollision : body),
       (error) => {
-        assert.ok(error instanceof AutoMovieMotionHumanRefusal);
         assert.equal(error.axis, "groupContacts[0]");
         const value = error.value as {
           first: { subject: string; shape: string };
@@ -2969,13 +3174,13 @@ describe("perform group contacts", () => {
       },
     );
 
-    await assert.rejects(
-      film.simulate(
-        { start: 0.25, end: 0.5, subjects: ["c"] },
-        { kind: "simulated" },
-      ),
-      (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "window",
+    const simulation = await film.simulate(
+      { start: 0.25, end: 0.5, subjects: ["c"] },
+      { kind: "simulated" },
     );
+    assert.equal(simulation.success, false);
+    if (!simulation.success) assert.equal(simulation.errors[0]?.axis, "window");
+    assert.equal(simulation.data, film);
   });
 });
 
@@ -3081,7 +3286,9 @@ describe("perform implicit cut cue", () => {
     assert.equal(late.segments("actor")[0]?.end, 2);
     assert.equal(late.time({ of: "carrier", event: "second" }), 1.75);
     assert.equal(late.time({ of: "response", event: "start" }), 1.75);
-    assert.throws(() => stage(0.75, "second"), abandoned);
+    const refused: AutoMovieMotionHumanPerformance = stage(0.75, "second");
+    assert.deepEqual(refused.errors.map(({ axis }) => axis), ["event"]);
+    assert.deepEqual(refused.segments("partner"), []);
   });
 });
 
@@ -3238,30 +3445,21 @@ describe("perform indexed soft prop", () => {
         error.kind === "affordance" &&
         error.axis === "rim",
     );
-    assert.throws(
-      () => place(cloth, 99).soft(cloth.subject),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "parameter" &&
-        error.axis === "particle",
+    const unavailable: AutoMovieMotionHumanPerformance = place(cloth, 99);
+    const unreachable: AutoMovieMotionHumanPerformance = place(cloth, 2);
+    const wrongSpan: AutoMovieMotionHumanPerformance =
+      place({ ...cloth, softSpan: { owner: "frame", id: "span" } });
+    assert.deepEqual(
+      [unavailable, unreachable, wrongSpan].map(({ errors }) =>
+        errors.map(({ kind, axis }) => [kind, axis]),
+      ),
+      [[["parameter", "particle"]], [["reach", "particle"]], [["parameter", "softSpan"]]],
     );
-    assert.throws(
-      () => place(cloth, 2).soft(cloth.subject),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "reach" &&
-        error.axis === "particle",
-    );
-    assert.throws(
-      () =>
-        place({ ...cloth, softSpan: { owner: "frame", id: "span" } }).soft(
-          cloth.subject,
-        ),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "parameter" &&
-        error.axis === "softSpan",
-    );
+    for (const take of [unavailable, unreachable]) {
+      assert.ok(take.soft(cloth.subject)(2 * dt).every(Number.isFinite));
+      assert.ok(vclose(take.softLoad(cloth.subject, actor.subject, "left")(2 * dt), zero, 1e-12));
+    }
+    assert.ok(wrongSpan.soft(cloth.subject)(2 * dt).every(Number.isFinite));
   });
 });
 
@@ -3747,7 +3945,12 @@ describe("perform played cue", () => {
       }
       return false;
     }
-    assert.ok(abandoned(() => early.time(played)) && abandoned(() => stage(0.25, played)), "an early cut abandons contact for readers and layers");
+    const earlyLayer: AutoMovieMotionHumanPerformance = stage(0.25, played);
+    const finding: IAutoMovieMotionError | undefined = earlyLayer.errors[0];
+    assert.ok(abandoned(() => early.time(played)) &&
+        finding?.axis === "event" &&
+        finding.feasible?.kind === "alternatives" &&
+        !finding.feasible.values.includes("contact"), "an early cut abandons contact for readers and layers");
     const replacement = stage(0.25, authored, [
       { name: "contact", time: 4.25 },
       { name: "contact", time: 5 },
@@ -4316,13 +4519,8 @@ describe("perform prepare refusal location", () => {
     assert.ok(untangled(turned, 250), "the planned swing stays clear of the body");
 
     // 4. An exact turned goal past reach: refused, located to its own action.
-    let refused: AutoMovieMotionHumanRefusal | undefined;
-    try {
-      play(HELD, { ...TURNED, past: 0.1 });
-    } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      refused = error;
-    }
+    const refused: IAutoMovieMotionError | undefined =
+      play(HELD, { ...TURNED, past: 0.1 }).errors[0];
     assert.deepEqual(refused === undefined
         ? undefined
         : [
@@ -4541,10 +4739,8 @@ describe("perform prepared carrier", () => {
       frame(0.5),
     );
 
-    const moving: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        stage(push, {
+    const moving: IAutoMovieMotionError | undefined =
+      stage(push, {
           ...fixture,
           motion: (t: number): IAutoMovieRigidTransform => ({
             ...fixture.frame,
@@ -4553,8 +4749,7 @@ describe("perform prepared carrier", () => {
               x: fixture.frame.position.x + 0.01 * Math.max(0, t - 1),
             },
           }),
-        }),
-    );
+      }).errors[0];
     assert.deepEqual([moving?.kind, moving?.axis], ["parameter", "props.carrier.track"], "a root without a rest certificate needs live placement");
 
     const track: IAutoMovieMotionHumanPreparedProp = {
@@ -4576,25 +4771,23 @@ describe("perform prepared carrier", () => {
         origins: [0, 0, 0, 1],
       },
     };
-    function refused(motion: IAutoMovieMotionHumanPrepared): AutoMovieMotionHumanRefusal | null {
-      return captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        stage(
-          AutoMovieMotionHumanChain.subject("actor").play({
-            name: "invalid-carrier-path",
-            params: {},
-            template: (): IAutoMovieMotionHumanPrepared => motion,
-          }),
-        ),
-      );
+    function refused(motion: IAutoMovieMotionHumanPrepared): IAutoMovieMotionError | undefined {
+      return stage(
+        AutoMovieMotionHumanChain.subject("actor").play({
+          name: "invalid-carrier-path",
+          params: {},
+          template: (): IAutoMovieMotionHumanPrepared => motion,
+        }),
+      ).errors[0];
     }
-    const cycle: AutoMovieMotionHumanRefusal | null = refused({
+    const cycle: IAutoMovieMotionError | undefined = refused({
       ...preparedMotion.of([{ ...track, input: "carrier-root", source: 0 }]),
       inputs: [
         { name: "carrier-root", target: { type: "root", entity: prop.subject } },
       ],
     });
     assert.deepEqual([cycle?.kind, cycle?.axis], ["parameter", "props.carrier.track"], "a self-dependent path refuses at preparation");
-    const overlap: AutoMovieMotionHumanRefusal | null = refused(
+    const overlap: IAutoMovieMotionError | undefined = refused(
       preparedMotion.of([track, { ...track, start: 0.25 }]),
     );
     assert.deepEqual([overlap?.kind, overlap?.axis], ["channel", "props.carrier.track"], "simultaneous paths refuse on the carrier");
@@ -4931,7 +5124,7 @@ describe("perform prepared carrier retained", () => {
       props: [{ subject: prop.subject, sites: ["right"] }],
     });
     assert.ok(displayed.success);
-    const shared = displayed.value(1);
+    const shared = displayed.data(1);
     const grip = shared.people[0]?.contacts?.active.find(
       ({ window }: IAutoMovieMotionHumanPerformance.IDisplayedContact): boolean =>
         window.contact.kind === "grip",
@@ -5073,7 +5266,7 @@ describe("perform prepared carrier retained", () => {
     for (const t of [0.4375, 0.3125, driveStart, driveEnd, 0.625, 0.4375]) {
       const before: number = reads.length;
       const grip: IAutoMovieMotionHumanPerformance.IDisplayedContact | undefined =
-        contacts.value(t).people[0]?.contacts?.active[0];
+        contacts.data(t).people[0]?.contacts?.active[0];
       assert.ok(grip);
       assert.deepEqual(reads.slice(before), [t]);
       if (driveStart <= t && t < driveEnd) {
@@ -6076,14 +6269,10 @@ describe("perform style seed", () => {
  * @evidence contracts/development/testing.md#independent-expectations For span equal to scale, a minimum of 1.5 s requires scale 1.5. The affine span 0.2 + 0.4·scale reaches 1 at scale 2, following probes at 1 and 5/3. A flat 0.5 s span doubles scales 2, 4 and 8 and then reports factor 8 relative to the first scale.
  */
 describe("perform tempo", () => {
-  function caught(run: () => unknown): AutoMovieMotionHumanRefusal {
-    try {
-      run();
-    } catch (error) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error;
-      throw error;
-    }
-    throw new Error("Expected a located performance refusal");
+  function caught(run: () => AutoMovieMotionHumanPerformance): IAutoMovieMotionError {
+    const error: IAutoMovieMotionError | undefined = run().errors[0];
+    assert.ok(error);
+    return error;
   }
 
   /** A speed refusal that had `had` seconds and needs `needs`. */
@@ -6312,9 +6501,9 @@ describe("perform display availability", () => {
     assert.ok(demand.success);
     const readSingle = performance.site("box", "marker");
     const prior = materialReads.length;
-    const early = demand.value(0.25).props[0]!.sites![0]!;
-    const late = demand.value(0.75).props[0]!.sites![0]!;
-    const replay = demand.value(0.25).props[0]!.sites![0]!;
+    const early = demand.data(0.25).props[0]!.sites![0]!;
+    const late = demand.data(0.75).props[0]!.sites![0]!;
+    const replay = demand.data(0.25).props[0]!.sites![0]!;
     assertDeepClose(materialReads.slice(prior), [0.75]);
     assert.ok(vclose(early.position, { x: 5, y: 2, z: 0 }, 1e-12));
     assert.ok(vclose(late.position, { x: 3, y: 1, z: 0 }, 1e-12));
@@ -6368,7 +6557,7 @@ describe("perform display missing support", () => {
       people: [{ subject: "actor", contacts: true }],
     });
     assert.ok(result.success);
-    const pairs = result.value(0.5).people[0]?.contacts?.active;
+    const pairs = result.data(0.5).people[0]?.contacts?.active;
     assert.ok(pairs);
     assert.deepEqual(
       pairs.map((pair) => pair.support.geometry),
@@ -6628,18 +6817,15 @@ describe("perform entities", () => {
     assert.ok(nclose(led.posture("rider")(2).root.x, 1, 1e-9), "the rider holds the entered position at film second 2");
     assert.ok(trailerX !== undefined && nclose(trailerX, 1, 1e-9), "the trailer reads the cart at the rider's position");
 
-    const reading = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      take([ledCart], ["cart"]),
-    );
-    const shifting = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const reading: IAutoMovieMotionError | undefined = take([ledCart], ["cart"]).errors[0];
+    const shifting: IAutoMovieMotionError | undefined =
       take([horse], ["horse"], (context) => [
         {
           entity: "horse",
           name: "trot",
           time: 0.1 + context.entity!("horse").root(context.offset).position.x,
         },
-      ]),
-    );
+      ]).errors[0];
     const stray = captureRefusal(AutoMovieMotionHumanRefusal, () =>
       take([horse], [], () => [{ entity: "dog", name: "sit", time: 0.5 }]),
     );
@@ -6880,7 +7066,7 @@ describe("perform schedule refusal", () => {
 
 describe("perform schedule refusal identity", () => {
   /**
-   * A located production refusal leaves Performance by identity.
+   * A located structural production refusal leaves Performance by identity.
    *
    * Scenarios:
    *
@@ -6888,7 +7074,7 @@ describe("perform schedule refusal identity", () => {
    * 2. A refusal that already names its performer, act and occurrence reaches
    *    the constructor caller as the same object.
    */
-  test("A located production refusal leaves Performance by identity", async () => {
+  test("A located structural production refusal leaves Performance by identity", async () => {
     const performer: IAutoMovieMotionHumanPerformer = {
       subject: "actor",
       body: await humanFixtureBody("m-average"),
@@ -6897,15 +7083,15 @@ describe("perform schedule refusal identity", () => {
       proficiency: { type: "level", level: "trained" },
     };
     const payload = new AutoMovieMotionHumanRefusal({
+      structural: true,
       kind: "parameter",
       performer: "actor",
       act: "stand",
       instance: 2,
       axis: "hold",
-      value: -1,
-      feasible: { kind: "range", minimum: 0, maximum: 2, unit: "s" },
-      reason: "The authored hold is below zero seconds",
-      fix: "Supply a hold within the admitted interval",
+      value: Number.NaN,
+      reason: "The authored clock produced a nonfinite hold",
+      fix: "Supply a finite hold in seconds",
     });
     const lead = AutoMovieMotionHumanChain.subject("actor").play({
       name: "stand",

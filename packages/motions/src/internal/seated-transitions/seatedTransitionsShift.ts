@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -10,6 +11,7 @@ import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { SHIFT_CUTS } from "./SHIFT_CUTS";
 import type { SeatCue } from "./SeatCue";
 import { seatPhases } from "./seatPhases";
@@ -41,14 +43,17 @@ export function seatedTransitionsShift(
     seatContact + measure!.slide * (1 - measure!.seatContact);
   const phases: IAutoMovieMotionHumanPhases<SeatCue<"seatContact">> =
     seatPhases(context, seatOff, "seatContact", seatContact, seconds);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.scoot(context, {
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.scoot(context, {
       phases,
       times: { seatOff: "seatOff", seatContact: "seatContact" },
       by,
       ...(side === undefined ? {} : { side }),
-    }),
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    yields: UPPER_BODY_YIELDS,
     parts: [],
     family: "shift",
     decisive: "seatContact",

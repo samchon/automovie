@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyDomain,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -136,7 +136,7 @@ export function createHumanObjectCord(
     // length near what holds it.
     tethers: { distance: "geodesic", stretch: 1 },
   };
-  const validation: IAutoMovieValidation =
+  const validation: IAutoMovieConstraintValidation =
     AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
   if (!validation.success)
     throw new AutoMovieMotionHumanRefusal({

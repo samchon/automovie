@@ -20,4 +20,6 @@ export interface ILeggedPoseTail<Link extends string> {
   tips: readonly IAutoMovieVector3[];
   /** Each segment's pendulum frequency, hertz, root to tip. */
   frequencies: readonly number[];
+  /** The admitted local articulation of each link at a requested rotation. */
+  project: readonly ((rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion)[];
 }

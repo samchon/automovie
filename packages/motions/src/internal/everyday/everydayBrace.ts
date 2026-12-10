@@ -43,6 +43,7 @@ export function everydayBrace(
     ),
     parts: [],
     interrupts: {
+      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
       stand: [
         {
           window: { start: 0, end: 1 },

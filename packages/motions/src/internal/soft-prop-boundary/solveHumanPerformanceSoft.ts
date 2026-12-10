@@ -2,14 +2,19 @@ import type {
   IAutoMovieMotionHumanPerformanceSoft,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieSoftAnchor,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
 import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
 import { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
 import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import { refuseRigidHumanPerformanceProp as refuseRigid } from "../human-performance-reading/refuseRigidHumanPerformanceProp";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
 import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader";
@@ -98,7 +103,7 @@ export function solveHumanPerformanceSoft(
     windows,
     handoff,
   );
-  const first: number = span === undefined ? 0 : 1;
+  const first: number = spans === undefined ? 0 : 1;
   const particles: number = seed.rest.length / 3;
   const oneCandidate: boolean = particles - 2 * first === 1;
   for (const window of windows) {
@@ -109,8 +114,29 @@ export function solveHumanPerformanceSoft(
     const k: number = Math.min(count, Math.round(window.start / dt));
     const chosen: number | undefined = window.materialParticle;
     if (chosen !== undefined) {
-      admitMaterialParticle(chosen, particles, first, reserved);
-      admitMaterialContact(chosen, settlement.at(k), place(k));
+      const hand: IAutoMovieVector3 = place(k);
+      try {
+        admitMaterialParticle(chosen, particles, first, reserved);
+        admitMaterialContact(chosen, settlement.at(k), hand);
+      } catch (error) {
+        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        const person: IAutoMovieMotionHumanSegment.IPerson =
+          readHumanPerformancePerson(state, window.subject);
+        const segment: IAutoMovieMotionHumanSegment | undefined =
+          prepareFindEnteredHumanSegment(person.segments)(window.start);
+        recordHumanRefusal(
+          state,
+          error.locate({
+            performer: window.subject,
+            act: segment?.name ?? "",
+            instance: segment === undefined ? 0 :
+              person.segments.slice(0, segment.index + 1).filter(({ name }) => name === segment.name).length,
+          }),
+          window.start,
+          hand,
+        );
+        continue;
+      }
     }
     const particle: number = chosen ?? (
       oneCandidate ? first : nearest(settlement.at(k), place(k), first)

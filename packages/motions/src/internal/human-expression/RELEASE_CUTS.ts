@@ -5,11 +5,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 export const RELEASE_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "stand", window: { start: "release", end: 1 }, blend: "smooth" },
-      {
-        target: "gesture",
-        window: { start: "release", end: 1 },
-        blend: "smooth",
-      },
+      { target: "any", window: { start: "release", end: 1 }, blend: "smooth" },
     ],
   });

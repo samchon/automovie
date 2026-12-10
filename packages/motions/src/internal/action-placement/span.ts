@@ -15,7 +15,9 @@ export function span(error: unknown): ISpan | undefined {
     error.feasible.kind !== "range" ||
     error.feasible.unit !== "s" ||
     error.feasible.minimum === null ||
+    !Number.isFinite(error.feasible.minimum) ||
     typeof error.value !== "number" ||
+    !Number.isFinite(error.value) ||
     error.value <= 0
   )
     return undefined;

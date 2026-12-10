@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
@@ -16,8 +14,9 @@ export function refuseHumanMissing(
   subject: string,
   known: readonly string[],
   axis: string = what,
-): IAutoMovieMotionHumanRefusal {
+): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
+    structural: true,
     kind: what === "prop" ? "affordance" : "participant",
     axis,
     value: subject,

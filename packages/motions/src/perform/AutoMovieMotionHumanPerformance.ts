@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBallPlay,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceAim,
@@ -15,13 +15,13 @@ import type {
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMovieMotionHumanTether,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTarget,
   IAutoMoviePerformanceMode,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieSchedule,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,6 +43,7 @@ import {
 import {
   readHumanPerformanceSegments,
 } from "../internal/human-performance-reading/readHumanPerformanceSegments";
+import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHumanMotionError";
 import {
   readHumanPerformanceInstant,
 } from "../internal/performance-layers/readHumanPerformanceInstant";
@@ -65,6 +66,7 @@ import {
 } from "../internal/soft-prop-display/prepareHumanSoftParticlePositions";
 import { prepareHumanSoftRim } from "../internal/soft-prop-display/prepareHumanSoftRim";
 import { prepareHumanTetherSpan } from "../internal/tethered-props/prepareHumanTetherSpan";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Resolves an authored performance and reads its people and props at film
@@ -95,6 +97,12 @@ export class AutoMovieMotionHumanPerformance
 
   /** The people, as the performance was given them. */
   public readonly performers: readonly IAutoMovieMotionHumanPerformer[];
+
+  /** Unrealized requirements in film-time order. */
+  public readonly errors: readonly IAutoMovieMotionError[];
+
+  /** Realized actions whose measured input or result warrants review. */
+  public readonly warnings: readonly IAutoMovieMotionError[];
 
   /** The placed actions and state shared by the playback readers. */
   private readonly resolved: IHumanPerformanceState;
@@ -132,19 +140,9 @@ export class AutoMovieMotionHumanPerformance
    *   absent.
    * @param resolved The placed performance a simulated copy shares with its
    *   source; resolved from `input` when absent.
-   * @throws {AutoMovieMotionHumanRefusal} When placement, cuts, contacts,
-   *   constraints or a requested physical flight refuse the performance; or
-   *   when its entities cannot be planned beside the people: a repeated or
-   *   taken entity id (`parameter`, `entities[i].id`), an entity reading an id
-   *   the performance neither plans nor places (`participant`,
-   *   `entities[i].reads`), a cycle of reads, a read the law did not declare,
-   *   or a person reading an entity a performer leads (`participant`,
-   *   `reads`), a cue to an id the performance does not place
-   *   (`participant`, `cues[k].entity`), or cues that change once their
-   *   entity answers them (`participant`, `cues`); or when an action exerts a
-   *   force on a subject the performance does not perform (`participant`,
-   *   `forces[k].subject`), or the exerted forces change once their subjects
-   *   answer them (`participant`, `forces`).
+   * @throws {AutoMovieMotionHumanRefusal} For structural errors, such as an
+   *   unknown subject, colliding entity ids, a declared read cycle or
+   *   nonfinite authored event data.
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
@@ -157,7 +155,45 @@ export class AutoMovieMotionHumanPerformance
     this.schedule = this.resolved.schedule;
     this.end = this.resolved.end;
     this.performers = this.resolved.performers;
+    const diagnostics: readonly IAutoMovieMotionError[] = [
+      ...(this.resolved.diagnostics ?? []),
+    ].sort(
+      (a: IAutoMovieMotionError, b: IAutoMovieMotionError): number =>
+        (a.location?.filmTime ?? 0) - (b.location?.filmTime ?? 0),
+    );
+    this.errors = diagnostics.filter(
+      (finding: IAutoMovieMotionError): boolean => finding.severity === "error",
+    );
+    this.warnings = diagnostics.filter(
+      (finding: IAutoMovieMotionError): boolean => finding.severity === "warning",
+    );
     HUMAN_PERFORMANCE_INSTANCES.add(this);
+  }
+
+  /**
+   * Prepare playback and expose the requirements it was unable to realize.
+   *
+   * A refused action leaves a playable fallback for inspection. Both branches
+   * carry playback; the failure branch also carries its located errors.
+   *
+   * @param input The chain seed, performers, props and composition.
+   * @returns The playback and its preparation findings.
+   */
+  public static prepare(
+    input: IAutoMovieMotionHumanPerformance.IInput,
+  ): IAutoMovieValidation<
+    AutoMovieMotionHumanPerformance,
+    IAutoMovieMotionError,
+    AutoMovieMotionHumanPerformance
+  > {
+    const data: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance(input);
+    const { errors, warnings }: AutoMovieMotionHumanPerformance = data;
+    const notes: { warnings?: readonly IAutoMovieMotionError[] } =
+      warnings.length === 0 ? {} : { warnings };
+    return errors.length === 0
+      ? { success: true, data, ...notes }
+      : { success: false, data, errors, ...notes };
   }
 
   /**
@@ -184,9 +220,10 @@ export class AutoMovieMotionHumanPerformance
    */
   public frame(
     demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionHumanPerformance.IDisplayReader>
-    | IAutoMovieMotionHumanMeasureFailure {
+  ): IAutoMovieValidation<
+    IAutoMovieMotionHumanPerformance.IDisplayReader,
+    IAutoMovieMotionError
+  > {
     return prepareHumanPlaybackFrame(
       this.resolved,
       this.windows,
@@ -210,24 +247,44 @@ export class AutoMovieMotionHumanPerformance
    * @param window The window.
    * @param mode The physical policy of the window's bodies: `kinematic` shows
    *   this performance's own motion.
-   * @returns The performance with the window baked.
-   * @throws {AutoMovieMotionHumanRefusal} When the window is outside the film,
-   *   names an unknown performer, reaches an obstacle with openings, or would
-   *   replace a performer during a certified group contact or cuff transport.
+   * @returns The baked playback, or this playback and the refused constraint.
+   * @throws {AutoMovieMotionHumanRefusal} When a window names an unknown
+   *   performer.
    */
   public async simulate(
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,
-  ): Promise<AutoMovieMotionHumanPerformance> {
-    return bakeHumanPlayback(
-      this,
-      this.resolved,
-      this.input,
-      this.windows,
-      window,
-      mode,
+  ): Promise<
+    IAutoMovieValidation<
       AutoMovieMotionHumanPerformance,
-    );
+      IAutoMovieMotionError,
+      AutoMovieMotionHumanPerformance
+    >
+  > {
+    try {
+      const data: AutoMovieMotionHumanPerformance = await bakeHumanPlayback(
+        this,
+        this.resolved,
+        this.input,
+        this.windows,
+        window,
+        mode,
+        AutoMovieMotionHumanPerformance,
+      );
+      return { success: true, data };
+    } catch (error) {
+      if (
+        !(error instanceof AutoMovieMotionHumanRefusal) ||
+        error.structural ||
+        error.axis === "window.subjects"
+      )
+        throw error;
+      return {
+        success: false,
+        data: this,
+        errors: [toHumanMotionError(error, window.start)],
+      };
+    }
   }
 
   /**

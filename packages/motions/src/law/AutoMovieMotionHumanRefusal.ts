@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieMotionHumanRefusalRange,
+  IAutoMovieErrorRange,
 } from "@automovie/interface";
 
 import { HUMAN_REFUSAL_KINDS } from "../internal/human-refusal-diagnostics/HUMAN_REFUSAL_KINDS";
@@ -29,12 +29,10 @@ import { unwrapHumanMeasure } from "../internal/human-refusal-diagnostics/unwrap
  * program reads them without parsing the message:
  *
  * ```ts
- * try {
- *   new AutoMovieMotionHumanPerformance(input);
- * } catch (error) {
- *   if (error instanceof AutoMovieMotionHumanRefusal)
+ * const prepared = AutoMovieMotionHumanPerformance.prepare(input);
+ * if (!prepared.success)
+ *   for (const error of prepared.errors)
  *     console.log(error.axis, error.feasible, error.fix);
- * }
  * ```
  *
  * A refusal is deterministic: it depends on the composition, the bodies and the
@@ -47,6 +45,9 @@ import { unwrapHumanMeasure } from "../internal/human-refusal-diagnostics/unwrap
  * ({@link AutoMovieMotionHumanRefusal.locate}) before it reaches the author.
  */
 export class AutoMovieMotionHumanRefusal extends Error {
+  /** Whether required performance data is structurally invalid. */
+  public readonly structural: boolean;
+
   /** The class of refusal. */
   public readonly kind: IAutoMovieMotionHumanRefusal.Kind;
 
@@ -94,6 +95,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
   public constructor(props: IAutoMovieMotionHumanRefusal.IProps) {
     super(AutoMovieMotionHumanRefusal.message(props));
     this.name = "HumanRefusal";
+    this.structural = props.structural === true;
     const facts: ReturnType<typeof readHumanRefusalFacts> =
       readHumanRefusalFacts(props);
     this.kind = facts.kind;
@@ -322,7 +324,7 @@ export namespace AutoMovieMotionHumanRefusal {
       minimum: number,
       maximum: number,
       unit: string = "",
-      open?: IAutoMovieMotionHumanRefusalRange["open"],
+      open?: IAutoMovieErrorRange["open"],
     ): number {
       return admitHumanRefusalBand(
         axis,

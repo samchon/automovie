@@ -5,7 +5,7 @@ import type {
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
   IAutoMovieMotionPreparationSuccess,
-  IAutoMovieValidationFailure,
+  IAutoMovieConstraintValidationFailure,
   IAutoMovieWaterSurfaceGerstner,
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
@@ -110,7 +110,7 @@ export namespace AutoMovieMotionWave {
    */
   export function spray(
     props: ISpray,
-  ): IAutoMovieMotionPreparationSuccess<IPreparedSpray> | IAutoMovieValidationFailure {
+  ): IAutoMovieMotionPreparationSuccess<IPreparedSpray> | IAutoMovieConstraintValidationFailure {
     return sprayImplementation(props);
   }
 }
