@@ -316,6 +316,136 @@ describe("handling finger acts plan", () => {
   });
 });
 
+describe("handling finger regrasp plan", () => {
+  /**
+   * Plan a held cylinder's in-hand moves on the authored length.
+   *
+   * Scenarios:
+   * 1. A shift to another grip and a small twist each end at `regrasped`, the
+   *    decisive cue, at the authored 0.5 s. Both cuts open there, and one grip
+   *    window on the right hand carries the cylinder through the move.
+   * 2. Another seed keeps the cue and the grip window.
+   * 3. A move that takes no time refuses on `to` beside the admitted 0.5 s, and
+   *    the free left hand refuses on `prop` beside the holding right hand.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the two moves, the cue, the window and each refusal beside its admitted value.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls the public FingerActs template and reads only its prepared plan.
+   * @evidence contracts/development/testing.md#independent-expectations The cue second is the authored length, and the window spans the whole act.
+   */
+  test("Plan a held cylinder's in-hand moves on the authored length", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const cylinder: IAutoMovieMotionHumanProp = {
+      subject: "cylinder",
+      frame: { position: origin, rotation: AutoMovieEngineQuaternion.identity() },
+      points: {},
+      shapes: [
+        {
+          id: "wall",
+          kind: "capsule",
+          material: "solid",
+          radius: 0.025,
+          halfLength: 0.11,
+          transform: {
+            position: origin,
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+              x: 0, y: 0, z: 1,
+            })(90),
+          },
+        },
+      ],
+      affordances: [
+        testAffordance("near", "handle", origin, AutoMovieEngineQuaternion.identity(), {
+          aperture: 0.05, radius: 0.025,
+        }),
+        testAffordance("far", "handle", { x: 0.04, y: 0, z: 0 }, AutoMovieEngineQuaternion.identity(), {
+          aperture: 0.05,
+        }),
+      ],
+    };
+    const params: AutoMovieMotionHumanFingerActs.IRegrasp = {
+      prop: cylinder.subject,
+      side: "right",
+      move: { type: "shift", site: { type: "site", site: "far" } },
+      duration: 0.5,
+    };
+    const held = (
+      seed: string,
+    ): IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IRegrasp> => {
+      const attached: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IRegrasp> =
+        motionActionContext(body, params, {
+          props: [cylinder],
+          holds: { right: cylinder.subject },
+          carried: {
+            right: {
+              position: { x: 0.015, y: 0.055, z: 0.02 },
+              rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(25),
+            },
+          },
+          seed,
+        });
+      return {
+        ...attached,
+        entry: { ...attached.entry, holdSites: { right: { site: "near", grip: "power" } } },
+      };
+    };
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IRegrasp> =
+      held("regrasp");
+
+    /** The cue, the cuts and the grip windows a plan states. */
+    const summary = (plan: IAutoMovieMotionHumanPrepared) => ({
+      events: namedEvents(plan),
+      decisive: plan.decisive,
+      cuts: [plan.interrupts.stand?.[0]?.window.start, plan.interrupts.walk?.[0]?.window.start],
+      grips: plan.contacts
+        .filter((contact) => contact.kind === "grip")
+        .map((contact) => [
+          contact.part,
+          contact.support.kind === "prop" ? contact.support.subject : undefined,
+          contact.start * plan.end,
+          contact.end * plan.end,
+          contact.inHand !== undefined,
+        ]),
+    });
+    const shifted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFingerActs.regrasp(context);
+    const expected = {
+      events: [["regrasped", 0.5]],
+      decisive: "regrasped",
+      cuts: ["regrasped", "regrasped"],
+      grips: [["rightHand", "cylinder", 0, 0.5, true]],
+    };
+    assertDeepClose(summary(shifted), expected, "the shift closes its new grip at the authored length");
+    const twisted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFingerActs.regrasp({
+      ...context,
+      params: { ...params, move: { type: "twist", axis: "near", angle: 3 } },
+    });
+    assertDeepClose(
+      [namedEvents(twisted), twisted.decisive, twisted.holds.map(({ prop, side }) => [prop, side])],
+      [[["regrasped", 0.5]], "regrasped", [["cylinder", "right"]]],
+      "the twist ends at the same cue and keeps the hold",
+    );
+    assertDeepClose(summary(AutoMovieMotionHumanFingerActs.regrasp(held("another"))), expected, "another seed keeps the cue and the window");
+    const instant: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, duration: 0 } }),
+    );
+    assert.deepStrictEqual([instant?.kind, instant?.axis], ["parameter", "to"], "a move that takes no time refuses");
+    const free: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, side: "left" } }),
+    );
+    assert.deepStrictEqual([free?.kind, free?.axis], ["affordance", "prop"], "the free hand refuses");
+  });
+
+  /** Prepared events in their supplied order, with local seconds. */
+  function namedEvents(motion: IAutoMovieMotionHumanPrepared): readonly (readonly [string, number])[] {
+    return motion.events.map((event: IAutoMovieMotionEvent) => [
+      event.name,
+      event.time,
+    ]);
+  }
+});
+
 describe("handling finger piece placement plan", () => {
   /**
    * Pin the landing and release of each already-held tabletop piece.

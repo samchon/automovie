@@ -4,15 +4,17 @@ import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { fingerActsCountMoney } from "../internal/finger-acts/fingerActsCountMoney";
 import { fingerActsDealCard } from "../internal/finger-acts/fingerActsDealCard";
+import { fingerActsRegrasp } from "../internal/finger-acts/fingerActsRegrasp";
 import { fingerActsText } from "../internal/finger-acts/fingerActsText";
 import { fingerActsTurnPage } from "../internal/finger-acts/fingerActsTurnPage";
 
-/** Action templates for manipulating small surfaces with the digits. */
+/** Action templates for the digits' fine work on small surfaces and held objects. */
 export namespace AutoMovieMotionHumanFingerActs {
   /**
    * Text with both thumbs on a stationary touchscreen.
@@ -109,6 +111,38 @@ export namespace AutoMovieMotionHumanFingerActs {
     return fingerActsCountMoney(context);
   }
 
+  /**
+   * Move a held object within or with its hand without setting it down.
+   *
+   * `move` names the change. `twist` turns the hand and the object together
+   * about one of the object's axes (a key in a lock, a cap). `shift` slides it
+   * in the still hand to the grip another of its sites takes (a pen turned into
+   * a writing grip). `roll` walks a round object across the fingers, and `pass`
+   * hands it to the performer's other hand. The digits keep the hand's shape
+   * while the object moves. The forearm's arc bounds a twist at 160 degrees;
+   * turn further in several regrasps.
+   *
+   * Enter with the object held in `side`. The move starts at entry and ends at
+   * the decisive `regrasped`, when the new grip has closed. No measured time
+   * for an in-hand regrasp was found, so the caller states the move's length.
+   * A cut to stand or walk may begin at `regrasped`.
+   *
+   * @param context The held object, its hand, the move and its length.
+   * @returns The entered base with the object's in-hand move.
+   * @throws {AutoMovieMotionHumanRefusal} A phase refuses a negative length,
+   *   and `AutoMovieMotionHumanCustody.regrip` refuses a move that takes no
+   *   time (`parameter` on `to`). It also refuses a hand that does not hold the
+   *   object, a twist beyond the forearm's arc, a site of another entity, a
+   *   rolled site without a radius, and a move without a bounded arm path or
+   *   pad contact path.
+   * @mechanics delegated
+   */
+  export function regrasp(
+    context: IAutoMovieMotionHumanActionContext<IRegrasp>,
+  ): IAutoMovieMotionHumanPrepared {
+    return fingerActsRegrasp(context);
+  }
+
   /** An authored sequence of thumb taps on one supported touchscreen. */
   export interface IText {
     /** Taps in playback order, including at least one for each thumb. */
@@ -182,5 +216,20 @@ export namespace AutoMovieMotionHumanFingerActs {
 
     /** Seconds from release to the placing hand's return. */
     recover: number;
+  }
+
+  /** A held object moved within or with the hand that holds it. */
+  export interface IRegrasp {
+    /** The object, held by `side` at entry. */
+    prop: string;
+
+    /** The hand that holds it. */
+    side: AutoMovieHumanSide;
+
+    /** How the object moves in or with the hand. */
+    move: IAutoMovieMotionHumanCustody.IRegripMove;
+
+    /** Positive time from entry to the closed new grip, seconds. */
+    duration: number;
   }
 }
