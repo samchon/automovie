@@ -88,6 +88,12 @@ Verified causes in render-perf's scope, what was applied, and measurement state.
     - A frame refused while ahead still let the loop ask for the next one. Fixed (2026-12-10): once any requested frame is refused, no later frame is asked for. The new test "asks for no frame after one it already knows is refused" fails on the unguarded loop with an extra `frame 0.75` request (12:27-12:35, render-perf). With the guard and scaffold-cli's in-tree progress fix, `renderVideoImplementation.test.ts` passes 22 of 22 (12:35-12:55).
     - The CLI's progress record keeps the latest request, which under overlap is a write, not the draw the run waits on. That fix is the CLI's (dossier, Cross-owner requests).
 
+- Same-host fence probe (2026-12-11 01:58 KST, local session `20075`). On Windows, one Vite server fed separate Chromium 159.0.8154.6 sessions for each backend. Each drew 30 `ride-trolley` beauty frames at 960 × 960 and 30 fps over `[2, 3)` after warming the first frame. The host asked for two frames ahead. The fence time ran from `fenceSync` returning to the first signaled `clientWaitSync` poll. Each percentile takes the zero-based `floor(p * 30)` entry of the sorted samples. Batch time covered placement, drawing, readback and loopback transfer.
+  - AMD Radeon 8060S, ANGLE D3D11. Batch 6.362 s. Fence p50 15.0 ms and p95 219.6 ms.
+  - SwiftShader, ANGLE Vulkan. Batch 6.487 s. Fence p50 153.5 ms and p95 209.5 ms.
+  - Start revision `c6233a6484`. Equine commits `2bb6046d92` and `819251ff50` landed at 01:59 KST. The render and CLI trees matched at both ends of the probe. The trolley uses the ride and cart archetypes. The shared builder diff added `opacity` to the TypeScript options of `visualMesh`.
+  - Full Chromium and FFmpeg publication on `one-step` and `night-margin` remains an independent #4982 requirement.
+
 ## F4. Capture sheets exceed the reader's visual-token cap (#3534)
 
 - Verified by reading `planCaptureLayout`: a sheet was bounded only by `budget.longest`. The documented default (1280x720 stills, 50 cells) gave a 4x7 grid of 366x206 cells, a 1464x1568 sheet of 2.30 Mpx. That is within both 1568 px edges but over the Claude guide's 1,568-token cap (about 750 px per token, 1.18 Mpx), so the reader would downsize every cell under the promised size.
