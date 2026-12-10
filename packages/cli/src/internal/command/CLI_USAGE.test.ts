@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { CAPTURE_OPTIONS } from "../capture/CAPTURE_OPTIONS";
 import { INSPECT_HOST_OPTIONS } from "../inspect/INSPECT_HOST_OPTIONS";
+import { MOTION_TAKE_FORMS } from "../motionTake/MOTION_TAKE_FORMS";
 import { CHECK_OPTIONS } from "../production/check/CHECK_OPTIONS";
 import { RENDER_OPTIONS } from "../render/RENDER_OPTIONS";
 import { REVIEW_OPTIONS } from "../review/REVIEW_OPTIONS";
@@ -27,14 +28,31 @@ test("names every option the capture, inspect, check, render and review commands
   assert.match(CLI_USAGE, /^ {2}automovie render .*--subject .*--passes /mu);
 });
 
-test("describes every check option in its own entry under Options", (): void => {
+test("shows each motion-take form the command admits as its own usage line", (): void => {
   const lines: string[] = CLI_USAGE.split("\n");
-  for (const name of Object.keys(CHECK_OPTIONS)) {
-    const start: number = lines.findIndex((line: string): boolean => new RegExp(`^ {2}--${name} `, "u").test(line));
-    assert.notEqual(start, -1, `--${name} has no entry`);
-    // An entry runs to the next line that does not continue its indented text.
-    const next: number = lines.findIndex((line: string, index: number): boolean => index > start && /^ {0,2}\S/u.test(line));
-    const entry: string = lines.slice(start, next === -1 ? lines.length : next).join(" ");
-    assert.match(entry, /\bcheck: /u, `--${name}`);
-  }
+  for (const form of MOTION_TAKE_FORMS) assert.ok(lines.includes(`  ${form}`), form);
+  // No other line offers motion-take arguments the forms do not admit.
+  assert.equal(lines.filter((line: string): boolean => line.startsWith("  automovie motion-take ")).length, MOTION_TAKE_FORMS.length);
+});
+
+test("describes every option each command admits in its own entry naming the command", (): void => {
+  const lines: string[] = CLI_USAGE.split("\n");
+  const tables: readonly (readonly [string, readonly string[]])[] = [
+    ["capture", CAPTURE_OPTIONS],
+    ["inspect", INSPECT_HOST_OPTIONS],
+    ["check", Object.keys(CHECK_OPTIONS)],
+    ["render", RENDER_OPTIONS],
+    ["review", REVIEW_OPTIONS],
+  ];
+  for (const [command, names] of tables)
+    for (const name of names) {
+      // An entry's name stands alone or before its text.
+      const start: number = lines.findIndex((line: string): boolean => new RegExp(`^ {2}--${name}(?: |$)`, "u").test(line));
+      assert.notEqual(start, -1, `--${name} has no entry`);
+      // An entry runs to the next line that does not continue its indented text.
+      const next: number = lines.findIndex((line: string, index: number): boolean => index > start && /^ {0,2}\S/u.test(line));
+      const entry: string = lines.slice(start, next === -1 ? lines.length : next).join(" ");
+      // The command heads its part of the entry: `review:`, `capture, render:`, `capture --retained:`.
+      assert.match(entry, new RegExp(`\\b${command}(?:[:,]| --)`, "u"), `--${name} names no ${command}`);
+    }
 });

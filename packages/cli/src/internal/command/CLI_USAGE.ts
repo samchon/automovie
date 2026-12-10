@@ -20,7 +20,9 @@ Usage:
   automovie review --mark <review.json> [--file <video> (--at <s> | --from <s> --to <s>)]
                    [--pick <u>:<v>,...] [--module <file> [--props <json>]] [--out <dir>]
   automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
-  automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
+  automovie motion-take save <source-module> <new-artifact> <output-seconds> [entry] [before|after]
+  automovie motion-take open <source-module> <artifact>
+  automovie motion-take branch <branch-source-module> <new-artifact>
   automovie candidate <open|present|request|complete|rate> [options]
   automovie test [--include <term...>] [--exclude <term...>]
   automovie build
@@ -34,6 +36,8 @@ Commands:
                   Chromium, or take a video file's own frames, into stills,
                   contact sheets and record.json. Needs @automovie/render, vite
                   and playwright-core in the production, and FFmpeg for --file.
+                  --retained reads a finished capture's stills and
+                  --review-rate plans review frames; both draw nothing.
   inspect         In a production or package, serve the inspector page over the
                   subjects a module offers and print its address, whose query
                   is the request. Needs @automovie/render, @automovie/viewer,
@@ -46,6 +50,9 @@ Commands:
   review          Record real-time playback of the running inspector page as a
                   video with playback.json. Needs playwright-core and
                   Playwright's ffmpeg (npx playwright-core install ffmpeg).
+                  With --file or --mark, mark an instant or span of a rendered
+                  film in review.json, or reopen a mark; reopening needs
+                  FFmpeg.
   physics         Precompute a playback archive from a production input module.
   motion-take     Save, open or branch a source-bound motion take.
   candidate       Record or summarize a production's first delivery candidates.
@@ -58,8 +65,9 @@ Commands:
 
 Options:
   --workspace     Create a pnpm workspace root instead of a single production.
-  --name          Package name; create asks for one when the target is the
-                  current directory, and add defaults to the directory name.
+  --name          Package name. Defaults to the name in the target's
+                  package.json; else create asks for one when the target is
+                  the current directory, and otherwise uses the directory name.
   --force         Install into a non-empty directory. Replaces AutoMovie's
                   AGENTS.md and .agents/, writes missing files and keeps
                   every other existing file.
@@ -89,6 +97,9 @@ Options:
                   production as it builds now. A mark rebound to a new time
                   picks its earlier points again.
   --file          capture: an encoded video file instead of a subject.
+                  review: the rendered film a new or rebound mark observes,
+                  beside its render-report.json; reopening a mark, the same
+                  film where it now lies.
   --backend       capture, render: gpu (the host graphics driver, the default)
                   or software (SwiftShader on the CPU, for a machine without a
                   GPU or output that must not vary by machine).
@@ -99,6 +110,33 @@ Options:
   --world-root    capture --module: <role>=<path>, the inspection path of a
                   root node whose first name is its entity; the record seals
                   it under the role, such as hero, to compare it across takes.
+  --retained      capture: instead of capturing, read the stills a finished
+                  capture record kept for its --subject over --frames and print
+                  them as one JSON line; exit 1 when one is unavailable.
+  --record-sha256 capture --retained: the record's expected SHA-256.
+  --frames        capture --retained: <first>:<end>, the native frames from
+                  <first> up to but not including <end>.
+  --limit         capture --retained: the most frames printed, 1 to 256
+                  (default 32).
+  --view          capture --retained: the recorded view (default film for a
+                  drawn record, file for a video file's).
+  --pass          capture --retained: the recorded pass (default beauty).
+  --projection-key
+                  capture --retained: a drawn record's camera, by its
+                  projection key.
+  --video-sha256  capture --retained: with --stream, a video file's record, by
+                  the expected SHA-256 of the video.
+  --stream        capture --retained: the index of the video stream the record
+                  decoded.
+  --review-rate   capture: instead of capturing, plan the review frames of a
+                  source of <n> or <n>/<d> frames per second over
+                  --review-frames and print them as one JSON line: frames at
+                  most 0.1 s apart, keeping both ends and every --decisive
+                  frame; a slower source keeps every frame and says so.
+  --review-frames capture --review-rate: <first>:<last>, the native frames,
+                  both ends included.
+  --decisive      capture --review-rate: <a>:<b>,..., native intervals, both
+                  ends included, whose every frame is kept.
   --background    render: scene (the default) draws the film; transparent
                   draws the beauty layer alone with straight alpha, without
                   --passes.
@@ -106,14 +144,29 @@ Options:
   --checkpoint-identity  render: paired lowercase SHA-256 of the exact inputs.
   --out           capture: the folder; default media/capture/<subject>.
                   render: default media/automovie/<subject>/videos.
-                  review: default media/automovie/review.
+                  review: default media/automovie/review for a recording, and a
+                  new media/automovie/review/<id> folder for each mark or
+                  reopened mark.
   --url           review: the running inspector page's address.
   --seconds       review: wall-clock seconds of Inspector playback recorded.
-  --at            review: point in film seconds, or select --from and --to.
+  --at            review: the instant, in film seconds, a new or rebound mark
+                  observes; excludes --from and --to. capture, inspect: see
+                  <request>.
+  --from          review: with --to, the start of the span, in film seconds, a
+                  new or rebound mark observes. capture, inspect: see
+                  <request>.
+  --to            review: with --from, the end of that span, above --from.
+                  capture, inspect: see <request>.
+  --note          review: what a new mark records; a rebound mark keeps its
+                  note when omitted.
   --mark          review: reopen exact source bytes or rebind with --file and a new time.
-  --reviewer      review: with --decision accepted|needs-repair and --viewed still|playback|listening,
-                  explicitly record the named reviewer's decision. Use --at for a still,
-                  or --from and --to for playback or listening.
+  --reviewer      review: the reviewer whose decision a new or rebound mark
+                  records, with --decision and --viewed.
+  --decision      review: accepted or needs-repair, with --reviewer and
+                  --viewed.
+  --viewed        review: how the reviewer judged it, with --reviewer and
+                  --decision: still at one --at, or playback or listening over
+                  --from and --to.
   <request>       capture, inspect: --subject, --at, --from, --to, --rate, --events,
                   --views, --passes, --marks, --label, --round, --compare and
                   every other key of the capture request grammar; render takes
