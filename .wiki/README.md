@@ -10,6 +10,7 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | --- | --- | --- |
 | `issues/dossier.md` | Verdict, owner and dependencies of every issue; resolved-awaiting-merge table; cross-owner requests | triage-wiki; each request line belongs to its writer and its path owner |
 | `issues/triage-wiki-handover.md` | triage-wiki's handover at user order 11: state, steps left to the merge, the PR body's closing lines, audit method, findings, warnings | triage-wiki |
+| [`issues/audit-record.md`](issues/audit-record.md) | The auditor's record at user order 11: rules enforced, audits 1 to 17, every warning, CI per pushed head, open findings | auditor |
 | `architecture/machine-lock.md` | Heavy-run slots on the shared machine | shared: triage-wiki writes the protocol text (the lead's decision, 2026-12-10 09:55), and each worker edits only its own slot lines |
 | `architecture/motion-core.md` | Motion-core map, solvers, causes found | motion-core |
 | `architecture/motion-core-handover.md` | Motion-core's uncommitted work, findings, designs and open requests at the 12:59 stop | motion-core |
@@ -46,6 +47,7 @@ User order 11 (received by the lead at 12:59 KST on 2026-12-10) stopped every wo
 | render-perf | [performance/render-perf-handover.md](performance/render-perf-handover.md) | [architecture/render.md](architecture/render.md), [performance/render-findings.md](performance/render-findings.md), [render-gpu-inventory.md](performance/render-gpu-inventory.md), [oss/render-readback-and-clone-identity.md](oss/render-readback-and-clone-identity.md), [oss/render-pose-face.md](oss/render-pose-face.md) |
 | tests-ci | [ci/handover.md](ci/handover.md) | [ci/inventory.md](ci/inventory.md) |
 | scaffold-cli | [scaffold/handover.md](scaffold/handover.md) (b899f20bc9 at 13:07) | [scaffold/audit.md](scaffold/audit.md), [performance/scaffold-cli-startup.md](performance/scaffold-cli-startup.md), [oss/scaffold-cli.md](oss/scaffold-cli.md) |
+| auditor | [issues/audit-record.md](issues/audit-record.md) | none |
 | triage-wiki | [issues/triage-wiki-handover.md](issues/triage-wiki-handover.md) | [issues/dossier.md](issues/dossier.md), this README, the protocol text of [architecture/machine-lock.md](architecture/machine-lock.md) |
 
 ## Standing rules for every writer
