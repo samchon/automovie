@@ -55,10 +55,10 @@ export async function openRenderCheckpoint(
     try {
       // A session that failed to open has nothing to close; its failure
       // reached the call that opened it.
-      await opening?.then(
-        (session: ISession): Promise<void> => session.close(),
-        (): void => undefined,
+      const session: ISession | undefined = await opening?.catch(
+        (): undefined => undefined,
       );
+      await session?.close();
     } finally {
       try {
         if (ticket !== undefined) await releaseRenderOutput(lock, ticket);
