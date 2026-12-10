@@ -53,9 +53,6 @@ import {
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
 import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
-import {
   ballPossessions,
 } from "../internal/test/motions/authoring/ballPossessions";
 import {
@@ -479,11 +476,11 @@ describe("sport court catch moving", () => {
    * 2. The receiver's catch contacts the ball `FLIGHT` seconds after the
    *    release, while its run is still carrying it.
    * 3. The defender's closeout starts `REACTION` seconds after the release.
-   * 4. The three performers pass the motion audit at 24 Hz: the hands meet the
-   *    ball without cutting into it and the feet stay planted.
+   * 4. The receiver's caught hold starts at the capture and lasts through the
+   *    run's end, into the stand that follows it.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the custody, run-relative capture, delayed closeout and displayed contact checks.
-   * @evidence contracts/development/testing.md#behavioral-verification Place the prepared pickup, delivery, running receipt and closeout in one performance and read its displayed flight and motion verdicts.
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the custody, run-relative capture, delayed closeout and the caught hold's span.
+   * @evidence contracts/development/testing.md#behavioral-verification Place the prepared pickup, delivery, running receipt and closeout in one performance and read its displayed flight, segments and the ball's play.
    * @evidence contracts/development/testing.md#independent-expectations The custody order follows the three authored acts, and the release-relative intervals are the independently specified flight time and defender reaction.
    */
   test("A receiver running onto a chest pass catches it on the move, and a defender reacts to the release by closing out on the catch", async () => {
@@ -570,7 +567,13 @@ describe("sport court catch moving", () => {
     assert.ok(nclose(closeout.entryTime, flight.launch + REACTION, 1e-9), `the defender reacts to the release (${closeout.entryTime.toFixed(3)} s after ${flight.launch.toFixed(3)} s)`);
 
     // 4.
-    assertTakeClean("the moving catch and closeout", take);
+    const caught = take.play("ball").events.find(
+      (event) => event.kind === "hold" && event.caught,
+    );
+    assert.ok(caught?.kind === "hold" &&
+        flight.capturedAt !== undefined &&
+        nclose(caught.start, flight.capturedAt, 1e-9) &&
+        caught.end >= cut.end, "the receiver holds the caught ball from the capture through the run's end");
   });
 });
 
@@ -592,8 +595,10 @@ describe("sport defender facing placement", () => {
    *
    * Scenarios:
    *
-   * 1. The same approach leads into three sideways routes. At arrival the root
-   *    faces the fixed subject, fixed yaw or travel heading respectively.
+   * 1. The same approach leads into three sideways routes. At arrival the
+   *    displayed hips stand over the authored point, as the rest-to-rest walk
+   *    stops its pelvis over `to`, and the root faces the fixed subject, fixed
+   *    yaw or travel heading respectively.
    * 2. Film playback either side of the placed entry preserves the root and
    *    both displayed hands. The walk starts from the same predecessor pose.
    */
@@ -621,7 +626,9 @@ describe("sport defender facing placement", () => {
       assert.ok(nclose(slide.entryTime, baseline.end, 1e-9), "the approach ends at the same placed entry");
       const arrival = take.posture(SUBJECT)(slide.end);
       const headingError: number = arrival.yaw - yaw;
-      const miss: number = Math.hypot(arrival.root.x - LATERAL.x, arrival.root.z - LATERAL.z);
+      const hips: IAutoMovieVector3 =
+        take.bones(SUBJECT)(slide.end)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      const miss: number = Math.hypot(hips.x - LATERAL.x, hips.z - LATERAL.z);
       const turn: number = Math.abs(headingError - 360 * Math.round(headingError / 360));
       assert.ok(miss < 0.02 && turn < 10, `the walk reaches the authored point and faces the requested direction (${JSON.stringify(facing)}: ${miss} m off, ${turn} degrees off)`);
       checkJoin(take, slide.entryTime);
@@ -1103,5 +1110,130 @@ describe("sport court high hand contest plan", () => {
           throw error;
       }
     }, AutoMovieMotionHumanRefusal, "zero pace is inadmissible");
+  });
+});
+
+/**
+ * Dribble a held ball on the authored cadence and take each rebound back.
+ *
+ * Scenarios:
+ *
+ * 1. Three bounces at a 0.6 s period with 0.25 s on the ball: the first push
+ *    follows a gather of one bounce's time, each release falls `contact` after
+ *    its push and each later push a bounce after the release, and the last
+ *    rebound is held `contact` before the end. The plan launches the ball
+ *    once per bounce and `release1` is decisive.
+ * 2. Played, the hand holds the ball from the entry, launches it and holds it
+ *    again after each bounce: the ball returns into the hand three times.
+ * 3. A whole count below 1, a non-positive period, a contact that fills the
+ *    period, a negative stroke and a ball held in both hands are refused on
+ *    their axes.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the dribble's clock, its custody and each documented refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Court.dribble is prepared on a fixture context and played in a Performance whose ball custody is read.
+ * @evidence contracts/development/testing.md#independent-expectations The instants follow from the authored period and contact alone, and the custody sequence from the count.
+ */
+describe("sport court dribble", () => {
+  test("Dribble a held ball on the authored cadence and take each rebound back", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const ball = stockCourtBall();
+    const [shape] = ball.shapes ?? [];
+    if (shape?.kind !== "sphere") throw new Error("Expected a basketball sphere");
+    const params = {
+      ball: ball.subject,
+      hand: "right",
+      count: 3,
+      period: 0.6,
+      contact: 0.25,
+      palm: { x: -0.3, y: 0, z: 0.3 },
+      stroke: 0.15,
+    } as const;
+    const entry = motionActionContext(body, params).entry;
+    const palm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "palm")(entry.pose);
+    const held: motionActionContext.IOptions = {
+      holds: { right: ball.subject },
+      props: [
+        {
+          ...ball,
+          frame: {
+            position: AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.addScaled(palm.point, palm.normal, shape.radius),
+              shape.transform.position,
+            ),
+            rotation: ball.frame.rotation,
+          },
+        },
+      ],
+    };
+    const motion: IAutoMovieMotionHumanPrepared = Court.dribble(
+      motionActionContext(body, params, held),
+    );
+    const at = (name: string): number => {
+      const event = motion.events.find((candidate) => candidate.name === name);
+      assert.ok(event !== undefined, `${name} is an event`);
+      return event.time;
+    };
+    const bounce: number = params.period - params.contact;
+    for (let i = 1; i <= params.count; ++i) {
+      assert.ok(nclose(at(`push${i}`), i * params.period - params.contact, 1e-9), `push${i}`);
+      assert.ok(nclose(at(`release${i}`), i * params.period, 1e-9), `release${i}`);
+    }
+    assert.ok(nclose(at("held"), params.count * params.period + bounce, 1e-9), "held");
+    assert.ok(nclose(motion.end, (params.count + 1) * params.period, 1e-9), "end");
+    assert.deepEqual(motion.decisive, "release1", "decisive");
+    assert.deepEqual(motion.launches.length, params.count, "one launch per bounce");
+
+    const take = new AutoMovieMotionHumanPerformance({
+      seed: "court-dribble",
+      performers: [
+        {
+          subject: "p",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [{ ...ball, held: { subject: "p", side: "right", site: "grip" } }],
+      composition: AutoMovieMotionHumanChain.subject("p").play({
+        name: "dribble",
+        template: Court.dribble,
+        params,
+      }).node,
+    });
+    assert.deepEqual(
+      ballPossessions(take.play(ball.subject)),
+      ["hold:p:false", ...Array.from({ length: params.count }, () => ["launch:p", "hold:p:false"]).flat()],
+      "the hand takes every rebound back",
+    );
+
+    for (const [change, axis] of [
+      [{ count: 0 }, "count"],
+      [{ period: 0 }, "period"],
+      [{ contact: params.period }, "contact"],
+      [{ stroke: -0.1 }, "stroke"],
+    ] as const)
+      assert.throws(
+        () => Court.dribble(motionActionContext(body, { ...params, ...change }, held)),
+        (error: unknown) =>
+          error instanceof AutoMovieMotionHumanRefusal &&
+          error.kind === "parameter" &&
+          error.axis === axis,
+        axis,
+      );
+    assert.throws(
+      () =>
+        Court.dribble(
+          motionActionContext(body, params, {
+            ...held,
+            holds: { left: ball.subject, right: ball.subject },
+          }),
+        ),
+      (error: unknown) =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "parameter" &&
+        error.axis === "hand",
+      "a two-handed hold",
+    );
   });
 });

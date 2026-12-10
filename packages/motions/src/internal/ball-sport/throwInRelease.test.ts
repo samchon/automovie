@@ -43,6 +43,39 @@ describe("throwInRelease", () => {
     assert.ok(Math.abs(launch.velocity.z - component) <= 1e-6);
   });
 
+  test("passes the target the authored flight time after the release", () => {
+    const target: IAutoMovieVector3 = { x: 1, y: 1.6, z: 7 };
+    const time: number = 0.9;
+    const result = throwInRelease(
+      { kind: "throwIn", prop: "ball", at: target, flightDuration: time },
+      clock,
+      releasePoint,
+      30,
+    );
+    assert.ok(result !== undefined);
+    const { velocity } = result.launches[0]!;
+    // Under gravity alone the ball stands at p + v t - g t^2 / 2 at time t.
+    const g: number = AutoMovieEngineGravity.STANDARD;
+    assert.ok(Math.abs(releasePoint.x + velocity.x * time - target.x) <= 1e-9);
+    assert.ok(
+      Math.abs(releasePoint.y + velocity.y * time - (g * time * time) / 2 - target.y) <= 1e-9,
+    );
+    assert.ok(Math.abs(releasePoint.z + velocity.z * time - target.z) <= 1e-9);
+    assert.throws(
+      () =>
+        throwInRelease(
+          { kind: "throwIn", prop: "ball", at: target, flightDuration: 0 },
+          clock,
+          releasePoint,
+          30,
+        ),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "parameter" &&
+        error.axis === "flightDuration",
+    );
+  });
+
   test("refuses a missing target or a point above the launch angle", () => {
     assert.throws(
       () =>

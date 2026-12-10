@@ -10,25 +10,38 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAthletics,
+  IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanForehand,
+  IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanKickBall,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanRacket,
+  IAutoMovieMotionHumanRelayPass,
   IAutoMovieMotionManner,
+  IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSport,
+  AutoMovieMotionHumanVariation,
 } from "../index";
 import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset";
+import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 
@@ -36,6 +49,32 @@ describe("AutoMovieMotionHumanSport", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
   function fixture(): Promise<IAutoMovieMotionHumanBody> {
     return (body ??= humanFixtureBody("m-average"));
+  }
+
+  /**
+   * Asserts a ball strike refuses a target on the floor under the ball's
+   * centre on `target`, carrying the authored target as the refusal's value.
+   */
+  function refusesTargetOver(
+    centre: IAutoMovieVector3,
+    strike: (target: IAutoMovieMotionTarget) => unknown,
+  ): void {
+    const over: IAutoMovieMotionTarget = {
+      kind: "point",
+      frame: "world",
+      at: { x: centre.x, y: 0, z: centre.z },
+    };
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => strike(over),
+    );
+    assert.ok(
+      refusal !== null &&
+        refusal.kind === "parameter" &&
+        refusal.axis === "target" &&
+        refusal.value === over,
+      `parameter on target, carrying it: ${String(refusal)}`,
+    );
   }
 
   test("refuses a racket position that has no law, naming the kind", async () => {
@@ -149,17 +188,95 @@ describe("AutoMovieMotionHumanSport", () => {
     refused({ speed: 10, lift: -0.1 }, "parameter", "lift");
     assert.ok(kick({ speed: 10, lift: 0 }).end > 0, "a level launch admitted");
     refused({}, "affordance", "ball", [{ ...ball, shapes: [] }]);
-    refused(
-      {
-        target: {
-          kind: "point",
-          frame: "world",
-          at: { x: centre.x, y: 0, z: centre.z },
-        },
+    refusesTargetOver(centre, (target) => kick({ target }));
+  });
+
+  /**
+   * A header meets the ball at the authored second and refuses each
+   * documented input.
+   *
+   * Scenarios:
+   *
+   * 1. A football hangs before the forehead: the contact falls on the authored
+   *    `impact` second and the authored recovery follows; `stroke` is
+   *    decisive.
+   * 2. Each refusal beside an admitted neighbour: a zero `impact`, `recovery`
+   *    or `speed`, a lift without speed or below zero, a ball without a
+   *    sphere, and a target over the ball, carried as the refusal's value.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock and each refusal's axis.
+   * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry and its events are read.
+   * @evidence contracts/development/testing.md#independent-expectations The beats are the authored lengths.
+   */
+  test("heads a ball at the authored second and refuses each documented input", async () => {
+    const performer: IAutoMovieMotionHumanBody = await fixture();
+    const model = AutoMovieArchetypeSphericalBall.create({
+      id: "ball",
+      kind: "football",
+    });
+    const [shape] = model.shapes();
+    if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
+    const head: IAutoMovieVector3 =
+      performer.rest[AutoMovieEngineBoneIndex.head]!;
+    const centre: IAutoMovieVector3 = { x: head.x, y: head.y, z: head.z + 0.25 };
+    const ball: IAutoMovieMotionHumanProp = {
+      subject: "ball",
+      frame: {
+        position: AutoMovieEngineVector3.subtract(centre, shape.transform.position),
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
-      "parameter",
-      "target",
-    );
+      points: {},
+      affordances: model.affordances,
+      shapes: model.shapes(),
+      body: model.body,
+    };
+    const header = (
+      params: Partial<IAutoMovieMotionHumanHeader.IParams>,
+      props: readonly IAutoMovieMotionHumanProp[] = [ball],
+    ): IAutoMovieMotionHumanPrepared =>
+      AutoMovieMotionHumanSport.header(
+        motionActionContext<IAutoMovieMotionHumanHeader.IParams>(
+          performer,
+          { ball: "ball", impact: 0.4, recovery: 0.5, ...params },
+          { props },
+        ),
+      );
+    const prepared: IAutoMovieMotionHumanPrepared = header({ speed: 8 });
+    for (const [name, time] of [
+      ["ready", 0],
+      ["stroke", 0.4],
+      ["relax", 0.9],
+    ] as const) {
+      const event = prepared.events.find((candidate) => candidate.name === name);
+      assert.ok(event !== undefined, `event ${name}`);
+      assert.ok(Math.abs(event.time - time) < 1e-9, `${name} at ${time} s`);
+    }
+    assert.equal(prepared.decisive, "stroke");
+
+    const refused = (
+      params: Partial<IAutoMovieMotionHumanHeader.IParams>,
+      kind: string,
+      axis: string,
+      props?: readonly IAutoMovieMotionHumanProp[],
+    ): void =>
+      assert.throws(
+        () => header(params, props),
+        (error: unknown) =>
+          error instanceof AutoMovieMotionHumanRefusal &&
+          error.kind === kind &&
+          error.axis === axis,
+        `${kind} on ${axis}`,
+      );
+    for (const axis of ["impact", "recovery"] as const) {
+      refused({ [axis]: 0 }, "parameter", axis);
+      assert.ok(header({ [axis]: 0.3 }).end > 0, `${axis} admitted`);
+    }
+    refused({ speed: 0 }, "parameter", "speed");
+    refused({ lift: 1 }, "parameter", "lift");
+    refused({ speed: 8, lift: -0.1 }, "parameter", "lift");
+    assert.ok(header({ speed: 8, lift: 0 }).end > 0, "a level launch admitted");
+    refused({}, "affordance", "ball", [{ ...ball, shapes: [] }]);
+    refusesTargetOver(centre, (target) => header({ target }));
   });
 
   /**
@@ -176,8 +293,9 @@ describe("AutoMovieMotionHumanSport", () => {
    * 2. With `speed`, the ball leaves at the contact second along the level
    *    line toward the target at that speed.
    * 3. Each refusal beside an admitted neighbour: an `impact` at the swing's
-   *    length, a zero `recovery` or `speed`, a lift without speed, a ball
-   *    without a sphere and a racket the hand does not hold.
+   *    length, a zero `recovery` or `speed`, a lift without speed or below
+   *    zero, a ball without a sphere, a racket the hand does not hold, and a
+   *    target over the ball, carried as the refusal's value.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the launch and each refusal's axis.
    * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry holding the racket, and its events and launch are read.
@@ -287,8 +405,11 @@ describe("AutoMovieMotionHumanSport", () => {
     refused({ recovery: 0 }, "parameter", "recovery");
     refused({ speed: 0 }, "parameter", "speed");
     refused({ lift: 1 }, "parameter", "lift");
+    refused({ speed: 9, lift: -0.1 }, "parameter", "lift");
+    assert.ok(swing({ speed: 9, lift: 0 }).end > 0, "a level return admitted");
     refused({}, "affordance", "ball", [{ ...ball, shapes: [] }, racket]);
     refused({}, "affordance", "tool", [ball, racket], {});
+    refusesTargetOver(centre, (target) => swing({ target }));
   });
 
   test("swings a stroke in the racket hand and cuts from relax", async () => {
@@ -424,6 +545,244 @@ describe("AutoMovieMotionHumanSport", () => {
         `${bone} travels ${AutoMovieEngineVector3.length(travel(half))} m at half intensity, ${AutoMovieEngineVector3.length(travel(full))} m at full; off by ${halved} m`,
       );
     });
+  });
+});
+
+/**
+ * A relay pass, one role of it, is planned on the arm's clock over the run
+ * (#4932).
+ *
+ * Scenarios:
+ *
+ * 1. The outgoing role leaves the swing one free-movement time of its measured
+ *    travel before the pass, meets the authored palm at the pass second less
+ *    the action's start, holds the hand-over hold and returns over the same
+ *    travel; `pass` is decisive.
+ * 2. The incoming role meets its partner's palm at the same second as a touch.
+ * 3. A worn baton, an outgoing role with no palm and a pass before the arm can
+ *    reach it are refused on their axes, the early pass with its earliest
+ *    second, beside the admitted mimed pass.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names each role's timing, the decisive pass and each documented refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares the public relay template on fixture contexts and reads the plan's events, end and refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The pass second is the authored film second less the context's offset; the reach and return times are read from the public reach measure and free-movement time, and the hold from the public defaults.
+ */
+describe("relay pass", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const PALM: IAutoMovieVector3 = { x: -0.25, y: -0.05, z: -0.35 };
+  const OFFSET = 2;
+  const TIME = 3.5;
+  const nclose = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
+
+  /** The partner, standing just ahead and to the left. */
+  const partner: IAutoMovieMotionHumanPosture = new AutoMovieMotionHumanPerformance({
+    seed: "unit",
+    performers: [
+      {
+        subject: "b",
+        body,
+        at: { x: 0.35, y: 0, z: 0.45 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    composition: { type: "sequence", parts: [] },
+  }).posture("b")(0);
+
+  function context(
+    params: Partial<IAutoMovieMotionHumanRelayPass.IParams>,
+    palm: IAutoMovieVector3 | null = PALM,
+  ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams> {
+    return motionActionContext<IAutoMovieMotionHumanRelayPass.IParams>(
+      body,
+      {
+        role: "outgoing",
+        partner: "b",
+        time: TIME,
+        ...(palm === null ? {} : { palm }),
+        ...params,
+      },
+      {
+        offset: OFFSET,
+        partners: [
+          {
+            subject: "b",
+            body,
+            plan: { end: 4, events: [], contacts: [], posture: () => partner },
+          },
+        ],
+      },
+    );
+  }
+
+  function at(motion: IAutoMovieMotionHumanPrepared, name: string): number {
+    const event = motion.events.find((e): boolean => e.name === name);
+    assert.ok(event !== undefined, `${name} is an event`);
+    return event.time;
+  }
+
+  test("plans each role's reach, pass, hold and return around the shared second", () => {
+    const pass: number = TIME - OFFSET;
+    const hold: number = AutoMovieMotionHumanDefaults.number(context({}), {
+      key: "handover.hold",
+    }).value;
+    const roles: [
+      IAutoMovieMotionHumanRelayPass.IParams["role"],
+      IAutoMovieMotionFrameTarget,
+      IAutoMovieMotionHumanEffector,
+    ][] = [
+      [
+        "outgoing",
+        {
+          type: "offset",
+          of: { type: "root" },
+          transform: {
+            position: PALM,
+            rotation: { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2, w: 0 },
+          },
+        },
+        { type: "hand", side: "right", surface: "palm" },
+      ],
+      [
+        "incoming",
+        { type: "site", entity: "b", site: "palmRight" },
+        { type: "hand", side: "right", surface: "fist" },
+      ],
+    ];
+    for (const [role, target, effector] of roles) {
+      const occurrence = context({ role });
+      const travel: number = AutoMovieMotionHumanReach.prepareMeasure(
+        occurrence,
+        { limb: "rightArm", side: "right", target, effector },
+      )(pass).travel;
+      const reach: number = AutoMovieMotionHumanVariation.transport(
+        occurrence,
+        { distance: travel, target: 0 },
+      ).duration;
+      const motion: IAutoMovieMotionHumanPrepared =
+        AutoMovieMotionHumanSport.relayPass(occurrence);
+      assert.ok(nclose(at(motion, "reach"), pass - reach), `${role} leaves the swing ${reach} s before the pass`);
+      assert.ok(nclose(at(motion, "pass"), pass), `${role} meets the goal at ${pass} s`);
+      assert.ok(nclose(at(motion, "back"), pass + hold), `${role} holds ${hold} s`);
+      assert.ok(motion.end > pass + hold, `${role} returns after the hold`);
+      assert.equal(motion.decisive, "pass", role);
+    }
+  });
+
+  test("refuses a worn baton, a missing palm and a pass the arm cannot reach in time", () => {
+    const refused = (
+      params: Partial<IAutoMovieMotionHumanRelayPass.IParams>,
+      axis: string,
+      palm: IAutoMovieVector3 | null = PALM,
+    ): AutoMovieMotionHumanRefusal => {
+      try {
+        AutoMovieMotionHumanSport.relayPass(context(params, palm));
+      } catch (error: unknown) {
+        assert.ok(
+          error instanceof AutoMovieMotionHumanRefusal &&
+            error.kind === "parameter" &&
+            error.axis === axis,
+          `${axis}: ${String(error)}`,
+        );
+        return error;
+      }
+      throw new Error(`${axis} was admitted`);
+    };
+    refused({ baton: "baton", end: "front" }, "baton");
+    refused({}, "palm", null);
+    const early: AutoMovieMotionHumanRefusal = refused({ time: OFFSET + 0.01 }, "time");
+    assert.ok(
+      early.feasible?.kind === "range" &&
+        early.feasible.minimum !== null &&
+        early.feasible.minimum > OFFSET + 0.01,
+      "the early pass names the earliest second the arm can reach",
+    );
+    const earliest: number =
+      early.feasible?.kind === "range" ? early.feasible.minimum! : Number.NaN;
+    assert.doesNotThrow(() =>
+      AutoMovieMotionHumanSport.relayPass(context({ time: earliest + 1e-6 })),
+    );
+    assert.doesNotThrow(() =>
+      AutoMovieMotionHumanSport.relayPass(context({ role: "incoming" }, null)),
+    );
+  });
+});
+
+/**
+ * A baseball fielding position is a squat phrase on the crouch's clock
+ * (#4935).
+ *
+ * Scenarios:
+ *
+ * 1. Each position sets over its squat's descent, holds `hold` seconds from
+ *    `ready` and rises over the same time; `ready` is decisive. The catcher's
+ *    deep squat descends longer than the grounder's parallel one by the square
+ *    root of its greater knee travel, sqrt(150 / 100).
+ * 2. The batting stance, a catcher's crouch with no glove and a negative hold
+ *    are refused on their axes, beside the admitted zero hold and the grounder,
+ *    which takes no glove.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names each position's phrase, the decisive instant and each documented refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares the public baseball template on fixture contexts and reads the plan's events, end and refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The hold is the authored seconds, the rise equals the descent, and the descents' ratio is the cited square root of the knee travels.
+ */
+describe("baseball", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const GLOVE: IAutoMovieVector3 = { x: 0.1, y: -0.3, z: 0.55 };
+  const nclose = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
+
+  function prepare(
+    params: IAutoMovieMotionHumanBaseball.IParams,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanSport.baseball(
+      motionActionContext<IAutoMovieMotionHumanBaseball.IParams>(body, params),
+    );
+  }
+
+  function at(motion: IAutoMovieMotionHumanPrepared, name: string): number {
+    const event = motion.events.find((e): boolean => e.name === name);
+    assert.ok(event !== undefined, `${name} is an event`);
+    return event.time;
+  }
+
+  test("sets, holds and rises over each position's squat", () => {
+    const descents: number[] = [];
+    for (const params of [
+      { kind: "catcherCrouch", glove: GLOVE, hold: 2 },
+      { kind: "groundBall", hold: 2 },
+    ] as const satisfies readonly IAutoMovieMotionHumanBaseball.IParams[]) {
+      const motion: IAutoMovieMotionHumanPrepared = prepare(params);
+      const set: number = at(motion, "set");
+      const ready: number = at(motion, "ready");
+      const relax: number = at(motion, "relax");
+      assert.ok(nclose(set, 0), `${params.kind} sets at the start`);
+      assert.ok(nclose(relax - ready, 2), `${params.kind} holds 2 s`);
+      assert.ok(nclose(motion.end - relax, ready - set), `${params.kind} rises as long as it set`);
+      assert.equal(motion.decisive, "ready", params.kind);
+      descents.push(ready - set);
+    }
+    assert.ok(
+      Math.abs(descents[0]! / descents[1]! - Math.sqrt(150 / 100)) < 1e-4,
+      `the deep squat's descent is sqrt(1.5) of the parallel one's: ${descents[0]} / ${descents[1]}`,
+    );
+  });
+
+  test("refuses the batting stance, a glove-less catcher and a negative hold", () => {
+    for (const [params, axis] of [
+      [{ kind: "battingStance", hold: 1 }, "kind"],
+      [{ kind: "catcherCrouch", hold: 1 }, "glove"],
+      [{ kind: "groundBall", hold: -0.1 }, "hold"],
+    ] as const satisfies readonly (readonly [IAutoMovieMotionHumanBaseball.IParams, string])[])
+      assert.throws(
+        () => prepare(params),
+        (error: unknown) =>
+          error instanceof AutoMovieMotionHumanRefusal &&
+          error.kind === "parameter" &&
+          error.axis === axis,
+        axis,
+      );
+    assert.doesNotThrow(() => prepare({ kind: "groundBall", hold: 0 }));
+    assert.doesNotThrow(() => prepare({ kind: "catcherCrouch", glove: GLOVE, hold: 1 }));
   });
 });
 

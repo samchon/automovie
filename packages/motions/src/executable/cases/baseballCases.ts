@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBaseball,
@@ -15,6 +12,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -22,24 +20,26 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
-// This case waits for its action's prepared entry.
-const TEMPLATE:
-  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanBaseball.IParams>
-  | undefined = undefined;
+const TEMPLATE: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanBaseball.IParams> =
+  AutoMovieMotionHumanSport.baseball;
+
+/** Seconds each case holds its position: the case's, read at mid-hold. */
+const HOLD: number = 1;
 
 /*
- * Capture cases of the baseball positions from quiet standing.
+ * Capture cases of the baseball fielding positions from quiet standing. The
+ * batting stance is refused until a public strike keeps a second hand on the
+ * bat, so it has no case.
  *
  * Every case reports foot slip at most 5 mm (the issue's planted-foot bound)
  * and no range-of-motion overshoot, and each planted foot within 5 mm of the
  * floor. Beyond that, mid-hold:
  *
  * - `baseball-catcherCrouch`: the glove palm at least half an arm ahead of the
- *   chest;
- * - `baseball-groundBall`: the glove palm within 10 cm of the floor;
- * - `baseball-battingStance`: the two fists within a hand's length of each other
- *   at the right shoulder's height, within 10 cm, and the feet at least three
- *   half shoulder widths apart.
+ *   chest; the glove is given at the crouched catcher's knee-to-chest height
+ *   (a shank and half a thigh above the floor), left of the midline by half a
+ *   shoulder width, an arm ahead of the standing pelvis;
+ * - `baseball-groundBall`: the glove palm within 10 cm of the floor.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -50,20 +50,9 @@ export function* baseballCases(
   const kinds = [
     "catcherCrouch",
     "groundBall",
-    "battingStance",
   ] as const satisfies readonly IAutoMovieMotionHumanBaseball.Kind[];
   for (const id of bodies) {
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    if (TEMPLATE === undefined) {
-      for (const kind of kinds)
-        out.push(
-          FamilyCaseKit.refused(
-            `baseball-${kind}${suffix}`,
-            "baseball has no prepared template",
-          ),
-        );
-      continue;
-    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
@@ -90,7 +79,18 @@ export function* baseballCases(
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "baseball",
             template: TEMPLATE,
-            params: { kind },
+            params:
+              kind === "catcherCrouch"
+                ? {
+                    kind,
+                    hold: HOLD,
+                    glove: {
+                      x: m.shoulderHalfWidth / 2,
+                      y: m.shank + m.thigh / 2 - m.hipHeight,
+                      z: m.upperArm + m.forearm,
+                    },
+                  }
+                : { kind, hold: HOLD },
           }).node,
         });
       } catch (error) {
@@ -139,34 +139,6 @@ export function* baseballCases(
             name: "glove palm above the floor",
             passed: glove.y >= 0 && glove.y <= 0.1,
             detail: `${(glove.y * 1000).toFixed(1)} mm (0 to 100.0 mm)`,
-          });
-          break;
-        }
-        case "battingStance": {
-          verdicts.push(
-            everydayVerdicts.within(
-              "fists apart on the handle",
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(
-                  at("leftHand"),
-                  at("rightHand"),
-                ),
-              ),
-              m.hand,
-              "mm",
-            ),
-            everydayVerdicts.within(
-              "fists off the right shoulder's height",
-              Math.abs(at("rightHand").y - at("rightUpperArm").y),
-              0.1,
-              "mm",
-            ),
-          );
-          const apart: number = Math.abs(at("leftFoot").x - at("rightFoot").x);
-          verdicts.push({
-            name: "feet three half shoulder widths apart",
-            passed: apart >= 3 * m.shoulderHalfWidth,
-            detail: `${(apart * 1000).toFixed(1)} mm`,
           });
           break;
         }

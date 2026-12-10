@@ -9,6 +9,7 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
+import { ballistic } from "../custody/ballistic";
 import {
   launches as throwObjectLaunchLaunches,
 } from "../throwing/throw-object-launch/launches";
@@ -19,14 +20,19 @@ import type {
   IThrowInReleaseResult,
 } from "./throw-in-release/IThrowInReleaseResult";
 
-/** Prepare the soccer throw-in's held ball release. */
+/**
+ * Prepare the soccer throw-in's held ball release: through `at` the authored
+ * `flightDuration` after the release, or along the line rising at `degrees`
+ * when no time is given.
+ */
 export function throwInRelease(
   params: IAutoMovieMotionHumanBallSport.IParams,
   clock: IAutoMovieMotionClock,
   point: IAutoMovieVector3,
   degrees: number,
 ): IThrowInReleaseResult | undefined {
-  const { prop, at }: IAutoMovieMotionHumanBallSport.IParams = params;
+  const { prop, at, flightDuration }: IAutoMovieMotionHumanBallSport.IParams =
+    params;
   if (prop === undefined) return undefined;
   if (at === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -38,7 +44,18 @@ export function throwInRelease(
       fix: "give `at`, or leave out `prop` for an implied ball",
     });
   const velocity: IAutoMovieVector3 | undefined =
-    throwObjectLaunchPrepareAimed(degrees)(point, at);
+    flightDuration === undefined
+      ? throwObjectLaunchPrepareAimed(degrees)(point, at)
+      : ballistic(
+          point,
+          at,
+          AutoMovieMotionHumanRefusal.Bound.above(
+            "flightDuration",
+            flightDuration,
+            0,
+            "s",
+          ),
+        );
   if (velocity === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",

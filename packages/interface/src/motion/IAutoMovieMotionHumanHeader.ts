@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * A football header (`AutoMovieMotionHumanSport.header`): the trunk leans back,
@@ -26,7 +26,7 @@ export namespace IAutoMovieMotionHumanHeader {
      * Where the ball is sent, read at the contact second; along the heading
      * when absent.
      */
-    target?: IAutoMovieMotionFrameTarget;
+    target?: IAutoMovieMotionTarget;
 
     /** Seconds from the act's start to the contact; positive. */
     impact: number;

@@ -10,6 +10,7 @@ import type {
 import { courtRimHand } from "../internal/court-ball/courtRimHand";
 import { holdsCourtBall } from "../internal/court-ball/holdsCourtBall";
 import { prepareCourtChestPass } from "../internal/court-ball/prepareCourtChestPass";
+import { prepareCourtDribble } from "../internal/court-ball/prepareCourtDribble";
 import { prepareCourtStageCatch } from "../internal/court-ball/prepareCourtStageCatch";
 import { prepareHighHandContest } from "../internal/court-ball/prepareHighHandContest";
 
@@ -58,6 +59,52 @@ export namespace AutoMovieMotionHumanCourt {
     context: IAutoMovieMotionHumanActionContext<IChestPass>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareCourtChestPass(context);
+  }
+
+  /**
+   * Dribble a held basketball `count` times, standing or over a ground-level
+   * walk or run (`AutoMovieMotionHumanChain.over`).
+   *
+   * Use it for a player bouncing the ball in place or carrying it up the court:
+   * play a `run` and this over it. A pass, a shot or another dribble follows
+   * from `held`.
+   *
+   * The hand that holds the ball, palm down, takes it at the authored `palm`
+   * (a place in the performer's root frame, so a carrier's run carries it). It
+   * rides the ball down `stroke` metres over `contact` seconds and lets it go.
+   * The floor bounces the ball back into the hand at `palm` `period` seconds
+   * after the push began, and it pushes again. The first push follows a gather
+   * of one bounce's time (`period - contact`), and the hand holds the last
+   * rebound for `contact` seconds before the act ends. Each push's velocity is
+   * solved by `AutoMovieMotionHumanCustody.launch`'s `rebound` aim from where
+   * the hand stands at the next catch on the composed body and from the ball's
+   * restitution. The authored seconds are kept as given (`fixed`), so the
+   * manner does not retime them.
+   *
+   * No source gives a dribble's cadence, the hand's time on the ball, its
+   * place beside the hip or the push's travel, so all four are the author's.
+   * Skill and seed change nothing; vary the parameters between dribbles.
+   *
+   * Events: `push1`, `release1`, then `push` and `release` of each later
+   * bounce, then `held`. The decisive instant is `release1`.
+   *
+   * @param context The ball, hand, count, period, contact, palm place and
+   *   stroke.
+   * @returns The prepared dribble.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `over` for a carrier that
+   *   stands on a prop, and on `base` for a dribble entered other than
+   *   standing with no carrier. `affordance` on `ball` when the dribbling hand
+   *   does not hold the ball. `parameter` on `hand` when both hands hold it, on
+   *   `count` (a whole number of at least 1), `period` (positive), `contact`
+   *   (strictly between 0 and `period`) and `stroke` (at least 0). Also the
+   *   arm's `reach` refusals for a palm place out of reach, and the launch's
+   *   refusals for a ball without restitution or a palm below the floor.
+   * @mechanics delegated
+   */
+  export function dribble(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IDribble>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareCourtDribble(context);
   }
 
   /** A reception of an anchored sports-ball flight. */

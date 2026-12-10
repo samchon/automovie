@@ -4,12 +4,15 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
+  IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanForehand,
+  IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRacket,
+  IAutoMovieMotionHumanRelayPass,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
@@ -18,10 +21,13 @@ import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
+import { prepareBaseballPosition } from "../internal/baseball/prepareBaseballPosition";
 import { planBallSport } from "../internal/ball-sport/planBallSport";
 import { planForehand } from "../internal/ball-sport/forehand/planForehand";
+import { planHeader } from "../internal/ball-sport/header/planHeader";
 import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
+import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
@@ -89,9 +95,14 @@ export namespace AutoMovieMotionHumanSport {
   ): IAutoMovieMotionHumanPrepared {
     const planned: IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared =
       planBallSport(context);
+    // A row of the skill (`setShot`, `volleyDig`) is cut into by its family.
     return "interrupts" in planned
-      ? planned
-      : preparePlanned(context, planned, ["stand", "walk", "ballSport"]);
+      ? { ...planned, family: planned.family ?? "ballSport" }
+      : preparePlanned(context, planned, "ballSport", [
+          "stand",
+          "walk",
+          "ballSport",
+        ]);
   }
 
   /**
@@ -127,7 +138,44 @@ export namespace AutoMovieMotionHumanSport {
   export function kickBall(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, planKickBall(context));
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...planKickBall(context),
+      family: "kickBall",
+    });
+  }
+
+  /**
+   * A football header (`IAutoMovieMotionHumanHeader.IParams`): the trunk
+   * hinges about the hips and drives the forehead through the back of the
+   * ball, read where it is at the contact second, along the level line toward
+   * the target, then rises back to the stance over the authored recovery.
+   *
+   * The head strike is `AutoMovieMotionHumanWeapon.strike`'s, reading the ball
+   * live through the contact. With `speed` the ball leaves the forehead at the
+   * contact with the authored velocity; without, the forehead only meets it.
+   * The feet stay planted and the arms keep their entry pose. The manner's
+   * tempo scales both spans.
+   *
+   * Events: `ready`, `stroke` (contact) and `relax`.
+   *
+   * @param context The occurrence, with the ball, target, contact second,
+   *   recovery and launch bound.
+   * @returns The prepared header with `stroke` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `impact`,
+   *   `recovery` or `speed` that is not positive, on `lift` that is negative
+   *   or given without `speed`, and on `target` over the ball; `affordance` on
+   *   `ball` for a prop without a spherical collider; and whatever the head
+   *   strike refuses for a ball beyond the trunk's reach.
+   * @mechanics local the contact point behind the ball at the contact second
+   *   on the header's level line (`planHeader`)
+   */
+  export function header(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeader.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...planHeader(context),
+      family: "header",
+    });
   }
 
   /**
@@ -164,7 +212,10 @@ export namespace AutoMovieMotionHumanSport {
   export function forehand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForehand.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, planForehand(context));
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...planForehand(context),
+      family: "forehand",
+    });
   }
 
   /**
@@ -228,17 +279,102 @@ export namespace AutoMovieMotionHumanSport {
           ...(p.implement === undefined ? {} : { implement: p.implement }),
         },
       ),
+      "racket",
       ["stand", "walk", "racket"],
     );
   }
 
   /**
-   * Prepare a planner's plan as one carried phrase, cut into each named
-   * action from its `relax` on.
+   * One role of a relay baton pass, performed over the run that carries it
+   * (`IAutoMovieMotionHumanRelayPass.IParams`, `AutoMovieMotionHumanChain.over`).
+   *
+   * Both roles name the same film second `time`. The passing arm leaves the
+   * run's swing over its free-movement time (`AutoMovieMotionHumanVariation.transport`
+   * on the hand's measured travel to the pass goal), meets the goal at
+   * `time`, holds the hand-over hold (the defaults key `handover.hold`,
+   * Doehring et al. 2020) and returns to the swing over the same transport.
+   * The outgoing hand opens flat at the authored `palm` in the runner's root
+   * frame, palm back and fingers down (the upsweep); the incoming fist meets
+   * the outgoing runner's displayed palm, read live, exactly at `time`. Only
+   * the passing arm is claimed: the run keeps the legs, the trunk and the
+   * other arm. The pass is mimed.
+   *
+   * Events: `reach` as the arm leaves the swing, `pass` at `time`, `back` as
+   * it returns, and `end` when it is back.
+   *
+   * @param context The overlaid occurrence, with the role, partner, second,
+   *   palm, hand and zone bound.
+   * @returns The prepared pass with `pass` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `baton` or `end` (a
+   *   worn baton has no public command yet: mime the pass), on `palm` when
+   *   the outgoing role gives none, on `time` before the arm can reach the
+   *   goal from the action's start (with the earliest second), and on `zone`
+   *   when the runner at `time` lies outside it; the reach's refusals.
+   * @mechanics local the takeover zone's check along the lane (`checkZone`),
+   *   and the upsweep palm's attitude, a hand-built half turn in the root
+   *   frame (`UPSWEEP`); a public named hand attitude would take it
+   */
+  export function relayPass(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareRelayPass(context);
+  }
+
+  /**
+   * A baseball fielding position (`IAutoMovieMotionHumanBaseball.IParams`):
+   * the catcher's receiving crouch or fielding a ground ball, entered over the
+   * squat's descent, held the authored `hold` seconds and left over the same
+   * time.
+   *
+   * - `catcherCrouch`: `AutoMovieMotionHumanEveryday.crouch`'s deep squat on
+   *   raised heels (150 degrees of knee flexion, Escamilla 2001; the trunk
+   *   inclined 32.9 degrees, Endo, Miura and Sakamoto 2020; 1.22 s down at the
+   *   reference hip height, Hannan and King 2022). The glove palm opens toward
+   *   the pitch, fingers up, at the authored `glove` in the root frame as the
+   *   crouch begins; the throwing fist hangs from its shoulder clear of the
+   *   leg (the `hang` place).
+   * - `groundBall`: the parallel squat on flat heels (100 degrees, Escamilla
+   *   2001; the trunk inclined 34.7 degrees, Kasahara et al. 2024; 1.0 s down).
+   *   The glove's middle fingertip, the longest, meets the floor a forearm
+   *   ahead of the feet (the `floor` place), the reach recruiting the trunk as
+   *   the floor needs, and the throwing palm faces the glove palm, read live,
+   *   a baseball's diameter above it (Official Baseball Rules 3.01).
+   *
+   * The throwing hand is the performer's dominant one
+   * (`AutoMovieMotionHumanDominance`); the glove is on the other.
+   *
+   * The manner times the moving phases. The trunk keeps the balance over the
+   * feet through the hold. The head is left to overlays.
+   *
+   * Events: `set` at the start, `ready` at the position, `relax` as it rises.
+   *
+   * @param context The occurrence, with the kind, hold, glove and manner
+   *   bound.
+   * @returns The prepared position with `ready` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for
+   *   `battingStance` (both hands stay on the bat, and no public strike keeps
+   *   a second hand on the struck tool yet), on `glove` when a catcher's crouch
+   *   gives none, and on `hold` when it is negative; the crouch's and the
+   *   reach's refusals.
+   * @mechanics local the presented glove palm's attitude, a hand-built half
+   *   turn in the root frame (`PRESENTED`); a public named hand attitude would
+   *   take it
+   */
+  export function baseball(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareBaseballPosition(context);
+  }
+
+  /**
+   * Prepare a planner's plan as one carried phrase of the template's family,
+   * so its rows are cut into by it, cut into each named action from its
+   * `relax` on.
    */
   function preparePlanned(
     context: IAutoMovieMotionHumanActionContext,
     plan: IAutoMovieMotionHumanActionPlan,
+    family: string,
     cuts: readonly string[],
   ): IAutoMovieMotionHumanPrepared {
     const motion: ReturnType<typeof planHumanAction> = planHumanAction(
@@ -250,6 +386,7 @@ export namespace AutoMovieMotionHumanSport {
         phases: [{ name: "act", length: motion.end, fixed: true, event: false }],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      family,
       phases: { ...phases, events: () => [] },
       base: prepareHumanPlan(motion),
       parts: [],

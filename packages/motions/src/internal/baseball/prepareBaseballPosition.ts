@@ -1,0 +1,185 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBaseball,
+  IAutoMovieMotionHumanCrouch,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { CROUCH_DESCENT } from "../everyday/CROUCH_DESCENT";
+import { CROUCH_INCLINE } from "../everyday/CROUCH_INCLINE";
+import { CROUCH_KNEE } from "../everyday/CROUCH_KNEE";
+import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
+
+/**
+ * The glove palm's attitude in the root frame: the palm's outward normal
+ * (`+Y`) turned to face ahead (`+Z`) and the fingers (`+Z`) up (`+Y`), a half
+ * turn about `(0, 1, 1) / sqrt 2`: a catcher's target, open toward the pitch.
+ */
+const PRESENTED = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 } as const;
+
+/**
+ * A baseball's diameter, metres: the 9 to 9.25 inch circumference of the
+ * Official Baseball Rules (rule 3.01) divided by pi, at its middle.
+ */
+const BALL = (9.125 * 0.0254) / Math.PI;
+
+/**
+ * Prepare a baseball fielding position: into the squat its kind names over
+ * the squat's descent, held `hold` seconds, and back to standing.
+ *
+ * @param context The occurrence, with the kind, hold, glove and manner bound.
+ * @returns The prepared position with `ready` decisive.
+ * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for
+ *   `battingStance` (no public strike keeps a second hand on the bat), on
+ *   `glove` when a catcher's crouch gives none, on `hold` when it is
+ *   negative; the crouch's and the reach's refusals.
+ */
+export function prepareBaseballPosition(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
+  if (params.kind === "battingStance")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "kind",
+      value: params.kind,
+      reason:
+        "the batting stance keeps both hands on the bat, and no public strike keeps a second hand on the struck tool yet",
+      fix: "take `catcherCrouch` or `groundBall`",
+    });
+  const catcher: boolean = params.kind === "catcherCrouch";
+  if (catcher && params.glove === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "glove",
+      value: params.glove,
+      reason: "no measured study places a catcher's target, so the author must",
+      fix: "give the glove palm's centre in the root frame as the crouch begins, metres",
+    });
+  // The fielder throws with the dominant hand and wears the glove on the
+  // other.
+  const throwing: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    undefined,
+  );
+  const gloved: AutoMovieHumanSide = throwing === "right" ? "left" : "right";
+  const depth: IAutoMovieMotionHumanCrouch.Depth = catcher ? "full" : "partial";
+  const down: IAutoMovieMotionHumanPhases.Length = {
+    type: "scaled",
+    duration: CROUCH_DESCENT[depth],
+    by: "hipHeight",
+    reference: WALK_ROOT_REFERENCE_HIP,
+  };
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "set" | "ready" | "relax" | "end"
+  > = AutoMovieMotionHumanPhases.sequence(context, {
+    ...(params.manner === undefined ? {} : { manner: params.manner }),
+    phases: [
+      { name: "set", length: down },
+      {
+        name: "ready",
+        length: AutoMovieMotionHumanRefusal.Bound.least(
+          "hold",
+          params.hold,
+          0,
+          "s",
+        ),
+        still: true,
+      },
+      { name: "relax", length: down },
+    ],
+  });
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.stand(context, { phases });
+  const crouched: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanTrunk.crouch(context, {
+      phases,
+      start: "set",
+      end: "end",
+      rise: AutoMovieMotionHumanPhases.span(phases, "set", "ready"),
+      fall: AutoMovieMotionHumanPhases.span(phases, "relax", "end"),
+      depth: {
+        type: "knee",
+        degrees: CROUCH_KNEE[depth],
+        heels: catcher ? "up" : "flat",
+      },
+      pitch: CROUCH_INCLINE[depth],
+    });
+  const lowered: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
+  const glove: IAutoMovieMotionHumanEffectorGoal = catcher
+    ? {
+        effector: { type: "hand", side: gloved, surface: "palm" },
+        target: {
+          type: "offset",
+          of: { type: "root" },
+          transform: { position: params.glove!, rotation: PRESENTED },
+        },
+        align: "frame",
+      }
+    : {
+        // The longest finger's tip reaches the floor first.
+        effector: { type: "hand", side: gloved, surface: "middleTip" },
+        target: { type: "place", name: "floor" },
+        align: "contact",
+      };
+  // The catcher's throwing hand hangs clear of the leg; the fielder's palm
+  // faces the glove's palm a ball's diameter above it, riding the glove hand.
+  const bare: IAutoMovieMotionHumanEffectorGoal = catcher
+    ? {
+        effector: { type: "hand", side: throwing, surface: "grip" },
+        target: { type: "place", name: "hang", side: throwing },
+        align: "frame",
+      }
+    : {
+        effector: { type: "hand", side: throwing, surface: "palm" },
+        target: {
+          type: "offset",
+          of: { type: "site", site: gloved === "left" ? "palmLeft" : "palmRight" },
+          transform: {
+            position: { x: 0, y: BALL, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+        align: "contact",
+        track: "live",
+      };
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "baseball",
+    yields: ["head"],
+    balance: { by: "trunk", from: { event: "ready" }, to: { event: "relax" } },
+    phases,
+    base,
+    decisive: "ready",
+    parts: [
+      crouched,
+      AutoMovieMotionHumanReach.arm(lowered, {
+        phases,
+        side: gloved,
+        stages: [{ type: "goal", goal: glove, start: "ready", end: "relax" }],
+        start: "set",
+        back: "end",
+        shape: "flat",
+      }),
+      AutoMovieMotionHumanReach.arm(lowered, {
+        phases,
+        side: throwing,
+        stages: [{ type: "goal", goal: bare, start: "ready", end: "relax" }],
+        start: "set",
+        back: "end",
+        shape: catcher ? "fist" : "flat",
+      }),
+    ],
+  });
+}

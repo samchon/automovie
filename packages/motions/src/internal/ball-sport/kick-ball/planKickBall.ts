@@ -134,7 +134,7 @@ export function planKickBall(
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "target",
-        value: p.ball,
+        value: p.target,
         reason: "the target stands over the ball, so the kick has no direction",
         fix: "aim the kick at a point away from the ball",
       });

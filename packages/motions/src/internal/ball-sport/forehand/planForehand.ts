@@ -157,7 +157,7 @@ export function planForehand(
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "target",
-        value: p.ball,
+        value: p.target,
         reason: "the target stands over the ball, so the return has no direction",
         fix: "aim the return at a point away from the ball",
       });
