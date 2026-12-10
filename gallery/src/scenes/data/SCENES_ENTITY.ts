@@ -353,7 +353,8 @@ export const SCENES_ENTITY: readonly IScene[] = [
         cruise: 0.15, startSpeed: 0.15, endSpeed: 0.15,
       },
       gait: {
-        rows: [{ speed: 0.15, stride: 0.4, deviation: 0, stance: 0.625 }],
+        // A 0.4 s stride with the walk's 62.5% duty factor holds for 0.25 s.
+        rows: [{ speed: 0.15, stride: 0.4, deviation: 0, stance: 0.25 }],
         bob: 0, nod: { range: 0, timing: "bob" }, fold: { legs: 0 }, lift: { legs: 0.1 },
       },
     },
