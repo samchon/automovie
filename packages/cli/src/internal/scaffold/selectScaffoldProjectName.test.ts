@@ -34,7 +34,7 @@ test("names the package.json it cannot read", () => {
       () => selectScaffoldProjectName({ directory: ".", cwd: root }),
       (error: unknown): boolean =>
         error instanceof Error &&
-        error.message === `Cannot read the package name in ${file}` &&
+        error.message === `${file} is not JSON` &&
         error.cause instanceof SyntaxError,
     );
   });
