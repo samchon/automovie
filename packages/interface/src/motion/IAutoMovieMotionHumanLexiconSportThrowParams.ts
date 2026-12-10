@@ -62,8 +62,17 @@ export interface IAutoMovieMotionHumanLexiconSportThrowParams {
   /** A catch of a fly ball or a thrown ball in one hand. */
   gloveCatch: Omit<IAutoMovieMotionHumanCatchObject.IParams, "hands">;
 
-  /** A goalkeeper's or a receiver's catch in both hands. */
-  twoHandCatch: Omit<IAutoMovieMotionHumanCatchObject.IParams, "hands">;
+  /**
+   * A goalkeeper's or a receiver's catch in both bare palms: the throw's
+   * anchor, the ball and the seconds after its launch at which the palms take
+   * it, the author's choice with no measured default.
+   */
+  twoHandCatch: Required<
+    Pick<
+      IAutoMovieMotionHumanCatchObject.IStageParams,
+      "partner" | "ball" | "intercept"
+    >
+  >;
 
   /**
    * A football pass, shot, cross or punt with the right foot; the composition
