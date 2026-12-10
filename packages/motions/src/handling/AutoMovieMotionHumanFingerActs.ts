@@ -129,12 +129,11 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The held object, its hand, the move and its length.
    * @returns The entered base with the object's in-hand move.
-   * @throws {AutoMovieMotionHumanRefusal} A phase refuses a negative length,
-   *   and `AutoMovieMotionHumanCustody.regrip` refuses a move that takes no
-   *   time (`parameter` on `to`). It also refuses a hand that does not hold the
-   *   object, a twist beyond the forearm's arc, a site of another entity, a
-   *   rolled site without a radius, and a move without a bounded arm path or
-   *   pad contact path.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` for a
+   *   move of no positive length. `AutoMovieMotionHumanCustody.regrip` refuses
+   *   a hand that does not hold the object, a twist beyond the forearm's arc, a
+   *   site of another entity, a rolled site without a radius, and a move
+   *   without a bounded arm path or pad contact path.
    * @mechanics delegated
    */
   export function regrasp(

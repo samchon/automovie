@@ -325,7 +325,7 @@ describe("handling finger regrasp plan", () => {
    *    decisive cue, at the authored 0.5 s. Both cuts open there, and one grip
    *    window on the right hand carries the cylinder through the move.
    * 2. Another seed keeps the cue and the grip window.
-   * 3. A move that takes no time refuses on `to` beside the admitted 0.5 s, and
+   * 3. A move that takes no time refuses on `duration` beside the admitted 0.5 s, and
    *    the free left hand refuses on `prop` beside the holding right hand.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names the two moves, the cue, the window and each refusal beside its admitted value.
@@ -429,7 +429,7 @@ describe("handling finger regrasp plan", () => {
       AutoMovieMotionHumanRefusal,
       () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, duration: 0 } }),
     );
-    assert.deepStrictEqual([instant?.kind, instant?.axis], ["parameter", "to"], "a move that takes no time refuses");
+    assert.deepStrictEqual([instant?.kind, instant?.axis], ["parameter", "duration"], "a move that takes no time refuses");
     const free: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
       () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, side: "left" } }),
