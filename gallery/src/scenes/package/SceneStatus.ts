@@ -64,10 +64,16 @@ export namespace SceneStatus {
     scene: IScene,
     filed: Readonly<Record<string, number>>,
   ): string[] {
-    if (scene.composition === null) return [];
+    if (scene.composition === null) {
+      const found: string[] = [];
+      if (scene.takes.length !== 0) found.push("a planned scene cannot publish a take");
+      if (scene.refusedUntil !== undefined) found.push("a planned scene cannot carry a refusal mark");
+      return found;
+    }
     const names: string[] = unbound(scene.composition);
     const mark: number | undefined = scene.refusedUntil;
     const found: string[] = unshipped(scene.composition);
+    if (scene.takes.length === 0) found.push("a composed scene must publish at least one take");
     for (const name of names)
       if (Object.hasOwn(filed, name) === false)
         found.push(MotionInventory.missingAction(name));

@@ -20,6 +20,7 @@ describe("sceneChecks.CHECKS", () => {
     let readings: number = 0;
     for (const { name, readers } of sceneChecks.CHECKS)
       for (const { scene, takes } of readers) {
+        if (takes.length === 0) offenders.push(`${name}: ${scene} names no take`);
         const found: IScene | undefined = SCENES.find(
           (candidate: IScene): boolean => candidate.id === scene,
         );
@@ -27,9 +28,9 @@ describe("sceneChecks.CHECKS", () => {
           ++readings;
           if (found === undefined || found.composition === null)
             offenders.push(`${name}: ${scene} has no composition`);
-          else if (index >= found.takes.length)
+          else if (!Number.isInteger(index) || index < 0 || index >= found.takes.length)
             offenders.push(
-              `${name}: ${scene} take ${index} past its ${found.takes.length} takes`,
+              `${name}: ${scene} take ${index} outside its ${found.takes.length} takes`,
             );
         }
       }

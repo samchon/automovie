@@ -31,6 +31,14 @@ void test("a seated act's trial from the opening stand plays in its scene", () =
   assert.equal(made.act, "shift");
   assert.ok(made.fix.length > 0, "the refusal tells the author how to stage the seat");
   assert.equal(BakeJobs.needsScene(shift, made.kind), true);
+  const waitingRoom: IBakeJob | undefined = BakeJobs.list().find(
+    ({ kind, id }): boolean => kind === "scene" && id === "waiting-room",
+  );
+  assert.ok(waitingRoom, "the shift's staged scene has a bake job");
+  assert.deepEqual(
+    waitingRoom.composition.performers[0]?.actions.slice(0, 3).map(({ name }) => name),
+    ["everydaySit", "checkWatch", "shift"],
+  );
 
   // A standing act's copied trial bakes from the same opening stand.
   const checkWatch: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
@@ -57,8 +65,7 @@ void test("the bake holds out every scene set aside and bakes every other shown 
   assert.ok(!baked.has("meeting"), "the marked meeting must stay out of the bake");
   const wrong: string[] = [];
   for (const scene of SCENES) {
-    if (scene.composition === null || scene.hidden === true || scene.takes.length === 0)
-      continue;
+    if (scene.composition === null || scene.hidden === true) continue;
     const aside: boolean = scene.refusedUntil !== undefined;
     if (baked.has(scene.id) === aside)
       wrong.push(`${scene.id}: refusedUntil ${String(scene.refusedUntil)}, baked ${baked.has(scene.id)}`);
