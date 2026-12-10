@@ -1,6 +1,6 @@
-# render-perf handover (2026-12-10, successor session, 15:35 KST; #5083 added 16:33, its self-review batch 16:49)
+# render-perf handover (2026-12-10, successor session, 15:35 KST; #5083 added 16:33, its self-review batch 16:49; 8f263bb624's CI read 17:05; #5050's render half and the build change 17:34; warning 94 17:54)
 
-The lead's brief r4 (14:36 KST) makes render-perf's scope one mission. Research the whole scope, develop all of it in one pass, then verify all of it in one batched round. Every finding of that round is grouped by cause and each cause fixed in one batch.
+The lead's brief (r4, received about 17:04 KST) makes render-perf's scope one mission. Research the whole scope, develop all of it in one pass, then verify all of it in one batched round. Every finding of that round is grouped by cause and each cause fixed in one batch.
 
 The scope:
 - `packages/render/**`, `packages/viewer/**` and `packages/recovery/**`;
@@ -18,13 +18,20 @@ The causes and measurements behind this page are in [render-findings.md](render-
 | #3534, #3542, #5030, #5067 | Closed by their `Close` commits, awaiting merge | `test-run` 48471870048 (9088fc796e) passes render in full | None |
 | #5027 | Landed, no `Close` line | `test-run` 48471870048 | Closes from the PR body's closing line on a green head |
 | #4981 | Part 1 landed. Part 2 is 5da6fb72dd (C). Verified | C's unit tests pass in `test-run` 48471870048: render 516 files, 1,666 tests. The paired profile of 15:23 and 15:28 cuts sync p50 at 20 actors from 35.2 ms to 27.6 ms and observe p50 from 117.9 ms to 89.5 ms (Verification round). | No code commit remains, and a wiki commit carries no closing keyword, so it closes from the PR body's closing line (the lead's) |
-| #4982 | e82a6668f1 and b789b4ac23 (A) landed | `test-run` 48471870048 passes cli's 387 tests, `renderVideoImplementation.test.ts` among them, and render in full | Item 1, the real Chromium and FFmpeg render of in-repo subjects publishing `film.mp4` and a transparent `film.mov`, needs tests-ci's `campaign-cli-startup.yml` change, which was uncommitted in the tree at 15:05; `campaign-cli-startup` 48471870037 (9088fc796e) stopped at the motions build. **User-reserved:** whether #4982 closes without the production-film E2E benchmarks, which are production work outside this repository. |
+| #4982 | e82a6668f1 and b789b4ac23 (A) landed | `test-run` 48471870048 passes cli's 387 tests, `renderVideoImplementation.test.ts` among them, and render in full | Item 1, the real Chromium and FFmpeg render of in-repo subjects publishing `film.mp4` and a transparent `film.mov`, needs tests-ci's `campaign-cli-startup.yml` change, 038f45a667 (16:58:52), which 746af2276d carries. Its step "Check the scene and transparent renders publish their films" fails the job unless both reports are `published`, with `film.mp4` and with `film.mov` and a `layer`. `campaign-cli-startup` 48471870037 (9088fc796e) and 48502173549 (746af2276d) stopped at the motions build, and 48485366728 (8f263bb624) at the cli build, so the check has not run. It runs once a pushed head builds motions, which is the motion owners'. **User-reserved:** whether #4982 closes without the production-film E2E benchmarks, which are production work outside this repository. |
 | #5042 | c74da51315, 430f955c22, d7568210fa (B) and A landed. Step 2 is committed: motion-core's ea5f5e1a0d (16:16) deletes the timeline-only engine entry points with `productionSoundTimeline.ts` and `productionSoundDigest.ts`, and scaffold-cli's 60293fb1f9 (16:17) the matching `production` contracts | `test-run` 48471870048 passes engine's 10,377 tests and render's 1,666. Step 2 is unverified. The 16:27 round's render suites pass on a tree that holds it | The next pushed head's `test-run` and `build`; closes from the PR body's closing line on a green head |
 | #5079 | render-perf's half committed: eaa020c59a (recovery), febfa087eb (wording), ac628821db (render contracts, no-environment shadows). motion-core's engine half is 1ad296c2e4 (16:18) | The verification round and its fix batch (below). 1ad296c2e4 is unverified | Both halves push together on the next head; read its `test-run` and `build` |
-| #5050 | motion-visual's issue. Render's half is researched (§ #5050 below), not developed | None | motion-core's part skins in interface `model` and engine skinning (dossier, motion-visual 08:34), not started at 16:54. Render's half is developed in one pass against that interface, as § #5050 states |
+| #5050 | motion-visual's issue. Render's half is developed against motion-core's f80ae2ab84 and c509ad904a (§ #5050 below), uncommitted until its round | Not yet run. The serial chain of 17:44 was stopped and is not counted (warning 94 in § Warnings) | One vitest invocation over `scene-assembly`, `skeletal-pose`, `render-modes` and the 10 dependent files outside them, under render-perf's own lock line once the slot is free and no watch pass runs. Then a `Refs #5050` commit, whose SHA motion-visual needs before it commits the quadruped coat, the producer |
 | #5083 | 2be5ded00a (16:32, `Refs #5083`), developed in one pass at c87129382d, and its comment-only self-review batch adf634b7ee (16:47, `Refs #5083`) (§ #5083 below) | The 16:27 round (§ Verification round, #5083). The shared watch's 16:23:55 pass shows no error in render-perf's paths. adf634b7ee changes comment lines only | Closes from the PR body's closing line on a green head |
 
 A, B and C are ancestors of 9088fc796e, so `test-run` 48471870048 ran their unit tests. That run fails only in `packages/archetypes`. `build`, `test-build`, `e2e`, `website` and `campaign-cli-startup` on 9088fc796e fail in motions code (`ci/inventory.md:37`).
+
+8f263bb624 (pushed 15:11) carries none of render-perf's commits of this session, but A, B and C again. Read at 17:05, it has no red in render-perf's paths:
+- `test-run` 48485366953 passes engine (3,356 files, 10,377 tests), recovery (214, 610), render (516, 1,666) and viewer (48, 159). It fails in `archetypes` and `cli`.
+- `build` 48485366812 builds interface, recovery, render and viewer, then fails in cli: `openRenderCheckpoint.ts:60`, TS13039 (`promise/prefer-catch`).
+- `test-build` 48485366750 and `website` 48485366680 fail on three `motions` type errors. `e2e` 48485366754 and `campaign-cli-startup` 48485366728 fail at their build steps.
+
+746af2276d (pushed 17:09:34) carries every render-perf commit through baa630234b. Its runs, read between 17:34:03 and 17:38:14, have no red in render-perf's paths: the failed logs of `build` 48502173667, `test-build` 48502173517, `e2e` 48502173469, `website` 48502173502 and `campaign-cli-startup` 48502173549 name no file under render, viewer, recovery or engine sound. `campaign-cli-startup` stops at the motions build (`AutoMovieMotionHumanWorkout.ts:241`, `prepareSupportWalk.ts:48` and `:92`). `test-run` 48502173603 and `campaign-capture` 48502173580 were in progress.
 
 ## #5079: legacy and compatibility forms removed (`convention.md:36`)
 
@@ -84,20 +91,51 @@ Self-review after the commit, against `convention.md` § Comments ("Open with on
 - To fit 80 columns, `resolveSourceMass`'s variance formula writes the product without an explicit `*`.
 - Every changed line is a comment line, checked over the diff before the commit.
 
-## #5050: render's half, researched at 16:54
+## #5050: render's half
 
-`IAutoMovieMeshSkin.joints` names humanoid bones and roll helpers, and `buildSceneModel` binds a skin only against the model's skeleton (`buildSceneModel.ts:333-354`). Neither interface `model` nor engine skinning has part skins at 16:54. motion-core's design is `IAutoMovieMeshSkin.bind?: "skeleton" | "parts"`: a part skin's joints name sibling part ids, and its inverse binds come from the parts' rest (`architecture/motion-core-handover.md`, "#5050 part skins").
+The contract is motion-core's:
+- `IAutoMovieMesh.partSkin?: IAutoMovieMeshPartSkin` (f80ae2ab84), a field of its own beside `skin`. Its `joints` name the model's own rigid parts, with four influences per vertex and an optional `method`.
+- `binds` (c509ad904a) hold each joint part's model-space placement at rest, aligned with `joints`. A vertex follows `Σ w·P_j(t)·B_j⁻¹` of its rest position.
+- The binds are stored because posing rewrites part transforms (`AutoMovieEngineEntity.prepareDraw`, `AutoMovieArchetype.reposed`), and the archetype captures rebuild the model from the posed archetype on every seek (`packages/archetypes/src/executable/subjects.ts:160-202`). Render's 16:54 plan bound at the built placement, which would draw such a model undeformed while its joint bars moved. render-perf's 17:09 dossier line asked for the stored form.
+- ca164c8476 refuses a link body that lists a part-skinned part, which would move it twice (motion-core, dossier 17:13).
+- No CPU deformer goes anywhere.
 
-Render's half:
-- `buildSceneModel` builds every part first, then binds each part skin. Each joint part gets an identity `THREE.Bone` child named by its part id, since `SkeletonUtils.clone` rebinds bones by name (`RECORDED_PART.ts:7`).
-- `THREE.Skeleton` takes its inverses from the parts' rest world matrices, the rest the design names. The GPU deforms the skin by the parts' current world matrices, with no CPU pass per frame. Render therefore never calls the engine's planned `preparePartSkinMeshInto`.
+Render's half, uncommitted until its round:
+- `buildGeometry` uploads a skin's or a part skin's influences as `skinIndex` and `skinWeight`.
+- `buildSceneModel` and `prepareSceneModel` build a part-skinned mesh as an `AutoMovieRenderSkinnedMesh` of its method. A dual-quaternion one takes the patched material variant and its own depth and distance materials, as a skin does. Every part skin binds after the part loop and before `bindCollisionAssembly` reads contacts, so a skin may precede its joints in part order.
+- `bindPartSkins`:
+  - Each joint part carries one identity `THREE.Bone` named by its part id, so the bone's world is the part's however a writer moves the part. `THREE.Skeleton` and `ObjectLoader` need real bones.
+  - The inverse binds are `inverse(groupWorld_build · B_j)`, and the mesh binds at its built world matrix. In three's attached mode the drawn vertex is then `Σ w·P_j(t)·B_j⁻¹` of the rest vertex, whatever pose the model was built at and wherever it is placed later.
+  - Part skins with equal joints and binds share one skeleton. A joint naming no built part throws.
+- `PosedSkinnedMesh` caches posed positions under a pose revision that writers bump with `invalidatePose`. A part skin's joints are plain parts that generic writers move (`applySampledObjectMotion` through `buildScenePropArticulation`), so a part-skinned mesh invalidates itself in `updateMatrixWorld` and `updateWorldMatrix`, which every draw runs before culling.
+- `collectPoseCoco18Skeletons` skips a part skin. Its bones carry part ids, and quadruped part ids include `neck` and `head`.
+- Readers that need no change: `readSkin.ts` blends whatever skeleton the mesh holds, `boneAt.ts:48` names the dominant joint's part id, the edge-mode shell is a `clone(false)`, and `collisionMeshBox`, `createSurfaceVertexAdapter` and `createSurfaceAppearance` treat any skinned mesh alike.
+- The public `buildModel` doc and the `prepareSceneModel` and `PosedSkinnedMesh` docs state the part-skin path.
 
-Readers that change with it:
-- `collectPoseCoco18Skeletons.ts:88-105` reads every skinned skeleton's bones by humanoid name. Quadruped part ids include `neck` (`layQuadrupedBodyArchetype.ts:99`), so a part skin would enter the COCO-18 pass as part of a humanoid. A part skin is flagged in `userData`, which clones keep, and the collector skips it.
-- `flattenRigidParts.ts:46-47` refuses a skinned source mesh, so a part-skinned model cannot enter an instanced formation or instance set. No quadruped archetype declares a model-profile gait today, so `bakeFormationCycle` would bake no cycle for one, but the flatten refuses regardless.
-  - Without a cycle the members never move, and a part skin at its bind pose is its geometry under the mesh's bind matrix. It flattens as a rigid part does.
-  - With a cycle, `CYCLE_PARS.ts:18-53` reads one `automoviePart` index per vertex: three texels per part matrix at each of two samples. A part skin needs four part indices and weights per vertex, blending the same baked part matrices linearly. That is four times the reads, so the blend applies only to a skinned part's vertices; a rigid part keeps its single index.
-- `readSkin.ts` blends whatever skeleton the mesh holds. `boneAt.ts:48` names the dominant bone, which becomes the part id.
+Decision: `flattenRigidParts.ts:46-47` keeps refusing every skinned source, part skins included. Nothing in the repository instances a part-skinned model: instance sets and formations carry trees, woods and human formations (instanced polygon), and `bakeFormationCycle` needs a humanoid skeleton. The four-weight cycle blend that baa630234b recorded has no consumer and is not built.
+
+Tests: `bindPartSkins.test.ts` (five cases), a part-skin case in `buildGeometry.test.ts` and in `collectPoseCoco18Skeletons.test.ts`, and the fixture `internal/test/render/createPartSkinnedTubeModel.ts`. The fixture is `createSkinnedTubeMesh`'s tube part-skinned to two box parts, listed before them.
+
+The producer is motion-visual's uncommitted quadruped coat (`layQuadrupedSkin.ts`, called at `layQuadrupedBodyArchetype.ts:177`), which their captures verify. Read at 17:52, without editing: `appendArchetypePartSkin.ts` binds each joint at its part's root-level `transform`, refuses a joint on a bone, and lays the skin at the origin with `skin: null`. That is the frame render binds against. Engine admission refuses a mesh with both skins (`validateMesh.ts:124-131`), so the builders' `skin ?? partSkin` never chooses between two.
+
+At 17:53 render-perf told motion-visual that the SHA waits on the round. It also confirmed their ordering: without render's half, the coat builds as a plain mesh drawn at rest while the bars it covers go clear. And it corrected their premise: `flattenRigidParts` tests the built mesh, so it refuses a part-skinned quadruped only once render's half builds it skinned, and nothing instances one.
+
+## Build: compile against built declarations (goal 2)
+
+scaffold-cli's dd76f64010 gave cli and ingest a `tsconfig.build.json` that maps each workspace dependency to its built `lib/index.d.ts` through `paths` ([startup page](scaffold-cli-startup.md#downstream-re-check-goal-2), dossier line of 17:23). c2c307104c does the same for render-perf's packages, over the closure each build program reaches:
+- recovery maps engine and interface;
+- render maps engine, ingest and interface;
+- viewer maps render plus engine, ingest and interface, since `paths` also resolves the imports inside render's declarations, and `AutoMovieRenderCaptureRecord.ts` and `AutoMovieRenderFormationCycle.ts` import engine.
+
+Only `src/internal/test`, which builds exclude, imports `@automovie/config`. Rolldown externalizes bare specifiers. No workflow or script builds these packages alone.
+
+| Package | `build` 48485366812 | 48502173667, config unchanged |
+| --- | ---: | ---: |
+| recovery | 103.6 s | 55.6 s |
+| render | 83 s | 61.0 s |
+| viewer | 140 s | 59.9 s |
+
+In 48502173667, ingest fell from 99 s to 15.1 s and cli from 146 s to 15.9 s, while unchanged builds moved 26-57 %. c2c307104c is unverified until the next CI `build` gives its spans and check.
 
 ## Review defects and lost local work
 
@@ -162,7 +200,7 @@ Finding of the round, fixed: `publishDisplayFrame`'s summary repeated the explic
 
 ## Commits of this session
 
-Each one is on `campaign/performance`, unpushed at 16:48 (origin at 8f263bb624), and made with `git commit --only`.
+Each one is on `campaign/performance` and made with `git commit --only`. 746af2276d, pushed at 17:09:34, carries every one through baa630234b. c2c307104c is unpushed.
 
 | Commit | Topic | Verified by |
 | --- | --- | --- |
@@ -174,6 +212,8 @@ Each one is on `campaign/performance`, unpushed at 16:48 (origin at 8f263bb624),
 | 2be5ded00a | #5083: each function contract in its JSDoc (`Refs #5083`), 104 files | The 16:27 round |
 | e0d82df778 | Wiki: #5083, its round, GPU rows 14 and 15 | None needed |
 | adf634b7ee | #5083 self-review: one-line JSDoc openings (`Refs #5083`), 40 files, comment lines only | None needed: no code line changes |
+| 5c20b6a6dd, 6c6889abed, e396632ae1, baa630234b | Wiki: the #5083 self-review, #5050's research, F3's per-frame split, disclosures | None needed |
+| c2c307104c | Build: recovery, render and viewer compile against built declarations (§ Build) | The next CI `build` |
 
 e0d82df778 carries this page, `render-gpu-inventory.md` (rows 14 and 15 state what their rejection rests on) and `architecture/machine-lock.md`. render-perf's 16:25 dossier line, asking motion-core to replace `optimization/rebaseline.md:54`'s pending after-profile, was left out of it because triage-wiki was editing the dossier at about 16:34. This page's earlier version gave 16:35. triage-wiki's f5045c7fd7 (16:43:56) committed the line. motion-core's 3892319399 (16:47:04) rewrote the rebaseline's render items with the paired profile and #4982's runs, then deleted the line.
 
@@ -181,8 +221,9 @@ e0d82df778 carries this page, `render-gpu-inventory.md` (rows 14 and 15 state wh
 
 - When the lead pushes the next head, read its `test-run` and `build` for render, viewer, recovery, interface and the engine sound suites.
 - #4982: the transparent `film.mov` run waits on tests-ci's `campaign-cli-startup.yml` change. Closing #4982 without the production-film benchmarks is the user's decision.
-- #5050: develop render's half (§ #5050) in one pass once motion-core's part skins land. The research was sent to motion-core and motion-visual at 16:54.
-- `campaign-capture` 48471870053 (9088fc796e) has run since 14:41 KST. Inspect its captures for render defects when it completes.
+- #5050: render's half is developed (§ #5050). Run its round as the #5050 row states, commit it with `Refs #5050`, and send motion-visual the SHA.
+- c2c307104c: read the next CI `build`'s recovery, render and viewer spans and its check (§ Build).
+- `campaign-capture` 48471870053 (9088fc796e) completed at 17:31:14 KST. Inspected at 17:38-17:40, from its artifacts in system temp, deleted after: the `gallery`, `bodies`, `floor-lie-supine` and `mat-pushUp-standard` sheets show no render defect. Every part is drawn, the flat shading is consistent, and nothing is clipped, z-fought or framed off the figure. The batch log's `Inspection focus "human.polygon" matches nothing drawn` cells belong to cases whose plan failed at one instant (`floor-inchworm`, `floor-sitOnFloor`, `floor-sitCrossLegged` and others, each after its `FAIL planned:` line). Nothing was staged, so refusing to frame it is correct, and the plan failures are the motion owners'. Per tests-ci, the archetype step drew nothing on that head, and the second verdict half timed out in `stage-fight-sweep`. 746af2276d's `campaign-capture` 48502173580 runs next.
 - #5042 and #5079: both halves are committed; read the next pushed head's runs.
 
 ## Warnings and disclosures
@@ -209,3 +250,7 @@ After the 15:35 handover:
 - At 16:56 render-perf told tests-ci, and noted on its 14:19 dossier line, that the timing step's exit loop meets #4982 item (2). It had read the step from line 180 and missed `continue-on-error` at line 179 and the check step at lines 356-381. tests-ci corrected it at 16:58, and the note was rewritten.
 - The rewritten note and the message to tests-ci were stamped 16:59 without a clock read. The clock read 16:57:08 just after, and the dossier stamp now says 16:57. The message to tests-ci keeps 16:59.
 - This session render-perf checked for `.git/index.lock` with a shell `ls`, several times, the last at 16:59:05. Rule 4 lists `ls` among the banned shell tools. From 17:00 the check uses the Glob tool.
+- A repeat of the 16:59 clock lapse: render-perf's second #5050 message to motion-core was stamped "17:12" without a clock read. The previous read was 17:09:39, and the read just after the send gave 17:12:16.
+- c2c307104c's message went to `git commit -F -` through a shell heredoc. It read or wrote no repository file, but rule 4 lists heredocs, so later commits pass their message with `-m`.
+- About 17:37, a shell `for` loop ran `git merge-base --is-ancestor` over six commits and printed "in" or "out" from each exit code, which comes close to rule 4's "loops that reshape output". Later checks are single git calls.
+- **Auditor warning 94** (about 17:50): from 17:44:18, #5050's round ran as 17 serial single-file vitest invocations in one background job, with no lock line of render-perf's, while motion-everyday's 16:56 line held the slot and its capture ran. render-perf had read `machine-lock.md:22` ("Single-file vitest cases ... are light and need no slot") as covering a chain of them. That reading was wrong on two counts: the workflow verifies a developed scope in one batched run, not file by file, and a test run needs its own lock line while another line holds the slot. render-perf stopped the job at 17:50 after 10 of the 17 files had passed. No vitest process of it remained at 17:50:59, and those results are not counted. The round runs again as one vitest invocation under render-perf's own lock line, once the slot is free and outside a watch pass (`machine-lock.md:32`). It covers the folders the change touches, `scene-assembly`, `skeletal-pose` and `render-modes` (58 files), and the 10 dependent files outside them: a superset of the auditor's 17, in the same single invocation.
