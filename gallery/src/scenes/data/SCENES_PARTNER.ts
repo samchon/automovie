@@ -179,9 +179,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("gesture", { kind: "palmsUp" }),
         act("gesture", { kind: "nod" }),
       ]),
-      // A hair to its right, toward a's left shoulder, so b's clasping arm
-      // passes a's chest clear.
-      person("b", "m1", 0.04, 0.45, 180, [
+      // Their reciprocal right-to-left grips stay on opposite sides of one
+      // shared centreline when the two bodies face each other.
+      person("b", "m1", 0, 0.45, 180, [
         act("look", { target: at("a", "face"), duration: 0.6 }),
         act(
           "gesture",
