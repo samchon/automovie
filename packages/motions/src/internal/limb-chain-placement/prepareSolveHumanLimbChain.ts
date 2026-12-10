@@ -69,7 +69,7 @@ export function prepareSolveHumanLimbChain(
   const besideNames = new Set(beside.requested);
   const world = prepareHumanLimbGoalWorld(body, limb);
   const fit = prepareHumanLimbFit(body, chain);
-  const pass = preparePass(policy);
+  const pass = preparePass(policy, arm);
   const contact = prepareFitHumanLimbContact(side, !arm);
   const aloneObstacles = arm ? prepareHumanArmObstacles(body, []) : undefined;
   const besideObstacles = arm
@@ -146,7 +146,9 @@ export function prepareSolveHumanLimbChain(
     );
     // A continued arm whose admitted arc vanished while another arc takes
     // the hand's requested turn could keep it only by jumping to that elbow
-    // path: refused. Where no swivel takes the turn at all (`unreached`),
+    // path: refused. A cold fit's re-aim sweeps to that path instead
+    // (`preparePass`), so only a vanished sweep is left to refuse here.
+    // Where no swivel takes the turn at all (`unreached`),
     // the fit has refined its own seed, so the arm continues without a jump
     // and the rotation gives way, as the goal's contract states
     // (`IAutoMovieHumanLimbGoal.contact`): a sheathing hand 1.6 degrees and a
@@ -170,8 +172,19 @@ export function prepareSolveHumanLimbChain(
  * keeps the prescription of a prescribed fit at the swivel the first pass
  * settled on: re-aiming moves the target, never the swivel the trajectory
  * chose. A held seed only starts a swept fit's bounded search.
+ *
+ * An arm's cold fit (no nearby fit to continue) has no frame before it to stay
+ * continuous with, so where its re-aim's continued arc vanished while another
+ * elbow path takes the hand's turn (`IAutoMovieSwivelSeed.vanished`), the
+ * pass sweeps the swivel again at the re-aimed point, as the first pass did:
+ * the key takes the elbow path that holds the turn, and a keyed track turns
+ * the elbow from the key before it over the span (`prepareHumanLimbTrack`'s
+ * swivel curve). Only a continued fit is refused for the jump.
+ * Parameter policy: The ordinary fit, or the owned continuous curve's current
+ * hinged correction.
+ * Parameter arm: Whether the chain is an arm's.
  */
-function preparePass(policy: HumanLimbFitPolicy): Pass {
+function preparePass(policy: HumanLimbFitPolicy, arm: boolean): Pass {
   if (policy === "continuous")
     return (solve, continuation, point, near, continued): IAutoMovieSeededChainFit => {
     const from: IAutoMovieSwivelNear | undefined = continued ?? near;
@@ -190,12 +203,19 @@ function preparePass(policy: HumanLimbFitPolicy): Pass {
       continued !== undefined && near?.prescribed === true
         ? { ...continued, prescribed: true }
         : continued;
-    return solve(
+    const fitted: IAutoMovieSeededChainFit = solve(
       point,
       from,
       from === undefined ? incumbent : undefined,
       capture,
     );
+    return arm &&
+      near === undefined &&
+      from !== undefined &&
+      fitted.seed?.vanished === true &&
+      fitted.seed.unreached !== true
+      ? solve(point, undefined, incumbent, capture)
+      : fitted;
   };
 }
 
