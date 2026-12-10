@@ -317,7 +317,11 @@ export namespace formatSceneChain {
     notes: readonly string[] = [],
   ): string[] {
     const imports: Set<string> = new Set();
-    const { calls, templates } = actionSource(rows, imports, (value) => indent(literal(value, imports), "  "));
+    const { calls, templates } = actionSource(
+      rows,
+      imports,
+      (value): string => literal(value, imports).replace(/\n\s*/gu, " "),
+    );
     if (previous === undefined) imports.add("AutoMovieMotionHumanChain");
     const body: string[] = chains.flatMap(({ subject, actions }): string[] => {
       const name: string = identifier(subject);
