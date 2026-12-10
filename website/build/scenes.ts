@@ -279,6 +279,7 @@ async function main(): Promise<void> {
   for (const line of failed) console.error(line);
   for (const { job, type, stage, message } of failures)
     console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
+  bakeCache.assertCurrent(sources, checks);
   // Each marked scene is checked once, by its mark's issue.
   const total: number = jobs.length + judged + scenes.length;
   const passed: number = total - failed.length - failures.length;

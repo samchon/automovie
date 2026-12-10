@@ -325,8 +325,7 @@ async function main(): Promise<void> {
 
     // A resident child may load modules after the parent selects a key.
     // Retain and publish results only while the key still matches the sources.
-    if (sources !== bakeCache.fingerprint() || checks !== bakeCache.checks())
-      throw new Error("Gallery sources changed after the bake selected its inputs");
+    bakeCache.assertCurrent(sources, checks);
     if (staged !== null)
       for (const { key, check } of accepted) {
         if (check !== null)

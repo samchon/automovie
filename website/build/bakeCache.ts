@@ -143,6 +143,12 @@ export namespace bakeCache {
     return digest(`checks\0${process.version}\0`, files);
   }
 
+  /** Reject conclusions filed after a worker could have loaded different inputs. */
+  export function assertCurrent(sources: string, judges: string): void {
+    if (sources !== fingerprint() || judges !== checks())
+      throw new Error("Gallery sources changed after verification selected its inputs");
+  }
+
   /**
    * The key the scene checks' verdict on one played take is kept under: the
    * take's own key, the checks' digest and the take's place in its scene, which
