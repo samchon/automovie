@@ -1,11 +1,12 @@
 import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
-import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/IAutoMovieRenderSelectPlacedChecksGripWindow";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { select } from "../diagnostic-overlays/select";
 import { inspectFilmProduction } from "./inspectFilmProduction";
@@ -142,6 +143,14 @@ describe("inspectFilmProduction collision reuse", (): void => {
       assert.deepEqual(pairs(active, "permitted-contact"), [["bench", "thigh"], ["hand", "held"]]);
       assert.deepEqual(pairs(active, "scene-penetration"), [["rail", "torso"]]);
       assert.equal(pairs(active, "grip-range-error").length, 1);
+      const observed = reduceInspectionEpisodes(
+        [active, inspect(0.75, 0.012)].map((packet, outputFrame) => ({
+          ...packet,
+          time: { ...packet.time, outputFrame },
+        })),
+      );
+      const contacts = observed.episodes.filter(({ worst }) => worst.finding.code === "permitted-contact");
+      assert.deepEqual(contacts.map(({ samples }) => samples), [2, 2]);
       const deep = inspect(0.5, 0.06);
       assert.deepEqual(pairs(deep, "permitted-contact"), [["bench", "thigh"]]);
       assert.ok(pairs(deep, "scene-penetration").some((pair) => pair.join("/") === "hand/held"));
@@ -170,6 +179,77 @@ describe("inspectFilmProduction collision reuse", (): void => {
       contactBox.dispose();
       seatBox.dispose();
       material.dispose();
+    }
+  });
+
+  test("checks an earlier contact window without replaying the production checks", async (): Promise<void> => {
+    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
+    const shape: THREE.BoxGeometry = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const hand: THREE.Mesh = new THREE.Mesh(shape, material);
+    const prop: THREE.Mesh = new THREE.Mesh(shape, material);
+    hand.name = "hand";
+    prop.name = "held";
+    scene.add(hand, prop);
+    function inspect(grantEarlierContact: boolean): IAutoMovieInspectionDiagnostics {
+      const checkedAt: number[] = [];
+      const expectedAt: number[] = [];
+      const placedAt: number[] = [];
+      function place(seconds: number): void {
+        placedAt.push(seconds);
+        prop.position.set(2 * (seconds - 0.25), 0.19, 0);
+        scene.updateMatrixWorld(true);
+      }
+      const window: IAutoMovieRenderSelectPlacedChecksGripWindow = {
+        from: 0.375, to: 0.75, hand, prop,
+        expected: { type: "sampled", sample: (seconds: number): IAutoMovieRigidTransform => {
+          expectedAt.push(seconds);
+          return {
+            position: { x: 2 * (seconds - 0.25), y: 0.19, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          };
+        } },
+      };
+      place(0.5);
+      const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
+        name: "swept",
+        geometry,
+        fps: 2,
+        sample: { scene, camera, place, time: { filmTime: 0.5, outputFrame: 1 }, width: 320, height: 320, mode: "delivery" },
+        production: {
+          scene, camera, seek: place, dispose: (): void => {},
+          inspectionChecks: (sample) => {
+            checkedAt.push(sample.time.filmTime);
+            return AutoMovieRenderInspection.selectPlacedChecks({
+              scene,
+              time: sample.time,
+              fps: 2,
+              grips: [{
+                key: "held", path: "held", required: true, maxDistance: 0.01, maxAngle: 0.01,
+                windows: grantEarlierContact ? [{ ...window, from: 0.125, to: 0.375 }, window] : [window],
+              }],
+            });
+          },
+        },
+      });
+      assert.ok(placedAt.includes(0) && placedAt.includes(0.25));
+      assert.deepEqual(checkedAt, [0.5]);
+      assert.deepEqual(expectedAt, [0.5]);
+      return packet;
+    }
+    try {
+      const permitted: IAutoMovieInspectionDiagnostics = inspect(true);
+      assert.equal(permitted.findings.some(({ code }) => code === "swept-penetration"), false);
+      const unrelated: IAutoMovieInspectionDiagnostics = inspect(false);
+      const rejected: IAutoMovieInspectionDiagnostics.IFinding | undefined =
+        unrelated.findings.find(({ code }) => code === "swept-penetration");
+      assert.deepEqual(rejected?.paths, ["hand", "held"]);
+      assert.equal(rejected?.witness.time?.filmTime, 0.25);
+    } finally {
+      material.dispose();
+      shape.dispose();
     }
   });
 

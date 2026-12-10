@@ -72,7 +72,7 @@ void test("permits overlap only at its named allowance and defers a sweep across
     const physical = allowed.coverage
       .filter((row) => row.paths?.join() === paths.join())
       .map((row) => [row.basis, row.success ? "checked" : row.type]);
-    assert.deepEqual(physical, [["static", "excluded"], ["swept", "deferred"]]);
+    assert.deepEqual(physical, [["static", "checked"], ["swept", "deferred"]]);
 
     const later = observePlacedSceneCollisions({
       time: { filmTime: 0.625, outputFrame: 15 },

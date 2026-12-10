@@ -251,7 +251,7 @@ export function observeLayer(
     if (outcome.success && outcome.type === "permitted") {
       report(
         identity,
-        "excluded",
+        outcome.separation < 0 ? "checked" : "excluded",
         "named-contact-allowance",
         required,
         location,

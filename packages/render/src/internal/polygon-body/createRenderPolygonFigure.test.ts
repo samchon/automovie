@@ -31,7 +31,10 @@ describe("createRenderPolygonFigure", (): void => {
     assert.ok(hand !== undefined && palm !== undefined && torso !== undefined);
     scene.add(figure.object, held);
     hand.add(socket);
-    function read(anchor: THREE.Object3D, nominated?: THREE.Object3D) {
+    function read(
+      anchor: THREE.Object3D,
+      nominated?: THREE.Object3D,
+    ): ReturnType<typeof AutoMovieRenderInspection.selectPlacedChecks>[number]["contactAllowance"] {
       return AutoMovieRenderInspection.selectPlacedChecks({
         scene, time: { filmTime: 0.5 }, fps: 30,
         grips: [{

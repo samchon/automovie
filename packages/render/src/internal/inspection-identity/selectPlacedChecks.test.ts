@@ -115,7 +115,7 @@ describe("selectPlacedChecks", (): void => {
     assert.equal(read(["finger"]), undefined);
     skin.bind(new THREE.Skeleton([chest, hand, finger]));
     assert.equal(read(["chest"]), undefined);
-    assert.equal(read(["finger"], Infinity), undefined);
+    assert.equal(read(["finger"], Infinity)?.endSeconds, Infinity);
     const admitted = read(["finger"]);
     assert.equal(admitted?.first, skin);
     assert.deepEqual(admitted?.firstJoints, ["finger"]);

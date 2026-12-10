@@ -77,7 +77,13 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
   ) => AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"];
 
-  /** Supply support, grip, custody and continuity expectations for the placement. */
+  /**
+   * Supply support, grip, custody and continuity expectations for the output placement.
+   *
+   * Return the array from `AutoMovieRenderInspection.selectPlacedChecks` to
+   * reuse its declared contact windows during collision subdivision. The
+   * subdivision reads the active part ownership without invoking these checks.
+   */
   inspectionChecks?: (
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
   ) => readonly IAutoMovieRenderObservePlacedSceneCheck[];

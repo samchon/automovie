@@ -3,6 +3,7 @@ import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/I
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene/IAutoMovieRenderSelectPlacedChecksSupportPhase";
 import type { IScheduleEntry } from "./IScheduleEntry";
+import { PLACED_CONTACT_ROLES } from "./PLACED_CONTACT_ROLES";
 import { bindContactAllowance } from "./bindContactAllowance";
 import { envelope } from "./envelope";
 import { holderOf } from "./holderOf";
@@ -99,5 +100,7 @@ export function selectPlacedChecks(
   if (props.continuity !== undefined)
     for (const track of props.continuity.tracks)
       checks.push(...trackChecks(props, props.continuity, track));
+  if ((props.supports?.length ?? 0) > 0 || (props.grips?.length ?? 0) > 0)
+    PLACED_CONTACT_ROLES.set(checks, props);
   return checks;
 }

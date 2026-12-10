@@ -22,8 +22,6 @@ export function bindContactAllowance(
     first === second ||
     !isMesh(first) || !isMesh(second) ||
     isInstancedMesh(first) || isInstancedMesh(second) ||
-    !Number.isFinite(window.from) ||
-    !Number.isFinite(window.to) ||
     !contactPartOwnsSocket(first, bound[0], firstJoints) ||
     !contactPartOwnsSocket(second, bound[1], secondJoints) ||
     !isDisplayed(scene, first) || !isDisplayed(scene, second)
