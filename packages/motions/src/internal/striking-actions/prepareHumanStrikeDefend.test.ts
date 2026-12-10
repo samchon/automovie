@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefend,
+  IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanSegment,
@@ -28,6 +31,24 @@ function defend(
   punch: Pick<IAutoMovieMotionHumanPunch.IParams, "technique" | "hand"> = { technique: "straight" },
   row?: "jab",
 ): IAutoMovieMotionHumanSegment {
+  return defended(body, params, { punch, ...(row === undefined ? {} : { row }) }).segment;
+}
+
+/**
+ * The defence of `defend` with its performance: against the punch or row it
+ * names, or a kick at `b`'s region when `kick` is given.
+ */
+function defended(
+  body: IAutoMovieMotionHumanBody,
+  params: IAutoMovieMotionHumanDefend.IParams,
+  strike: {
+    punch?: Pick<IAutoMovieMotionHumanPunch.IParams, "technique" | "hand">;
+    row?: "jab";
+    kick?: Pick<IAutoMovieMotionHumanKick.IParams, "technique" | "leg"> & {
+      region: AutoMovieHumanoidRegion;
+    };
+  },
+): { performance: IAutoMovieMotionHumanPerformance.IView; segment: IAutoMovieMotionHumanSegment } {
   const face: (subject: string) => IAutoMovieMotionTarget = (subject) => ({
     kind: "person",
     subject,
@@ -40,21 +61,33 @@ function defend(
     anchor: "stance",
   });
   const struck: typeof guarded =
-    row === undefined
+    strike.kick !== undefined
       ? guarded.play({
-          name: "punch",
-          template: AutoMovieMotionHumanStrike.punch,
-          params: { ...punch, at: face("b") },
+          name: "kick",
+          template: AutoMovieMotionHumanStrike.kick,
+          params: {
+            technique: strike.kick.technique,
+            ...(strike.kick.leg === undefined ? {} : { leg: strike.kick.leg }),
+            at: { kind: "person", subject: "b", region: strike.kick.region },
+          },
           anchor: "jab",
           discipline: STRIKING_DISCIPLINE,
         })
-      : guarded.play({
-          name: row,
-          template: AutoMovieMotionHumanStrike[row],
-          params: { at: face("b") },
-          anchor: "jab",
-          discipline: STRIKING_DISCIPLINE,
-        });
+      : strike.row === undefined
+        ? guarded.play({
+            name: "punch",
+            template: AutoMovieMotionHumanStrike.punch,
+            params: { ...(strike.punch ?? { technique: "straight" }), at: face("b") },
+            anchor: "jab",
+            discipline: STRIKING_DISCIPLINE,
+          })
+        : guarded.play({
+            name: strike.row,
+            template: AutoMovieMotionHumanStrike[strike.row],
+            params: { at: face("b") },
+            anchor: "jab",
+            discipline: STRIKING_DISCIPLINE,
+          });
   const performance: IAutoMovieMotionHumanPerformance.IView = new AutoMovieMotionHumanPerformance({
     seed: "defend",
     performers: (["a", "b"] as const).map((subject) => ({
@@ -74,7 +107,25 @@ function defend(
         .play({ name: "defend", template: AutoMovieMotionHumanStrike.defend, params }),
     ).node,
   });
-  return performance.segments("b").find((segment) => segment.name === "defend")!;
+  return {
+    performance,
+    segment: performance.segments("b").find((segment) => segment.name === "defend")!,
+  };
+}
+
+/** The limbs whose bones a defence offers, each named once, sorted. */
+function offered(segment: IAutoMovieMotionHumanSegment): string[] {
+  return [
+    ...new Set(
+      segment.motion.weapons.map((weapon): string => {
+        const match: RegExpMatchArray | null = /^(left|right)(UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot)/.exec(
+          weapon.bone,
+        );
+        assert.ok(match !== null, `an offered bone of a limb: ${weapon.bone}`);
+        return `${match[1]}${match[2]!.endsWith("Arm") || match[2] === "Hand" ? "Arm" : "Leg"}`;
+      }),
+    ),
+  ].sort();
 }
 
 /** An event's second on the defence's clock. */
@@ -120,6 +171,80 @@ describe("prepareHumanStrikeDefend", () => {
           error instanceof AutoMovieMotionHumanRefusal && error.axis.endsWith("outcome"),
         row ?? "punch",
       );
+  });
+
+  /**
+   * Each defence kind moves the parts its geometry names into the strike's
+   * line (#4881).
+   *
+   * Scenarios:
+   *
+   * 1. Against `a`'s rear hook at `b`'s face, which lands on `b`'s left (an
+   *    attacker's right meets the defender's left), a late `cover` offers both
+   *    arms, the face being central, and a late `parry`, `elbowBlock` and
+   *    `highBlock` the left arm alone.
+   * 2. Against `a`'s rear round kick at the outside of `b`'s left thigh, a
+   *    late `check` offers the left leg alone.
+   * 3. A late `slip`, `sway` and `roll` offer no limb. From `read` to `set`
+   *    the head leaves the hips toward `b`'s left for the slip and back away
+   *    from `a` for the sway, each by at least the head's radius and half the
+   *    fist's breadth (the clearance less its provisional margin), and drops
+   *    for the roll by at least the head's radius (it aims at two).
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Each scenario names the strike, the side it lands on and the parts each kind moves.
+   * @evidence contracts/development/testing.md#behavioral-verification Two performers play a strike and the public defence on one performance; its offered limbs and the head's displayed path are read.
+   * @evidence contracts/development/testing.md#independent-expectations The limbs follow from the strike's side by the documented rule, and the head's bounds from the body's own measures, not from the plan's computed angles.
+   */
+  test("moves each kind's own parts into the strike's line", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const hook = { punch: { technique: "hook", hand: "rear" } } as const;
+    for (const [kind, limbs] of [
+      ["cover", ["leftArm", "rightArm"]],
+      ["parry", ["leftArm"]],
+      ["elbowBlock", ["leftArm"]],
+      ["highBlock", ["leftArm"]],
+    ] as const)
+      assert.deepEqual(
+        offered(defended(body, { kind, against: "jab", outcome: "late" }, hook).segment),
+        limbs,
+        kind,
+      );
+    assert.deepEqual(
+      offered(
+        defended(
+          body,
+          { kind: "check", against: "jab", outcome: "late" },
+          { kick: { technique: "round", leg: "rear", region: "thighOuterLeft" } },
+        ).segment,
+      ),
+      ["leftLeg"],
+      "check",
+    );
+    // `b` faces -Z from z = 0.75, so its left is -X and away from `a` is +Z.
+    const m = body.measure;
+    const clear: number = m.headRadius + m.handBreadth / 2;
+    for (const [kind, axis, sign, least] of [
+      ["slip", "x", -1, clear],
+      ["sway", "z", 1, clear],
+      ["roll", "y", -1, m.headRadius],
+    ] as const) {
+      const { performance, segment } = defended(
+        body,
+        { kind, against: "jab", outcome: "late" },
+        hook,
+      );
+      assert.deepEqual(offered(segment), [], `${kind} offers no limb`);
+      const bones = performance.bones("b");
+      const lead = (t: number): number => {
+        const b = bones(segment.offset + t);
+        return (
+          b[AutoMovieEngineBoneIndex.head]!.worldPosition[axis] -
+          b[AutoMovieEngineBoneIndex.hips]!.worldPosition[axis]
+        );
+      };
+      const moved: number = sign * (lead(at(segment, "set")) - lead(at(segment, "read")));
+      assert.ok(moved >= least, `${kind}: ${moved.toFixed(3)} m, at least ${least.toFixed(3)} m`);
+    }
   });
 
   test("refuses a defence against an action that is no strike", async () => {
