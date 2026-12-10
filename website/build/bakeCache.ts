@@ -69,6 +69,9 @@ export namespace bakeCache {
   /** The folder of verified results, which CI keeps between runs. */
   export const RESULTS: string = path.join(DIRECTORY, "results");
 
+  /** Verdicts for completed scene checks outside the bake's take roster. */
+  export const SCENE_CHECKS: string = path.join(DIRECTORY, "scene-checks");
+
   /**
    * Bind the source tree before the runner loads its catalog and checks. The
    * loaded modules will identify the actual cache keys, but a later file hash

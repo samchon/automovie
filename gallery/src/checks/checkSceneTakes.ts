@@ -130,10 +130,13 @@ export namespace checkSceneTakes {
    * Play one take.
    *
    * @param job The take.
+   * @param composition The composition selected for this take by `compose`.
    * @returns The played take, or why it did not play.
    */
-  export function play(job: ITakeJob): IResult {
-    const composition: IPlaygroundComposition = compose(job);
+  export function play(
+    job: ITakeJob,
+    composition: IPlaygroundComposition,
+  ): IResult {
     let performance: AutoMovieMotionHumanPerformance | undefined;
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
       composition,

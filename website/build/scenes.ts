@@ -21,7 +21,8 @@
 // from the same inputs, it judged it with these same checks and kept the
 // verdict under a key of the take's composition, the sources it ran and the
 // checks' sources, so that take is read from the bake instead of played again.
-// Any take without such a verdict plays here.
+// A take also reuses a successful verdict from an earlier scene check with
+// the same inputs. Any take without either verdict plays here.
 //
 // A scene marked `refusedUntil` is set aside until its issue lands the missing
 // command it needs, so none of its takes plays here or in the bake, and a
@@ -36,7 +37,7 @@ import path from "node:path";
 
 import { checkLoadedBakeInputs } from "./bakeInputs";
 import { bakeCache } from "./bakeCache";
-import { type IBakeCheck, readBakeCheck } from "./bakeResults";
+import { type IBakeCheck, readBakeCheck, writeBakeCheck } from "./bakeResults";
 import { bakeTakeProfile } from "./bakeTakeProfile";
 import {
   type BakeWorkerMessage,
@@ -45,7 +46,7 @@ import {
   runBakeWorkers,
 } from "./bakeWorkerPool";
 import { SCENE_FPS, SCENES } from "@automovie/gallery";
-import type { IScene } from "@automovie/gallery";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 import { MISSING_COMMANDS, checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { SceneStatus } from "@automovie/gallery/compute";
 
@@ -56,6 +57,8 @@ namespace ISceneJob {
   export interface ITake extends IBakeWorkerJob {
     kind: "take";
     take: checkSceneTakes.ITakeJob;
+    composition: IPlaygroundComposition;
+    checkKey: string;
   }
 
   /** A named check's probe, by the check's place in `CHECKS`. */
@@ -89,7 +92,10 @@ function child(takeTimeout: number): void {
     let failure: string | null;
     try {
       if (job.kind === "take")
-        failure = sceneChecks.judge(job.take, checkSceneTakes.play(job.take));
+        failure = sceneChecks.judge(
+          job.take,
+          checkSceneTakes.play(job.take, job.composition),
+        );
       else {
         sceneChecks.CHECKS[job.index]!.probe!();
         failure = null;
@@ -115,6 +121,30 @@ function child(takeTimeout: number): void {
       process.disconnect?.();
     });
   });
+}
+
+/** Retain completed scene takes after the parent verifies source identity. */
+function retainSceneChecks(
+  takes: readonly ISceneJob.ITake[],
+  accepted: readonly string[],
+): void {
+  const directory: string = bakeCache.SCENE_CHECKS;
+  fs.mkdirSync(directory, { recursive: true });
+  const used: Set<string> = new Set(takes.map(({ checkKey }) => `${checkKey}.check`));
+  for (const file of fs.readdirSync(directory))
+    if (/^[a-f0-9]{64}\.check$/u.test(file) && !used.has(file))
+      fs.unlinkSync(path.join(directory, file));
+  if (accepted.length === 0) return;
+  const staged: string = fs.mkdtempSync(path.join(bakeCache.DIRECTORY, "scene-checks-"));
+  try {
+    for (const key of accepted) {
+      const file: string = bakeCache.checkPath(staged, key);
+      writeBakeCheck(file, key, { failure: null });
+      fs.renameSync(file, bakeCache.checkPath(directory, key));
+    }
+  } finally {
+    fs.rmSync(staged, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -180,12 +210,21 @@ async function main(): Promise<void> {
   const takes: ISceneJob.ITake[] = checkSceneTakes
     .list(sceneChecks.PLAYED)
     .map(
-      (take: checkSceneTakes.ITakeJob): ISceneJob.ITake => ({
-        kind: "take",
-        key: `take ${take.id} ${take.index}`,
-        id: `${take.id} "${take.label}"`,
-        take,
-      }),
+      (take: checkSceneTakes.ITakeJob): ISceneJob.ITake => {
+        const composition: IPlaygroundComposition = checkSceneTakes.compose(take);
+        return {
+          kind: "take",
+          key: `take ${take.id} ${take.index}`,
+          id: `${take.id} "${take.label}"`,
+          take,
+          composition,
+          checkKey: bakeCache.check(
+            bakeCache.take(sources, composition, SCENE_FPS),
+            checks,
+            take,
+          ),
+        };
+      },
     );
   if (takes.length === 0) throw new Error("The scene catalog has no take to check");
   // A reading of a take no job plays would pass without running, unless its
@@ -209,18 +248,21 @@ async function main(): Promise<void> {
   const failed: string[] = [];
   const remaining: ISceneJob.ITake[] = [];
   let judged: number = 0;
+  let retained: number = 0;
   for (const job of takes) {
-    const key: string = bakeCache.check(
-      bakeCache.take(sources, checkSceneTakes.compose(job.take), SCENE_FPS),
-      checks,
-      job.take,
-    );
     const verdict: IBakeCheck | null = readBakeCheck(
-      bakeCache.checkPath(bakeCache.RESULTS, key),
-      key,
+      bakeCache.checkPath(bakeCache.RESULTS, job.checkKey),
+      job.checkKey,
     );
     if (verdict === null) {
-      remaining.push(job);
+      const previous: IBakeCheck | null = readBakeCheck(
+        bakeCache.checkPath(bakeCache.SCENE_CHECKS, job.checkKey),
+        job.checkKey,
+      );
+      if (previous?.failure === null) {
+        ++retained;
+        console.log(`  reused successful scene check for ${job.id}`);
+      } else remaining.push(job);
       continue;
     }
     ++judged;
@@ -241,12 +283,13 @@ async function main(): Promise<void> {
     ...remaining,
   ];
   console.log(
-    `${takes.length} takes: ${judged} judged by the bake, ${remaining.length} to play; ${marked.size} marked scenes and ${waiting} readings of them set aside`,
+    `${takes.length} takes: ${judged} judged by the bake, ${retained} verified scene results reused, ${remaining.length} to play; ${marked.size} marked scenes and ${waiting} readings of them set aside`,
   );
   // The slowest job played locally, one take of Victory Lap with a low five
   // and its readings, took about 90 s; five minutes leave room for a slower
   // runner.
   const takeTimeout: number = 5 * 60_000;
+  const accepted: string[] = [];
   const failures: IBakeWorkerFailure[] = await runBakeWorkers({
     args: [__filename, "--child", String(takeTimeout)],
     jobs,
@@ -255,7 +298,10 @@ async function main(): Promise<void> {
     takeTimeout,
     totalTimeout: Number(budget) * 1_000,
     accept: (job: ISceneJob, { verdict }): "baked" | "refused" => {
-      if (verdict === null) return "baked";
+      if (verdict === null) {
+        if (job.kind === "take") accepted.push(job.checkKey);
+        return "baked";
+      }
       if (typeof verdict !== "string" || verdict.length === 0)
         throw new Error("The scene worker completed without a verdict");
       failed.push(`FAIL ${job.id}: ${verdict}`);
@@ -297,7 +343,8 @@ async function main(): Promise<void> {
     console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
   bakeCache.assertCurrent(sources, checks);
   checkLoadedBakeInputs!();
-  const total: number = jobs.length + judged + references.length;
+  retainSceneChecks(takes, accepted);
+  const total: number = jobs.length + judged + retained + references.length;
   const passed: number = total - failed.length - failures.length;
   console.log(
     `${passed} of ${total} jobs passed in ${Math.round((performance.now() - started) / 1000)} s`,
