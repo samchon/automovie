@@ -38,10 +38,11 @@ Commands:
                   shorts run brief -> screenplay, series the long route.
   capture         In a production, draw the subjects a module offers in headless
                   Chromium, or take a video file's own frames, into stills,
-                  contact sheets and record.json. Needs @automovie/render, vite
-                  and playwright-core in the production, and FFmpeg for --file.
-                  --retained reads a finished capture's stills and
-                  --review-rate plans review frames; both draw nothing.
+                  contact sheets and record.json. Needs @automovie/render in
+                  the production, with vite and playwright-core to draw a
+                  subject and FFmpeg for --file. --retained reads a finished
+                  capture's stills and --review-rate plans review frames; both
+                  draw nothing.
   inspect         In a production or package, serve the inspector page over the
                   subjects a module offers and print its address, whose query
                   is the request. Needs @automovie/render, @automovie/viewer,
@@ -50,7 +51,8 @@ Commands:
                   checks. --require gates an adopted stage.
   render          In a production, draw every frame of one subject through the
                   draw page in headless Chromium and encode film.mp4 with
-                  render-report.json. Needs what capture needs, and FFmpeg.
+                  render-report.json. Needs what a drawn capture needs, and
+                  FFmpeg.
   review          Record real-time playback of the running inspector page as a
                   video with playback.json. Needs playwright-core and
                   Playwright's ffmpeg (npx playwright-core install ffmpeg).
