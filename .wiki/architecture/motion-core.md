@@ -40,7 +40,6 @@ Law-design forbids a stage that looks up whether a value is already computed. 41
 
 - #4893: `prepareHumanMeetingShare` rethrows every failure but the typed missing-performer refusal unchanged; `prepareHumanMeetingShare.test.ts` "passes a failure that is not a missing performer through unchanged" guards it.
 - #4897: `grip.preshapePeak` is 0.65, cited to Jeannerod 1984's band centre (`f012d66d82`). Capture acceptance unverified.
-- #4865: the style machinery fills `manner.effort`, `intensity`, `pace` and `variation` of every action whose manner admits them (`human-performance-style/HUMAN_STYLE_MANNER.ts`); the one stale test (`perform/AutoMovieMotionHumanStyle.test.ts`) expected Effort unsupported on walk.
 
 ## Cross-owner requests serviced
 

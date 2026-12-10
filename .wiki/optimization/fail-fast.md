@@ -4,13 +4,13 @@ Purpose: end infeasible solves in a fraction of their current cost without touch
 
 ## Why
 
-- The three slowest measured cases are failed solves: 172.9 s, 136.2 s, 113.9 s ([motion-baseline.md](/D:/github/samchon/automovie@performance/.wiki/performance/motion-baseline.md)).
-- A solve that can never meet `cntTolerance` pays the full worst case: up to 5 merit rounds × 50 convexifications × trust retries ([solve-structure.md](/D:/github/samchon/automovie@performance/.wiki/optimization/solve-structure.md)).
-- IPOPT's acceptable-tier and dm_control's `progress_thresh` are the OSS precedents for early exit at a bounded, reported degradation level ([solver-speed.md](/D:/github/samchon/automovie@performance/.wiki/oss/solver-speed.md)); here the exit is a refusal, so nothing degrades — the solve only stops paying.
+- The three slowest measured cases are failed solves: 172.9 s, 136.2 s, 113.9 s ([motion-baseline.md](../performance/motion-baseline.md)).
+- A solve that can never meet `cntTolerance` pays the full worst case: up to 5 merit rounds × 50 convexifications × trust retries ([solve-structure.md](solve-structure.md)).
+- IPOPT's acceptable-tier and dm_control's `progress_thresh` are the OSS precedents for early exit at a bounded, reported degradation level ([solver-speed.md](../oss/solver-speed.md)); here the exit is a refusal, so nothing degrades — the solve only stops paying.
 
 ## Where the waste lives
 
-The outer loop of [prepareHumanSequentialConvexMinimise.ts](/D:/github/samchon/automovie@performance/packages/motions/src/internal/sequential-convex/prepareHumanSequentialConvexMinimise.ts) escalates the merit coefficient ×10 whenever a round ends `converged` with `current.greatest >= cntTolerance` (lines 47-53). A round ends `converged` when the model merit stagnates or the trust box collapses — never because constraints improved past tolerance. Each escalation replays the same stagnation at a higher price, up to five times, before `penaltyIterationLimit` finally reports the failure the first round already knew.
+The outer loop of [prepareHumanSequentialConvexMinimise.ts](../../packages/motions/src/internal/sequential-convex/prepareHumanSequentialConvexMinimise.ts) escalates the merit coefficient ×10 whenever a round ends `converged` with `current.greatest >= cntTolerance` (lines 47-53). A round ends `converged` when the model merit stagnates or the trust box collapses — never because constraints improved past tolerance. Each escalation replays the same stagnation at a higher price, up to five times, before `penaltyIterationLimit` finally reports the failure the first round already knew.
 
 ## The detector
 
@@ -27,9 +27,9 @@ The hook sits in the generic loop, so one implementation covers the body fit, th
 
 ## Honest reporting
 
-- Add `"stagnated"` to `IAutoMovieMotionHumanSequentialConvex.Status` in [IAutoMovieMotionHumanSequentialConvex.ts:174](/D:/github/samchon/automovie@performance/packages/interface/src/motion/IAutoMovieMotionHumanSequentialConvex.ts) rather than reuse `penaltyIterationLimit` — reusing an existing status would report a different ending than the one that happened. An interface addition requires the Evidence selection per the interface package's rules.
+- Add `"stagnated"` to `IAutoMovieMotionHumanSequentialConvex.Status` in [IAutoMovieMotionHumanSequentialConvex.ts:174](../../packages/interface/src/motion/IAutoMovieMotionHumanSequentialConvex.ts) rather than reuse `penaltyIterationLimit` — reusing an existing status would report a different ending than the one that happened. An interface addition requires the Evidence selection per the interface package's rules.
 - The returned `x`/`evaluation` remain the last iterate's exact reading; callers still compute feasibility exactly (`merit.holds`, exterior clearance) and still refuse when infeasible. Nothing about output quality changes; only the time to the same refusal shrinks.
-- The status already surfaces verbatim in refusal text (e.g. [sprintStartSetFit.ts:108](/D:/github/samchon/automovie@performance/packages/motions/src/internal/sprint-start/sprintStartSetFit.ts) prints `solved.reason`), so the early exit is visible to the author, never silent.
+- The status already surfaces verbatim in refusal text (e.g. [sprintStartSetFit.ts:108](../../packages/motions/src/internal/sprint-start/sprintStartSetFit.ts) prints `solved.reason`), so the early exit is visible to the author, never silent.
 - The test is a pure function of the violation sequence — no wall clock, no randomness — so determinism guarantees are untouched.
 
 ## Calibration status
