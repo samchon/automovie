@@ -62,7 +62,7 @@ export function prepareReachableStrikingRoll(
         axis: "target",
         value: distance,
         feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
-        reason: `the ${tool.side} wrist would be ${distance.toFixed(3)} m from its shoulder, beyond the arm's ${limit.toFixed(3)} m DIAG wrist=${JSON.stringify(wrist)} shoulder=${JSON.stringify(shoulder(posture))} point=${JSON.stringify(frame.point)} root=${JSON.stringify(posture.root)} grip=${JSON.stringify(grip)}`,
+        reason: `the ${tool.side} wrist would be ${distance.toFixed(3)} m from its shoulder, beyond the arm's ${limit.toFixed(3)} m`,
         fix,
       });
     const missed: number = miss(frame, posture);
