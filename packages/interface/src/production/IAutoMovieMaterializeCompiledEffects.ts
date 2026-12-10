@@ -57,8 +57,8 @@ export namespace IAutoMovieMaterializeCompiledEffects {
   /** The production and film pair whose identity seeds film-global streams. */
   export interface IFilmSeedOwner {
     /**
-     * Production identity in the film seed domain; identity admission belongs
-     * to materializeProductionFilmEffects.
+     * Production identity in the film seed domain, which the caller supplies
+     * and admits.
      */
     production: string;
     /**
