@@ -337,9 +337,10 @@ export function prepareHumanStrikeDefend(
         ];
       case "check": {
         // The attacked side's knee up and out, the shin turned into the kick:
-        // the knee a thigh's length from its hip joint, level with it. The
-        // root is the rig origin on the floor, so the joint's rest place over
-        // it lifts the goal.
+        // the knee a thigh's length from its hip joint, level with it, the
+        // shank hanging under it at the check's fold. The root is the rig
+        // origin on the floor, so the joint's rest place over it lifts the
+        // goal.
         limbs.push(`${attacked}Leg`);
         const out: number = (DEFEND_FORM.checkOut * Math.PI) / 180;
         return [
@@ -376,6 +377,7 @@ export function prepareHumanStrikeDefend(
                 end: "release",
               },
             ],
+            fold: DEFEND_FORM.checkFold,
             start: "read",
             back: "end",
           }),

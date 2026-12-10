@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
@@ -191,7 +191,10 @@ describe("prepareHumanStrikeDefend", () => {
    *    arms, the face being central, and a late `parry`, `elbowBlock` and
    *    `highBlock` the left arm alone.
    * 2. Against `a`'s rear round kick at the outside of `b`'s left thigh, a
-   *    late `check` offers the left leg alone.
+   *    late `check` offers the left leg alone. At `set` its knee stands
+   *    between the guard's displayed hip joint height and the hip joint's
+   *    rest height, its goal's, and the ankle hangs under it by the shank,
+   *    turned from plumb only by the thigh's rise over level.
    * 3. A late `slip`, `sway` and `roll` offer no limb. From `read` to `set`
    *    the head leaves the hips toward `b`'s left for the slip and back away
    *    from `a` for the sway, each by at least the head's radius and half the
@@ -200,7 +203,7 @@ describe("prepareHumanStrikeDefend", () => {
    *
    * @evidence contracts/development/common.md#meaningful-documentation Each scenario names the strike, the side it lands on and the parts each kind moves.
    * @evidence contracts/development/testing.md#behavioral-verification Two performers play a strike and the public defence on one performance; its offered limbs and the head's displayed path are read.
-   * @evidence contracts/development/testing.md#independent-expectations The limbs follow from the strike's side by the documented rule, and the head's bounds from the body's own measures, not from the plan's computed angles.
+   * @evidence contracts/development/testing.md#independent-expectations The limbs follow from the strike's side by the documented rule, the head's bounds and the check's knee and ankle from the body's own measures and rest joints, not from the plan's computed angles.
    */
   test("moves each kind's own parts into the strike's line", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
@@ -216,19 +219,36 @@ describe("prepareHumanStrikeDefend", () => {
         limbs,
         kind,
       );
-    assert.deepEqual(
-      offered(
-        defended(
-          body,
-          { kind: "check", against: "jab", outcome: "late" },
-          { kick: { technique: "round", leg: "rear", region: "thighOuterLeft" } },
-        ).segment,
-      ),
-      ["leftLeg"],
-      "check",
+    const checked = defended(
+      body,
+      { kind: "check", against: "jab", outcome: "late" },
+      { kick: { technique: "round", leg: "rear", region: "thighOuterLeft" } },
+    );
+    assert.deepEqual(offered(checked.segment), ["leftLeg"], "check");
+    const m = body.measure;
+    const site: number = AutoMovieEngineFilmTolerance.SITE;
+    const leg = checked.performance.bones("b")(
+      checked.segment.offset + at(checked.segment, "set"),
+    );
+    const hip = leg[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
+    const knee = leg[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition;
+    const ankle = leg[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    // `b` stands on the floor, so the knee's goal stands at the hip joint's
+    // rest height over it, at or above the guard's displayed hip joint.
+    const level: number = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y;
+    assert.ok(
+      knee.y >= hip.y - site && knee.y <= level + site,
+      `check: knee ${knee.y.toFixed(3)} m between the hip joint's ${hip.y.toFixed(3)} m and its rest ${level.toFixed(3)} m`,
+    );
+    // The thigh rises from level by the angle its knee stands above the hip
+    // joint, and the right-angle fold turns the shank from plumb by as much.
+    const rise: number = Math.asin(Math.min(1, Math.max(0, (knee.y - hip.y) / m.thigh)));
+    const hung: number = knee.y - ankle.y;
+    assert.ok(
+      hung >= m.shank * Math.cos(rise) - site,
+      `check: the ankle hangs ${hung.toFixed(3)} m under the knee, a shank of ${m.shank.toFixed(3)} m at ${((rise * 180) / Math.PI).toFixed(1)} degrees`,
     );
     // `b` faces -Z from z = 0.75, so its left is -X and away from `a` is +Z.
-    const m = body.measure;
     const clear: number = m.headRadius + m.handBreadth / 2;
     for (const [kind, axis, sign, least] of [
       ["slip", "x", -1, clear],
