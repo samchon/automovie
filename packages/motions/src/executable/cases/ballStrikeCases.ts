@@ -45,14 +45,20 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   kick's bound), the strings' palm side (the face's +Y, the grip being taken
  *   from the racket's -Z) facing along the return, the face's +Z (head toward
  *   handle) running across the line toward the body, so the head lies out on
- *   the racket side, and the ball 0.1 s after the contact moved along the
- *   return.
+ *   the racket side, and the ball leaving at the authored speed along the
+ *   return (below).
  * - `ball-header`: a football hanging a quarter metre before the head's joint
  *   at its height, as the header's plan test places it, headed 0.4 s in toward
  *   a point 8 m ahead at 8 m/s, with a 0.5 s recovery (the case's choices; no
  *   study times a header). It reports at `stroke` the forehead region's point
- *   within 15 mm of the ball's surface (the kick's bound) and the ball 0.1 s
- *   after the contact moved along the line toward the point.
+ *   within 15 mm of the ball's surface (the kick's bound) and the ball leaving
+ *   at the authored speed along the line to the point (below).
+ *
+ * A forehand and a header launch the ball level along the line at `speed`
+ * (`Custody.strike`'s velocity aim), and a launch's path is drag-free, so the
+ * ball's centre travels `speed` times 0.1 s along the line in the 0.1 s after
+ * the contact; gravity moves it only off the line. Each reports that travel
+ * within 10 mm (the court releases' aim bound).
  *
  * Each reports the support foot's slip at most 5 mm and no range-of-motion
  * overshoot.
@@ -190,14 +196,6 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
     y: 0,
     z: goal.z - centre.z,
   });
-  // The ball's root from its rest frame, as the forehand case reads it.
-  const moved: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(
-      performance.prop("ball")(contact + 0.1).position,
-      ball.prop.frame.position,
-    ),
-    line,
-  );
   return {
     name,
     times: FamilyCaseKit.times(performance, 0.1, [[contact, "contact"]]),
@@ -215,11 +213,7 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
         0.015,
         "mm",
       ),
-      {
-        name: "ball headed along the line",
-        passed: moved > 0,
-        detail: `${(moved * 1000).toFixed(0)} mm along the line 0.1 s after the contact`,
-      },
+      launchVerdict(performance, ball, line, params.speed!, contact),
     ],
   };
 }
@@ -337,15 +331,6 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
         180) /
       Math.PI
     ).toFixed(1);
-  // The ball's root from its rest frame; its turn in flight moves the centre
-  // by at most a radius, far below the 0.89 m a return at 8.9 m/s covers.
-  const moved: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(
-      performance.prop("ball")(contact + 0.1).position,
-      ball.prop.frame.position,
-    ),
-    line,
-  );
   return {
     name,
     times: FamilyCaseKit.times(performance, 0.1, [[contact, "contact"]]),
@@ -373,11 +358,46 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
         passed: AutoMovieEngineVector3.dot(shaft, across) > 0,
         detail: `head-to-handle ${degrees(shaft, across)} deg from across the line toward the body`,
       },
-      {
-        name: "ball returned along the line",
-        passed: moved > 0,
-        detail: `${(moved * 1000).toFixed(0)} mm along the return 0.1 s after the contact`,
-      },
+      launchVerdict(performance, ball, line, params.speed!, contact),
     ],
   };
+}
+
+/*
+ * The verdict that a struck ball leaves at the authored speed along the level
+ * line: its centre's travel along the line in the 0.1 s after the contact,
+ * against `speed` times 0.1 s, within 10 mm. The centre is read through the
+ * ball's turn, since its root lies off the centre.
+ * Parameter performance: The performance.
+ * Parameter ball: The struck ball, still until the contact.
+ * Parameter line: The level unit line of the launch.
+ * Parameter speed: The authored launch speed, metres per second.
+ * Parameter contact: The contact second.
+ * Returns: The verdict.
+ */
+function launchVerdict(
+  performance: IAutoMovieMotionHumanPerformance.IView,
+  ball: ReturnType<typeof ballStrikeCaseBall>,
+  line: IAutoMovieVector3,
+  speed: number,
+  contact: number,
+): IMotionCaptureCase.IVerdict {
+  const offset: IAutoMovieVector3 = ball.prop.shapes![0]!.transform.position;
+  const after: IAutoMovieRigidTransform = performance.prop(ball.prop.subject)(
+    contact + 0.1,
+  );
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    after.position,
+    AutoMovieEngineQuaternion.rotateVector(after.rotation, offset),
+  );
+  const moved: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(centre, ball.centre),
+    line,
+  );
+  return everydayVerdicts.within(
+    "ball off the authored speed along the line 0.1 s after the contact",
+    Math.abs(moved - speed * 0.1),
+    0.01,
+    "mm",
+  );
 }
