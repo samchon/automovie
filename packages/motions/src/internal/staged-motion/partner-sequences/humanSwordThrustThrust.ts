@@ -61,11 +61,8 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
     ): IAutoMovieMotionHumanActionPlan => {
       const s: IAutoMovieMotionHumanSword.ISetup = humanSwordSetup(context);
-      const a: IAutoMovieMotionHumanSword.IAim = humanSwordAim(
-        context,
-        s,
-        s.tool.length,
-      );
+      // A thrust lands the working point itself.
+      const a: IAutoMovieMotionHumanSword.IAim = humanSwordAim(context, s, 0);
 
       // A thrust states no edge, so the blade is turned about its own line
       // the way the arm holds it with the least strain.
