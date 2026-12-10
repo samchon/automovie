@@ -185,6 +185,8 @@ export namespace AutoMovieRenderInspection {
     readonly required?: boolean;
     /** Named permitted contact. */
     readonly allowances?: readonly IAutoMovieSceneCollision.IAllowance[];
+    /** Role contact windows in film seconds, resolved to this layer's part paths. */
+    readonly filmContactAllowances?: readonly IAutoMovieSceneCollision.IAllowance[];
   }
 
   /** Work the observation may spend. */
