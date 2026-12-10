@@ -18,6 +18,7 @@ import {
   AutoMovieMotionHumanMartialArt,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRest,
+  AutoMovieMotionHumanSocial,
   AutoMovieMotionHumanSport,
   AutoMovieMotionHumanThrowing,
   AutoMovieMotionHumanTouch,
@@ -39,7 +40,6 @@ import { logRoll } from "../../../../packages/motions/src/internal/floor/logRoll
 import { turnOver } from "../../../../packages/motions/src/internal/floor/turnOver";
 import { carryHang } from "../../../../packages/motions/src/internal/prop-custody/carryHang";
 import { regrasp } from "../../../../packages/motions/src/internal/prop-custody/regrasp";
-import { hug } from "../../../../packages/motions/src/internal/coupled-choreography/hug";
 import { HumanAidWalk } from "../../../../packages/motions/src/internal/mobility-aids/support-steps/HumanAidWalk";
 import { assistedTransferMutual } from "../../../../packages/motions/src/internal/assisted-transitions/assistedTransferMutual";
 import { prepareAssistedTransferRole } from "../../../../packages/motions/src/internal/assisted-transitions/prepareAssistedTransferRole";
@@ -47,30 +47,9 @@ import { humanCarriedBorne } from "../../../../packages/motions/src/internal/ass
 import { humanCarriedBearing } from "../../../../packages/motions/src/internal/assisted-transitions/humanCarriedBearing";
 import { HumanBikeTransfer } from "../../../../packages/motions/src/internal/bicycle-transfers/HumanBikeTransfer";
 import { prepareMobilityPlan } from "../../../../packages/motions/src/internal/door-traversal/scene-mobility/prepareMobilityPlan";
-import { humanCoupledGrappling } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledGrappling";
-import { humanCoupledCarry } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledCarry";
-import { humanCoupledHelpUp } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledHelpUp";
-import { humanCoupledSupportWalk } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledSupportWalk";
 import { HumanHoldHandles } from "../../../../packages/motions/src/internal/assisted-transitions/HumanHoldHandles";
-import { humanSocialWhisper } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialWhisper";
-import { humanSocialCheekKiss } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialCheekKiss";
-import { humanSocialForeheadKiss } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialForeheadKiss";
-import { humanSocialShoulderPat } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialShoulderPat";
-import { humanSocialComfort } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialComfort";
-import { humanSocialFistBump } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialFistBump";
-import { humanSocialLowFive } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialLowFive";
-import { humanSocialPinkyPromise } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialPinkyPromise";
-import { humanSocialFirmPress } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialFirmPress";
-import { humanSocialFlickOff } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialFlickOff";
-import { humanSocialBump } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialBump";
-import { humanSocialToast } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialToast";
-import { humanSocialToastOfFour } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialToastOfFour";
-import { humanSocialRockPaperScissors } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialRockPaperScissors";
-import { humanSocialArmWrestle } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialArmWrestle";
-import { humanSocialThumbWrestle } from "../../../../packages/motions/src/internal/coupled-choreography/humanSocialThumbWrestle";
 import { HumanStageProp } from "../../../../packages/motions/src/internal/motion-vocabulary/choreography/HumanStageProp";
 import { humanTravelLeafOpenDoor } from "../../../../packages/motions/src/internal/door-traversal/humanTravelLeafOpenDoor";
-import { shoulderClasp } from "../../../../packages/motions/src/internal/coupled-choreography/shoulderClasp";
 import { HUMAN_GESTURE_EMBLEM_AIR_QUOTES } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_AIR_QUOTES";
 import { HUMAN_GESTURE_EMBLEM_COME_HERE } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_COME_HERE";
 import { HUMAN_GESTURE_EMBLEM_COUNT_FIVE } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_COUNT_FIVE";
@@ -89,9 +68,6 @@ import { HUMAN_GESTURE_EMBLEM_SHAKE_FIST } from "../../../../packages/motions/sr
 import { HUMAN_GESTURE_EMBLEM_THUMBS_DOWN } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_THUMBS_DOWN";
 import { HUMAN_GESTURE_EMBLEM_THUMBS_UP } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_THUMBS_UP";
 import { HUMAN_GESTURE_EMBLEM_VICTORY_SIGN } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_VICTORY_SIGN";
-import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS } from "../../../../packages/motions/src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS";
-import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND } from "../../../../packages/motions/src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND";
-import { HUMAN_TOUCH_EMBLEM_HAND_ON_HEART } from "../../../../packages/motions/src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
 
 /** Package-defined templates available to the website's serialized action IDs. */
@@ -644,6 +620,20 @@ export namespace MotionInventory {
       crossAnkleOverKnee: "crossAnkleOverKnee",
       seatedHeelBounce: "seatedHeelBounce",
     },
+    AutoMovieMotionHumanSocial: {
+      whisper: "whisper",
+      cheekKiss: "cheekKiss",
+      foreheadKiss: "foreheadKiss",
+      shoulderPat: "shoulderPat",
+      comfort: "comfort",
+      fistBump: "fistBump",
+      lowFive: "lowFive",
+      pinkyPromise: "pinkyPromise",
+      firmPress: "firmPress",
+      flickOff: "flickOff",
+      supportedWalk: "supportedWalk",
+      supportingWalk: "supportingWalk",
+    },
     AutoMovieMotionHumanSport: {
       athletics: "athletics",
       ballSport: "ballSport",
@@ -763,6 +753,9 @@ export namespace MotionInventory {
       touch: "touch",
       kiss: "kiss",
       highFive: "highFive",
+      handOnHeart: "handOnHeart",
+      blownKiss: "blownKiss",
+      blownKissSend: "blownKissSend",
     },
     AutoMovieMotionHumanUtensilTasks: {
       snip: "snip",
@@ -919,19 +912,10 @@ export namespace MotionInventory {
     action("emblem", "thumbsDown", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_THUMBS_DOWN),
     action("emblem", "thumbsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_THUMBS_UP),
     action("emblem", "victorySign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_VICTORY_SIGN),
-    action("emblem", "handOnHeart", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_HAND_ON_HEART),
-    action("emblem", "blownKiss", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_BLOWN_KISS),
-    action("emblem", "blownKissSend", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND),
-    action("social", "whisper", humanSocialWhisper, "HumanSocial.whisper"),
-    action("social", "cheekKiss", humanSocialCheekKiss, "HumanSocial.cheekKiss"),
-    action("social", "foreheadKiss", humanSocialForeheadKiss, "HumanSocial.foreheadKiss"),
-    action("social", "shoulderPat", humanSocialShoulderPat, "HumanSocial.shoulderPat"),
-    action("social", "comfort", humanSocialComfort, "HumanSocial.comfort"),
-    action("social", "fistBump", humanSocialFistBump, "HumanSocial.fistBump"),
-    action("social", "lowFive", humanSocialLowFive, "HumanSocial.lowFive"),
-    action("social", "pinkyPromise", humanSocialPinkyPromise, "HumanSocial.pinkyPromise"),
-    action("social", "firmPress", humanSocialFirmPress, "HumanSocial.firmPress"),
-    action("social", "flickOff", humanSocialFlickOff, "HumanSocial.flickOff"),
+    // The touch emblems stay in the emblem family beside the gesture emblems.
+    action("emblem", "handOnHeart", AutoMovieMotionHumanTouch.handOnHeart, "AutoMovieMotionHumanTouch.handOnHeart"),
+    action("emblem", "blownKiss", AutoMovieMotionHumanTouch.blownKiss, "AutoMovieMotionHumanTouch.blownKiss"),
+    action("emblem", "blownKissSend", AutoMovieMotionHumanTouch.blownKissSend, "AutoMovieMotionHumanTouch.blownKissSend"),
     action("floor", "turnOver", turnOver, "turnOver"),
     action("floor", "logRoll", logRoll, "logRoll"),
     action("wardrobe", "tipHat", tipHat, "tipHat"),
@@ -965,18 +949,18 @@ export namespace MotionInventory {
   );
 
   export const mutuals = {
-    hug,
-    shoulderClasp,
-    fistBump: humanSocialBump,
-    toast: humanSocialToast,
-    toastOfFour: humanSocialToastOfFour,
-    rockPaperScissors: humanSocialRockPaperScissors,
-    armWrestle: humanSocialArmWrestle,
-    thumbWrestle: humanSocialThumbWrestle,
-    grappling: humanCoupledGrappling,
-    carry: humanCoupledCarry,
-    helpUp: humanCoupledHelpUp,
-    supportWalk: humanCoupledSupportWalk,
+    hug: AutoMovieMotionHumanSocial.hug,
+    shoulderClasp: AutoMovieMotionHumanSocial.shoulderClasp,
+    fistBump: AutoMovieMotionHumanSocial.bump,
+    toast: AutoMovieMotionHumanSocial.toast,
+    toastOfFour: AutoMovieMotionHumanSocial.toastOfFour,
+    rockPaperScissors: AutoMovieMotionHumanSocial.rockPaperScissors,
+    armWrestle: AutoMovieMotionHumanSocial.armWrestle,
+    thumbWrestle: AutoMovieMotionHumanSocial.thumbWrestle,
+    grappling: AutoMovieMotionHumanSocial.grappling,
+    carry: AutoMovieMotionHumanSocial.carry,
+    helpUp: AutoMovieMotionHumanSocial.helpUp,
+    supportWalk: AutoMovieMotionHumanSocial.supportWalk,
     assistedTransfer: assistedTransferMutual,
   };
 
