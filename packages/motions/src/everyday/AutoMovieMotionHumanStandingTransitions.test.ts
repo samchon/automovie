@@ -78,6 +78,34 @@ describe("everyday kneeling rows plan", () => {
       }
     }
   });
+
+  /**
+   * `kneelBriefly` ends standing on both feet at every skill.
+   *
+   * Scenario: from an m-average standing entry at proficiency 0, 2/3 and 1,
+   * each foot's last bearing window reaches the act's end, so the act a
+   * scene plays next (a walk) enters on both feet. Website run 48434398903's
+   * rescue scene found the novice's right foot bearing nothing after it.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the row, the skills and the documented standing ending.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls the public row from a standing entry at each skill and reads only its published contact windows.
+   * @evidence contracts/development/testing.md#independent-expectations A row that ends standing bears on both feet at its end, whatever the skill.
+   */
+  test("kneelBriefly ends on both feet at every skill", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    for (const p of [0, 2 / 3, 1]) {
+      const context = motionActionContext(body, {});
+      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanStandingTransitions.kneelBriefly({
+        ...context,
+        skill: motionActionContext.skill(p, "unit"),
+      });
+      for (const foot of ["leftFoot", "rightFoot"] as const)
+        assert.ok(
+          plan.contacts.some(({ part, end }) => part === foot && end >= 1 - 1e-9),
+          `at proficiency ${p.toFixed(2)} the ${foot} bears at the end; windows: ${JSON.stringify(plan.contacts.filter(({ part }) => part === foot).map(({ start, end }) => [start, end]))}`,
+        );
+    }
+  });
 });
 
 describe("everyday historical standing brace plan", () => {

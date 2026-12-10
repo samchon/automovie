@@ -318,7 +318,7 @@ describe("exercise balance walk plan", () => {
    * 1. A beam walk and a staged line walk open on both feet and land at 0.75
    *    and 1.5 seconds. The line row includes a lower second footprint.
    * 2. On the beam both landings remain planted during the terminal hold,
-   *    including when sampled in reverse order. The whole take passes the audit.
+   *    including when sampled in reverse order.
    * 3. Reversing the two footfalls refuses on the out-of-order landing.
    */
   test("Pin authored beam and staged line footfalls to their material frame", async () => {
