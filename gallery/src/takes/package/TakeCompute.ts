@@ -15,7 +15,9 @@ import {
 } from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
+import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
+import { PlaygroundObjects } from "../../playground/package/PlaygroundObjects";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundRefusal } from "../../playground/structures/IPlaygroundRefusal";
@@ -149,7 +151,7 @@ export namespace TakeCompute {
       };
       const duration: number = built.performance.end;
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
-        objects.map(propReader(built.performance));
+        objects.map(propReader(built.performance, composition.performers));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
       // Each body's rest bones and carrier offsets are the same at every
       // frame, so they are prepared once per figure.
@@ -186,11 +188,21 @@ export namespace TakeCompute {
       return refusal(error);
     }
     const sampled: number = observe === undefined ? 0 : performance.now();
+    // A wearer's measure travels with the take only for the pieces fitted to
+    // it, so a page draws them without the body.
+    const fitted: Set<string> = new Set(
+      objects
+        .filter(SceneArchetype.fits)
+        .map((o: IPlaygroundComposition.IObject): string => o.worn!.subject),
+    );
     const figures: ITake.IFigure[] = built.figures.map(
       (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
         subject: figure.subject,
         body: figure.body,
         bones: rest(figure).bones,
+        ...(fitted.has(figure.subject)
+          ? { measure: PlaygroundBodies.get(figure.body).body.measure }
+          : {}),
       }),
     );
     const orders: string[][] = [
@@ -233,6 +245,7 @@ export namespace TakeCompute {
    */
   function propReader(
     performance: AutoMovieMotionHumanPerformance,
+    performers: readonly IPlaygroundComposition.IPerformer[],
   ): (
     object: IPlaygroundComposition.IObject,
   ) => (seconds: number) => SceneTrack.IPlacement[] {
@@ -245,7 +258,10 @@ export namespace TakeCompute {
       const driven: boolean =
         Object.keys(stateAt(performance.end)).length !== 0;
       const model: SceneArchetype.Model | null = driven
-        ? SceneArchetype.model(object)
+        ? SceneArchetype.model(
+            object,
+            PlaygroundObjects.measure(object, performers),
+          )
         : null;
       const moving: Set<string> = new Set(
         model?.affordances.flatMap(

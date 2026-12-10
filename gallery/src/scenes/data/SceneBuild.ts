@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeHolster } from "@automovie/archetypes";
+import {
+  type AutoMovieArchetypeArmour,
+  AutoMovieArchetypeHolster,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
@@ -251,7 +254,7 @@ export namespace SceneBuild {
    * hip from the start: its mouth just above the hip joint, to the side and
    * ahead of it in the hips' frame, its kind's `CARRIER_STANDOFF` off the
    * wearer's own pelvis in the direction 0.2 m to the side and 0.12 m ahead
-   * (`IPlaygroundComposition.IWorn.hip`), tilted forward about the hip's
+   * (`IPlaygroundComposition.IWornPlaced.hip`), tilted forward about the hip's
    * lateral axis by `cant` degrees, the scene's authored hang.
    *
    * @param subject The carrier's id.
@@ -423,6 +426,36 @@ export namespace SceneBuild {
         bone,
         offset: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       },
+    };
+  }
+
+  /**
+   * A costume armour piece (`createArmour`) fitted to its wearer from the
+   * start (`IPlaygroundComposition.IWornFitted`): each take builds it to that
+   * take's body and wears it where the wearer's whole fitting binds it
+   * (`AutoMovieArchetypeArmour.assembleCostumeArmour`), so it neither clips
+   * into nor floats off any body.
+   *
+   * @param piece The piece's id.
+   * @param kind Its kind.
+   * @param wearer The person who wears it.
+   * @param slot The body part it covers.
+   * @returns The piece.
+   */
+  export function fitted(
+    piece: string,
+    kind: AutoMovieArchetypeArmour.Kind,
+    wearer: string,
+    slot: AutoMovieArchetypeArmour.IAssemblySlot,
+  ): IPlaygroundComposition.IObject {
+    return {
+      subject: piece,
+      producer: "createArmour",
+      kind,
+      x: 0,
+      z: 0,
+      yaw: 0,
+      worn: { subject: wearer, slot },
     };
   }
 

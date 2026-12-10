@@ -184,7 +184,10 @@ export namespace ScenePlayer {
         ];
         const lights: ((seconds: number) => void)[] = [];
         if (placed !== undefined) {
-          const archetype: SceneArchetype.Model = SceneArchetype.model(placed);
+          const archetype: SceneArchetype.Model = SceneArchetype.drawn(
+            placed,
+            take.figures,
+          );
           const model: IAutoMovieRenderModelObject =
             AutoMovieRenderSceneLayout.buildModel(archetype);
           group.add(model.object);

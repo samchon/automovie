@@ -400,8 +400,17 @@ export namespace PlaygroundAddress {
               ),
           ))) &&
       (value.worn === undefined ||
+        // A piece fitted to its wearer names the slot it covers; the fitting
+        // refuses a slot its kind does not cover.
         (record(value.worn) &&
           typeof value.worn.subject === "string" &&
+          typeof value.worn.slot === "string" &&
+          value.worn.bone === undefined &&
+          value.worn.offset === undefined &&
+          value.worn.hip === undefined) ||
+        (record(value.worn) &&
+          typeof value.worn.subject === "string" &&
+          value.worn.slot === undefined &&
           typeof value.worn.bone === "string" &&
           record(value.worn.offset) &&
           record(value.worn.offset.position) &&

@@ -1,4 +1,7 @@
-import type { AutoMovieArchetypeTrajectory } from "@automovie/archetypes";
+import type {
+  AutoMovieArchetypeArmour,
+  AutoMovieArchetypeTrajectory,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
@@ -117,8 +120,8 @@ export namespace IPlaygroundComposition {
 
     /**
      * The person and bone it is worn on at the start, such as a sword in its
-     * scabbard at the hip, until a hand draws it; resting where it is placed
-     * when absent.
+     * scabbard at the hip, until a hand draws it, or the person a costume piece
+     * is fitted to; resting where it is placed when absent.
      */
     worn?: IPlaygroundComposition.IWorn;
 
@@ -232,8 +235,30 @@ export namespace IPlaygroundComposition {
     w: number;
   }
 
-  /** Where an object is worn, as `IAutoMovieMotionHumanProp.worn` takes it. */
-  export interface IWorn {
+  /**
+   * Where an object is worn: at an offset on a bone, as
+   * `IAutoMovieMotionHumanProp.worn` takes it, or fitted to its wearer.
+   */
+  export type IWorn = IWornPlaced | IWornFitted;
+
+  /**
+   * A costume piece fitted to its wearer (`createArmour`): the object is built
+   * with the wearer's own body measure and worn where
+   * `AutoMovieArchetypeArmour.assembleCostumeArmour` binds it on that body, so
+   * another body in a take gets its own fit. Every fitted piece of one wearer
+   * is bound together, at most one per slot. A piece split over several bones
+   * (a gauntlet's fingers) is refused, since one object places one model.
+   */
+  export interface IWornFitted {
+    /** The wearer's subject id. */
+    subject: string;
+
+    /** The body part it covers (`AutoMovieArchetypeArmour.IAssemblySlot`). */
+    slot: AutoMovieArchetypeArmour.IAssemblySlot;
+  }
+
+  /** An object worn at an offset on a bone. */
+  export interface IWornPlaced {
     /** The wearer's subject id. */
     subject: string;
 
@@ -257,7 +282,7 @@ export namespace IPlaygroundComposition {
     hip?: IPlaygroundComposition.IHip;
   }
 
-  /** A carrier's hang at its wearer's hip (`IWorn.hip`). */
+  /** A carrier's hang at its wearer's hip (`IWornPlaced.hip`). */
   export interface IHip {
     /** The hip it hangs at. */
     side: "left" | "right";

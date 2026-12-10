@@ -2,7 +2,7 @@ import { AutoMovieRenderSceneLayout } from "@automovie/render";
 import * as THREE from "three";
 
 import { SceneArchetype } from "@automovie/gallery";
-import type { IPlaygroundComposition } from "@automovie/gallery";
+import type { IPlaygroundComposition, ITake } from "@automovie/gallery";
 
 /**
  * The outline material of a composition's props: each placed archetype as
@@ -41,17 +41,20 @@ export namespace PropShapes {
    * The shapes of a composition's props.
    *
    * @param objects The placed objects.
+   * @param figures The take's figures, whose recorded measures the costume
+   *   pieces fitted to them are built to.
    * @returns One shape per object, in order; an object whose producer is missing has no parts.
    */
   export function of(
     objects: readonly IPlaygroundComposition.IObject[],
+    figures: ITake["figures"],
   ): IShape[] {
     return objects.map((placed: IPlaygroundComposition.IObject): IShape => {
       const parts: IPart[] = [];
       let model: THREE.Object3D;
       try {
         model = AutoMovieRenderSceneLayout.buildModel(
-          SceneArchetype.model(placed) as Parameters<typeof AutoMovieRenderSceneLayout.buildModel>[0],
+          SceneArchetype.drawn(placed, figures) as Parameters<typeof AutoMovieRenderSceneLayout.buildModel>[0],
         ).object;
       } catch {
         return { subject: placed.subject, parts };

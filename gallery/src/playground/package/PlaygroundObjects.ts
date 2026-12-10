@@ -1,6 +1,9 @@
+import { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
@@ -35,7 +38,8 @@ export namespace PlaygroundObjects {
    * The props of a composition's objects.
    *
    * @param objects The placed objects.
-   * @param performers The performers who author floor-aid routes.
+   * @param performers The performers: those who author floor-aid routes, and
+   *   the wearers whose bodies fit and hang worn objects.
    * @param gaits Receives each ridden animal's own gait changes as the cue
    *   track `<subject>:gaits`, and each trajectory ride's other instants (`depart`,
    *   `stop` and the rest) as the cue track `<subject>:trajectory`.
@@ -51,11 +55,22 @@ export namespace PlaygroundObjects {
     if (objects.length === 0) return undefined;
     const human: typeof motions.AutoMovieMotionHumanObject =
       motions.AutoMovieMotionHumanObject;
+    // A costume piece fitted to its wearer is built and worn where the
+    // wearer's whole fitting binds it, read once for all of that wearer's
+    // pieces.
+    const fittings: Map<string, AutoMovieArchetypeArmour.IAssemblyPiece> = fit(
+      objects,
+      performers,
+    );
+
     // An object worn at the start rides the wearer's bone until a hand
     // draws it, as `IAutoMovieMotionHumanProp.worn` says.
     const made: IAutoMovieMotionHumanProp[] = objects.map(
       (object: IPlaygroundComposition.IObject): IAutoMovieMotionHumanProp => {
-        const rest: SceneArchetype.Model = SceneArchetype.model(object);
+        const fitting: AutoMovieArchetypeArmour.IAssemblyPiece | undefined =
+          fittings.get(object.subject);
+        const rest: SceneArchetype.Model =
+          fitting?.model ?? SceneArchetype.model(object);
         const travel: playgroundVehicleTrajectory.ITrajectory | undefined =
           playgroundVehicleTrajectory(object, rest);
         if (travel !== undefined && travel.gaits.length > 0)
@@ -81,9 +96,16 @@ export namespace PlaygroundObjects {
           travel?.tracks,
           travel?.model,
         );
+        if (fitting !== undefined) return { ...prop, worn: fitting.worn };
         return object.worn === undefined
           ? prop
-          : { ...prop, worn: wear(object.worn, performers) };
+          : {
+              ...prop,
+              worn: wear(
+                object.worn as IPlaygroundComposition.IWornPlaced,
+                performers,
+              ),
+            };
       },
     );
 
@@ -223,32 +245,115 @@ export namespace PlaygroundObjects {
   }
 
   /**
-   * An object's wear as the performance takes it: a carrier that hangs at its
-   * wearer's hip (`IWorn.hip`) placed on that performer's own body
-   * (`AutoMovieMotionProp.hang`), any other wear as given.
+   * The body measure an object is built to: its wearer's, for a costume piece
+   * fitted to its wearer (`IPlaygroundComposition.IWornFitted`); none for any
+   * other object.
+   *
+   * @param object The placed object.
+   * @param performers The composition's performers.
+   * @returns The wearer's measure, or undefined.
+   * @throws {Error} When the composition does not perform the wearer.
+   */
+  export function measure(
+    object: IPlaygroundComposition.IObject,
+    performers: readonly IPlaygroundComposition.IPerformer[],
+  ): IAutoMovieBodyMeasure | undefined {
+    return SceneArchetype.fits(object)
+      ? PlaygroundBodies.get(wearer(object.worn.subject, performers).body).body
+          .measure
+      : undefined;
+  }
+
+  /**
+   * Each costume piece fitted to its wearer, built and worn, by its subject:
+   * every fitted piece of one wearer bound together on that wearer's body
+   * (`AutoMovieArchetypeArmour.assembleCostumeArmour`), each built to that
+   * body's measure with its subject as its model id (`SceneArchetype.model`).
+   */
+  function fit(
+    objects: readonly IPlaygroundComposition.IObject[],
+    performers: readonly IPlaygroundComposition.IPerformer[],
+  ): Map<string, AutoMovieArchetypeArmour.IAssemblyPiece> {
+    const fitted: Map<string, AutoMovieArchetypeArmour.IAssemblyPiece> =
+      new Map();
+    const wearers: Set<string> = new Set(
+      objects
+        .filter(SceneArchetype.fits)
+        .map((object: IPlaygroundComposition.IObject): string => object.worn!.subject),
+    );
+    for (const subject of wearers) {
+      const body: IAutoMovieMotionHumanBody = PlaygroundBodies.get(
+        wearer(subject, performers).body,
+      ).body;
+      const pieces: Partial<
+        Record<
+          AutoMovieArchetypeArmour.IAssemblySlot,
+          AutoMovieArchetypeArmour.IAssemblyModel
+        >
+      > = {};
+      for (const object of objects) {
+        if (!SceneArchetype.fits(object) || object.worn.subject !== subject)
+          continue;
+        if (pieces[object.worn.slot] !== undefined)
+          throw new Error(
+            `${subject} wears two fitted pieces on ${object.worn.slot}; a fitting takes one a slot`,
+          );
+        pieces[object.worn.slot] = SceneArchetype.model(
+          object,
+          body.measure,
+        ) as AutoMovieArchetypeArmour.IAssemblyModel;
+      }
+      for (const piece of AutoMovieArchetypeArmour.assembleCostumeArmour({
+        subject,
+        body,
+        pieces,
+      })) {
+        // A piece split by bones comes back as segment models, not itself.
+        if (!Object.values(pieces).includes(piece.model))
+          throw new Error(
+            `The fitted piece ${piece.model.id} is split over several bones, which one placed object cannot ride`,
+          );
+        fitted.set(piece.model.id, piece);
+      }
+    }
+    return fitted;
+  }
+
+  /** The performer a worn object names. */
+  function wearer(
+    subject: string,
+    performers: readonly IPlaygroundComposition.IPerformer[],
+  ): IPlaygroundComposition.IPerformer {
+    const found: IPlaygroundComposition.IPerformer | undefined =
+      performers.find(
+        (performer: IPlaygroundComposition.IPerformer): boolean =>
+          performer.subject === subject,
+      );
+    if (found === undefined)
+      throw new Error(
+        `An object is worn by ${subject}, whom the composition does not perform`,
+      );
+    return found;
+  }
+
+  /**
+   * An object's wear at an offset as the performance takes it: a carrier that
+   * hangs at its wearer's hip (`IWornPlaced.hip`) placed on that performer's
+   * own body (`AutoMovieMotionProp.hang`), any other wear as given.
    */
   function wear(
-    worn: IPlaygroundComposition.IWorn,
+    worn: IPlaygroundComposition.IWornPlaced,
     performers: readonly IPlaygroundComposition.IPerformer[],
   ): NonNullable<IAutoMovieMotionHumanProp["worn"]> {
     const bone: NonNullable<IAutoMovieMotionHumanProp["worn"]>["bone"] =
       worn.bone as NonNullable<IAutoMovieMotionHumanProp["worn"]>["bone"];
     if (worn.hip === undefined)
       return { subject: worn.subject, bone, offset: worn.offset };
-    const wearer: IPlaygroundComposition.IPerformer | undefined =
-      performers.find(
-        (performer: IPlaygroundComposition.IPerformer): boolean =>
-          performer.subject === worn.subject,
-      );
-    if (wearer === undefined)
-      throw new Error(
-        `A carrier hangs at the hip of ${worn.subject}, whom the composition does not perform`,
-      );
     return {
       subject: worn.subject,
       bone,
       offset: motions.AutoMovieMotionProp.hang(
-        PlaygroundBodies.get(wearer.body).body,
+        PlaygroundBodies.get(wearer(worn.subject, performers).body).body,
         { ...worn.hip, rotation: worn.offset.rotation },
       ),
     };

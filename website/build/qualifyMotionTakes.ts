@@ -239,7 +239,7 @@ function qualify(id: string): void {
     from: item.from,
     ghosts: item.kind === "scene" ? 3 : 5,
     window: item.kind === "scene" ? 1.6 : undefined,
-    props: PropShapes.of(item.composition.objects ?? []),
+    props: PropShapes.of(item.composition.objects ?? [], made.figures),
   });
   const bakeMs: number = performance.now() - start;
   const decoded: ITake = BakedTake.decode(gunzipSync(compressed));

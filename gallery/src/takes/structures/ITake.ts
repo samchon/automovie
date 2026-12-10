@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBindBone } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanBindBone,
+} from "@automovie/interface";
 
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
 import type { SceneTrack } from "../../scenes/SceneTrack";
@@ -47,5 +50,12 @@ export namespace ITake {
 
     /** The body's rest bones, which the polygon man is built from. */
     bones: IAutoMovieHumanBindBone[];
+
+    /**
+     * The body's measure, which each costume piece fitted to this figure is
+     * built to (`IPlaygroundComposition.IWornFitted`); present only when the
+     * composition fits one to it.
+     */
+    measure?: IAutoMovieBodyMeasure;
   }
 }

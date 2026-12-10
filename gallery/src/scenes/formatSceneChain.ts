@@ -3,6 +3,7 @@ import { AutoMovieEngineScheduleCut } from "@automovie/engine";
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalkAction";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "./package/SceneArchetype";
 import { sceneTrajectoryBuilder } from "./sceneTrajectoryBuilder";
 import type { ISceneChainNames } from "./structures/ISceneChainNames";
 
@@ -81,6 +82,20 @@ export function formatSceneChain(
     );
   }
 
+  // The body of the performer a fitted costume piece is worn by.
+  function wearer(subject: string): string {
+    const found: IPlaygroundComposition.IPerformer | undefined =
+      composition.performers.find(
+        (p: IPlaygroundComposition.IPerformer): boolean => p.subject === subject,
+      );
+    return `bodies[${JSON.stringify(found?.body ?? subject)}]!`;
+  }
+
+  body.push(
+    "// Each body id's motion body, prepared from the site's measures.",
+    "declare const bodies: Record<string, IAutoMovieMotionHumanBody>;",
+    "",
+  );
   for (const o of objects) {
     const producer: string =
       ArchetypeRegistry.get(o.producer)?.expression ??
@@ -90,13 +105,31 @@ export function formatSceneChain(
       : names.formats.includes(o.producer)
         ? "format"
         : "kind";
+    // A fitted piece is built to its wearer's measure, its subject its id.
+    const made: string = options(o, key);
+    const fitted: string = SceneArchetype.fits(o)
+      ? `${made === "{}" ? "{ " : `${made.slice(0, -2)}, `}measure: ${wearer(o.worn.subject)}.measure, id: ${JSON.stringify(o.subject)} }`
+      : made;
     body.push(
-      `const ${identifier(o.subject)} = ${producer}(${options(o, key)}${o.seed === undefined ? "" : `, ${JSON.stringify(o.seed)}`});`,
+      `const ${identifier(o.subject)} = ${producer}(${fitted}${o.seed === undefined ? "" : `, ${JSON.stringify(o.seed)}`});`,
       o.rotation === undefined
         ? `const ${identifier(o.subject)}At = { at: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, yaw: ${o.yaw}${o.fixed === true ? ", fixed: true" : ""} };`
         : `const ${identifier(o.subject)}At = { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(o.rotation, imports)}${o.fixed === true ? ", fixed: true" : ""} };`,
     );
   }
+  // Each wearer's fitted pieces are bound together, one a slot, as the
+  // playground binds them.
+  const costumes: Map<string, string[]> = new Map();
+  for (const o of objects)
+    if (SceneArchetype.fits(o))
+      costumes.set(o.worn.subject, [
+        ...(costumes.get(o.worn.subject) ?? []),
+        `${o.worn.slot}: ${identifier(o.subject)}`,
+      ]);
+  for (const [subject, pieces] of costumes)
+    body.push(
+      `const ${identifier(subject)}Costume = archetypes.AutoMovieArchetypeArmour.assembleCostumeArmour({ subject: ${JSON.stringify(subject)}, body: ${wearer(subject)}, pieces: { ${pieces.join(", ")} } });`,
+    );
   for (const object of trajectories) {
     const name: string = identifier(object.subject);
     const { at, ...route } = object.trajectory!;
@@ -253,8 +286,10 @@ ${parts.map(({ subject, act }) =>
             `declare const ${name}AidTrack: (seconds: number) => IAutoMovieMotionHumanObject.IPlacement;`,
           );
         const made: string = `AutoMovieMotionHumanObject.prop(${JSON.stringify(o.subject)}, ${name}, ${name}At${travel})`;
-        return o.worn === undefined
-          ? `  ${made},`
+        if (o.worn === undefined) return `  ${made},`;
+        // A fitted piece is worn where its wearer's fitting binds it.
+        return SceneArchetype.fits(o)
+          ? `  { ...${made}, worn: ${identifier(o.worn.subject)}Costume.find((piece) => piece.model === ${name})!.worn },`
           : `  { ...${made}, worn: ${indent(literal(o.worn, imports), "  ")} },`;
       }),
       "];",
@@ -288,9 +323,6 @@ ${parts.map(({ subject, act }) =>
   // The performance reads the same composition and props as the player.
   imports.add("AutoMovieMotionHumanPerformance");
   body.push(
-    "",
-    "// Each body id's motion body, prepared from the site's measures.",
-    "declare const bodies: Record<string, IAutoMovieMotionHumanBody>;",
     "",
     "const input: IAutoMovieMotionHumanPerformance.IInput = {",
     `  seed: ${JSON.stringify(composition.seed)},`,

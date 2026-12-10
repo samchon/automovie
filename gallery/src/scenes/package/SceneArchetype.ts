@@ -1,3 +1,5 @@
+import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -14,15 +16,27 @@ export namespace SceneArchetype {
    * The archetype of a placed object.
    *
    * @param object The placed object.
+   * @param measure The wearer's body measure, which a costume piece fitted to
+   *   its wearer (`IPlaygroundComposition.IWornFitted`) is built to, its
+   *   subject its model id; read only for such a piece.
    * @returns The model its producer builds.
-   * @throws {Error} When `@automovie/archetypes` exports no such producer.
+   * @throws {Error} When `@automovie/archetypes` exports no such producer, or a
+   *   fitted piece is given no measure.
    */
-  export function model(object: IPlaygroundComposition.IObject): Model {
+  export function model(
+    object: IPlaygroundComposition.IObject,
+    measure?: Readonly<IAutoMovieBodyMeasure>,
+  ): Model {
     const producer: ArchetypeRegistry.IFactory | undefined =
       ArchetypeRegistry.get(object.producer);
     if (producer === undefined)
       throw new Error(
         `The installed @automovie/archetypes has no producer named ${object.producer}`,
+      );
+    const fitted: boolean = fits(object);
+    if (fitted && measure === undefined)
+      throw new Error(
+        `${object.subject} is fitted to ${object.worn!.subject}, whose body measure was not given`,
       );
 
     // Saved compositions store the selector under `kind`.
@@ -31,8 +45,53 @@ export namespace SceneArchetype {
       {
         ...(object.params ?? {}),
         ...(object.kind === undefined ? {} : { [key]: object.kind }),
+        // Each fitted piece is its own model in its wearer's fitting.
+        ...(fitted ? { measure, id: object.subject } : {}),
       },
       object.seed,
+    );
+  }
+
+  /**
+   * Whether an object is a costume piece fitted to its wearer
+   * (`IPlaygroundComposition.IWornFitted`).
+   *
+   * @param object The placed object.
+   * @returns Whether its wear names a slot.
+   */
+  export function fits(
+    object: IPlaygroundComposition.IObject,
+  ): object is IPlaygroundComposition.IObject & {
+    worn: IPlaygroundComposition.IWornFitted;
+  } {
+    return object.worn !== undefined && "slot" in object.worn;
+  }
+
+  /**
+   * The archetype of a placed object as a take draws it: a fitted piece built
+   * to the measure the take records for its wearer (`ITake.IFigure.measure`).
+   *
+   * @param object The placed object.
+   * @param figures The take's figures.
+   * @returns The model its producer builds.
+   * @throws {Error} When the model cannot be built, or the take records no
+   *   measure for a fitted piece's wearer.
+   */
+  export function drawn(
+    object: IPlaygroundComposition.IObject,
+    figures: readonly {
+      subject: string;
+      measure?: Readonly<IAutoMovieBodyMeasure>;
+    }[],
+  ): Model {
+    return model(
+      object,
+      fits(object)
+        ? figures.find(
+            (figure: { subject: string }): boolean =>
+              figure.subject === object.worn.subject,
+          )?.measure
+        : undefined,
     );
   }
 }

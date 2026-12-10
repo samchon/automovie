@@ -449,7 +449,7 @@ function publish(
           from: job.from,
           ghosts: job.kind === "scene" ? 3 : 5,
           window: job.kind === "scene" ? 1.6 : undefined,
-          props: PropShapes.of(job.composition.objects ?? []),
+          props: PropShapes.of(job.composition.objects ?? [], take.figures),
         }),
       );
       manifest[`${job.kind}s`][job.id] = {
