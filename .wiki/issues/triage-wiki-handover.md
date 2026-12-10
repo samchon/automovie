@@ -85,6 +85,8 @@ Close #5058: perf(motions,archetypes,recovery): ship ES builds so a production's
 Close #5063: perf(config): let Rolldown transform the TypeScript of the ES build without a ttsc pass
 ```
 
+One unverified commit already carries a closing keyword: 74d074e70a (motion-everyday, 13:16) reads "close #4991 after `node:capture --case stairs --verdicts` passes". Verify #4991 on the gate's head, or drop that phrase from the squash merge's message.
+
 Until the gate, the PR body names no issue after a closing keyword (`close`, `fix`, `resolve` in any form). A squash merge closes every issue that a closing keyword names in any commit message on the branch.
 
 ## Audit method
