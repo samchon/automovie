@@ -11,8 +11,9 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieResolvedBones,
+  IAutoMoviePrepareChainConstants,
   IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -137,31 +138,44 @@ export function prepareCustodyPush<Instant extends string>(
     key(time, course.at(time)),
   );
   if (release > end) keys.push(key(release, keys[keys.length - 1]!.frame));
-  // The entry arm's own key in the carrier's frame: its wrist where it
-  // stands and the swivel and twist it stands with (degrees, a fit seed's
-  // unit), so the track opens on the displayed arm.
-  const displayed: IAutoMovieResolvedBones = context.body.poseResolution.read(
-    context.entry.pose,
-  );
+  const setKey: IContactKey | undefined =
+    set < start ? key(set, measured.entry) : undefined;
+  const setFrame: readonly [
+    IContactKey,
+    IAutoMovieSkeletonPoseResolution.IReading,
+  ] | undefined =
+    setKey === undefined
+      ? undefined
+      : [setKey, context.body.poseResolution.read(setKey.pose)];
+  // Place the wrist, elbow and fitted angles at the displayed set pose.
   function entered(
     limb: "leftArm" | "rightArm",
     at: IContactKey,
+    displayed: IAutoMovieSkeletonPoseResolution.IReading,
   ): IHumanLimbKey {
+    const chain: IAutoMoviePrepareChainConstants.IConstants =
+      context.body.chains[limb]!;
     const posed: IPreparedLimbGoal = prepareReadPosedLimb(context.body, limb)(
-      prepareFrameHumanBone(
-        context.body,
-        context.body.chains[limb]!.parent!,
-      )(displayed),
-      context.entry.pose,
+      prepareFrameHumanBone(context.body, chain.parent!)(displayed),
+      at.pose,
     );
     const placed: IAutoMovieRigidTransform = bind({
       position: posed.position,
       rotation: posed.rotation,
     });
+    const elbow: IAutoMovieRigidTransform = prepareFrameHumanBone(
+      context.body,
+      chain.chain.lower,
+    )(displayed);
     return {
       ...at,
       type: "stop",
-      goal: { reach: "exact", point: placed.position, rotation: placed.rotation },
+      goal: {
+        reach: "exact",
+        point: placed.position,
+        rotation: placed.rotation,
+        bend: local(elbow.position),
+      },
       fitted: {
         swivel: (posed.swivel * 180) / Math.PI,
         twist: (posed.twist * 180) / Math.PI,
@@ -211,7 +225,7 @@ export function prepareCustodyPush<Instant extends string>(
       // With a set, the hand leaves its entry place at the set, its arm as it
       // stands (its own swivel and twist), and reaches the handle at the start.
       const approach: IHumanLimbKey[] =
-        set < start ? [entered(`${side}Arm`, key(set, measured.entry))] : [];
+        setFrame === undefined ? [] : [entered(`${side}Arm`, ...setFrame)];
       try {
         const limb: IAutoMovieMotionHumanPreparedLimb = prepareHumanLimbTrack({
           start: set,

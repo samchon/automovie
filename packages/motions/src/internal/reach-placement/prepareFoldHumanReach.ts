@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
-import { ORIGIN } from "../reference-frames/ORIGIN";
+import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
@@ -116,7 +116,7 @@ export function prepareFoldHumanReach(
     const pole: IAutoMovieVector3 | undefined = toward?.(posture, t);
     const front: IAutoMovieVector3 | undefined =
       pole === undefined
-        ? prepareHumanFramePoint({ origin: ORIGIN, yaw: posture.yaw })(FORWARD)
+        ? prepareHumanFramePoint({ origin: ZERO, yaw: posture.yaw })(FORWARD)
         : undefined;
     // The distal segment's direction with the middle joint at `joint`: the
     // upper segment's line turned by the fold, away from the hint.

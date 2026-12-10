@@ -70,7 +70,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   // rate that would move the root less than the film's refinement over the
   // push (`AutoMovieEngineFilmTolerance`), such as a settled stand's or a
   // landing's round-off, is rest.
-  const push: string = feet === "both" ? "two-foot" : "one-foot";
+  const pushKind: string = feet === "both" ? "two-foot" : "one-foot";
   const beneath: number = context.beneath?.length ?? 0;
   if (beneath !== 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -78,7 +78,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       axis: "beneath",
       value: beneath,
       feasible: { kind: "range", minimum: 0, maximum: 0, unit: "" },
-      reason: `the prepared ${push} push poses the body from its entry stance, but ${beneath} part${beneath === 1 ? "" : "s"} carry it beneath`,
+      reason: `the prepared ${pushKind} push poses the body from its entry stance, but ${beneath} part${beneath === 1 ? "" : "s"} carry it beneath`,
       fix: "lay the take-off on the act's own base, with no part beneath it",
     });
   const linear: number = AutoMovieEngineVector3.length(context.entry.velocity.linear);
@@ -101,7 +101,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       axis: "entry.velocity.angular",
       value: angular,
       feasible: { kind: "range", minimum: 0, maximum: turn, unit: "rad/s" },
-      reason: `the prepared ${push} push turns no body, but the entry turns the root at ${angular.toFixed(4)} rad/s, past the ${turn.toFixed(4)} rad/s that stays within ${AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE} degrees over the push`,
+      reason: `the prepared ${pushKind} push turns no body, but the entry turns the root at ${angular.toFixed(4)} rad/s, past the ${turn.toFixed(4)} rad/s that stays within ${AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE} degrees over the push`,
       fix: "enter the push from a stance that has stopped turning",
     });
 
