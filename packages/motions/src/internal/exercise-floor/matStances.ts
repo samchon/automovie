@@ -8,6 +8,7 @@ import type {
 import type { IMatKey } from "./IMatKey";
 import { MAT_POSES } from "./MAT_POSES";
 import type { MatFamily } from "./MatFamily";
+import type { matSalutationPoses } from "./matSalutationPoses";
 
 /**
  * The seconds of one move between two keyed stances of a mat exercise: a
@@ -233,35 +234,48 @@ export namespace matStances {
   /**
    * One round of the sun salutation (K. Pattabhi Jois, Yoga Mala, 1999, Surya
    * Namaskara A): standing, the arms rise overhead (`raised`); the body folds
-   * onto the palms and steps back into the front support, as the front
-   * family is entered; it lowers into the push-up's bottom (`lowered`),
-   * lifts the chest into the upward dog (`upward`), raises the hips into the
-   * downward dog (`downward`) and holds it `hold` seconds (`downwardHeld`);
-   * unless `stay`, the feet step in under the palms (`stepIn`, `crouched`),
-   * the body rises with the arms overhead (`reached`) and they lower
-   * (`stood`). Entered already in the front support, it starts lowering.
+   * forward over straight legs onto the palms on the floor before the feet
+   * (`palms`) and
+   * steps back into the front support (`stepBack`, `plank`); it lowers into
+   * the push-up's bottom (`lowered`), lifts the chest into the upward dog
+   * (`upward`), raises the hips into the downward dog (`downward`) and holds
+   * it `hold` seconds (`downwardHeld`); unless `stay`, the feet step in
+   * between the palms into the fold (`stepIn`, `folded`), the body rises with
+   * the arms overhead (`reached`) and they lower (`stood`). Entered already in
+   * the front support, it starts lowering.
    *
    * @param entry The entry state.
+   * @param poses The raised arms, the fold and the two dogs at the
+   *   performer's ranges (`matSalutationPoses`).
    * @param hold Seconds the downward dog is held, none when zero.
    * @param stay Whether to end in the downward dog.
    */
   export function salute(
     entry: IAutoMovieMotionHumanEntryState,
+    poses: ReturnType<typeof matSalutationPoses>,
     hold: number,
     stay: boolean,
   ): Stance[] {
     return [
-      ...(family(entry) === null ? [stance("raised", FEET, MAT_POSES.raised)] : []),
-      ...enter(entry, "front"),
+      ...(family(entry) === null
+        ? [
+            stance("raised", FEET, poses.raised),
+            stance("palms", [...FEET, ...HANDS], poses.folded),
+            ...down("front"),
+          ]
+        : enter(entry, "front")),
       stance("lowered", FRONT, MAT_POSES.bottom),
-      stance("upward", FRONT, MAT_POSES.upwardDog),
-      stance("downward", FRONT, MAT_POSES.pike),
-      ...(hold > 0 ? [stance("downwardHeld", FRONT, MAT_POSES.pike, undefined, hold)] : []),
+      stance("upward", FRONT, poses.upward),
+      stance("downward", FRONT, poses.downward),
+      ...(hold > 0 ? [stance("downwardHeld", FRONT, poses.downward, undefined, hold)] : []),
       ...(stay
         ? []
         : [
-            ...up("front"),
-            stance("reached", FEET, MAT_POSES.raised, ["leftHand", "rightHand"]),
+            ...up("front").map(
+              (step: Stance): Stance =>
+                step.event === "crouched" ? { ...step, event: "folded", prefer: poses.folded } : step,
+            ),
+            stance("reached", FEET, poses.raised, ["leftHand", "rightHand"]),
             stance("stood", FEET, MAT_POSES.stood),
           ]),
     ];

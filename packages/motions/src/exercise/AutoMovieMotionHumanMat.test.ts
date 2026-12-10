@@ -347,9 +347,9 @@ function bench(z: number): IAutoMovieMotionHumanProp {
  * 5. A sun salutation from standing raises the arms at `raised`, goes down at
  *    `palms` and `plank`, flows through `lowered`, `upward` and `downward`,
  *    holds the downward dog for its authored seconds to `downwardHeld`,
- *    steps in at `stepIn` and `crouched`, and rises at `reached` and
- *    `stood`; one that stays ends at the downward dog's hold, and a negative
- *    hold refuses on its parameter.
+ *    steps in at `stepIn` and `folded`, and rises at `reached` and `stood`;
+ *    one that stays ends at the downward dog's hold, and a negative hold
+ *    refuses on its parameter.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the cue order each variant publishes and the refusals on its surface and hold.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public pushUp and sidePlank templates from a standing entry and reads only the published cues, contacts and refusals.
@@ -419,7 +419,7 @@ describe("exercise mat template plan variants", () => {
     const round: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.sunSalutation(
       motionActionContext<AutoMovieMotionHumanMat.ISunSalutation>(body, { hold: 2 }),
     );
-    const cues: readonly string[] = ["raised", "palms", "plank", "lowered", "upward", "downward", "downwardHeld", "stepIn", "crouched", "reached", "stood"];
+    const cues: readonly string[] = ["raised", "palms", "plank", "lowered", "upward", "downward", "downwardHeld", "stepIn", "folded", "reached", "stood"];
     const times: number[] = cues.map((name: string): number => at(round, name));
     for (const [index, name] of cues.entries())
       assert.ok(times[index]! >= 0, `the round publishes ${name}`);

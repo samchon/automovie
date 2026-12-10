@@ -29,9 +29,11 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * - `mat-sunSalutation`: one round, the downward dog held a second.
  *
  * Every case reports foot slip at most 5 mm within each plant and no
- * range-of-motion overshoot, and draws each repetition's `bottom` and `top`,
- * the plank's `sided` and `held`, or the round's `raised`, `lowered`,
- * `upward`, `downward` and `reached`, as its own cells.
+ * range-of-motion overshoot, and draws as its own cells the way down from
+ * standing (`palms`, `stepBack`, `plank`), so each stance's arrival is read
+ * against its second, then each repetition's `bottom` and `top`, the plank's
+ * `sided` and `held`, or the round's `raised`, `lowered`, `upward`,
+ * `downward`, `folded` and `reached`.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -61,7 +63,7 @@ export function* matCases(
           },
         }).node,
         props,
-        ["bottom1", "top1", "bottom2", "top2"],
+        [...DOWN, "bottom1", "top1", "bottom2", "top2"],
       );
     }
     for (const side of SIDES)
@@ -74,7 +76,7 @@ export function* matCases(
           params: { hold: 2, side },
         }).node,
         [],
-        ["sided", "held"],
+        [...DOWN, "sided", "held"],
       );
     yield take(
       who,
@@ -85,7 +87,7 @@ export function* matCases(
         params: { hold: 1 },
       }).node,
       [],
-      ["raised", "lowered", "upward", "downward", "reached"],
+      ["raised", ...DOWN, "lowered", "upward", "downward", "folded", "reached"],
     );
   }
 }
@@ -173,6 +175,14 @@ const VARIANTS = [
   "incline",
   "decline",
 ] as const satisfies readonly AutoMovieMotionHumanMat.PushUpVariant[];
+
+/*
+ * The events of the way down from standing into the front support, which
+ * every case takes: the palms laid down, one foot stepped back and the other
+ * set beside it (a decline's `plank` is the second foot lifted onto the
+ * bench).
+ */
+const DOWN: readonly string[] = ["palms", "stepBack", "plank"];
 
 /*
  * The side plank's bearing hands, in capture order.

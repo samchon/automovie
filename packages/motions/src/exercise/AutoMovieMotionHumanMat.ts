@@ -6,10 +6,12 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanLimits } from "../authoring/AutoMovieMotionHumanLimits";
 import type { IMatRow } from "../internal/exercise-floor/IMatRow";
 import { MAT_PUSH_UP_ROWS } from "../internal/exercise-floor/MAT_PUSH_UP_ROWS";
 import { MAT_ROWS } from "../internal/exercise-floor/MAT_ROWS";
 import type { MatFamily } from "../internal/exercise-floor/MatFamily";
+import { matSalutationPoses } from "../internal/exercise-floor/matSalutationPoses";
 import { matStances } from "../internal/exercise-floor/matStances";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanTerrain } from "../terrain/AutoMovieMotionHumanTerrain";
@@ -404,17 +406,26 @@ export namespace AutoMovieMotionHumanMat {
    * Flow through one round of the sun salutation (K. Pattabhi Jois, Yoga
    * Mala, 1999, Surya Namaskara A).
    *
-   * From standing the arms rise overhead at `raised`; the body folds onto the
-   * palms at `palms` and steps back into the front support (`stepBack`,
-   * `plank`), lowers into the push-up's bottom at `lowered`, lifts the chest
-   * over straight arms with the hips low at `upward`, and raises the hips to
-   * a right angle, the head between the arms, into the downward dog at
-   * `downward`, held still to `downwardHeld` when `hold` is above zero.
-   * Unless `stay` is set, the feet step in under the palms (`stepIn`,
-   * `crouched`), the body rises with the arms overhead at `reached`, and they
-   * lower at `stood`. Entered in the front support, as after a set that
-   * stayed down, it starts lowering. Moves take the mat's provisional second;
-   * the upward dog's spine extends by 0.9 of its range.
+   * From standing the arms rise overhead at `raised`; the body folds forward
+   * over straight legs onto the palms on the floor before the feet at `palms`
+   * and steps
+   * back into the front support (`stepBack`, `plank`), lowers into the
+   * push-up's bottom at `lowered`, lifts the chest over straight arms with
+   * the hips low at `upward`, and raises the hips to a right angle, the head
+   * between the arms, into the downward dog at `downward`, held still to
+   * `downwardHeld` when `hold` is above zero. Unless `stay` is set, the feet
+   * step in between the palms into the fold (`stepIn`, `folded`), the body
+   * rises with the arms overhead at `reached`, and they lower at `stood`.
+   * Entered in the front support, as after a set that stayed down, it starts
+   * lowering. Moves take the mat's provisional second. The raised arms, the
+   * fold and both dogs go to the ends of the performer's own ranges, as
+   * Iyengar's techniques direct (Light on Yoga, 1966): the shoulders at full
+   * flexion overhead, the fold's spine and chest at full flexion over hips
+   * folded on straight legs as far as the pike's (Uttanasana), and the upward
+   * dog's hips, spine, chest and neck at full extension. The downward dog
+   * keeps the pike's legs. The fold's hips and the dog's heels stop at the
+   * pike's straight legs, since the limits give the hip's range with no
+   * coupling to the knee.
    *
    * Scenarios:
    * 1. A class flows through a round of the sun salutation between standing
@@ -423,9 +434,15 @@ export namespace AutoMovieMotionHumanMat {
    * @param context The standing or floor entry and the round.
    * @returns The prepared round on the support planner's clock.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative `hold`,
-   *   and as {@link AutoMovieMotionHumanTerrain.support} when a stance cannot
-   *   be reached.
-   * @mechanics delegated
+   *   on `body` when the body leaves free a range the postures reach the end
+   *   of, and as {@link AutoMovieMotionHumanTerrain.support} when a stance
+   *   cannot be reached.
+   * @mechanics local the raised arms, the fold, the upward dog and the
+   *   downward dog at the ends of the performer's joint ranges, the fold's
+   *   pelvis pitched by the pike's straight-legged hip flexion with the spine
+   *   and chest sharing the rest of the trunk's hang and the arms plumb, the
+   *   upward dog's pelvis pitched by the hips' extension and its arms plumb
+   *   under the shoulders (`matSalutationPoses`)
    */
   export function sunSalutation(
     context: IAutoMovieMotionHumanActionContext<ISunSalutation>,
@@ -437,7 +454,12 @@ export namespace AutoMovieMotionHumanMat {
     return AutoMovieMotionHumanTerrain.support({
       ...context,
       params: {
-        stances: matStances.salute(context.entry, hold, context.params.stay === true),
+        stances: matStances.salute(
+          context.entry,
+          matSalutationPoses(AutoMovieMotionHumanLimits.of(context)),
+          hold,
+          context.params.stay === true,
+        ),
       },
     });
   }
