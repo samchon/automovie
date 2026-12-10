@@ -429,11 +429,13 @@ export function weaponStrike<Instant extends string>(
     defaults,
     variations,
   });
-  if (outcome.type !== "stop") return joinHumanParts([shown, own]);
-  // A stop offers the limb's capsules over the run to the contact and
-  // records the strike: the point it planned at the contact and how far the
-  // aim lay from the target there. The contact the performance commits
-  // reaches this act as `context.stops`.
+  if (outcome.type !== "stop" && outcome.type !== "extend")
+    return joinHumanParts([shown, own]);
+  // A stop, and an extension into the air, offer the limb's capsules over the
+  // run to the contact and record the strike: the point it planned at the
+  // contact and how far the aim lay from the target there. The contact the
+  // performance commits reaches this act as `context.stops`; an extension
+  // meets one only where a body stands in its line.
   const aimedAt: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: aimed });
   const targetAt: (t: number) => IAutoMovieRigidTransform =

@@ -382,8 +382,9 @@ describe("weapon defend", () => {
  * 2. A `stop` strike also offers the right arm, with the strike record whose
  *    end joint is the right hand and whose stop is undefined until a contact is
  *    committed.
- * 3. A `miss` names `passed` instead of `contact`, and a `feint` names `shown`;
- *    neither offers a weapon. A head butt lists its forehead goal for the
+ * 3. A `miss` names `passed` instead of `contact` and offers no weapon, and a
+ *    `feint` names `shown` and offers its limb with no strike record. A head
+ *    butt lists its forehead goal for the
  *    trunk's lean, full at the contact, and names `contact`. An elbow strike
  *    at a point one upper-arm length ahead of the shoulder writes the arm and names
  *    `contact`.
@@ -531,7 +532,9 @@ describe("weapon strike", () => {
         !miss.events.some((event) => event.name === "contact") &&
         eventAtContact(feint, "shown") &&
         (miss.weapons ?? []).length === 0 &&
-        (feint.weapons ?? []).length === 0, "a miss names passed and a feint names shown, offering nothing");
+        (feint.weapons ?? []).length > 0 &&
+        (feint.weapons ?? []).every((weapon) => weapon.record === undefined),
+        "a miss names passed, offering nothing, and a feint names shown, offering its limb with no record");
 
     // A head butt: the trunk keeps the forehead on the target from the contact.
     const region = body.surfaces.regions.forehead;

@@ -79,4 +79,28 @@ describe("weaponStrike", async () => {
       assert.equal(weapon.record, undefined);
     }
   });
+
+  test("an extension offers its limb with the record of the point it planned", () => {
+    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanWeapon.strike(
+      context,
+      {
+        phases,
+        limb: "rightArm",
+        effector: { type: "hand", side: "right", surface: "fist" },
+        target,
+        outcome: { type: "extend" },
+        peak: PEAK,
+        start: "delivery",
+        time: "impact",
+        end: "end",
+      },
+    );
+    assert.ok(part.events.some((event) => event.name === "extended"));
+    assert.ok(part.weapons.length > 0);
+    for (const weapon of part.weapons) {
+      const record = weapon.record?.();
+      assert.ok(record !== undefined && record.status === "reached", "each offered capsule records the strike");
+      assert.ok(record.stop(phases.end) === undefined, "nothing in its line stops it");
+    }
+  });
 });
