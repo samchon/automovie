@@ -36,6 +36,7 @@ Development of the whole scope ended at 16:58. At 17:25 d1edd6e9ef added capture
 | e9970db07c (17:16) | the knee's, martial art's, crawl's and sprint crouch's variation tests bound each reported draw by its declared range at the skill (`variationBand`), the cause tests-ci found in motion-core's swim and catch tests at 16:58 | #4875 |
 | d1edd6e9ef (17:25) | capture cases for the templates no played scene runs: `ball-header` (the forehead on the ball's surface at contact, the ball along the line to the goal), `gymnastics-salto-front` and `-back` (the hips over the authored spot at touchdown, a5feb91448), `team-ball-court-dribble` (the palm down and at its authored place at each push, each bounce on the floor, the ball continuous across each catch) | #4965, #4930, #4961, #4986 |
 | a5feb91448 (17:30) | self-review of d1edd6e9ef: the salto flies from the floor beneath the entry root to `to`, so its case judges the hips level over the spot at touchdown, not their travel from the entry | #4930, #4961 |
+| ac5baded36 (17:33) | self-review: the forehand and the header launch the ball level along the line at `speed` on a drag-free path, so `ball-forehand` and `ball-header` report the ball centre's travel 0.1 s after the contact within 10 mm of speed times 0.1 s, where they only asked that it moved along the line (and read the ball's root, off its centre) | #4933, #4965 |
 
 #5009 step 2 is read for my 78 suites (dossier 12:01 line, answered 17:16): none is deleted.
 
