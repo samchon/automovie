@@ -82,16 +82,50 @@ export function bearingBear<Instant extends string>(
       reason: `a bearing ${props.effector.type} has no hand shape or hand alignment`,
       fix: "bear a hand, or drop shape and align",
     });
+  // A held prop's point is carried there by the arm that holds it.
+  const arm: AutoMovieHumanSide | null =
+    props.effector.type === "hand"
+      ? props.effector.side
+      : props.effector.type === "held"
+        ? holdingSide(context, props.effector)
+        : null;
+  // Only the arm's reach reads a margin, an elbow and a recruitment ladder; a
+  // leg's reach and a window with no limb would drop them.
+  if (
+    arm === null &&
+    (props.margin !== undefined ||
+      props.elbow !== undefined ||
+      props.recourse !== undefined)
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis:
+        props.margin !== undefined
+          ? "margin"
+          : props.elbow !== undefined
+            ? "elbow"
+            : "recourse",
+      value: props.margin ?? props.elbow ?? props.recourse,
+      reason: `no arm carries a bearing ${props.effector.type}, so nothing reads its reach margin, elbow or recourse`,
+      fix: "bear a hand or a held prop, or drop margin, elbow and recourse",
+    });
   const shape: IAutoMovieMotionHumanHand.Shape = props.shape ?? "flat";
   // A pressed hand may turn about its own palm's normal on the surface (the
   // hand's frame, as every freedom's vectors are); a sole is held whole. A
   // pressed palm opposes the target's +Y whatever the target's type (a body
   // place's or a surface's default would align them). A hand aligned to the
   // target's frame keeps the attitude the target states.
+  const margin: Pick<IAutoMovieMotionHumanEffectorGoal, "margin"> =
+    props.margin === undefined ? {} : { margin: props.margin };
   const goal: IAutoMovieMotionHumanEffectorGoal =
     props.effector.type === "hand"
       ? props.align === "frame"
-        ? { effector: props.effector, target: props.target, align: "frame" }
+        ? {
+            effector: props.effector,
+            target: props.target,
+            align: "frame",
+            ...margin,
+          }
         : {
             effector: props.effector,
             target: props.target,
@@ -107,15 +141,9 @@ export function bearingBear<Instant extends string>(
                 )().normal,
               ),
             },
+            ...margin,
           }
-      : { effector: props.effector, target: props.target };
-  // A held prop's point is carried there by the arm that holds it.
-  const arm: AutoMovieHumanSide | null =
-    props.effector.type === "hand"
-      ? props.effector.side
-      : props.effector.type === "held"
-        ? holdingSide(context, props.effector)
-        : null;
+      : { effector: props.effector, target: props.target, ...margin };
   const limbs: readonly IAutoMovieMotionHumanPreparedPart[] =
     arm !== null
       ? [
@@ -125,6 +153,10 @@ export function bearingBear<Instant extends string>(
             // A bearing hand takes its shape (a palm lies flat); a holding
             // hand keeps its grip.
             ...(props.effector.type === "hand" ? { shape } : {}),
+            ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
+            ...(props.recourse === undefined
+              ? {}
+              : { recourse: props.recourse }),
             stages: [
               {
                 type: "goal",

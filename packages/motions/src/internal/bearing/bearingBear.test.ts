@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionGoal,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { bearingBear } from "./bearingBear";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
@@ -101,4 +110,53 @@ test("refuses a hand shape or a hand alignment on a part that is not a hand", as
       (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis,
       `a pelvis given ${axis} is refused on it`,
     );
+});
+
+test("carries a hand's reach margin and recourse into its arm and refuses them where no arm bears", async () => {
+  const { context, phases } = await scene();
+  const shoulder: IAutoMovieVector3 = context.body.poseResolution
+    .prepareBones(["rightUpperArm"])
+    .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const ahead = (z: number): IAutoMovieMotionFrameTarget => ({
+    type: "world",
+    transform: { position: { x: shoulder.x, y: shoulder.y, z: shoulder.z + z }, rotation: AutoMovieEngineQuaternion.identity() },
+  });
+  const WHOLE: IAutoMovieMotionGoal.IMargin = { type: "share", share: 1 };
+  const reach = (margin: IAutoMovieMotionGoal.IMargin | undefined): number =>
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: "rightArm",
+      side: "right",
+      target: ahead(0.3),
+      ...(margin === undefined ? {} : { margin }),
+    })(0).reach;
+  // A surface straight ahead, between the default margin's reach and the whole arm's.
+  const target: IAutoMovieMotionFrameTarget = ahead((reach(undefined) + reach(WHOLE)) / 2);
+  const slack = (margin: IAutoMovieMotionGoal.IMargin | undefined): number =>
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: "rightArm",
+      side: "right",
+      target,
+      ...(margin === undefined ? {} : { margin }),
+    })(0).slack;
+  assert.ok(slack(undefined) < 0 && slack(WHOLE) > 0, "the surface lies past the default margin and within the arm");
+  const hand = { type: "hand", side: "right" } as const;
+  const bear = (more: Pick<IAutoMovieMotionHumanBearing.IBear, "margin" | "recourse">) => () =>
+    bearingBear(context, { effector: hand, target, phases, start: "contact", end: "release", ...more });
+  // With no recourse the default margin refuses the surface, and the whole arm reaches it.
+  const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, bear({ recourse: [] }));
+  assert.equal(refusal?.kind, "reach");
+  assert.doesNotThrow(bear({ recourse: [], margin: WHOLE }));
+  // A lean closes what the margin leaves.
+  assert.doesNotThrow(bear({ recourse: ["lean"] }));
+  for (const effector of [{ type: "pelvis" }, { type: "foot", side: "left" }] as const)
+    for (const [axis, more] of [
+      ["margin", { margin: WHOLE }],
+      ["elbow", { elbow: { type: "preset", preset: "front" } }],
+      ["recourse", { recourse: [] }],
+    ] as const)
+      assert.throws(
+        () => bearingBear(context, { effector, target: SEAT, phases, start: "contact", ...more }),
+        (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis,
+        `a ${effector.type} given ${axis} is refused on it`,
+      );
 });
