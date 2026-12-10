@@ -63,8 +63,8 @@ describe("writeScaffold", () => {
       assert.equal(fs.readFileSync(path.join(root, "notes.txt"), "utf8"), "edited");
       assert.equal(fs.existsSync(path.join(root, ".agents/skills/retired")), false);
       assert.ok(report.includes(`Scaffolded ${relatives.length - 1} files into ${root}\n\n`));
-      assert.ok(report.includes(`\n\nKept 1 existing project files\n\n  ${owned}`));
-      assert.ok(report.includes(`\n\nRemoved 1 instruction files this version no longer ships\n\n  ${retired}\n`));
+      assert.ok(report.includes(`\n\nKept 1 existing project file\n\n  ${owned}`));
+      assert.ok(report.includes(`\n\nRemoved 1 instruction file this version no longer ships\n\n  ${retired}\n`));
       // An update keeps the production's repository and films.
       assert.ok(report.endsWith(renderScaffoldNextSteps(root, "production", true)));
       assert.equal(report.includes("git init"), false);

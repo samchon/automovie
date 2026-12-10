@@ -16,6 +16,7 @@ import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { formatCount } from "../text/formatCount";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
 import { assertRenderRequestKeys } from "./assertRenderRequestKeys";
 import { createRenderProgressObserver } from "./createRenderProgressObserver";
@@ -123,7 +124,7 @@ export async function runRenderCommand(
         observe,
       });
     process.stdout.write(
-      `render: ${written.frames} frames into ${written.video}\nbackend ${written.backend}\n${written.report}\n` +
+      `render: ${formatCount(written.frames, "frame")} into ${written.video}\nbackend ${written.backend}\n${written.report}\n` +
         (written.controls === null
           ? ""
           : `controls ${passes.join(",")} in ${written.controls}\n`),

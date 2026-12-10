@@ -10,6 +10,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { hashFile } from "../../file/hashFile";
+import { formatCount } from "../../text/formatCount";
 
 /**
  * Read one source-owned diagnostic from a capture's selected camera and pass. A
@@ -183,7 +184,7 @@ export async function inspectProductionCheckCapture(
     );
   return {
     state: "passed",
-    message: `${observed.size} requested samples checked.`,
+    message: `${formatCount(observed.size, "requested sample")} checked.`,
     evidence,
   };
 }

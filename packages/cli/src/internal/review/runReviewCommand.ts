@@ -5,6 +5,7 @@ import type * as Playwright from "playwright-core";
 
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { formatCount } from "../text/formatCount";
 import { readReviewOptions } from "./readReviewOptions";
 import { recordReviewPlayback } from "./recordReviewPlayback";
 import { reviewPublishedFile } from "./reviewPublishedFile";
@@ -71,7 +72,7 @@ async function reviewInspector(
     JSON.stringify(recorded, null, 2),
   );
   process.stdout.write(
-    `review: ${recorded.video}\n${recorded.errors.length} page errors\n`,
+    `review: ${recorded.video}\n${formatCount(recorded.errors.length, "page error")}\n`,
   );
   return recorded.errors.length === 0 ? 0 : 1;
 }

@@ -1,5 +1,6 @@
 import type { IAutoMovieDecodedProductionAudioAsset } from "@automovie/interface";
 
+import { formatCount } from "../text/formatCount";
 import { describeWaveAudioMetadata } from "./describeWaveAudioMetadata";
 import { resampleProductionAudio } from "./resampleProductionAudio";
 
@@ -98,7 +99,7 @@ export function decodeWaveAudio(
     fail(
       props.path,
       "riff-header",
-      `is ${bytes.byteLength} bytes, too short to carry a RIFF/WAVE header. ${SUPPORTED_AUDIO}`,
+      `is ${formatCount(bytes.byteLength, "byte")}, too short to carry a RIFF/WAVE header. ${SUPPORTED_AUDIO}`,
     );
   const view: DataView = new DataView(
     bytes.buffer,
@@ -129,7 +130,7 @@ export function decodeWaveAudio(
       fail(
         props.path,
         "chunk-header",
-        `has ${bytes.byteLength - cursor} terminal RIFF bytes that cannot carry a chunk header.`,
+        `has ${formatCount(bytes.byteLength - cursor, "terminal RIFF byte")} that cannot carry a chunk header.`,
       );
     const id: string = asciiTag(bytes, cursor);
     const size: number = view.getUint32(cursor + 4, true);
@@ -139,7 +140,7 @@ export function decodeWaveAudio(
       fail(
         props.path,
         "chunk-extent",
-        `is a truncated RIFF/WAVE container: its "${id}" chunk declares ${size} bytes but only ${bytes.byteLength - body} remain.`,
+        `is a truncated RIFF/WAVE container: its "${id}" chunk declares ${formatCount(size, "byte")} but only ${bytes.byteLength - body} remain.`,
       );
     if (id === "fmt ") {
       if (format !== null)
@@ -170,7 +171,7 @@ export function decodeWaveAudio(
     fail(
       props.path,
       "fmt-size",
-      `has a "fmt " chunk of ${format.size} bytes; a WAVE format chunk is at least 16 bytes.`,
+      `has a "fmt " chunk of ${formatCount(format.size, "byte")}; a WAVE format chunk is at least 16 bytes.`,
     );
 
   const declaredTag: number = view.getUint16(format.offset, true);
@@ -231,7 +232,7 @@ export function decodeWaveAudio(
       fail(
         props.path,
         "extensible.valid-bits",
-        `declares ${validBits} valid bits in a ${containerBits}-bit container.`,
+        `declares ${formatCount(validBits, "valid bit")} in a ${containerBits}-bit container.`,
       );
   }
 
@@ -242,13 +243,13 @@ export function decodeWaveAudio(
     fail(
       props.path,
       "unsupported-wave-precision",
-      `carries WAVE sample format 0x${hex4(sampleTag)} at ${containerBits} bits per sample. ${SUPPORTED_AUDIO}`,
+      `carries WAVE sample format 0x${hex4(sampleTag)} at ${formatCount(containerBits, "bit")} per sample. ${SUPPORTED_AUDIO}`,
     );
   if (validBits !== containerBits)
     fail(
       props.path,
       "unsupported-wave-precision",
-      `carries ${validBits} valid bits in a ${containerBits}-bit container. ${SUPPORTED_AUDIO}`,
+      `carries ${formatCount(validBits, "valid bit")} in a ${containerBits}-bit container. ${SUPPORTED_AUDIO}`,
     );
   if (channels !== 1 && channels !== 2)
     fail(
@@ -268,7 +269,7 @@ export function decodeWaveAudio(
     fail(
       props.path,
       "block-align",
-      `declares nBlockAlign ${blockAlign}, expected ${expectedBlockAlign} for ${channels} channels at ${containerBits} bits.`,
+      `declares nBlockAlign ${blockAlign}, expected ${expectedBlockAlign} for ${formatCount(channels, "channel")} at ${containerBits} bits.`,
     );
   const expectedAverageBytesPerSecond: number = sourceSampleRate * blockAlign;
   if (averageBytesPerSecond !== expectedAverageBytesPerSecond)
@@ -290,7 +291,7 @@ export function decodeWaveAudio(
       fail(
         props.path,
         "wave-channel-mask-count",
-        `declares ${channels} channels but channel mask ${hex8(channelMask)} names ${count}.`,
+        `declares ${formatCount(channels, "channel")} but channel mask ${hex8(channelMask)} names ${count}.`,
       );
     const supportedMask: number = channels === 1 ? MONO_MASK : STEREO_MASK;
     if (channelMask !== supportedMask)
@@ -310,7 +311,7 @@ export function decodeWaveAudio(
     fail(
       props.path,
       "data-frame",
-      `has a "data" chunk of ${data.size} bytes, which is not a whole number of ${channels}-channel ${containerBits}-bit sample frames.`,
+      `has a "data" chunk of ${formatCount(data.size, "byte")}, which is not a whole number of ${channels}-channel ${containerBits}-bit sample frames.`,
     );
   const sourceFrames: number = data.size / blockAlign;
   if (sourceFrames === 0)

@@ -5,6 +5,7 @@ import {
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { formatCount } from "../text/formatCount";
 import { completeScaffoldCatalogs } from "./completeScaffoldCatalogs";
 import { removeUnshippedInstructions } from "./removeUnshippedInstructions";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
@@ -59,15 +60,15 @@ export function writeScaffold(
     written.push(relative);
   }
   return (
-    `Scaffolded ${written.length} files into ${directory}\n\n` +
+    `Scaffolded ${formatCount(written.length, "file")} into ${directory}\n\n` +
     written.map((relative: string): string => `  ${relative}`).join("\n") +
     (kept.length === 0
       ? ""
-      : `\n\nKept ${kept.length} existing project files\n\n` +
+      : `\n\nKept ${formatCount(kept.length, "existing project file")}\n\n` +
         kept.map((relative: string): string => `  ${relative}`).join("\n")) +
     (removed.length === 0
       ? ""
-      : `\n\nRemoved ${removed.length} instruction files this version no longer ships\n\n` +
+      : `\n\nRemoved ${formatCount(removed.length, "instruction file")} this version no longer ships\n\n` +
         removed.map((relative: string): string => `  ${relative}`).join("\n")) +
     renderScaffoldNextSteps(directory, props.kind, kept.length !== 0)
   );

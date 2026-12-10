@@ -114,7 +114,7 @@ describe("inspectProductionCheckCapture", () => {
     await withStills(async (root: string, { firstRow, single }: IRecords): Promise<void> => {
       assert.deepEqual(await inspectProductionCheckCapture(still, single, root), {
         state: "passed",
-        message: "1 requested samples checked.",
+        message: "1 requested sample checked.",
         evidence: "record.json",
       });
       assert.equal(await state({ ...still, pass: "albedo" }, single, root), "unobserved");
