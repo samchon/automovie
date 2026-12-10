@@ -41,7 +41,8 @@ describe("validateMesh", (): void => {
   });
 
   test("a part skin is packed as a skin is, and a mesh binds through one skin only", (): void => {
-    const partSkin = { joints: ["thigh", "shin"], boneIndices: [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0] };
+    const rest = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
+    const partSkin = { joints: ["thigh", "shin"], binds: [rest, rest], boneIndices: [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0] };
     assert.deepEqual(check({ partSkin }), [
       ["range", "$m.partSkin.boneIndices[5]", 2],
       ["range", "$m.partSkin.weights[8]", [0.5, 0.25, 0, 0]],

@@ -1,14 +1,18 @@
 import type {
   IAutoMovieMeshPartSkin,
   IAutoMovieModelPart,
-  IAutoMovieViolationAppendSink,
+  IAutoMovieTransform,
+  IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
+
+import { validateTransformScalars } from "./validateTransformScalars";
 
 /**
  * Admit a part skin's references within its model: the skinned part attaches
- * to no bone, and every joint names, once, a rigid sibling part, one whose
- * geometry binds through no skin of its own. A joint's model-space placement
- * is then its own transform chain, so `P(t)·P(rest)⁻¹` is the rigid motion
+ * to no bone, every joint names, once, a rigid sibling part, one whose
+ * geometry binds through no skin of its own, and each joint has one
+ * invertible bind, a unit rotation and a positive scale. A joint's model-space
+ * placement is then its own transform chain, so `P(t)·B⁻¹` is the rigid motion
  * the skin blends.
  *
  * The four-influence packing is `validateMesh`'s.
@@ -26,8 +30,24 @@ export function validatePartSkin(
   skin: IAutoMovieMeshPartSkin,
   parts: readonly IAutoMovieModelPart[],
   path: string,
-  collector: IAutoMovieViolationAppendSink,
+  collector: IAutoMovieViolationAppendRotationSink,
 ): void {
+  const skinPath: string = `${path}.geometry.mesh.partSkin`;
+  if (skin.binds.length !== skin.joints.length)
+    collector.push(
+      "type",
+      `${skinPath}.binds`,
+      `a part skin needs one bind per joint (${skin.joints.length}), but has ${skin.binds.length}`,
+      skin.binds.length,
+    );
+  skin.binds.forEach((bind: IAutoMovieTransform, i: number): void =>
+    validateTransformScalars({
+      transform: bind,
+      path: `${skinPath}.binds[${i}]`,
+      label: "part skin bind",
+      collector,
+    }),
+  );
   if (part.attachedBone !== null)
     collector.push(
       "type",
@@ -43,7 +63,7 @@ export function validatePartSkin(
   );
   const seen: Set<string> = new Set<string>();
   skin.joints.forEach((joint: string, i: number): void => {
-    const jp: string = `${path}.geometry.mesh.partSkin.joints[${i}]`;
+    const jp: string = `${skinPath}.joints[${i}]`;
     const target: IAutoMovieModelPart | undefined = byId.get(joint);
     if (seen.has(joint))
       collector.push(

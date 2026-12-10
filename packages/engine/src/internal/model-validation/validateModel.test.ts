@@ -75,10 +75,15 @@ describe("validateModel", (): void => {
     assert.ok(paths.includes("$input.materials[0].opacity"));
   });
 
-  test("binds a part skin to rigid sibling parts only", (): void => {
+  test("binds a part skin to rigid sibling parts only, at one invertible bind each", (): void => {
     const bar = (id: string): IAutoMovieModel["parts"][number] => ({ ...VALID_MODEL.parts[0]!, id });
     const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
-    const sheath = (joints: string[], attachedBone: IAutoMovieModel["parts"][number]["attachedBone"] = null): IAutoMovieModel["parts"][number] => ({
+    const rest = { translation: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
+    const sheath = (
+      joints: string[],
+      attachedBone: IAutoMovieModel["parts"][number]["attachedBone"] = null,
+      binds = joints.map(() => rest),
+    ): IAutoMovieModel["parts"][number] => ({
       ...VALID_MODEL.parts[0]!,
       id: "sheath",
       attachedBone,
@@ -90,15 +95,19 @@ describe("validateModel", (): void => {
           uvs: null,
           indices: [0, 1, 2],
           skin: null,
-          partSkin: { joints, boneIndices: [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
+          partSkin: { joints, binds, boneIndices: [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
         },
       },
     });
     assert.deepEqual(validateModel({ model: { ...VALID_MODEL, parts: [bar("thigh"), bar("shin"), sheath(["thigh", "shin"])] } }), { success: true });
 
     const skinned: IAutoMovieModel["parts"][number] = { ...sheath(["thigh", "shin"]), id: "cuff" };
+    const flat = { ...rest, scale: { x: 1, y: 0, z: 1 } };
     const refused = validateModel({
-      model: { ...VALID_MODEL, parts: [bar("thigh"), skinned, sheath(["thigh", "cuff", "thigh", "sheath", "tail"], "hips")] },
+      model: {
+        ...VALID_MODEL,
+        parts: [bar("thigh"), skinned, sheath(["thigh", "cuff", "thigh", "sheath", "tail"], "hips", [rest, rest, rest, flat])],
+      },
     });
     assert.equal(refused.success, false);
     if (refused.success) return;
@@ -106,6 +115,8 @@ describe("validateModel", (): void => {
       refused.violations.map((v) => v.path).filter((path) => path.startsWith("$input.parts[2]")),
       [
         "$input.parts[2].attachedBone",
+        "$input.parts[2].geometry.mesh.partSkin.binds",
+        "$input.parts[2].geometry.mesh.partSkin.binds[3].scale.y",
         "$input.parts[2].attachedBone",
         "$input.parts[2].geometry.mesh.partSkin.joints[1]",
         "$input.parts[2].geometry.mesh.partSkin.joints[2]",
