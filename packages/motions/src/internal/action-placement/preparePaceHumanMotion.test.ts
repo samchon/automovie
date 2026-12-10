@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -44,37 +45,60 @@ describe("preparePaceHumanMotion", () => {
     }
   }
 
+  /** Whether the paced time scales are `expected`, each within rounding. */
+  function stepped(tempos: readonly number[], expected: readonly number[]): boolean {
+    return (
+      tempos.length === expected.length &&
+      tempos.every((tempo: number, i: number): boolean => nclose(tempo, expected[i]!, 1e-12))
+    );
+  }
+
   test("slows a span its action's time stretches whole by the factor its refusal names", async () => {
     const { tempos, outcome } = await pace((tempo: number): number => 0.4 * tempo);
-    assert.deepEqual(tempos, [1, 1.5], "one preparation more, 0.6 / 0.4 times slower");
-    assert.equal(outcome, 1.5, "met at that time");
+    assert.ok(stepped(tempos, [1, 1.5]), `one preparation more, 0.6 / 0.4 times slower: ${tempos}`);
+    assert.ok(typeof outcome === "number" && nclose(outcome, 1.5, 1e-12), "met at that time");
   });
 
-  test("refuses a span another clock holds without preparing it slower again", async () => {
+  test("steps a span held at one end to the time the secant through its two refusals gives", async () => {
+    // 0.1 s fixed and 0.2 s per unit of time scale: 0.3 s at the first time,
+    // 0.5 s at twice it, and 0.6 s at (0.6 - 0.1) / 0.2 = 2.5 times it, later
+    // than the second refusal's own factor, 2 x 0.6 / 0.5 = 2.4.
+    const { tempos, outcome } = await pace((tempo: number): number => 0.1 + 0.2 * tempo);
+    assert.ok(stepped(tempos, [1, 2, 2.5]), `the factor, then the secant: ${tempos}`);
+    assert.ok(typeof outcome === "number" && nclose(outcome, 2.5, 1e-12), "met at the secant's time");
+  });
+
+  test("steps a span held at both ends by its factor alone, then refuses with the whole time it needs", async () => {
     // A stroke pinned to speech at both ends keeps its span however slow the
-    // action runs: the secant through the two refusals has no slope.
+    // action runs: 1.5 times slower at each refusal until the replans run out.
     const { tempos, outcome } = await pace((): number => 0.4);
-    assert.deepEqual(tempos, [1, 1.5], "no third preparation");
+    assert.ok(stepped(tempos, [1, 1.5, 2.25]), `two replans by the factor: ${tempos}`);
     assert.ok(
       outcome instanceof AutoMovieMotionHumanRefusal &&
         outcome.kind === "reach" &&
         outcome.axis === "duration" &&
-        outcome.feasible === null &&
-        /did not grow/.test(outcome.reason),
-      "refused with no feasible time",
+        typeof outcome.value === "number" &&
+        nclose(outcome.value, 2.25 * 1.5, 1e-12) &&
+        outcome.feasible === null,
+      "refused with the whole time the last refusal names",
     );
   });
 
-  test("refuses a span that grows less than its action's time with the time the secant gives", async () => {
-    // Held at one end: 0.1 s fixed and 0.2 s per unit of time scale, 0.3 s at
-    // the first time; 0.6 s comes at (0.6 - 0.1) / 0.2 = 2.5 times the time.
-    const { tempos, outcome } = await pace((tempo: number): number => 0.1 + 0.2 * tempo);
-    assert.deepEqual(tempos, [1, 2], "no preparation at the secant's time");
+  test("reads a growth below one displayed frame as none, never stepping to the secant's distant time", async () => {
+    // A span that grows 0.01 s per unit of time scale grows 0.005 s between
+    // the first two preparations, a sixth of a frame: the secant through them
+    // would put the need at 1.5 + 0.195 x 0.5 / 0.005 = 21 times the time.
+    const had = (tempo: number): number => 0.4 + 0.01 * (tempo - 1);
+    const { tempos, outcome } = await pace(had);
+    const third: number = 1.5 * (0.6 / had(1.5));
+    assert.ok(stepped(tempos, [1, 1.5, third]), `the factor alone at each refusal: ${tempos}`);
     assert.ok(
       outcome instanceof AutoMovieMotionHumanRefusal &&
-        outcome.feasible === null &&
-        /only at 2\.500 times its time/.test(outcome.reason),
-      "names the time the span needs",
+        outcome.axis === "duration" &&
+        typeof outcome.value === "number" &&
+        nclose(outcome.value, third * (0.6 / had(third)), 1e-12) &&
+        outcome.feasible === null,
+      "refused with the whole time, not prepared at the secant's",
     );
   });
 });
