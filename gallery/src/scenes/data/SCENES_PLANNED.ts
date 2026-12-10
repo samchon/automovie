@@ -852,10 +852,10 @@ export const SCENES_PLANNED: readonly IScene[] = [
         0,
         [
           act("pickUp", { prop: "toolbox", handle: "handle", hand: "right" }),
-        act("walk", {
-          to: to(TAILGATE_GRIP.x, TAILGATE_STANCE),
-          face: TAILGATE_HEADING,
-        }),
+          act("walk", {
+            to: to(TAILGATE_GRIP.x, TAILGATE_STANCE),
+            face: TAILGATE_HEADING,
+          }),
           act("operate", {
             hand: "left",
             kind: {
