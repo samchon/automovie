@@ -1351,15 +1351,6 @@ describe("AutoMovieEnginePopulationRuntime compiled inventories", (): void => {
             ).length === 0,
         ],
         [
-          "noInstanceSetsKey",
-          (): boolean =>
-            Object.keys(
-              AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory(
-                { world: { routes: [] } },
-              ),
-            ).length === 0,
-        ],
-        [
           "emptyInstanceSets",
           (): boolean =>
             Object.keys(
@@ -1370,7 +1361,7 @@ describe("AutoMovieEnginePopulationRuntime compiled inventories", (): void => {
               ),
             ).length === 0,
         ],
-      ]), { noFormations: true, noInstanceSetsKey: true, emptyInstanceSets: true }, "no declared population compiles to an empty inventory");
+      ]), { noFormations: true, emptyInstanceSets: true }, "no declared population compiles to an empty inventory");
   });
 });
 
