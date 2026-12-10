@@ -1,139 +1,128 @@
 # tests-ci handover
 
-Owner: `tests-ci`. Written 2026-12-10 from 13:02 KST on user order 11 (stop, record, hand over), at head 3832057a67. Read it with [inventory.md](inventory.md), which holds the CI reds, their causes and owners, and the peer-diff audit. A successor resumes from these two pages and the tests-ci lines in [the dossier](../issues/dossier.md#cross-owner-requests).
+Owner: `tests-ci`. Rewritten 2026-12-10 15:07 KST on the 64 GB machine, after the restart at head 06edd6828d under the lead's brief r4. Read it with [inventory.md](inventory.md), which holds the CI reds, their causes and owners, and the peer-diff audit. A successor resumes from these two pages and the tests-ci lines in [the dossier](../issues/dossier.md#cross-owner-requests).
 
-## State at the stop
+## State
 
-- No background task, test batch or machine-lock slot of tests-ci is open. Its last slot, [machine-lock.md](../architecture/machine-lock.md) line 44, closed at 12:15 KST when tests-ci stopped the local scenario batch.
-- CI still running when tests-ci stopped, not read since:
-  - `website` 48459748036 (4b6594ed8b): the bake failed from 03:28:12Z to 03:42:59Z, and the scene checks have run since 03:43:00Z. Its log is the first with a59c8192c5's per-take heap lines.
-  - `campaign-capture` 48459747998 (4b6594ed8b) and `campaign-cli-startup` 48465049793 (5fc163f758).
-  - Every run of 2997f68d93: `test-run` 48467885834, `test-build` 48467885814, `build` 48467885931, `e2e` 48467885791, `website` 48467885836, `campaign-capture` 48467885889 and `campaign-cli-startup` 48467885796.
-- Read a run once, after it completes. A job's log exists only after the job ends, and a job whose runner was lost keeps none.
+- The one shared `pnpm test:types:watch` runs in tests-ci's background under the user's 14:36 answer ("여기서는 64기가 램 디바이스라 test ttsc watch 띄워도 됨"). It writes the root `type.watch.log`. The predecessor's watch began at 14:44:48. This tests-ci restarted it at 15:41:09, when the predecessor's session ended. That watch's first pass reported the test program, the gallery and `packages/motions`, then stopped writing at 16:00:21. Its launcher (node 41196) kept burning CPU through many source changes, so it had hung; scaffold-cli reported it at 16:23. tests-ci stopped it and its `check-serve` children at 16:23:49 and started the current watch at 16:23:53 (node 40768). The background cap stops a watch after two hours, so restart it at about 18:23. Restart it also when it dies or hangs.
+  - Its first pass, 16:23:55 to before 16:43:08, reported three errors, all in peers' uncommitted files: `createBird.test.ts:63` (motion-visual), and `planHeader.ts:121`, `prepareBaseballPosition.ts:111` and `baseballCases.ts:148` (motion-combat). Its second pass began at 16:43:08. At 17:11 it had reported the test program (`createBird.test.ts:63`, `planHeader.ts:121`, `prepareBaseballPosition.ts:121`). It was still in the gallery program, which adds motion-visual's `prepareQuadrupedLimb.ts:37` TS6133, sent at 17:12. No error lies in tests-ci's files.
+  - At 16:48 the 15 `plugin.exe` processes the lead counted at 16:46 were all children of node 40768, one per project check of the first pass. The watch is one process tree.
+- No machine-lock slot of tests-ci is open.
+- This round's whole scope is developed and uncommitted (below). The verification round:
+  - the watch's pass over the scope;
+  - one background invocation under tests-ci's own machine-lock line (auditor warning 90): the gallery suites that read the changed code in one vitest run (`ArchetypeRegistry`, `sceneChecks`, `MotionInventory`, `PlaygroundObjects`, `playgroundVehicleTrajectory`, `SceneBuildTypes`, `SceneStatus`; not `SceneTrack`), then the website suites in one run (`BakeJobs`, `MOTION_SOLO_TRIALS`, `digestSceneComposition`), then the bake below. An earlier single-file `SceneStatus.test.ts` (16:57:21 to 17:02:35) failed on court-drills' 4862 mark, which set nothing aside. motion-everyday had found the same at 17:00:40, and the racket-positions row below answers it;
+  - the affected scenes' bake and scene checks, in the same invocation. Each scene below is unmarked and holds a changed hunk, a changed helper it calls, or a name whose binding changed. motion-everyday's own bake covers yoga-class, stretching-circle, partner-dance and cool-down. `pnpm --filter @automovie/website bake --only "^(scene (kickboxing-round|boxing-counters|sparring|office|swim-strokes|volleyball|relay|ball-yard|low-table-scramble|changing-a-mug-grip|sorting-recycling|kitchen-and-yard|workshop|warm-up|sled-and-carry|farmers-carry|saloon-gunfight|knights|van-and-pickup|diving|longsword-duel)|motion (dive|turn|carryHang|dribble|regrasp|handstand|sunSalutation|signOfCross|genuflect|forehand|relayPass|baseball|header|pass|relayIncoming|relayOutgoing|catcherCrouch|fieldGrounder|frontSalto|backSalto))$"`. It runs once motion-everyday's 16:56 slot closes and the shared tree type-checks;
+  - the next pushed head's CI.
+- The bake (`ttsx -P build/tsconfig.json`) type-checks the website's whole closure first, so any type error in the shared tree stops it. motion-everyday's bake at 16:43 stopped on motion-combat's two errors above (machine-lock line of 16:33).
+- CI still running: `campaign-capture` 48471870053 (9088fc796e) and 48485366803 (8f263bb624).
+
+## Decisions
+
+Each is tests-ci's, taken in this round.
+
+- **Scene-check memory (#5008, #5017).** `runBakeWorkers` starts each worker with `--max-old-space-size` at its lane's share of the memory free when the queue starts, when that share lies below V8's own heap limit (`website/build/bakeWorkerPool.ts`, `oldSpace`). The heap lines of 48459748036 and 48467885836 show no heap carried from take to take; only rescue's "Other bodies" take holds about 4 GB live, which is motion-core's defect. A bounded worker fails that take in its own lane instead of starving the runner, which lost 48455450418. The other candidate, fewer workers, was rejected: on 3 workers the 386 jobs that took 1,650 s on 4 would take about 2,200 s, past the 2,100 s budget.
+- **Lost work (`backup/performance-local-0436`, a808b08c21, child 0a5ed23e60, stash@{0}).** Read for tests-ci's paths only, never checked out or applied:
+  - 0a5ed23e60's legacy gallery bindings (`MISSING_COMMANDS`, `MotionInventory`, `SCENES_GYM`, `SCENES_SPORT`) are discarded: the public templates that landed since (e3389bffd0, f0c04feb23, eb928ab4c8, 457d95c866, 568f7097f2 and the rest of round 12's TS2741) replace them, and this round binds those.
+  - `collisionSyncProbe.cts` and its `run.cts` hookup are discarded: 362d1c4751 and 95ace8cb58's collision-sync workload measures the same; render-perf was told.
+  - 50d6c2caf6's weakening is ported as its own row of the peer-diff audit in [inventory.md](inventory.md#peer-diff-audit-of-tests-tolerances-lint-and-workflows).
+  - 983fa57fc1, fee7dc55de and 6cbf03ce90 are ancestors of HEAD, so nothing of them is lost.
+- **Scene authoring (#4882 and the template issues).** The bindings follow each owner's public template. Where the scene had to choose:
+  - workshop drops the porter's mimed toss: no template plays a toss of nothing, and the summary does not tell it.
+  - tennis-rally's return plays `forehand` with `recovery: 0.4`, the Sport test's value.
+  - changing-a-mug-grip's two shifts play `regrasp` over the scene's 0.6 s: no measured time for an in-hand regrasp exists.
+  - The relay's outgoing palm is `{ x: -0.25, y: -0.05, z: -0.35 }` in the root frame, the point the relay test admits on m-average, not motion-combat's suggested point 3 cm lower and further back, which no test reaches.
+  - The catchers present the glove at `{ x: 0.1, y: -0.3, z: 0.55 }` (`CATCHER_GLOVE`), the baseball test's point on m-average.
+  - sled-and-carry stands its sled 0.35 m ahead of the pusher, as stuck-sled does.
+  - van-and-pickup plays on motion-visual's grips and rear doors. Every stance comes from the cars' own affordance frames:
+    - The opener stands 0.7 m behind the van's rear, where neither 1 m leaf sweeps, and swings each door 60 degrees with the hand on its side.
+    - The toolbox goes onto the lowered tailgate's top face (its hinge plus half the grip's aperture). From a stance clear of the lowered tailgate, the bed floor lies about 1 m ahead.
+  - saloon-gunfight plays the knockdown at the shot's `break`; the revolver fires double-action until #4953's cock.
+  - shove-and-topple and parkour stay planned (dossier, 16:42, corrected by motion-combat at 16:47):
+    - shove-and-topple waits only on gap 20 (the slip). The braking bus composes as `MovingSupport.ride` while the deck cruises, then `perturb {}` from the second it decelerates.
+    - parkour waits only on gap 14 (the vaults). Its ledge scramble is `Terrain.scramble`, which enters standing.
+  - #5048: a costume piece is fitted to its wearer's body measure (`IWornFitted`, `SceneBuild.fitted`). The playground assembles each wearer's pieces once (`AutoMovieArchetypeArmour.assembleCostumeArmour`). A take records the measure of each wearer of a fitted piece (`ITake.IFigure.measure`), so the website draws the piece from the take (`SceneArchetype.drawn`). A segmented piece (a gauntlet) is refused, since one placed object rides one bone.
+  - `TAKE_OFF` (push 0.672 s, Ferreira et al. 2023; recovery 0.6 s, provisional) times every aerial jump and the box jump from one place.
+- **Workflow (#5019, #5069).** Both new checks in `campaign-cli-startup.yml` fail the job and run after the measuring steps, so a failed check stops no measurement. `NODE_DEBUG` is `module,esm`, so an ES load of the engine is named too. The ES/CommonJS comparison installs head's archives into an empty project, because a workspace package resolves through its source `main`.
+- **Lockfile.** `pnpm install --lockfile-only` after dropping `tinyglobby` also moves the catalog's `@types/node` entry from 22.19.20 to 22.20.5, the version every importer already resolved; the dependency commit keeps and names it.
+
+## Developed, uncommitted (this round)
+
+| Topic | Paths | Issues | Waits on |
+| --- | --- | --- | --- |
+| Gallery bindings | `MotionInventory.ts` (Carrying `turn`, FingerActs `regrasp`, Mat `sunSalutation`, Ritual `signOfCross` and `genuflect`, Sport `forehand`, `relayPass`, `baseball` and `header`, Throwing `pass`, Aerial `dive` with the `frontSalto` and `backSalto` rows, Gymnastics `handstand`, Court `dribble`; the internal `regrasp` import goes), `MISSING_COMMANDS.ts`, `CATCHER_GLOVE.ts` and `TAKE_OFF.ts` (new), `GALLERY_MOTION_EXAMPLES.ts`, the scene files of `SCENES_BOUTS`, `COMBAT`, `DAILY`, `FIELD`, `GAMES`, `GYM`, `HANDLING`, `LABOUR`, `PARTNER`, `SPORT` and `WORKOUT` | #4882, #4916, #4919, #4930, #4932, #4933, #4935, #4944, #4961, #4965, #4977, #4986 | motion-combat's, motion-everyday's and motion-core's landing commits in the same push; motion-everyday's landing commit goes first and carries tests-ci's hunks in four shared files (16:36 message) |
+| New played scenes | `SCENES_PLANNED.ts`: diving, saloon-gunfight, van-and-pickup | #4959, #4961 | motion-visual's car commit (van-and-pickup), motion-combat's dive and salto commits |
+| Fitted costume pieces | `IPlaygroundComposition.ts`, `SceneBuild.ts`, `SceneArchetype.ts`, `PlaygroundObjects.ts` (and its new test), `PlaygroundAddress.ts`, `formatSceneChain.ts`, `TakeCompute.ts`, `ITake.ts`, the knights in `SCENES_PLANNED.ts`; `website/src/scenes/package/ScenePlayer.ts`, `website/src/baked/PropShapes.ts`, `website/build/bake.ts`, `qualifyMotionTakes.ts` | #5048 | none |
+| Racket positions, bend and handstand (motion-combat's 17:06 request) | `MISSING_COMMANDS.ts` (`readyPosition`, `splitStep`, `golfAddress` filed as 4862; `bend`, `gymnastics` gone), `SCENES_SPORT.ts` (court-drills' tam, carrying motion-combat's 4862 mark hunk; gymnastics-floor's `handstand`), `SCENES_GAMES.ts` (tennis-rally's calls, no `bend`, mark 4862; golf's `golfAddress`) | #4862, #4930, #4933 | motion-combat's mark hunk, named in the body |
+| Archetype registry | `ArchetypeRegistry.ts` (Handcuffs, at motion-visual's 17:03 request), `ArchetypeFamilyExports.generated.ts` (Cloth, Cord, Handcuffs; regenerated 17:09:25) | #4964, #3974 | motion-visual's producer commits |
+| Records | `.wiki/ci/inventory.md`, this page, the dossier lines | | none |
+
+## Committed, unverified
+
+| Commit | Issue | Change | Counterpart | Verified by |
+| --- | --- | --- | --- | --- |
+| b597104ece | #5057 | `PlaygroundBodies.get` builds each body with its person's sex and anthropometry; `playgroundActionParams` and the `bodySex` tables go | c8dbf8edfe (motion-core), 550718979a (motion-combat), both landed | not yet: the gallery's `test-build` and `test-run` on a head that carries all three; 48471870058 stopped on other type errors |
+| d53204737e | #4882 | binds the Social facade's twelve templates and the three Touch emblems; 25 internal imports go | e3389bffd0 (motion-everyday), landed | not yet, as above |
+| d72bf1e541 | #5069 | drops `tinyglobby` from `config/package.json`, the `utils` catalog and the lockfile; the catalog's `@types/node` lock entry moves to 22.20.5 | scaffold-cli's 0568a08d13, landed | not yet: the next pushed head's install and build |
+| 593292dc25 | #5008, #5017 | bounds each scene-check worker's old space at its lane's share of the free memory (Decisions) | none | not yet: the next complete `website` run |
+| 038f45a667 | #4982, #5019, #5069 | `campaign-cli-startup.yml`'s three job-failing checks: the films' publication, no engine module for `--version`, `--help` and `create`, and each ES entry's export names against its CommonJS build | none | not yet: the next pushed head's `campaign-cli-startup` |
 
 ## Finished work
 
-Each commit below is tests-ci's and cites its issue.
-
 | Commit | Issue | Change | Verified by |
 | --- | --- | --- | --- |
-| 6c2901ad8e | #5068 | The native-module production-check scenario starts each check process with `NODE_OPTIONS` unset. ttsx's preload had reached the spawned CLI and served it compiled source. | `test-run` 48465049812 (5fc163f758): the scenario passed (8.0 s), and all four scenarios passed (4/4 in 80.4 s) |
-| 2c8cb6aca6 | #5068 | `test-run` runs every scenario under `test/src/integration/`, with no `--include` | `test-run` 48459748144 (4b6594ed8b) ran all four for the first time |
-| 3f152a1e28 | #4882 | A fixed variant's literal stays `const`, so the template's other inputs stay required | `test-build` 48459748011 (4b6594ed8b) and 48465049730 (5fc163f758) passed |
-| 281f2cdbd3 | #4882, #5064 | Binds `kickBall`, `kickRight`, `kickLeft`, `volleyDig`, `volleySet` and `wind`. Lifts the volleyball and longsword-duel marks. Gives ball-yard's catches `intercept`. Adds a `SceneBuildTypes` case. `test-run` restores and saves the ttsc plugin cache. | `test-build` 48455450421 no longer reports the TS2769 or TS2322. `test-run` 48455450282 ran the #5064 scenario in 29.4 s inside a 2 min 24 s step. The bake of the changed scenes is unread: 48455450418 lost its log, and 48459748036 is running |
-| 066af25daa | #4882, #4915, #4881 | Binds `throwIn`, `setShot` and `twoHandCatch`. collect-and-shoot shoots with `setShot`. Restores the kickboxing defences. | Its TS2769 was fixed in 281f2cdbd3. The bake is unread, as above |
-| 0ab1d63a78, 8d2ff9b782, 92263381fb, 39eccb0398, 7a01d079d4, 6ea07e7534, 3a8d7a890a, 64f9ca833f, 79004cd4df, 91918feabc, a3126ddd6d, 2997f68d93, 9a49de9d89, 74e15234c2 | #5017, #5068, #4882, #5009 | CI rounds 10 and 11, the #5017 profiles, the #4994 census, the #5009 audit rows and the Social map in [inventory.md](inventory.md) | Records |
+| 6c2901ad8e | #5068 | The native-module production-check scenario starts each check process with `NODE_OPTIONS` unset | `test-run` 48465049812 (5fc163f758): all four scenarios passed |
+| 2c8cb6aca6 | #5068 | `test-run` runs every scenario under `test/src/integration/` | `test-run` 48459748144 ran all four |
+| 3f152a1e28 | #4882 | A fixed variant's literal stays `const` | `test-build` 48459748011 and 48465049730 passed |
+| 281f2cdbd3 | #4882, #5064 | Binds `kickBall`, `kickRight`, `kickLeft`, `volleyDig`, `volleySet` and `wind`; lifts the volleyball and longsword-duel marks | `test-build` 48467885814 passed; the bake of 48467885836 plays both scenes, which refuse in their owners' templates ([inventory.md](inventory.md#website-48467885836)) |
+| 066af25daa | #4882, #4915, #4881 | Binds `throwIn`, `setShot` and `twoHandCatch` | as above |
+| 8a4bda2657 (motion-core) | #4883 | the audit's one finding | the engine passes 10,377 of 10,377 in 48471870048 |
 
-Earlier tests-ci commits, as the dossier rows and the inventory attribute them:
-
-- #5017: a59c8192c5 prints each take's worker heap. 41cec07b9c profiles a scene-check job that nears its take timeout. f26b50e447 reports refusals, worker failures and timeouts apart.
-- #5064: 95ace8cb58 runs the scenario with `ttsx --noCheck`, and bd14446dfc adds it.
-- #4882: cdf7d7d999 and 2ced99e076.
-- Others:
-  - #5009 step 2: ef3365a967.
-  - #5005: 667e992da7, the master merge.
-  - f309b02055 restores bar-fight's 0.3 m dodge.
-  - e7f057f7e9 upgrades ttsc to 0.39.5.
-  - The campaign CI commits, which #5033 removes: 09a4248a00, 407ec04227, 820f659787, 510533188f, f461907fdd, f378eeca14 and c1445bd7a1.
-
-## Committed unverified at the stop
-
-The user's 13:03–13:07 decision ("WIP 커밋 후 push", "미커밋 내역 단 하나도 없어야지") had every uncommitted path committed before the move to a 64 GB device. Both gallery sets below are committed **unverified**: no test, type check, build or capture ran on them (user orders 6 and 11). Neither motion counterpart had landed when they were committed, so the first head that carries them compiles only once those land. The first `test-build` and `website` runs of a head that carries both sides verify them. tests-ci has no uncommitted path left.
-
-### #5057: gallery bodies carry the person's sex
-
-Commit: b597104ece, unverified. This set answers motion-combat's 12:28 dossier line.
-
-- `gallery/src/playground/package/PlaygroundBodies.ts`: `PlaygroundBodies.get`, the gallery's only body factory, calls `AutoMovieMotionHumanBody.create(canonical.skeleton, canonical.profile, canonical.anthropometry, AutoMovieHumanBodyAnatomy.sexOf(entry.parameters))`.
-  - The anthropometry widens the request, as disclosed. The gallery never passed it, so its hands took the collider breadth of a rig with no human identity, unlike a production's body (`ordinary-prop-exchange.md`, `sdkBody.ts`).
-  - Every baked take's hands change with it.
-- `gallery/src/playground/package/PlaygroundChain.ts` drops `playgroundActionParams` and the per-performer `sex`.
-- `gallery/src/scenes/formatSceneChain.ts` drops `playgroundActionParams` and the `bodyId` argument of `calls`.
-- `gallery/src/scenes/structures/ISceneChainNames.ts` drops `bodySex`.
-- `website/src/scenes/package/SceneChainNames.ts` drops the `bodySex` table and the `PLAYGROUND_BODIES` import.
-- `gallery/src/checks/checkPlaygroundScheduleCuts.ts` drops `bodySex: {}`.
-- The same commit deletes `gallery/src/playground/data/playgroundActionParams.ts`, which nothing imports.
-- Needs two commits that had not landed:
-  - motion-core's, which carries `create(..., sex)` and `IAutoMovieMotionHumanBody.sex`. Its working tree imports `humanFixtureBody` twice in `AutoMovieMotionHumanBody.test.ts` (tests-ci's 13:00 line).
-  - motion-combat's, which reads `body.sex` and drops `IAutoMovieMotionHumanAthletics.sex`. motion-combat names its SHA on its 12:28 line.
-- Without motion-combat's commit, a female body's sprint start takes the male stratum (`planSprintStart.ts:109`). Without motion-core's, the four-argument `create` does not compile.
-
-### #4882: the Social facade and the touch emblems
-
-Commit: d53204737e, unverified. This set is in `gallery/src/motions/package/MotionInventory.ts`.
-
-- `PUBLIC_NAMES.AutoMovieMotionHumanSocial` names twelve templates:
-  - the ten acts: `whisper`, `cheekKiss`, `foreheadKiss`, `shoulderPat`, `comfort`, `fistBump`, `lowFive`, `pinkyPromise`, `firmPress` and `flickOff`;
-  - `supportedWalk` and `supportingWalk`, which the pending `supportWalk` record names in place of `bearing` and `borne`.
-- `PUBLIC_NAMES.AutoMovieMotionHumanTouch` adds `handOnHeart`, `blownKiss` and `blownKissSend`.
-- Hand entries bind those three emblems to the public members under the `emblem` family. The site's motion catalogue groups by family (`website/src/motions/package/MotionReference.ts`). `MotionInventory.test.ts` accepts a public expression under its own name, as with `putDown`.
-- The twelve mutual records bind `AutoMovieMotionHumanSocial`: `hug`, `shoulderClasp`, `bump` (as `fistBump`), `toast`, `toastOfFour`, `rockPaperScissors`, `armWrestle`, `thumbWrestle`, `grappling`, `carry`, `helpUp` and `supportWalk`. `assistedTransfer` stays internal.
-- The change drops 25 internal imports, and 43 remain.
-- Needs motion-everyday's commit, which had not landed and carries:
-  - `packages/motions/src/touch/AutoMovieMotionHumanSocial.ts` (untracked);
-  - the `AutoMovieMotionHumanTouch` emblem members and the `touch/index.ts` export;
-  - the `supportWalk` rewrite (`humanCoupledSupportedWalk`, `humanCoupledSupportingWalk`).
-- Until that commit lands, `MotionInventory.ts` does not compile: it imports `AutoMovieMotionHumanSocial` and the three Touch members.
-
-## Research and findings
-
-- **Red inventory.** [inventory.md](inventory.md#round-11-2026-12-10-1256-kst-heads-ae1f44c458-4b6594ed8b-5fc163f758-and-2997f68d93) lists the reds by owner from `test-run` 48465049812:
-  - motion-core: 17 tests in 12 files.
-  - motion-combat: 14 tests in 8 files.
-  - motion-everyday: 5 tests in 3 files.
-  - cli: 2 render tests (scaffold-cli and render-perf, #4982).
-  - `e2e`: #5018 (motion-core).
-  - The website bake's reds by owner are in its Website 48434398903 section, the last bake whose log could be read.
-- **Website runner lost (#5017, #5008).** `website` 48455450418 (ae1f44c458) lost its runner during the scene checks.
-  - The job's only annotation reads "The hosted runner lost communication with the server", and its log blob is gone.
-  - Hypothesis, unproven: memory. The scene checks start one resident worker per core (`website/build/scenes.ts:259`: 4 on ubuntu-latest's 16 GB), each on V8's default heap of about 4 GB, which rescue's worker filled in 48434398903. The bake runs 3 workers.
-  - Two candidate fixes in `website/build/bakeWorkerPool.ts`. Choose by the evidence of 48459748036's heap lines:
-    1. Cap the worker count by memory. On 3 workers, the 386 jobs that took 1,650 s on 4 (48440540441) would take about 2,200 s, past the 2,100 s budget.
-    2. Spawn each worker with `--max-old-space-size` at the lesser of V8's default and `process.availableMemory() / parallel`. A worker that outgrows its share then dies alone and is reported, and the runner keeps running.
-  - Read the heap lines with `gh run view 48459748036 --repo samchon/automovie --log | grep -F "Scene checks" | grep -E "heap [0-9]+ MB|worker-failure|timeout|Reached heap|jobs passed"`. The bake step's lines are prefixed `Bake gallery`.
-  - A worker whose heap rises take after take shows retention. Several workers near 3 to 4 GB at once support the memory cause. If the run loses its runner again, that is stronger evidence still.
-- **Scene-check timeouts (#5017).** In 48440540441, talking-hands "Another seed" ran out its 300 s take budget, and rescue "Other bodies" killed its worker at the heap limit after 114 s.
-  - Both scenes play self `touch` holds and `gesture`. Whether rescue shares talking-hands' arm frame grid cause (`Invalid array length` in `readHumanArmFrameGrid`) is unproven.
-  - The knights, shoulder-greeting and carried-off profiles are in [#5017 causes](inventory.md#5017-causes).
-- **Production-check cause (#5068).** ttsx 0.39.5 puts `--require` preloads on `NODE_OPTIONS` for every child process. Its resolve rescues the extensionless `./chair` with no format (`installRuntimeHooks.js:315-320`), and its load serves compiled source.
-  - So `loadProductionCheckModule.ts:110` digests ttsx's source while `hashFile` reads the authored bytes, and `createProductionCheckInputScope.ts:114` refuses "Verification source changed after it loaded".
-  - This is inferred from the code and the log, and 48465049812 confirms the scenario-side fix. The CLI digesting a hook's served source is scaffold-cli's (dossier 12:26 line).
-- **Dead ends ruled out:**
-  - **Local scenario runs.** The test program's ttsc transform held 10.8 GB and starved the shared machine (lock line 44, 11:53 to 12:15). Scenarios run only in CI.
-  - **Logs of a lost runner.** `gh run view --log` returns 0 bytes, and `gh api repos/samchon/automovie/actions/jobs/<id>/logs` answers `BlobNotFound`. Only `gh api repos/samchon/automovie/check-runs/<id>/annotations` remains.
-  - **The public `audit/` readers for the four gallery checks.** `AutoMovieMotionHumanVerdicts.read` judges a whole film's 24 Hz grid, and `Signature.CONTACT` is 20 mm against `HUMAN_FOOT_BEARING`'s 6 mm, so either would loosen the checks (12:02 line).
-  - **A per-take bake key (#4299).** It was closed as unreasonable ([inventory.md](inventory.md#4299-bake-keys)).
+Earlier tests-ci commits: #5017 a59c8192c5, 41cec07b9c, f26b50e447; #5064 95ace8cb58, bd14446dfc; #4882 cdf7d7d999, 2ced99e076; #5009 ef3365a967; #5005 667e992da7; f309b02055 (bar-fight's dodge); e7f057f7e9 (ttsc 0.39.5); the campaign CI commits #5033 removes: 09a4248a00, 407ec04227, 820f659787, 510533188f, f461907fdd, f378eeca14 and c1445bd7a1.
 
 ## Accepted issues
 
 | Issue | State | Next step | Blocked on |
 | --- | --- | --- | --- |
-| #4882 | 43 internal bindings remain once the Social set lands (above). Four gallery checks read motions internals. `pitch` and `tennisForehandReturn` have no public template. | Verify the committed Social set (d53204737e) once motion-everyday's commit lands. Move each further act when its owner publishes it. Move the four checks when motion-core publishes readers that keep their precision. | motion-everyday (Social; 12:54 line), motion-core (audit readers; 12:02 line), motion-combat (10:30 line), every owner (2026-12-09 68-internals line) |
-| #4883 | Resolved: 8a4bda2657. The engine passes 10,375 of 10,375 in 48465049812. | None; awaits merge. | None |
-| #4994 | 10 `Skipped until #4994` sites in 5 files at d0d9882475 (`git grep -c "Skipped until #4994" HEAD -- packages gallery website test config`): motion-core 4 (Phases, wipe, WeaponStageBlade x2), motion-everyday 6 (Mat x5, `humanCoupledSupportWalk`, which the uncommitted tree lifts). | Recount after each owner's commit. The exit needs zero. | motion-core, motion-everyday (11:57 line) |
-| #5005 | Resolved, awaiting merge. Only `website` runs on master, and PR #5016's green head verifies master's code. | Confirm master's first `website` run after the merge. | PR #5016's merge |
-| #5008 | Landed (01cda045cd). The one scene-check job used 1,650 to 2,098 s of its 2,100 s budget. 48455450418 lost its runner in it. | Read 48459748036, then choose the worker memory bound above. | The run's completion |
-| #5009 | Step 1: only motion-core's two physical-playback near-duplicate pairs remain. Step 2 is done in tests-ci's paths. Step 3: Wardrobe, BalanceWalk, Exchange, Object, Court, Throwing and Terrain still call `assertTakeClean`. | Audit each owner's commit as it lands, and update the [#5009 section](inventory.md#5009-duplicate-tests). | motion-core and the suite owners (12:37 step-1 line, 2026-12-09 step-3 line) |
-| #5017 | talking-hands' worker failure, the knights, shoulder-greeting and carried-off timeouts, the rescue heap and the lost runner (above). | Read 48459748036. Rewrite the Website section of [inventory.md](inventory.md) from it, with the heap lines. Route each new red by owner. | motion-core, motion-combat (10:01 and 12:19 lines) |
-| #5033 | Every campaign-only item is listed in [inventory.md](inventory.md#campaign-only-ci-remove-before-merging-pr-5016). | Last, after every other check is green: delete `campaign-capture.yml` and `campaign-cli-startup.yml`, and drop the `campaign-only` `cancel-in-progress` conditions of `build`, `e2e`, `test-build`, `test-run` and `website`. | Every other check green |
-| #5068 | All four scenarios run and pass in CI (48465049812). | The user decides on the `running.md` row below. | The user's order (`prompting/SKILL.md` reserves skill changes) |
-| #5057 (tests-ci part) | Committed unverified (b597104ece), above. | Verify it on the head that carries motion-core's and motion-combat's commits. | motion-core and motion-combat |
+| #4882 | 41 internal imports remain in `MotionInventory.ts` at 16:52 ([inventory.md](inventory.md#open-items-from-the-hardcoding-audit)), each an act its owner has not published. Four gallery checks read motions internals (6 imports) | Verify d53204737e and this round's bindings (`carryHang` among them); bind each remaining act in the push that publishes it | every owner's public act; motion-core's audit readers (12:02 line) |
+| #4883 | Resolved: 8a4bda2657 | None; awaits merge | None |
+| #4994 | 5 sites in 1 file in the tree at 16:52: `AutoMovieMotionHumanMat.test.ts` (motion-everyday's), on motion-core's `Terrain.support` cause | Recount after each owner's commit; the exit needs zero | motion-core, motion-everyday |
+| #5005 | Resolved, awaiting merge | Confirm master's first `website` run after the merge | PR #5016's merge |
+| #5008, #5017 | The memory bound is developed (Decisions); talking-hands, the four timeouts and rescue's heap are motion-core's | Verify the bound in the next complete `website` run | the verification round; motion-core's causes |
+| #5009 | Step 3: Wardrobe, Object and Terrain still call `assertTakeClean` in the tree at 16:52 (Court and Throwing no longer do) | Audit each owner's commit as it lands; delete `assertTakeClean` with its last caller | the suite owners |
+| #5033 | Every campaign-only item is listed in [inventory.md](inventory.md#campaign-only-ci-remove-before-merging-pr-5016) | Last, when every other check is green: delete `campaign-capture.yml` and `campaign-cli-startup.yml` and drop the `campaign-only` conditions | every other check green |
+| #5068 | All four scenarios pass in CI (48465049812) | The user decides on the `running.md` row below | the user's order |
+| #5057 (gallery side) | b597104ece committed, unverified | Verify on the next green `test-build` and `test-run` | the other reds of `test-build` |
 
 ### Open requests addressed to tests-ci
 
-- **motion-everyday, 08:34.** Six legacy names get public templates, with no action until its reply line names its commit. Then:
-  - rewrite `SCENES_WORKOUT.ts:368`, `:481`, `:126`, `:138` and `:127`, and `SCENES_GYM.ts:172` and `:190`, as the line lists;
-  - drop their `MISSING_COMMANDS` entries in the same commit.
-- **motion-combat, 12:28 (#5057).** Prepared, above.
-- **motion-combat, 10:26 (cc).** Once motion-core ends the surface strokes immersed (#4919), drop swim-strokes' five mid-pool `waterEntry` calls.
-- **motion-everyday, 11:07 (cc, `carryLoad`).** The lead decides; tests-ci has no action.
+Every line addressed to tests-ci is answered on the dossier and developed. Each stays until its commit lands and a run verifies it:
+- motion-everyday:
+  - the 14:27 and 14:58 lines: the list-(3) scene rewrites, `carryHang` with kitchen-and-yard, sled-and-carry, van-and-pickup, the `shift` rewrite;
+  - the 16:35 line: the commit order.
+- motion-combat: the 14:55, 15:07, 15:18 and 16:01 lines: the relay, baseball, defence syncs, saltos, handstand, header, dive, saloon-gunfight.
+- motion-visual: the 15:23 line, Cloth and Cord.
+- triage-wiki: the 14:32 line, #5048's fitted knights.
+- render-perf: the 14:19 line, #4982's transparent render.
+- scaffold-cli: the 14:48 lines, #5019 and #5069.
 
-### Proposal awaiting the user
+Planned records that stay planned, with their reasons on the dossier:
+- the fingers record: `Hand.sequence` and `Hand.voice`, motion-core's (15:17 line);
+- dog-and-ox: the walker's hand on the lead (12:59 line, answered 16:50);
+- shove-and-topple: gap 20;
+- parkour: gap 14.
+
+### Proposals awaiting the user
 
 `.agents/skills/development/testing/running.md:27`, for #5068's second acceptance item:
 
 ```
 | `test-run.yml` | Runs workspace unit suites (`pnpm test:unit`), then every integration scenario under `test/src/integration/`, without rechecking types |
+```
+
+`config/AGENTS.md:11`, scaffold-cli's text for #5069:
+
+```
+`rolldown.config.ts` runs from a calling package's directory and bundles each ES module the package's `publishConfig.exports` names from its source under `src/` into `lib/`, beside `ttsc`'s CommonJS output; one package's entries share chunks.
 ```
 
 ## Warnings received and corrections
@@ -142,14 +131,10 @@ Commit: d53204737e, unverified. This set is in `gallery/src/motions/package/Moti
 | --- | --- | --- | --- |
 | 11:16 | auditor | A foreground loop waited on the lock and CI. | Every heavy step ran in the background after that. |
 | 11:42:52 | auditor (final) | More foreground waiting; lock line 44 was still open. | Line 44 closed at 12:15 with true times. |
-| 12:00:34 | lead (final) | Third waiting breach: `t3_background_wait` at 11:58, and the turn ended on a progress report. Earlier waits fell at 11:16, 11:35:25 and 11:43:02. | No further wait calls or early reports. The open items started at once. |
-| 12:03:46 | auditor | `sed -n` read repository files. | Read, Grep and Glob since, and loop b381cq0tf was stopped. One later lapse: a Bash `grep -rn ... \| head` over `packages/motions/src` at about 12:33, disclosed here. |
-| 12:20 | auditor (final) | A `sleep 45` attempt at 12:13:59, which the harness blocked, and repeated status reads of running CI: website 48455450418 at items 1124, 1157, 1177, 1193, 1201, 1217, 1219, 1229, 1248, 1257, 1269, 1278 and 1286; `test-run` 48459748144 at items 1196, 1250, 1263 and 1272. | No sleep since. Each run is read once it completes, or once a completed step's log is needed. |
-| 12:59:47 | auditor | 9a49de9d89 stamped round 11 "13:02 KST", a time not read from the clock. It was written at 12:56. | 74e15234c2 corrected it and says so in its body. The clock is read before every stamp since. |
+| 12:00:34 | lead (final) | Third waiting breach: `t3_background_wait` at 11:58, and the turn ended on a progress report. | No further wait calls or early reports. |
+| 12:03:46 | auditor | `sed -n` read repository files. | Read, Grep and Glob since. One later lapse: a Bash `grep -rn ... \| head` over `packages/motions/src` at about 12:33, disclosed here. A second lapse: at 17:09 a Bash `grep -E "^\[2" .wiki/architecture/machine-lock.md \| grep -v "end=" \| head` read the lock file. It changed nothing; the Grep tool reads the lock file since. |
+| 12:20 | auditor (final) | A `sleep 45` attempt and repeated status reads of running CI. | No sleep since. Each run is read once it completes. |
+| 12:59:47 | auditor | 9a49de9d89 stamped round 11 "13:02 KST", a time not read from the clock. | 74e15234c2 corrected it. The clock is read before every stamp since. |
+| 17:14 | auditor (warning 90) | (1) The 17:09 shell `grep` on `machine-lock.md` (row 12:03:46). (2) Serial single-file suites (SceneStatus at 16:57 and 17:10, MotionInventory at 17:12) between development steps, the 17:09 handcuffs registration and the 17:13 bake-set addition among them: a fix-and-rerun loop, not one batched round. | (1) The Grep tool only. (2) The ArchetypeRegistry run was stopped at 17:14:19, unread, and no vitest process remained. The scope is developed. Its verification is one background invocation under tests-ci's own machine-lock line, taken when no line is active: every affected gallery suite, then every affected website suite, then the bake. Its findings are grouped by cause before any fix. The SceneStatus and MotionInventory passes above do not count toward it. |
 
-Other deviations, disclosed:
-
-- tests-ci stopped its local scenario batch rather than finishing it (lock line 44).
-- 3f152a1e28's widening cause was read from the symptom, not reproduced.
-- 6c2901ad8e's cause was inferred from the code; CI run 48465049812 confirms the fix.
-- The #5057 set adds the anthropometry beyond motion-combat's request.
+Other deviations, disclosed: 3f152a1e28's widening cause was read from the symptom, not reproduced; 6c2901ad8e's cause was inferred from the code (48465049812 confirms the fix); the #5057 set adds the anthropometry beyond motion-combat's request; this round's workflow checks deviate from scaffold-cli's request as the Decisions say.
