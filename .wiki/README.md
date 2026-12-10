@@ -9,8 +9,7 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | Page | Holds | Owner |
 | --- | --- | --- |
 | `issues/dossier.md` | Verdict, owner and dependencies of every issue; resolved-awaiting-merge table; cross-owner requests | triage-wiki; each request line belongs to its writer and its path owner |
-| `architecture/machine-lock.md` | Heavy-run slots on the shared machine | shared; each worker edits only its own lines |
-| `architecture/type-watch.md` | Shared ttsc watch and its protocol | tests-ci |
+| `architecture/machine-lock.md` | Heavy-run slots on the shared machine | shared: triage-wiki writes the protocol text (the lead's decision, 2026-12-10 09:55), and each worker edits only its own slot lines |
 | `architecture/motion-core.md` | Motion-core map, solvers, causes found | motion-core |
 | `architecture/render.md` | Per-frame draw path | render-perf |
 | `ci/inventory.md` | CI reds, causes, fixes, campaign-only CI | tests-ci |
