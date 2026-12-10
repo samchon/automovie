@@ -36,7 +36,6 @@ export function sceneResponseLook(
     base: AutoMovieMotionHumanBase.entered(context, {
       phases,
       standing: true,
-      heldHands: "custody",
     }),
     parts: [
       AutoMovieMotionHumanLook.at(context, {

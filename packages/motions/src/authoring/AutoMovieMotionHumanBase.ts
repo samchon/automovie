@@ -206,16 +206,19 @@ export namespace AutoMovieMotionHumanBase {
    * quiet standing and sway, use `stand`; to refuse an act entered on the wrong
    * base, use `stand`, `seat`, `kneel` or `lie`.
    *
-   * The base lasts the action's phases. It can require a standing entry,
-   * release an arm's non-grip bearings or leave occupied hands to custody.
+   * The base lasts the action's phases. It can require a standing entry or
+   * release an arm's non-grip bearings. A hand that holds a prop at the entry
+   * is always left to the prop's custody, with its arm, digits and bearing:
+   * custody carries it while no part of the act drives it.
    *
    * Result: under an overlay, a part with no track and no contact, so the
    * carrier's motion beneath (the walk a gesture rides on) keeps every channel
    * the act's parts leave. Otherwise the entry's displayed pose held still:
-   * one root track and one joint track per joint of that pose, each a single
-   * key at 0 s written over the whole act, and every support the body rested
-   * on at the entry (the feet, the seat, a knee, a hand on a rail) open as a
-   * contact window over the whole act. No event, no defaults.
+   * one root track and one joint track per joint of that pose but a holding
+   * hand's, each a single key at 0 s written over the whole act, and every
+   * support the body rested on at the entry (the feet, the seat, a knee, a
+   * hand on a rail) open as a contact window over the whole act, but a
+   * holding hand's. No event, no defaults.
    *
    * Variation: none; the entry decides everything.
    *

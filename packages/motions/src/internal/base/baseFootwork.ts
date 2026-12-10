@@ -20,6 +20,6 @@ export function baseFootwork<Instant extends string>(
   return prepareHumanFootwork(
     context,
     props,
-    AutoMovieMotionHumanBase.entered(context, { ...props, heldHands: "custody" }),
+    AutoMovieMotionHumanBase.entered(context, props),
   );
 }

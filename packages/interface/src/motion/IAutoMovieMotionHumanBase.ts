@@ -108,13 +108,14 @@ export namespace IAutoMovieMotionHumanBase {
     phases: IAutoMovieMotionHumanPhases<Instant>;
   }
 
-  /** Entry channels and bearings left for another part of the action. */
+  /**
+   * Entry channels and bearings left for another part of the action. A hand
+   * that holds a prop at the entry, its arm, its digits and its bearing are
+   * always left to the prop's custody.
+   */
   export interface IEntered extends IProps<string> {
     /** Require a standing entry when a carrier does not already own the base. */
     standing?: true;
-
-    /** Leave the held hands and their arm tracks to object custody. */
-    heldHands?: "custody";
 
     /** Release this arm's entry bearings while retaining grips and strikes. */
     releaseArm?: AutoMovieHumanSide;

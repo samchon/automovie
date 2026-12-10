@@ -22,6 +22,6 @@ export function baseDip<Instant extends string>(
   return prepareBaseDip(
     context,
     props,
-    AutoMovieMotionHumanBase.entered(context, { ...props, heldHands: "custody" }),
+    AutoMovieMotionHumanBase.entered(context, props),
   );
 }
