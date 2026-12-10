@@ -147,8 +147,8 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   /**
    * Last completed joint report retained from a refused seed checkpoint. Its
    * own population is authoritative. A later refusal can retain an already
-   * converged report. The field may be absent in older artifacts, before a
-   * report is retained, or after seed acceptance.
+   * converged report. The field is absent before a report is retained and
+   * after seed acceptance.
    */
   refusedSeedJoint?: IAutoMovieRecoveryMapJointFit;
 

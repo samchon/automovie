@@ -65,7 +65,7 @@ describe("reconstructRecoveryModel", (): void => {
     const input: prism.Input = prism.makeInput(false);
     const { intervals: _intervals, ...loft } = input.loft;
     assert.deepEqual(reconstructWithoutChanging({ ...input, loft }), {
-      operator: "legacy-contour-v1",
+      operator: "contour-v1",
       success: false,
       type: "refused",
       diagnostics: ["A saved cubic bundle with explicit interval incidence is required"],

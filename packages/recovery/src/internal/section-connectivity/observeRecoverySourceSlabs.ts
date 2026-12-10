@@ -31,7 +31,6 @@ export function observeRecoverySourceSlabs(
     input.prepared.mesh,
     input.axis,
     input.heights,
-    "boundary-regular-path-v1",
   );
   const heights: number[] = [...new Set(input.heights)].sort(
     (a: number, b: number): number => a - b,

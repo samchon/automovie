@@ -127,7 +127,6 @@ export function extractRecoveryMeshSections(
     mesh,
     frame.n,
     scalarHeights,
-    input.criticalPolicy,
   );
   const {
     unsupportedVertices,

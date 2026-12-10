@@ -58,10 +58,4 @@ export interface IAutoMovieRecoveryInput {
 
   /** Operational turn angle for automatic C0 corners, degrees in (0,180). */
   cornerDegrees: number;
-
-  /**
-   * Explicit PL critical classifier; omission preserves the legacy closed-link
-   * policy.
-   */
-  criticalPolicy?: "legacy-link-cycle-v1" | "boundary-regular-path-v1";
 }

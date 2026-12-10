@@ -82,21 +82,17 @@ export namespace AutoMovieRecoveryGeometry {
     );
   }
   /**
-   * Classify critical vertices of a piecewise-linear height function. The
-   * default `legacy-link-cycle-v1` qualifies a single cycle. Select
-   * `boundary-regular-path-v1` to also recognize a qualifying regular boundary
-   * fan. Equal heights are ordered by original vertex identity and physical
-   * levels stay unchanged.
+   * Classify critical vertices of a piecewise-linear height function. A vertex
+   * whose link is a single cycle, or a qualifying regular boundary fan, is
+   * regular. Equal heights are ordered by original vertex identity and
+   * physical levels stay unchanged.
    */
   export function critical(
     skin: IAutoMovieRecoveryIndexedMesh,
     axis: AutoMovieVector3Tuple | undefined = undefined,
     scalarHeights?: readonly number[] | undefined,
-    policy:
-      | ("legacy-link-cycle-v1" | "boundary-regular-path-v1")
-      | undefined = undefined,
   ): IAutoMovieMeshCriticalVertex[] {
-    return findRecoveryCriticalVertices(skin, axis, scalarHeights, policy);
+    return findRecoveryCriticalVertices(skin, axis, scalarHeights);
   }
 
   /**

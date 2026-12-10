@@ -20,8 +20,8 @@ import { reconstructRecovery } from "./reconstructRecovery";
  * Reconstruct saved cubic and domain coefficients without access to source
  * geometry. Hermite input is converted to the same Bernstein engine
  * coefficients using its saved phase widths; finite arithmetic may round
- * handles. The legacy operator is explicit so another triangulator is not
- * substituted during package migration. Local unsupported incidence remains a
+ * handles. The result names the contour operator, so no other triangulator
+ * stands in for it. Local unsupported incidence remains a
  * partial usable result; strip quality diagnostics do not discard finite
  * geometry or certify smoothness.
  */
@@ -29,8 +29,7 @@ export function reconstructRecoveryModel(
   input: IAutoMovieReconstructRecovery.IModelInput,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryReconstructedModel> {
-  const operator: IAutoMovieRecoveryResult<never>["operator"] =
-    "legacy-contour-v1";
+  const operator: IAutoMovieRecoveryResult<never>["operator"] = "contour-v1";
   const cancellation: IRecoveryCancellation = {
     probe: options.cancelled,
     requested: false,

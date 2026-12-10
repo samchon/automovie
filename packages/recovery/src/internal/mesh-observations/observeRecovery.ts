@@ -57,8 +57,7 @@ export function observeRecovery(
   input: IAutoMovieRecoveryInput,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<unknown> {
-  const operator: IAutoMovieRecoveryResult<never>["operator"] =
-    "legacy-contour-v1";
+  const operator: IAutoMovieRecoveryResult<never>["operator"] = "contour-v1";
   const cancellation: IRecoveryCancellation = {
     probe: options.cancelled,
     requested: false,

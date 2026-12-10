@@ -39,7 +39,6 @@ export function observeRecoverySourceTerminals(
     prepared.mesh,
     input.axis,
     heights,
-    "boundary-regular-path-v1",
   );
   const graph: (
     input: Omit<

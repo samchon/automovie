@@ -19,7 +19,7 @@ import {
 
 /**
  * Generate saved ordinary tensor families and retained curve-only event or
- * legacy domains. Delegated groups have one tensor owner and are not also tiled
+ * contour domains. Delegated groups have one tensor owner and are not also tiled
  * by the contour operator. Shared analytic end-curve coefficients are admitted
  * before engine dispatch; their polygonal conformity and transverse continuity
  * remain independently unqualified. The contour engine shares each retained

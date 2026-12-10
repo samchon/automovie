@@ -45,10 +45,7 @@ export function observeRecoveryOpenContinuation(
     policy.maxSpans !== input.maxSpans ||
     policy.exactCoordinateAliases !== input.exactCoordinateAliases ||
     policy.sourceOrientationSign !== input.sourceOrientationSign ||
-    policy.cornerDegrees !== input.cornerDegrees ||
-    // A policy saved before the critical policy existed leaves it unbound.
-    ("criticalPolicy" in policy &&
-      policy.criticalPolicy !== input.criticalPolicy)
+    policy.cornerDegrees !== input.cornerDegrees
   )
     throw new Error(
       "Saved fitting and station policy must remain unchanged",
@@ -121,7 +118,6 @@ export function observeRecoveryOpenContinuation(
     mesh,
     frame.n,
     heights,
-    "boundary-regular-path-v1",
   );
   const output: IAutoMovieRecoveryOpenContinuation = {
     criticalPolicy: "boundary-regular-path-v1",

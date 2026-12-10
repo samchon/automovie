@@ -14,36 +14,33 @@ describe("compileRecoveryImageLoft", (): void => {
     maxVertices: 30_000,
   };
 
-  // Persisted legacy recipes represent their height interval with two numbers.
   function imageLoft(): IAutoMovieRecoveryImageLoft {
-    return JSON.parse(
-      JSON.stringify({
-        objectId: "legacy-loft",
-        frame: "fixture",
-        dimensions: { widthScale: 1, depthScale: 1, heightScale: 1.5 },
-        family: "aligned-elliptical-sections",
-        coverage: {
-          endCaps: "unobserved",
-          interior: "unobserved",
-          cameras: "supplied",
-          lateralSurface: "inferred-under-aligned-ellipse-prior",
-        },
-        loft: {
-          spans: [
-            {
-              interval: [1, 3],
-              radiusX: [0.02, 0.02, 0.02, 0.02],
-              radiusZ: [0.01, 0.01, 0.01, 0.01],
-              centreX: [0, 0, 0, 0],
-              centreZ: [0, 0, 0, 0],
-            },
-          ],
-        },
-      }),
-    );
+    return {
+      objectId: "fixture-loft",
+      frame: "fixture",
+      dimensions: { widthScale: 1, depthScale: 1, heightScale: 1.5 },
+      family: "aligned-elliptical-sections",
+      coverage: {
+        endCaps: "unobserved",
+        interior: "unobserved",
+        cameras: "supplied",
+        lateralSurface: "inferred-under-aligned-ellipse-prior",
+      },
+      loft: {
+        spans: [
+          {
+            interval: { lowerY: 1, upperY: 3 },
+            radiusX: [0.02, 0.02, 0.02, 0.02],
+            radiusZ: [0.01, 0.01, 0.01, 0.01],
+            centreX: [0, 0, 0, 0],
+            centreZ: [0, 0, 0, 0],
+          },
+        ],
+      },
+    };
   }
 
-  test("retains the lower anchor and scales a legacy ellipse interval", (): void => {
+  test("retains the lower anchor and scales the ellipse interval", (): void => {
     const outcome = compileRecoveryImageLoft(imageLoft(), budget);
     assert.ok("value" in outcome, outcome.diagnostics.join(" "));
     const heights: number[] = outcome.value.construction.flatMap((line) => line.points.map((point): number => point[1]));
@@ -83,7 +80,7 @@ describe("compileRecoveryImageLoft", (): void => {
     assert.equal(atlas.tolerance, configured.tolerance);
     assert.equal(atlas.maxCells, configured.maxCells);
     assert.equal(atlas.maxVertices, configured.maxVertices);
-    assert.equal(atlas.topologyDomain, "image-loft:legacy-loft");
+    assert.equal(atlas.topologyDomain, "image-loft:fixture-loft");
     assert.ok(Math.abs(atlas.controls[0]!.x - 0.02) <= 1e-12);
   });
 });
