@@ -54,7 +54,7 @@ export function readCaptureHostOptions(
     worldRoot,
     resume,
     backend: readPageBackend(taken.get("backend"), "Capture"),
-    timeout: readPageTimeout(taken.get("timeout-ms")),
+    timeout: readPageTimeout(taken.get("timeout-ms"), "Capture"),
     retained,
     review,
     request,

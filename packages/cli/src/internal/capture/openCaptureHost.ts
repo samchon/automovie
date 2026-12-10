@@ -15,7 +15,7 @@ export async function openCaptureHost(
   props: AutoMovieCliCaptureHost.OpenProps,
 ): Promise<IOpenedCaptureHost> {
   const { observe }: AutoMovieCliCaptureHost.OpenProps = props;
-  const timeout: number = readPageTimeout(props.timeout);
+  const timeout: number = readPageTimeout(props.timeout, "Capture");
 
   const render: AutoMovieCliCaptureHost.IRender =
     loadProductionDependency<AutoMovieCliCaptureHost.IRender>(

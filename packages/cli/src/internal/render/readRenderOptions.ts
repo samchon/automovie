@@ -44,7 +44,7 @@ export function readRenderOptions(
     props: taken.get("props") ?? null,
     out: taken.get("out") ?? null,
     backend,
-    timeout: readPageTimeout(taken.get("timeout-ms")),
+    timeout: readPageTimeout(taken.get("timeout-ms"), "Render"),
     request,
     background,
     checkpoint,
