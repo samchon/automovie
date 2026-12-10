@@ -23,19 +23,26 @@ import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "./IHumanMaterialContactSite";
 import type { ISeat as IPrepareSeatedMaterialSeat } from "./prepare-seated-material/ISeat";
 import { refusal as prepareSeatedMaterialRefusal } from "./prepare-seated-material/refusal";
+import { seatAffordance } from "./prepare-seated-material/seatAffordance";
 import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
 
 /**
  * Bind an ordinary seat's actual receiving face and proximal body geometry.
+ *
+ * The face is the carrier's `point`, or the carrier's one `seat` affordance
+ * when the seat names no point. A carrier with no seat affordance binds none;
+ * one with several refuses until the seat names its point.
  */
 export function prepareSeatedMaterial(
   context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "offset">,
   seat: IAutoMovieMotionHumanSeated.ISeat,
 ): IPrepareSeatedMaterialSeat | undefined {
-  if (seat.carrier === undefined || seat.point === undefined) return undefined;
+  if (seat.carrier === undefined) return undefined;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(seat.carrier);
+  const point: string | undefined = seat.point ?? seatAffordance(reader);
+  if (point === undefined) return undefined;
   const site: IHumanMaterialContactSite | undefined =
-    prepareHumanMaterialContact(reader, seat.point)(context.offset);
+    prepareHumanMaterialContact(reader, point)(context.offset);
   if (site === undefined) return undefined;
   const back: IHumanMaterialContactSite | undefined =
     seat.back === undefined
@@ -73,7 +80,7 @@ export function prepareSeatedMaterial(
     first.frame.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
   );
-  if (vertical <= 0) throw prepareSeatedMaterialRefusal("seat", seat.point);
+  if (vertical <= 0) throw prepareSeatedMaterialRefusal("seat", point);
   return {
     support: site.support,
     vertical,

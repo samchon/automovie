@@ -95,4 +95,57 @@ describe("prepareSeatedMaterial", () => {
     const bearing = bound.bearing(seatedPosture)!;
     assert.ok(bearing.patch !== undefined && bearing.patch.length >= 1);
   });
+
+  /**
+   * A seat on a carrier that names no point settles on the carrier's one
+   * `seat` affordance, and refuses on a carrier with several.
+   *
+   * 1. A bench declaring one `seat` affordance binds a level face (vertical 1)
+   *    with the prop support naming that affordance, though the seat names no
+   *    point.
+   * 2. A bench declaring two `seat` affordances refuses on `seat.point` with
+   *    both ids as the alternatives.
+   * 3. The chair, which declares no `seat` affordance, binds nothing.
+   */
+  test("defaults a carrier's point to its one seat affordance", async () => {
+    const body = await humanFixtureBody("m-average");
+    const seatAffordance = (id: string, x: number) => ({
+      id,
+      kind: "seat" as const,
+      width: 0.5,
+      depth: 0.4,
+      frame: { translation: { x, y: 0.45, z: 0.2 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
+      extent: null,
+    });
+    const bench: IAutoMovieMotionHumanProp = {
+      subject: "bench",
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      points: {},
+      affordances: [seatAffordance("left", 0)],
+    };
+    const pair: IAutoMovieMotionHumanProp = {
+      ...bench,
+      subject: "pair",
+      affordances: [seatAffordance("left", -0.3), seatAffordance("right", 0.3)],
+    };
+    const ctx = motionActionContext(body, {}, { props: [chair, bench, pair] });
+
+    const bound = prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0.2 }, yaw: 0, carrier: "bench" });
+    assert.ok(bound !== undefined && nclose(bound.vertical, 1, 1e-12));
+    assert.deepEqual(bound.support, { kind: "prop", subject: "bench", point: "left" });
+
+    assert.throws(
+      () => prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0.2 }, yaw: 0, carrier: "pair" }),
+      (err: unknown) =>
+        err instanceof AutoMovieMotionHumanRefusal &&
+        err.axis === "seat.point" &&
+        err.feasible?.kind === "alternatives" &&
+        err.feasible.values.join() === "left,right",
+    );
+
+    assert.equal(
+      prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0 }, yaw: 0, carrier: "chair" }),
+      undefined,
+    );
+  });
 });
