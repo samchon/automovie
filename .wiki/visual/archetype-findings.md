@@ -206,6 +206,31 @@ The successor `8c2e4a6f` developed these on the uncommitted tree. Its verificati
 
 The rest folds of `archetypeCaptureRest.ts` (the dog's and the horse's `leftForeRadius`) are not re-authored yet. The round's refusal values place them.
 
+### Rest folds against the declared ranges (18:19-18:23, single-file runs, no slot)
+
+The tree, with causes 1-4 fixed, still refuses both rest folds:
+- `archetypeCaptureCatalog.test.ts` (18:19-18:21): `dog folded: ... leftHindTibia.flexion 35.7448515742414 violates its declared range [-128.4921084342319, 22.50789156576809]`.
+- `afterEquineFallArchetype.test.ts` (18:22-18:23): `horse folded: ... leftForeRadius.flexion -105.00921508123619 violates its declared range [-91.79999999999997, 15.100000000000051]`.
+
+Positive flexion swings a bar's far end backward (`prepareQuadrupedJointLimit`), so both are over-flexion:
+- The dog's stifle range is `back − 190 … back − 39` with `back` = 61.5°, so the fold closes it to 25.8° against the canine minimum of 39°.
+- The horse's elbow closes 13.2° past the equine table.
+
+New values cannot fix this; the causes lie deeper, and they go to the fix batch.
+
+1. **The planner pins each paw.** `planQuadrupedRestArchetype` keeps each terminal on its standing footprint and needs a terminal bar pointing down. A lying dog's hind paws come forward under the belly, with the metatarsi flat and pointing forward from hocks on the floor. A horse's folded hoof tucks sole-up. To reach the floor with the paw held where it stood, the old dog fold needs a 175° fetlock hairpin: metatarsus back (-95°), toes forward (+80°). That hairpin brings the hock under the hip and closes the stifle.
+2. **The dog's rig stands with a closed stifle.** `buildDogBody` builds the femur from the hip to the patella, the tape protocol's landmark. That gives a 27.84 cm femur, steep and forward, and a stifle of 61.5° included at stance. The canine table's 39° minimum then leaves only 22.5° of flexion. A hand model of the rest reproduces the refusal: 25.7° against the measured 25.8°. It uses these values:
+   - the hip at 47.9 cm standing and 14.3 cm at rest, under the trunk's 33.6 cm drop;
+   - the toe 2.62 cm ahead of the hip;
+   - the tibia 24.21 cm, and the cannon and pastern 10.6 cm each.
+
+   By the same model, any hind fold with a stifle of at least 39° puts the knee about 24-27 cm up, above the rump's top at 25 cm, even with the paws free to move. The rig's stifle angle is not the anatomical one, so mapping the clinical bounds through it (cause 2's conversion) needs a decision. Either the dog's hind rig moves to the joint centres, or the bound maps from dm's anatomical zero pose instead of the rig's rest.
+3. **The horse needs its rest shoulder height.** Its refusal gives one equation for two unknowns: the shoulder's rest height and its shift under the rest pitch. If the shoulder rests near 0.16 H, no folded foreleg keeps an elbow of at least 41.7° with the elbow above the floor. Near 0.19 H, the classic fold fits: forearm flat, hoof about 0.09 H behind its standing footprint. The round's horse tests give the values that decide.
+
+dm's ranges let all three through; the canine and equine tables refuse them.
+
+`archetypeCaptureCatalog()` builds every subject at once (`subjects.ts:53`). So this one refusal fails every archetypes capture, as the 20° turn did in campaign-capture 48471870053. `archetypeCaptureRest` now plans each clip when its subject is first read (uncommitted, 18:45). A refused fold then fails `rest-dog` or `rest-horse` alone, and the round still captures every other subject. Rides, and the catalog's other groups, still build at load. Making the catalog a record of per-subject builders goes to the fix batch.
+
 ## Long gun front sight (#4949, #4951; developed 17:00, uncommitted)
 
 Each `AutoMovieArchetypeLongGun` kind publishes `frontSight`: an upright frame at the muzzle's z, `sightHeight` over the bore, on the centre line. With `sight` over the breech, it lays the sight line parallel to the bore, so `AutoMovieMotionHumanFirearm` aims a long gun as it aims a handgun. The test checks every kind.
