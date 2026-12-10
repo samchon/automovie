@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrabWalk,
   IAutoMovieMotionHumanCrawl,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanRide,
   IAutoMovieMotionHumanRopeTraverseRope,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanTravelCar,
   IAutoMovieVector3,
@@ -84,6 +86,7 @@ import { fitHeight as humanSeatingFitHeight } from "../internal/locomotion/human
 import { measure as humanSeatingMeasure } from "../internal/locomotion/human-seating/measure";
 import { standEntry as readStandEntry } from "../internal/locomotion/standEntry";
 import { prepareBaseSeatedRide } from "../internal/rider-placement/riding/prepareBaseSeatedRide";
+import { point as seatedPoint } from "../internal/seated-placement/seated/point";
 import { measureBaseSwim } from "../internal/surface-swim/measureBaseSwim";
 import { prepareBaseSwim } from "../internal/surface-swim/prepareBaseSwim";
 import { measureBaseHangingSwing } from "../internal/suspension-exercise/measureBaseHangingSwing";
@@ -129,6 +132,23 @@ import { prepareBaseCarEntry } from "../internal/vehicle-transfers/prepareBaseCa
  *   const seated = AutoMovieMotionHumanBase.seat(context, { phases });
  */
 export namespace AutoMovieMotionHumanBase {
+  /**
+   * Read the fitted point of the body's seat socket in world metres.
+   *
+   * The seat's front edge, depth and orientation locate the socket. The
+   * point includes the height the thighs need to clear the sitting surface.
+   *
+   * @param body The sitter's rest geometry.
+   * @param seat The sitting surface.
+   * @returns The point for the seated socket.
+   */
+  export function seatPoint(
+    body: IAutoMovieMotionHumanBody,
+    seat: IAutoMovieMotionHumanSeated.ISeat,
+  ): IAutoMovieVector3 {
+    return seatedPoint(body, seat);
+  }
+
   /**
    * Fit a seat height at the upper side of a signed bearing crossing.
    *

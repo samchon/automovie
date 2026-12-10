@@ -10,6 +10,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { HUMAN_FOOT_BEARING } from "../internal/foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSockets } from "../internal/foot-support/prepareHumanFootSockets";
 import { footAttitude } from "../internal/foot/footAttitude";
 import { footBounce } from "../internal/foot/footBounce";
@@ -36,6 +37,9 @@ import { prepareHumanFootPedal } from "../internal/prepared-tracks/prepareHumanF
  * `AutoMovieMotionHumanBase.travel`, which plant their own feet.
  */
 export namespace AutoMovieMotionHumanFoot {
+  /** Maximum clearance above the lowest sole point for bearing, in metres. */
+  export const BEARING: number = HUMAN_FOOT_BEARING;
+
   /**
    * Prepare a repeated floor pattern at the displayed entry foot positions.
    *

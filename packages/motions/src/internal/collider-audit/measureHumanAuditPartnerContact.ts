@@ -25,7 +25,7 @@ export function measureHumanAuditPartnerContact(
   motion: IAutoMovieMotionHumanAuditMotion,
   one: IAutoMovieMotionHumanAuditPartner.IPerson,
   other: IAutoMovieMotionHumanAuditPartner.IPerson,
-  rate: number = 24,
+  rate: number,
 ): IAutoMovieMotionHumanAuditPartner.IResult {
   const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
   const { placed, candidates }: IHumanAuditPartners = placeHumanAuditPartners(

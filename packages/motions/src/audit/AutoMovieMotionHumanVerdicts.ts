@@ -1,9 +1,16 @@
 import type {
   IAutoMovieActingRhythmError,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanAuditPartner,
+  IAutoMovieMotionHumanAuditTangle,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanVerdicts,
+  IAutoMovieResolvedBones,
   IAutoMovieValidation,
 } from "@automovie/interface";
 
+import { preparePose as prepareTanglePose } from "../internal/collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
+import { measureHumanAuditPartnerContact } from "../internal/collider-audit/measureHumanAuditPartnerContact";
 import { readHumanActingRhythm } from "../internal/human-motion-verdict/readHumanActingRhythm";
 import { HUMAN_VERDICT_AIRBORNE } from "../internal/human-motion-verdict/HUMAN_VERDICT_AIRBORNE";
 import { describeHumanMotionVerdict } from "../internal/human-motion-verdict/describeHumanMotionVerdict";
@@ -69,6 +76,39 @@ import { verdictsAirborne } from "../internal/verdicts/verdictsAirborne";
  * reads it.
  */
 export namespace AutoMovieMotionHumanVerdicts {
+  /**
+   * Prepare a self-contact inspection for one displayed pose.
+   *
+   * Use the resulting reader at an exact cue or at any film second. It
+   * reports each overlapping bone pair once with its depth in metres.
+   *
+   * @param body The performer whose displayed bones will be read.
+   * @returns The reader of that body's resolved bones.
+   */
+  export function prepareTangle(
+    body: IAutoMovieMotionHumanBody,
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanAuditTangle.IPair[] {
+    return prepareTanglePose(body);
+  }
+
+  /**
+   * Measure overlap between two performers across a prepared motion.
+   *
+   * @param motion The displayed bones and their film clock.
+   * @param one The first performer.
+   * @param other The second performer.
+   * @param rate Samples per second, 24 when absent.
+   * @returns The worst overlap and the bone pairs, deepest first.
+   */
+  export function partner(
+    motion: IAutoMovieMotionHumanAuditMotion,
+    one: IAutoMovieMotionHumanAuditPartner.IPerson,
+    other: IAutoMovieMotionHumanAuditPartner.IPerson,
+    rate: number = 24,
+  ): IAutoMovieMotionHumanAuditPartner.IResult {
+    return measureHumanAuditPartnerContact(motion, one, other, rate);
+  }
+
   /**
    * Read visible acting rhythm and attention at a regular film grid.
    *
