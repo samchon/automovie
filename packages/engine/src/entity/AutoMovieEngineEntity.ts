@@ -4,11 +4,13 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionPose,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { entityFromModel as entityFromModelInternal } from "../internal/entity-preparation/entityFromModel";
 import { prepareEntity as prepareEntityInternal } from "../internal/entity-preparation/prepareEntity";
 import { prepareEntityDraw as prepareEntityDrawInternal } from "../internal/entity-preparation/prepareEntityDraw";
+import { prepareEntityDrawFromLinks as prepareEntityDrawFromLinksInternal } from "../internal/entity-preparation/prepareEntityDrawFromLinks";
 import { prepareEntityReader as prepareEntityReaderInternal } from "../internal/entity-reader/prepareEntityReader";
 
 /**
@@ -81,6 +83,21 @@ export namespace AutoMovieEngineEntity {
     prepared: IAutoMovieEntity.IPrepared<Link, Site>,
   ): (pose: IAutoMovieMotionPose<Link>) => IAutoMovieModel {
     return prepareEntityDrawInternal(model, prepared);
+  }
+
+  /**
+   * Prepare drawing from already resolved model-local entity links.
+   *
+   * Use the same neutral links as the caller's other rest readers, with the root
+   * at the model origin. Resolve each sampled pose with the same model-local
+   * root so the returned model can share that sample's sites and effectors.
+   */
+  export function prepareDrawFromLinks<Link extends string, Site extends string>(
+    model: IAutoMovieModel,
+    entity: IAutoMovieEntity<Link, Site>,
+    rest: Readonly<Record<Link, IAutoMovieRigidTransform>>,
+  ): (links: Readonly<Record<Link, IAutoMovieRigidTransform>>) => IAutoMovieModel {
+    return prepareEntityDrawFromLinksInternal(model, entity, rest);
   }
 
   /**
