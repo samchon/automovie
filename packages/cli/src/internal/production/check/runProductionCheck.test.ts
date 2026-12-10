@@ -186,6 +186,18 @@ describe("runProductionCheck", () => {
         ]);
       }
       if (versioning === "Git-managed") {
+        const unused: string = path.join(modules, "unused");
+        await fs.mkdir(unused);
+        await fs.writeFile(
+          path.join(unused, "package.json"),
+          '{"name":"@automovie/unused","version":"1.0.0","main":"index.cjs"}\n',
+        );
+        await fs.writeFile(path.join(unused, "index.cjs"), "exports.value = 1;\n");
+        await fs.writeFile(
+          path.join(root, "package.json"),
+          '{"name":"film","dependencies":{"@automovie/camera-fixture":"1.0.0"}}\n',
+        );
+        await fs.writeFile(path.join(sdk, "witness.test.cjs"), "exports.value = 1;\n");
         execFileSync("git", ["-C", root, "init", "-q"]);
         commit("linked-sdk");
       }
@@ -215,7 +227,9 @@ describe("runProductionCheck", () => {
 
       if (versioning === "Git-managed") {
         await fs.writeFile(path.join(root, "outside.txt"), "Unrelated source\n");
-        commit("outside.txt");
+        await fs.writeFile(path.join(sdk, "witness.test.cjs"), "exports.value = 2;\n");
+        await fs.writeFile(path.join(modules, "unused", "index.cjs"), "exports.value = 2;\n");
+        commit("outside.txt", "linked-sdk/witness.test.cjs");
         assert.equal((await check(root, measured, { checks, run: false })).items[1]?.state, "passed");
       }
 

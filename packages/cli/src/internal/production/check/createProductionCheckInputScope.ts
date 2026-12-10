@@ -77,7 +77,7 @@ export function createProductionCheckInputScope(
       const names: readonly string[] = check.inputs ?? [];
       const local: boolean = check.kind === "measure" || check.kind === "validate";
       const source: string | undefined =
-        local ? check.source : undefined;
+        check.kind === "capture" ? undefined : check.source;
       const graph: ReadonlyMap<string, string> | undefined =
         local && sources !== undefined
           ? sources(

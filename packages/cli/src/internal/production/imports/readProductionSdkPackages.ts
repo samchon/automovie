@@ -36,6 +36,7 @@ interface IPackageManifest {
   dependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
 }
 
 /** A manifest's `exports`: a path, conditions or subpaths, fallbacks, or null. */
@@ -102,24 +103,16 @@ export async function readProductionSdkPackages(
             (file: string): boolean => /\.(?:mjs|cjs|js)$/u.test(file),
           ),
       });
-      await visit(
-        folder,
-        [
-          manifest.dependencies,
-          manifest.optionalDependencies,
-          manifest.peerDependencies,
-        ].flatMap((deps: Record<string, string> | undefined): string[] =>
-          Object.keys(deps ?? {}).filter((dep: string): boolean =>
-            dep.startsWith(`${SCOPE}/`),
-          ),
-        ),
-      );
+      await visit(folder, sdkDependencies(manifest));
     }
   }
-  const scoped: string[] = [];
-  for (const directory of lookupPaths(root, scope))
-    for (const entry of await listFolder(path.join(directory, SCOPE)))
-      scoped.push(`${SCOPE}/${entry}`);
+  const scoped: string[] =
+    scope === "production" ? await declaredSdkDependencies(root) : [];
+  if (scoped.length === 0) {
+    for (const directory of lookupPaths(root, scope))
+      for (const entry of await listFolder(path.join(directory, SCOPE)))
+        scoped.push(`${SCOPE}/${entry}`);
+  }
   await visit(root, [...new Set(scoped)]);
   return found
     .map((row: IResolvedSdkPackage): [string, IResolvedSdkPackage] => [
@@ -131,6 +124,38 @@ export async function readProductionSdkPackages(
         AutoMovieEngineText.compareCodeUnits(a[0], b[0]),
     )
     .map(([, row]: [string, IResolvedSdkPackage]): IResolvedSdkPackage => row);
+}
+
+/** SDK packages the production directly declares in its own manifest. */
+async function declaredSdkDependencies(root: string): Promise<string[]> {
+  const file: string = path.join(root, "package.json");
+  try {
+    const manifest: IPackageManifest = parseJsonFile(
+      await fs.readFile(file, "utf8"),
+      file,
+    ) as IPackageManifest;
+    return sdkDependencies(manifest, true);
+  } catch (error) {
+    if (readErrorCode(error) === "ENOENT") return [];
+    throw error;
+  }
+}
+
+/** References resolved through the manifest's runtime dependency declarations. */
+function sdkDependencies(
+  manifest: IPackageManifest,
+  includeDevelopment: boolean = false,
+): string[] {
+  return [
+    manifest.dependencies,
+    manifest.optionalDependencies,
+    manifest.peerDependencies,
+    ...(includeDevelopment ? [manifest.devDependencies] : []),
+  ].flatMap((deps: Record<string, string> | undefined): string[] =>
+    Object.keys(deps ?? {}).filter((dep: string): boolean =>
+      dep.startsWith(`${SCOPE}/`),
+    ),
+  );
 }
 
 /** Node lookup folders, optionally restricted to the package's own ancestry. */

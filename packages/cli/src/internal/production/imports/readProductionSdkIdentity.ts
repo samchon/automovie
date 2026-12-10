@@ -34,7 +34,7 @@ export async function readProductionSdkIdentity(root: string): Promise<string> {
         packages.map(({ folder, runtimeEntries, signature }) =>
           folder.split(path.sep).includes("node_modules")
             ? readPublishedArtifacts(folder, runtimeEntries(), signature[2])
-            : [],
+            : Promise.resolve([]),
         ),
       ),
       await Promise.all(
@@ -64,7 +64,9 @@ async function readPublishedArtifacts(
   const admitted: ReadonlySet<string> = new Set(
     hashed.map(([file]): string => path.normalize(file)),
   );
-  const directories: string[] = [...new Set(entries.map(path.posix.dirname))].sort();
+  const directories: string[] = [...new Set(entries.map(path.posix.dirname))].sort(
+    AutoMovieEngineText.compareCodeUnits,
+  );
   const roots: string[] = [];
   for (const directory of directories) {
     if (!roots.some((root: string): boolean =>
@@ -93,7 +95,7 @@ async function readCheckout(
   checkout: string,
   folders: string[],
 ): Promise<readonly [string, readonly (readonly [string, string | null])[]]> {
-  const selected: string[] = [...folders].sort();
+  const selected: string[] = [...folders].sort(AutoMovieEngineText.compareCodeUnits);
   let revision: string;
   try {
     revision = git(checkout, ["rev-parse", "--verify", "HEAD"]).trim();
@@ -105,9 +107,12 @@ async function readCheckout(
       )).flat(),
     ];
   }
-  const trees: string = selected.includes(".")
-    ? git(checkout, ["rev-parse", `${revision}^{tree}`]).trim()
-    : git(checkout, ["ls-tree", "-z", revision, "--", ...selected]);
+  const trees: string = git(checkout, [
+    "ls-tree", "-r", "-z", revision, "--", ...selected,
+  ]).split("\0").filter(
+    (record: string): boolean =>
+      record !== "" && isRuntimeFile(record.slice(record.indexOf("\t") + 1)),
+  ).join("\0");
   const changed: string[] = [
     ...new Set([
       ...git(checkout, [
@@ -118,7 +123,7 @@ async function readCheckout(
       ]).split("\0"),
     ]),
   ]
-    .filter((file: string): boolean => file !== "")
+    .filter((file: string): boolean => file !== "" && isRuntimeFile(file))
     .sort(AutoMovieEngineText.compareCodeUnits);
   return [
     trees,
@@ -151,16 +156,27 @@ async function readFiles(
     if (file.name === ".git" || file.name === "node_modules") continue;
     const relative: string = path.join(folder, file.name);
     if (file.isDirectory()) rows.push(...(await readFiles(root, relative, accepts)));
-    else if (file.isFile() && (accepts === undefined || accepts(relative)))
+    else if (
+      file.isFile() && isRuntimeFile(relative) &&
+      (accepts === undefined || accepts(relative))
+    )
       rows.push([relative, await hashPresentFile(path.join(root, relative))]);
   }
   return rows;
+}
+
+/** The package source and emitted trees omit unit tests and internal test fixtures. */
+function isRuntimeFile(file: string): boolean {
+  const relative: string = file.split(path.sep).join("/");
+  return !/\.test\.[cm]?[jt]sx?$/u.test(relative) &&
+    !/(?:^|\/)(?:src|lib)\/internal\/test\//u.test(relative);
 }
 
 /** Read Git's root-relative data without shell path interpolation. */
 function git(checkout: string, args: readonly string[]): string {
   return execFileSync("git", ["--literal-pathspecs", "-C", checkout, ...args], {
     encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
     stdio: ["ignore", "pipe", "ignore"],
     windowsHide: true,
   });
