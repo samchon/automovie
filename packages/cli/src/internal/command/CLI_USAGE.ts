@@ -1,5 +1,5 @@
 /** The `automovie --help` text: commands, usage lines and options. */
-export const CLI_USAGE: string = `automovie: scaffold an automovie project, and capture, render and review it
+export const CLI_USAGE: string = `automovie: scaffold an AutoMovie project, and capture, render and review it
 
 Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
@@ -140,15 +140,22 @@ Options:
   --background    render: scene (the default) draws the film; transparent
                   draws the beauty layer alone with straight alpha, without
                   --passes.
-  --checkpoint-dir       render: retain and verify native draw frames here.
-  --checkpoint-identity  render: paired lowercase SHA-256 of the exact inputs.
+  --checkpoint-dir
+                  render: with --checkpoint-identity, the folder that keeps
+                  each drawn frame. A later render of the same inputs reuses
+                  the frames it verifies there and draws the rest; a render
+                  of other inputs refuses the folder.
+  --checkpoint-identity
+                  render: with --checkpoint-dir, the lowercase SHA-256 of a
+                  manifest of the exact source, dependencies, props, assets
+                  and browser installation.
   --out           capture: the folder; default media/capture/<subject>.
                   render: default media/automovie/<subject>/videos.
                   review: default media/automovie/review for a recording, and a
                   new media/automovie/review/<id> folder for each mark or
                   reopened mark.
   --url           review: the running inspector page's address.
-  --seconds       review: wall-clock seconds of Inspector playback recorded.
+  --seconds       review: wall-clock seconds of inspector playback recorded.
   --at            review: the instant, in film seconds, a new or rebound mark
                   observes; excludes --from and --to. capture, inspect: see
                   <request>.
@@ -159,7 +166,8 @@ Options:
                   capture, inspect: see <request>.
   --note          review: what a new mark records; a rebound mark keeps its
                   note when omitted.
-  --mark          review: reopen exact source bytes or rebind with --file and a new time.
+  --mark          review: reopen a mark over its exact source bytes, or rebind
+                  it with --file and a new time.
   --reviewer      review: the reviewer whose decision a new or rebound mark
                   records, with --decision and --viewed.
   --decision      review: accepted or needs-repair, with --reviewer and
@@ -167,12 +175,12 @@ Options:
   --viewed        review: how the reviewer judged it, with --reviewer and
                   --decision: still at one --at, or playback or listening over
                   --from and --to.
-  <request>       capture, inspect: --subject, --at, --from, --to, --rate, --events,
-                  --views, --passes, --marks, --label, --round, --compare and
-                  every other key of the capture request grammar; render takes
-                  --subject, the subject rendered (default the only one), and
-                  --passes, the control channels drawn beside the film at
-                  every frame.
+  <request>       capture, inspect: --subject, --at, --from, --to, --rate,
+                  --events, --views, --passes, --marks, --label, --round,
+                  --compare and every other key of the capture request
+                  grammar; render takes --subject, the subject rendered
+                  (default the only one), and --passes, the control channels
+                  drawn beside the film at every frame.
   -h, --help      Show this help, alone or as the only token after a command.
   -v, --version   Print the version as a standalone request.
 `;
