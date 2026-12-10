@@ -367,7 +367,10 @@ export const SCENES_PLACES: readonly IScene[] = [
         ),
         fixed: true,
       },
-      object("kerb", "createKerb", "kerb", KERB.x, KERB.z, 180),
+      {
+        ...object("kerb", "createKerb", "kerb", KERB.x, KERB.z, 180),
+        fixed: true,
+      },
     ],
   ),
 ];
