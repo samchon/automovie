@@ -1,6 +1,8 @@
 # motion-everyday performance notes, round 1
 
-Owner: `motion-everyday`. Updated 2026-12-10 00:31.
+Owner: `motion-everyday`. Updated 2026-12-10 13:04.
+
+Work stopped at 13:00 on user order 11. The handover, with every uncommitted path, issue state and open request, is [Everyday exercise vocabulary, round 1, and the motion-everyday handover](../visual/everyday-exercise-round1.md). No measurement was taken after 09:13. The 11:11 to 11:56 per-file loop recorded pass and fail counts only, not times, and it ran without a lock line.
 
 ## Measurements
 
@@ -21,8 +23,17 @@ Wall times of single plan preparations, read from the local Vitest run of 2026-1
 - Exercise rows compute their footprints, keys and support windows once per occurrence, before `Base.support`. Nothing is recomputed per sample.
 - The empty-support filter reads two phase instants per contact, once.
 - Touch variation draws three quantities once per occurrence.
+- The 2026-12-10 exercise batch keeps that shape. `standingExerciseStride` reads the lead footprint (`Foot.pattern`) and the trailing ankle's dorsiflexion range once per set, and the lunge, the twist and the split squat share it. `standingExerciseLegDrill` builds the high knees' and butt kicks' two keys once. The split squat's single step in and out are the row's `enter` and `release` bookends of `Phases.repeat`, not extra stances.
+- The step-up is one `Terrain.support` stance per foot move, four a repetition, each solved once at preparation (the Mat's cost model, about 2N x 4 fits for N repetitions).
+- The wall sit resolves the wall's face, the lower back's site and the seat's surface patch once (`Frame.prepareAt` at 0, `Frame.surfacePatch`), then plays three `Base.support` keys.
+- The calf stretch's split stance is closed form from the thigh and shank lengths and the share of the dorsiflexion range: no fit beyond `Base.support`'s keys.
 
 ## Open
 
 - The Mat's cost is the stance planner's, one fit per stance. A floor set of N repetitions fits 2N + 4 stances, a decline set 2N + 6. Profile before changing anything there: the planner is motion-core's, and the per-stance cost has not been measured in isolation.
 - No CI benchmark covers these templates. Request one only once a regression is suspected.
+- The uncommitted batch adds cost of the same kind, all staged at preparation:
+  - `Mat.sunSalutation` fits one `Terrain.support` stance per pose of the flow;
+  - the yoga stretches fit one split stance each;
+  - `FingerActs.regrasp` makes one `Custody.regrip` call.
+  None is measured; time them in the first verification round.
