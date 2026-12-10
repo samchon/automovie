@@ -11,7 +11,7 @@ import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
 import { createModel } from "../test/engine/createModel";
 
 test("measures stock actors and blockers across independently loaded copies of Three", async (): Promise<void> => {
-  const requirePeer: NodeJS.Require = createRequire(import.meta.url);
+  const requirePeer: NodeJS.Require = createRequire(__filename);
   const nativeModule: URL = pathToFileURL(join(dirname(requirePeer.resolve("three")), "three.core.js"));
   nativeModule.search = "automovie-camera-test";
   const peer: AutoMovieRenderInspectionCamera.IThreeRuntime = await import(/* @vite-ignore */ nativeModule.href);
