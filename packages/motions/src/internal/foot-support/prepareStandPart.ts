@@ -107,23 +107,15 @@ export function prepareStandPart(
     foot: IHumanStandFoot,
     support: IAutoMovieMotionHumanPreparedContact["support"],
   ): IAutoMovieMotionHumanPreparedContact {
-    const bearing: IAutoMovieMotionHumanPreparedContact["support"] =
+    let bearing: IAutoMovieMotionHumanPreparedContact["support"] =
       stand.on === undefined ? support : { kind: "prop", subject: stand.on.prop };
-    let material: IAutoMovieMotionHumanPreparedContact["material"];
     if (foot.type === "planted" && bearing.kind === "ground") {
-      // The stance already fitted this sole point. Publish its independently
-      // fixed projection on the receiving plane for display and auditing.
+      // Publish the fixed bearing point without changing the sole outline
+      // read by the support solver while the foot rocks flat.
       const at: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
         prepareHumanGroundFrame(bearing),
       )(foot.pivot.point);
-      const side: "Left" | "Right" = part === "leftFoot" ? "Left" : "Right";
-      const socket = `${foot.pivot.socket}${side}` as const;
-      material = {
-        bone: context.body.surfaces.sockets[socket].bone,
-        point: { x: at.x, y: 0, z: at.z },
-        normal: { x: 0, y: 1, z: 0 },
-        clearance: at.y,
-      };
+      bearing = { ...bearing, point: { x: at.x, y: 0, z: at.z } };
     }
     return {
       part,
@@ -132,7 +124,6 @@ export function prepareStandPart(
       end: 1,
       ...(foot.type === "planted" ? { socket: foot.pivot.socket } : {}),
       support: bearing,
-      ...(material === undefined ? {} : { material }),
     };
   }
   return prepareHumanPart({

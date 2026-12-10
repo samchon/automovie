@@ -49,7 +49,7 @@ function belt(count: number): {
     travel: (displacement: number): number => displacement,
   });
   assert.ok(prepared.success);
-  const conveyor: IAutoMovieMotionConveyor.IPrepared = prepared.value;
+  const conveyor: IAutoMovieMotionConveyor.IPrepared = prepared.data;
   const rests: readonly IAutoMovieTransform[] = conveyor.prepareStations(
     Array.from({ length: count }, (_, i: number): number => (6 * i) / count),
   )(0);

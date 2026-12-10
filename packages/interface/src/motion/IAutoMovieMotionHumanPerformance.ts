@@ -454,6 +454,9 @@ export namespace IAutoMovieMotionHumanPerformance {
    * (`simulations`).
    */
   export interface IView {
+    /** Binding for the acting-rhythm audit's displayed support and custody roles. */
+    prepareRhythmBearing?(subject: string): (time: number) => IRhythmBearing;
+
     /**
      * Bind the shared projections of one film instant.
      *
@@ -685,5 +688,17 @@ export namespace IAutoMovieMotionHumanPerformance {
      * @returns Each window, its mode and the engine's simulation of it.
      */
     simulations?(): readonly IAutoMovieMotionHumanSimulation[];
+  }
+
+  /** Which upper-body regions are supported or carry an admitted prop. */
+  export interface IRhythmBearing {
+    /** The left arm has support or custody. */
+    leftArm: boolean;
+
+    /** The right arm has support or custody. */
+    rightArm: boolean;
+
+    /** The trunk rests on a seat, its back or its chest. */
+    trunk: boolean;
   }
 }

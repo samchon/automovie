@@ -7,4 +7,6 @@ export interface IHumanTravelObstacle {
   radius: number;
   center(t: number): IAutoMovieVector3;
   distance(point: IAutoMovieVector3, t: number): number;
+  /** The closest relative chord position, expressed as a share of the cell. */
+  closest(from: IAutoMovieVector3, to: IAutoMovieVector3, start: number, end: number): number;
 }

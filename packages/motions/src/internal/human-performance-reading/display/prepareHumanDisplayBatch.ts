@@ -285,9 +285,11 @@ export function prepareHumanDisplayBatch(
       const support: ISupportSample = {
         frame,
         point:
-          window.contact.material === undefined
-            ? unavailable("unresolvedAnchor")
-            : materialPoint(window.contact.material, frame),
+          window.contact.material !== undefined
+            ? materialPoint(window.contact.material, frame)
+            : declared.point !== undefined
+              ? materialPoint({ point: declared.point, normal: { x: 0, y: 1, z: 0 } }, frame)
+              : unavailable("unresolvedAnchor"),
       };
       contacts.push({
         window,

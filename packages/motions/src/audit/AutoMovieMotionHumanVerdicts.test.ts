@@ -9,6 +9,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanContactWindowGround,
@@ -126,25 +127,31 @@ test("acting rhythm reports full observed spans and honours the declared beats a
   };
   function view(
     position: (time: number) => number,
-    raised: boolean = false,
+    raised: boolean | ((t: number) => AutoMovieHumanSide) = false,
     contacts: IAutoMovieMotionHumanContactWindow[] = [],
     turn: (t: number) => number = () => 0,
+    motionEnd: number = end,
+    name: string = "walk",
+    height: (t: number) => number = () => 0,
   ): IAutoMovieMotionHumanVerdicts.IActingRhythmView {
     const motion: IAutoMovieMotionHumanPrepared = {
-      ...prepareHumanPlan({ end, posture: () => context.entry.posture, contacts, events: [] }),
-      end,
+      ...prepareHumanPlan({ end: motionEnd, posture: () => context.entry.posture, contacts, events: [] }),
+      end: motionEnd,
       interrupts: {},
     };
     return {
       end,
       performers: [{ subject, body }],
-      segments: () => [{ id: "beat", index: 0, name: "beat", offset: 0, entryTime: 0, end, params: {}, motion }],
+      segments: () => [{ id: "beat", index: 0, name, offset: 0, entryTime: 0, end: motionEnd, params: {}, motion }],
       bones: () => (t) => stand.map((bone, i) => {
         if (bone === undefined) return undefined;
         const z: number = bone.worldPosition.z + position(t);
-        const y: number = raised && i === AutoMovieEngineBoneIndex.rightHand
-          ? stand[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y + 0.2
+        const side: AutoMovieHumanSide | undefined = typeof raised === "function"
+          ? raised(t) : raised ? "right" : undefined;
+        const base: number = side !== undefined && i === AutoMovieEngineBoneIndex[`${side}Hand`]
+          ? stand[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition.y + 0.2
           : bone.worldPosition.y;
+        const y: number = base + height(t);
         return { ...bone, worldPosition: { x: bone.worldPosition.x, y, z }, worldRotation: yaw(turn(t)) };
       }),
     };
@@ -157,11 +164,18 @@ test("acting rhythm reports full observed spans and honours the declared beats a
   assert.equal(hops.success, true);
   assert.deepEqual(hops.warnings?.map(({ kind, path, span }) => [kind, path, span]),
     [["stop-start", subject, [0, 2.5]]]);
+  const finalStop = report(view((t) => Math.min(1, Math.floor(t) / 2 + Math.min(0.5, t % 1))));
+  assert.equal(finalStop.warnings, undefined);
+  const crouch = report(view((t) => 0.04 * (t % 1), false, [], () => 0, end, "athleticStance",
+    (t) => 0.14 * Math.min(0.5, t % 1)));
+  assert.equal(crouch.warnings, undefined);
   const release = (t: number): number => 35 * Math.max(0, t - 2);
   const frozen = report(view(() => 0, true, [], release));
   assert.deepEqual(frozen.warnings?.map(({ kind, path, span, value }) => [kind, path, span, value]),
     [["frozen-hold", subject, [0, 2], 2]]);
   assert.equal(report(view((t) => Math.max(0, t - 2), true, [grip])).warnings, undefined);
+  assert.equal(report(view(() => 0, true, [grip], () => 0, 0.5)).warnings, undefined);
+  assert.equal(report(view(() => 0, (t) => Math.floor(t / 0.75) % 2 === 0 ? "left" : "right")).warnings, undefined);
   assert.equal(report(view((t) => Math.max(0, t - 2), true, [
     { ...grip, part: "leftHand" }, { ...grip, kind: "strike" },
   ])).warnings?.[0]?.kind, "frozen-hold");

@@ -29,8 +29,8 @@ describe("AutoMovieEngineMotionGroundFit", (): void => {
       | IAutoMovieMotionGroundFit.ISuccess<Value>
       | IAutoMovieMotionGroundFit.IFailure,
   ): Value {
-    if (!result.success) throw new Error(result.reason);
-    return result.value;
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.data;
   }
 
   /**
@@ -96,7 +96,7 @@ describe("AutoMovieEngineMotionGroundFit", (): void => {
         vclose(vertical.normal, { x: 0, y: 1, z: 0 }, 1e-15),
       "coincident plan positions give a level plane through the mean",
     );
-    for (const result of [
+    for (const [index, result] of [
       AutoMovieEngineMotionGroundFit.plane([]),
       AutoMovieEngineMotionGroundFit.prepareFit({ contacts: [] })(
         placement(0, 0),
@@ -104,12 +104,14 @@ describe("AutoMovieEngineMotionGroundFit", (): void => {
       AutoMovieEngineMotionGroundFit.preparePlacement({ contacts: [] })(
         placement(0, 0),
       ),
-    ])
+    ].entries()) {
+      if (result.success) assert.fail("empty support refuses the plane");
       assert.deepEqual(
-        result,
-        { success: false, reason: "no support point carries the plane" },
+        result.errors.map(({ domain, kind, path, value, reason }) => [domain, kind, path, value, reason]),
+        [["constraint", "range", index === 0 ? "$input" : "$input.contacts", 0, "no support point carries the plane"]],
         "empty support refuses the plane",
       );
+    }
 
     const scaled: IAutoMovieTransform = {
       ...placement(1, 2),
@@ -263,7 +265,7 @@ describe("AutoMovieEngineMotionGroundFit.prepareFit", (): void => {
     for (const xScale of [1e-308, 2e-308]) {
       const fit = rectangle({ ...level, scale: { x: xScale, y: 3, z: 1 } });
       assert.ok(fit.success);
-      const result = fit.value;
+      const result = fit.data;
       const halfWidth: number = 1e308 * xScale;
       // The scaled midpoint is (0, -1.5, 0). Its tilt gives (0.9, -1.2, 0).
       assert.ok(
@@ -291,7 +293,7 @@ describe("AutoMovieEngineMotionGroundFit.prepareFit", (): void => {
       ],
     })({ ...level, scale: { x: 1, y: 1e-308, z: 1 } });
     assert.ok(highFit.success);
-    const high = highFit.value;
+    const high = highFit.data;
     assert.ok(
       nclose(
         high.placement.translation.y,
@@ -313,7 +315,7 @@ describe("AutoMovieEngineMotionGroundFit.prepareFit", (): void => {
       ],
     })({ ...level, scale: { x: 1, y: 1e308, z: 1 } });
     assert.ok(tinyFit.success);
-    const tiny = tinyFit.value;
+    const tiny = tinyFit.data;
     const rise: number = (Number.MIN_VALUE * 1e308) / 4;
     assert.ok(
       nclose(tiny.placement.translation.y, rise, rise * relative) &&

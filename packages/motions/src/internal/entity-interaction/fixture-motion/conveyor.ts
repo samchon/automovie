@@ -44,9 +44,7 @@ export function conveyor<Link extends string>(
   function travel(t: number): number {
     return velocity * (t - props.epoch);
   }
-  const band:
-    | IAutoMovieMotionConveyor.ISuccess
-    | IAutoMovieMotionConveyor.IFailure =
+  const band: IAutoMovieMotionConveyor.IResult =
     AutoMovieEngineMotionConveyor.prepare({
       path: props.path,
       travel,
@@ -58,10 +56,10 @@ export function conveyor<Link extends string>(
       axis: "path",
       value: props.path.length,
       feasible: null,
-      reason: band.reason,
-      fix: "give the band's closed path through at least two distinct vertices",
+      reason: band.errors[0]!.reason,
+      fix: band.errors[0]!.fix,
     };
-  const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
+  const prepared: IAutoMovieMotionConveyor.IPrepared = band.data;
   const root: IAutoMovieRigidTransform = props.placement;
   const tread: IAutoMovieMotionFixture.IConveyor["tread"] = prepareTread(
     props.placement,

@@ -94,7 +94,7 @@ export function driveTracked<Link extends string>(
         belt.path.length,
         "give a nondegenerate closed path in the belt plane running forward on top",
       );
-    const conveyor: IAutoMovieMotionConveyor.ISuccess | IAutoMovieMotionConveyor.IFailure =
+    const conveyor: IAutoMovieMotionConveyor.IResult =
       AutoMovieEngineMotionConveyor.prepare({
         path: belt.path,
         orientation: { type: "tangent", axis: TRACKED_BELT_AXIS },
@@ -102,12 +102,12 @@ export function driveTracked<Link extends string>(
         travel: (displacement: number): number => displacement,
       });
     if (!conveyor.success)
-      return refuseVehicleDrive(field + ".path", belt.path.length, conveyor.reason);
+      return refuseVehicleDrive(field + ".path", belt.path.length, conveyor.errors[0]!.reason);
     const band: ITrackedBelt<Link> | IAutoMovieMotionVehicleDriveFailure =
       prepareTrackedBelt({
         belt,
         field,
-        conveyor: conveyor.value,
+        conveyor: conveyor.data,
         links,
         driven,
       });

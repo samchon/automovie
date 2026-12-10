@@ -6,6 +6,7 @@ import type { ISource } from "./ISource";
 import type { ISpan } from "./ISpan";
 import { REPLANS } from "./REPLANS";
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
+import type { INotice } from "./prepare-pace-human-motion/INotice";
 import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
 import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
 import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
@@ -62,9 +63,20 @@ export function preparePaceHumanMotion<Motion>(
           },
         );
       try {
+        let notices: INotice[] | undefined;
+        const motion: Motion = prepare({
+          ...paced,
+          handover,
+          ...(paced.notice === undefined ? {} : {
+            notice: (finding, witness): void => {
+              (notices ??= []).push({ finding, ...(witness === undefined ? {} : { witness }) });
+            },
+          }),
+        });
+        for (const { finding, witness } of notices ?? []) paced.notice?.(finding, witness);
         return {
           context: paced,
-          motion: prepare({ ...paced, handover }),
+          motion,
           results: preparePaceHumanMotionResults(handover),
         };
       } catch (error: unknown) {

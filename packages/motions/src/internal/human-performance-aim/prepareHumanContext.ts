@@ -209,7 +209,9 @@ export function prepareHumanContext(
             return rawCue(...args);
           },
     obstacles: (): readonly IAutoMovieMotionHumanObstacle[] => self.obstacles,
-    prepareTravelPeers: prepareTravelPeers(self, intent.subject),
+    ...("avoid" in params && params.avoid !== undefined
+      ? { prepareTravelPeers: prepareTravelPeers(self, intent.subject) }
+      : {}),
     performer:
       dependency === undefined
         ? rawPerformer

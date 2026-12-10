@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineComposition,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedTrack,
@@ -91,6 +93,169 @@ test("a look hands off to travel, and the last footfall hands back to a look", a
       check === "turn" || check === "jump" || check === "skate" || check === "floor"
     ), []);
   }
+});
+
+describe("opt-in walking clearance", () => {
+  function actor(
+    subject: string,
+    body: IAutoMovieMotionHumanBody,
+    at: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanPerformer {
+    return {
+      subject, body, at,
+      yaw: Math.atan2(to.x - at.x, to.z - at.z) * 180 / Math.PI,
+      proficiency: { type: "level", level: "trained" },
+    };
+  }
+
+  function prepare(
+    steps: readonly (readonly [IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanWalkParams])[],
+  ): AutoMovieMotionHumanPerformance {
+    const result = AutoMovieMotionHumanPerformance.prepare({
+      seed: "walking clearance",
+      performers: steps.map(([person]) => person),
+      composition: AutoMovieEngineComposition.parallel(...steps.map(([person, params]) =>
+        AutoMovieMotionHumanChain.subject(person.subject).play({
+          name: "walk", template: AutoMovieMotionHumanGait.walk, params,
+        }).node)),
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.data;
+  }
+
+  function hips(
+    take: AutoMovieMotionHumanPerformance,
+    subject: string,
+  ): (t: number) => IAutoMovieVector3 {
+    const bones: ReturnType<typeof take.bones> = take.bones(subject);
+    return (t: number): IAutoMovieVector3 =>
+      bones(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  }
+
+  function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return Math.hypot(a.x - b.x, a.z - b.z);
+  }
+
+  function clearance(
+    take: AutoMovieMotionHumanPerformance,
+    a: (t: number) => IAutoMovieVector3,
+    b: (t: number) => IAutoMovieVector3,
+  ): number {
+    let nearest: number = distance(a(take.end), b(take.end));
+    for (let i: number = 0; i / 120 < take.end; ++i)
+      nearest = Math.min(nearest, distance(a(i / 120), b(i / 120)));
+    return nearest;
+  }
+
+  function clean(take: AutoMovieMotionHumanPerformance): void {
+    const report: IAutoMovieMotionHumanVerdicts.IReport =
+      AutoMovieMotionHumanVerdicts.read(take);
+    assert.deepEqual(report.findings.filter(({ check }) =>
+      ["skate", "floor", "balance", "partner"].includes(check)), []);
+    assert.deepEqual(take.warnings.filter(({ axis }) => axis === "avoid.clearance"), []);
+  }
+
+  test("unused and distant clearance requests preserve the exact authored travel", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
+    const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const person: IAutoMovieMotionHumanPerformer = actor("walker", body, from, to);
+    const baseline: AutoMovieMotionHumanPerformance = prepare([[person, { to, face: 15 }]]);
+    const segment: IAutoMovieMotionHumanSegment = baseline.segments(person.subject)[0]!;
+    for (const avoid of [{}, { obstacles: [{ at: { x: 3, y: 0, z: 2.5 }, radius: 0.35 }] }]) {
+      const routed: AutoMovieMotionHumanPerformance = prepare([[person, { to, face: 15, avoid }]]);
+      const other: IAutoMovieMotionHumanSegment = routed.segments(person.subject)[0]!;
+      assert.equal(routed.end, baseline.end);
+      assert.deepEqual(other.motion.events, segment.motion.events);
+      assert.deepEqual(other.motion.contacts, segment.motion.contacts);
+      for (const t of [0, 0.41, 1.6, baseline.end])
+        assert.deepEqual(routed.pose(person.subject)(t), baseline.pose(person.subject)(t));
+      assert.deepEqual(routed.warnings.filter(({ axis }) => axis === "avoid.clearance"), []);
+    }
+  });
+
+  test("a walker passes an authored pillar and keeps the goal and final yaw", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
+    const pillar: IAutoMovieVector3 = { x: 0, y: 0, z: 2.5 };
+    const person: IAutoMovieMotionHumanPerformer = actor("walker", body, from, to);
+    const take: AutoMovieMotionHumanPerformance = prepare([[person, {
+      to, face: 20, avoid: { clearance: 0.33, obstacles: [{ at: pillar, radius: 0.35 }] },
+    }]]);
+    const read: ReturnType<typeof hips> = hips(take, person.subject);
+    const nearest: number = clearance(take, read, () => pillar);
+    assert.ok(nearest >= 0.68, `the displayed pelvis passes both clearance radii (${nearest} m)`);
+    assert.ok(distance(read(take.end), to) < 0.005);
+    const rotation = take.bones(person.subject)(take.end)[AutoMovieEngineBoneIndex.hips]!.worldRotation;
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    assert.ok(nclose(Math.atan2(forward.x, forward.z) * 180 / Math.PI, 20, 3));
+    clean(take);
+  });
+
+  test("an obstructed arrival retains its mark and reports the displayed clearance witness", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const to: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
+    const person: IAutoMovieMotionHumanPerformer = actor("walker", body, from, to);
+    const take: AutoMovieMotionHumanPerformance = prepare([[person, {
+      to, avoid: { clearance: 0.33, obstacles: [{ at: to, radius: 0.35 }] },
+    }]]);
+    assert.ok(distance(hips(take, person.subject)(take.end), to) < 0.005);
+    const warnings = take.warnings.filter(({ axis }) => axis === "avoid.clearance");
+    assert.equal(warnings.length, 1);
+    const warning = warnings[0]!;
+    assert.equal(warning.severity, "warning");
+    assert.equal(warning.location?.subject, person.subject);
+    assert.ok(warning.location?.point !== undefined && warning.location.filmTime !== undefined);
+    assert.ok(warning.location.filmTime > 0.5 && warning.location.filmTime <= take.end);
+    assert.ok(nclose(Number(warning.value), distance(warning.location.point, to) - 0.68));
+  });
+
+  test("the order of authored walkers can change their lanes while both crossings stay clear", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const a: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const b: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
+    const radius: number = body.measure.shoulderHalfWidth + body.measure.upperArmRadius + 0.12;
+    const left = [actor("left", body, a, b), { to: b, avoid: { subjects: "all" as const } }] as const;
+    const right = [actor("right", body, b, a), { to: a, avoid: { subjects: "all" as const } }] as const;
+    for (const order of [[left, right], [right, left]]) {
+      const take: AutoMovieMotionHumanPerformance = prepare(order);
+      const leftHips: ReturnType<typeof hips> = hips(take, "left");
+      const rightHips: ReturnType<typeof hips> = hips(take, "right");
+      const gap: number = clearance(take, leftHips, rightHips);
+      assert.ok(gap >= radius * 2, `the opposing walks stay ${radius * 2} m apart (nearest ${gap} m)`);
+      assert.ok(distance(leftHips(take.end), b) < 0.005);
+      assert.ok(distance(rightHips(take.end), a) < 0.005);
+      clean(take);
+    }
+  });
+
+  test("three actors can cross the same court half without meeting at one pelvis mark", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const a: IAutoMovieVector3 = { x: -3, y: 0, z: 0 };
+    const b: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
+    const c: IAutoMovieVector3 = { x: 0, y: 0, z: 6 };
+    const left: IAutoMovieVector3 = { x: 3, y: 0, z: 6 };
+    const right: IAutoMovieVector3 = { x: -3, y: 0, z: 6 };
+    const middle: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const avoid = { subjects: "all" } as const;
+    const take: AutoMovieMotionHumanPerformance = prepare([
+      [actor("one", body, a, left), { to: left, avoid }],
+      [actor("two", body, b, right), { to: right, avoid }],
+      [actor("three", body, c, middle), { to: middle, avoid }],
+    ]);
+    const reads = [hips(take, "one"), hips(take, "two"), hips(take, "three")] as const;
+    const breadth: number = body.measure.shoulderHalfWidth + body.measure.upperArmRadius;
+    for (const [i, j] of [[0, 1], [0, 2], [1, 2]] as const) {
+      const gap: number = clearance(take, reads[i], reads[j]);
+      assert.ok(gap >= 2 * breadth, `pelvis pair ${i}/${j} stays outside torso breadth (${gap} m)`);
+    }
+    for (const [i, goal] of [left, right, middle].entries())
+      assert.ok(distance(reads[i]!(take.end), goal) < 0.005);
+    clean(take);
+  });
 });
 
 /**

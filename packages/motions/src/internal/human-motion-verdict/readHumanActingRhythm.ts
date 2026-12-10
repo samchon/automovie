@@ -7,7 +7,7 @@ import {
 import type {
   IAutoMovieActingRhythmError,
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -16,10 +16,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
 import { prepareHumanAuditLattice } from "../motion-audit-timing/prepareHumanAuditLattice";
 import { FORWARD } from "../reference-frames/FORWARD";
 import type { IMeasuredFocusSpan } from "./IMeasuredFocusSpan";
 import type { IMeasuredRhythmSpan } from "./IMeasuredRhythmSpan";
+import { prepareHumanRhythmBearing } from "./prepareHumanRhythmBearing";
 
 /** Sample authored beats and pose continuity once in film order. */
 export function readHumanActingRhythm(
@@ -50,6 +52,14 @@ export function readHumanActingRhythm(
       performance.bones(subject);
     const segments: readonly IAutoMovieMotionHumanVerdicts.ISegment[] =
       performance.segments(subject);
+    const at = prepareFindSettledHumanSegment(segments);
+    const travels: Set<IAutoMovieMotionHumanVerdicts.ISegment> = new Set(segments.filter((segment): boolean => {
+      const family: string = segment.motion.family ?? segment.name;
+      return family === "walk" || family === "run" ||
+        segment.motion.events.some(({ name }) => name === "lastFootfall");
+    }));
+    const bearing: ReturnType<typeof prepareHumanRhythmBearing> =
+      performance.prepareRhythmBearing?.(subject) ?? prepareHumanRhythmBearing(segments);
     const holds: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[] =
       (options.holds ?? []).filter((span) => span.subject === subject)
         .sort((a, b) => a.start - b.start);
@@ -58,14 +68,13 @@ export function readHumanActingRhythm(
         .sort((a, b) => a.start - b.start);
     let holdIndex: number = 0;
     let focusIndex: number = 0;
-    let segmentIndex: number = 0;
     let previous: IAutoMovieResolvedBones = bones(start);
     let previousTime: number = start;
     let burst: number | undefined;
     let rest: number | undefined;
     let series: IMeasuredRhythmSpan | undefined;
     let shortStops: number = 0;
-    let frozen: IMeasuredRhythmSpan | undefined;
+    const frozen: Partial<Record<keyof IAutoMovieMotionHumanPerformance.IRhythmBearing, IMeasuredRhythmSpan>> = {};
     let away: IMeasuredFocusSpan | undefined;
     for (let i: number = 1; i < lattice.length; ++i) {
       const time: number = start + lattice.at(i);
@@ -76,13 +85,13 @@ export function readHumanActingRhythm(
         ++holdIndex;
       while (focus[focusIndex] !== undefined && focus[focusIndex]!.end <= previousTime)
         ++focusIndex;
-      while (segments[segmentIndex] !== undefined && segments[segmentIndex]!.end <= middle)
-        ++segmentIndex;
       const held: boolean = (holds[holdIndex]?.start ?? Infinity) <= middle;
       const root: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex.hips]!;
       const oldRoot: IAutoMovieResolvedBone = previous[AutoMovieEngineBoneIndex.hips]!;
-      const speed: number =
-        AutoMovieEngineVector3.distance(root.worldPosition, oldRoot.worldPosition) / elapsed;
+      const carrier: IAutoMovieMotionHumanVerdicts.ISegment | undefined = at(middle);
+      const speed: number = carrier === undefined || carrier.end <= middle || !travels.has(carrier)
+        ? 0
+        : Math.hypot(root.worldPosition.x - oldRoot.worldPosition.x, root.worldPosition.z - oldRoot.worldPosition.z) / elapsed;
       if (held) {
         closeStops();
         burst = undefined;
@@ -94,13 +103,16 @@ export function readHumanActingRhythm(
             series.end = previousTime;
             series.value = speed;
             series.point = root.worldPosition;
-            ++shortStops;
           } else closeStops();
           rest = previousTime;
           burst = undefined;
         }
         if (rest !== undefined && time - rest >= burstLength) closeStops();
-      } else burst ??= previousTime;
+      } else if (burst === undefined) {
+        if (rest !== undefined && series !== undefined && previousTime - rest < burstLength) ++shortStops;
+        burst = previousTime;
+        rest = undefined;
+      }
 
       const chest: IAutoMovieResolvedBone | undefined =
         shown[AutoMovieEngineBoneIndex.upperChest] ??
@@ -112,32 +124,26 @@ export function readHumanActingRhythm(
         chest === undefined
           ? undefined
           : AutoMovieEngineQuaternion.rotateVector(chest.worldRotation, FORWARD);
-      const segment: IAutoMovieMotionHumanVerdicts.ISegment | undefined =
-        segments[segmentIndex];
-      const active: readonly IAutoMovieMotionHumanPreparedContact[] =
-        segment === undefined || segment.entryTime > middle
-          ? []
-          : segment.motion.contacts.filter((contact): boolean => {
-              const share: number = (middle - segment.offset) / segment.motion.end;
-              return contact.start <= share && share < contact.end;
-            });
+      const active: IAutoMovieMotionHumanPerformance.IRhythmBearing = bearing(middle);
       const angularStep: number = elapsed * freezeSpeed;
-      const raised: boolean = (["left", "right"] as const).some((side): boolean =>
-        raisedStill(shown, previous, side, angularStep) &&
-        !active.some((contact): boolean => supportsArm(contact, side)),
-      );
       const leaned: boolean =
         forward !== undefined && oldChest !== undefined && chest !== undefined &&
         Math.abs(forward.y) > pitch &&
-        AutoMovieEngineQuaternion.angle(chest.worldRotation, oldChest.worldRotation) < angularStep &&
-        !active.some((contact): boolean => bearsWeight(contact) &&
-          (contact.part === "back" || contact.part === "chest"));
-      if (!held && (raised || leaned)) {
-        frozen ??= { start: previousTime, end: time, value: 0, point: root.worldPosition };
-        frozen.end = time;
-        frozen.value = time - frozen.start;
-        frozen.point = root.worldPosition;
-      } else closeHold();
+        AutoMovieEngineQuaternion.angle(chest.worldRotation, oldChest.worldRotation) < angularStep;
+      for (const [region, still, bone] of [
+        ["leftArm", raisedStill(shown, previous, "left", angularStep), shown[AutoMovieEngineBoneIndex.leftHand]],
+        ["rightArm", raisedStill(shown, previous, "right", angularStep), shown[AutoMovieEngineBoneIndex.rightHand]],
+        ["trunk", leaned, chest],
+      ] as const) {
+        if (held || active[region] || !still) closeHold(region);
+        else {
+          const span: IMeasuredRhythmSpan = frozen[region] ??=
+            { start: previousTime, end: time, value: 0, point: bone?.worldPosition ?? root.worldPosition };
+          span.end = time;
+          span.value = time - span.start;
+          span.point = bone?.worldPosition ?? root.worldPosition;
+        }
+      }
 
       for (let watch = focus[focusIndex]; watch !== undefined && watch.start < time;) {
         if (away !== undefined && away.focus !== watch) closeFocus();
@@ -160,7 +166,7 @@ export function readHumanActingRhythm(
       previous = shown;
     }
     closeStops();
-    closeHold();
+    for (const region of ["leftArm", "rightArm", "trunk"] as const) closeHold(region);
     closeFocus();
 
     function readFocus(
@@ -204,12 +210,13 @@ export function readHumanActingRhythm(
       shortStops = 0;
     }
 
-    function closeHold(): void {
-      if (frozen !== undefined && frozen.value > frozenLength)
-        warn("frozen-hold", frozen,
+    function closeHold(region: keyof IAutoMovieMotionHumanPerformance.IRhythmBearing): void {
+      const span: IMeasuredRhythmSpan | undefined = frozen[region];
+      if (span !== undefined && span.value > frozenLength)
+        warn("frozen-hold", span,
           "an unsupported raised arm or tilted chest holds without visible motion",
           "let the limb settle or give the hold moving support");
-      frozen = undefined;
+      delete frozen[region];
     }
 
     function closeFocus(): void {
@@ -251,21 +258,6 @@ export function readHumanActingRhythm(
 function facing(forward: IAutoMovieVector3, delta: IAutoMovieVector3): number {
   const distance: number = Math.hypot(delta.x, delta.y, delta.z);
   return distance === 0 ? 1 : AutoMovieEngineVector3.dot(forward, delta) / distance;
-}
-
-/** The active contact carries part of the performer's body. */
-function bearsWeight(contact: IAutoMovieMotionHumanPreparedContact): boolean {
-  return contact.load !== undefined
-    ? contact.load > 0
-    : contact.kind !== "grip" && contact.kind !== "strike";
-}
-
-/** The active contact bears this arm or holds an object in its hand. */
-function supportsArm(contact: IAutoMovieMotionHumanPreparedContact, side: AutoMovieHumanSide): boolean {
-  return (contact.part === `${side}Hand` && contact.kind === "grip" &&
-      contact.support.kind === "prop" && contact.support.carries !== false) ||
-    ((contact.part === `${side}Hand` || contact.part === `${side}LowerArm` ||
-      contact.part === `${side}UpperArm`) && bearsWeight(contact));
 }
 
 /** Compare an elevated arm's displayed joint attitudes across the interval. */

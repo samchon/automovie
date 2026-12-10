@@ -121,4 +121,31 @@ describe("preparePaceHumanMotion", () => {
     assert.throws(() => prepare(motionActionContext(body, {})), (actual) => actual === error);
     assert.equal(calls, 1);
   });
+
+  test("retains only the warning measured by the realized paced preparation", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const notices: unknown[] = [];
+    const prepare = preparePaceHumanMotion((context: IAutoMovieMotionHumanActionContext): number => {
+      const tempo: number = context.tempo ?? 1;
+      context.notice?.({
+        kind: "reach", axis: "avoid.clearance", value: tempo,
+        reason: "the route meets a marked obstacle",
+        fix: "move the crossing behind the other route",
+      }, { filmTime: tempo, point: { x: 0, y: 0, z: tempo } });
+      if (tempo === 1)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach", axis: "duration", value: 1,
+          feasible: { kind: "range", minimum: 2, maximum: null, unit: "s" },
+          reason: "the hand takes two seconds to reach the mark",
+          fix: "give the action more time",
+        });
+      return tempo;
+    });
+    const result = prepare({
+      ...motionActionContext(body, {}),
+      notice: (finding, witness): void => { notices.push([finding.value, witness]); },
+    });
+    assert.equal(result.motion, 2);
+    assert.deepEqual(notices, [[2, { filmTime: 2, point: { x: 0, y: 0, z: 2 } }]]);
+  });
 });

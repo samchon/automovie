@@ -403,7 +403,11 @@ export function planSupport(
     const intended: IAutoMovieMotionHumanPosture = prefer(prior.posture, place);
     const bearing: ReturnType<typeof supportContactsByIdentity> =
       supportContactsByIdentity(prior.contacts);
+    const lastStance: ISupportContactStance | undefined = stances[i - 1];
     const held: boolean =
+      (stance.prefer === undefined ||
+        (lastStance !== undefined && lastStance.prefer === stance.prefer &&
+          lastStance.turn === stance.turn)) &&
       prior.located === located &&
       prior.contacts.length === stance.contacts.length &&
       stance.contacts.every(

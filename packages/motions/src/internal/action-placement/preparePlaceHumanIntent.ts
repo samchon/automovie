@@ -131,11 +131,13 @@ export function preparePlaceHumanIntent(
       over,
     )(start);
     admit(start);
-    let warnings: Map<string, IAutoMovieMotionHumanRefusal.IProps> | undefined;
+    type Notice = Parameters<NonNullable<IAutoMovieMotionHumanActionContext["notice"]>>;
+    let warnings: Map<string, Notice> | undefined;
     function prepared(
       blend: number | undefined,
       results?: IPreparePaceHumanMotionResults,
     ): IPreparedPlacement {
+      warnings = undefined;
       const entered: IAutoMovieMotionHumanEntryState = entry(start, blend);
       const { context, rebase, settle }: IPrepareHumanContextResult = prepareHumanContext(
         self,
@@ -157,9 +159,9 @@ export function preparePlaceHumanIntent(
           ? context
           : {
               ...context,
-              notice: (finding: IAutoMovieMotionHumanRefusal.IProps): void => {
-                const notices = (warnings ??= new Map<string, IAutoMovieMotionHumanRefusal.IProps>());
-                notices.set(finding.axis, finding);
+              notice: (...notice: Notice): void => {
+                const notices = (warnings ??= new Map<string, Notice>());
+                notices.set(notice[0].axis, notice);
               },
             };
       return { ...pace(authoring, results), rebase, settle };
@@ -335,6 +337,7 @@ export function preparePlaceHumanIntent(
       firstEntry = cut === undefined ? 0 : humanSegmentCutEntry(first.motion, cut);
       // A cut that enters within the action puts its time zero before the cut, and
       // the action is prepared again there.
+      if (firstEntry > 0) warnings = undefined;
       paced =
         firstEntry > 0
           ? pace(first.rebase(first.context, start - firstEntry), first.results)
@@ -468,17 +471,19 @@ export function preparePlaceHumanIntent(
       carrier !== undefined,
       anchor,
     );
-    for (const finding of warnings?.values() ?? [])
+    for (const [finding, witness] of warnings?.values() ?? []) {
+      if (witness !== undefined && (witness.filmTime < start || witness.filmTime > end)) continue;
       recordHumanRefusal(
         self,
         new AutoMovieMotionHumanRefusal({
           ...warningPlace,
           ...finding,
         }),
-        start,
-        context.entry.posture.root,
+        witness?.filmTime ?? start,
+        witness?.point ?? context.entry.posture.root,
         "warning",
       );
+    }
     composeHumanPerson(
       person,
       !over && !truncated && previous === person.segments.at(-2),

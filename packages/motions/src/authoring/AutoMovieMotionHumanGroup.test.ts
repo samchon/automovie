@@ -48,7 +48,9 @@ test("a moving focus carries four distinct reactions and returns their arms to r
   const body = await humanFixtureBody("m-average");
   const cue: number = 0.25;
   const reactionKinds = ["cheer", "deject", "startle", "brace"] as const;
-  const point = (t: number): IAutoMovieVector3 => ({ x: -0.75 + 0.8 * t, y: 1.4, z: 3 });
+  const point = (t: number): IAutoMovieVector3 => ({
+    x: -1.7 + 3.4 * Math.min(1, Math.max(0, (t - cue) / 1.35)), y: 1.4, z: 3.75,
+  });
   const focus: IAutoMovieMotionHumanProp = {
     subject: "focus",
     frame: { position: point(0), rotation: AutoMovieEngineQuaternion.identity() },
@@ -82,16 +84,20 @@ test("a moving focus carries four distinct reactions and returns their arms to r
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   const take = result.data;
   const display = take.frame({ people: performers.map(({ subject }) => ({
-    subject, bones: ["head", "leftHand", "rightHand"] as const, contacts: true,
+    subject, bones: ["head", "chest", "leftHand", "rightHand"] as const, contacts: true,
   })) });
   if (!display.success) assert.fail(JSON.stringify(display.errors));
   const onsets: number[] = [];
   const spans = performers.map(({ subject }, index) => {
     const start: number = take.time({ of: subject, event: "reaction" });
     const end: number = take.time({ of: subject, event: "reactionSettled" });
+    const strokeStart: number = take.time({ of: subject, event: "strokeStart" });
+    const strokeEnd: number = take.time({ of: subject, event: "strokeEnd" });
+    const stroke: number = (strokeStart + strokeEnd) / 2;
     assert.ok(start >= cue + 0.06 && start <= cue + 0.28, `${subject} starts within the seeded window`);
     onsets.push(start);
-    for (const t of [start, (start + end) / 2, end + 0.1]) {
+    assert.ok(start <= strokeStart && strokeStart <= strokeEnd && strokeEnd <= end);
+    for (const t of [start, stroke, end + 0.1]) {
       const actor: IAutoMovieMotionHumanPerformance.IDisplayedFrame =
         display.data(t).people[index]!;
       const head = actor.bones![AutoMovieEngineBoneIndex.head]!;
@@ -104,6 +110,27 @@ test("a moving focus carries four distinct reactions and returns their arms to r
     }
     const after = display.data(end + 0.1).people[index]!.bones!;
     const before = display.data(cue).people[index]!.bones!;
+    const raised = display.data(stroke).people[index]!.bones!;
+    if (subject === "deject") {
+      const chest: number = AutoMovieEngineBoneIndex.chest;
+      const change: number = AutoMovieEngineQuaternion.angle(before[chest]!.worldRotation, raised[chest]!.worldRotation);
+      assert.ok(change > 2 * Math.PI / 180, `the slump moves the chest by ${change} radians`);
+    } else {
+      const moved: number = Math.max(...(["leftHand", "rightHand"] as const).map((hand): number =>
+        AutoMovieEngineVector3.distance(
+          before[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
+          raised[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
+        )));
+      assert.ok(moved > 0.1, `${subject} moves a hand by ${moved} m during its stroke`);
+    }
+    const early = display.data(start).people[index]!.bones![AutoMovieEngineBoneIndex.head]!;
+    const late = after[AutoMovieEngineBoneIndex.head]!;
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(point(end + 0.1), late.worldPosition));
+    const headForward = (rotation: IAutoMovieRigidTransform["rotation"]): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    const tracked: number = AutoMovieEngineVector3.dot(headForward(late.worldRotation), direction);
+    const frozen: number = AutoMovieEngineVector3.dot(headForward(early.worldRotation), direction);
+    assert.ok(tracked > frozen + 0.03, `${subject} tracks the moving focus better than its earlier head orientation (${tracked} versus ${frozen})`);
     for (const hand of ["leftHand", "rightHand"] as const)
       assert.ok(Math.abs(after[AutoMovieEngineBoneIndex[hand]]!.worldPosition.y - before[AutoMovieEngineBoneIndex[hand]]!.worldPosition.y) < 0.08, `${subject} lowers ${hand} after the reaction`);
     return { subject, start: cue, end: end + 0.1, point };

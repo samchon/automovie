@@ -28,7 +28,13 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
     performance, 24, { start, end },
     (bones): void => {
       const rhythm = readHumanActingRhythm(
-        { end, performers: performance.performers, bones, segments: performance.segments.bind(performance) },
+        {
+          end, performers: performance.performers, bones,
+          segments: performance.segments.bind(performance),
+          ...(performance.prepareRhythmBearing === undefined ? {} : {
+            prepareRhythmBearing: performance.prepareRhythmBearing.bind(performance),
+          }),
+        },
         source.rhythm ?? {},
         start,
       );

@@ -1,11 +1,13 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
 import { findHumanPersonSlot } from "../action-placement/findHumanPersonSlot";
-import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
-import { prepareHumanPerformanceFrameRoot } from "../human-performance-reading/prepareHumanPerformanceFrameRoot";
+import { prepareReadHumanDisplay } from "../frame-composition/prepareReadHumanDisplay";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
@@ -14,16 +16,18 @@ export function prepareTravelPeers(
   self: IHumanPerformanceState,
   subject: string,
 ): NonNullable<IAutoMovieMotionHumanActionContext["prepareTravelPeers"]> {
-  const prepared: Map<string, IAutoMovieMotionHumanActionContext.ITravelPeer | null> = new Map();
+  let prepared: Map<string, IAutoMovieMotionHumanActionContext.ITravelPeer | null> | undefined;
   return (asked: readonly string[] | "all"): readonly IAutoMovieMotionHumanActionContext.ITravelPeer[] => {
     const names: readonly string[] = asked === "all"
       ? self.people.map(({ performer }: IAutoMovieMotionHumanSegment.IPerson): string => performer.subject)
       : asked;
     const peers: IAutoMovieMotionHumanActionContext.ITravelPeer[] = [];
-    for (const name of [...new Set(names)].sort()) {
+    const saved: Map<string, IAutoMovieMotionHumanActionContext.ITravelPeer | null> =
+      prepared ??= new Map();
+    for (const name of [...new Set(names)].sort(AutoMovieEngineText.compareCodeUnits)) {
       if (name === subject) continue;
       const cached: IAutoMovieMotionHumanActionContext.ITravelPeer | null | undefined =
-        prepared.get(name);
+        saved.get(name);
       if (cached !== undefined) {
         if (cached !== null) peers.push(cached);
         continue;
@@ -38,23 +42,25 @@ export function prepareTravelPeers(
         );
       const person: IAutoMovieMotionHumanSegment.IPerson = self.people[index]!;
       if (person.segments.length === 0 && person.intended.length !== 0) {
-        prepared.set(name, null);
+        saved.set(name, null);
         continue;
       }
       self.placement?.active?.readPerformers.add(name);
-      const peer: IAutoMovieMotionHumanActionContext.ITravelPeer = {
-        subject: name,
-        body: person.performer.body,
-        root: prepareHumanPerformanceFrameRoot(prepareReadHumanFrame({
-          ...person,
-          segments: person.segments.map(
-            (segment: IAutoMovieMotionHumanSegment): IAutoMovieMotionHumanSegment => ({ ...segment }),
-          ),
-          ready: undefined,
-          entered: undefined,
-        })),
-      };
-      prepared.set(name, peer);
+      const channels: readonly AutoMovieMotionHumanChannel[] = ["root"];
+      const read: (t: number) => IAutoMovieMotionHumanActionContext.IRoot = prepareReadHumanDisplay({
+        ...person,
+        segments: person.segments.map(
+          (segment: IAutoMovieMotionHumanSegment): IAutoMovieMotionHumanSegment => ({ ...segment }),
+        ),
+        ready: undefined,
+        entered: undefined,
+      }, (t, segment): IAutoMovieMotionHumanActionContext.IRoot => {
+        const posture: IAutoMovieMotionHumanPosture =
+          segment?.composed.read(t, channels).posture ?? person.initial;
+        return { position: posture.root, yaw: posture.yaw };
+      });
+      const peer: IAutoMovieMotionHumanActionContext.ITravelPeer = { subject: name, body: person.performer.body, root: read };
+      saved.set(name, peer);
       peers.push(peer);
     }
     return peers;

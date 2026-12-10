@@ -93,7 +93,7 @@ export function stepPrepareWalk(
         ...base, end: walk.end, interrupts: {},
       });
     avoidance.inspect(
-      (t: number): IAutoMovieVector3 => read(t, {}, ["root"], context.entry.posture).root,
+      (t: number): IAutoMovieVector3 => read(t, [], ["root"], context.entry.posture).root,
       walk.end,
     );
   }

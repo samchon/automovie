@@ -651,7 +651,7 @@ export function planLeggedPose<
     let placement: IAutoMovieTransform = state.placement;
     if (fitted !== null) {
       const fit: ReturnType<typeof fitted> = fitted(placement);
-      if (fit.success) placement = fit.value.placement;
+      if (fit.success) placement = fit.data.placement;
     }
     if (leaned !== null)
       placement = {

@@ -20,9 +20,7 @@ export function prepareVehicleRideSpring(
 ):
   | IAutoMovieMotionSuspension.IPrepared
   | IAutoMovieMotionVehicleDriveFailure {
-  const prepared:
-    | IAutoMovieMotionSuspension.ISuccess
-    | IAutoMovieMotionSuspension.IFailure =
+  const prepared: IAutoMovieMotionSuspension.IResult =
     AutoMovieEngineMotionSuspension.prepare({
       acceleration: (t: number): IAutoMovieVector3 => {
         const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
@@ -40,13 +38,13 @@ export function prepareVehicleRideSpring(
       end: trajectory.knots.at(-1)!,
       breaks: trajectory.knots,
     });
-  if (prepared.success) return prepared.value;
+  if (prepared.success) return prepared.data;
   return {
     success: false,
     axis: "vehicle.suspension",
     value: 0,
     feasible: null,
-    reason: prepared.reason,
+    reason: prepared.errors[0]!.reason,
     fix: "give positive frequencies and nonnegative damping ratios",
   };
 }

@@ -59,10 +59,8 @@ import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegmen
  */
 export namespace IAutoMovieMotionHumanVerdicts {
   /** The displayed motion a rhythm audit samples. */
-  export type IActingRhythmView = Pick<
-    IPerformance,
-    "end" | "performers" | "bones" | "segments"
-  >;
+  export type IActingRhythmView = Pick<IPerformance, "end" | "performers" | "bones" | "segments"> &
+    Pick<IAutoMovieMotionHumanPerformance.IView, "prepareRhythmBearing">;
 
   /** A beat intentionally held or an explicitly authored attention window. */
   export interface IActingSpan {

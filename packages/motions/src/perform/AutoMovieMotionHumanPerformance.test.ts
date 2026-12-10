@@ -223,6 +223,10 @@ test("a conflicting initial grip preserves both admissible held props", async ()
     composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
       name: "inspect-ball",
       template(context): IAutoMovieMotionHumanPrepared {
+        for (const side of ["left", "right"] as const)
+          assert.deepEqual(context.prop(side).holderAt?.(context.offset), {
+            subject: performer.subject, side,
+          });
         const loose = context.prop("conflict");
         assert.equal(loose.prop.held, undefined);
         assert.equal(loose.holderAt?.(context.offset), undefined);
@@ -243,6 +247,19 @@ test("a conflicting initial grip preserves both admissible held props", async ()
   const right: IAutoMovieVector3 = result.data.prop("right")(0).position;
   assert.ok(Math.abs(left.x - right.x) > 0.2, `the left and right balls follow opposite hands: ${JSON.stringify({ left, right })}`);
   assert.ok(left.y > 0.5 && right.y > 0.5, "both fitted grips keep their balls above the floor");
+});
+
+test("an initial grip naming an unknown holder is a structural authoring error", async () => {
+  const { state } = await standingPerformanceState();
+  const ball: IAutoMovieMotionHumanProp = stockCourtBall();
+  assert.throws(() => AutoMovieMotionHumanPerformance.prepare({
+    seed: "unknown initial holder",
+    performers: state.performers,
+    props: [{ ...ball, held: { subject: "missing", side: "left", site: "grip" } }],
+    composition: { type: "sequence", parts: [] },
+  }), (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+    error.structural && error.kind === "participant" &&
+    error.axis === "props.ball.held.subject" && error.value === "missing");
 });
 
 test("collects refusals without publishing an unrealized action or its event", async () => {

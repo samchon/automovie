@@ -353,11 +353,20 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   work?: (work: IAutoMovieMotionHumanWork) => void;
 
   /** Report a plausibility concern while admitting the motion as authored. */
-  notice?: (finding: IAutoMovieMotionHumanRefusal.IProps) => void;
+  notice?: (finding: IAutoMovieMotionHumanRefusal.IProps, witness?: IAutoMovieMotionHumanActionContext.INoticeWitness) => void;
 }
 
 /** Contracts of the context a template prepares from. */
 export namespace IAutoMovieMotionHumanActionContext {
+  /** The displayed witness of a non-blocking preparation finding. */
+  export interface INoticeWitness {
+    /** Its second on the film clock. */
+    filmTime: number;
+
+    /** Its displayed point in world metres. */
+    point: IAutoMovieVector3;
+  }
+
   /** One actor's stable prepared trajectory on the film clock. */
   export interface ITravelPeer {
     /** The other performer. */

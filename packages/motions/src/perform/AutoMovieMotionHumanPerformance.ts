@@ -43,6 +43,8 @@ import {
 import {
   readHumanPerformanceSegments,
 } from "../internal/human-performance-reading/readHumanPerformanceSegments";
+import { readHumanPerformancePerson } from "../internal/human-performance-reading/readHumanPerformancePerson";
+import { prepareHumanRhythmBearing } from "../internal/human-motion-verdict/prepareHumanRhythmBearing";
 import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHumanMotionError";
 import {
   readHumanPerformanceInstant,
@@ -230,6 +232,12 @@ export class AutoMovieMotionHumanPerformance
       this.end,
       demand,
     );
+  }
+
+  /** Read the displayed upper-body support and prop custody for rhythm checks. */
+  public prepareRhythmBearing(subject: string): (time: number) => IAutoMovieMotionHumanPerformance.IRhythmBearing {
+    const person: IAutoMovieMotionHumanSegment.IPerson = readHumanPerformancePerson(this.resolved, subject);
+    return prepareHumanRhythmBearing(person.segments, person.holds);
   }
 
   /**

@@ -43,12 +43,13 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
       `obstacle ${i + 1}`, obstacle.radius, (): IAutoMovieVector3 => obstacle.at,
     ));
   }
-  for (const peer of context.prepareTravelPeers?.(avoid.subjects ?? []) ?? [])
-    obstacles.push(prepareHumanTravelDisc(
-      peer.subject,
-      shoulderRadius(peer) + margin,
-      (t: number): IAutoMovieVector3 => peer.root(t).position,
-    ));
+  if (avoid.subjects !== undefined)
+    for (const peer of context.prepareTravelPeers?.(avoid.subjects) ?? [])
+      obstacles.push(prepareHumanTravelDisc(
+        peer.subject,
+        shoulderRadius(peer) + margin,
+        (t: number): IAutoMovieVector3 => peer.root(t).position,
+      ));
   for (const obstacle of context.obstacles())
     if (closed(obstacle)) obstacles.push(prepareHumanTravelSolid(obstacle));
   if (obstacles.length === 0) return { context };
@@ -130,7 +131,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
       value: shown.gap,
       reason: `the displayed route needs ${(-shown.gap).toFixed(2)} m more clearance from ${shown.obstacle.subject} near ${shown.time.toFixed(2)} s`,
       fix: "give the paths more room, stagger their starts, or request a smaller personal radius",
-    });
+    }, { filmTime: shown.time, point: shown.point });
   }
 
   function clearance(route: IWalkPath): IHumanTravelClearance | undefined {

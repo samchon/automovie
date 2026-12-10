@@ -29,9 +29,7 @@ export function readVehicleFittedRide(
   function at(
     state: IAutoMovieMotionTrajectory.IState,
     t: number,
-  ):
-    | IAutoMovieMotionGroundFit.ISuccess<ISupport>
-    | IAutoMovieMotionGroundFit.IFailure {
+  ): IAutoMovieMotionGroundFit.IResult<ISupport> {
     return fit(state.placement, surface(t));
   }
   const start: number = trajectory.knots[0]!;
@@ -42,7 +40,7 @@ export function readVehicleFittedRide(
       axis: "vehicle.samples",
       value: contacts.length,
       feasible: null,
-      reason: probe.reason,
+      reason: probe.errors[0]!.reason,
       fix: "give at least three support points not on one line",
     };
   // The probe admitted the points, and a fit depends on nothing else that
@@ -50,6 +48,9 @@ export function readVehicleFittedRide(
   return (
     state: IAutoMovieMotionTrajectory.IState,
     t: number,
-  ): ISupport =>
-    (at(state, t) as IAutoMovieMotionGroundFit.ISuccess<ISupport>).value;
+  ): ISupport => {
+    const shown: ReturnType<typeof at> = at(state, t);
+    if (!shown.success) throw new Error(shown.errors[0]!.reason);
+    return shown.data;
+  };
 }
