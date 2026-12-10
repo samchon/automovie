@@ -68,7 +68,6 @@ export type * from "./IAutoMovieEvaluateImplicitProjection64";
 export type * from "./IAutoMovieEvaluateSupportSection";
 export type * from "./IAutoMovieExtrudeProfile";
 export type * from "./IAutoMovieFeatureEdgeDistance";
-export type * from "./IAutoMovieFilmEffectClock";
 export type * from "./IAutoMovieFitSubdivisionDomain";
 export type * from "./IAutoMovieFitSubdivisionLimit";
 export type * from "./IAutoMovieFitSubdivisionRegions";

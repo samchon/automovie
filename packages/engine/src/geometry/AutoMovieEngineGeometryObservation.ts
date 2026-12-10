@@ -7,7 +7,6 @@ import {
 import { measureGeometryCamera } from "../internal/measureGeometryCamera";
 import { measureGeometryDistance } from "../internal/measureGeometryDistance";
 import { measureGeometryEffect } from "../internal/measureGeometryEffect";
-import { measureGeometryFilmTime } from "../internal/measureGeometryFilmTime";
 import { measureGeometryFormation } from "../internal/measureGeometryFormation";
 import { measureGeometryGround } from "../internal/measureGeometryGround";
 import { measureGeometryPose } from "../internal/measureGeometryPose";
@@ -34,8 +33,6 @@ export namespace AutoMovieEngineGeometryObservation {
         return measureGeometryFormation(props, request);
       case "effect":
         return measureGeometryEffect(props, request);
-      case "film-time":
-        return measureGeometryFilmTime(props, request);
       case "pose":
         return measureGeometryPose(props, request);
       case "camera":

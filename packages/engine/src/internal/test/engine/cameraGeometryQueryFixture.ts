@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCompiledShotSource,
-  IAutoMovieFilmTimeline,
   IAutoMovieGeometryQuery,
   IAutoMovieProductionDesign,
   IAutoMovieSceneNode,
@@ -107,10 +106,6 @@ function measureCameraGeometry(props: {
     Pick<IAutoMovieShotContract, "participants" | "camera">
   >;
   production?: Pick<IAutoMovieProductionDesign, "frameFormat"> | null;
-  timeline?: Pick<
-    IAutoMovieFilmTimeline,
-    "id" | "fps" | "totalFrames" | "segments"
-  > | null;
 }): Record<string, number | string | boolean> {
   const result: ReturnType<typeof AutoMovieEngineGeometryObservation.measure> =
     AutoMovieEngineGeometryObservation.measure({
@@ -123,7 +118,6 @@ function measureCameraGeometry(props: {
         shots: props.contracts ?? new Map([["look", contract]]),
       },
       compiled: props.compiled ?? new Map([["look", cameraQueryShot()]]),
-      timeline: props.timeline ?? null,
     });
   if (result.kind !== "measurement")
     throw new Error("a measurement was expected");

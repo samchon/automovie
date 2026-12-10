@@ -1,6 +1,4 @@
 import {
-  IAutoMovieFilmTimeline,
-  IAutoMovieFilmTimelineSegment,
   IAutoMovieLight,
   IAutoMovieProductionFrameRate,
   type AutoMovieGuidePass,
@@ -9,14 +7,11 @@ import {
   type IAutoMovieProductionFrameBoundaryToGridTick,
   type IAutoMovieProductionFrameBoundaryToSeconds,
   type IAutoMovieProductionFrameIntervalToGridTicks,
-  type IAutoMovieProductionRenderFrame,
-  type IAutoMovieProductionRenderLayer,
   type IAutoMovieProductionRenderLayersForPass,
   type IAutoMovieResolveProductionFrameRate,
 } from "@automovie/interface";
 
 import { canonicalProductionFrameRate as internalCanonicalProductionFrameRate } from "../internal/production-clock/canonicalProductionFrameRate";
-import { frame } from "../internal/production-clock/frame";
 import { productionFrameBoundaryToGridTick as internalProductionFrameBoundaryToGridTick } from "../internal/production-clock/productionFrameBoundaryToGridTick";
 import { productionFrameBoundaryToSeconds as internalProductionFrameBoundaryToSeconds } from "../internal/production-clock/productionFrameBoundaryToSeconds";
 import { resolveProductionFrameRate as internalResolveProductionFrameRate } from "../internal/production-clock/resolveProductionFrameRate";
@@ -166,81 +161,6 @@ export namespace AutoMovieEngineProduction {
         candidate.weight >= held.weight ? candidate : held,
     );
     return [{ ...structuredClone(selected), weight: 1 }];
-  }
-
-  /**
-   * Resolve a film-global frame into its weighted shot layers.
-   *
-   * Use a canonical timeline and a safe integer frame within its range. A dissolve pairs the outgoing tail with the incoming frame. A fade uses the smaller incoming or outgoing weight. Invalid segments, a missing dissolve predecessor, or inconsistent rates throw.
-   *
-   * @param timeline The canonical film timeline.
-   * @param globalFrame Film-global frame index.
-   * @returns The frame index, its time in seconds, and its weighted layers.
-   */
-  export function sampleProductionRenderFrame(
-    timeline: IAutoMovieFilmTimeline,
-    globalFrame: number,
-  ): IAutoMovieProductionRenderFrame {
-    if (globalFrame < 0 || globalFrame >= timeline.totalFrames)
-      throw new Error(
-        `Film-global frame ${globalFrame} is outside 0..${timeline.totalFrames - 1}.`,
-      );
-    let low: number = 0;
-    let high: number = timeline.segments.length;
-    while (low < high) {
-      const middle: number = Math.floor((low + high) / 2);
-      if (timeline.segments[middle]!.startFrame <= globalFrame) low = middle + 1;
-      else high = middle;
-    }
-    const index: number = low - 1;
-    if (index < 0 || globalFrame >= timeline.segments[index]!.endFrame)
-      throw new Error(
-        `Film-global frame ${globalFrame} has no builder-owned video segment.`,
-      );
-    const current: IAutoMovieFilmTimelineSegment = timeline.segments[index]!;
-    const offset: number = globalFrame - current.startFrame;
-    const incoming: IAutoMovieProductionRenderLayer = {
-      shot: current.shot,
-      sourceFrame: current.sourceInFrame + offset,
-      weight: 1,
-    };
-    if (
-      current.transitionIn.kind === "dissolve" &&
-      offset < current.transitionIn.durationFrames
-    ) {
-      const previous: IAutoMovieFilmTimelineSegment | undefined =
-        timeline.segments[index - 1];
-      if (previous === undefined)
-        throw new Error(
-          `Segment "${current.shot}" dissolves without an outgoing segment.`,
-        );
-      const alpha: number = offset / current.transitionIn.durationFrames;
-      return frame(timeline, globalFrame, [
-        {
-          shot: previous.shot,
-          sourceFrame:
-            previous.sourceOutFrame -
-            current.transitionIn.durationFrames +
-            offset,
-          weight: 1 - alpha,
-        },
-        { ...incoming, weight: alpha },
-      ]);
-    }
-    const fadeIn: number =
-      current.transitionIn.kind === "fade" &&
-      offset < current.transitionIn.durationFrames
-        ? offset / current.transitionIn.durationFrames
-        : 1;
-    const remaining: number = current.endFrame - globalFrame;
-    const fadeOut: number =
-      current.transitionOut.kind === "fade" &&
-      remaining <= current.transitionOut.durationFrames
-        ? remaining / current.transitionOut.durationFrames
-        : 1;
-    return frame(timeline, globalFrame, [
-      { ...incoming, weight: Math.min(fadeIn, fadeOut) },
-    ]);
   }
 
   /**

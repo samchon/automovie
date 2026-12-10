@@ -243,6 +243,5 @@ export function geometrySelectorTestAsk(
       shots: new Map(),
     },
     compiled: SHOTS,
-    timeline: null,
   });
 }
