@@ -15,7 +15,7 @@ import { prepareHumanCollidersLowest } from "../../internal/collider-placement/b
 import { flinch } from "../../internal/human-reaction/contact-response/flinch";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { measureStrikingFistRadius } from "../../internal/striking-contact/measureStrikingFistRadius";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -320,7 +320,7 @@ function perform(
   body: IAutoMovieMotionHumanBody,
   chain: AutoMovieMotionHumanChain,
 ): IAutoMovieMotionHumanPerformance.IView {
-  return new AutoMovieMotionHumanPerformance({
+  return requireCapturePerformance({
     seed: "reaction",
     performers: [
       {

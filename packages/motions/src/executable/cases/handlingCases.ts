@@ -24,7 +24,7 @@ import { prepareHumanGripAperture } from "../../internal/grasp/prepareHumanGripA
 import { prepareHumanGripFingers } from "../../internal/partner-exchange/prepareHumanGripFingers";
 import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -89,7 +89,7 @@ export function handlingCases(
       // The shoulders the pick up and the put down start from: the same stand
       // and walk performed without the bottle, read at each action's entry.
       const rehearsal: IAutoMovieMotionHumanPerformance.IView =
-        new AutoMovieMotionHumanPerformance({
+        requireCapturePerformance({
           seed: `handling-grasp-${name}`,
           performers: [
             {
@@ -172,7 +172,7 @@ export function handlingCases(
         ],
       };
       const performance: IAutoMovieMotionHumanPerformance.IView =
-        new AutoMovieMotionHumanPerformance({
+        requireCapturePerformance({
           seed: `handling-grasp-${name}`,
           performers: [
             {

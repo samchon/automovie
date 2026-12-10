@@ -11,7 +11,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -65,7 +65,7 @@ export function* baseballCases(
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
-        performance = new AutoMovieMotionHumanPerformance({
+        performance = requireCapturePerformance({
           seed: "baseball",
           performers: [
             {

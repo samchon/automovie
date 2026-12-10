@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
  * What the variation capture's series of repeats share: the repeat count, the
@@ -51,7 +51,7 @@ export namespace VariationSeries {
         yaw: 180,
         proficiency: { type: "level", level: "trained" },
       });
-    return new AutoMovieMotionHumanPerformance({
+    return requireCapturePerformance({
       seed: "variation",
       performers,
       composition: chain.node,

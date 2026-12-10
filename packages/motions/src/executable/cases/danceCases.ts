@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -62,7 +62,7 @@ export function* danceCases(
     function perform(
       params: AutoMovieMotionHumanWorkout.IDance,
     ): IAutoMovieMotionHumanPerformance.IView {
-      return new AutoMovieMotionHumanPerformance({
+      return requireCapturePerformance({
         seed: "dance",
         performers: [
           {

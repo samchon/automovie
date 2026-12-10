@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { AutoMovieMotionHumanGymnastics } from "../../sport/AutoMovieMotionHumanGymnastics";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -78,7 +78,7 @@ export function* gymnasticsCases(
 
     // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
     try {
-      performance = new AutoMovieMotionHumanPerformance({
+      performance = requireCapturePerformance({
         seed: "gymnastics",
         performers: [
           {
@@ -267,7 +267,7 @@ function diveCase(
   let performance: IAutoMovieMotionHumanPerformance.IView;
   // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
   try {
-    performance = new AutoMovieMotionHumanPerformance({
+    performance = requireCapturePerformance({
       seed: "gymnastics",
       performers: [
         {
@@ -378,7 +378,7 @@ function saltoCase(
   let performance: IAutoMovieMotionHumanPerformance.IView;
   // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
   try {
-    performance = new AutoMovieMotionHumanPerformance({
+    performance = requireCapturePerformance({
       seed: "gymnastics",
       performers: [
         {

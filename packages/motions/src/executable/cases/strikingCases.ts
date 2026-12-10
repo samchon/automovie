@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { humanWeaponDefenceClassify } from "../../internal/weapon-defence/humanWeaponDefenceClassify";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -227,7 +227,7 @@ function build(
   function perform(
     a: AutoMovieMotionHumanChain,
   ): IAutoMovieMotionHumanPerformance.IView {
-    return new AutoMovieMotionHumanPerformance({
+    return requireCapturePerformance({
       seed: s.coverAfterContact?.seed ?? scenario,
       performers: [
         {

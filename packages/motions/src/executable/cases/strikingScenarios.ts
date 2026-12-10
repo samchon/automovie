@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { STRIKING_DISCIPLINE } from "../../internal/striking-actions/STRIKING_DISCIPLINE";
 import { kick } from "../../internal/striking-actions/kick";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { StrikingLimb } from "./StrikingLimb";
 import type { StrikingVerdicts } from "./StrikingVerdicts";
@@ -426,7 +426,7 @@ function touching(
 ): number {
   const apart: number = 2;
   const performance: IAutoMovieMotionHumanPerformance.IView =
-    new AutoMovieMotionHumanPerformance({
+    requireCapturePerformance({
       seed: "touching",
       performers: [
         {

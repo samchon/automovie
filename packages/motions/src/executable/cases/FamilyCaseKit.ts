@@ -17,10 +17,10 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
@@ -77,7 +77,7 @@ export namespace FamilyCaseKit {
    * level, trained when absent.
    * Parameter composition: What they do: a composition, or a chain's node.
    * Parameter props: The props, none when absent.
-   * Returns: The performance.
+   * Returns: The complete performance, or a capture refusal naming its errors.
    */
   export function perform(
     seed: string,
@@ -85,7 +85,7 @@ export namespace FamilyCaseKit {
     composition: IAutoMovieComposition,
     props: readonly IAutoMovieMotionHumanProp[] = [],
   ): IAutoMovieMotionHumanPerformance.IView {
-    return new AutoMovieMotionHumanPerformance({
+    return requireCapturePerformance({
       seed,
       performers: performers.map((p) => ({
         subject: p.subject,
