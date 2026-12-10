@@ -10,6 +10,10 @@ Owner: `tests-ci`. Started 2026-12-10 19:39 KST by tests-ci `619e9bbb`, during t
 
 The selected local bake staged 42 entity takes. The other four refused in the dog sit and stand contact chain, the horse-cart scapula limit and the pigeon gait row. The run spans shared source changes. The pigeon row now describes its intended duty factor in seconds in `959ed4f283`. The corrected catalog still needs a complete bake, static playback and still review. [Diagnostic and CI record](inventory.md#gallery-verification-follow-up)
 
+The stock lane, bowling ball and pins provide geometry and mass properties. `AutoMovieMotionProp.bake` also needs a one-segment native profile with explicit contact coefficients for each body, and the gallery would need to prepare and sample its asynchronous replay. The stock pin declares its mass and solid sections without a measured lane contact pair. [Deck inputs](../../packages/interface/src/motion/IAutoMovieMotionHumanPrecisionDeck.ts) · [Stock pin](../../packages/archetypes/src/internal/ball-equipment/createBowlingPin.ts)
+
+The stock breakaway capture uses `archetype.broken(hit)` for its declared pieces. `AutoMovieMotionHumanPerformance.fracture` can place those pieces at an actual recorded hit while preserving the model and its film cue. The gallery still has a fixed prop roster and needs a replacement binding to stage that scene. `AutoMovieMotionProp.fracture` covers an independently authored convex hull and site partition. [Stock breakage](../../packages/archetypes/src/executable/internal/archetypeCaptureBreakage.ts) · [Performance fracture](../../packages/motions/src/perform/AutoMovieMotionHumanPerformance.ts) · [Convex fracture law](../../packages/motions/src/entity/AutoMovieMotionProp.ts)
+
 ## Baseline research
 
 ## What the gallery has
