@@ -15,6 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
+import type { IQuadrupedRigOrder } from "../quadruped-anatomy/IQuadrupedRigOrder";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
 import { QUADRUPED_POSE_PLAN_AXIALS } from "./QUADRUPED_POSE_PLAN_AXIALS";
@@ -85,6 +87,8 @@ export function QuadrupedPoseAngles(
   const order: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
     ...reader.bones,
   ];
+  const tail: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
+    AutoMovieArchetypeQuadrupedBody.TAIL;
   if (
     count + strangers.length !== order.length ||
     order.some(
@@ -96,6 +100,8 @@ export function QuadrupedPoseAngles(
       "Quadruped pose lowering requires the reader's actual rig",
     );
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
+  // The reader lists its links in its own order; every array here is at the skeleton's places.
+  const places: IQuadrupedRigOrder = prepareQuadrupedRigOrder(reader.bones);
   return resolve;
 
   /**
@@ -106,9 +112,8 @@ export function QuadrupedPoseAngles(
     limbs?: QuadrupedPosePlanLimbs,
     axial?: QuadrupedPosePlanGoals,
   ): IQuadrupedPosePlanState {
-    const placed: readonly (IAutoMovieTransform | undefined)[] = whole.read(
-      undefined,
-      root,
+    const placed: readonly (IAutoMovieTransform | undefined)[] = places.skeleton(
+      whole.read(undefined, root),
     );
     // Each bone's goal, at the bone's place in the skeleton's bones.
     const goals: (QuadrupedPosePlanGoal | undefined)[] = [];
@@ -150,6 +155,8 @@ export function QuadrupedPoseAngles(
       root === undefined
         ? AutoMovieEngineQuaternion.identity()
         : AutoMovieEngineQuaternion.normalize(root.rotation);
+    // A tail goal is its last caudal bar's: each caudal joint, from the dock out, takes an equal share of the whole turn.
+    let curl: IAutoMovieQuaternion | undefined;
     for (const bone of order) {
       const place: number = QUADRUPED_SKELETON_INDEX[bone];
       const node: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] =
@@ -163,12 +170,16 @@ export function QuadrupedPoseAngles(
         node.rest.rotation,
       );
       const goal: QuadrupedPosePlanGoal | undefined = goals[place];
-      if (goal === undefined) {
-        current[place] = carried;
-        continue;
-      }
+      const caudal: boolean = tail.includes(bone);
       let desired: IAutoMovieQuaternion;
-      if (goal.kind === "rotation") {
+      if (goal === undefined) {
+        // A bar without a goal is carried, but a caudal bar past the dock takes one more share of the curl.
+        if (curl === undefined || !caudal) {
+          current[place] = carried;
+          continue;
+        }
+        desired = AutoMovieEngineQuaternion.multiply(curl, carried);
+      } else if (goal.kind === "rotation") {
         const q: IAutoMovieQuaternion = goal.rotation;
         const length: number = Math.hypot(q.x, q.y, q.z, q.w);
         if (length <= 0)
@@ -199,6 +210,16 @@ export function QuadrupedPoseAngles(
         goal satisfies never;
         throw new RangeError(`Unknown quadruped ${bone} orientation goal`);
       }
+      if (goal !== undefined && caudal) {
+        curl = AutoMovieEngineQuaternion.prepareSlerp(
+          AutoMovieEngineQuaternion.identity(),
+          AutoMovieEngineQuaternion.multiply(
+            desired,
+            AutoMovieEngineQuaternion.inverse(carried),
+          ),
+        )(1 / tail.length);
+        desired = AutoMovieEngineQuaternion.multiply(curl, carried);
+      }
       const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(node.rest.rotation),
         AutoMovieEngineQuaternion.multiply(
@@ -209,6 +230,6 @@ export function QuadrupedPoseAngles(
       joints[place] = decomposers[place]!(local);
       current[place] = desired;
     }
-    return { joints, frames: whole.read(joints, root) };
+    return { joints, frames: places.skeleton(whole.read(places.reader(joints), root)) };
   }
 }

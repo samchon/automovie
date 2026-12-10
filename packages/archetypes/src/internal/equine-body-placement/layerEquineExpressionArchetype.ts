@@ -85,7 +85,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
   );
   const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
     prepareQuadrupedFrames(animal, QUADRUPED_SKELETON_BONES);
-  const rest: readonly IAutoMovieTransform[] = framesOf(animal);
+  const rest: readonly (IAutoMovieTransform | undefined)[] = framesOf(animal);
   const prepared: IEquineExpressionPosePrepared =
     prepareEquineExpressionPose(
       animal,
@@ -253,7 +253,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
       Object.keys(channels.ears).length === 0
     )
       return base;
-    const current: readonly IAutoMovieTransform[] = framesOf(base.archetype);
+    const current: readonly (IAutoMovieTransform | undefined)[] = framesOf(base.archetype);
     const target: IAutoMovieVector3 | undefined = heading?.aim === undefined
       ? undefined
       : localEquineExpressionAdmission(base, heading.aim(t));

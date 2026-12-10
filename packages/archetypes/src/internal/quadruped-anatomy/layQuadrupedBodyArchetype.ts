@@ -108,21 +108,31 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
     coat,
     share === undefined ? undefined : scale * share.head,
   );
+  // The tail's caudal bars split its line from the dock into equal thirds, each a third of its share. Each is a capsule, so a curled joint stays closed and the tip ends round.
   const dock: IAutoMovieVector3 = rig.dock;
-  builder.rod(
-    "tail",
-    body.tail.radius * h,
-    dock,
-    AutoMovieEngineVector3.create(
-      0,
-      dock.y - body.tail.drop * h,
-      dock.z - body.tail.back * h,
-    ),
-    {
-      color: body.colors.tail,
-      share: share === undefined ? undefined : scale * share.tail,
-    },
+  const tip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    dock.y - body.tail.drop * h,
+    dock.z - body.tail.back * h,
   );
+  const caudal: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
+    AutoMovieArchetypeQuadrupedBody.TAIL;
+  const along: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(dock, tip);
+  caudal.forEach((bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
+    builder.rod(
+      bone,
+      body.tail.radius * h,
+      along(k / caudal.length),
+      along((k + 1) / caudal.length),
+      {
+        color: body.colors.tail,
+        round: true,
+        share:
+          share === undefined ? undefined : (scale * share.tail) / caudal.length,
+      },
+    );
+  });
 
   const boneRadii: readonly number[] = [
     body.bones.upperLimb,
@@ -131,7 +141,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
     body.bones.pastern,
   ];
 
-  // The limbs: one bar per bone, from each joint to the next.
+  // The limbs: one bar per bone, from each joint to the next. A bar above the digit is a capsule: each joint is the larger of its two bars' rounded ends, as a joint's condyles round it, not a flat step between radii; the digit keeps its flat sole on the ground.
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
     const joints: readonly IAutoMovieVector3[] = rig.limbs[limb];
     const shares: readonly number[] | undefined = limb.endsWith("Fore")
@@ -148,7 +158,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
     AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach((bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
       builder.rod(bone, boneRadii[k]! * h, joints[k]!, joints[k + 1]!, {
         color: coat,
-        round: false,
+        round: k < 3,
         share: shares === undefined ? undefined : scale * shares[k]!,
         // The digit ends in the foot.
         ...(k === 3 ? { surface: body.foot } : {}),

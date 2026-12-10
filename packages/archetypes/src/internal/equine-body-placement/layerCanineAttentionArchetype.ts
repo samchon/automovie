@@ -73,7 +73,7 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
 
   const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
     prepareQuadrupedFrames(dog, QUADRUPED_SKELETON_BONES);
-  const rest: readonly IAutoMovieTransform[] = framesOf(dog);
+  const rest: readonly (IAutoMovieTransform | undefined)[] = framesOf(dog);
   const prepared: IEquineExpressionPosePrepared =
     prepareEquineExpressionPose(
       dog,
@@ -104,7 +104,7 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
     const hit: ICanineAttentionWindow | undefined = find(t);
     if (hit === undefined || t <= hit.start) return base;
     const cue: AutoMovieArchetypeCanineAttention.IAttend = hit.cue;
-    const current: readonly IAutoMovieTransform[] = framesOf(base.archetype);
+    const current: readonly (IAutoMovieTransform | undefined)[] = framesOf(base.archetype);
     const ratio: number = share(
       Math.min(1, (t - cue.from) / cue.ease, (cue.to - t) / cue.ease),
     );

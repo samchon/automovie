@@ -4,6 +4,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { prepareEquineExpressionPose } from "./prepareEquineExpressionPose";
@@ -20,11 +21,11 @@ describe("prepareEquineExpressionPose", (): void => {
   );
   const nodding: string[] = horse.parts
     .map((part: IAutoMovieModelPart): string => part.id)
-    .filter((id: string): boolean => id === "leftEar" || id === "bridle" || id === "headstall");
+    .filter((id: string): boolean => id === "leftNostril" || id === "rightNostril");
   const contact: IAutoMovieAffordance | undefined = horse.affordances[0];
   assert.ok(contact !== undefined);
-  // The ears ride the head; the other nodding tack rides the neck.
-  const headed: string[] = nodding.filter((id: string): boolean => id === "leftEar");
+  // The left nostril rides the head; the other nodding part rides the neck.
+  const headed: string[] = nodding.filter((id: string): boolean => id === "leftNostril");
   const prepared = prepareEquineExpressionPose(horse, { nodding, headed, noddingContacts: [contact.id] }, rest);
 
   test("reads the trunk's and the head's rest rotations", (): void => {
@@ -35,19 +36,19 @@ describe("prepareEquineExpressionPose", (): void => {
   test("carries a bone part on its own bone, headed tack on the head, other nodding tack on the neck and the rest on the trunk", (): void => {
     assert.equal(prepared.parts.length, horse.parts.length);
     for (const [place, part] of horse.parts.entries()) {
-      const carrier = prepared.parts[place]?.carrier;
+      const carrier = prepared.parts[place];
       const bone = QUADRUPED_SKELETON_BONES.find((each): boolean => each === part.id);
       if (bone !== undefined) assert.equal(carrier, bone, part.id);
       else assert.equal(carrier, headed.includes(part.id) ? "head" : nodding.includes(part.id) ? "neck" : "trunk", part.id);
     }
   });
 
-  test("marks the ears, the jaw and the lip by role", (): void => {
-    for (const [place, part] of horse.parts.entries()) {
-      const role = prepared.parts[place]?.role;
-      if (part.id === "leftEar" || part.id === "rightEar" || part.id === "jaw" || part.id === "lip") assert.equal(role, part.id);
-      else assert.equal(role, undefined, part.id);
-    }
+  test("carries each face part the horse lays on its own bone", (): void => {
+    const laid = horse.parts.filter((part: IAutoMovieModelPart): boolean =>
+      (AutoMovieArchetypeQuadrupedBody.FACE as readonly string[]).includes(part.id),
+    );
+    assert.ok(laid.length > 0, "the horse lays a face part");
+    for (const part of laid) assert.equal(prepared.parts[horse.parts.indexOf(part)], part.id);
   });
 
   test("carries a nodding contact on the neck and the rest on the trunk", (): void => {

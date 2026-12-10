@@ -58,7 +58,7 @@ export function readQuadrupedJoints(animal: {
     "hindquarters",
     "neck",
     "head",
-    "tail",
+    ...AutoMovieArchetypeQuadrupedBody.TAIL,
     ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
       (
         limb: AutoMovieArchetypeQuadrupedBody.Limb,

@@ -16,12 +16,12 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedEntity } from "../../animals/AutoMovieArchetypeQuadrupedEntity";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
-import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
 import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { QUADRUPED_ENTITY_SOLE } from "./QUADRUPED_ENTITY_SOLE";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 import { bodiesQuadrupedEntityArchetype } from "./bodiesQuadrupedEntityArchetype";
+import { rigQuadrupedEntityArchetype } from "./rigQuadrupedEntityArchetype";
 import { haunchesQuadrupedEntityArchetype } from "./haunchesQuadrupedEntityArchetype";
 import { localQuadrupedEntityFrame } from "./localQuadrupedEntityFrame";
 import { lowestQuadrupedEntitySole } from "./lowestQuadrupedEntitySole";
@@ -33,8 +33,9 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
 ): IAutoMovieEntity<AutoMovieQuadrupedLink> {
   const species: AutoMovieArchetypeQuadruped.ISpecies =
     QuadrupedRecord(animal).species;
+  // The entity keeps the closed link vocabulary; a bone outside it rides its link rigidly.
   const rig: IAutoMovieArticulatedRig<AutoMovieQuadrupedLink> =
-    prepareOfQuadrupedSkeletonArchetype(animal)(animal);
+    rigQuadrupedEntityArchetype(animal);
   const rest: Readonly<
     Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>
   > = AutoMovieEngineEntity.prepare<AutoMovieQuadrupedLink, string>({

@@ -10,12 +10,12 @@ import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETO
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import type { IQuadrupedCarriageOfResult } from "../quadruped-placement/IQuadrupedCarriageOfResult";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
-import type { IEquineExpressionPosePart } from "./IEquineExpressionPosePart";
 import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
 
 /**
  * Resolve the source's rest frames and the carrier of each part and contact
- * to their places: a bone part on its own bone, every other part and contact
+ * to their places: a bone part on its own bone (the jaw, the lip and the ears
+ * among them, where the species lays them), every other part and contact
  * on the carrier `ofQuadrupedCarriage` binds it to, so head-carried tack turns
  * with the head, a collar or lead stays on the neck and the rest on the trunk.
  * @param animal The source animal, whose parts and affordances every
@@ -43,14 +43,10 @@ export function prepareEquineExpressionPose(
     trunk: rest[QUADRUPED_SKELETON_INDEX.trunk]!.rotation,
     head: rest[QUADRUPED_SKELETON_INDEX.head]!.rotation,
     parts: animal.parts.map(
-      (part: IAutoMovieModelPart, place: number): IEquineExpressionPosePart => {
-        const role: IEquineExpressionPosePart["role"] =
-          part.id === "leftEar" ||
-          part.id === "rightEar" ||
-          part.id === "jaw" ||
-          part.id === "lip"
-            ? part.id
-            : undefined;
+      (
+        part: IAutoMovieModelPart,
+        place: number,
+      ): AutoMovieArchetypeQuadrupedBody.Bone => {
         const own: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
           QUADRUPED_SKELETON_BONES.find(
             (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
@@ -61,10 +57,7 @@ export function prepareEquineExpressionPose(
           own ?? carriage.parts[place];
         if (carrier === undefined)
           throw new RangeError(`Quadruped part ${part.id} has no carrier`);
-        return {
-          carrier,
-          ...(role === undefined ? {} : { role }),
-        };
+        return carrier;
       },
     ),
     contacts: carriage.contacts,

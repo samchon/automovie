@@ -9,17 +9,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 import { bodiesQuadrupedEntityArchetype } from "./bodiesQuadrupedEntityArchetype";
+import { rigQuadrupedEntityArchetype } from "./rigQuadrupedEntityArchetype";
 
 const BONES: ReadonlySet<string> = new Set(QUADRUPED_SKELETON_BONES);
 
 // The animal's link bodies, carried from its own rig at rest.
 function bodiesOf(animal: ReturnType<typeof AutoMovieArchetypeHorse.create>): IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] {
-  const rig = prepareOfQuadrupedSkeletonArchetype(animal)(animal);
+  const rig = rigQuadrupedEntityArchetype(animal);
   const rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>> = AutoMovieEngineEntity.prepare<
     AutoMovieQuadrupedLink,
     string

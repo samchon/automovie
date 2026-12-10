@@ -267,8 +267,9 @@ export namespace AutoMovieArchetypeQuadruped {
   }
 
   /**
-   * Equid head-carried vocabulary: neck, head, bridle, optional ear plates, the
-   * optional jaw, upper lip and nostrils.
+   * Equid head-carried vocabulary: neck, head, bridle and the optional
+   * nostrils. The ear plates, the jaw and the upper lip are bones of their own,
+   * hung from the head (`AutoMovieArchetypeQuadrupedBody.FACE`).
    */
   export const BRIDLED: readonly string[] = EquineNodding;
 

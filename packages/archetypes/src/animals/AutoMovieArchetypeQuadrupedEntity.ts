@@ -21,7 +21,9 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *
    * - **Rig:** the animal's bars as typed links (`AutoMovieQuadrupedLink`), the
    *   trunk the root, each joint as the skeleton reads it
-   *   (`AutoMovieArchetypeQuadrupedSkeleton.prepareOf`). A pose's `root` places the
+   *   (`AutoMovieArchetypeQuadrupedSkeleton.prepareOf`). A skeleton bone the
+   *   link vocabulary does not name rides its link rigidly: the caudal bars
+   *   beyond the first ride the tail. A pose's `root` places the
    *   model's origin, so a trajectory's placement poses the animal standing on it.
    * - **Effectors:** one per limb, its id the limb's (`leftFore`, `rightFore`,
    *   `leftHind`, `rightHind`, the gait table's limbs), of the species' foot

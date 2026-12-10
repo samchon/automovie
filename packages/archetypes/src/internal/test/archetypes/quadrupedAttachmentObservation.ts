@@ -206,6 +206,8 @@ function observeAttachment(
     ["neck", "trunk"],
     ["head", "neck"],
     ["tail", "hindquarters"],
+    ["tailMiddle", "tail"],
+    ["tailTip", "tailMiddle"],
     ["hindquarters", "trunk"],
   ] as const)
     attached(child, parent);

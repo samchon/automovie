@@ -8,6 +8,8 @@ const BONES: readonly string[] = [
   "neck",
   "head",
   "tail",
+  "tailMiddle",
+  "tailTip",
   "leftForeScapula",
   "rightForeScapula",
   ...["left", "right"].flatMap((side) => [
@@ -35,22 +37,31 @@ function refusal(message: string): (error: unknown) => boolean {
 
 describe("ofQuadrupedCarriage", (): void => {
   test("leaves bones self-carried, nods the named tack with the neck and keeps the rest on the trunk", (): void => {
-    const carriage = ofQuadrupedCarriage(animal(["bridle", ...BONES, "saddle", "leftEar"]), {
-      nodding: ["bridle", "leftEar", "breastplate"],
+    const carriage = ofQuadrupedCarriage(animal(["bridle", ...BONES, "saddle", "leftNostril"]), {
+      nodding: ["bridle", "leftNostril", "breastplate"],
     });
-    assert.equal(carriage.parts.length, 26);
+    assert.equal(carriage.parts.length, BONES.length + 3);
     assert.equal(carriage.parts[0], "neck");
-    for (let i = 1; i <= 23; i++) assert.equal(carriage.parts[i], undefined);
-    assert.equal(carriage.parts[24], "trunk");
-    assert.equal(carriage.parts[25], "neck");
+    for (let i = 1; i <= BONES.length; i++) assert.equal(carriage.parts[i], undefined);
+    assert.equal(carriage.parts[BONES.length + 1], "trunk");
+    assert.equal(carriage.parts[BONES.length + 2], "neck");
   });
 
   test("rides headed tack on the head and the other nodding tack on the neck", (): void => {
-    const carriage = ofQuadrupedCarriage(animal([...BONES, "leftEar", "collar", "saddle"]), {
-      nodding: ["neck", "head", "leftEar", "collar"],
-      headed: ["leftEar"],
+    const carriage = ofQuadrupedCarriage(animal([...BONES, "leftNostril", "collar", "saddle"]), {
+      nodding: ["neck", "head", "leftNostril", "collar"],
+      headed: ["leftNostril"],
     });
     assert.deepEqual(carriage.parts.slice(BONES.length), ["head", "neck", "trunk"]);
+  });
+
+  test("leaves the jaw, the lip and the ears self-carried where the animal lays them, and needs none of them", (): void => {
+    const carriage = ofQuadrupedCarriage(animal([...BONES, "jaw", "leftEar", "saddle"]), { nodding: [] });
+    assert.deepEqual(carriage.parts.slice(BONES.length), [undefined, undefined, "trunk"]);
+    assert.throws(
+      () => ofQuadrupedCarriage(animal([...BONES, "leftEar"]), { nodding: ["leftEar"] }),
+      refusal("Self-carried quadruped bone leftEar cannot be a neck accessory"),
+    );
   });
 
   test("rides quartered tack on the hindquarters", (): void => {
@@ -78,12 +89,12 @@ describe("ofQuadrupedCarriage", (): void => {
 
   test("refuses a headed selector the nod does not carry, or a repeated one", (): void => {
     assert.throws(
-      () => ofQuadrupedCarriage(animal(BONES), { nodding: ["collar"], headed: ["leftEar"] }),
-      refusal("Headed quadruped part leftEar is not nodding"),
+      () => ofQuadrupedCarriage(animal(BONES), { nodding: ["collar"], headed: ["leftNostril"] }),
+      refusal("Headed quadruped part leftNostril is not nodding"),
     );
     assert.throws(
-      () => ofQuadrupedCarriage(animal(BONES), { nodding: ["leftEar"], headed: ["leftEar", "leftEar"] }),
-      refusal("Duplicate quadruped headed selector leftEar"),
+      () => ofQuadrupedCarriage(animal(BONES), { nodding: ["leftNostril"], headed: ["leftNostril", "leftNostril"] }),
+      refusal("Duplicate quadruped headed selector leftNostril"),
     );
   });
 

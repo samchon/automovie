@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArticulatedRigReader,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -15,6 +16,7 @@ import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/A
 import { AutoMovieArchetypeQuadrupedRest } from "../../animals/AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
@@ -66,12 +68,13 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     throw new RangeError(
       "Lateral rest requires an admitted sternal support at entry",
     );
-  const neutral: readonly (IAutoMovieTransform | undefined)[] =
+  const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(
       AutoMovieArchetypeQuadrupedSkeleton.prepareOf(held.animal)(held.animal),
-    )
-      .demand()
-      .read();
+    );
+  // The reader lists its links in its own order; the neutral frames are at the skeleton's places.
+  const neutral: readonly (IAutoMovieTransform | undefined)[] =
+    prepareQuadrupedRigOrder(reader.bones).skeleton(reader.demand().read());
   const partCarriers: AutoMovieArchetypeQuadrupedRestPlan.IParams["parts"] = [
     ...restParams.parts,
   ];

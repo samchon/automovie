@@ -86,15 +86,7 @@ export const QUADRUPED_SPECIES: Readonly<
     stance: buildDogBody("pet").stance,
     table: DOG_GAIT_TABLE,
     foot: "paw",
-    nodding: [
-      "neck",
-      "head",
-      "leftEar",
-      "rightEar",
-      ...idsAnnularFitting("collar"),
-      "lead",
-    ],
-    headed: ["leftEar", "rightEar"],
+    nodding: ["neck", "head", ...idsAnnularFitting("collar"), "lead"],
     noddingContacts: ["lead"],
   },
   cat: {
@@ -102,8 +94,7 @@ export const QUADRUPED_SPECIES: Readonly<
     stance: buildCatBody().stance,
     table: CAT_GAIT_TABLE,
     foot: "paw",
-    nodding: ["neck", "head", "leftEar", "rightEar"],
-    headed: ["leftEar", "rightEar"],
+    nodding: ["neck", "head"],
   },
   ox: {
     archetype: "ox",
@@ -113,8 +104,6 @@ export const QUADRUPED_SPECIES: Readonly<
     nodding: [
       "neck",
       "head",
-      "leftEar",
-      "rightEar",
       "leftHorn",
       "rightHorn",
       ...idsAnnularFitting("collar"),
@@ -127,7 +116,7 @@ export const QUADRUPED_SPECIES: Readonly<
       "yoke-hitch-upright--1",
       "yoke-hitch-upright-1",
     ],
-    headed: ["leftEar", "rightEar", "leftHorn", "rightHorn"],
+    headed: ["leftHorn", "rightHorn"],
     // The roper's head and horns targets ride the head with the nod; the heel target between the hocks keeps trunk carriage.
     noddingContacts: ["lead", "hitch", "head", "horns"],
   },

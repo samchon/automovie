@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
 import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
@@ -18,7 +18,8 @@ import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
  * Bind every accessory/contact to the declared head, neck, hindquarters or
  * trunk carrier.
  *
- * The bone parts carry themselves and have no carrier in parts. Accessories
+ * The bone parts carry themselves and have no carrier in parts; the face
+ * bones are bones only where the species lays them. Accessories
  * named by species.nodding follow the common neck nod: those species.headed
  * also names ride the head, so they stay on it where the head turns on the
  * neck, and the others ride the neck. Accessories species.quartered names ride
@@ -31,7 +32,8 @@ import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
  * @param species Its declared nod-part/contact selectors and trunk default.
  * @returns The carrier of each accessory part and of each contact, at its place
  * in the animal's parts and affordances; a bone part has none.
- * @throws {RangeError} For duplicate identities or selectors, a missing bone, a nod selector
+ * @throws {RangeError} For duplicate identities or selectors, a missing bone
+ * other than a face bone, a nod selector
  * conflicting with a self-carried bone, a headed selector that is not nodding,
  * or a quartered selector that is a bone or nodding.
  */
@@ -99,7 +101,10 @@ export function ofQuadrupedCarriage(
     );
   }
   for (const bone of bones)
-    if (!partIds.includes(bone))
+    if (
+      !partIds.includes(bone) &&
+      !(AutoMovieArchetypeQuadrupedBody.FACE as readonly string[]).includes(bone)
+    )
       throw new RangeError(
         `Quadruped carriage is missing actual bone ${bone}`,
       );

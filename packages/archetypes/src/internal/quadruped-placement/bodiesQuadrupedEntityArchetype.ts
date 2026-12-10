@@ -11,7 +11,9 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
+import { linkQuadrupedEntityBone } from "./linkQuadrupedEntityBone";
 import { localQuadrupedEntityFrame } from "./localQuadrupedEntityFrame";
 import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 
@@ -51,6 +53,11 @@ export function bodiesQuadrupedEntityArchetype<
       ],
     ),
   );
+  // A skeleton bone outside the link vocabulary rides its link with that link's own bar.
+  for (const bone of QUADRUPED_SKELETON_BONES) {
+    const link: AutoMovieQuadrupedLink = linkQuadrupedEntityBone(bone);
+    if (link !== bone && ids.has(bone)) carried.get(link)!.push(bone);
+  }
   for (const [place, bone] of ofQuadrupedCarriage(
     animal,
     species,

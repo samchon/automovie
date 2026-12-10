@@ -22,6 +22,7 @@ import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelB
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
 import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
+import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import type { IPrepareQuadrupedPoseBinding } from "./IPrepareQuadrupedPoseBinding";
@@ -81,7 +82,9 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig);
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
-  const neutral: readonly (IAutoMovieTransform | undefined)[] = whole.read();
+  // The reader lists its links in its own order; the neutral frames are at the skeleton's places.
+  const neutral: readonly (IAutoMovieTransform | undefined)[] =
+    prepareQuadrupedRigOrder(reader.bones).skeleton(whole.read());
   const partCarriers: readonly (
     | AutoMovieArchetypeQuadrupedBody.Bone
     | undefined
@@ -156,7 +159,8 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     if (
       part?.geometry.type !== "primitive" ||
       (part.geometry.shape.type !== "cylinder" &&
-        part.geometry.shape.type !== "capsule")
+        part.geometry.shape.type !== "capsule" &&
+        part.geometry.shape.type !== "box")
     )
       throw new RangeError(
         `Quadruped ${bone} is not actual rigid bar geometry`,
@@ -166,8 +170,8 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   const sourceScale: number = Math.max(
     1,
     ...lengths,
-    ...neutral.map((frame: IAutoMovieTransform | undefined): number =>
-      AutoMovieEngineVector3.length(frame!.translation),
+    ...neutral.flatMap((frame: IAutoMovieTransform | undefined): number[] =>
+      frame === undefined ? [] : [AutoMovieEngineVector3.length(frame.translation)],
     ),
   );
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
@@ -286,9 +290,11 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     const state: IQuadrupedPosePlanState = lower(root, limbs, axial);
     const scale: number = Math.max(
       sourceScale,
-      ...state.frames.map(
-        (frame: IAutoMovieTransform | undefined): number =>
-          AutoMovieEngineVector3.length(frame!.translation),
+      ...state.frames.flatMap(
+        (frame: IAutoMovieTransform | undefined): number[] =>
+          frame === undefined
+            ? []
+            : [AutoMovieEngineVector3.length(frame.translation)],
       ),
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
         (limb: AutoMovieArchetypeQuadrupedBody.Limb): number[] =>

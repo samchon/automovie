@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArticulatedRigReader,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -16,7 +17,9 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
+import { curlQuadrupedTail } from "../quadruped-anatomy/curlQuadrupedTail";
 import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
+import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import { prepareQuadrupedLimb as quadrupedLimbPrepare } from "../quadruped-anatomy/prepareQuadrupedLimb";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
@@ -38,12 +41,13 @@ import { foldEquineBodyPose } from "./foldEquineBodyPose";
 export function prepareEquineBodyPose<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
 ): IEquineBodyPosePrepared<Id, D> {
-  const rest: readonly (IAutoMovieTransform | undefined)[] =
+  const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(
       prepareOfQuadrupedSkeletonArchetype(animal)(animal),
-    )
-      .demand()
-      .read();
+    );
+  // The reader lists its links in its own order; the rest frames are at the skeleton's places.
+  const rest: readonly (IAutoMovieTransform | undefined)[] =
+    prepareQuadrupedRigOrder(reader.bones).skeleton(reader.demand().read());
   function read(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): readonly IAutoMovieVector3[] {
@@ -173,29 +177,24 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
       goal: IEquineBodyPoseGoal,
       placement: IAutoMovieTransform,
     ): AutoMovieArchetype<Id, D> => {
-      const posed: IAutoMovieTransform[] = rest.map(
-        (frame: IAutoMovieTransform | undefined): IAutoMovieTransform =>
-          AutoMovieArchetypeFrame.move(goal.trunk, frame!),
+      // Every bar rides the trunk; a face bar the equid does not lay has no frame.
+      const posed: (IAutoMovieTransform | undefined)[] = rest.map(
+        (frame: IAutoMovieTransform | undefined): IAutoMovieTransform | undefined =>
+          frame === undefined
+            ? undefined
+            : AutoMovieArchetypeFrame.move(goal.trunk, frame),
       );
 
-      // The tail turns about its dock on the trunk's lateral axis.
-      if (goal.tail !== undefined && goal.tail !== 0) {
-        const tail: IAutoMovieTransform = posed[QUADRUPED_SKELETON_INDEX.tail]!;
-        const turn: IAutoMovieQuaternion =
+      // The tail curls through its turn on the trunk's lateral axis, each caudal joint taking an equal share.
+      if (goal.tail !== undefined && goal.tail !== 0)
+        curlQuadrupedTail(
+          posed,
           AutoMovieEngineQuaternion.prepareAxisAngle(
             AutoMovieEngineQuaternion.rotateVector(goal.trunk.rotation, EQUINE_LATERAL),
-          )(goal.tail);
-        posed[QUADRUPED_SKELETON_INDEX.tail] = AutoMovieArchetypeFrame.move(
-          {
-            rotation: turn,
-            translation: AutoMovieEngineVector3.subtract(
-              tail.translation,
-              AutoMovieEngineQuaternion.rotateVector(turn, tail.translation),
-            ),
-          },
-          tail,
-        );
-      }
+          )(goal.tail),
+        ).forEach((frame: IAutoMovieTransform, k: number): void => {
+          posed[QUADRUPED_SKELETON_INDEX[AutoMovieArchetypeQuadrupedBody.TAIL[k]!]] = frame;
+        });
       for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
         const source: readonly IAutoMovieVector3[] = chains[limb];
         const solved: readonly IAutoMovieVector3[] = chain(

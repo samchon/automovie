@@ -27,8 +27,12 @@ export function liftedEquineLibertyRows<Id extends string, D extends string>(
   forward: IAutoMovieVector3,
   floor: number,
 ): number {
+  // The caudal bars turn together about the dock: the first bar's joint and the last bar's far end.
   const tail: IAutoMovieModelPart = partEquineModel(standing, "tail");
-  const ends: readonly IAutoMovieVector3[] = barEquineLibertyRows(tail);
+  const ends: readonly IAutoMovieVector3[] = [
+    barEquineLibertyRows(tail)[0]!,
+    barEquineLibertyRows(partEquineModel(standing, "tailTip"))[1]!,
+  ];
   function carry(point: IAutoMovieVector3): IAutoMovieVector3 {
     return pointEquineBodyPose(
       to,
