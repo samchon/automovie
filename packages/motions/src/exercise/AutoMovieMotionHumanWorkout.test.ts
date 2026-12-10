@@ -5,6 +5,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -18,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
@@ -505,6 +507,79 @@ describe("exercise beat footwork plan figures", () => {
   });
 });
 
+/**
+ * Pin the dance turns' pivot steps on the beat.
+ *
+ * Scenarios:
+ *
+ * 1. A right spin of four beats at 120 bpm lands its stepping foot on each
+ *    half-second beat (`step1` to `step4`), keeps the right foot bearing
+ *    from the act's start to its end, settles one beat and opens its cuts
+ *    after the last landing.
+ * 2. A left underarm turn of three beats at 90 bpm raises the hand first:
+ *    its stroke ends before the first landing, a beat later, the landings
+ *    are a beat apart, the last falls where the hand starts down, and the
+ *    left foot bears throughout.
+ * 3. Two beats, a fractional count and a zero tempo refuse.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each turn's beat clock, its pivot foot, the raised hand's stroke and the refused inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares each turn from one standing body and reads only its events, contact windows, cuts and refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The landing seconds follow from 60 / bpm and the documented one step a beat, the pivot from `side`, independently of the plan.
+ */
+describe("exercise dance turn plan", () => {
+  const { time } = workoutTemplatePlanFixtures;
+  const EPSILON: number = 1e-9;
+
+  test("Pin the dance turns' pivot steps on the beat", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const spin: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(
+      motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, {
+        kind: "spin",
+        count: 4,
+        side: "right",
+      }),
+    );
+    for (const beat of [1, 2, 3, 4])
+      assert.ok(nclose(time(spin, `step${beat}`), 0.5 * beat, EPSILON), `spin landing ${beat} on its beat`);
+    assert.ok(nclose(spin.end, 2.5, EPSILON), "the spin settles one beat after its last landing");
+    assert.ok(spin.contacts.some(({ part, kind, start, end }) =>
+        part === "rightFoot" && kind === "plant" && nclose(start, 0) && nclose(end, 1),
+      ), "the right foot pivots bearing throughout");
+    assert.ok(Object.values(spin.interrupts).every((rows) =>
+        (rows ?? []).every(({ window }) => window.start === "turned"),
+      ), "cuts open once the turn has settled");
+
+    const turn: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(
+      motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, {
+        kind: "underarmTurn",
+        count: 3,
+        side: "left",
+        bpm: 90,
+      }),
+    );
+    const beat: number = 60 / 90;
+    const first: number = time(turn, "step1");
+    assert.ok(time(turn, "strokeEnd") >= 0 && nclose(first - time(turn, "strokeEnd"), beat, EPSILON), "the hand is raised a beat before the first landing");
+    assert.ok(nclose(time(turn, "step2") - first, beat, EPSILON) && nclose(time(turn, "step3") - first, 2 * beat, EPSILON), "the landings are a beat apart");
+    assert.ok(nclose(time(turn, "retract"), time(turn, "step3"), EPSILON), "the hand starts down at the last landing");
+    assert.ok(turn.contacts.some(({ part, kind, start, end }) =>
+        part === "leftFoot" && kind === "plant" && nclose(start, 0) && nclose(end, 1),
+      ), "the left foot pivots bearing throughout");
+
+    for (const [params, axis] of [
+      [{ kind: "spin", count: 2 }, "count"],
+      [{ kind: "underarmTurn", count: 3.5 }, "count"],
+      [{ kind: "spin", count: 4, bpm: 0 }, "bpm"],
+    ] as const satisfies readonly (readonly [AutoMovieMotionHumanWorkout.IDanceTurn, string])[]) {
+      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+        AutoMovieMotionHumanRefusal,
+        () => AutoMovieMotionHumanWorkout.dance(motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, params)),
+      );
+      assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${params.kind} ${axis} refusal`);
+    }
+  });
+});
+
 describe("exercise workout template plan standing", () => {
   const { IDENTITY, time } = workoutTemplatePlanFixtures;
 
@@ -550,6 +625,7 @@ describe("exercise workout template plan standing", () => {
     ["risingBlock", "blocked1", 0.6, 1.2, 1.6],
     ["romanianDeadlift", "bottom1", 2.6, 3.8, 4.6],
     ["shrug", "top1", 1.4, 2.2, 3],
+    ["snatch", "extension1", 1.45, 4.9, 5.9],
     ["streetRock", "up1", 0.75, 1, 1.5],
     ["thighTrap", "contact1", 0.3, 0.9, 0.9],
     ["tricepsExtension", "lockout1", 1.7, 2.9, 3.7],
@@ -687,6 +763,80 @@ describe("exercise workout template plan standing", () => {
           AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `${axis} refusal`);
+    }
+  });
+
+  /** A wall whose face stands 0.6 m behind the performer, its normal turned by `yaw` degrees from the performer's heading. */
+  function wall(yaw: number): IAutoMovieMotionHumanProp {
+    const half: number = (yaw * Math.PI) / 360;
+    // +Y laid to +Z (a quarter turn about +X), then turned about +Y.
+    const upright: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+    const turn: IAutoMovieQuaternion = { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+    return {
+      subject: "wall",
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+      points: {},
+      fixed: true,
+      affordances: [
+        {
+          id: "face",
+          kind: "surface",
+          frame: {
+            translation: { x: 0, y: 1, z: -0.6 },
+            rotation: AutoMovieEngineQuaternion.multiply(turn, upright),
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          extent: null,
+        },
+      ],
+    };
+  }
+
+  /**
+   * Pin the wall sit's plan.
+   *
+   * Scenarios:
+   *
+   * 1. From standing with a wall behind, the sitter goes down from `enter`,
+   *    holds seated from `seated` for the asked seconds and rises from
+   *    `release` to stand at `relax`; both feet bear throughout, and the
+   *    wall bears from `seated` to `release`.
+   * 2. A wall face that faces away from the sitter refuses on `on`, and a
+   *    negative hold on `hold`.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the wall sit's cues, its feet's and the wall's windows and its refusals.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionHumanWorkout.workout from a standing entry with a staged wall and reads only the published cues, contact windows and refusals.
+   * @evidence contracts/development/testing.md#independent-expectations The windows follow from the documented cues, and the hold from the asked seconds, since a held phase keeps its length.
+   */
+  test("A wall sit goes down onto the wall behind, holds and stands again", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const on: AutoMovieMotionHumanWorkout.IWallSit["on"] = { kind: "prop", subject: "wall", point: "face" };
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.workout(
+      motionActionContext<AutoMovieMotionHumanWorkout.IWallSit>(body, { kind: "wallSit", on, hold: 2 }, { props: [wall(0)] }),
+    );
+    const cues: number[] = ["enter", "seated", "release", "relax"].map((name: string): number => time(plan, name));
+    assert.ok(cues.every((t: number, i: number): boolean => i === 0 || t > cues[i - 1]!), `cues ${cues.join(", ")}`);
+    assert.ok(nclose(cues[2]! - cues[1]!, 2), "the wall sit holds its two seconds");
+    for (const foot of ["leftFoot", "rightFoot"])
+      assert.ok(
+        plan.contacts.some(({ part, kind, start, end }) => part === foot && kind === "plant" && nclose(start, 0) && nclose(end, 1)),
+        `${foot} bears throughout`,
+      );
+    assert.ok(
+      plan.contacts.some(({ support, start, end }) =>
+        support.kind === "prop" && support.subject === "wall" &&
+        nclose(start, cues[1]! / plan.end) && nclose(end, cues[2]! / plan.end)),
+      "the wall bears from seated to release",
+    );
+    for (const [params, props, axis] of [
+      [{ kind: "wallSit", on }, [wall(180)], "on"],
+      [{ kind: "wallSit", on, hold: -1 }, [wall(0)], "hold"],
+    ] as const) {
+      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+        AutoMovieMotionHumanRefusal,
+        () => AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params, { props })),
+      );
+      assert.equal(refusal?.axis, axis, `${axis} refusal`);
     }
   });
 });

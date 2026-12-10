@@ -7,13 +7,16 @@ import type {
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
+  IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { prepareDanceTurn } from "../internal/dance-choreography/prepareDanceTurn";
 import { prepareWorkoutDance } from "../internal/dance-choreography/prepareWorkoutDance";
 import { prepareFloorWorkoutHold } from "../internal/workout-planning/prepareFloorWorkoutHold";
 import { prepareMountainPose } from "../internal/workout-planning/prepareMountainPose";
 import { prepareStandingExercise } from "../internal/workout-planning/prepareStandingExercise";
 import { prepareStandingWorkout } from "../internal/workout-planning/prepareStandingWorkout";
+import { prepareWallSit } from "../internal/workout-planning/prepareWallSit";
 import { workoutDeadHang } from "../internal/workout/workoutDeadHang";
 import { workoutHangRings } from "../internal/workout/workoutHangRings";
 import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
@@ -46,6 +49,7 @@ export namespace AutoMovieMotionHumanWorkout {
     | "risingBlock"
     | "romanianDeadlift"
     | "shrug"
+    | "snatch"
     | "streetRock"
     | "thighTrap"
     | "tricepsExtension"
@@ -90,6 +94,25 @@ export namespace AutoMovieMotionHumanWorkout {
     load: Pick<IAutoMovieMotionHumanWorkoutLoad.IParams, "prop" | "hand">;
   }
 
+  /** A wall sit against an upright wall behind the sitter. */
+  export interface IWallSit {
+    /** The row. */
+    kind: "wallSit";
+
+    /**
+     * The upright face of the wall the lower back bears on, standing behind
+     * the sitter and facing the way the sitter faces, such as a wall's
+     * `face`.
+     */
+    on: IAutoMovieMotionTarget;
+
+    /** Seconds held seated, at least zero; 30 when absent. */
+    hold?: number;
+
+    /** Tempo of the way down and up and scale of the hold. */
+    manner?: IAutoMovieMotionManner;
+  }
+
   /** A floor hold entered near its supported pose. */
   export interface IFloorHold {
     /** Plank bears on the toe tips, downward dog on the soles. */
@@ -121,10 +144,28 @@ export namespace AutoMovieMotionHumanWorkout {
   export type IHang = Omit<AutoMovieMotionHumanApparatus.IHold, "apparatus">;
 
   /**
-   * The straight, solo figures of a beat-locked dance: a floor pattern the
-   * feet walk, or the hips bouncing or swaying over planted feet.
+   * The solo figures of a beat-locked dance: a floor pattern the feet walk,
+   * the hips bouncing or swaying over planted feet, or a turn on the spot.
    */
-  export type IDance = IDanceSteps | IDancePlanted;
+  export type IDance = IDanceSteps | IDancePlanted | IDanceTurn;
+
+  /** A full turn on the spot in pivot steps, one a beat. */
+  export interface IDanceTurn extends Pick<
+    IAutoMovieMotionHumanDance.IParams,
+    "bpm" | "side"
+  > {
+    /**
+     * The turn: a `spin` on the spot, or an `underarmTurn` under the raised
+     * hand on the pivot's side, the follower's led turn.
+     */
+    kind: "spin" | "underarmTurn";
+
+    /**
+     * Beats the turn takes, one pivot step a beat, a whole number of at least
+     * 3. No measured duration of a social-dance turn backs a default.
+     */
+    count: number;
+  }
 
   /** A floor pattern walked by the feet. */
   export interface IDanceSteps extends Pick<
@@ -172,19 +213,32 @@ export namespace AutoMovieMotionHumanWorkout {
    * foot on each beat, alternating from `side`, leaving the middle through
    * the first beat and centring again by the end.
    *
+   * A `spin` is a paddle turn: the `side` foot, else the dominant one, turns
+   * in place on its ball while the other foot steps around it, landing on
+   * each of `count` beats a `count`th of a full turn further, toward the
+   * pivot's side; the act then settles one beat on both feet. An
+   * `underarmTurn` is the same turn under the raised hand on the pivot's
+   * side: the hand rises as the `raiseHand` gesture's stroke, the steps fill
+   * its held stroke, and the hand comes down after the last.
+   *
    * @param context The standing entry, figure and tempo or score.
    * @returns The prepared figure with one beat cue per beat, and one footfall
-   *   cue per landing of a stepping figure.
+   *   cue per landing of a stepping figure; a turn's `step<k>` at each
+   *   landing.
    * @throws {AutoMovieMotionHumanRefusal} For an invalid beat clock, an
    *   unplanted entry foot or an infeasible footfall; `parameter` on
    *   `excursion` for a planted figure's excursion that is not positive, or
-   *   a sway's past one ankle.
+   *   a sway's past one ankle; `parameter` on `count` for a turn of fewer
+   *   than three whole beats.
    * @mechanics delegated
    */
   export function dance(
     context: IAutoMovieMotionHumanActionContext<IDance>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareWorkoutDance(context);
+    const { params } = context;
+    return params.kind === "spin" || params.kind === "underarmTurn"
+      ? prepareDanceTurn({ ...context, params })
+      : prepareWorkoutDance({ ...context, params });
   }
 
   /**
@@ -215,30 +269,53 @@ export namespace AutoMovieMotionHumanWorkout {
    *   the lead thigh is level and the trailing knee hangs under its hip on
    *   the trailing foot's ball; the hips rise to `push<n>` and from
    *   `recover<n>` the foot swings back beside the other.
+   * - `lungeTwist`: the lunge, its lead alternating from `side`, the trunk
+   *   turning toward the lead leg on the way down, the lumbar spine 30
+   *   degrees and the thoracic 25, with both arms ahead at shoulder height,
+   *   and back on the way up; both feet stand on their balls between
+   *   repetitions.
+   * - `splitSquat`: the `side` foot steps into the lunge's stance over 0.5 s
+   *   from `enter`; each repetition lowers to the lunge's bottom and rises
+   *   with both feet kept, and from `release` the foot steps back beside the
+   *   other, standing on both from `relax` for the pause on top.
+   * - `stepUp`: one foot moves per stance onto the `on` surface and off it,
+   *   over the support planner: the `side` foot steps up at `stepOn<n>`, the
+   *   other follows it to stand on the surface at `top<n>`, steps back down
+   *   at `stepOff<n>`, and the lead foot follows at `down<n>`; each foot on
+   *   the surface lies half a forearm and hand in from its near edge. The two
+   *   moves up share the concentric seconds and the two down the eccentric
+   *   ones.
    * - `highKnees`: one knee rises per repetition until its thigh is level,
    *   alternating from `side`, the arms swinging opposite with bent elbows,
    *   the hips kept over the standing foot; after the last knee the act
    *   stands one more concentric span on both feet, from `settle`.
+   * - `buttKicks`: as `highKnees`, the thigh kept 10 degrees ahead of the
+   *   hip while the knee folds to 120 degrees with the ankle pointed, so
+   *   the heel swings up behind.
    * - `jumpingJack`: the feet jump apart to 1.5 half shoulder widths from the
    *   midline with the arms swept overhead and jump back together, each
    *   flight lifting the body 4 cm at `apexOut<n>` or `apexIn<n>`.
    *
-   * Each repetition emits `eccentricStart<n>`, `bottom<n>`,
+   * Each repetition but a step-up's emits `eccentricStart<n>`, `bottom<n>`,
    * `concentricStart<n>` and `top<n>`, takes the tempo's eccentric, pause and
-   * concentric seconds and pauses on top: 2-0-1 and 0.3 s for the squat and
-   * the lunge, 0.35-0-0.35 and none for high knees, and for the jumping jack
-   * 0.18 s flights, the flight of a 4 cm hop, 0.3 s apart and 0.3 s
-   * together. Each moving span is its own trial of the performer's timing,
-   * a novice's less regular than an elite's. A cut at `relax` into standing,
-   * walking, a workout or another exercise keeps both feet. The angles and
-   * seconds are provisional (ACSM's Guidelines, 11th ed.).
+   * concentric seconds and pauses on top: 2-0-1 and 0.3 s for the squat, the
+   * lunge and the split squat, 2-0.5-1 and 0.3 s for the lunge twist,
+   * 2-0-2 for the step-up, 0.35-0-0.35 and none for high knees, 0.3-0-0.3 and none for butt kicks,
+   * and for the jumping jack 0.18 s flights, the flight of a 4 cm hop, 0.3 s
+   * apart and 0.3 s together. Each moving span is its own trial of the
+   * performer's timing, a novice's less regular than an elite's. A cut at
+   * `relax` into standing, walking, a workout or another exercise keeps both
+   * feet. The angles and seconds are provisional (ACSM's Guidelines, 11th
+   * ed.).
    *
    * @param context The standing entry and the exercise.
    * @returns The prepared repetitions with their cues and the feet's
    *   supports.
    * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding or
    *   unplanted entry; `parameter` on a count that is not a positive whole
-   *   number or a negative tempo span; and the support fit's refusals.
+   *   number or a negative tempo span, on `on` missing from a step-up or
+   *   given to another kind, and on a step-up's bottom pause, zero-second
+   *   move or manner; and the support fit's refusals.
    * @mechanics delegated
    */
   export function exercise(
@@ -248,7 +325,7 @@ export namespace AutoMovieMotionHumanWorkout {
   }
 
   /**
-   * Run a keyed exercise cycle on a standing entry.
+   * Run a keyed exercise cycle on a standing entry, or hold a wall sit.
    *
    * Each repetition emits its departure and arrival cues in order with a
    * one-based suffix, such as `lower1`, `bottom1`, `rise1`, `top1`.
@@ -259,7 +336,10 @@ export namespace AutoMovieMotionHumanWorkout {
    * body around a contact cue. Arabesque, leg swings and thigh trap bear
    * on the left foot. Calf raises bear through the balls of the feet. Other
    * rows keep both feet planted. Power clean keys show an unloaded lift
-   * with separate extension, catch and standing rack cues. A named load
+   * with separate extension, catch and standing rack cues; snatch keys show
+   * an unloaded wide-grip lift with separate extension, overhead-squat
+   * catch and standing `overhead` cues, the arms locked overhead from the
+   * catch. A named load
    * follows its existing grip.
    *
    * Row angles and nominal seconds are the workout table's provisional
@@ -267,19 +347,30 @@ export namespace AutoMovieMotionHumanWorkout {
    * of Strength Training and Conditioning, 4th ed. Manner scales moving
    * phases and holds through the shared phase clock.
    *
+   * A wall sit (`IWallSit`) keeps both feet where they stand: from `enter`
+   * the hips travel back and down over 1.5 s until the thighs are level over
+   * upright shanks and the lower back bears on the `on` face at `seated`,
+   * where it lands on the face's point nearest where it stood lowered by a
+   * thigh; it holds `hold` seconds and rises over 1.5 s from `release`, and
+   * cuts to `stand`, `walk` and `workout` keep both feet at `relax`.
+   *
    * @param context The performer, standing entry and selected exercise.
    * @returns The prepared exercise, including its cues and support windows.
    * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding entry or
    *   an unplanted entry foot,
    *   `parameter` on an invalid count or negative hold, `reach` on a
-   *   stance beyond the contact fit, and `affordance` on a load absent
-   *   from its named hand.
+   *   stance beyond the contact fit, `affordance` on a load absent
+   *   from its named hand, and `affordance` on a wall sit's `on` face that
+   *   is not upright or does not face the sitter's back.
    * @mechanics delegated
    */
   export function workout(
-    context: IAutoMovieMotionHumanActionContext<IStanding | ILoaded>,
+    context: IAutoMovieMotionHumanActionContext<IStanding | ILoaded | IWallSit>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStandingWorkout(context);
+    const { params } = context;
+    return params.kind === "wallSit"
+      ? prepareWallSit({ ...context, params })
+      : prepareStandingWorkout({ ...context, params });
   }
 
   /**

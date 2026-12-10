@@ -9,8 +9,13 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { prepareWorkoutDance } from "./prepareWorkoutDance";
 
-const dance = (body: IAutoMovieMotionHumanBody, params: AutoMovieMotionHumanWorkout.IDance) =>
-  prepareWorkoutDance(motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, params));
+const dance = (
+  body: IAutoMovieMotionHumanBody,
+  params: AutoMovieMotionHumanWorkout.IDanceSteps | AutoMovieMotionHumanWorkout.IDancePlanted,
+) =>
+  prepareWorkoutDance(
+    motionActionContext<AutoMovieMotionHumanWorkout.IDanceSteps | AutoMovieMotionHumanWorkout.IDancePlanted>(body, params),
+  );
 
 describe("prepareWorkoutDance", () => {
   test("adds one beat period per added count", async () => {

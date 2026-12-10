@@ -15,10 +15,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IStandingExerciseRow } from "./standing-exercise/IStandingExerciseRow";
 import type { IStandingExerciseTempo } from "./standing-exercise/IStandingExerciseTempo";
 import { STANDING_EXERCISE_TEMPI } from "./standing-exercise/STANDING_EXERCISE_TEMPI";
+import { standingExerciseButtKicks } from "./standing-exercise/standingExerciseButtKicks";
 import { standingExerciseHighKnees } from "./standing-exercise/standingExerciseHighKnees";
 import { standingExerciseJumpingJack } from "./standing-exercise/standingExerciseJumpingJack";
 import { standingExerciseLunge } from "./standing-exercise/standingExerciseLunge";
+import { standingExerciseLungeTwist } from "./standing-exercise/standingExerciseLungeTwist";
+import { standingExerciseSplitSquat } from "./standing-exercise/standingExerciseSplitSquat";
 import { standingExerciseSquat } from "./standing-exercise/standingExerciseSquat";
+import { prepareStepUp } from "./prepareStepUp";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkoutSteps";
 
@@ -30,15 +34,19 @@ import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkout
  * fit (`AutoMovieMotionHumanBase.support`), repeated by
  * `AutoMovieMotionHumanPhases.repeat`: the squat over both planted feet, the
  * lunge stepping its lead foot out and back over the trailing foot's ball,
- * high knees raising alternate knees over the standing foot, and the
- * jumping jack's flights apart and together. Each moving span is its own
+ * the lunge twist alternating its lead and turning the trunk over it, the
+ * split squat stepping into its stance once and out after the last
+ * repetition, high knees and butt kicks raising alternate legs over the
+ * standing foot, and the jumping jack's flights apart and together. The
+ * step-up instead moves one foot per stance onto and off its surface over
+ * the support planner (`prepareStepUp`). Each moving span is its own
  * trial of the performer's timing, a novice's less regular than an elite's.
  *
  * @param context The standing entry and the exercise.
  * @returns The prepared repetitions.
  * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding or unplanted
- *   entry, and `parameter` on a count that is not a positive whole number or
- *   a negative tempo span.
+ *   entry, and `parameter` on a count that is not a positive whole number, a
+ *   negative tempo span, or an `on` given to a kind other than the step-up.
  */
 export function prepareStandingExercise(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
@@ -54,21 +62,25 @@ export function prepareStandingExercise(
   const tempo: IAutoMovieMotionHumanExercise.ITempo = params.tempo ?? pace.tempo;
   for (const [axis, value] of Object.entries(tempo))
     AutoMovieMotionHumanRefusal.Bound.least(`tempo.${axis}`, value, 0, "s");
+  if (params.kind === "stepUp") return prepareStepUp(context, count, tempo);
+  if (params.on !== undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "on",
+      value: params.on,
+      reason: `a ${params.kind} stands on the floor alone`,
+      fix: "omit on, or choose the stepUp kind",
+    });
   const counted: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams> =
     { ...context, params: { ...params, count } };
   const row: IStandingExerciseRow = ROWS[params.kind](counted, tempo, pace.top);
   const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IAutoMovieMotionHumanExerciseKey.IKey> =
     AutoMovieMotionHumanPhases.repeat(context, {
-      enter: { name: "enter", length: 0 },
+      enter: { name: "enter", length: row.enter?.seconds ?? 0 },
+      ...(row.enter === undefined ? {} : { first: row.enter.key }),
       count,
       steps: varyStandingWorkoutSteps(params.kind, row.steps),
-      // A row with no pause on top lands its last foot as its last
-      // repetition ends, so the act stands one more concentric span on both
-      // feet and ends borne.
-      ...(pace.top > 0
-        ? {}
-        : { release: { name: "settle", length: tempo.concentricDuration, still: true } }),
-      end: "relax",
+      ...releasePhases(row.release),
       ...(params.manner === undefined ? {} : { manner: params.manner }),
     });
   const alternate: IStandingExerciseRow["alternate"] = row.alternate;
@@ -112,10 +124,34 @@ export function prepareStandingExercise(
   });
 }
 
+/**
+ * The repeated clock's close for a row's release: a step back that lands in
+ * its key at `relax` and a still settle after it, so the returning foot
+ * bears; a still settle on the planted feet before `relax`; or nothing.
+ */
+function releasePhases(
+  release: IStandingExerciseRow["release"],
+): Pick<
+  IAutoMovieMotionHumanPhases.IRepeatedSpec<IAutoMovieMotionHumanExerciseKey.IKey>,
+  "release" | "end" | "last"
+> {
+  if (release === undefined) return { end: "relax" };
+  if (release.type === "settle")
+    return {
+      release: { name: "settle", length: release.seconds, still: true },
+      end: "relax",
+    };
+  return {
+    release: { name: "release", length: release.seconds },
+    end: { name: "relax", length: release.settle, still: true },
+    last: release.key,
+  };
+}
+
 /** Each kind's row. */
 const ROWS: Readonly<
   Record<
-    IAutoMovieMotionHumanExercise.Kind,
+    Exclude<IAutoMovieMotionHumanExercise.Kind, "stepUp">,
     (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
       tempo: IAutoMovieMotionHumanExercise.ITempo,
@@ -125,6 +161,9 @@ const ROWS: Readonly<
 > = {
   squat: standingExerciseSquat,
   lunge: standingExerciseLunge,
+  splitSquat: standingExerciseSplitSquat,
+  lungeTwist: standingExerciseLungeTwist,
   highKnees: standingExerciseHighKnees,
+  buttKicks: standingExerciseButtKicks,
   jumpingJack: standingExerciseJumpingJack,
 };

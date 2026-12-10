@@ -32,6 +32,10 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   of where it comes to rest) within one frame of its beat, and a footfall on
  *   every beat;
  * - `dance-boxStep`: the same two readings of its footfalls.
+ *
+ * The turns, `dance-spin` and `dance-underarmTurn`, take four beats at 120 bpm
+ * about the right foot, and read the stepping left foot's footfalls the same
+ * way against their `step<k>` landings: one within a frame of each.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -47,6 +51,76 @@ export function* danceCases(
       man.body.profile,
     );
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+    function perform(
+      params: AutoMovieMotionHumanWorkout.IDance,
+    ): IAutoMovieMotionHumanPerformance.IView {
+      return new AutoMovieMotionHumanPerformance({
+        seed: "dance",
+        performers: [
+          {
+            subject: "a",
+            body,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" as const },
+          },
+        ],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "dance",
+          params,
+          template: AutoMovieMotionHumanWorkout.dance,
+        }).node,
+      });
+    }
+    for (const kind of ["spin", "underarmTurn"] as const) {
+      const name: string = `dance-${kind}${suffix}`;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
+
+      // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
+      try {
+        performance = perform({ kind, bpm: 120, count: TURN_BEATS, side: "right" });
+      } catch (error) {
+        out.push(FamilyCaseKit.refused(name, error));
+        continue;
+      }
+      const landings: number[] = [];
+      for (let k: number = 1; k <= TURN_BEATS; k++)
+        landings.push(TouchVerdicts.event(performance, "a", `step${k}`));
+      const falls: number[] = footfalls(performance, ["leftFoot"]);
+      const late: number =
+        falls.length === 0
+          ? Infinity
+          : Math.max(
+              ...landings.map((b: number): number =>
+                Math.min(...falls.map((t: number): number => Math.abs(t - b))),
+              ),
+            );
+      out.push({
+        name,
+        times: TouchVerdicts.times(
+          performance.end,
+          0.125,
+          landings.map((t: number, i: number): [number, string] => [
+            t,
+            `step${i + 1}`,
+          ]),
+        ),
+        performers: [TouchVerdicts.figure(performance, "a", man)],
+        verdicts: [
+          ...everydayVerdicts.standard(performance, "a", body),
+          {
+            name: "a stepping footfall within one frame of every landing",
+            passed: late <= frame + 1e-9,
+            detail: `${(late * 1000).toFixed(1)} ms (limit ${(frame * 1000).toFixed(1)} ms)`,
+          },
+          {
+            name: "one stepping footfall a landing",
+            passed: falls.length === landings.length,
+            detail: `${falls.length} footfalls for ${landings.length} landings`,
+          },
+        ],
+      });
+    }
     for (const kind of [
       "bounce",
       "sway",
@@ -58,23 +132,7 @@ export function* danceCases(
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
-        performance = new AutoMovieMotionHumanPerformance({
-          seed: "dance",
-          performers: [
-            {
-              subject: "a",
-              body,
-              at: { x: 0, y: 0, z: 0 },
-              yaw: 0,
-              proficiency: { type: "level", level: "trained" as const },
-            },
-          ],
-          composition: AutoMovieMotionHumanChain.subject("a").play({
-            name: "dance",
-            params: { ...figure(kind), bpm: 120, count: 8 },
-            template: AutoMovieMotionHumanWorkout.dance,
-          }).node,
-        });
+        performance = perform({ ...figure(kind), bpm: 120, count: 8 });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
         continue;
@@ -149,28 +207,10 @@ export function* danceCases(
         }
         case "stepTouch":
         case "boxStep": {
-          const falls: number[] = [];
-          for (const foot of [
+          const falls: number[] = footfalls(performance, [
             "leftFoot",
             "rightFoot",
-          ] satisfies readonly AutoMovieHumanoidBone[]) {
-            const pos: IAutoMovieVector3[] = grid.map((t: number) =>
-              at(t, foot),
-            );
-            let moving: boolean = false;
-            for (let i: number = 1; i < pos.length; i++) {
-              const step: number = Math.hypot(
-                pos[i]!.x - pos[i - 1]!.x,
-                pos[i]!.y - pos[i - 1]!.y,
-                pos[i]!.z - pos[i - 1]!.z,
-              );
-              if (step > 0.001) moving = true;
-              else if (moving) {
-                falls.push(grid[i]!);
-                moving = false;
-              }
-            }
-          }
+          ]);
           timed(
             "every footfall within one frame of a beat",
             falls.length === 0 ? Infinity : worst(beats, falls),
@@ -222,6 +262,51 @@ function figure(
       return { kind };
   }
 }
+
+/*
+ * The film seconds at which each named foot comes to rest, on a 96 Hz grid:
+ * the first sample after a move of more than 1 mm per sample at which it moves
+ * no more.
+ * Parameter performance: The performed take.
+ * Parameter feet: The feet read.
+ * Returns: Every footfall of those feet, foot by foot.
+ */
+function footfalls(
+  performance: IAutoMovieMotionHumanPerformance.IView,
+  feet: readonly AutoMovieHumanoidBone[],
+): number[] {
+  const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
+  const grid: number[] = [];
+  for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
+    grid.push(t);
+  const falls: number[] = [];
+  for (const foot of feet) {
+    const pos: IAutoMovieVector3[] = grid.map(
+      (t: number): IAutoMovieVector3 =>
+        bonesOf(t)[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+    );
+    let moving: boolean = false;
+    for (let i: number = 1; i < pos.length; i++) {
+      const step: number = Math.hypot(
+        pos[i]!.x - pos[i - 1]!.x,
+        pos[i]!.y - pos[i - 1]!.y,
+        pos[i]!.z - pos[i - 1]!.z,
+      );
+      if (step > 0.001) moving = true;
+      else if (moving) {
+        falls.push(grid[i]!);
+        moving = false;
+      }
+    }
+  }
+  return falls;
+}
+
+/*
+ * Beats of a capture turn: four pivot steps of a quarter turn each. A staging
+ * choice, not a measurement.
+ */
+const TURN_BEATS: number = 4;
 
 /*
  * Metres the hips drop on each beat of the bounce, and travel toward each foot

@@ -20,12 +20,17 @@ import { WORKOUT_DANCE } from "./WORKOUT_DANCE";
 import { WORKOUT_DANCE_STEP } from "./WORKOUT_DANCE_STEP";
 import { WORKOUT_DANCE_SWING_SHARE } from "./WORKOUT_DANCE_SWING_SHARE";
 
+/** The beat-locked figures: the stepping ones and the planted ones. */
+type Figure =
+  | AutoMovieMotionHumanWorkout.IDanceSteps
+  | AutoMovieMotionHumanWorkout.IDancePlanted;
+
 /** Prepare the beat clock and the feet's and hips' figure for a standing dance. */
 export function prepareWorkoutDance(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDance>,
+  context: IAutoMovieMotionHumanActionContext<Figure>,
 ): IAutoMovieMotionHumanPrepared {
-  const params: AutoMovieMotionHumanWorkout.IDance = context.params;
-  const { bpm = 120, count = 8, lock }: AutoMovieMotionHumanWorkout.IDance = params;
+  const params: Figure = context.params;
+  const { bpm = 120, count = 8, lock }: Figure = params;
   // The figure starts on the named foot, else the dancer's dominant foot.
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
     context,
@@ -148,7 +153,7 @@ export function prepareWorkoutDance(
 
 /** Scale a pattern's forward offsets from figure steps to shoulder widths. */
 function forwardInSteps(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDance>,
+  context: IAutoMovieMotionHumanActionContext<Figure>,
   pattern: IAutoMovieMotionHumanFoot.IPattern<string>["pattern"],
 ): IAutoMovieMotionHumanFoot.IPattern<string>["pattern"] {
   const { hipHeight, shoulderHalfWidth } = context.body.measure;
