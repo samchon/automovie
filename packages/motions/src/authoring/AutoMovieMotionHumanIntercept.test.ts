@@ -70,6 +70,7 @@ import {
 import { preparedCurve } from "../internal/test/motions/preparedCurve";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
+import { variationBand } from "../internal/test/motions/variationBand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
@@ -989,6 +990,10 @@ describe("sport stock court receive", () => {
     assert.ok(giveTime !== undefined &&
         nclose(contactAt, 0.8, 1e-10) &&
         nclose(at("secured") - contact, giveTime, 1e-10), "the interception lands on the prepared flight and the give lasts the drawn give time");
+    // The draw itself lies within the give's declared 0.11 s (novice) to
+    // 0.17 s (elite) and its 20 to 6 % scatter at this receiver's timing skill.
+    const [shortest, longest] = variationBand(staged.skill.axes.timing, 0.11, 0.17, [0.2, 0.06]);
+    assert.ok(shortest <= giveTime! && giveTime! <= longest, `the drawn ${giveTime} s give lies within [${shortest}, ${longest}] s`);
     const holds: readonly IAutoMovieMotionPropHold[] = plan.holds ?? [];
     assert.deepEqual(holds.map(
         (hold: IAutoMovieMotionPropHold): AutoMovieHumanSide => hold.side,

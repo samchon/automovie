@@ -111,6 +111,7 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { variationBand } from "../internal/test/motions/variationBand";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../law/AutoMovieMotionHumanRefusal";
@@ -5439,6 +5440,10 @@ describe("base neutral", () => {
       return use!.value;
     }
     const period: number = drawn("swim.crawl.period");
+    // The draw itself lies within the crawl's cited 1.4 s cycle and its 6 to
+    // 2 % take-to-take scatter at this swimmer's timing skill.
+    const [shortest, longest] = variationBand(immersed.skill.axes.timing, 1.4, 1.4, [0.06, 0.02]);
+    assert.ok(shortest <= period && period <= longest, `the crawl's drawn ${period} s cycle lies within [${shortest}, ${longest}] s`);
     const length: number = drawn("swim.crawl.strokeLength");
     const middle = { ...origin, z: origin.z + length / 2 };
     const last = { ...origin, z: origin.z + length };
@@ -8285,6 +8290,10 @@ describe("sport swim modes", () => {
         (u: IAutoMovieMotionHumanVariation.IUse): boolean => u.key === key,
       );
       assert.ok(use !== undefined, `${stroke} reports ${key}`);
+      // The draw lies within the stroke's cited cycle and its 6 to 2 %
+      // take-to-take scatter at this swimmer's timing skill.
+      const [shortest, longest] = variationBand(context.skill.axes.timing, nominal, nominal, [0.06, 0.02]);
+      assert.ok(shortest <= use!.value && use!.value <= longest, `${stroke}'s drawn ${use!.value} s cycle lies within [${shortest}, ${longest}] s`);
       return use!.value;
     }
 
