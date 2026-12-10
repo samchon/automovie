@@ -49,7 +49,7 @@ test("a moving focus carries four distinct reactions and returns their arms to r
   const cue: number = 0.25;
   const reactionKinds = ["cheer", "deject", "startle", "brace"] as const;
   const point = (t: number): IAutoMovieVector3 => ({
-    x: -1.7 + 3.4 * Math.min(1, Math.max(0, (t - cue) / 1.35)), y: 1.4, z: 3.75,
+    x: -1.7 + 3.4 * Math.min(1, Math.max(0, (t - cue) / 0.96)), y: 1.4, z: 3.75,
   });
   const focus: IAutoMovieMotionHumanProp = {
     subject: "focus",

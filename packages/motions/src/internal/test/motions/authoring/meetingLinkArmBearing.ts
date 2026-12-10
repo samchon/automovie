@@ -36,12 +36,10 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../../../../index";
 
 import { nclose } from "@automovie/config";
 import { vclose } from "@automovie/config";
-import { captureRefusal } from "../captureRefusal";
 import { motionActionContext } from "../motionActionContext";
 
 type StopChange = "none" | "shiftedStop" | "shiftedOrigin" | "turnsAtStop";
@@ -646,15 +644,11 @@ export namespace meetingLinkArmBearing {
       ...refusals,
       ["separated", "reach", "holds[0]"] as const,
     ]) {
-      const result = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        film(change),
-      );
+      const [result] = film(change).errors;
       assert.ok(result?.kind === kind && result.axis === axis, `${change} is refused by its contact bound`);
     }
     if (effector !== "forearm") {
-      const blocked = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        film("blocked"),
-      );
+      const [blocked] = film("blocked").errors;
       const value: unknown = blocked?.value;
       assert.ok(blocked?.kind === "affordance" && blocked.axis === "holds[0]" &&
         typeof value === "object" && value !== null && "distance" in value &&
@@ -920,29 +914,19 @@ export namespace meetingLinkArmBearing {
       direction,
       2 * AutoMovieEngineFilmTolerance.SITE,
     );
-    const missed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      film(separated, touch),
-    );
+    const [missed] = film(separated, touch).errors;
     assert.ok(missed?.kind === "reach" && missed.axis === "holds[0]", "a separated surface refuses the staged hold");
-    const grip = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      film(partnerAt, { ...touch, kind: "grip" }),
-    );
+    const [grip] = film(partnerAt, { ...touch, kind: "grip" }).errors;
     assert.ok(grip?.kind === "parameter" && grip.axis === "holds[0].effector", "a bearing effector cannot close a gripping hold");
-    const expired = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      film(partnerAt, touch, offset + (opens + closes) / 2),
-    );
+    const [expired] = film(partnerAt, touch, offset + (opens + closes) / 2).errors;
     assert.ok(expired?.kind === "base" && expired.axis === "anchor", "the matching partner pose must cover the whole hold");
     if (effector === "chest") {
-      const wrongRegion = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        film(partnerAt, {
-          ...touch,
-          on: { type: "site", site: "sternum" },
-        }),
-      );
+      const [wrongRegion] = film(partnerAt, {
+        ...touch,
+        on: { type: "site", site: "sternum" },
+      }).errors;
       assert.ok(wrongRegion?.kind === "parameter" && wrongRegion.axis === "holds[0].on.site", "a sternum hold requires the upper-back surface");
-      const missingBase = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        film(partnerAt, touch, 2, false),
-      );
+      const [missingBase] = film(partnerAt, touch, 2, false).errors;
       assert.ok(missingBase?.kind === "base" && missingBase.axis === "holds[0].effector", "a sternum hold needs the pose written by its base");
     }
   }

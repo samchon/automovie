@@ -17,7 +17,7 @@ describe("prepare", () => {
     if (!fit.success) return;
     assert.equal(seen[0], ground);
     assert.deepEqual(seen[1], [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }]);
-    assert.deepEqual(fit.value.plane.point, { x: 1, y: 1, z: 0 });
+    assert.deepEqual(fit.data.plane.point, { x: 1, y: 1, z: 0 });
   });
   test("defers a subnormal centroid's division until after the live scale", () => {
     const tiny: number = 2 ** -1074;
@@ -26,6 +26,6 @@ describe("prepare", () => {
     assert.ok(fit.success);
     if (!fit.success) return;
     // The ground point sits at 2^-75; an early division would round the centroid to 0 or 2^-74.
-    assert.equal(fit.value.translation.x, 0);
+    assert.equal(fit.data.translation.x, 0);
   });
 });

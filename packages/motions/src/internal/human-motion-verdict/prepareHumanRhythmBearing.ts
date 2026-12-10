@@ -1,11 +1,13 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
 } from "@automovie/interface";
 
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
+import { findHumanContactLimb } from "../action-preparation/findHumanContactLimb";
 import { prepareReadHumanSupports } from "../human-contact-windows/prepareReadHumanSupports";
 
 /** Bind the last entered carrier's supports and the admitted custody windows. */
@@ -29,11 +31,10 @@ export function prepareHumanRhythmBearing(
     if (current !== undefined) {
       for (const contact of bearing.get(current)!(time)) {
         if (contact.load !== undefined && contact.load <= 0) continue;
-        switch (contact.part) {
-          case "leftHand": case "leftLowerArm": case "leftUpperArm": leftArm = true; break;
-          case "rightHand": case "rightLowerArm": case "rightUpperArm": rightArm = true; break;
-          case "seat": case "back": case "chest": trunk = true; break;
-        }
+        const limb: AutoMovieHumanLimb | undefined = findHumanContactLimb(contact.part);
+        leftArm ||= limb === "leftArm";
+        rightArm ||= limb === "rightArm";
+        trunk ||= contact.part === "seat" || contact.part === "back" || contact.part === "chest";
       }
       if (custody === undefined || !leftArm || !rightArm) {
         // A minimal film view can declare grips without a custody table.

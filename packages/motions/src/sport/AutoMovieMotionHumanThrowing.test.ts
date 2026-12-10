@@ -487,10 +487,7 @@ describe("sport stride ball display", () => {
       }
     }
 
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => film(cases[0]!, { ...origin, y: 8, z: origin.z + 1.55 }),
-    );
+    const [refusal] = film(cases[0]!, { ...origin, y: 8, z: origin.z + 1.55 }).errors;
     assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["reach", "target"], "unreachable world point");
 
     function film(row: IDelivery, target: IAutoMovieVector3): AutoMovieMotionHumanPerformance {
@@ -705,10 +702,7 @@ describe("sport styled ball display", () => {
       assert.ok(vclose(centre(arrival), shown, 1e-9), row.style + " replays the same displayed ball");
     }
 
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => film(cases[0]!, { ...target, y: 5 }),
-    );
+    const [refusal] = film(cases[0]!, { ...target, y: 5 }).errors;
     assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["reach", "target"], "unreachable elevation");
   });
 });

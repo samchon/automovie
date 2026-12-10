@@ -76,7 +76,7 @@ export function prepareHumanPlaybackState(
       first.finalize();
       givenForces = exerted(input, first);
       if (givenForces.length === 0) {
-        given(input, first);
+        given(input, first, rawEntities);
         return first;
       }
     }
@@ -94,7 +94,7 @@ export function prepareHumanPlaybackState(
     );
     if (!sameForces(exerted(input, second), givenForces))
       recordHumanRefusal(second, refuseShiftingForces(givenForces));
-    given(input, second);
+    given(input, second, rawEntities);
     return second;
   }
 

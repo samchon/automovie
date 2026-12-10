@@ -32,8 +32,8 @@ import {
 describe("act", async () => {
   const body = await humanFixtureBody("m-average");
 
-  function perform(params: IAutoMovieMotionHumanTouch.IParams): void {
-    new AutoMovieMotionHumanPerformance({
+  function perform(params: IAutoMovieMotionHumanTouch.IParams): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
       seed: "own-arm",
       performers: [
         {
@@ -54,20 +54,14 @@ describe("act", async () => {
   }
 
   test("refuses the hand of the arm its region lies on", () => {
-    assert.throws(
-      () =>
-        perform({
-          target: { kind: "self", region: "forearmLeft" },
-          hand: "left",
-          kind: "rub",
-          count: 1,
-        }),
-      (error: Error): boolean =>
-        error.name === "HumanRefusal" &&
-        /the left hand cannot touch the forearmLeft on its own arm/.test(
-          error.message,
-        ),
-    );
+    const [error] = perform({
+      target: { kind: "self", region: "forearmLeft" },
+      hand: "left",
+      kind: "rub",
+      count: 1,
+    }).errors;
+    assert.ok(error?.domain === "motion" &&
+      /the left hand cannot touch the forearmLeft on its own arm/.test(error.reason));
   });
 });
 

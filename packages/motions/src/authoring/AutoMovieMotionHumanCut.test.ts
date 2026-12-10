@@ -148,18 +148,9 @@ describe("cut phase", () => {
     );
     assert.ok(report.findings.every(({ check }) => check !== "skate" && check !== "slip"), "the take's cut window has no skate or slip");
 
-    const prefix: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => performance(body, "leftHeelStrikeLead"),
-    );
-    const outside: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => performance(body, "leftHeelStrike2", { start: 0, end: 0.5 }),
-    );
-    const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => performance(body, "leftHeelStrike2", undefined, "rightHeelStrike1"),
-    );
+    const [prefix] = performance(body, "leftHeelStrikeLead").errors;
+    const [outside] = performance(body, "leftHeelStrike2", { start: 0, end: 0.5 }).errors;
+    const [missing] = performance(body, "leftHeelStrike2", undefined, "rightHeelStrike1").errors;
     assert.ok(prefix?.kind === "cut" && prefix.axis === "cut" &&
         outside?.kind === "cut" && outside.axis === "cut", "source admission distinguishes the real marker from a prefix and checks its window");
     assert.ok(missing?.kind === "cut" && missing.axis === "event" &&

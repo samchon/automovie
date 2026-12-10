@@ -911,14 +911,12 @@ describe("sport defender facing placement", () => {
       template: AutoMovieMotionHumanEveryday.stand,
       params: { hold: 0.3 },
     } as const;
-    assert.throws(
-      () =>
-        performance(
-          person,
-          sprint.until({ type: "share", ratio: share }).play(stand),
-        ),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+    const airborne = performance(
+      person,
+      sprint.until({ type: "share", ratio: share }).play(stand),
+    );
+    assert.ok(
+      airborne.errors.some((error): boolean =>
         error.kind === "cut" &&
         error.performer === SUBJECT &&
         error.act === "stand" &&
@@ -927,8 +925,9 @@ describe("sport defender facing placement", () => {
         typeof error.value === "number" &&
         nclose(error.value, share, 1e-9) &&
         error.feasible?.kind === "alternatives" &&
-        error.feasible.values.some((window) => window.includes("lastFootfall")),
+        error.feasible.values.some((window) => window.includes("lastFootfall"))),
     );
+    assert.ok(airborne.segments(SUBJECT).every(({ id }) => id !== "set"));
 
     const legal = performance(
       person,

@@ -25,9 +25,7 @@ describe("AutoMovieEngineMotionGroundFit", (): void => {
 
   /** Unwrap a successful ground fit. */
   function value<Value>(
-    result:
-      | IAutoMovieMotionGroundFit.ISuccess<Value>
-      | IAutoMovieMotionGroundFit.IFailure,
+    result: IAutoMovieMotionGroundFit.IResult<Value>,
   ): Value {
     if (!result.success) throw new Error(result.errors[0]!.reason);
     return result.data;

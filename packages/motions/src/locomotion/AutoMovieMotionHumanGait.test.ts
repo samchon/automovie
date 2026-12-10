@@ -20,6 +20,7 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieResolvedBone,

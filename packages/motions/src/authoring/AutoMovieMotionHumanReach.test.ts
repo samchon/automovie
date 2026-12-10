@@ -4996,9 +4996,9 @@ describe("reach thread glove", () => {
 
     const narrow: IGloveFixture = fixture(wearer, grip, centre, 0.022, 0.018);
     const tight: AutoMovieMotionHumanPerformance = perform(wearer, narrow);
-    assert.throws(() => perform(wearer, narrow, tight), (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "affordance" &&
-      error.axis === "opening" && error.reason.includes("clearance"));
+    assert.ok(perform(wearer, narrow, tight).errors.some((error): boolean =>
+      error.kind === "affordance" &&
+      error.axis === "opening" && error.reason.includes("clearance")));
   });
 });
 
@@ -5645,9 +5645,9 @@ describe("reach thread material", () => {
 
     const narrow: IMaterialFixture = fixture(0.025, 0.018);
     const tight = place(narrow);
-    assert.throws(() => place(narrow, tight), (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "affordance" &&
-      error.axis === "opening" && typeof error.value === "number");
+    assert.ok(place(narrow, tight).errors.some((error): boolean =>
+      error.kind === "affordance" &&
+      error.axis === "opening" && typeof error.value === "number"));
   });
 });
 
@@ -6811,8 +6811,8 @@ describe("reach thread trousers", () => {
     assert.deepEqual(check, []);
 
     const narrow: ITrouserFixture = fixture(0.025);
-    assert.throws(() => play(narrow, play(narrow)), (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "affordance" && error.axis === "opening");
+    assert.ok(play(narrow, play(narrow)).errors.some((error): boolean =>
+      error.kind === "affordance" && error.axis === "opening"));
   });
 });
 

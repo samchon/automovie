@@ -254,7 +254,7 @@ test("an initial grip naming an unknown holder is a structural authoring error",
   const ball: IAutoMovieMotionHumanProp = stockCourtBall();
   assert.throws(() => AutoMovieMotionHumanPerformance.prepare({
     seed: "unknown initial holder",
-    performers: state.performers,
+    performers: [...state.performers],
     props: [{ ...ball, held: { subject: "missing", side: "left", site: "grip" } }],
     composition: { type: "sequence", parts: [] },
   }), (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&

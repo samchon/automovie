@@ -14,7 +14,6 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTouch,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -755,18 +754,14 @@ describe("touch observed prop", () => {
     assert.deepStrictEqual(contact(exact), exact.performance.time({ of: "withdraw", event: "start" }), "the exact cut retains the contact");
     assert.ok(meetsSite(exact), "contact at the cut still lands");
     for (const cut of [undefined, "contact"] as const) {
-      let refused: boolean = false;
-      try {
-        take("observed", late, -1.1, cut);
-      } catch (error: unknown) {
-        refused =
-          error instanceof AutoMovieMotionHumanRefusal &&
+      const refused: boolean = take("observed", late, -1.1, cut).performance.errors.some(
+        (error): boolean =>
           error.kind === "reach" &&
           error.axis === "region" &&
           typeof error.value === "number" &&
           error.value > 0.5 &&
-          error.reason.includes("strokeEnd");
-      }
+          error.reason.includes("strokeEnd"),
+      );
       assert.ok(refused, "a played unreachable contact refuses");
     }
   });
