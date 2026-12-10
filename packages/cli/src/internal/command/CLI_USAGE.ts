@@ -4,8 +4,8 @@ export const CLI_USAGE: string = `automovie: scaffold an AutoMovie project, and 
 Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
   pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]
-  automovie capture --module <file> [--props <json>] [--backend gpu|software] [--out <dir>] [--resume]
-                    [--world-root <role>=<path>] [<request>]
+  automovie capture --module <file> [--props <json>] [--backend gpu|software] [--timeout-ms <ms>]
+                    [--out <dir>] [--resume] [--world-root <role>=<path>] [<request>]
   automovie capture --file <video> [--out <dir>] [<request>]
   automovie capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>
                     (--projection-key <key> | --video-sha256 <hex> --stream <n>) [--view <v>] [--pass <p>] [--limit <n>]
@@ -13,11 +13,15 @@ Usage:
   automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
   automovie render --module <file> [--subject <name>] [--passes <passes>] [--props <json>] [--out <dir>]
-                   [--backend gpu|software] [--background scene|transparent]
+                   [--backend gpu|software] [--timeout-ms <ms>] [--background scene|transparent]
+                   [--checkpoint-dir <dir> --checkpoint-identity <sha256>]
   automovie review --url <inspector address> --seconds <s> [--out <dir>]
   automovie review --file <video> (--at <s> | --from <s> --to <s>) --note <text>
+                   [--reviewer <name> --decision <decision> --viewed <how>]
                    [--pick <u>:<v>,... --module <file> [--props <json>]] [--out <dir>]
-  automovie review --mark <review.json> [--file <video> (--at <s> | --from <s> --to <s>)]
+  automovie review --mark <review.json> [--file <video>] [--out <dir>]
+  automovie review --mark <review.json> --file <video> (--at <s> | --from <s> --to <s>) [--note <text>]
+                   [--reviewer <name> --decision <decision> --viewed <how>]
                    [--pick <u>:<v>,...] [--module <file> [--props <json>]] [--out <dir>]
   automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
   automovie motion-take save <source-module> <new-artifact> <output-seconds> [entry] [before|after]
@@ -89,8 +93,8 @@ Options:
                   checks the stage requires, and exit 1 unless every one
                   passed. --only limits what runs, not the gate.
   --json          check: print the report as JSON.
-  --props         capture, inspect, render, review: a JSON file the module's
-                  subjects(props) is called with; default null.
+  --props         capture --module, inspect, render, review: a JSON file the
+                  module's subjects(props) is called with; default null.
   --pick          review, with --file and one --at: points u:v, comma
                   separated, as fractions of the picture from its top-left
                   corner; the mark records what lies under them, drawn from the
@@ -100,11 +104,11 @@ Options:
                   review: the rendered film a new or rebound mark observes,
                   beside its render-report.json; reopening a mark, the same
                   film where it now lies.
-  --backend       capture, render: gpu (the host graphics driver, the default)
-                  or software (SwiftShader on the CPU, for a machine without a
-                  GPU or output that must not vary by machine).
-  --timeout-ms    capture, render: budget per browser navigation, subject
-                  preparation or draw call (default 120000 ms).
+  --backend       capture --module, render: gpu (the host graphics driver, the
+                  default) or software (SwiftShader on the CPU, for a machine
+                  without a GPU or output that must not vary by machine).
+  --timeout-ms    capture --module, render: budget per browser navigation,
+                  subject preparation or draw call (default 120000 ms).
   --resume        capture --module: reuse the stills an interrupted capture of
                   the same plan and source proved; draw the rest.
   --world-root    capture --module: <role>=<path>, the inspection path of a

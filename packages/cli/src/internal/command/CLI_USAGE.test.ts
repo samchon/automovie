@@ -23,9 +23,39 @@ test("names every option the capture, inspect, check, render and review commands
   assert.deepEqual(missing, []);
   // The pick options are documented for review, not only for capture.
   assert.match(CLI_USAGE, /^ {2}--pick {10}review/mu);
-  assert.match(CLI_USAGE, /^ {2}--props {9}capture, inspect, render, review:/mu);
+  assert.match(CLI_USAGE, /^ {2}--props {9}capture --module, inspect, render, review:/mu);
   // Render admits two request keys beside its own options.
   assert.match(CLI_USAGE, /^ {2}automovie render .*--subject .*--passes /mu);
+});
+
+test("writes every option each command admits into that command's usage lines", (): void => {
+  const lines: string[] = CLI_USAGE.split("\n");
+  const block: string[] = lines.slice(lines.indexOf("Usage:") + 1, lines.indexOf("", lines.indexOf("Usage:")));
+  // A usage line opens with its command word; a deeper indent continues it.
+  const usage: Map<string, string> = new Map();
+  let command: string = "";
+  for (const line of block) {
+    const head: RegExpExecArray | null = /^ {2}(?:npx |pnpm )?automovie (\S+)/u.exec(line);
+    if (head !== null) command = head[1]!;
+    else assert.match(line, /^ {3,}\S/u, `"${line}" continues no usage line`);
+    usage.set(command, `${usage.get(command) ?? ""} ${line}`);
+  }
+  const tables: readonly (readonly [string, readonly string[]])[] = [
+    // Capture reads its --resume switch beside the options that take a value.
+    ["capture", [...CAPTURE_OPTIONS, "resume"]],
+    ["inspect", INSPECT_HOST_OPTIONS],
+    ["check", Object.keys(CHECK_OPTIONS)],
+    ["render", RENDER_OPTIONS],
+    ["review", REVIEW_OPTIONS],
+  ];
+  for (const [name, options] of tables) {
+    const text: string = usage.get(name) ?? "";
+    assert.deepEqual(
+      options.filter((option: string): boolean => new RegExp(`--${option}(?![a-z-])`, "u").test(text) === false),
+      [],
+      `${name} usage lines`,
+    );
+  }
 });
 
 test("shows each motion-take form the command admits as its own usage line", (): void => {
