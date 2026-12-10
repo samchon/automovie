@@ -67,6 +67,10 @@ Verified causes in render-perf's scope, what was applied, and measurement state.
     - Run 48434399042 (1a50d7719b, after the ES builds, without the overlap): 121.4 s, about 267 ms per frame.
     - Run 48447809859 (066af25daa, with e82a6668f1): 83.6 s, about 183 ms per frame, or −31 %.
     - The other render commits between those heads draw only on request (the pose pass, diagnostics) or touch instance slots, so the overlap is the only per-frame change on that path. Kept.
+    - Where 48447809859's 83.6 s goes, from its progress lines (read 2026-12-10 16:57, render-perf):
+      - `render: mount` to frame 1 took 1.15 s. The last frame to `render: publish` took about 0.4 s: `encode` 46.95, `audit` 47.02, `publish` 47.36.
+      - In between, the pace barely changes from first frame to last: frames 1 to 30 took 5.47 s (189 ms each), 421 to 445 took 4.39 s (183 ms each), and 1 to 445 averaged 182 ms.
+      - The cost is therefore per frame, not start-up or encode. No run records a trace, so the split between SwiftShader's software rasterization and the page's per-frame JavaScript is unknown.
   - Cost found in `test-run` 48447809999: two cli tests of `renderVideoImplementation.test.ts` broke.
     - A frame refused while ahead still let the loop ask for the next one. Fixed (2026-12-10): once any requested frame is refused, no later frame is asked for. The new test "asks for no frame after one it already knows is refused" fails on the unguarded loop with an extra `frame 0.75` request (12:27-12:35, render-perf). With the guard and scaffold-cli's in-tree progress fix, `renderVideoImplementation.test.ts` passes 22 of 22 (12:35-12:55).
     - The CLI's progress record keeps the latest request, which under overlap is a write, not the draw the run waits on. That fix is the CLI's (dossier, Cross-owner requests).
