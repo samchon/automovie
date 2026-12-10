@@ -81,6 +81,7 @@ export function prepareSupportKeySolved(
     swings: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [],
     held: boolean = false,
     stancePrefer: boolean = false,
+    earlier: readonly IAutoMovieMotionHumanPosture[] = [],
   ): IAutoMovieMotionHumanPosture => {
     const points: ContactPoint[] = contacts.map(at);
     const forms: ISupportContactForm[] = contacts.map(
@@ -148,6 +149,19 @@ export function prepareSupportKeySolved(
       return admittedSupportPosture(from, previous.r.written);
     let start: IAutoMovieMotionHumanPosture =
       stated.violation < previous.violation ? preferred : from;
+    let least: number = Math.min(stated.violation, previous.violation);
+    // An earlier key on the same parts already bore where this one is placed
+    // when the stance returns to its places; it joins the same seed
+    // selection, measured on the same merit rows.
+    for (const seed of earlier) {
+      const evaluated: IHumanBodyFitMeritEvaluation = merit.evaluate(
+        vector(seed),
+      );
+      if (evaluated.violation < least) {
+        start = seed;
+        least = evaluated.violation;
+      }
+    }
     if (!merit.holds(previous.misses)) {
       if (swings.length === 0) {
         const closed: ReturnType<typeof raisedKnee> = raisedKnee(
@@ -171,8 +185,7 @@ export function prepareSupportKeySolved(
         );
         if (merit.holds(corrected.misses))
           return admittedSupportPosture(aligned, corrected.r.written);
-        if (corrected.violation < Math.min(stated.violation, previous.violation))
-          start = aligned;
+        if (corrected.violation < least) start = aligned;
       }
     }
     function fitted(

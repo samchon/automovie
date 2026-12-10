@@ -263,6 +263,30 @@ export function planSupport(
       legs: [],
     },
   ];
+  // The latest key before the last one (the solve's own `from`) that bore on
+  // the same parts in the same ways as a key's contacts: a stance returned to
+  // (the feet set back beside the hands after a handstand) bore there before,
+  // so that key seeds its solve where the merit finds it the least violated.
+  // A part set down anew is a new contact by identity, so the parts and their
+  // kinds are compared.
+  function bore(
+    on: readonly ISupportContactPlaced[],
+  ): IAutoMovieMotionHumanPosture[] {
+    for (let k: number = keys.length - 2; k >= 0; --k) {
+      const key: ISupportStepKey = keys[k]!;
+      if (
+        key.contacts.length === on.length &&
+        on.every((c: ISupportContactPlaced): boolean =>
+          key.contacts.some(
+            (p: ISupportContactPlaced): boolean =>
+              p.part === c.part && p.kind === c.kind,
+          ),
+        )
+      )
+        return [key.posture];
+    }
+    return [];
+  }
   // The floor places so far, which every key's place reads.
   let laid: SupportFloorLaid = floor.laid;
   let time: number = 0;
@@ -360,6 +384,7 @@ export function planSupport(
         heels(union, place),
         false,
         stance.prefer !== undefined,
+        bore(union),
       );
       keys.push({
         posture,
@@ -394,6 +419,7 @@ export function planSupport(
       heels(stance.contacts, place),
       held,
       stance.prefer !== undefined,
+      bore(stance.contacts),
     );
     heel?.check(posture);
     keys.push({
