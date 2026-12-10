@@ -6,19 +6,21 @@ import type { IQuadrupedForeAttachment } from "./IQuadrupedForeAttachment";
 import type { IQuadrupedForeSolution } from "./IQuadrupedForeSolution";
 import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
 import { glenoidQuadrupedScapula } from "./glenoidQuadrupedScapula";
+import { legQuadrupedScapula } from "./legQuadrupedScapula";
 import { leastQuadrupedScapula } from "./leastQuadrupedScapula";
+import { turnsQuadrupedForeFlexion } from "./turnsQuadrupedForeFlexion";
 
 /**
- * Fit a sagittal fore limb allowing the scapula to protect humeral flexion.
+ * Fit a fore limb allowing the scapula to protect humeral flexion.
  *
  * The candidate turns are the endpoints of the scapula's motion, the reach
  * circle about the moving shoulder, and a circle about the moving elbow at
- * each humeral limit. Each circle intersects the corresponding pivot-centred
- * orbit by the law of cosines. A candidate must pass the original limb solve
- * on its anatomical bend branch, since the circle alone has both branches.
- * Between crossings the planar branch cannot enter or leave the flexion or
- * reach band. Test the crossings themselves, and if roundoff displaces one,
- * refine from a feasible point inside the adjacent interval.
+ * each humeral limit on a sagittal foothold. Those circles intersect the
+ * corresponding pivot-centred orbit by the law of cosines. A spatial
+ * foothold uses the flexion crossings of the actual supported plane.
+ * Test every crossing against the original limb solve on its anatomical
+ * bend branch. When roundoff displaces an entry, refine from an admitted
+ * point in the adjacent interval.
  *
  * @param input The geometry and limits at the selected body height.
  * @param solve Fit the existing limb at the candidate shoulder, returning its
@@ -30,10 +32,10 @@ export function solveQuadrupedForeAttachment(
   solve: (shoulder: IAutoMovieVector3) => readonly IAutoMovieVector3[] | undefined,
 ): IQuadrupedForeSolution | undefined {
   const { joint, target, height, reach, margin, upper, flexion } = input;
-  // The circle construction requires a sagittal target. Floating-point
-  // placement error is smaller than a quarter of the reach margin.
-  if (Math.abs(target.x - joint.glenoid.x) > margin / 4) return undefined;
+  const lateral: number = target.x - joint.glenoid.x;
   const degree: number = AutoMovieArchetypeUnits.DEGREE;
+  const minimum: number = flexion.min * degree;
+  const maximum: number = flexion.max * degree;
   const nominal: number = leastQuadrupedScapula(joint, target, reach, height, margin);
   const original: IQuadrupedForeSolution | undefined = at(nominal);
   if (original !== undefined) return original;
@@ -44,17 +46,21 @@ export function solveQuadrupedForeAttachment(
   const toY: number = target.y - joint.pivot.y - height;
   const toZ: number = target.z - joint.pivot.z;
   const candidates: number[] = [0, -bound, bound];
-  for (const distance of [reach.minimum + margin, reach.maximum - margin])
-    crossings(fromY, fromZ, distance);
-  for (const limit of [flexion.min, flexion.max]) {
-    const sine: number = Math.sin(limit * degree);
-    const cosine: number = Math.cos(limit * degree);
-    crossings(
-      fromY + upper.y * cosine - upper.z * sine,
-      fromZ + upper.y * sine + upper.z * cosine,
-      lower,
-    );
-  }
+  for (const distance of [reach.minimum, reach.minimum + margin, reach.maximum - margin, reach.maximum])
+    if (Math.abs(lateral) <= distance)
+      crossings(fromY, fromZ, legQuadrupedScapula(distance, lateral));
+  if (Math.abs(lateral) > margin / 4)
+    candidates.push(...turnsQuadrupedForeFlexion(input, bound));
+  else
+    for (const limit of [minimum, maximum]) {
+      const sine: number = Math.sin(limit);
+      const cosine: number = Math.cos(limit);
+      crossings(
+        fromY + upper.y * cosine - upper.z * sine,
+        fromZ + upper.y * sine + upper.z * cosine,
+        lower,
+      );
+    }
   let best: IQuadrupedForeSolution | undefined;
   for (const direction of [-1, 1]) {
     const ordered: number[] = candidates
@@ -113,8 +119,8 @@ export function solveQuadrupedForeAttachment(
       upper.y * z - upper.z * y,
       upper.y * y + upper.z * z,
     );
-    const degrees: number = (absolute - turn) / degree;
-    return degrees >= flexion.min && degrees <= flexion.max
+    const relative: number = absolute - turn;
+    return relative >= minimum && relative <= maximum
       ? { turn, points }
       : undefined;
   }
@@ -123,11 +129,16 @@ export function solveQuadrupedForeAttachment(
   function crossings(y: number, z: number, radius: number): void {
     const a: number = Math.hypot(y, z);
     const b: number = Math.hypot(toY, toZ);
-    if (a <= 0 || b <= 0 || radius <= 0) return;
-    const cosine: number = (a * a + b * b - radius * radius) / (2 * a * b);
-    if (cosine < -1 || cosine > 1) return;
+    const inner: number = Math.abs(a - b);
+    const outer: number = a + b;
+    if (a <= 0 || b <= 0 || radius < inner || radius > outer) return;
     const centre: number = Math.atan2(y * toZ - z * toY, y * toY + z * toZ);
-    const half: number = Math.acos(cosine);
+    // Read the cosine law's half-angle without subtracting from an almost
+    // unit cosine. Its numerator and denominator vanish on opposite tangencies.
+    const half: number = 2 * Math.atan2(
+      Math.sqrt((radius - inner) * (radius + inner)),
+      Math.sqrt((outer - radius) * (outer + radius)),
+    );
     for (const root of [centre - half, centre + half]) {
       const turn: number = Math.atan2(Math.sin(root), Math.cos(root));
       if (Math.abs(turn) > bound) continue;
