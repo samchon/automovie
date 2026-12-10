@@ -105,7 +105,7 @@ export namespace AutoMovieCliProductionPageTypes {
     /** The JavaScript the bundle is written for. */
     target: "es2022";
 
-    /** The CommonJS handling the published SDK needs. */
+    /** The CommonJS handling `@automovie/human`'s require cycle needs. */
     commonjsOptions: CommonjsOptions;
   }
 }

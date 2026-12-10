@@ -65,7 +65,7 @@ export function writeProductionModulePage(
 
 /**
  * The config file names Vite looks for in a root, in Vite's order
- * (`DEFAULT_CONFIG_FILES` in vite 5.4 `src/node/constants.ts`), so a
+ * (`DEFAULT_CONFIG_FILES` in vite 7.3.8 `src/node/constants.ts`), so a
  * production that renames its config keeps it in every CLI page.
  */
 const VITE_CONFIG_FILES: readonly string[] = [

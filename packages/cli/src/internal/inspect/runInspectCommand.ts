@@ -26,8 +26,6 @@ export async function runInspectCommand(
   // The module's props, read before anything is served.
   const data: unknown = readInspectProps(root, options.props);
 
-  // Vite's CommonJS entry warns once per load; the command loads it on purpose.
-  process.env.VITE_CJS_IGNORE_WARNING = "true";
   const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
     root,
     module: options.module,
