@@ -15,6 +15,7 @@ import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
+import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
@@ -231,8 +232,9 @@ export async function runCaptureCommand(
         props:
           options.props === null
             ? null
-            : JSON.parse(
+            : parseJsonFile(
                 await fs.readFile(path.resolve(root, options.props), "utf8"),
+                options.props,
               ),
         ...(options.out === null ? { admitFolder } : { out: options.out }),
         storage,

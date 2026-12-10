@@ -6,6 +6,7 @@ import * as path from "node:path";
 
 import { hashFile } from "../file/hashFile";
 import { hashText } from "../file/hashText";
+import { parseJsonFile } from "../file/parseJsonFile";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 
@@ -128,9 +129,11 @@ async function readInstalledPackages(
       const folder: string | null = await locate(from, name);
       if (folder === null || seen.has(folder)) continue;
       seen.add(folder);
-      const manifest: IPackageManifest = JSON.parse(
-        await fs.readFile(path.join(folder, "package.json"), "utf8"),
-      );
+      const manifestFile: string = path.join(folder, "package.json");
+      const manifest: IPackageManifest = parseJsonFile(
+        await fs.readFile(manifestFile, "utf8"),
+        manifestFile,
+      ) as IPackageManifest;
       found.push([
         manifest.name,
         manifest.version,

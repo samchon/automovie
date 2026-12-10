@@ -14,6 +14,7 @@ import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
 import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
+import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
 import { assertRenderRequestKeys } from "./assertRenderRequestKeys";
@@ -45,8 +46,9 @@ export async function runRenderCommand(
   const data: unknown =
     options.props === null
       ? null
-      : JSON.parse(
+      : parseJsonFile(
           await fs.readFile(path.resolve(root, options.props), "utf8"),
+          options.props,
         );
   const ffmpeg: string = resolveFfmpeg({
     env: props.env,

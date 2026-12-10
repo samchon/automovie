@@ -206,7 +206,7 @@ describe("readCaptureRetainedFrames", () => {
     });
   });
 
-  test("refuses a changed record, another subject or stream, an incomplete record and a drawn query of a decoded record", async () => {
+  test("refuses a changed record, another subject or stream, an incomplete record, a record that is not JSON and a drawn query of a decoded record", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const rows: readonly IRow[] = [
         { frame: 3, file: "frame-3.png", fileSha256: hash(still) },
@@ -240,6 +240,16 @@ describe("readCaptureRetainedFrames", () => {
       await assert.rejects(
         readCaptureRetainedFrames({ ...props, recordSha256: running }),
         /complete subject clip/u,
+      );
+      // The expected digest of bytes that are not JSON names the record.
+      const text: Buffer = Buffer.from("not json");
+      await fs.writeFile(path.join(root, "record.json"), text);
+      await assert.rejects(
+        readCaptureRetainedFrames({ ...props, recordSha256: hash(text) }),
+        (error: unknown): boolean =>
+          error instanceof Error &&
+          error.message === `${path.join(root, "record.json")} is not JSON` &&
+          error.cause instanceof SyntaxError,
       );
     });
   });

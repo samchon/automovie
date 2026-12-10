@@ -8,6 +8,7 @@ import * as path from "node:path";
 
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import { hashBytes } from "../file/hashBytes";
+import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 
 /** Read a recorded capture using its retained documents. */
@@ -36,7 +37,10 @@ export async function readCaptureRetainedFrames(
     throw new Error(
       `Capture record ${recordFile} does not match its expected SHA-256.`,
     );
-  const value: unknown = JSON.parse(recordBytes.toString("utf8"));
+  const value: unknown = parseJsonFile(
+    recordBytes.toString("utf8"),
+    recordFile,
+  );
   const stored: AutoMovieEngineCaptureRecord.IRetainedFrames | null =
     AutoMovieEngineCaptureRecord.retainedFrames(value);
   if (stored === null || stored.subject !== props.subject)
