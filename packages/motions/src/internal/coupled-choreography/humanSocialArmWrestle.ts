@@ -8,10 +8,10 @@ import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 /**
  * Arm wrestling across a table: both perform `armWrestle` on one point of the
  * table's top, `table` in world metres, and `winner` pins the other after
- * `seconds` of struggle (3 when absent), the forearms ending `pin` degrees
- * from upright (the law's own when absent; an angle past either arm's range
- * is refused with the angle it holds). Register the `armWrestle` law with it.
- * The pin lands 3 s after the go when `seconds` is absent, the forearms
+ * `duration` seconds of struggle (3 when absent), the forearms ending `pin`
+ * degrees from upright (the law's own when absent; an angle past either arm's
+ * range is refused with the angle it holds). Register the `armWrestle` law
+ * with it. The pin lands 3 s after the go when `duration` is absent, the forearms
  * ending 70 degrees from upright (`armWrestle.PIN`, provisional: no timing or
  * angle study); a friendly contest, a show of strength.
  */

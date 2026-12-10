@@ -6,6 +6,9 @@ import type {
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
 
+import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS } from "../internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS";
+import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND } from "../internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND";
+import { HUMAN_TOUCH_EMBLEM_HAND_ON_HEART } from "../internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART";
 import { prepareHumanKiss } from "../internal/kiss/prepareHumanKiss";
 import { prepareHumanHighFive } from "../internal/partner-contact/prepareHumanHighFive";
 import { prepareHumanTouch } from "../internal/touch-contact/prepareHumanTouch";
@@ -88,5 +91,78 @@ export namespace AutoMovieMotionHumanTouch {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareHumanHighFive(context);
+  }
+
+  /**
+   * A hand on the heart: the right palm laid and held on the left chest, a
+   * row of {@link touch}.
+   *
+   * @param context The occurrence with the touch's remaining parameters.
+   * @returns The prepared reach, hold and return.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link touch}.
+   * @mechanics delegated
+   */
+  export function handOnHeart(
+    context: IAutoMovieMotionHumanActionContext<
+      Omit<
+        IAutoMovieMotionHumanTouch.IParams,
+        keyof IAutoMovieMotionHumanTouch.ITouchTargetEffectorKindHandPreset
+      >
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanTouch({
+      ...context,
+      params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_HAND_ON_HEART },
+    });
+  }
+
+  /**
+   * A blown kiss's first half, a row of {@link touch}: the right index
+   * fingertip, laid flat, tapped once on the lips and held 0.2 s, then away.
+   * {@link blownKissSend} sweeps the open hand forward after it.
+   *
+   * @param context The occurrence with the touch's remaining parameters.
+   * @returns The prepared reach, tap and return.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link touch}.
+   * @mechanics delegated
+   */
+  export function blownKiss(
+    context: IAutoMovieMotionHumanActionContext<
+      Omit<
+        IAutoMovieMotionHumanTouch.IParams,
+        "target" | "effector" | "kind" | "hand" | "count" | "hold" | "tangent"
+      >
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanTouch({
+      ...context,
+      params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_BLOWN_KISS },
+    });
+  }
+
+  /**
+   * A blown kiss's send, a row of {@link touch} played after
+   * {@link blownKiss}: the open hand, palm up, swept forward from the lips and
+   * held 0.3 s at the shoulder's height, 0.818 of the stature, the forearm
+   * and the hand's length ahead, 0.146 and 0.108 of it (Drillis and Contini's
+   * segment proportions, as Winter tabulates them).
+   *
+   * @param context The occurrence with the touch's remaining parameters.
+   * @returns The prepared sweep, hold and return.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link touch}.
+   * @mechanics delegated
+   */
+  export function blownKissSend(
+    context: IAutoMovieMotionHumanActionContext<
+      Omit<
+        IAutoMovieMotionHumanTouch.IParams,
+        keyof IAutoMovieMotionHumanTouch.ITouchTargetEffectorKindHoldPreset
+      >
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanTouch({
+      ...context,
+      params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND },
+    });
   }
 }

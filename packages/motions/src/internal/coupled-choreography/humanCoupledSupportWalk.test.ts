@@ -9,7 +9,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieChain,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBones,
@@ -20,10 +20,11 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanSocial,
 } from "../../index";
-import { humanCarriedBearing } from "../assisted-transitions/humanCarriedBearing";
-import { humanCarriedBorne } from "../assisted-transitions/humanCarriedBorne";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 import { humanCoupledSupportWalk } from "./humanCoupledSupportWalk";
 
@@ -34,11 +35,12 @@ import { humanCoupledSupportWalk } from "./humanCoupledSupportWalk";
  *
  * 1. Everyone faces +Z, the helper on the helped person's left (+X) and the
  *    second helper on their right, and after a short stand the record's three
- *    acts play together: a small woman and a man helping a man, and a man and
- *    a small woman helping a small woman. Before the fix the first refused:
- *    the walked man was registered at the small woman's rib height and held
- *    at the second man's, and the fit ended `penaltyIterationLimit` with the
- *    left hand 140.73 mm short.
+ *    acts play together in the record's order, the helped person first: a
+ *    small woman and a man helping a man, and a man and a small woman helping
+ *    a small woman. Before the fix the first refused: the walked man was
+ *    registered at the small woman's rib height and held at the second man's,
+ *    and the fit ended `penaltyIterationLimit` with the left hand 140.73 mm
+ *    short.
  * 2. Midway through the walk, each helper's palms lie within a hand's
  *    thickness of the regions they hold: the helper's left palm on the helped
  *    left wrist drawn over its shoulders and its right palm on the far hip or
@@ -47,10 +49,12 @@ import { humanCoupledSupportWalk } from "./humanCoupledSupportWalk";
  * 3. Midway through the walk, all three stand on the floor, each lowest sole
  *    within 3 cm of it, and stay side by side across the heading: helper,
  *    helped person, second helper.
+ * 4. A walk of no seconds refuses on `duration`, as a walk of a positive
+ *    length is admitted by the scenarios above.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the cast, its sides, the refusal the fix removed and the read holds and footing.
- * @evidence contracts/development/testing.md#behavioral-verification The mutual record's acts play through the public performance, and its displayed bones are read.
- * @evidence contracts/development/testing.md#independent-expectations A held region lies within a palm's thickness of the palm holding it, a standing sole lies on the floor, and the sides follow from the documented staging.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the cast, its sides, the order of placement, the refusal the fix removed, the read holds and footing and the duration refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification The mutual record's acts play through the public performance and the public Social templates, and its displayed bones are read.
+ * @evidence contracts/development/testing.md#independent-expectations A held region lies within a palm's thickness of the palm holding it, a standing sole lies on the floor, the sides follow from the documented staging, and a walk needs positive seconds.
  */
 describe("coupled support walk", () => {
   /** The cast, the helped person in the middle. */
@@ -99,21 +103,21 @@ describe("coupled support walk", () => {
           CAST,
         );
         const chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(CAST[role]);
-        return act.name === "borne"
+        return act.name === "supportedWalk"
           ? ({
               chain,
               playing: {
-                name: "borne",
-                template: humanCarriedBorne,
-                params: act.params as IAutoMovieMotionHumanCarried.IBorne,
+                name: "supportedWalk",
+                template: AutoMovieMotionHumanSocial.supportedWalk,
+                params: act.params as IAutoMovieMotionHumanCoupled.ISupportedWalk,
               },
             } as AutoMovieMotionHumanChain.IPart)
           : ({
               chain,
               playing: {
-                name: "bearing",
-                template: humanCarriedBearing,
-                params: act.params as IAutoMovieMotionHumanCarried.IBearing,
+                name: "supportingWalk",
+                template: AutoMovieMotionHumanSocial.supportingWalk,
+                params: act.params as IAutoMovieMotionHumanCoupled.ISupportingWalk,
               },
             } as AutoMovieMotionHumanChain.IPart);
       }),
@@ -144,8 +148,7 @@ describe("coupled support walk", () => {
     );
   }
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("Walk one person between two helpers of other builds than theirs", async () => {
+  test("Walk one person between two helpers of other builds than theirs", { timeout: 600_000 }, async () => {
     const man: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const woman: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
     const casts: readonly [string, Record<HumanCoupledSupportWalkRole, IAutoMovieMotionHumanBody>][] = [
@@ -195,5 +198,25 @@ describe("coupled support walk", () => {
       }
       assert.ok(across("helper") > across("helped") && across("helped") > across("second"), `${label}: helper, helped and second stand side by side across the heading`);
     }
+  });
+
+  test("refuses a supported walk of no seconds", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    assert.throws(
+      () =>
+        AutoMovieMotionHumanSocial.supportingWalk(
+          motionActionContext<IAutoMovieMotionHumanCoupled.ISupportingWalk>(body, {
+            duration: 0,
+            of: CAST.helped,
+            beside: CAST.second,
+            side: "left",
+          }),
+        ),
+      (error: unknown) =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "parameter" &&
+        error.axis === "duration",
+      "a walk of 0 s refuses on its duration",
+    );
   });
 });

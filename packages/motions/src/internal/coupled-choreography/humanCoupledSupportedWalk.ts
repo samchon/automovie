@@ -1,0 +1,100 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCoupled,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEffectorHand,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import type { SupportWalkInstant } from "./SupportWalkInstant";
+import { prepareSupportWalk } from "./prepareSupportWalk";
+
+/**
+ * `AutoMovieMotionHumanSocial.supportedWalk`.
+ *
+ * @param context The helped person's context and the two helpers.
+ * @returns The prepared drape and walk.
+ */
+export function humanCoupledSupportedWalk(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportedWalk>,
+): IAutoMovieMotionHumanPrepared {
+  const { helper, second } = context.params;
+  const drawn = (
+    side: AutoMovieHumanSide,
+    subject: string,
+  ): { goal: IAutoMovieMotionHumanEffectorGoal; travel: number } => {
+    const effector: IAutoMovieMotionHumanEffectorHand = {
+      type: "hand",
+      side,
+      surface: "wrist",
+    };
+    const goal: IAutoMovieMotionHumanEffectorGoal = {
+      effector,
+      target: {
+        type: "offset",
+        of: { type: "root" },
+        transform: AutoMovieMotionHumanFrame.prepareRelative(context, {
+          target: {
+            type: "site",
+            entity: subject,
+            site: side === "left" ? "neckLeft" : "neckRight",
+          },
+          in: { type: "root" },
+        })(0),
+      },
+      align: "contact",
+      track: "live",
+    };
+    return {
+      goal,
+      travel: AutoMovieMotionHumanReach.prepareMeasure(context, {
+        limb: side === "left" ? "leftArm" : "rightArm",
+        side,
+        target: goal.target,
+        effector,
+      })(0).travel,
+    };
+  };
+  const left = drawn("left", helper);
+  const right = drawn("right", second);
+  const need: number = AutoMovieMotionHumanVariation.transport(context, {
+    distance: Math.max(left.travel, right.travel),
+    target: 0,
+  }).duration;
+  const { phases, walk } = prepareSupportWalk(
+    context,
+    "helped",
+    [
+      { role: "helper", subject: helper },
+      { role: "second", subject: second },
+    ],
+    need,
+  );
+  const arm = (
+    side: AutoMovieHumanSide,
+    goal: IAutoMovieMotionHumanEffectorGoal,
+  ): IAutoMovieMotionHumanReach.IArm<SupportWalkInstant> => ({
+    phases,
+    side,
+    stages: [{ type: "goal", goal, start: "walk", end: "end" }],
+    beneath: walk,
+    recourse: [],
+  });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: walk,
+    parts: [
+      AutoMovieMotionHumanReach.both(context, {
+        left: arm("left", left.goal),
+        right: arm("right", right.goal),
+      }),
+    ],
+    interrupts: {},
+  });
+}
