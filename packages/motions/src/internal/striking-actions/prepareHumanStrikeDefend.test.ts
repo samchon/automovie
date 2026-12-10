@@ -6,14 +6,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanKick,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -22,23 +20,22 @@ import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
 /**
- * A punch from `a` at `b`'s face, a jab unless `punch` names another or a
- * `row` is placed instead, and `b`'s defence against `against`.
- */
-function defend(
-  body: IAutoMovieMotionHumanBody,
-  params: IAutoMovieMotionHumanDefend.IParams,
-  punch: Pick<IAutoMovieMotionHumanPunch.IParams, "technique" | "hand"> = { technique: "straight" },
-  row?: "jab",
-): IAutoMovieMotionHumanSegment {
-  return defended(body, params, { punch, ...(row === undefined ? {} : { row }) }).segment;
-}
-
-/**
- * The defence of `defend` with its performance: against the punch or row it
- * names, or a kick at `b`'s region when `kick` is given.
+ * A placed defence against a named strike, together with its performance.
  */
 function defended(
+  body: IAutoMovieMotionHumanBody,
+  params: IAutoMovieMotionHumanDefend.IParams,
+  strike: Parameters<typeof stageDefense>[2],
+): { performance: AutoMovieMotionHumanPerformance; segment: IAutoMovieMotionHumanSegment } {
+  const performance: AutoMovieMotionHumanPerformance = stageDefense(body, params, strike);
+  assert.deepEqual(performance.errors, []);
+  const segment = performance.segments("b").find((candidate) => candidate.name === "defend");
+  assert.ok(segment, "the admitted defense plays");
+  return { performance, segment };
+}
+
+/** Stage the same film for admitted and refused defenses. */
+function stageDefense(
   body: IAutoMovieMotionHumanBody,
   params: IAutoMovieMotionHumanDefend.IParams,
   strike: {
@@ -50,7 +47,7 @@ function defended(
     /** Seconds `b` guards before the defence opens; 0.8 when absent. */
     busy?: number;
   },
-): { performance: IAutoMovieMotionHumanPerformance.IView; segment: IAutoMovieMotionHumanSegment } {
+): AutoMovieMotionHumanPerformance {
   const face: (subject: string) => IAutoMovieMotionTarget = (subject) => ({
     kind: "person",
     subject,
@@ -90,7 +87,7 @@ function defended(
             anchor: "jab",
             discipline: STRIKING_DISCIPLINE,
           });
-  const performance: IAutoMovieMotionHumanPerformance.IView = new AutoMovieMotionHumanPerformance({
+  return new AutoMovieMotionHumanPerformance({
     seed: "defend",
     performers: (["a", "b"] as const).map((subject) => ({
       subject,
@@ -109,10 +106,6 @@ function defended(
         .play({ name: "defend", template: AutoMovieMotionHumanStrike.defend, params }),
     ).node,
   });
-  return {
-    performance,
-    segment: performance.segments("b").find((segment) => segment.name === "defend")!,
-  };
 }
 
 /** The limbs whose bones a defence offers, each named once, sorted. */
@@ -147,10 +140,10 @@ describe("prepareHumanStrikeDefend", () => {
   // preparation shows the least; a rear hook shows more and leaves the time.
   test("sets a late cover after a rear hook's contact, within half its movement", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    const late: IAutoMovieMotionHumanSegment = defend(
+    const { segment: late } = defended(
       body,
       { kind: "cover", against: "jab", outcome: "late" },
-      { technique: "hook", hand: "rear" },
+      { punch: { technique: "hook", hand: "rear" } },
     );
     const movement: number = at(late, "set") - at(late, "read");
     const margin: number = at(late, "contact") - at(late, "set");
@@ -160,24 +153,22 @@ describe("prepareHumanStrikeDefend", () => {
 
   test("refuses an in-time cover no reaction to a jab can reach", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    assert.throws(
-      () => defend(body, { kind: "cover", against: "jab", outcome: "inTime" }),
-      (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis.endsWith("outcome"),
-    );
+    const refused = stageDefense(body, { kind: "cover", against: "jab", outcome: "inTime" }, {});
+    assert.ok(refused.errors.some(({ axis }) => axis.endsWith("outcome")));
   });
 
   // A row is read as the strike it fixes: the jab row is the lead straight,
   // whose preparation shows too little for even a late cover.
   test("reads the jab row as the lead straight it fixes", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    for (const row of [undefined, "jab"] as const)
-      assert.throws(
-        () => defend(body, { kind: "cover", against: "jab", outcome: "late" }, undefined, row),
-        (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal && error.axis.endsWith("outcome"),
-        row ?? "punch",
+    for (const row of [undefined, "jab"] as const) {
+      const refused = stageDefense(
+        body,
+        { kind: "cover", against: "jab", outcome: "late" },
+        row === undefined ? {} : { row },
       );
+      assert.ok(refused.errors.some(({ axis }) => axis.endsWith("outcome")), row ?? "punch");
+    }
   });
 
   /**
@@ -305,21 +296,15 @@ describe("prepareHumanStrikeDefend", () => {
     }).segment;
     assert.ok(nearly(late.offset, hit - 0.01), `opens at ${late.offset}`);
     assert.ok(at(late, "read") >= 0, `reads at ${at(late, "read")} on its own clock`);
-    let refusal: unknown;
-    try {
-      defended(body, params, { ...hook, busy: hit + 0.05 });
-    } catch (error: unknown) {
-      refusal = error;
-    }
+    const refusal = stageDefense(body, params, { ...hook, busy: hit + 0.05 }).errors[0];
     assert.ok(
-      refusal instanceof AutoMovieMotionHumanRefusal &&
-        refusal.axis === "against" &&
+      refusal?.axis === "against" &&
         typeof refusal.value === "number" &&
         nearly(refusal.value, hit + 0.05) &&
         refusal.feasible?.kind === "range" &&
         refusal.feasible.maximum !== null &&
         nearly(refusal.feasible.maximum, hit),
-      String(refusal),
+      JSON.stringify(refusal),
     );
   });
 
@@ -362,11 +347,7 @@ describe("prepareHumanStrikeDefend", () => {
 
   test("refuses a defence against an action that is no strike", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    assert.throws(
-      () => defend(body, { kind: "cover", against: "stance" }),
-      (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal ||
-        (error instanceof Error && error.message.includes("against")),
-    );
+    const refused = stageDefense(body, { kind: "cover", against: "stance" }, {});
+    assert.ok(refused.errors.some(({ axis }) => axis === "against"));
   });
 });

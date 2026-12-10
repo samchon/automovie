@@ -748,14 +748,8 @@ describe("actions stand take", () => {
         Math.round((segment.end - segment.entryTime) * 1e6) / 1e6,
       ]), [["stand", 1.2]], "stand segment");
 
-    let refused: AutoMovieMotionHumanRefusal | undefined;
-    try {
-      take(0).segments("a");
-    } catch (error) {
-      if (error instanceof AutoMovieMotionHumanRefusal) refused = error;
-      else throw error;
-    }
-    assert.deepStrictEqual(refused === undefined ? undefined : [refused.kind, refused.axis], ["parameter", "hold"], "zero hold refused");
+    const refused = take(0).errors[0];
+    assert.deepStrictEqual([refused?.kind, refused?.axis], ["parameter", "hold"], "zero hold refused");
 
     const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
     const props: IAutoMovieMotionHumanProp[] = sides.map(

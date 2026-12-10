@@ -2216,7 +2216,7 @@ function measureStagedCrowd(specification: StagedCrowdScenario.IStagedCrowdSpeci
         hash(
           evidenceJson({
             bones: bind.value.map((read) => read(time)),
-            contacts: contacts.value(time),
+            contacts: contacts.data(time),
           }),
         ),
       specification.duration,

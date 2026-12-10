@@ -166,10 +166,11 @@ import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 test("a free standing hold breathes while a zero-sway reference stays fixed", async () => {
   const { state } = await standingPerformanceState();
   const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
-  const reader = (sway?: number) => {
+  const reader = (sway?: number, props?: readonly IAutoMovieMotionHumanProp[]) => {
     const result = AutoMovieMotionHumanPerformance.prepare({
       seed: "standing hold",
       performers: [performer],
+      ...(props === undefined ? {} : { props }),
       composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
         name: "stand",
         template: AutoMovieMotionHumanEveryday.stand,
@@ -182,6 +183,11 @@ test("a free standing hold breathes while a zero-sway reference stays fixed", as
   };
   const free = reader();
   const still = reader(0);
+  const ball: IAutoMovieMotionHumanProp = {
+    ...stockCourtBall(),
+    held: { subject: performer.subject, side: "right", site: "grip" },
+  };
+  const loaded = reader(undefined, [ball]);
   const bind = preparePoseBones(performer.body, ["head", "leftFoot", "rightFoot"]);
   const at = bind(free(0.5));
   const later = bind(free(2.5));
@@ -194,6 +200,7 @@ test("a free standing hold breathes while a zero-sway reference stays fixed", as
   assert.ok(0 < headTravel && headTravel < 0.01, `quiet hold moved ${headTravel} m`);
   assert.deepEqual(free(2.5), free(2.5));
   assert.deepEqual(still(2.5), still(0.5));
+  assert.deepEqual(loaded(2.5), loaded(0.5), "an authored hold keeps its grasp frame");
 });
 
 test("collects refusals without publishing an unrealized action or its event", async () => {
@@ -273,12 +280,13 @@ test("collects refusals without publishing an unrealized action or its event", a
   assert.equal(display.success, true);
   if (!display.success) return;
   for (const time of instants) {
-    const shown = display.data(time).people[0]!;
-    const bones = shown.bones!.filter((bone) => bone !== undefined);
+    const shown: IAutoMovieMotionHumanPerformance.IDisplayedFrame = display.data(time).people[0]!;
+    const bones: readonly IAutoMovieResolvedBone[] = shown.bones!.filter((bone) => bone !== undefined);
     assert.ok(bones.length > 20);
     for (const { worldPosition, worldRotation } of bones)
       assert.ok([...Object.values(worldPosition), ...Object.values(worldRotation)].every(Number.isFinite));
-    const planted = shown.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
+    const planted: readonly IAutoMovieMotionHumanPerformance.IDisplayedContact[] =
+      shown.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
     assert.deepEqual(planted.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
     for (const { effector, support } of planted) {
       assert.ok(effector.geometry.type !== "unavailable" && support.geometry.type !== "unavailable");

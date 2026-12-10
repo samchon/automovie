@@ -20,10 +20,8 @@ import {
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionProp,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 
 describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () => {
@@ -151,7 +149,7 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
     );
 
     // 3. An empty hand.
-    const empty = captureRefusal(AutoMovieMotionHumanRefusal, () => play(false).end);
+    const empty = play(false).errors[0];
     assert.equal(empty?.kind, "affordance");
     assert.equal(empty?.axis, "prop");
   });

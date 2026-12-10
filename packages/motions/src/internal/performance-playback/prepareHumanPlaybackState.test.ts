@@ -14,7 +14,6 @@ import { AutoMovieMotionHumanChain } from "../../index";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlaybackState } from "./prepareHumanPlaybackState";
 
 describe("prepareHumanPlaybackState", () => {
@@ -193,13 +192,8 @@ describe("prepareHumanPlaybackState", () => {
       },
     };
 
-    assert.throws(
-      () => prepareHumanPlaybackState(input),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "participant" &&
-        error.axis === "forces",
-    );
+    const state = prepareHumanPlaybackState(input);
+    assert.ok(state.diagnostics?.some(({ kind, axis }) => kind === "participant" && axis === "forces"));
   });
 
   test("takes one state build on the no-force, no-cue path", async () => {

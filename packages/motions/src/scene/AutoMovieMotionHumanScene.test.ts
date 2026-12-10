@@ -31,11 +31,9 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanScene,
 } from "../index";
 import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 
 describe("AutoMovieMotionHumanScene recipes", () => {
@@ -244,10 +242,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
           CLOCK_ERROR,
         ) &&
         nclose(still.time(RECORDED_CUE), TAPE + OFFSET, CLOCK_ERROR), "the replacement stops the first stand before the recorded line");
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => stage(early, LIVE_CUE, { type: "still", hold: 0.4 }),
-    );
+    const refused = stage(early, LIVE_CUE, { type: "still", hold: 0.4 }).errors[0];
     assert.ok(refused?.performer === "listener" &&
         refused.act === "stand" &&
         refused.kind === "parameter" &&
@@ -346,17 +341,13 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     for (const time of [take.end, placed, release])
       assert.ok(AutoMovieEngineVector3.distance(readMug(time).position, mark) <= 0.01, `the vessel rests within 10 mm of the mark at ${time} s`);
 
-    const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        stage(
-          {
-            type: "receptacle",
-            onto: { prop: tray.subject, point: "mugSocket" },
-          },
-          [mug, tray],
-        ),
-    );
+    const missing = stage(
+      {
+        type: "receptacle",
+        onto: { prop: tray.subject, point: "mugSocket" },
+      },
+      [mug, tray],
+    ).errors[0];
     assert.ok(missing?.kind === "affordance" &&
         missing.axis === "onto" &&
         missing.value === "tray.mugSocket", "a receptacle cannot receive the vessel without its named socket");
@@ -422,14 +413,10 @@ describe("AutoMovieMotionHumanScene recipes", () => {
         act.motion.events.some(({ name }) => name === "gazeOn"),
       ) &&
         travel.motion.events.some(({ name }) => name.includes("HeelStrike")), "the two looks publish gaze and walking retains its heel strikes");
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        stage({
-          type: "planted",
-          target: { kind: "point", at: { x: 0, y: 1.6, z: -2 }, frame: "world" },
-        }),
-    );
+    const refused = stage({
+      type: "planted",
+      target: { kind: "point", at: { x: 0, y: 1.6, z: -2 }, frame: "world" },
+    }).errors[0];
     assert.ok(refused?.kind === "parameter" && refused.axis === "yaw", "a willed look straight behind needs a stimulus");
   });
 
@@ -490,10 +477,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     assert.ok(nclose(approach.entryTime, TAPE + OFFSET, CLOCK_ERROR) &&
         approach.motion.decisive === "arrive" &&
         approach.motion.events.some(({ name }) => name === "arrive"), "the approach starts on cue and publishes its arrival");
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => stage(false),
-    );
+    const refused = stage(false).errors[0];
     assert.ok(refused?.kind === "affordance" &&
         refused.axis === "target" &&
         refused.value === "dog.lead", "a bare dog refuses the absent lead");

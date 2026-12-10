@@ -1621,15 +1621,13 @@ describe("handling selective set down", () => {
    */
   test("A missing or oversized loose item and a second item in an occupied hand are refused", async () => {
     const { tabletop, selected, retained, base, staged, film } = await stage();
-    assert.throws(
-      () => film(take(take(base, selected, "right"), retained, "right").node,
-        [tabletop, selected, retained]),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.axis === "hand" &&
-        error.reason.includes("right hand, which holds chosen") &&
-        error.feasible?.kind === "alternatives" &&
-        error.feasible.values.includes("left"),
+    const occupied = film(take(take(base, selected, "right"), retained, "right").node,
+      [tabletop, selected, retained]).errors[0];
+    assert.ok(
+      occupied?.axis === "hand" &&
+      occupied.reason.includes("right hand, which holds chosen") &&
+      occupied.feasible?.kind === "alternatives" &&
+      occupied.feasible.values.includes("left"),
     );
     const retainedShape: IAutoMoviePhysicalShape = retained.shapes![0]!;
     assert.ok(retainedShape.kind === "box");
@@ -1646,8 +1644,10 @@ describe("handling selective set down", () => {
         },
       ],
     };
-    for (const unavailable of [[tabletop, selected], [tabletop, selected, oversized]])
-      assert.throws(() => film(staged.node, unavailable), AutoMovieMotionHumanRefusal);
+    assert.throws(() => film(staged.node, [tabletop, selected]), AutoMovieMotionHumanRefusal);
+    const refused = film(staged.node, [tabletop, selected, oversized]).errors[0];
+    assert.ok(refused?.kind === "affordance" && refused.axis.startsWith("selectiveSetDown."),
+      "the oversized item still has no admissible acquisition");
   });
 
   /**

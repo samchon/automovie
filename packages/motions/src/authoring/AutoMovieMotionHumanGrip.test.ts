@@ -1658,15 +1658,13 @@ describe("grip on moving", () => {
     }
 
     const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ ...zero, y: 1 });
-    const turn = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      play({
-        ...carrier,
-        motion: (t: number): IAutoMovieRigidTransform => ({
-          ...carrier.motion!(t),
-          rotation: yaw(30 * (t - closure)),
-        }),
+    const turn = play({
+      ...carrier,
+      motion: (t: number): IAutoMovieRigidTransform => ({
+        ...carrier.motion!(t),
+        rotation: yaw(30 * (t - closure)),
       }),
-    );
+    }).errors[0];
     assert.deepEqual(turn?.axis, "arrive", "a turning mount refuses moving custody");
 
     function rate(from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3 {

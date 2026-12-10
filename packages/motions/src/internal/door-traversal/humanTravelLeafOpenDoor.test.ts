@@ -18,7 +18,6 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "../../index";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { humanTravelLeafOpenDoor } from "./humanTravelLeafOpenDoor";
@@ -189,15 +188,9 @@ describe("humanTravelLeafOpenDoor on the stock plate door", () => {
 
   test("refuses a leaf swung faster than the walk follows on its handle with the largest swing followed", async () => {
     const swing = { degrees: 90, to: FROM + 1 };
-    let refused: unknown;
-    try {
-      (await film("travel-leaf", swing.to + 0.2, swing)).bones("opener")(
-        FROM + 0.5,
-      );
-    } catch (error) {
-      refused = error;
-    }
-    assert.ok(refused instanceof AutoMovieMotionHumanRefusal);
+    const performance = await film("travel-leaf", swing.to + 0.2, swing);
+    const refused = performance.errors[0];
+    assert.ok(refused);
     assert.deepEqual(
       [refused.kind, refused.axis, refused.feasible?.kind],
       ["reach", "handle", "range"],

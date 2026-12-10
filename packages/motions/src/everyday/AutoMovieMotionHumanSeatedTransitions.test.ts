@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
@@ -117,15 +116,14 @@ describe("everyday seated transitions plan", () => {
       proficiency: { type: "level", level: "trained" },
     };
     const seat: IAutoMovieMotionHumanSeated.ISeat = ordinarySeat(body);
-    const bases: readonly (readonly [IAutoMovieMotionHumanPlaying, string, IAutoMovieMotionHumanPreparedContact["part"]])[] = [
-      [{ name: "sit", template: AutoMovieMotionHumanEveryday.sit, params: { seat, hold: 2 } }, "seated", "seat"],
-      [{ name: "sit", template: AutoMovieMotionHumanSeatedTransitions.sit, params: { seat, hold: 2 } }, "seated", "seat"],
-      [{ name: "kneel", template: AutoMovieMotionHumanEveryday.kneel, params: { kind: "one", hold: 2, rise: false } }, "settled", "rightLowerLeg"],
+    const actor = AutoMovieMotionHumanChain.subject(performer.subject);
+    const bases: readonly (readonly [AutoMovieMotionHumanChain, string, IAutoMovieMotionHumanPreparedContact["part"]])[] = [
+      [actor.play({ name: "sit", template: AutoMovieMotionHumanEveryday.sit, params: { seat, hold: 2 }, anchor: "base" }), "seated", "seat"],
+      [actor.play({ name: "sit", template: AutoMovieMotionHumanSeatedTransitions.sit, params: { seat, hold: 2 }, anchor: "base" }), "seated", "seat"],
+      [actor.play({ name: "kneel", template: AutoMovieMotionHumanEveryday.kneel, params: { kind: "one", hold: 2, rise: false }, anchor: "base" }), "settled", "rightLowerLeg"],
     ];
     for (const [base, settled, bearing] of bases) {
-      const composition = AutoMovieMotionHumanChain.subject(performer.subject)
-        .play({ ...base, anchor: "base" })
-        .over((overlay) => overlay
+      const composition = base.over((overlay) => overlay
           .play({
             name: "look", template: AutoMovieMotionHumanEveryday.look,
             params: { target: { kind: "point", frame: "world", at: { x: 2, y: 1.5, z: 3 } }, recruit: "trunk", duration: 0.8 },

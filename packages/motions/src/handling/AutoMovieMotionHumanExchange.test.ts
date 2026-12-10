@@ -148,7 +148,7 @@ function shake(
   body: IAutoMovieMotionHumanBody,
   params: Partial<AutoMovieMotionHumanExchange.IHandshakeParams>,
   dominance?: Partial<IAutoMovieMotionHumanDominance>,
-): IAutoMovieMotionHumanPerformance.IView {
+): AutoMovieMotionHumanPerformance {
   return new AutoMovieMotionHumanPerformance({
     seed: "exchange-shake",
     performers: (["a", "b"] as const).map((subject, i) => ({
@@ -284,13 +284,11 @@ describe("AutoMovieMotionHumanExchange", () => {
 
   test("a pump count that is not a whole number of at least one is refused beside an admitted one", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    for (const count of [0, 1.5])
-      assert.throws(
-        () => shake(body, { count }),
-        /count/,
-        `count ${count} is refused`,
-      );
-    assert.doesNotThrow(() => shake(body, { count: 1 }));
+    for (const count of [0, 1.5]) {
+      const refused = shake(body, { count }).errors[0];
+      assert.deepEqual([refused?.kind, refused?.axis, refused?.value], ["parameter", "count", count]);
+    }
+    assert.deepEqual(shake(body, { count: 1 }).errors, []);
   });
 
   test("an unnamed hand is the performer's dominant hand", async () => {

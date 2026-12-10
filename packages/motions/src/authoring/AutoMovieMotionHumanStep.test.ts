@@ -4131,9 +4131,7 @@ describe("step slip", () => {
         "slip",
       ],
     ] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        film(coefficient, surface).segments(actor),
-      );
+      const refusal = film(coefficient, surface).errors[0];
       assert.equal(refusal?.kind, kind);
       assert.equal(refusal?.axis, axis);
     }
@@ -4174,9 +4172,7 @@ describe("step slip", () => {
         /both soles bearing/,
       ],
     ] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        film(friction, plane, continuation).segments(actor),
-      );
+      const refusal = film(friction, plane, continuation).errors[0];
       assert.ok(refusal);
       assert.equal(refusal.kind, kind);
       assert.equal(refusal.axis, axis);

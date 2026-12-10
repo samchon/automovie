@@ -197,13 +197,20 @@ describe("readPlayedHumanActionEvents seat contact", () => {
     } catch (error: unknown) {
       return (
         error instanceof AutoMovieMotionHumanRefusal &&
-        error.axis === "event" &&
-        error.value === name &&
-        error.feasible?.kind === "alternatives" &&
-        !error.feasible.values.includes(name) &&
-        error.reason.includes(`before its planned ${name}`)
+        abandoned(error, name)
       );
     }
+  }
+
+  function abandoned(
+    error: Pick<AutoMovieMotionHumanRefusal, "axis" | "value" | "reason" | "feasible">,
+    name: string,
+  ): boolean {
+    return error.axis === "event" &&
+      error.value === name &&
+      error.feasible?.kind === "alternatives" &&
+      !error.feasible.values.includes(name) &&
+      error.reason.includes(`before its planned ${name}`);
   }
 
   test("cues partners and layers from the seat contact played on the film clock", async () => {
@@ -491,13 +498,10 @@ describe("readPlayedHumanActionEvents seat contact", () => {
       }
     }
 
-    assert.ok(unplayed(
-        (): AutoMovieMotionHumanPerformance => stage(early, "sync"),
-        "seatContact",
-      ), "a partner cannot sync to the unplayed seat contact");
-    assert.ok(unplayed(
-        (): AutoMovieMotionHumanPerformance => stage(early, "layer"),
-        "seatContact",
-      ), "a window cannot begin at the unplayed seat contact");
+    for (const consumer of ["sync", "layer"] as const) {
+      const refused = stage(early, consumer);
+      assert.ok(refused.errors.some((finding) => abandoned(finding, "seatContact")),
+        `${consumer} cannot begin at the unplayed seat contact`);
+    }
   });
 });

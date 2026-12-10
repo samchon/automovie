@@ -259,10 +259,7 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
       `${rear}LowerLeg`,
       "the redirect strikes with the leg the first kick lifted",
     );
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => perform("lead").segments("k"),
-    );
+    const refusal = perform("lead").errors[0];
     assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "leg"]);
   });
 });

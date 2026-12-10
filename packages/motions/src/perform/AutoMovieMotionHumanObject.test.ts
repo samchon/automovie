@@ -1200,11 +1200,11 @@ describe("perform hold ownership", () => {
     );
     expectHold(clipped, "takeover clipped to the carrier entry", 2.875);
 
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => stage(carrier.play(adjust("book", 0.25))),
-    );
+    const fallback = stage(carrier.play(adjust("book", 0.25)));
+    const error = fallback.errors[0];
     assert.deepStrictEqual([error?.kind, error?.axis, error?.value, error?.feasible], ["affordance", "hand", "left", { kind: "alternatives", values: ["right"] }], "the held hand refuses another object");
+    expectHold(fallback, "failed takeover keeps custody", Infinity);
+    assert.deepEqual(fallback.play("book").events, []);
   });
 });
 
