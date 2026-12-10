@@ -40,7 +40,7 @@ describe("writeProductionModulePage", () => {
         path.join(root, "node_modules", ".cache", "automovie", "draw"),
       );
       const name: string = page.entry.replace(/\.html$/u, "");
-      assert.match(name, /^draw-\d+-\d+$/u);
+      assert.match(name, /^draw-\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u);
       assert.equal(page.entryScript, `${name}.js`);
       assert.equal(
         fs.readFileSync(path.join(page.folder, page.entry), "utf8"),
@@ -67,6 +67,41 @@ describe("writeProductionModulePage", () => {
       assert.equal(page.configFile, path.join(root, "vite.config.ts"));
       assert.equal(page.publicDir, path.join(root, "public"));
       page.remove();
+    });
+  });
+
+  test("keeps all draw pages written by one process independently removable", (): void => {
+    withRoot((root: string): void => {
+      const pages: AutoMovieCliProductionPageTypes.WrittenPage[] = Array.from(
+        { length: 32 },
+        (): AutoMovieCliProductionPageTypes.WrittenPage => write(root),
+      );
+      assert.equal(new Set(pages.map((page) => page.entry)).size, pages.length);
+      assert.equal(new Set(pages.map((page) => page.entryScript)).size, pages.length);
+      pages[0]!.remove();
+      for (const page of pages.slice(1)) {
+        assert.equal(fs.existsSync(path.join(page.folder, page.entry)), true);
+        assert.equal(fs.existsSync(path.join(page.folder, page.entryScript)), true);
+        page.remove();
+      }
+    });
+  });
+
+  test("leaves no page when the subject script cannot be prepared", (): void => {
+    withRoot((root: string): void => {
+      assert.throws(
+        () => writeProductionModulePage({
+          root,
+          module: "src/index.ts",
+          kind: "draw",
+          title: "draw",
+          body: "",
+          script: (): string => { throw new Error("script preparation refused"); },
+        }),
+        { message: "script preparation refused" },
+      );
+      const folder: string = path.join(root, "node_modules", ".cache", "automovie", "draw");
+      assert.deepEqual(fs.existsSync(folder) ? fs.readdirSync(folder) : [], []);
     });
   });
 

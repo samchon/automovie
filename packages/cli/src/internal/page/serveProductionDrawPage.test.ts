@@ -93,7 +93,7 @@ describe("serveProductionDrawPage", () => {
       assert.equal(config.cacheDir, path.join(folder, ".vite"));
       const [entry] = config.optimizeDeps.entries;
       assert.ok(entry !== undefined);
-      assert.match(entry, /^draw-\d+-\d+\.html$/u);
+      assert.match(entry, /^draw-\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/u);
       assert.match(
         fs.readFileSync(path.join(folder, entry.replace(/\.html$/u, ".js")), "utf8"),
         /AutoMovieRenderDraw\.installAutoMovieDraw\(subjects\);/u,

@@ -65,7 +65,7 @@ describe("serveInspectorPage", () => {
       assert.ok(config !== undefined);
       assert.deepEqual(config.server, { host: "127.0.0.1", port: 5174, strictPort: true, open: false });
       const entry: string = config.optimizeDeps.entries[0]!;
-      assert.match(entry, /^inspect-\d+-\d+\.html$/u);
+      assert.match(entry, /^inspect-\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/u);
       assert.equal(page.url, `http://127.0.0.1:5174/${entry}`);
       const html: string = fs.readFileSync(path.join(config.root, entry), "utf8");
       assert.match(html, /<title>AutoMovie inspector<\/title>/u);
