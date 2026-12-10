@@ -1,4 +1,9 @@
-import { AutoMovieEngineText, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineText,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -15,10 +20,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
+import { HUMAN_MEETING_COMFORT } from "./HUMAN_MEETING_COMFORT";
 import type { IHumanMeetingKindDeclared } from "./IHumanMeetingKindDeclared";
 import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
 import type { IHumanMeetingKindPivot } from "./IHumanMeetingKindPivot";
 import { humanMeetingKindEdge } from "./humanMeetingKindEdge";
+import { humanMeetingKindElevation } from "./humanMeetingKindElevation";
 import { humanMeetingKindNormal } from "./humanMeetingKindNormal";
 import { prepareHumanMeetingKindDeclared } from "./prepareHumanMeetingKindDeclared";
 import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
@@ -33,7 +40,12 @@ import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
  * amplitude. A site role pivots about its hips at the site's rest distance
  * from them, as a bow brings the lips down to a hand. The
  * contact lies at the mean of the hand roles' band heights, in the vertical
- * plane through the two pivots. Between two hand roles it lies where both
+ * plane through the two pivots, unless there either upper arm rises past
+ * RULA's second band (`HUMAN_MEETING_COMFORT`, 45 degrees from hanging)
+ * while a height between the band heights keeps both within it: between
+ * partners of unequal stature the contact then lies where both upper arms
+ * rise equally (`humanMeetingKindElevation`), the height whose higher arm is
+ * lowest. Between two hand roles it lies where both
  * reach the same share of their arms, the root in [0, 1] of the quadratic
  * `Rb^2 (t^2 L^2 + dya^2) = Ra^2 ((1 - t)^2 L^2 + dyb^2)` along the floor gap
  * `L`; with a site role it lies on that role's sphere, at the horizontal
@@ -101,7 +113,6 @@ export function motionHumanMeetingKind(
       throw new Error(`the ${props.kind} entry declares no hand contact`);
     const ha: number | null = a.declared.band(a.role);
     const hb: number = b.declared.band(b.role)!;
-    const h: number = ha === null ? hb : (ha + hb) / 2;
     const pa: IHumanMeetingKindPivot = a.declared.pivot(a.role);
     const pb: IHumanMeetingKindPivot = b.declared.pivot(b.role);
     const gap: IAutoMovieVector3 = {
@@ -110,25 +121,16 @@ export function motionHumanMeetingKind(
       z: pb.point.z - pa.point.z,
     };
     const L: number = AutoMovieEngineVector3.length(gap);
-    const dya: number = h - pa.point.y;
-    const dyb: number = h - pb.point.y;
     const bent: boolean = ha === null;
     const reserve: number = entry.amplitude ?? 0;
     const reachA: number = bent ? pa.radius : pa.radius - reserve;
     const reachB: number = pb.radius - reserve;
-    const ea: number = humanMeetingKindEdge(reachA, dya);
-    const eb: number = humanMeetingKindEdge(reachB, dyb);
-    const maximum: number =
-      Math.abs(dya) > reachA || Math.abs(dyb) > reachB ? 0 : ea + eb;
-    let along: number;
-    if (bent) {
-      // The site's hips bend it to the band at its sphere's floor radius.
-      if (Math.abs(dya) > reachA || ea > L)
-        refuseHumanMeetingKind(props.kind, a.role, L, ea, maximum);
-      along = ea;
-    } else if (L < 1e-9) along = 0;
-    else {
-      // The equal share of both reaches along the floor gap.
+
+    // The equal share of both reaches along the floor gap, at a height.
+    function share(height: number): number {
+      if (L < 1e-9) return 0;
+      const dya: number = height - pa.point.y;
+      const dyb: number = height - pb.point.y;
       const ra2: number = reachA * reachA;
       const rb2: number = reachB * reachB;
       const L2: number = L * L;
@@ -142,18 +144,95 @@ export function motionHumanMeetingKind(
         const plus: number = (-qb + root) / (2 * qa);
         t = plus >= 0 && plus <= 1 ? plus : (-qb - root) / (2 * qa);
       }
-      along = Math.min(1, Math.max(0, t)) * L;
+      return Math.min(1, Math.max(0, t)) * L;
+    }
+    function contactAt(height: number, along: number): IAutoMovieVector3 {
+      const unit: number = L < 1e-9 ? 0 : along / L;
+      return {
+        x: pa.point.x + gap.x * unit,
+        y: height,
+        z: pa.point.z + gap.z * unit,
+      };
+    }
+
+    // The height: a site role's band; else the mean of the hand roles' band
+    // heights, unless there either upper arm rises past the comfortable band
+    // (`HUMAN_MEETING_COMFORT`) while some height keeps both within it. Both
+    // elevations rise with the contact's height, so the height between the
+    // two band heights where they rise equally is the one whose higher arm
+    // is lowest: it is taken when it keeps both arms comfortable, and the
+    // mean otherwise. The difference changes sign once between the bands,
+    // and its crossing is the same whichever role is first.
+    function lift(height: number): readonly [number, number] {
+      const contact: IAutoMovieVector3 = contactAt(height, share(height));
+      return [
+        humanMeetingKindElevation(
+          pa.point,
+          a.role.body.measure.upperArm,
+          a.role.body.measure.forearm + a.role.body.measure.hand / 2,
+          contact,
+        ),
+        humanMeetingKindElevation(
+          pb.point,
+          b.role.body.measure.upperArm,
+          b.role.body.measure.forearm + b.role.body.measure.hand / 2,
+          contact,
+        ),
+      ];
+    }
+    function comfortable(lifts: readonly [number, number]): boolean {
+      return Math.max(lifts[0], lifts[1]) <= HUMAN_MEETING_COMFORT;
+    }
+    function height(bandA: number): number {
+      const mean: number = (bandA + hb) / 2;
+      if (bandA === hb || comfortable(lift(mean))) return mean;
+      const low: number = Math.min(bandA, hb);
+      const high: number = Math.max(bandA, hb);
+      function difference(at: number): number {
+        const [liftA, liftB]: readonly [number, number] = lift(at);
+        return liftA - liftB;
+      }
+      const lowDifference: number = difference(low);
+      const highDifference: number = difference(high);
+      if (lowDifference === 0 || highDifference === 0) {
+        const met: number = lowDifference === 0 ? low : high;
+        return comfortable(lift(met)) ? met : mean;
+      }
+      if (lowDifference > 0 === highDifference > 0) return mean;
+      const equal: number = AutoMovieEngineMath.bracketedCrossing({
+        f: difference,
+        past: (residual: number): boolean =>
+          residual > 0 === highDifference > 0,
+        low,
+        high,
+        known: { low: lowDifference, high: highDifference },
+        tolerance: AutoMovieEngineFilmTolerance.RIGID,
+      }).low;
+      return comfortable(lift(equal)) ? equal : mean;
+    }
+    const h: number = ha === null ? hb : height(ha);
+
+    const dya: number = h - pa.point.y;
+    const dyb: number = h - pb.point.y;
+    const ea: number = humanMeetingKindEdge(reachA, dya);
+    const eb: number = humanMeetingKindEdge(reachB, dyb);
+    const maximum: number =
+      Math.abs(dya) > reachA || Math.abs(dyb) > reachB ? 0 : ea + eb;
+    let along: number;
+    if (bent) {
+      // The site's hips bend it to the band at its sphere's floor radius.
+      if (Math.abs(dya) > reachA || ea > L)
+        refuseHumanMeetingKind(props.kind, a.role, L, ea, maximum);
+      along = ea;
+    } else if (L < 1e-9) along = 0;
+    else {
+      along = share(h);
       if (Math.hypot(along, dya) > reachA + 1e-12)
         refuseHumanMeetingKind(props.kind, a.role, L, 0, maximum);
     }
     if (Math.hypot(L - along, dyb) > reachB + 1e-12)
       refuseHumanMeetingKind(props.kind, b.role, L, bent ? ea : 0, maximum);
-    const unit: number = L < 1e-9 ? 0 : along / L;
-    return {
-      x: pa.point.x + gap.x * unit,
-      y: h,
-      z: pa.point.z + gap.z * unit,
-    };
+    return contactAt(h, along);
   }
 
   // A role with what the kind declares of it.

@@ -1,7 +1,12 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionMeetingRole } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -13,29 +18,47 @@ import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 describe("motionHumanMeetingKind", async () => {
   const body = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
 
   function roleAt(
     name: string,
     subject: string,
     z: number,
     yaw: number,
+    person: IAutoMovieMotionHumanBody = body,
   ): IAutoMovieMotionMeetingRole {
+    const entry = motionActionContext(person, {}).entry.posture;
     const posture = {
-      ...context.entry.posture,
-      root: { x: 0, y: context.entry.posture.root.y, z },
+      ...entry,
+      root: { x: 0, y: entry.root.y, z },
       yaw,
     };
-    const pose = display(posture);
-    const bones = body.poseResolution.resolveMap(pose);
+    const pose = AutoMovieMotionHumanPosture.prepareDisplay(person)(posture);
+    const bones = person.poseResolution.resolveMap(pose);
     return {
       name,
       subject,
-      body,
+      body: person,
       posture: { root: posture.root, yaw },
       bones,
       entry: { posture, pose },
     };
+  }
+
+  /**
+   * The upper arm's elevation from hanging, degrees, of a role's right arm
+   * meeting `contact`: the two-link arm with its elbow dropped below the
+   * shoulder-to-contact line (law of cosines).
+   */
+  function elevation(role: IAutoMovieMotionMeetingRole, contact: IAutoMovieVector3): number {
+    const shoulder = role.bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const upper: number = role.body.measure.upperArm;
+    const lower: number = role.body.measure.forearm + role.body.measure.hand / 2;
+    const line = AutoMovieEngineVector3.subtract(contact, shoulder);
+    const length: number = AutoMovieEngineVector3.length(line);
+    const fromHanging: number = Math.acos(-line.y / length);
+    const bend: number =
+      length >= upper + lower ? 0 : Math.acos((upper ** 2 + length ** 2 - lower ** 2) / (2 * upper * length));
+    return (Math.abs(fromHanging - bend) * 180) / Math.PI;
   }
 
   test("places symmetric hand meetings midway between equal bodies, enforces same-side handshakes, and refuses out-of-reach gaps", () => {
@@ -88,5 +111,26 @@ describe("motionHumanMeetingKind", async () => {
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal && err.kind === "reach",
     );
+  });
+
+  test("keeps both upper arms of a tall and a small partner's handshake within RULA's 45 degree band, whichever role is first (#4904)", async () => {
+    const tall = await humanFixtureBody("m-tall");
+    const small = await humanFixtureBody("f-small");
+    const shake = motionHumanMeetingKind(context, HUMAN_MEETING_KINDS.handshake, {
+      kind: "handshake",
+      roles: [
+        { name: "initiator", subject: "tom", side: "right" },
+        { name: "responder", subject: "sue", side: "right" },
+      ],
+    });
+    const tom = roleAt("initiator", "tom", 0, 0, tall);
+    const sue = roleAt("responder", "sue", 0.8, 180, small);
+    const met = shake.surfaces!([tom, sue]);
+    const point = met.initiator!.point;
+    // The mean of the two waist heights lifts the small partner's arm past
+    // the band (the issue's 45.5 degrees); the placed contact does not.
+    assert.ok(elevation(tom, point) <= 45, `the tall partner's upper arm rises ${elevation(tom, point)} degrees`);
+    assert.ok(elevation(sue, point) <= 45, `the small partner's upper arm rises ${elevation(sue, point)} degrees`);
+    assert.ok(vclose(shake.surfaces!([sue, tom]).initiator!.point, point, 1e-9), "the contact is the same whichever role plans first");
   });
 });
