@@ -4,6 +4,8 @@ import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBase,
@@ -14,7 +16,9 @@ import type {
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieSteerCrowd,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,15 +26,90 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanGroup,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Plays four seeded reactions against one moving focus and inspects their cues, displayed bones and rhythm findings.
+ * @evidence contracts/development/testing.md#independent-expectations The shared cue sets the lower time bound, its analytic trajectory gives the look direction, and the idle entry fixes grounded support and relaxed hand height.
+ */
+test("a moving focus carries four distinct reactions and returns their arms to rest", async () => {
+  const body = await humanFixtureBody("m-average");
+  const cue: number = 0.25;
+  const reactionKinds = ["cheer", "deject", "startle", "brace"] as const;
+  const point = (t: number): IAutoMovieVector3 => ({ x: -0.75 + 0.8 * t, y: 1.4, z: 3 });
+  const focus: IAutoMovieMotionHumanProp = {
+    subject: "focus",
+    frame: { position: point(0), rotation: AutoMovieEngineQuaternion.identity() },
+    motion: (t: number): IAutoMovieRigidTransform => ({ position: point(t), rotation: AutoMovieEngineQuaternion.identity() }),
+    points: { centre: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: -1 } } },
+  };
+  const performers = reactionKinds.map((reaction, index) => ({
+    subject: reaction,
+    body,
+    at: { x: (index - 1.5) * 0.9, y: 0, z: 0 },
+    yaw: 0,
+    proficiency: { type: "level" as const, level: "trained" as const },
+  }));
+  const result = AutoMovieMotionHumanPerformance.prepare({
+    seed: "staggered reactions",
+    performers,
+    props: [focus],
+    cues: { ball: [{ name: "score", time: cue }] },
+    composition: {
+      type: "parallel",
+      parts: performers.map(({ subject }) => AutoMovieMotionHumanChain.subject(subject)
+        .play({
+          name: "react",
+          anchor: subject,
+          params: { reaction: subject, target: { kind: "prop", subject: focus.subject, point: "centre" } },
+          template: AutoMovieMotionHumanGroup.reactToCue,
+        })
+        .sync({ of: "ball", event: "score" }).node),
+    },
+  });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const take = result.data;
+  const display = take.frame({ people: performers.map(({ subject }) => ({
+    subject, bones: ["head", "leftHand", "rightHand"] as const, contacts: true,
+  })) });
+  if (!display.success) assert.fail(JSON.stringify(display.errors));
+  const onsets: number[] = [];
+  const spans = performers.map(({ subject }, index) => {
+    const start: number = take.time({ of: subject, event: "reaction" });
+    const end: number = take.time({ of: subject, event: "reactionSettled" });
+    assert.ok(start >= cue + 0.06 && start <= cue + 0.28, `${subject} starts within the seeded window`);
+    onsets.push(start);
+    for (const t of [start, (start + end) / 2, end + 0.1]) {
+      const actor = display.data(t).people[index]!;
+      const head = actor.bones![AutoMovieEngineBoneIndex.head]!;
+      const direction = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(point(t), head.worldPosition));
+      const forward = AutoMovieEngineQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
+      assert.ok(AutoMovieEngineVector3.dot(direction, forward) > 0.5, `${subject} faces the moving focus at ${t} s`);
+      const plants = actor.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
+      assert.deepEqual(plants.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
+    }
+    const after = display.data(end + 0.1).people[index]!.bones!;
+    const before = display.data(cue).people[index]!.bones!;
+    for (const hand of ["leftHand", "rightHand"] as const)
+      assert.ok(Math.abs(after[AutoMovieEngineBoneIndex[hand]]!.worldPosition.y - before[AutoMovieEngineBoneIndex[hand]]!.worldPosition.y) < 0.08, `${subject} lowers ${hand} after the reaction`);
+    return { subject, start: cue, end: end + 0.1, point };
+  });
+  assert.equal(new Set(onsets).size, performers.length);
+  const rhythm = AutoMovieMotionHumanVerdicts.readActingRhythm(take, { focus: spans });
+  assert.equal(rhythm.success, true);
+  assert.deepEqual(rhythm.warnings?.filter(({ kind }) => kind === "frozen-hold" || kind === "facing-drift") ?? [], []);
+});
 
 /**
  * Pins the tracks and shoulder envelope of a walking group.

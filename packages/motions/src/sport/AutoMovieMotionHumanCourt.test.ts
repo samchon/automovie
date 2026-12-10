@@ -44,6 +44,7 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -59,6 +60,61 @@ import {
   stockCourtPassFixture,
 } from "../internal/test/motions/fixtures/stockCourtPassFixture";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Reads projected poses and plants of an authored attacker and defender on their shared film clock.
+ * @evidence contracts/development/testing.md#independent-expectations The attacker's displayed root and the hoop fix the delayed target line and requested gap, independently of the defender's plan.
+ */
+test("the guard follows a driving opponent along the defended line", async () => {
+  const body = await humanFixtureBody("m-average");
+  const hoop: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
+  const lag: number = 0.2;
+  const gap: number = 0.9;
+  const start: IAutoMovieVector3 = { x: -0.5, y: 0, z: 0 };
+  const line = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(hoop, start));
+  const proficiency = { type: "level", level: "trained" } as const;
+  const drive = AutoMovieMotionHumanChain.subject("drive").play({
+    name: "walk",
+    template: AutoMovieMotionHumanGait.walk,
+    params: { to: { x: 0.45, y: 0, z: 0.8 }, pace: "slow" },
+  });
+  const guard = AutoMovieMotionHumanChain.subject("guard").play({
+    name: "guard",
+    template: Court.guard,
+    params: { opponent: "drive", protect: hoop, gap, seconds: 3.5, reactionLag: lag },
+  });
+  const result = AutoMovieMotionHumanPerformance.prepare({
+    seed: "court guard",
+    performers: [
+      { subject: "drive", body, at: start, yaw: 30, proficiency },
+      { subject: "guard", body, at: AutoMovieEngineVector3.addScaled(start, line, gap), yaw: -173, proficiency },
+    ],
+    composition: { type: "parallel", parts: [drive.node, guard.node] },
+  });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const take = result.data;
+  const footfalls = take.segments("guard").flatMap(({ motion }) => motion.events).filter(({ name }) => name.includes("HeelStrike"));
+  assert.ok(footfalls.length >= 2, "the guard changes stance with real stepping");
+  const frame = take.frame({ people: [{ subject: "guard", bones: ["head"], contacts: true }] });
+  if (!frame.success) assert.fail(JSON.stringify(frame.errors));
+  const attacker = take.pose("drive");
+  const defender = take.pose("guard");
+  const stop = take.segments("guard")[0]!.end;
+  for (const t of [0.35, stop * 0.4, stop * 0.6, stop * 0.8, stop - 0.1]) {
+    const live = attacker(Math.max(0, t - lag)).root!.translation;
+    const delta = { x: hoop.x - live.x, y: 0, z: hoop.z - live.z };
+    const aimed = AutoMovieEngineVector3.addScaled(live, AutoMovieEngineVector3.normalize(delta), gap);
+    const own = defender(t).root!.translation;
+    assert.ok(Math.hypot(own.x - aimed.x, own.z - aimed.z) < 0.23, `the guard stays on the delayed line at ${t} s`);
+    const shown = frame.data(t).people[0]!;
+    const head = shown.bones![AutoMovieEngineBoneIndex.head]!;
+    const forward = AutoMovieEngineQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
+    assert.ok(forward.x * (live.x - own.x) + forward.z * (live.z - own.z) > 0, `the guard faces the driver at ${t} s`);
+    assert.ok(shown.contacts!.active.some(({ window }) => window.contact.kind === "plant"), `the guard bears weight at ${t} s`);
+  }
+  const verdict = AutoMovieMotionHumanVerdicts.read(take);
+  assert.deepEqual(verdict.findings.filter(({ check }) => ["skate", "floor", "balance", "partner"].includes(check)), []);
+});
 
 /**
  * Pin the planted broadcast of a ball from the displayed chest-pass grip.

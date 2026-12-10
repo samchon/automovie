@@ -14,8 +14,8 @@ import { prepareReadHumanDisplay } from "./prepareReadHumanDisplay";
  * A person at a film second: what the last action entered shows. It is the only
  * place a performance evaluates a person, and it keeps nothing between reads.
  *
- * Past the end of the person's last action the body holds that action's final
- * pose: the film can outlast it. An action chosen through the entry allowance
+ * After an action the body keeps its base and can breathe quietly during free
+ * standing or seated holds. An action chosen through the entry allowance
  * is shown from its entry, where its transition and its holds apply, never a
  * hair before it.
  */
@@ -43,11 +43,14 @@ export function prepareReadHumanFrame(
   };
   return prepareReadHumanDisplay(
     person,
-    (time, segment, channels, near, entering): IHumanFrame => {
+    (time, segment, channels, near, entering, _held, requested): IHumanFrame => {
       if (segment === undefined) return { time, ...standing, fits: undefined };
       const { posture, fits }: IAutoMovieMotionHumanComposed.IShown =
         segment.composed.read(time, channels, near, entering);
-      return { time, posture, pose: posed(posture), fits };
+      const idle = person.idle;
+      const volume: number = idle?.at(segment.end, requested) ?? 0;
+      const shown: IAutoMovieMotionHumanPosture = volume === 0 ? posture : idle!.add(posture, volume);
+      return { time, posture: shown, pose: posed(shown), fits };
     },
   );
 }

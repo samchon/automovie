@@ -42,12 +42,12 @@ export function prepareGroupReaction(
   };
   const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke =
     AutoMovieMotionHumanGesture.prepareStroke(strokeContext, strokeContext.params);
-  const phases: IAutoMovieMotionHumanPhases<"waiting" | "reaction" | "settled" | "start" | "end"> =
+  const phases: IAutoMovieMotionHumanPhases<"waiting" | "reaction" | "reactionSettled" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "waiting", length: delay, fixed: true, event: false },
         { name: "reaction", length: stroke.phases.end, fixed: true },
-        { name: "settled", length: 0.35, fixed: true },
+        { name: "reactionSettled", length: 0.35, fixed: true },
       ],
     });
   const base: IAutoMovieMotionHumanPreparedPart =
@@ -87,7 +87,7 @@ export function prepareGroupReaction(
     decisive: "reaction",
     overlay: true,
     interrupts: {
-      any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [{ window: { start: "reactionSettled", end: 1 }, kind: "inertialize", entry: 0 }],
     },
   });
 }

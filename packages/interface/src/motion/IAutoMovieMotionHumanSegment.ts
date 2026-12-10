@@ -175,11 +175,26 @@ export namespace IAutoMovieMotionHumanSegment {
     /** Props this person's actions left held, in placement order. */
     holds: IAutoMovieMotionHumanSegment.IHeld[];
 
+    /** Quiet breathing in eligible gaps, bound after placement. */
+    idle?: IAutoMovieMotionHumanSegment.IIdle;
+
     /**
      * Prepare the person's actions shown at a film second before it is read;
      * set only while the performance prepares its actions.
      */
     ready?: ((t: number) => void) | undefined;
+  }
+
+  /** The finished person's quiet post-action movement. */
+  export interface IIdle {
+    /** The resting breath volume at a film second following the action's end. */
+    at(actionEnd: number, time: number): number;
+
+    /** Whether an interval overlaps any of the prepared breathing spans. */
+    moves(start: number, end: number): boolean;
+
+    /** Apply a nonzero resting breath volume to the pose's trunk angles. */
+    add(posture: IAutoMovieMotionHumanPosture, amount: number): IAutoMovieMotionHumanPosture;
   }
 
   /** A layer and the film seconds it runs in. */

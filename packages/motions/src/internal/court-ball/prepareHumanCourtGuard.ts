@@ -1,0 +1,140 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanCourtGuard,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { SAMPLE } from "../ensemble/human-formation/SAMPLE";
+import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
+import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
+import { walkCuts } from "../locomotion/walkCuts";
+import { walkWalking } from "../locomotion/walkWalking";
+import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
+
+/** Follow the delayed attacker-to-goal line with a crouched stepping plan. */
+export function prepareHumanCourtGuard(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCourtGuard>,
+): IAutoMovieMotionHumanPrepared {
+  const { opponent, protect, gap, seconds, bias = 0, contest } = context.params;
+  AutoMovieMotionHumanRefusal.Bound.above("gap", gap, 0, "m");
+  AutoMovieMotionHumanRefusal.Bound.above("seconds", seconds, 0, "s");
+  const reactionLag: number = context.params.reactionLag ??
+    (0.22 - 0.04 * context.skill.axes.reaction);
+  AutoMovieMotionHumanRefusal.Bound.least("reactionLag", reactionLag, 0, "s");
+  if (opponent === context.subject)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "opponent",
+      value: opponent,
+      reason: "the defender and opponent share one performer",
+      fix: "give the opponent's distinct subject id",
+    });
+  const attack: IAutoMovieMotionHumanPerformerReader = context.performer(opponent);
+  const at: ((t: number) => IAutoMovieRigidTransform) | undefined =
+    "type" in protect ? AutoMovieMotionHumanFrame.prepareAt(context, { target: protect }) : undefined;
+  const firstGoal: IAutoMovieVector3 = "type" in protect ? at!(0).position : protect;
+  const count: number = Math.ceil(seconds / SAMPLE);
+  // Both endpoints are used, and the resulting trajectory must fit in an array.
+  if (count >= 2 ** 32 - 1)
+    throw new AutoMovieMotionHumanRefusal({
+      structural: true,
+      kind: "parameter",
+      axis: "seconds",
+      value: seconds,
+      reason: "the guard window has no representable trajectory at the gait sample rate",
+      fix: "give the duration of one defensive exchange",
+    });
+  const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
+  let direction: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (let i: number = 0; i <= count; ++i) {
+    const local: number = i === count ? seconds : i * SAMPLE;
+    const time: number = context.offset + local;
+    const attacker: IAutoMovieVector3 = attack.root(Math.max(0, time - reactionLag)).position;
+    const target: IAutoMovieVector3 = i === 0 ? firstGoal : at?.(local).position ?? firstGoal;
+    const dx: number = target.x - attacker.x;
+    const dz: number = target.z - attacker.z;
+    const length: number = Math.hypot(dx, dz);
+    if (length > 0) direction = { x: dx / length, y: 0, z: dz / length };
+    // Close on the goal without placing the defender beyond it.
+    const step: number = Math.min(gap, length);
+    samples.push({
+      time,
+      x: attacker.x + direction.x * step + direction.z * bias,
+      y: 0,
+      z: attacker.z + direction.z * step - direction.x * bias,
+    });
+  }
+  const last: IAutoMovieMotionHumanFormation.ISample = samples[samples.length - 1]!;
+  const params: IAutoMovieMotionHumanWalkParams = {
+    to: { x: last.x, y: last.y, z: last.z },
+    facing: { type: "toward", toward: firstGoal, turn: 180 },
+    armSwing: 0.35,
+    station: {
+      slot: 0,
+      formation: {
+        frame: { kind: "trajectory", samples },
+        blocks: [{ count: 1, layout: { kind: "line", files: 1, ranks: 1, spacing: { lateral: 1, depth: 1 } } }],
+      },
+    },
+  };
+  const walking = walkWalking(WALK_FROUDE.normal);
+  const base: IAutoMovieMotionHumanStep.IGaitPart = AutoMovieMotionHumanStep.gait(
+    { ...context, params },
+    { gait: { ...walking, called: true, width: 0.2, lean: 7, bob: { mean: -0.1, amplitude: 0 } } },
+  );
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "guarding", length: 0.35 * base.end, fixed: true, event: false },
+      { name: "contest", length: 0.3 * base.end, fixed: true, event: false },
+      { name: "recover", length: 0.35 * base.end, fixed: true, event: false },
+    ],
+  });
+  const traveling = AutoMovieMotionHumanAuthoring.over(context, [base]);
+  const watch = AutoMovieMotionHumanLook.at(traveling, {
+    phases,
+    start: "start",
+    end: "end",
+    target: { type: "site", entity: opponent, site: "chest" },
+    recruit: "auto",
+    track: "live",
+    delay: reactionLag,
+    fall: 0,
+  });
+  const parts: IAutoMovieMotionHumanPreparedPart[] = [watch];
+  if (contest !== undefined)
+    parts.push(AutoMovieMotionHumanReach.arm(AutoMovieMotionHumanAuthoring.over(context, [base, watch]), {
+      phases,
+      side: contest,
+      shape: "flat",
+      recourse: [],
+      stages: [{
+        type: "goal",
+        goal: contestPalm(context, contest, 0.73, 0.21),
+        start: "contest",
+        end: "recover",
+      }],
+      back: "end",
+    }));
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts,
+    family: "walk",
+    yields: GAIT_YIELDS,
+    interrupts: walkCuts,
+  });
+}

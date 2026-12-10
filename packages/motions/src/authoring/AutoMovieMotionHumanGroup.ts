@@ -31,7 +31,7 @@ export namespace AutoMovieMotionHumanGroup {
    * limbs to rest while the gaze continues tracking the focal target.
    *
    * @param context The reacting performer, focus and response.
-   * @returns The prepared response with its `reaction` and `settled` events.
+   * @returns The prepared response with its `reaction` and `reactionSettled` events.
    * @mechanics delegated
    */
   export function reactToCue(

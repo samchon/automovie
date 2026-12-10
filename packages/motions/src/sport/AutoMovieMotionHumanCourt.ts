@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
+  IAutoMovieMotionHumanCourtGuard,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
@@ -13,9 +14,28 @@ import { prepareCourtChestPass } from "../internal/court-ball/prepareCourtChestP
 import { prepareCourtDribble } from "../internal/court-ball/prepareCourtDribble";
 import { prepareCourtStageCatch } from "../internal/court-ball/prepareCourtStageCatch";
 import { prepareHighHandContest } from "../internal/court-ball/prepareHighHandContest";
+import { prepareHumanCourtGuard } from "../internal/court-ball/prepareHumanCourtGuard";
 
 /** Court action templates and basketball possession and rim targets. */
 export namespace AutoMovieMotionHumanCourt {
+  /**
+   * Guard the line between a moving attacker and a hoop or other defended point.
+   * Compose the attacker first. The defender follows the delayed line with a
+   * crouched gait, looks toward the attacker, and can raise one contest hand.
+   * The distance shortens if the attacker comes closer to the goal than `gap`.
+   *
+   * @param context The defender, target, spacing and duration.
+   * @returns A prepared stepping action and its realized footfalls.
+   * @throws {AutoMovieMotionHumanRefusal} When a distance or duration is outside
+   *   its range or the route cannot be stepped from the entry.
+   * @mechanics delegated
+   */
+  export function guard(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCourtGuard>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanCourtGuard(context);
+  }
+
   /** A planted chest pass with a held ball and a world-space arrival. */
   export interface IChestPass {
     /** The held, portable, drag-free sphere with a `grip` site at its centre. */

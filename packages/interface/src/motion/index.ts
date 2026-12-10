@@ -335,6 +335,7 @@ export type * from "./IAutoMovieMotionHumanContactWindowSavedPersonRegion";
 export type * from "./IAutoMovieMotionHumanContactWindowSavedSocketPoint";
 export type * from "./IAutoMovieMotionHumanContactWindowSocketPoint";
 export type * from "./IAutoMovieMotionHumanContactWindowSocketSelection";
+export type * from "./IAutoMovieMotionHumanCourtGuard";
 export type * from "./IAutoMovieMotionHumanContinuation";
 export type * from "./IAutoMovieMotionHumanConversation";
 export type * from "./IAutoMovieMotionHumanCoupled";

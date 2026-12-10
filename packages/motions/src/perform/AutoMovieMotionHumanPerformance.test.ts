@@ -159,6 +159,43 @@ import {
 import { preparedCurve } from "../internal/test/motions/preparedCurve";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Samples displayed bones in a final hold with and without the author's freeze.
+ * @evidence contracts/development/testing.md#independent-expectations The standing action finishes at 0.5 s. Its feet keep their final points while upper-body motion remains below 1 cm. The authored zero-sway control stays bit-exact.
+ */
+test("a free standing hold breathes while a zero-sway reference stays fixed", async () => {
+  const { state } = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const reader = (sway?: number) => {
+    const result = AutoMovieMotionHumanPerformance.prepare({
+      seed: "standing hold",
+      performers: [performer],
+      composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 0.5, ...(sway === undefined ? {} : { sway }) },
+      }).node,
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.equal(result.data.end, 0.5);
+    return result.data.pose(performer.subject);
+  };
+  const free = reader();
+  const still = reader(0);
+  const bind = preparePoseBones(performer.body, ["head", "leftFoot", "rightFoot"]);
+  const at = bind(free(0.5));
+  const later = bind(free(2.5));
+  for (const foot of ["leftFoot", "rightFoot"] as const)
+    assert.deepEqual(later[AutoMovieEngineBoneIndex[foot]], at[AutoMovieEngineBoneIndex[foot]]);
+  const headTravel: number = AutoMovieEngineVector3.distance(
+    later[AutoMovieEngineBoneIndex.head]!.worldPosition,
+    at[AutoMovieEngineBoneIndex.head]!.worldPosition,
+  );
+  assert.ok(0 < headTravel && headTravel < 0.01, `quiet hold moved ${headTravel} m`);
+  assert.deepEqual(free(2.5), free(2.5));
+  assert.deepEqual(still(2.5), still(0.5));
+});
+
 test("collects refusals without publishing an unrealized action or its event", async () => {
   const { state } = await standingPerformanceState();
   const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;

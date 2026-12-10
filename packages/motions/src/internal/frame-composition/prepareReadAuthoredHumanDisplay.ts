@@ -126,7 +126,7 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
   }
   return prepareReadHumanDisplay(
     person,
-    (time, segment, _channels, _near, _entering, held) => {
+    (time, segment, _channels, _near, _entering, held, requested) => {
       if (segment === undefined)
         return standing !== undefined &&
           person.ready === undefined &&
@@ -134,6 +134,10 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
           ? copy(standing)
           : project(person.standing);
       const { composed } = segment;
+      const idle = person.idle;
+      const volume: number = idle?.at(segment.end, requested) ?? 0;
+      if (volume !== 0)
+        return project(posed(idle!.add(composed.read(time).posture, volume)));
       const binding: IDisplayBinding<Sample> | undefined =
         person.ready === undefined && person.entered === settled
           ? bindings !== undefined

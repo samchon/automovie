@@ -55,6 +55,7 @@ import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
 import { refuseMissingHumanPerformer } from "../human-performance-reading/refuseMissingHumanPerformer";
+import { prepareHumanLivingIdle } from "../performance-breath/prepareHumanLivingIdle";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import {
   collectHumanObjectWriters,
@@ -534,8 +535,11 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       if (segment !== undefined)
         segment.end = this.clipped[entry.index] ?? entry.end;
     }
-    for (const person of this.people)
+    for (const person of this.people) {
       person.entered = prepareFindSettledHumanSegment(person.segments);
+      const idle: IAutoMovieMotionHumanSegment.IIdle | undefined = prepareHumanLivingIdle(person);
+      if (idle !== undefined) person.idle = idle;
+    }
     this.end = this.schedule.end;
     this.settle = (): void => {
       for (const state of this.props) {
