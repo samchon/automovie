@@ -76,7 +76,6 @@ export type * from "./IAutoMovieCutFailure";
 export type * from "./IAutoMovieCutSuccess";
 export type * from "./IAutoMovieDecodedProductionAudioAsset";
 export type * from "./IAutoMovieDeriveInteriorAcousticResponse";
-export type * from "./IAutoMovieDeriveProductionSoundPlan";
 export type * from "./IAutoMovieDeriveSoundPropagation";
 export type * from "./IAutoMovieDerivedArtifactSource";
 export type * from "./IAutoMovieDescribeSubject";
