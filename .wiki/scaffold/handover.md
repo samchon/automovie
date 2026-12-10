@@ -10,7 +10,7 @@ The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST
   - `website` 48502173502 failed at 17:14 on peers' motions errors alone (`AutoMovieMotionHumanWorkout.ts:241`, `prepareSupportWalk.ts:92`).
   - `build` 48502173667 failed at 17:21 on motions alone (those two, plus `prepareSupportWalk.ts:48` `[evidence/singular]`). Before that it built every scaffold-cli package with lint and types passing: interface, template, ingest and the cli. Install passed on d72bf1e541's lockfile.
   - The cli build shows af347300b9's #4982 lint fix and 1740c5bfef's #5081 annotations passing `@ttsc/lint`. Goal 2's after-spans: ingest 15.1 s and cli 15.9 s, against 99 s and 146 s ([startup page](../performance/scaffold-cli-startup.md#downstream-re-check-goal-2)). The offer to the other owners went out at 17:23 (dossier).
-  - `test-build` 48502173517 failed only on the two motions type errors. `e2e` 48502173469 and `campaign-cli-startup` 48502173549 stopped at the same motions build, after every other package, cli included, had built. tests-ci's export-name and `NODE_DEBUG` steps (038f45a667) and `e2e`'s module count therefore did not run on this head. The working tree already drops `prepareSupportWalk.ts`'s second export (read at 17:25). `test-run` 48502173603 was still running and `campaign-capture` 48502173580 pending.
+  - `test-build` 48502173517 failed only on the two motions type errors. `e2e` 48502173469 and `campaign-cli-startup` 48502173549 stopped at the same motions build, after every other package, cli included, had built. tests-ci's export-name and `NODE_DEBUG` steps (038f45a667) and `e2e`'s module count therefore did not run on this head. The working tree already drops `prepareSupportWalk.ts`'s second export (read between 17:24:16 and 17:25:02). `test-run` 48502173603 was still running and `campaign-capture` 48502173580 pending.
 - The shared watch's pass from 16:43:08 reports three errors in the test project, all in peers' files (`createBird.test.ts:63`, `planHeader.ts:121`, `prepareBaseballPosition.ts:121`). In the gallery project it reports those two motions errors and an unused `middle` in `prepareQuadrupedLimb.ts:37`. No error falls in a scaffold-cli path. The pass predates the chunk-extent edit, and the log shows no rebuild since (read at 17:13).
 - This round's commits, unpushed and all `Refs` (unverified until a pushed head passes):
   - af347300b9, the lint fix (#4982);
@@ -20,7 +20,8 @@ The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST
   - 1709d394e9 (16:38:37), goal 9's count and noun agreement in cli and ingest messages (audit round 8). Its cli half passed in lock line 64's run; its ingest half runs in this round.
 - Developed by `1d66c02a`, uncommitted until this round passes: `decodeWaveAudio`'s chunk-extent refusal, which read "declares 11 bytes but only 11 remain" when only the pad byte was missing, and "only 1 remain" (audit round 9), with a regression case in `decodeWaveAudio.test.ts`.
 - Also uncommitted, from 17:20: `reviewPublishedFile.ts` prints a one-frame review mark's coverage as "Frame 4", not "Frames 4–4", and `reviewPublishedFile.test.ts`'s rebind refusal expects that text (audit round 9).
-- This round's local run, in one slot: first both new expectations on the unrepaired text, to see them fail; then, repaired, ingest's whole suite and cli's `internal/review` folder. The slot was held by motion-everyday's line 65 (16:56, eta 50 min) at 17:06.
+- Also uncommitted, from 17:26: `renderScaffoldNextSteps.ts` ends a new production's step 2 with "a new production has only the empty starter film", not "has only starter". `writeScaffold.test.ts` expects the new line (audit round 9).
+- This round's local run, in one slot: first the three new expectations on the unrepaired text, to see them fail; then, repaired, ingest's whole suite and cli's `internal/review` and `internal/scaffold` folders. The slot was held by motion-everyday's line 65 (16:56, eta 50 min) at 17:06.
 - motion-core landed the requested peer changes: 0d0b03fe02 (#5022's `?? []`), 801242b2ff (#5035's docs) and eadded62de (#5036 step 3, under the grant).
 - The 16:07 round (lock line 61) passed every cli, template and ingest file of af347300b9, 1740c5bfef and 60293fb1f9: cli 16:07:22-16:09:02, 73 files, 301 tests; template 16:09:02-16:09:05, 3 tests; ingest 16:09:05-16:10:46 and 16:19:28-16:20:07. The first ingest load failed on a peer's engine file deleted mid-commit.
 - dd76f64010's `paths` were re-read at 17:00 against each dependency's build: every mapped `lib/index.d.ts` is the `ttsc` output of a package that `pnpm run build` (topological, every package) or `campaign-cli-startup`'s "Build head" (the same) builds first; render's `#three-addon/*` resolves through render's own `imports` from its `lib/` as from its `src/`; no lint rule in `config/src/createLintConfig.ts` reads a resolved path or rejects 1740c5bfef's `typeof import(…)` annotations. CI `build` is its check.
@@ -29,18 +30,18 @@ The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST
 
 ## Issues
 
-"Green head" means a pushed head on which every workflow passes. No head is green yet: every workflow on 8f263bb624 stops at the cli lint error. Verify each issue's hunks separately, and give triage-wiki each issue's verifying run for its closing line.
+"Green head" means a pushed head on which every workflow passes. No head is green yet. On 746af2276d, `build`, `e2e` and `campaign-cli-startup` stop at the motions build, and `test-build` and `website` fail on motions errors alone. Every scaffold-cli package built there with lint and types (`build` 48502173667), and `test-build` 48502173517 reports no error in a scaffold-cli path. Verify each issue's hunks separately, and give triage-wiki each issue's verifying run for its closing line.
 
 | Issue | Commits | Local verification | Remaining |
 | --- | --- | --- | --- |
-| #4982 (host side) | b4cbcabe6c; 0137712496; af347300b9 | Round 7's R1, R4 and R5; this round's cli batch | `@ttsc/lint` in CI `build`; green head |
-| #5081 | 1740c5bfef | This round's batch (behavior unchanged) | `build` and `test-build` for the types; green head |
+| #4982 (host side) | b4cbcabe6c; 0137712496; af347300b9 | Round 7's R1, R4 and R5; this round's cli batch; `build` 48502173667's cli build passed `@ttsc/lint` | ttsx's cli check in `test-run` 48502173603's integration step; green head |
+| #5081 | 1740c5bfef | This round's batch (behavior unchanged); `build` 48502173667 and `test-build` 48502173517 hold its annotations with no error | Green head |
 | #5065 | b30fd8d7e0; its test in 6338347108 | Round 7's R1 (`writeScaffold.test.ts`) | Green head |
 | #5058 | e282a8d1f0 (tests-ci); 00ab948160 and 97ad173fd8's build hunk | Round 7's R1 (`planPageResolveOptions.test.ts`) | `build` and `e2e` green on one head |
 | #5069 | 0568a08d13 | `build` 48471870056 bundled seven of eight packages, each Rolldown step below its per-file time (startup page) | `motions`' bundle; tests-ci's export-name step in `campaign-cli-startup` (resent 15:56); `e2e`'s module count below 16,015; the `config/AGENTS.md:11` wording, which is with the user |
 | #5070 | 97ad173fd8; 6338347108 (docs); 593dc1cbf5 (`--name` entry); e1e182c68f | Round 7's R1 and R3 | Green head |
 | #5071 | 68a8b7b7c5; 6338347108 (`@throws`); ab9247ee83 | Round 7's R1 | Green head |
-| #5072 | d623d5a71f; 593dc1cbf5 (usage lines, forms test); e1e182c68f (JSDoc move); 06edd6828d | Round 7's R1 and R2 | `@ttsc/lint` in CI `build`; green head |
+| #5072 | d623d5a71f; 593dc1cbf5 (usage lines, forms test); e1e182c68f (JSDoc move); 06edd6828d | Round 7's R1 and R2; `build` 48502173667's cli build passed `@ttsc/lint` | Green head |
 | #5073 | 6338347108 | Round 7's R1 (`writeScaffold.test.ts`) | Green head |
 | #5074, #5077 | 2973ed4729 | Round 7's R1 (`readCaptureHostOptions.test.ts`) | Green head |
 | #5075 | 091ca102d9 | Round 7's R1 (`serveInspectorPage.test.ts`); the leak was measured at 12:35 | Green head |
@@ -48,13 +49,16 @@ The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST
 | #5022 | 30bce9e5a5; e5044161e3 (`instanceSets` required); 6dccd70025; motion-core's 0d0b03fe02 (`?? []` dropped) | Round 7's R1 (`check`, `runProductionCheck`) | Green head |
 | #5035 | edeaef908a and its doc commits; 1dba4c5663; motion-core's 801242b2ff (authoring docs) | No reader left | Green head |
 | #5068 (loader side), filed as #5082 | a6082a02ec | Round 7's R1 and R3 | Green head; triage-wiki's closing line; the `running.md:27` row, which is with the user |
-| #5042 (cross-owner step) | 11b8da4abb; 60293fb1f9 (`ICue`, the timeline and the production contracts only it served); motion-core's ea5f5e1a0d (engine step 2) | This round's batch; `git grep` finds no reader of a removed contract | Interface `evidence`; `build` and `test-build`; green head |
+| #5042 (cross-owner step) | 11b8da4abb; 60293fb1f9 (`ICue`, the timeline and the production contracts only it served); motion-core's ea5f5e1a0d (engine step 2) | This round's batch; `git grep` finds no reader of a removed contract; interface, engine and render built in `build` 48502173667, and `test-build` 48502173517 reports no error outside motions | Interface `evidence`, which only the user can re-enable; green head |
 | #5036 | Steps 1-2 and render's step 3 landed; motion-core's eadded62de (step 3, both halves) with its barrel line in 60293fb1f9 | motion-core's | Green head |
 | #5019 | 71b264b2fd | `campaign-cli-startup` 48370041880 measured start-up | tests-ci's `NODE_DEBUG=module,esm` step (resent 15:56) shows no engine module for `--version`, `--help` and `create` |
 | #5039 | bf0af0b92f, 8c08d7051a | `campaign-capture` 48459747998's `gallery` case | Green head |
 | #5026 | 74670dcd0a, 53be09d1be, c39a0df988, 94fcfc46c0, 828323cba3 | `campaign-cli-startup` 48434399042 (`NODE_DEBUG=module`) | `e2e` green |
 | #5063 | ec56e95302 with e282a8d1f0 | `build` 48434398943: 694 s against 45.5 min | Green head |
 | #5020, #5021, #5023, #5024, #5025, #5032, #5034, #5037, #5038, #5040, #5041, #5060, #5061, #5062, #5066 | Landed before this machine's round (dossier rows) | Their CI runs at landing | Green head |
+| Goal 2 (no issue) | dd76f64010 | `build` 48502173667: ingest 15.1 s and cli 15.9 s, against 99 s and 146 s ([startup page](../performance/scaffold-cli-startup.md#downstream-re-check-goal-2)) | The other owners' answers to the 17:23 offer |
+| Goal 9 (no issue) | 1709d394e9; this round's uncommitted chunk-extent, review-address and next-steps text (audit round 9) | 1709d394e9's cli half in lock line 64's run | Its ingest half and this round's text in the slotted local round, then `test-run` on the next head |
+| Goal 6 (no issue) | none this round | Every shipped command and flag read against `CLI_USAGE.ts` (audit round 9) | The `sustained-runs.md:15` wording, which is with the user |
 
 When one head is green, each issue's closing line, `Close #n: <title>`, goes in the PR body through triage-wiki. Every scaffold-cli commit uses `Refs`.
 
