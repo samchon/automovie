@@ -166,17 +166,17 @@ describe("AutoMovieMotionHumanSocial", () => {
         name: "supportWalk",
         params: { duration: 4 },
         acts: {
+          helped: {
+            name: "supportedWalk",
+            params: { duration: 4, helper: "b", second: "c" },
+          },
           helper: {
-            name: "bearing",
-            params: { hold: 4, carry: "supported", of: "c", beside: "b" },
+            name: "supportingWalk",
+            params: { duration: 4, of: "a", beside: "c", side: "left" },
           },
           second: {
-            name: "bearing",
-            params: { hold: 4, carry: "supportedLeft", of: "c", beside: "a" },
-          },
-          helped: {
-            name: "borne",
-            params: { hold: 4, carry: "supported", partner: "a", with: "b" },
+            name: "supportingWalk",
+            params: { duration: 4, of: "a", beside: "b", side: "right" },
           },
         },
       },

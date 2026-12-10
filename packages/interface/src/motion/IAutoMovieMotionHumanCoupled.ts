@@ -108,8 +108,9 @@ export namespace IAutoMovieMotionHumanCoupled {
 
   /**
    * A helper's part of a supported walk (`supportingWalk`): the far hand grips
-   * the wrist drawn over its shoulders, the near palm lies on the helped
-   * person's far hip, and the helper walks beside them.
+   * the wrist drawn over its shoulders, the near arm goes about the helped
+   * person's waist with its palm on their back on this helper's side, and the
+   * helper walks beside them.
    */
   export interface ISupportingWalk extends ISupportWalk {
     /** The helped person. */

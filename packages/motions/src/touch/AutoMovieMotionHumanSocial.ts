@@ -354,18 +354,19 @@ export namespace AutoMovieMotionHumanSocial {
 
   /**
    * A helper's part of `supportWalk`: the far hand grips the wrist the helped
-   * person draws over this helper's shoulders, the near palm lies on their far
-   * hip, the arm about the waist (US Army MD0001, one-man supporting carry),
-   * and the helper walks beside them.
+   * person draws over this helper's shoulders, the near arm goes about their
+   * waist (US Army MD0001, two-man support carry), its palm on their back on
+   * this helper's side, and the helper walks beside them.
    *
    * On the helped person's left (`side: "left"`) the helper's left hand grips
-   * their `wristLeft` and its right palm lies on their `hipRight`; on the
-   * right, the mirror. Both hands reach the live regions by `walk`, the
-   * instant every role of the walk agrees, and hold them from there
-   * (`AutoMovieMotionHumanMeeting.link`, `lead`) while each body keeps its own
-   * walk: straight ahead along the entry heading at the shared 0.82 m/s for
-   * `duration` seconds' distance, the arms not swinging. Plan the helped person
-   * first.
+   * their `wristLeft` and its right palm lies on their `kidneyLeft`; on the
+   * right, the mirror. Each palm stays on its own side of the back, so the two
+   * helpers' arms meet behind it uncrossed. Both hands reach the live regions
+   * by `walk`, the instant every role of the walk agrees, and hold them from
+   * there (`AutoMovieMotionHumanMeeting.link`, `lead`) while each body keeps
+   * its own walk: straight ahead along the entry heading at the shared
+   * 0.82 m/s for `duration` seconds' distance, the arms not swinging. Plan the
+   * helped person first.
    *
    * Events: `drape` at the start, `walk` as the holds close, and the walk's
    * toe-offs and heel strikes.

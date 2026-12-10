@@ -38,9 +38,11 @@ export function humanCoupledSupportingWalk(
     on: { type: "site", site: side === "left" ? "wristLeft" : "wristRight" },
     kind: "grip",
   };
+  // The near arm about the waist: its palm on the helped person's back on this
+  // helper's own side, so the two helpers' arms meet behind it uncrossed.
   const close: IAutoMovieMotionHumanMeeting.ILinkHold = {
     effector: { type: "hand", side: near },
-    on: { type: "site", site: side === "left" ? "hipRight" : "hipLeft" },
+    on: { type: "site", site: side === "left" ? "kidneyLeft" : "kidneyRight" },
     kind: "bear",
   };
   // Each hand's way to its region, arriving as the hold closes.

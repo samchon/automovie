@@ -43,9 +43,11 @@ import { humanCoupledSupportWalk } from "./humanCoupledSupportWalk";
  *    short.
  * 2. Midway through the walk, each helper's palms lie within a hand's
  *    thickness of the regions they hold: the helper's left palm on the helped
- *    left wrist drawn over its shoulders and its right palm on the far hip or
- *    the lower back, the second helper's right palm on the right wrist and its
- *    left palm on the near hip or the lower back.
+ *    left wrist drawn over its shoulders and its right palm on the helped
+ *    back's left side (`kidneyLeft`), the second helper's right palm on the
+ *    right wrist and its left palm on the back's right side (`kidneyRight`).
+ *    Before the fix each near palm reached for the far hip, which the second
+ *    helper's arm, 601 mm long, could not reach 703 mm away.
  * 3. Midway through the walk, all three stand on the floor, each lowest sole
  *    within 3 cm of it, and stay side by side across the heading: helper,
  *    helped person, second helper.
@@ -155,16 +157,16 @@ describe("coupled support walk", () => {
       ["a small woman helps a man with a man", { helper: woman, second: man, helped: man }],
       ["a man helps a small woman with a small woman", { helper: man, second: woman, helped: woman }],
     ];
-    /** Each helper's palms and the regions each may hold, the described first. */
+    /** Each helper's palms and the helped person's region each holds. */
     const holds: readonly (readonly [
       HumanCoupledSupportWalkRole,
       AutoMovieHumanoidRegion,
-      readonly AutoMovieHumanoidRegion[],
+      AutoMovieHumanoidRegion,
     ])[] = [
-      ["helper", "palmLeft", ["wristLeft"]],
-      ["helper", "palmRight", ["hipRight", "lowerBack"]],
-      ["second", "palmLeft", ["hipLeft", "lowerBack"]],
-      ["second", "palmRight", ["wristRight"]],
+      ["helper", "palmLeft", "wristLeft"],
+      ["helper", "palmRight", "kidneyLeft"],
+      ["second", "palmLeft", "kidneyRight"],
+      ["second", "palmRight", "wristRight"],
     ];
     for (const [label, bodies] of casts) {
       const take: AutoMovieMotionHumanPerformance = play(bodies);
@@ -178,13 +180,11 @@ describe("coupled support walk", () => {
         helped: take.bones(CAST.helped)(middle),
       };
       for (const [role, palm, held] of holds) {
-        const at: IAutoMovieVector3 = region(bodies[role], bones[role], palm);
-        const gap: number = Math.min(
-          ...held.map((name: AutoMovieHumanoidRegion): number =>
-            AutoMovieEngineVector3.distance(at, region(bodies.helped, bones.helped, name)),
-          ),
+        const gap: number = AutoMovieEngineVector3.distance(
+          region(bodies[role], bones[role], palm),
+          region(bodies.helped, bones.helped, held),
         );
-        assert.ok(gap <= MEET, `${label}: the ${role}'s ${palm} lies ${gap.toFixed(3)} m from ${held.join(" or ")}`);
+        assert.ok(gap <= MEET, `${label}: the ${role}'s ${palm} lies ${gap.toFixed(3)} m from ${held}`);
       }
       for (const role of humanCoupledSupportWalk.roles) {
         const sole: number = Math.min(
