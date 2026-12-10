@@ -6,7 +6,7 @@ Not mine, composed only: `internal/human-reaction` (give, flinch, stagger, knock
 
 ## Round 1 on the 64 GB machine (2026-12-10, from 14:04)
 
-Resumed from the handover below at `9088fc796e`. Research read `test-run` 48471870048, `build` 48471870056 and `website` 48471870057 (all on 9088fc796e), motion-core's handover and every request line addressed to motion-combat. `campaign-capture` 48471870053 had not started when read at 14:18.
+Resumed from the 13:00 stop (C1 to C6, under § Handover below) at `9088fc796e`. Research read `test-run` 48471870048, `build` 48471870056 and `website` 48471870057 (all on 9088fc796e), motion-core's handover and every request line addressed to motion-combat. `campaign-capture` 48471870053 had not started when read at 14:18.
 
 ### CI reds on 9088fc796e in my paths, by cause
 
@@ -222,26 +222,31 @@ The 14:23 batch and the 14:28 rerun ran before the whole scope was developed (au
 | 14:28 | auditor, #56 | Opened verification (14:23 batch, 14:28 rerun) after developing only the CI-red edits, and planned a second round for the features | Both runs stopped; the whole 44-issue scope is researched, decided (develop or route) and developed in one pass before the one verification round |
 | 14:17 | auditor | At 14:09:39 `git grep -ln ... \| xargs -I{} sed -n '1,80p' {}` read a repository file with `sed` | Read, Grep and `git show <rev>:<path>` only; no repository path passed to `sed`, `cat`, `head`, `tail`, `wc` or `grep` through `xargs`, a loop or a direct argument. Bash `grep` calls on wiki pages between 14:12 and 14:18 are the same class, and every search since 14:18 goes through the Grep tool |
 
-## Handover: stopped 2026-12-10 13:00 on user order 11
+## Handover: stopped 2026-12-10 19:45 on the wrap-up order
 
-User order 11 reached me through the lead at 13:00. I stopped at the 13:00:40 clock reading. At that moment I had no test, capture, build, measurement or machine-lock line running. My only background task started afterwards for this record (a git ancestry read), and I stopped it at 13:04. I reverted nothing.
+The user's wrap-up order reached me through the lead at 19:44 and replaced the exit condition. The whole scope was developed; its one verification round never started, since motion-visual's round (machine-lock line 68, from 18:38) held the slot until the stop. No run of mine was in flight and I held no lock line. My paths are clean in `git status` at 19:45.
 
-The user decided between 13:03 and 13:07 to continue on a 64 GB device and to leave no uncommitted change. So between 13:08 and 13:14 I committed every change of mine as WIP, unverified, in the six topic commits planned below:
+- **Landed (pushed):** § Landed below. Everything else of mine is committed and unpushed: C1 to C6 (13:08 to 13:14, below), 56cd46b8b2 (15:39), and § Committed this round (015a1b6a35 through 1af1c31346), with their wiki records.
+- **Unverified:** every unpushed commit above. No vitest, capture or bake of the developed scope has run, and no shared-watch pass has printed a result since 16:43. CI on cf983df729 (18:13) holds only part of them: its `build`, `test-build`, `website`, `e2e` and `campaign-cli-startup` failed (the motions type errors outside my paths: `AutoMovieMotionHumanWorkout.ts:241`, `prepareSupportWalk.ts`, `bakeHumanSimulationWindow.ts`), and its `test-run` 48512320228 was still in progress at 19:44.
+- **Same-push dependencies:** dad3566bed compiles only with motion-core's uncommitted `IAutoMovieMotionHumanFlight.IMeasureRotate.release`, and 1a85a1fb08 only with its uncommitted `IAutoMovieMotionHumanReach.ILeg.fold`; motion-core commits both at its wrap-up. C3 needs motion-core's 8fc0d81bf0, C4 its 1b3574dbf6, C5 its 1c8c3b71f9.
+- **Known defects, unmeasured on the developed tree:**
+  - The routed rows of the two CI tables above and of the Whole-scope plan wait on motion-core's gaps.
+  - (33)(i): if motion-core's aligned measure still refuses the rear round kick on `reach`, `planKick` takes `Guard.advance` with `Step.shuffle`.
+  - The check keeps `Base.entered`, as the kick and the knee do. Whether the raised knee's foot leaves its entry plant cleanly is unseen; `striking-check` shows it.
+  - #4871: the knockdown's seat lay 130 to 206 mm off the floor on 9088fc796e. The template is motion-core's (`internal/human-reaction`), so the round's measured cause goes there.
+- **Next step:** run § Verification batch as written, under one lock line, in one background invocation. Collect every finding, group them by cause and fix each cause in one batch. Then record the 14:32, 17:39 and 17:57 dossier lines' checks and close each issue by the State column of the Whole-scope plan.
+- **Open requests from me:**
+  - To motion-core: (32), (34), (35), (36) and (38) open. (30), (31), (33) and (37) are answered in its uncommitted tree. Gaps 5, 6, 8 to 12, 14 to 25, 27 and 29 are open (the Whole-scope plan's routed rows).
+  - To tests-ci: the 17:57, 18:42 and 18:59 hunks, taken over uncommitted in its gallery batch (19:37). They land after motion-everyday's landing commit.
+  - To motion-visual: the handcuff producer (16:37).
+- **Open requests to me:**
+  - triage-wiki's 14:32 line: #4880's `striking-kicks` verdicts and #4937, #4938 and #4939's baked stills. All four are steps of the Verification batch.
+  - tests-ci's 17:37 line: answered by cause in 21404eb628; the four stage-fight rows wait on #4978's planner (motion-core).
+  - motion-everyday's 17:05 line: answered at 17:08; the marks land in tests-ci's gallery commit.
 
-| Commit | SHA | Status |
-| --- | --- | --- |
-| C1 martial forms | 64959d547e | unverified |
-| C2 kick | 0af2cff801 | unverified |
-| C3 throw | 9011e81a70 | unverified |
-| C4 forehand | 568f7097f2 | unverified |
-| C5 sprint start | 550718979a | unverified |
-| C6 defend test | 9342162685 | unverified |
+### C1 to C6, committed unverified at the 13:00 stop
 
-Each body opens with "Unverified". I pushed nothing; the lead pushes.
-
-**Verification:** none of these commits has run yet. The whole-scope round (§ Verification batch above) verifies them, after their peers' commits that they need: motion-core's `throwObject: []` (8fc0d81bf0) for C3, `align: "contact"` (1b3574dbf6) for C4, and the body `sex` and `IBear` fields (1c8c3b71f9) for C5.
-
-### Changes committed unverified, by commit
+User order 11 stopped the earlier session at 13:00. Between 13:08 and 13:14 every change was committed as WIP in six topic commits: C1 martial forms 64959d547e, C2 kick 0af2cff801, C3 throw 9011e81a70, C4 forehand 568f7097f2, C5 sprint start 550718979a and C6 defend test 9342162685. None has run since.
 
 Other changed files in the same folders belong to peers:
 
@@ -249,7 +254,7 @@ Other changed files in the same folders belong to peers:
 - the interface's Base, Bearing, Body, Coupled, DefenceOutcome, Exercise, Flight, Flinch, Meeting, Ritual, Seated, Step, Stretch, Weapon and WeaponExtend files are motion-core's or motion-everyday's;
 - `weaponStrike.ts`, `weaponDefend.ts`, `flinch.ts` and `authoring/AutoMovieMotionHumanWeapon*` are motion-core's.
 
-The SHAs are in the table above. `AutoMovieMotionHumanSport.test.ts` holds three topics, and all of it went into C4.
+The SHAs are in the paragraph above. `AutoMovieMotionHumanSport.test.ts` holds three topics, and all of it went into C4.
 
 | Commit | Path | Change and why | Issue |
 | --- | --- | --- | --- |
