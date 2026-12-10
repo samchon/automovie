@@ -27,8 +27,8 @@ The lead pushed cf983df729 (18:12) at 18:13:22 KST. Beyond 746af2276d it carries
 | Check | Run | Failure | Cause | Owner | State |
 | --- | --- | --- | --- | --- | --- |
 | `test-build` "Type-check the test program" | 48512320221 | `gallery/src/motions/package/MotionInventory.test.ts:13` TS2739: `IPublicNamesComplete` misses `AutoMovieMotionHumanGymnastics` and `AutoMovieMotionHumanRitual` (and behind them Reaction `stagger` and `shoved`, Melee `stabOverhand`) | as in round 14 | tests-ci | bound in tests-ci's uncommitted gallery work. The shared watch's pass written at 18:12:11 reports errors only in motion-visual's untracked `tubeQuadrupedSkin.ts`; the gallery suites passed in tests-ci's 18:09 round |
-| `test-build`, `build`, `website` "Type check" and "Scene checks", `e2e` "Install and build a production" | 48512320221, 48512320334, 48512320320, 48512320421 | `exercise/AutoMovieMotionHumanWorkout.ts:241` TS2322, `internal/coupled-choreography/prepareSupportWalk.ts:92` TS2339 and `:48` TS12028 | as in rounds 12 to 14 | motion-everyday | sent 18:19 KST. motion-everyday's 160d59bbda (18:21, unpushed, unverified) carries only the three fixes: the dance's switch, `.end` read at `:92`, and `IPreparedSupportWalk` in its own file. By its message, the `.end` read also removes the NaN seconds behind `humanCoupledSupportWalk`'s division by zero (round 14) |
-| `build` "Run pnpm run build", `e2e` "Install and build a production" | 48512320334, 48512320421 | `internal/simulation-playback/bakeHumanSimulationWindow.ts:270` and `:290` TS2339: `prepareCompletedOwnership` and `prepareCompletedBodyAt` do not exist on `AutoMovieEnginePhysicsCache` | f6f0761d38 builds motions against engine's built `lib/index.d.ts`, and both members are `@internal` (`packages/engine/src/physics/AutoMovieEnginePhysicsCache.ts:149`, `:212`), so the declarations leave them out. The shared watch and `test-build` read sources, so only the package build sees it | motion-core | sent 18:19 KST |
+| `test-build`, `build`, `website` "Type check" and "Scene checks", `e2e` "Install and build a production", `campaign-cli-startup` "Build head" | 48512320221, 48512320334, 48512320320, 48512320421, 48512320306 | `exercise/AutoMovieMotionHumanWorkout.ts:241` TS2322, `internal/coupled-choreography/prepareSupportWalk.ts:92` TS2339 and `:48` TS12028 | as in rounds 12 to 14 | motion-everyday | sent 18:19 KST. motion-everyday's 160d59bbda (18:21, unpushed, unverified) carries only the three fixes: the dance's switch, `.end` read at `:92`, and `IPreparedSupportWalk` in its own file. By its message, the `.end` read also removes the NaN seconds behind `humanCoupledSupportWalk`'s division by zero (round 14) |
+| `build` "Run pnpm run build", `e2e` "Install and build a production", `campaign-cli-startup` "Build head" (so 038f45a667's checks again did not run) | 48512320334, 48512320421, 48512320306 | `internal/simulation-playback/bakeHumanSimulationWindow.ts:270` and `:290` TS2339: `prepareCompletedOwnership` and `prepareCompletedBodyAt` do not exist on `AutoMovieEnginePhysicsCache` | f6f0761d38 builds motions against engine's built `lib/index.d.ts`, and both members are `@internal` (`packages/engine/src/physics/AutoMovieEnginePhysicsCache.ts:149`, `:212`), so the declarations leave them out. The shared watch and `test-build` read sources, so only the package build sees it | motion-core | sent 18:19 KST |
 
 ## Round 14 (2026-12-10 17:21 KST, head 746af2276d)
 
@@ -127,7 +127,7 @@ Scene records tests-ci changed that no bake has played yet (each refusal there i
 
 ## Peer-diff audit of tests, tolerances, lint and workflows
 
-Each commit from 5258aa6bcc to 2070e25679 (17:37) that touches a test, a tolerance, a lint rule or a workflow, read as a diff. tests-ci's own commits are not audited here:
+Each commit from 5258aa6bcc to 751d2b9850 (18:14) that touches a test, a tolerance, a lint rule or a workflow, read as a diff (the last ten at 18:25). tests-ci's own commits are not audited here:
 
 | Commit | Change | Finding |
 | --- | --- | --- |
@@ -202,6 +202,12 @@ Each commit from 5258aa6bcc to 2070e25679 (17:37) that touches a test, a toleran
 | a5feb91448 | the salto capture case judges the hips at touchdown level within 15 mm of the spot itself, instead of the hips' travel from the entry against the spot's offset | consistent: the body states that the flight runs from the floor beneath the entry root, so the root lands over the spot; same 15 mm |
 | 2070e25679 | the snake and fish pairing tests pose the stock archetype's hinges and hold each hinge within 1e-9 m of the law's link, instead of counting the law's frames; four engine suites are new | stricter |
 | af46c1aebe, d1edd6e9ef, 861656ddd0, c2c307104c | new capture cases (dive, header, saltos, court dribble); archetypes, recovery, render and viewer build through `tsconfig.build.json` | adds checks; each build still runs `ttsc` over the package's own sources |
+| 751d2b9850 | `decodeGlb`'s "refuses unknown trailing chunk types" becomes two skip cases (after and in place of the BIN chunk) and three refusals (a second JSON chunk, a BIN chunk after a skipped one, a skipped chunk's alignment), each with its own message | stricter; the skip follows the GLB container rule, stated in the body |
+| a1c27daa33, 254029775f | the next-steps text and the review messages are asserted whole instead of by fragment | stricter |
+| 6dcdb38af2 | adds the truncated-chunk refusal with its pad byte, and annotates a local's type | stricter |
+| 491fdcbad9, 8df1eeb04b | Melee adds `stabOverhand` against the staged cut from above with the point, and its grip refusal. Reaction's rows test keeps every earlier row and adds `shoved`. A new `stagger` suite catches 0.8 m/s, refuses 6 m/s on speed and catches at the refusal's bound. The reaction capture's two `refused` stagger stubs become played cases | stricter |
+| ce38e330d9 | the long-sole tread cases follow the changed rule, toe a margin short of the riser going up and heel a margin onto the tread going down, from the riser positions (0.75 and 1 m) | consistent: expectations from the flight's geometry, not read back from the code |
+| 9ee032adb8, f59fe14a58, b7614b0acd | render adds part-skin cases. The aircraft adds propeller cases and drops an unused import. The court-dribble capture case reads the authored palm in the posture root's frame instead of the world hips' frame, as its commit title says (the law's frame not read here) | adds checks; the capture case is consistent with its stated frame |
 
 ## #4994 skip census
 
