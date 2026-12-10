@@ -121,11 +121,16 @@ export namespace MotionInventory {
    * A template's inputs with the ones a variant fixes made optional, so a
    * scene still owes every other input the template requires.
    *
+   * Of a union of inputs, only the members the fixed values match remain, so
+   * a fixed kind owes that kind's inputs.
+   *
    * @template P The template's inputs.
    * @template F The fixed inputs.
    */
   type FixedParams<P, F> = P extends object
-    ? Omit<P, keyof F> & Partial<Pick<P, Extract<keyof F, keyof P>>>
+    ? F extends Partial<P>
+      ? Omit<P, keyof F> & Partial<Pick<P, Extract<keyof F, keyof P>>>
+      : never
     : never;
 
   type RequiredParameter = readonly [
@@ -213,9 +218,12 @@ export namespace MotionInventory {
     playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
     playingExpression?: string,
   ): IBinding<N, P>;
+  // `const F` keeps a fixed literal's values, such as `{ kind: "dig" }`: a
+  // widened `{ kind: string }` fails `Partial<P>`, and inference then falls
+  // back to the constraint, which leaves every input optional.
   function action<
     P extends object,
-    F extends Partial<P>,
+    const F extends Partial<P>,
     const N extends string = string,
   >(
     family: string,
