@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanGymnastics } from "../../sport/AutoMovieMotionHumanGymnastics";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -25,10 +26,8 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
-// This case waits for its action's prepared entry.
-const TEMPLATE:
-  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanGymnastics.IParams>
-  | undefined = undefined;
+const TEMPLATE: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanGymnastics.IParams> =
+  AutoMovieMotionHumanGymnastics.handstand;
 
 /*
  * Capture case of the handstand: `gymnastics-handstand`, kicked up from quiet
@@ -36,10 +35,11 @@ const TEMPLATE:
  *
  * It reports foot slip at most 5 mm and no range-of-motion overshoot, the
  * issue's hand slip at most 5 mm from `handsDown` to `release`, and through the
- * hold: both palms within 10 mm of the floor, each wrist within 5 cm
- * horizontally of its shoulder (the stacked handstand), the hips above the
- * shoulders and the ankles above the hips, and the centre of mass within half a
- * hand of the line between the hands (balanced over the hands).
+ * hold: both palms within 10 mm of the floor, each shoulder over its hand
+ * (horizontally within the hand's length of the wrist: a loaded wrist extends to
+ * about 80 degrees, so the arms lean over the fingers, `IAutoMovieMotionHumanGymnastics`),
+ * the hips above the shoulders and the ankles above the hips, and the centre of
+ * mass within half a hand of the line between the hands (balanced over the hands).
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -49,12 +49,6 @@ export function* gymnasticsCases(
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const name: string = `gymnastics-handstand${bodies.length === 1 ? "" : `-${id}`}`;
-    if (TEMPLATE === undefined) {
-      out.push(
-        FamilyCaseKit.refused(name, "gymnastics has no prepared template"),
-      );
-      continue;
-    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
@@ -78,7 +72,7 @@ export function* gymnasticsCases(
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "gymnastics",
           template: TEMPLATE,
-          params: {},
+          params: { hold: 2 },
         }).node,
       });
     } catch (error) {
@@ -147,7 +141,7 @@ export function* gymnasticsCases(
           0.01,
         ),
         TouchVerdicts.within(
-          `${side} wrist under its shoulder`,
+          `${side} shoulder over its hand`,
           (t: number): number => {
             const bones = bonesOf(t);
             const w: IAutoMovieVector3 = bones[hands[side]]!.worldPosition;
@@ -156,7 +150,7 @@ export function* gymnasticsCases(
             return Math.hypot(w.x - s.x, w.z - s.z);
           },
           hold,
-          0.05,
+          body.measure.hand,
         ),
       );
     }
