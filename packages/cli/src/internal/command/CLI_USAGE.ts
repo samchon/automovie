@@ -63,6 +63,7 @@ Commands:
   physics         Precompute a playback archive from a production input module.
   motion-take     Save, open or branch a source-bound motion take.
   candidate       Record or summarize a production's first delivery candidates.
+                  Run alone, it prints its forms and options.
   test            In a production, run the exported test_ functions of
                   test/features/**/test_*.ts; --include and --exclude select
                   files by basename substring.
