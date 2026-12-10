@@ -75,9 +75,9 @@ export function playgroundWaterLaw(
     });
   }
 
-  const rest: IAutoMovieFluidSurface = AutoMovieEngineFluid.fluidSurfaceGeometry({
-    domain, state: initial,
-  });
+  const readSurface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
+    AutoMovieEngineFluid.prepareFluidSurfaceGeometry(domain);
+  const rest: IAutoMovieFluidSurface = readSurface(initial);
   if (law.name === "AutoMovieMotionSail.prepareWake") {
     if (hull === undefined) throw new Error("A wake needs the stock hull it follows");
     const { speed, height } = law.params;
@@ -99,9 +99,7 @@ export function playgroundWaterLaw(
             throw new Error("The wake must leave the entire stock surface wet");
           return waterDepth;
         });
-        const { mesh, ...surface } = AutoMovieEngineFluid.fluidSurfaceGeometry({
-          domain, state: { ...initial, step, time, depth: depths },
-        });
+        const { mesh, ...surface } = readSurface({ ...initial, step, time, depth: depths });
         return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals?.map(jsonZero) ?? null } };
       }),
     });

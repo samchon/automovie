@@ -28,7 +28,7 @@ export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
   "AutoMovieMotionRotorcraft.flight": "The stock helicopter does not have the four distinct rotor links of a quadrotor.",
   "AutoMovieMotionSnake.serpentine": "Prepares the unbound wave played on the stock snake by serpentinePose.",
   "AutoMovieMotionSquid.jet": "There is no stock squid rig to bind the jet and mantle expansion to.",
-  "AutoMovieMotionVehicle.imprint": "Produces surface tracks from wheel contact history, without posing a vehicle.",
+  "AutoMovieMotionVehicle.imprint": "The stock road has no surface that displays its loaded tyre sections as they persist through the film.",
   "AutoMovieMotionCrab.alternatingTetrapod": "There is no stock crab with leg bindings.",
   "AutoMovieMotionCrab.metachronal": "There is no stock crab with leg bindings.",
   "AutoMovieMotionFrog.hop": "There is no stock frog with jump and landing effectors.",
@@ -36,6 +36,6 @@ export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
   "AutoMovieMotionInvertebrate.myriapodTravel": "There is no stock myriapod with a segmented body and leg bindings.",
   "AutoMovieMotionInvertebrate.spiderTetrapod": "There is no stock spider with leg bindings.",
   "AutoMovieMotionInvertebrate.wormUndulation": "There is no stock nematode chain to bind its wave to.",
-  "AutoMovieMotionLegged.imprint": "Produces surface prints from the placed feet rather than an entity pose.",
+  "AutoMovieMotionLegged.imprint": "The stock floor has no yielding surface that displays the placed feet's persistent impressions.",
   "AutoMovieMotionLegged.plan": "Prepares the gait schedule consumed by move, which plays it on the stock body.",
 };
