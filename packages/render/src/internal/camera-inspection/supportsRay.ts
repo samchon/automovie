@@ -1,14 +1,9 @@
 import {
   LessEqualDepth,
-  Material,
-  Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
-  MeshPhongMaterial,
-  MeshStandardMaterial,
   NoBlending,
   NormalBlending,
-  Object3D,
+  type Material,
+  type Mesh,
 } from "three";
 
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
@@ -17,17 +12,24 @@ import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
+import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
+import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 
 /**
  * Admits the native raycast only for the matching ordinary opaque depth path.
  */
-export function supportsRay(mesh: Mesh): boolean {
+export function supportsRay(
+  mesh: Mesh,
+  runtimes: readonly ICameraThreeRuntime[] = STOCK_CAMERA_THREE,
+): boolean {
   if (
-    mesh.constructor !== Mesh ||
-    mesh.raycast !== Mesh.prototype.raycast ||
-    mesh.getVertexPosition !== Mesh.prototype.getVertexPosition ||
-    mesh.onBeforeRender !== Object3D.prototype.onBeforeRender ||
-    mesh.onAfterRender !== Object3D.prototype.onAfterRender ||
+    !runtimes.some(({ Mesh, Object3D }: ICameraThreeRuntime): boolean =>
+      mesh.constructor === Mesh &&
+      mesh.raycast === Mesh.prototype.raycast &&
+      mesh.getVertexPosition === Mesh.prototype.getVertexPosition &&
+      mesh.onBeforeRender === Object3D.prototype.onBeforeRender &&
+      mesh.onAfterRender === Object3D.prototype.onAfterRender,
+    ) ||
     mesh.geometry.morphAttributes.position?.length ||
     mesh.geometry.getAttribute("position") === undefined
   )
@@ -41,17 +43,15 @@ export function supportsRay(mesh: Mesh): boolean {
         isMeshLambertMaterial(material) ||
         isMeshPhongMaterial(material))
     ) ||
-    ![
-      MeshBasicMaterial,
-      MeshStandardMaterial,
-      MeshLambertMaterial,
-      MeshPhongMaterial,
-    ].some((type): boolean => type === material.constructor)
+    !runtimes.some((runtime: ICameraThreeRuntime): boolean =>
+      [runtime.MeshBasicMaterial, runtime.MeshStandardMaterial, runtime.MeshLambertMaterial, runtime.MeshPhongMaterial]
+        .some((type): boolean => type === material.constructor) &&
+      material.onBeforeCompile === runtime.Material.prototype.onBeforeCompile &&
+      material.onBeforeRender === runtime.Material.prototype.onBeforeRender,
+    )
   )
     return false;
   return (
-    material.onBeforeCompile === Material.prototype.onBeforeCompile &&
-    material.onBeforeRender === Material.prototype.onBeforeRender &&
     material.precision === null &&
     (material.blending === NormalBlending ||
       material.blending === NoBlending) &&

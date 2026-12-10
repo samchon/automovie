@@ -9,21 +9,25 @@ const HEAD: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-test("projects head-local gaze with signed angular bounds and a continuous rear crossing", (): void => {
+test("projects visible head-local targets with signed limits and centers a rear gaze", (): void => {
+  const offsets: readonly [number, number, number][] = [
+    [1, 2, 0], [1, 0, 2], [1, 0, -2],
+    [-1, 0, 1e-6], [-1, 0, -1e-6], [1, -2, 0], [0, 0, 0],
+  ];
   const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "actor",
-    gazeAt: (second: number) => ({
-      x: HEAD.position.x + (second < 3 ? 1 : -1),
-      y: HEAD.position.y + (second === 0 ? 2 : second === 5 ? -2 : 0),
-      z: HEAD.position.z + (second === 1 ? 2 : second === 2 ? -2 : second === 3 ? 1e-6 : -1e-6),
-    }),
+    gazeAt: (second: number) => {
+      const [x, y, z] = offsets[second]!;
+      return { x: HEAD.position.x + x, y: HEAD.position.y + y, z: HEAD.position.z + z };
+    },
   });
   assert.equal(read(0, HEAD).head.eyes?.left?.vertical, 20);
   assert.equal(read(1, HEAD).head.eyes?.left?.horizontal, 30);
   assert.equal(read(2, HEAD).head.eyes?.right?.horizontal, -30);
-  assert.ok(Math.abs(read(3, HEAD).head.eyes?.right?.horizontal ?? Infinity) < 0.5);
-  assert.ok(Math.abs(read(4, HEAD).head.eyes?.right?.horizontal ?? Infinity) < 0.5);
+  assert.equal(read(3, HEAD).head.eyes, undefined);
+  assert.equal(read(4, HEAD).head.eyes, undefined);
   assert.equal(read(5, HEAD).head.eyes?.left?.vertical, -20);
+  assert.deepEqual(read(6, HEAD).head.eyes?.left, { horizontal: 0, vertical: 0 });
   assert.equal(read(2, {
     ...HEAD, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
   }).head.eyes?.left?.horizontal, 26.5);

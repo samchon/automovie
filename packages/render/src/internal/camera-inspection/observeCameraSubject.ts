@@ -37,7 +37,7 @@ export function observeCameraSubject(
   }
   const meshes: Mesh[] | undefined =
     props.targetBounds === undefined && scene.overrideMaterial === null
-      ? listCameraSubjectMeshes(target, camera)
+      ? listCameraSubjectMeshes(target, camera, prepared?.three)
       : undefined;
   const bounds: Box3 | undefined =
     props.targetBounds === undefined
@@ -45,7 +45,7 @@ export function observeCameraSubject(
         ? undefined
         : boundCameraSubject(meshes)
       : copyCameraSubjectBox(props.targetBounds);
-  const projection: Matrix4 = new Matrix4().multiplyMatrices(
+  const projection: Matrix4 = prepared?.cameraScene?.projection ?? new Matrix4().multiplyMatrices(
     camera.projectionMatrix,
     camera.matrixWorldInverse,
   );
@@ -54,7 +54,7 @@ export function observeCameraSubject(
   // nothing; Three would normalize that plane by its zero length.
   if (projection.determinant() === 0) return unavailable();
 
-  const frustum: Frustum = new Frustum().setFromProjectionMatrix(
+  const frustum: Frustum = prepared?.cameraScene?.frustum ?? new Frustum().setFromProjectionMatrix(
     projection,
     camera.coordinateSystem,
     camera.reversedDepth,
@@ -76,7 +76,9 @@ export function observeCameraSubject(
                 )
             ? "crosses-side"
             : "possible";
-  if (prepared !== undefined && meshes?.every(hasStockCameraBounds)) {
+  if (prepared !== undefined && prepared.cameraScene === undefined && meshes?.every(
+    (mesh: Mesh): boolean => hasStockCameraBounds(mesh, prepared.three),
+  )) {
     prepared.meshes = meshes;
     prepared.bounds = bounds;
   }
@@ -97,6 +99,7 @@ export function observeCameraSubject(
           frustum,
           triangleBudget,
           ...(prepared?.worldCurrent === true ? { worldCurrent: true as const } : {}),
+          ...(prepared?.cameraScene === undefined ? {} : { cameraScene: prepared.cameraScene }),
         })
       : undefined;
   return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({

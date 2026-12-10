@@ -69,9 +69,8 @@ export namespace AutoMovieRenderHumanCartoon {
     /**
      * Optional target sampled in world metres at the current film second.
      * The eyes track targets in their forward hemisphere within 30° horizontally
-     * and 20° vertically. A rear target supplies the lateral and vertical cue
-     * of its reflection across the head's frontal plane. A coincident target
-     * keeps the pupils centered.
+     * and 20° vertically. Targets behind the posed head or coincident with it
+     * leave the pupils centered.
      */
     gazeAt?: (filmTime: number) => IAutoMovieVector3 | undefined;
 

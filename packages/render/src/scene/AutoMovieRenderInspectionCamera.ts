@@ -37,6 +37,7 @@ import { planInspectionStationViews } from "../internal/camera-inspection/planIn
 import { prepareInspectionCameraViewResolver } from "../internal/camera-inspection/prepareInspectionCameraViewResolver";
 import { precheckCamera } from "../internal/camera-inspection/precheckCamera";
 import { precheckFilmCamera } from "../internal/camera-inspection/precheckFilmCamera";
+import type { ICameraThreeRuntime } from "../internal/camera-inspection/ICameraThreeRuntime";
 import { resolveInspectionCameraView } from "../internal/camera-inspection/resolveInspectionCameraView";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 
@@ -360,13 +361,19 @@ export namespace AutoMovieRenderInspectionCamera {
     return observeInspectionCamera(props);
   }
 
+  /** Stock Three constructors used by the framing and ray witnesses. */
+  export type IThreeRuntime = ICameraThreeRuntime;
+
   /** Cadence and triangle budget of a CPU-only visibility pre-check. */
   export interface IPrecheckOptions {
     /** Samples per film second, with at least one at each shot's start. */
     rate?: number;
 
-    /** Largest number of triangles admitted per required-subject check. */
+    /** Optional largest number of triangles admitted per required-subject check. */
     triangleBudget?: number;
+
+    /** Stock Three namespace used by a film whose Three installation is separate from the renderer's. */
+    three?: IThreeRuntime;
   }
 
   /** A settled scene and the targets the camera should show. */

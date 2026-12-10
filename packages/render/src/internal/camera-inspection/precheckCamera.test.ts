@@ -1,9 +1,104 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "vitest";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, SphereGeometry, Sprite } from "three";
 
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
+
+test("measures stock actors and blockers across independently loaded copies of Three", async (): Promise<void> => {
+  const requirePeer: NodeJS.Require = createRequire(import.meta.url);
+  const nativeModule: URL = pathToFileURL(join(dirname(requirePeer.resolve("three")), "three.core.js"));
+  nativeModule.search = "automovie-camera-test";
+  const peer: AutoMovieRenderInspectionCamera.IThreeRuntime = await import(/* @vite-ignore */ nativeModule.href);
+  assert.notEqual(peer.Mesh, Mesh);
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+  const box: BoxGeometry = new BoxGeometry();
+  const material: MeshBasicMaterial = new MeshBasicMaterial();
+  const peerMaterial: MeshBasicMaterial = new peer.MeshBasicMaterial();
+  const actor: Mesh = new Mesh(box, material);
+  const head: Mesh = new peer.Mesh(box, peerMaterial);
+  const post: Mesh = new peer.Mesh(box, peerMaterial);
+  actor.name = "actor";
+  post.name = "post";
+  actor.position.z = -5;
+  head.position.y = 0.5;
+  post.scale.y = 3;
+  post.position.z = -3;
+  actor.add(head);
+  scene.add(actor, post);
+  try {
+    function check(): Promise<AutoMovieRenderInspectionCamera.IPrecheckResult> {
+      return AutoMovieRenderInspectionCamera.precheck({
+        three: peer,
+        shots: [{ id: "wide", from: 0, to: 0.5,
+          sample: () => ({ scene, camera, targets: [{ path: "actor", target: actor }] }),
+        }],
+      });
+    }
+    const blocked: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
+    assert.equal(blocked.success, false);
+    assert.deepEqual(blocked.errors.map(({ blocker, occludedShare }) => [blocker, occludedShare]), [["post", 1]]);
+    peerMaterial.onBeforeCompile = (): void => {};
+    const unsupported: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
+    assert.equal(unsupported.success, false);
+    assert.equal(unsupported.data.observations[0]?.result.framing, "unavailable");
+    assert.ok(unsupported.errors[0]?.reason.includes("No camera sample"));
+  } finally {
+    material.dispose();
+    peerMaterial.dispose();
+    box.dispose();
+  }
+});
+
+test("preserves certain rays beside unseen, dense or transparent geometry", async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+  const box: BoxGeometry = new BoxGeometry();
+  const dense: SphereGeometry = new SphereGeometry(1, 20, 20);
+  const opaque: MeshBasicMaterial = new MeshBasicMaterial();
+  const glass: MeshBasicMaterial = new MeshBasicMaterial({ transparent: true, opacity: 0.4 });
+  const actor: Mesh = new Mesh(box, opaque);
+  const blocker: Mesh = new Mesh(box, glass);
+  const offCamera: Mesh = new Mesh(dense, opaque);
+  const sprite: Sprite = new Sprite();
+  actor.position.z = -5;
+  blocker.position.z = -8;
+  offCamera.position.set(100, 0, -5);
+  sprite.position.set(100, 0, -5);
+  scene.add(offCamera, sprite, blocker, actor);
+  try {
+    function check(): Promise<AutoMovieRenderInspectionCamera.IPrecheckResult> {
+      return AutoMovieRenderInspectionCamera.precheck({
+        triangleBudget: 12,
+        shots: [{ id: "wide", from: 0, to: 0.5,
+          sample: () => ({ scene, camera, targets: [{ path: "actor", target: actor }] }),
+        }],
+      });
+    }
+    const clear: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
+    assert.equal(clear.success, true);
+    assert.deepEqual(clear.warnings, []);
+    const visible: (typeof clear.data.observations)[number]["result"]["occlusion"] | undefined =
+      clear.data.observations[0]?.result.occlusion;
+    assert.ok(visible?.status === "witnesses");
+    assert.deepEqual(visible.samples, { blocked: 0, clear: 9 });
+    blocker.position.z = -3;
+    const uncertain: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
+    assert.equal(uncertain.success, false);
+    assert.equal(uncertain.data.observations[0]?.result.occlusion.status, "unmeasured");
+    assert.equal(uncertain.errors[0]?.location?.subject, "actor");
+  } finally {
+    sprite.material.dispose();
+    opaque.dispose();
+    glass.dispose();
+    dense.dispose();
+    box.dispose();
+  }
+});
 
 test("reads opaque blockers and side clipping through the mounted film without a renderer", async (): Promise<void> => {
   const scene: Scene = new Scene();
@@ -107,4 +202,50 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
     geometry.dispose();
     material.dispose();
   }
+});
+
+test("places the active film camera on the output clock and transition handles on their shot clock", async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+  const live: number[] = [];
+  const handles: [string, number, number][] = [];
+  const coverage: [number, string, number][] = [];
+  await AutoMovieRenderInspectionCamera.precheckFilm("cut", {
+    fps: 24, durationSeconds: 2, width: 400, height: 400,
+    create: async () => ({
+      scene, camera,
+      playback: {
+        sequence: {
+          id: "cut", name: null, fps: 24,
+          shots: [
+            { shot: "old", trim: null, transition: null },
+            { shot: "next", trim: null, transition: { kind: "crossDissolve", duration: 0.5 } },
+          ],
+        },
+        timeline: {
+          runtime: 2,
+          entries: [
+            { entry: 0, shot: "old", start: 0, played: 1.5, offset: 2, playbackRate: 2 },
+            { entry: 1, shot: "next", start: 1, played: 1, offset: 0.25 },
+          ],
+        },
+      },
+      seek: (second: number): void => { live.push(second); },
+      seekShot: (shot: string, local: number, second: number): void => {
+        handles.push([shot, local, second]);
+      },
+      inspectionCamera: ({ time }) => {
+        assert.ok(time.shot !== undefined);
+        coverage.push([time.filmTime, time.shot.path, time.shot.time]);
+        return { targets: [] };
+      },
+      dispose: (): void => {},
+    }),
+  });
+  assert.deepEqual(live, [0, 0.5, 1, 1.5]);
+  assert.deepEqual(handles, [["old", 4, 1]]);
+  assert.deepEqual(coverage, [
+    [0, "old", 2], [0.5, "old", 3], [1, "old", 4],
+    [1, "next", 0.25], [1.5, "next", 0.75],
+  ]);
 });

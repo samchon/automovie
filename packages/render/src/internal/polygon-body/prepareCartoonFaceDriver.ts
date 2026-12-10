@@ -81,13 +81,13 @@ export function prepareCartoonFaceDriver(
     if (target !== undefined) {
       const offset: Vector3 = new Vector3(target.x - head.position.x, target.y - head.position.y, target.z - head.position.z)
         .applyQuaternion(new Quaternion(head.rotation.x, head.rotation.y, head.rotation.z, head.rotation.w).invert());
-      // A rear target uses its mirror in the front hemisphere. This keeps
-      // pupils continuous as a target moves across the rear centreline.
-      const gaze: AutoMovieRenderHumanCartoon.IEyeGaze = {
-        horizontal: Math.round(MathUtils.clamp(MathUtils.radToDeg(Math.atan2(offset.z, Math.abs(offset.x))), -30, 30) * 2) / 2,
-        vertical: Math.round(MathUtils.clamp(MathUtils.radToDeg(Math.atan2(offset.y, Math.hypot(offset.x, offset.z))), -20, 20) * 2) / 2,
-      };
-      headPose.eyes = { left: gaze, right: gaze };
+      if (offset.x >= 0) {
+        const gaze: AutoMovieRenderHumanCartoon.IEyeGaze = {
+          horizontal: Math.round(MathUtils.clamp(MathUtils.radToDeg(Math.atan2(offset.z, offset.x)), -30, 30) * 2) / 2,
+          vertical: Math.round(MathUtils.clamp(MathUtils.radToDeg(Math.atan2(offset.y, Math.hypot(offset.x, offset.z))), -20, 20) * 2) / 2,
+        };
+        headPose.eyes = { left: gaze, right: gaze };
+      }
     }
     return { head: headPose, expression: { units } };
   };

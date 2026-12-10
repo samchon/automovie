@@ -1,5 +1,7 @@
 import { Box3, Camera, Frustum, Matrix4, Object3D, Scene } from "three";
 
+import type { ICameraRayScene } from "./ICameraRayScene";
+
 /**
  * Actual delivery camera and one required subject passing coarse framing.
  */
@@ -41,4 +43,7 @@ export interface ISampleCameraOcclusionProps {
 
   /** Scene world matrices were updated for the whole sample by the caller. */
   worldCurrent?: true;
+
+  /** Shared visibility reads for a Node pre-check. */
+  cameraScene?: ICameraRayScene;
 }

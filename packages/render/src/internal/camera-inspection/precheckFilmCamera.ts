@@ -1,9 +1,11 @@
+import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type { IAutoMoviePlaybackEntry } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { placeDrawLayer } from "../draw-session/placeDrawLayer";
 import { precheckCamera } from "./precheckCamera";
 import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
 
@@ -17,8 +19,18 @@ export async function precheckFilmCamera<Source>(
   try {
     const width: number = film.width ?? 1280;
     const height: number = film.height ?? 720;
+    const cut: IAutoMovieRenderDrawScene["cut"] = production.playback?.timeline;
+    const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(production);
+    const placement: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot"> = {
+      ...(cut === undefined ? {} : { cut }),
+      seek: async (seconds: number): Promise<void> => production.seek(seconds),
+      ...(seekShot === undefined ? {} : {
+        seekShot: async (shot: string, local: number, filmTime: number): Promise<void> =>
+          seekShot(shot, local, filmTime),
+      }),
+    };
     let targetsAt: ReturnType<typeof prepareFilmCameraTargets> | undefined;
-    const entries: readonly IAutoMoviePlaybackEntry[] = production.playback?.timeline.entries ?? [
+    const entries: readonly IAutoMoviePlaybackEntry[] = cut?.entries ?? [
       { entry: 0, shot: name, start: 0, played: film.durationSeconds, offset: 0 },
     ];
     const shots: AutoMovieRenderInspectionCamera.IPrecheckShot[] = entries.map(
@@ -27,10 +39,8 @@ export async function precheckFilmCamera<Source>(
         from: entry.start,
         to: entry.start + entry.played,
         sample: async (filmTime: number): Promise<AutoMovieRenderInspectionCamera.IPrecheckSample> => {
-          const local: number = entry.offset + (filmTime - entry.start) * (entry.playbackRate ?? 1);
-          if (production.seekShot === undefined || production.playback === undefined)
-            await production.seek(filmTime);
-          else await production.seekShot(entry.shot, local, filmTime);
+          await placeDrawLayer(name, placement, entry, filmTime);
+          const local: number = AutoMovieEnginePlayback.playbackEntryTime(entry, filmTime);
           const { scene, camera }: IAutoMovieRenderFilmProduction<Source> = production;
           if (camera.aspect !== width / height) {
             camera.aspect = width / height;
