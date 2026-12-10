@@ -6,13 +6,15 @@ import type {
 } from "@automovie/interface";
 
 /*
- * A football as a prop: the archetype's affordances, collider and rigid body,
- * its sphere's centre placed where `place` puts it for the ball's radius.
+ * A ball as a prop: the archetype's affordances, collider and rigid body, its
+ * sphere's centre placed where `place` puts it for the ball's radius.
  * Parameter place: The centre, world metres, for a radius.
+ * Parameter kind: The ball; a football when absent.
  * Returns: The ball, its radius and its centre.
  */
 export function ballStrikeCaseBall(
   place: (radius: number) => IAutoMovieVector3,
+  kind: AutoMovieArchetypeSphericalBall.Kind = "football",
 ): {
   prop: IAutoMovieMotionHumanProp;
   radius: number;
@@ -20,11 +22,11 @@ export function ballStrikeCaseBall(
 } {
   const model = AutoMovieArchetypeSphericalBall.create({
     id: "ball",
-    kind: "football",
+    kind,
   });
   const shapes = model.shapes();
   const [shape] = shapes;
-  if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
+  if (shape?.kind !== "sphere") throw new Error(`Expected a ${kind} sphere`);
   const centre: IAutoMovieVector3 = place(shape.radius);
   return {
     radius: shape.radius,

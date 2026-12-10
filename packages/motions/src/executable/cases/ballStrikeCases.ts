@@ -1,14 +1,23 @@
+import { AutoMovieArchetypeRacket } from "@automovie/archetypes";
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
@@ -18,15 +27,27 @@ import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
- * Capture cases of the ball-strike family: `ball-kick`, a standing instep kick
- * of a football lying before the right foot, 0.15 m ahead of the toes, launched
- * at 20 m/s along the heading.
+ * Capture cases of the ball-strike family.
  *
- * It reports the support foot's slip at most 5 mm and no range-of-motion
- * overshoot; at `stroke` the kicking foot's toes' joint (the instep's middle)
- * within 15 mm of the ball's surface (the issue's foot-within-15-mm bound); and
- * no sole socket of the kicking foot below the floor by more than 10 mm at any
- * frame.
+ * - `ball-kick`: a standing instep kick of a football lying before the right
+ *   foot, 0.15 m ahead of the toes, launched at 20 m/s along the heading. It
+ *   reports at `stroke` the kicking foot's toes' joint (the instep's middle)
+ *   within 15 mm of the ball's surface (the issue's foot-within-15-mm bound),
+ *   and no sole socket of the kicking foot below the floor by more than 10 mm
+ *   at any frame.
+ * - `ball-forehand`: the tennis rally's receiver set apart: a tennis racket
+ *   taken up from the bench height as the gallery's receiver takes it, then a
+ *   forehand return of a still tennis ball at the feed's arrival point,
+ *   0.55 s in, toward the gallery's return point at 8.9 m/s. It reports at
+ *   `stroke` the racket face's centre within 15 mm of the ball's surface (the
+ *   kick's bound), the strings' palm side (the face's +Y, the grip being taken
+ *   from the racket's -Z) facing along the return, the face's +Z (head toward
+ *   handle) running across the line toward the body, so the head lies out on
+ *   the racket side, and the ball 0.1 s after the contact moved along the
+ *   return.
+ *
+ * Each reports the support foot's slip at most 5 mm and no range-of-motion
+ * overshoot.
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -35,6 +56,7 @@ export function* ballStrikeCases(
 ): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
+    out.push(ballForehandCase(id, bodies.length === 1 ? "" : `-${id}`));
     const name: string = `ball-kick${bodies.length === 1 ? "" : `-${id}`}`;
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const foot: IAutoMovieVector3 =
@@ -107,4 +129,162 @@ export function* ballStrikeCases(
     yield* out.splice(0);
   }
   yield* out;
+}
+
+/*
+ * The forehand case of one body.
+ * Parameter id: The body's population name.
+ * Parameter suffix: The case name's body suffix.
+ * Returns: The case, or its refusal.
+ */
+function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
+  const name: string = `ball-forehand${suffix}`;
+  const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
+  // The gallery's receiver meets the feed here (`tennis-rally`'s throw `at`).
+  const ball: ReturnType<typeof ballStrikeCaseBall> = ballStrikeCaseBall(
+    (): IAutoMovieVector3 => ({ x: -0.81, y: 1.28, z: 0.55 }),
+    "tennis",
+  );
+  const { centre, radius } = ball;
+  const model = AutoMovieArchetypeRacket.create({
+    id: "racket",
+    kind: "tennis",
+  });
+  // Laid as the gallery's `ana-racket` lies on its bench, the head ahead and
+  // the grip taken from above.
+  const racket: IAutoMovieMotionHumanProp = {
+    subject: "racket",
+    frame: {
+      position: { x: -0.36, y: 0.452, z: 0.19 },
+      rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    },
+    points: {},
+    affordances: model.affordances,
+    shapes: model.shapes(),
+    body: model.body,
+  };
+  const face: IAutoMovieAffordance | undefined = model.affordances.find(
+    (a: IAutoMovieAffordance): boolean => a.id === "face",
+  );
+  if (face === undefined) throw new Error("The tennis racket has no face");
+  const goal: IAutoMovieVector3 = { x: 0.8, y: 0, z: 5.6 };
+  const params: IAutoMovieMotionHumanForehand.IParams = {
+    tool: "racket",
+    ball: "ball",
+    target: { kind: "point", frame: "world", at: goal },
+    impact: 0.55,
+    recovery: 0.4,
+    speed: 8.9,
+  };
+  let performance: IAutoMovieMotionHumanPerformance.IView;
+  // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
+  try {
+    performance = FamilyCaseKit.perform(
+      "ball",
+      [{ subject: "a", body: who.body }],
+      AutoMovieMotionHumanChain.subject("a")
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.3 },
+        })
+        .play({
+          name: "pickUp",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: {
+            prop: "racket",
+            handle: "grip",
+            lift: 0.11,
+            use: { tip: "sweetSpot", line: "oblique" },
+          },
+        })
+        .play({
+          name: "forehand",
+          template: AutoMovieMotionHumanSport.forehand,
+          params,
+        }).node,
+      [ball.prop, racket],
+    );
+  } catch (error) {
+    return FamilyCaseKit.refused(name, error);
+  }
+  const contact: number = FamilyCaseKit.event(performance, "stroke");
+  const held: IAutoMovieRigidTransform = performance.prop("racket")(contact);
+  const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    held.position,
+    AutoMovieEngineQuaternion.rotateVector(
+      held.rotation,
+      face.frame.translation,
+    ),
+  );
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    held.rotation,
+    face.frame.rotation,
+  );
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    turn,
+    { x: 0, y: 1, z: 0 },
+  );
+  const shaft: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    turn,
+    { x: 0, y: 0, z: 1 },
+  );
+  const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    x: goal.x - centre.x,
+    y: 0,
+    z: goal.z - centre.z,
+  });
+  // Across the line toward the body, the side away from the right hand.
+  const across: IAutoMovieVector3 = { x: line.z, y: 0, z: -line.x };
+  const degrees = (a: IAutoMovieVector3, b: IAutoMovieVector3): string =>
+    (
+      (Math.acos(
+        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(a, b))),
+      ) *
+        180) /
+      Math.PI
+    ).toFixed(1);
+  // The ball's root from its rest frame; its turn in flight moves the centre
+  // by at most a radius, far below the 0.89 m a return at 8.9 m/s covers.
+  const moved: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(
+      performance.prop("ball")(contact + 0.1).position,
+      ball.prop.frame.position,
+    ),
+    line,
+  );
+  return {
+    name,
+    times: FamilyCaseKit.times(performance, 0.1, [[contact, "contact"]]),
+    performers: [FamilyCaseKit.figure(performance, who.man)],
+    targets: [{ at: centre, radius, color: 0xd8e04a }],
+    verdicts: [
+      ...everydayVerdicts.standard(performance, "a", who.body),
+      everydayVerdicts.within(
+        "racket face on the ball at contact",
+        Math.abs(
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(at, centre),
+          ) - radius,
+        ),
+        0.015,
+        "mm",
+      ),
+      {
+        name: "strings' palm side along the return at contact",
+        passed: AutoMovieEngineVector3.dot(normal, line) > 0,
+        detail: `${degrees(normal, line)} deg from the return line`,
+      },
+      {
+        name: "racket head out on the racket side at contact",
+        passed: AutoMovieEngineVector3.dot(shaft, across) > 0,
+        detail: `head-to-handle ${degrees(shaft, across)} deg from across the line toward the body`,
+      },
+      {
+        name: "ball returned along the line",
+        passed: moved > 0,
+        detail: `${(moved * 1000).toFixed(0)} mm along the return 0.1 s after the contact`,
+      },
+    ],
+  };
 }

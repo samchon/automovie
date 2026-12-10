@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanForehand } from "./IAutoMovieMotionHumanForehand";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -26,8 +27,11 @@ export interface IAutoMovieMotionHumanLexiconPrecisionSportParams {
   /** Cricket front-foot drive after the delivery bounce. */
   cricketDrive: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
 
-  /** A one-handed tennis racket stroke that returns the live ball. */
-  tennisForehandReturn: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
+  /**
+   * A one-handed tennis racket stroke that returns the live ball: the forehand
+   * template's own parameters (`AutoMovieMotionHumanSport.forehand`).
+   */
+  tennisForehandReturn: IAutoMovieMotionHumanForehand.IParams;
 
   /**
    * A one-handed tennis backhand: the racket shoulder leads and the ball is met

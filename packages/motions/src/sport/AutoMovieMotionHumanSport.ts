@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
+  IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPhases,
@@ -18,6 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { planBallSport } from "../internal/ball-sport/planBallSport";
+import { planForehand } from "../internal/ball-sport/forehand/planForehand";
 import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
@@ -46,7 +48,9 @@ export namespace AutoMovieMotionHumanSport {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative hold, a
    *   drive that is not positive, or a `front` foot the blocks cannot take;
    *   `affordance` on `on` when the named blocks cannot support the feet;
-   *   `reach` on `set` when the body cannot reach the set over the blocks.
+   *   `reach` on `set` when the body cannot reach the set over the blocks;
+   *   `participant` on `sex` for a body that carries no sex, whose centre of
+   *   mass behind the line has no measured stratum.
    * @mechanics local the set and drive keys (`planSprintStart`)
    */
   export function athletics(
@@ -124,6 +128,43 @@ export namespace AutoMovieMotionHumanSport {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return AutoMovieMotionHumanAuthoring.prepare(context, planKickBall(context));
+  }
+
+  /**
+   * A one-handed tennis forehand that returns the live ball
+   * (`IAutoMovieMotionHumanForehand.IParams`): the racket arm draws back, the
+   * face swings through the ball at the authored contact second and on, and
+   * the racket returns to the stance.
+   *
+   * The held racket's face meets the back of the ball, read live, at its
+   * centre's height on the level line toward `target`, and drives along that
+   * line at the racquet head's peak speed, read at the performer's skill from
+   * 31.1 m/s (high-performance youth) to 33.1 m/s (professionals). The forward
+   * swing reaches the contact 0.26 s after it starts and runs on 0.065 s past
+   * it (Landlinger et al. 2010); the backswing fills the time before it. With
+   * `speed` the ball leaves the face at the contact with the authored velocity;
+   * without, the face only meets it. The feet stay planted and the other arm
+   * keeps its entry pose.
+   *
+   * Events: `ready`, `strokeStart`, `stroke` and `contact` (both at the
+   * contact), `strokeEnd` and `relax`.
+   *
+   * @param context The occurrence, with the racket, ball, target, contact
+   *   second, return and launch bound.
+   * @returns The prepared forehand with `stroke` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `impact` at or before
+   *   the 0.26 s swing, on `recovery` or `speed` that is not positive, on
+   *   `lift` that is negative or given without `speed`, and on `target` over
+   *   the ball; `affordance` on `tool` when the racket hand does not hold the
+   *   racket and on `ball` for a prop without a spherical collider; and
+   *   whatever the strike refuses for a ball beyond the racket arm's reach.
+   * @mechanics local the contact point behind the live ball on the return's
+   *   level line and its racket roll (`planForehand`)
+   */
+  export function forehand(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForehand.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, planForehand(context));
   }
 
   /**

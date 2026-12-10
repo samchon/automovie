@@ -477,6 +477,7 @@ export type * from "./IAutoMovieMotionHumanForceImpulseInput";
 export type * from "./IAutoMovieMotionHumanForceImpulsed";
 export type * from "./IAutoMovieMotionHumanForceResponse";
 export type * from "./IAutoMovieMotionHumanForceSustainedInput";
+export type * from "./IAutoMovieMotionHumanForehand";
 export type * from "./IAutoMovieMotionHumanFormation";
 export type * from "./IAutoMovieMotionHumanFormationAlongHeading";
 export type * from "./IAutoMovieMotionHumanFormationCruiseSpeed";
