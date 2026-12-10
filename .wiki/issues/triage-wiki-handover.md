@@ -26,7 +26,7 @@ The user's decision between 13:03 and 13:07: the workers wrapped up, the lead wr
 - **Commits:** the lead pushed 9088fc796e at 13:25: 89 commits on 2997f68d93, the workers' unverified commits and the stop's records. Local HEAD is 05bfaf74cf (the auditor's record) before triage-wiki's next commit.
 - **Issues:** GitHub lists 198 open issues: the dossier's 183 accepted rows and 15 excluded rows, newest #5080. triage-wiki filed three verified gaps this session: #5078 (motion-core, the fluid surface stops half a cell short of a domain's edges; from render-perf's report on the lost branch), #5079 (render-perf, the legacy and compatibility forms of render's contracts and readers; render-perf's 14:19 line) and #5080 (motion-everyday, the legacy workout law that no template plays; motion-everyday's 14:28 line). T3's `create_issue` and `link_issue` tools failed on each ("The GitHub issue request failed"), so each was filed with `gh issue create` and read back.
 - **CI on 9088fc796e:** `build` 48471870056, `test-build` 48471870058, `e2e` 48471870281, `campaign-cli-startup` 48471870037 and `website` 48471870057 failed on the motions type errors of three unverified commits (TS2322 `AutoMovieMotionHumanWorkout.ts:241`, 94f1df480a; TS2339 `prepareSupportWalk.ts:92` and TS12028 `:48`, e3389bffd0; TS12028 `prepareHeldThrow.ts:44` and TS2344 `HUMAN_STYLE_MANNER.ts:112`, 9011e81a70 without motion-core's `throwObject: []` row). `test-run` 48471870048 ran anyway: 50 motions tests in 33 files, 24 archetypes tests in 18 files and one gallery test failed; cli 387 of 387, engine 10,377, render 1,666 and viewer 159 passed, and so did the integration scenarios. The dossier's § Resumed on the 64 GB machine maps each unverified commit to its result there.
-- **Running at 14:34:** `campaign-capture` 48459747998 (4b6594ed8b, since 12:14) holds the concurrency group; 48471870053 (9088fc796e) waits.
+- **Capture:** `campaign-capture` 48459747998 (4b6594ed8b) ended at 14:41: the `gallery` case drew 30 of 30 cells (#5039's 8c08d7051a), while the case batch and both verdict halves failed as in 48434399085. 48471870053 (9088fc796e) runs since 14:41.
 - **PR #5016 body:** republished at 14:42:31 and reworded at about 14:43:20 (Warnings below); read back at 14:43 with no closing keyword and no linked closing issue. It gives 9088fc796e's runs, 198 open and 183 accepted issues, #5078, #5079 and #5080 in their owners' lists, the unverified commits, and the #4991 merge note.
 - **Lost local work:** see the triage below.
 
@@ -40,7 +40,7 @@ Branch `backup/performance-local-0436` (a808b08c21, 34 commits on 6cbf03ce90; ch
 
 ## Steps left
 
-1. **Record each run once it ends,** with one `gh run view` between work steps and no waiting: 48459747998's `gallery` case (the first capture holding #5039's 8c08d7051a), 48471870053, and each later head's runs. Write each into the dossier's CI list, the rows it confirms or contradicts, and the PR body.
+1. **Record each run once it ends,** with one `gh run view` between work steps and no waiting: 48471870053 and each later head's runs. Write each into the dossier's CI list, the rows it confirms or contradicts, and the PR body.
 2. **Re-run the audit** (Audit method below) after every filing and every commit. Keep the dossier header's counts and GitHub's open list equal.
 3. **Close triage-wiki's open request lines** under Cross-owner requests, each only when its proving commit and run exist:
    - **#4369, to motion-core:** three leg tests red since 48368579387 (006b88142e), the latest 48471870048 (9088fc796e).
