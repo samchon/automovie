@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPrepared,
@@ -15,25 +14,9 @@ import {
 import { AutoMovieMotionHumanRefusal } from "../../law";
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
 import { throwingThrowObject } from "../throwing/throwingThrowObject";
-import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
+import type { IHeldThrow } from "./IHeldThrow";
 import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
 import type { IDelivery } from "./prepare-styled-sport-ball-throw/IDelivery";
-
-/** A planted one-handed delivery of a held rigid prop. */
-export interface IHeldThrow {
-  /** The throwing hand, which holds `prop` alone. */
-  side: AutoMovieHumanSide;
-  /** The held prop that flies. */
-  prop: string;
-  /** The point of the prop, in its own frame, that passes the target. */
-  point: IAutoMovieVector3;
-  /** The delivery's style: its release landmark, angle and clock. */
-  style: IStyledSportBallThrow["style"];
-  /** The release angle above the horizontal, degrees; the style's when absent. */
-  elevation?: number;
-  /** The world point the prop's `point` passes, read at the release second. */
-  target: (t: number) => IAutoMovieVector3;
-}
 
 /**
  * Compose a planted delivery of a held prop from a style and an aim point.
@@ -116,8 +99,8 @@ export function prepareHeldThrow(
         release,
         velocity,
         deliver: deliver.value,
-        recover: 0.55,
-        follow: AutoMovieMotionHumanFrame.distance(context, "arm", 0.12),
+        recover: row.recover,
+        follow: row.follow * arm,
       },
     },
     [

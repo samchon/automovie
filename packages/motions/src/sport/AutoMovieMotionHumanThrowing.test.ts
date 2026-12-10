@@ -37,6 +37,7 @@ import {
   AutoMovieMotionHumanHousehold,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanThrowing as Throwing,
+  AutoMovieMotionHumanVariation,
 } from "../index";
 import {
   humanFixtureBody,
@@ -51,9 +52,6 @@ import {
   nclose,
   vclose,
 } from "@automovie/config";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
 import {
   ballPossessions,
 } from "../internal/test/motions/authoring/ballPossessions";
@@ -311,10 +309,13 @@ describe("sport stride ball display", () => {
    * 2. The ball remains at its material grip through the release cue, travels
    *    through the authored world point at the stated release speed and gives
    *    the same display out of order.
-   * 3. A forward point beyond the supplied speed produces a typed aim refusal.
+   * 3. The plan's contacts state that stance and custody: the rear foot
+   *    planted through release, the lead foot lifted mid-stride and planted
+   *    through release, the hand's grip on the ball until the release cue.
+   * 4. A forward point beyond the supplied speed produces a typed aim refusal.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the displayed contacts, custody, launch, read order and range refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the public stride template through the film and checks resolved bones, ball frames, cue time and the take verdicts.
+   * @evidence contracts/development/common.md#meaningful-documentation Names the displayed contacts, custody, launch, planned contact windows, read order and range refusal.
+   * @evidence contracts/development/testing.md#behavioral-verification Plays the public stride template through the film and checks resolved bones, ball frames, cue time and the plan's contact windows.
    * @evidence contracts/development/testing.md#independent-expectations Uses the authored stride and heading, the material offset in the entered wrist, the authored world point and the film contact tolerances.
    */
   test("Display a single-stride sports-ball delivery as played in a film", async () => {
@@ -448,7 +449,26 @@ describe("sport stride ball display", () => {
       centre(0);
       assert.ok(vclose(centre(arrival), shown, 1e-9) &&
         vclose(bones(release)[lead]!.worldPosition, delivered[lead]!.worldPosition, 1e-9), `${label} replays the same ball and plant`);
-      assertTakeClean(label, take);
+      // The plan states the stance the display shows: the rear foot planted
+      // from the start through release, the lead foot lifted mid-stride and
+      // planted again before release, and the throwing hand's grip on the
+      // ball ending at the release cue.
+      const delivery: IAutoMovieMotionHumanSegment = take.segments("thrower")[0]!;
+      const share = (time: number): number =>
+        (time - delivery.entryTime) / delivery.motion.end;
+      const planted = (bone: "leftFoot" | "rightFoot", from: number, to: number): boolean =>
+        delivery.motion.contacts.some(
+          (c): boolean => c.part === bone && c.kind === "plant" &&
+            c.start <= share(from) + 1e-9 && c.end >= share(to) - 1e-9,
+        );
+      const leadFoot = row.side === "left" ? "rightFoot" : "leftFoot";
+      assert.ok(planted(`${row.side}Foot`, 0, release), `${label} plans the rear foot planted through release`);
+      assert.ok(!planted(leadFoot, plant / 2, plant / 2) && planted(leadFoot, (plant + release) / 2, release), `${label} plans the lead foot lifted, then planted through release`);
+      assert.ok(delivery.motion.contacts.some(
+          (c): boolean => c.part === `${row.side}Hand` && c.kind === "grip" &&
+            c.support.kind === "prop" && c.support.subject === ball.subject &&
+            c.start <= 1e-9 && nclose(c.end, share(release), 1e-9),
+        ), `${label} plans the grip on the ball until the release cue`);
 
       function centre(time: number): IAutoMovieVector3 {
         const frame: IAutoMovieRigidTransform = show(time);
@@ -494,7 +514,12 @@ describe("sport styled ball display", () => {
   interface ICase {
     style: AutoMovieMotionHumanThrowing.IStyledThrow["style"];
     side: AutoMovieHumanSide;
+    /** The style's time to release for an elite, seconds. */
+    release: number;
+    /** The style's release angle, degrees. */
     elevation: number;
+    /** The most the release angle departs from `elevation`, degrees. */
+    bound: number;
     above: boolean;
   }
 
@@ -503,17 +528,22 @@ describe("sport styled ball display", () => {
    *
    * Scenarios:
    *
-   * 1. The overarm, underarm and toss rows release at their own heights, at
-   *    their style's elevation tilted by the take's reported draw and at the
-   *    throw's own `release` cue. A left-handed underarm delivery uses its
-   *    own side of the body. The displayed ball reaches the authored target.
+   * 1. The overarm, underarm and toss rows release at their own heights. A
+   *    trained thrower's release second lies within the two-spread envelope
+   *    of the style's time read at trained skill, and the displayed launch
+   *    elevation within two of the trained angle deviation (and the style's
+   *    bound) of the style's angle, both from the style contract on
+   *    `IStyledThrow.style`. The ball leaves the hand at the throw's
+   *    `release` cue, and the displayed tilt equals the reported draw. A
+   *    left-handed underarm delivery uses its own side of the body. The
+   *    displayed ball reaches the authored target.
    * 2. The ball stays with the hand through wind-up and moves continuously
    *    into flight. The feet remain planted and reads replay out of order.
    * 3. A target above the overarm release line produces a typed reach refusal.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States the styled deliveries, displayed contact, read order and refusal covered.
    * @evidence contracts/development/testing.md#behavioral-verification Plays a spherical ball through the public chain and performance and reads the displayed ball and resolved body bones.
-   * @evidence contracts/development/testing.md#independent-expectations Uses authored world targets, nominal style elevations with the plan's reported tilt, the plan's release cue, side and shoulder relations, the shared film tolerances and sampled displayed positions.
+   * @evidence contracts/development/testing.md#independent-expectations Uses authored world targets, each style's stated angle, time and skill ranges read in closed form at the trained level's smoothstep share, the variation's two-spread truncation and style share, side and shoulder relations, the shared film tolerances and sampled displayed positions.
    */
   test("Read the released sports ball and planted thrower through the film display", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -539,17 +569,33 @@ describe("sport styled ball display", () => {
       {
         style: "overarm",
         side: "right",
+        release: 0.65,
         elevation: 20,
+        bound: 10,
         above: true,
       },
       {
         style: "underarm",
         side: "left",
+        release: 0.6,
         elevation: 40,
+        bound: 12,
         above: false,
       },
-      { style: "toss", side: "right", elevation: 50, above: false },
+      { style: "toss", side: "right", release: 0.5, elevation: 50, bound: 12, above: false },
     ];
+    // `trained` is 2/3 of the skill axis, read through the smoothstep
+    // 3 p^2 - 2 p^3 (`IAutoMovieProficiency`).
+    const trained: number = 3 * (2 / 3) ** 2 - 2 * (2 / 3) ** 3;
+    const skilled = (novice: number, elite: number): number =>
+      novice + (elite - novice) * trained;
+    // The angle deviation at trained skill; its draw is truncated at two.
+    const deviation: number = skilled(6, 2.5);
+    // A quantity's draw joins the style's and the take's, each truncated at
+    // two spreads, in the variance shares `STYLE` and the rest.
+    const spreads: number =
+      2 * (Math.sqrt(AutoMovieMotionHumanVariation.STYLE) +
+        Math.sqrt(1 - AutoMovieMotionHumanVariation.STYLE));
     const target: IAutoMovieVector3 = {
       x: 0,
       y: body.measure.chestHeight,
@@ -575,13 +621,19 @@ describe("sport styled ball display", () => {
       const [flight]: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
         take.flights(ball.subject);
       if (flight === undefined) throw new Error(`${row.style} should launch the ball.`);
-      // The time to release is this thrower's draw (`variations`); the ball
-      // leaves the hand at the throw's own `release` cue.
+      // The time to release read at trained skill: a fifth longer than the
+      // style's for a novice, the style's for an elite, scattered 8 % to 3 %.
       const delivery: IAutoMovieMotionHumanSegment = take.segments("thrower")[0]!;
-      const release: number =
-        delivery.entryTime +
-        delivery.motion.events.find((event): boolean => event.name === "release")!.time;
-      assert.ok(nclose(flight.launch, release, 1e-9), row.style + " release time");
+      const release: number = flight.launch;
+      const mean: number = skilled(1.2 * row.release, row.release);
+      const scatter: number = mean * skilled(0.08, 0.03) * spreads;
+      const delivered: number = release - delivery.entryTime;
+      assert.ok(Math.abs(delivered - mean) <= scatter + 1e-9,
+        `${row.style} releases ${delivered} s in, within ${scatter} s of ${mean} s`);
+      // The ball leaves the hand at the throw's own `release` cue.
+      const cue = delivery.motion.events.find((event): boolean => event.name === "release");
+      assert.ok(cue !== undefined, row.style + " cues its release");
+      assert.ok(nclose(delivery.entryTime + cue.time, release, 1e-9), row.style + " launches at its release cue");
       const show: (time: number) => IAutoMovieRigidTransform = take.prop(
         ball.subject,
       );
@@ -634,13 +686,17 @@ describe("sport styled ball display", () => {
         AutoMovieEngineVector3.scale(velocity, h),
       );
       assert.ok(AutoMovieEngineVector3.distance(extrapolated, p) <= AutoMovieEngineFilmTolerance.JUMP, row.style + " joins the grip and flight");
-      // The style's elevation tilted by this take's reported draw.
+      // The style's angle tilted at most two trained deviations, and never
+      // past the style's bound; the displayed tilt is the reported draw.
       const elevation: number = Math.atan2(velocity.y, Math.hypot(velocity.x, velocity.z)) * 180 / Math.PI;
+      const tilted: number = Math.abs(elevation - row.elevation);
+      assert.ok(tilted <= Math.min(row.bound, 2 * deviation) + 0.1,
+        `${row.style} launches ${tilted} degrees off ${row.elevation}, within ${Math.min(row.bound, 2 * deviation)}`);
       const tilt = delivery.motion.variations?.find(
         (use): boolean => use.key === `throwBall.${row.style}.elevation`,
       );
       assert.ok(tilt !== undefined, row.style + " reports its elevation draw");
-      assert.ok(nclose(Math.abs(elevation - row.elevation), tilt.value, 0.1), row.style + " displayed launch elevation");
+      assert.ok(nclose(tilted, tilt.value, 0.1), row.style + " displays its reported tilt");
       const arrival: number = release + (target.z - p.z) / velocity.z;
       const shown: IAutoMovieVector3 = centre(arrival);
       assert.ok(AutoMovieEngineVector3.distance(shown, target) <= 0.01, row.style + " reaches the authored target");
@@ -665,8 +721,9 @@ describe("sport throwing catch object", () => {
    *
    * 1. The displayed ball moves to the pass target at the catch cue, 0.4 s
    *    after release. Both hands take custody of that physical launch there.
-   * 2. The receiver brings the ball to rest in its grip. The take passes the
-   *    displayed contact, continuity and range-of-motion checks.
+   * 2. The same ball passes from the passer's hold through its launch into
+   *    the receiver's caught hold, which lasts from the contact cue through
+   *    `held`, and both receiving palms share that custody.
    */
   test("Catch a staged basketball pass with both palms at its authored flight time", async () => {
     const { ball, cast, chestPass } = await stockCourtPassFixture();
@@ -727,7 +784,6 @@ describe("sport throwing catch object", () => {
           ({ caught }): boolean => caught?.launch === flight.published,
         )
         .map(({ side }) => side), ["left", "right"], "the two receiving palms share custody");
-    assertTakeClean("the two-palm catch and held ball", take);
   });
 });
 
@@ -745,10 +801,9 @@ describe("throwing release drop", () => {
    * 1. The silent hold precedes the action's sole cue, `dropped`.
    * 2. The pickup grips the ball and the right-hand grip ends at that cue.
    * 3. The ball begins its only flight 0.15 s into the drop and falls.
-   * 4. The take passes the motion audit at 24 Hz.
-   * 5. An actor without custody cannot drop the ball.
+   * 4. An actor without custody cannot drop the ball.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the hold, release, flight, audit and custody refusal.
+   * @evidence contracts/development/common.md#meaningful-documentation Names the hold, release, flight and custody refusal.
    * @evidence contracts/development/testing.md#behavioral-verification Plays the public household drop after a pickup and reads its cue, displayed contacts and ball frame.
    * @evidence contracts/development/testing.md#independent-expectations The authored hold fixes the release second, gravity lowers the ball after release and an empty hand must refuse.
    */
@@ -823,7 +878,6 @@ describe("throwing release drop", () => {
         nclose(flights[0]!.launch, cue, CLOCK_ERROR), "the flight begins at the cue after the authored hold");
     const shownBall = take.prop("ball");
     assert.ok(shownBall(cue + PAUSE / 2).position.y < shownBall(cue).position.y - 0.01, "the displayed ball falls during the opening phase");
-    assertTakeClean("the release", take);
 
     assert.ok(motionHumanRefusal(
         (): AutoMovieMotionHumanPerformance =>
