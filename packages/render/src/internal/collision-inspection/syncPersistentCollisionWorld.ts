@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 import { ASSEMBLY } from "./ASSEMBLY";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
@@ -87,25 +86,19 @@ export function syncPersistentCollisionWorld(
   for (let i: number = 0; i < proxies.length; ++i) {
     const p: IPersistentBodyProxy = proxies[i]!;
     const mesh: THREE.Mesh = p.mesh;
-    let changed: boolean = p.isSkinned;
-    if (!changed) {
-      const currentRigid: IRigidGeometry | undefined =
-        readings.readRigid !== undefined &&
-        mesh.geometry === p.geometry &&
-        p.rigid !== undefined
-          ? readings.readRigid(mesh.geometry)
-          : undefined;
-      // A material edited in place (made transparent, hidden, displaced)
-      // changes the stock decision without a new material object.
-      if (
-        mesh.geometry !== p.geometry ||
-        mesh.material !== p.material ||
-        (p.rigid !== undefined && currentRigid !== p.rigid) ||
-        !sameMatrix16(p.worldElements, mesh.matrixWorld.elements) ||
-        supportsStockDisplayedMaterial(mesh) !== p.stock
-      )
-        changed = true;
-    }
+    // A material edited in place (made transparent, hidden, displaced)
+    // changes the stock decision without a new material object. The rigid
+    // reading comes last: a proxy any other check marks is placed, and its
+    // placement reads it.
+    const changed: boolean =
+      p.isSkinned ||
+      mesh.geometry !== p.geometry ||
+      mesh.material !== p.material ||
+      !sameMatrix16(p.worldElements, mesh.matrixWorld.elements) ||
+      supportsStockDisplayedMaterial(mesh) !== p.stock ||
+      (p.rigid !== undefined &&
+        (readings.readRigid === undefined ||
+          readings.readRigid(mesh.geometry) !== p.rigid));
 
     if (!changed) {
       if (p.bounded && p.stage < STAGE_FIXED) {
@@ -231,7 +224,10 @@ export function syncPersistentCollisionWorld(
   // 5. Query `fixedTree` (DYNAMIC vs FIXED) and `dynamicTree` (DYNAMIC vs
   // DYNAMIC) for every dirty bounded proxy.
   const stack: IDynamicAabbNode[] = world.queryStack;
-  function onOverlap(p: IPersistentBodyProxy, otherIdx: number): void {
+  // The dirty proxy being queried; one overlap visitor serves every query.
+  let queried: IPersistentBodyProxy;
+  function onOverlap(otherIdx: number): void {
+    const p: IPersistentBodyProxy = queried;
     // A surviving pair was revalidated above; only a new overlap names its key.
     if (otherIdx === p.index || p.pairs.has(otherIdx)) return;
     const other: IPersistentBodyProxy = proxies[otherIdx]!;
@@ -279,8 +275,7 @@ export function syncPersistentCollisionWorld(
   for (let d: number = 0; d < dirtyProxies.length; ++d) {
     const p: IPersistentBodyProxy = proxies[dirtyProxies[d]!]!;
     if (!p.bounded) continue;
-    const visit: (otherIdx: number) => void = (otherIdx: number): void =>
-      onOverlap(p, otherIdx);
+    queried = p;
     queryDynamicAabbTree(
       world.fixedTree,
       p.padMinX,
@@ -290,7 +285,7 @@ export function syncPersistentCollisionWorld(
       p.padMaxY,
       p.padMaxZ,
       stack,
-      visit,
+      onOverlap,
     );
     queryDynamicAabbTree(
       world.dynamicTree,
@@ -301,7 +296,7 @@ export function syncPersistentCollisionWorld(
       p.padMaxY,
       p.padMaxZ,
       stack,
-      visit,
+      onOverlap,
     );
   }
 

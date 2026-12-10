@@ -36,4 +36,11 @@ export interface IFindCollisionWitnessProps {
    * Comparisons and triangle visits the frame may still spend.
    */
   readonly budget: ICollisionWitnessBudget;
+  /**
+   * World margin at which the caller already ran both rigid separation proofs
+   * on these snapshots and both failed. Both proofs only fail more often at a
+   * wider margin, so the search skips them when its own margin is at least
+   * this. Absent, it runs them.
+   */
+  readonly rejected?: number;
 }

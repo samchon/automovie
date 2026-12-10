@@ -16,9 +16,9 @@ import { readTopologyInput } from "./readTopologyInput";
 export function readCollisionTopology(
   geometry: THREE.BufferGeometry,
 ): ICollisionTopology | null {
-  const input: ITopologyInput | null = readTopologyInput(geometry);
-  if (input === null) return null;
   const bound: IBoundGeometry = geometry;
   const read: IReadTopology | undefined = bound[TOPOLOGY];
-  return read === undefined ? extract(input) : read(input);
+  if (read !== undefined) return read();
+  const input: ITopologyInput | null = readTopologyInput(geometry);
+  return input === null ? null : extract(input);
 }

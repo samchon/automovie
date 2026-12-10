@@ -86,7 +86,12 @@ export function findCollisionWitness(
       );
       const worldMargin: number =
         Math.max(0, -minAllowance) + 64 * 2 ** -23 * scale;
+      // Both proofs failed for the caller at a margin no wider than this one,
+      // so they fail here too and spend nothing.
+      const rejected: boolean =
+        props.rejected !== undefined && worldMargin >= props.rejected;
       if (
+        !rejected &&
         areRigidBoxesSeparated(
           snapA.topology.bounds,
           snapA.world,
@@ -111,6 +116,7 @@ export function findCollisionWitness(
       // lies outside the other, clear the pair without posing full vertex
       // buffers or refitting world-space triangle hierarchies.
       if (
+        !rejected &&
         minAllowance >= 0 &&
         areLocalRigidSurfacesSeparated(
           snapA.topology,

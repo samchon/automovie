@@ -1,6 +1,4 @@
 import type { ICollisionTopology } from "./ICollisionTopology";
-import type { ITopologyInput } from "./ITopologyInput";
 
-export type IReadTopology = (
-  input: ITopologyInput,
-) => ICollisionTopology | null;
+/** Read a bound geometry's current topology, reusing the latest reading. */
+export type IReadTopology = () => ICollisionTopology | null;

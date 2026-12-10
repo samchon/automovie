@@ -54,5 +54,6 @@ export function resolveCollisionHit(
             Math.max(named(mover, moverJoint, holderJoint), props.give)
         : named,
     budget: props.budget,
+    ...(props.rejected === undefined ? {} : { rejected: props.rejected }),
   });
 }

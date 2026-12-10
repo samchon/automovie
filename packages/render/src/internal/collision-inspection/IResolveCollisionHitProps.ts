@@ -40,4 +40,9 @@ export interface IResolveCollisionHitProps {
    * Comparisons and triangle visits the observation may still spend.
    */
   readonly budget: IFindCollisionWitnessProps["budget"];
+  /**
+   * The margin at which the pair's rigid separation proofs already failed;
+   * see `IFindCollisionWitnessProps.rejected`.
+   */
+  readonly rejected?: number;
 }
