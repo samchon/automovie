@@ -34,8 +34,10 @@ For a Polygon Man close-up, prepare the face driver once with the actor's seed, 
 
 ## Cue a group response
 
-<!-- @reference `AutoMovieMotionHumanScene.respond`, `AutoMovieMotionHumanGroup.applause`, `AutoMovieMotionHumanGroup.crowd` and `AutoMovieMotionHumanGait.approach` in `@automovie/motions`. -->
+<!-- @reference `AutoMovieMotionHumanScene.respond`, `AutoMovieMotionHumanGroup.applause`, `AutoMovieMotionHumanGroup.reactToCue`, `AutoMovieMotionHumanGroup.crowd` and `AutoMovieMotionHumanGait.approach` in `@automovie/motions`. -->
 
 Use `AutoMovieMotionHumanScene.respond` for a listener's look or nod at a played cue. To distribute applause, time the group's claps with `AutoMovieMotionHumanGroup.applause`. Use `AutoMovieMotionHumanGroup.crowd` when the performers travel toward goals around one another or around fixed obstacles. Check the reaction timing and clearance in the played passage.
+
+Play `AutoMovieMotionHumanGroup.reactToCue` for each person who should keep watching a shared moving target through a brief reaction. Sync the actions to the same cue and choose each person's response. Check the played `reaction` and `settled` events and the actors' eyelines in the delivery camera.
 
 For one performer approaching a person or a mark, use `AutoMovieMotionHumanGait.approach` with `avoid` subject IDs for already placed people along the route. Use `track: "pace"` to match a moving person's pace before closing to the final stop. Review the clearance and pace in the delivery camera.
