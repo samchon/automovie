@@ -37,14 +37,14 @@ Each archetype's dimensions cite a reference, and any value without one is a req
 
 ## Signals (2026-12-10 00:33)
 
-Vitest transpiles without type-checking, so a green vitest proves behaviour only. Types come from the watch pass and CI.
+Vitest transpiles without type-checking, so a green vitest proves behaviour only. Since user order 6 stopped the type watch (2026-12-10 09:43 KST), types come only from CI's `build` and `test-build`.
 
 - Snake `591d547f5e` and fish `f37d527945` turned CI `build` and `test-build` red (run 48334766234), with 12 errors:
   - TS12028: two identities in `addChainHinges.ts`.
   - TS16345: duplicate imports in `createSnake.ts` and `createFish.ts`.
   - TS18048, TS2322 and TS2345: Partial `dimensions` read as numbers in the snake and fish tests and in `entityArchetypePairing.test.ts`.
 - Fixed forward by `107b09f863`, which split `IChainJoint.ts` and reads dimensions with `?? Number.NaN`. Its targeted vitest is green: archetypes 9/9, pairing 5/5. It was pushed at 00:33. `test-build` 48370041881 passed on `983fa57fc1`, which contains it, and in `test-run` 48380464973 the archetypes suite fails only `armourMailWall.test.ts` (3,356 passed), so the snake and fish suites type-check and pass in CI.
-- Aircraft and helicopter `ac5ae15cd1`: targeted vitest green. The latest completed watch pass (23:58) predates them, so their first type signal is CI.
+- Aircraft and helicopter `ac5ae15cd1`: targeted vitest green. `1a50d7719b` contains every #5028 commit; its `build` 48434398943 passed, and its `test-build` 48434399188 failed only in render and the benchmarks, so the aircraft and helicopter type-check.
 
 ## Capture state (2026-12-10 08:34)
 
@@ -113,7 +113,7 @@ No still of a #5028 archetype exists yet. The local batch for bird, snake, fish,
   - Catalog vitest green with subject `insect` (rest, plus `insect-folded`).
 - Open:
   - No law strokes the wings. A ~230 Hz beat is beyond 24 fps, so a stroke law would show a blur or an aliased angle, and needs an owner decision.
-  - Types: CI pending.
+  - Types: `1a50d7719b`, which contains `91e617f920`, passed `build` 48434398943, and its `test-build` 48434399188 failed only in render and the benchmarks.
 
 ## Flower, grass and shrub (2026-12-10)
 
@@ -127,4 +127,5 @@ No still of a #5028 archetype exists yet. The local batch for bird, snake, fish,
   - `create{Flower,Grass,Shrub}.test.ts`: 6/6, covering band middles, hinge ids, the [−90, 90] range on the root, and the lean toward +Z.
   - Pairing (7/7): `vegetation` on the daisy's drawn stem, in a wind along +Z, bends about exactly the hinge's +Y axis and moves the tip downwind. The material is the law test's branch, labelled as such.
   - Catalog test: subjects `flower`, `grass` and `shrub`, plus their `-bent` variants.
-- Open: stills; rig-level wind driving waits on motion-core's `vegetationPose` decision; types await CI.
+- Types: `06f6e01541` is in `b9fd77393c`, whose `build` 48452217968 passed and whose `test-build` 48452218134 failed only in `gallery`.
+- Open: stills; rig-level wind driving waits on motion-core's `vegetationPose` decision.

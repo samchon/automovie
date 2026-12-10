@@ -31,7 +31,24 @@ was read and the rule automovie takes from it.
   is used, spread over the tail's three bars as ±55° each (`QUADRUPED_CAUDAL_LIMIT`).
 - The tail is a chain of 21 caudal bodies (`Ca_1`…`Ca_21`) alternating `caudal_extend`
   (axis `0 1 0`) and `caudal_bend` joints. Rule: a tail is a multi-joint chain, not one
-  rod (#5052).
+  rod (#5052). Applied: a turn authored for the whole tail is shared equally by the
+  three caudal bars (`curlQuadrupedTail`: each joint takes the same fraction of the turn
+  about the turn's own axis, so the chain curls and no joint passes its ±55°), as the
+  dog's equal-range caudal joints share a curl.
+- Skeleton sites, read at commit `f71c077d23` from `suite/dog.xml` and the world-placed
+  skin `dog_assets/SKINbody.stl` (the `dog_skin.msh` skin lies in another frame) with a
+  TypeScript reader outside the checkout, as shares of the 0.5726 m withers height: the
+  hip joint 0.1304 below and 0.046 behind the dorsal tail base, the buttock 0.1259
+  behind the hip, the shoulder joint 0.131 ahead of the withers, the neck root 0.0809
+  below the back, the poll 0.258 above the back and 0.1453 ahead of the shoulder, the
+  stop 0.1493 ahead of the poll, the nose 0.0456 below the stop, the head radius
+  0.0789. Rule: a quadruped's joint centres come from a measured skeleton, not from the
+  coat's surface landmarks (`DOG_SKELETON_SITES`, read by `buildDogBody`).
+- The limb collision geoms take the `collision_primitive` class, whose default `type` is
+  `capsule` (`upper_leg_*_collision`, `lower_leg_*_collision`, `foot_*_collision`); the
+  displayed bones are meshes under the skin. Rule: a rigid limb bar above the digit is a
+  capsule, so a joint between bars of different radii reads rounded rather than
+  stepped; the hoof or paw keeps its flat sole (`layQuadrupedBodyArchetype`).
 - The mandible is a body parented under the skull with its own joint class. Rule: jaw and
   face parts are rig joints parented to `head`, not world-frame pivot math (#5045).
 - Pelvis-owned geometry: hindquarter bodies carry their own geoms. Rule: equipment

@@ -210,11 +210,11 @@ Lesson: a moving case needs follow views framed on the figure (`--views 'right@f
 
 ## Next batch
 
-One consolidated capture per development round, drawn in CI by `campaign-capture` (tests-ci's workflow) because the local machine is saturated. Round 3 drew items 2 to 4 below; it left out `gallery`, item 1's ring corrections are not landed, and the #5028 archetypes are not in the workflow yet.
+One consolidated capture per development round, drawn in CI by `campaign-capture` (tests-ci's workflow) because the local machine is saturated. Round 3 drew items 2 to 4 below and left out `gallery`; 8c08d7051a fixed the cause of that undrawn case, and tests-ci's c1445bd7a1 added the nine #5028 subjects to the workflow. Round 4, `campaign-capture` 48434399085 (`1a50d7719b`, started 2026-12-10 08:51 KST), drew items 2 and 3 and was still running item 4's second half at 11:47; item 1's ring corrections are not landed.
 
 1. After motion-core lands the ring corrections of `polygon-man.md`: `gallery`, `bodies` in `front`, `side`, `threeQuarter`.
 2. Motion: `walk`/`run` `*-m-average`, `crouch*`, `everyday-seat*`, `floor*`, `striking*` in `right`, `front` and `three-quarter` with `@focus=human.polygon@follow`, `--backend software`.
-3. Archetypes: `rest-dog`, `rest-horse`, `seats`, and the #5028 subjects `bird`, `snake`, `fish`, `aircraft`, `helicopter`, `insect`, `flower`, `grass`, `shrub` (`pnpm --dir packages/archetypes capture --subject <name>`).
+3. Archetypes: `rest-dog`, `rest-horse`, `seats`, and the #5028 subjects `bird`, `snake`, `fish`, `aircraft`, `helicopter`, `insect`, `flower`, `grass`, `shrub` (`pnpm --dir packages/archetypes capture --subject <name>`). The breakage subjects `fracture-beer-bottle` and `fracture-wall-breach` are not in the workflow; motion-visual draws them locally under a machine-lock slot.
 4. Verdicts: the whole harness with `--verdicts` and no browser (#4861, #4991).
 
 Cost (mission 5): since `fcb5edfdf2` every case prints `built in <s> s, heap <MiB> MiB` and `cells drawn in <s> s`, so the batch's log is the capture-infrastructure cost table.

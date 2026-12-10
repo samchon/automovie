@@ -59,3 +59,25 @@ Keep the module count, the eight-sided sections and the ring counts (except item
 6. F6 hinge seams: close each hinge end on the joint's sphere instead of a flat ring. Past the generic limb's end ring (the joint centre, radius `rho = min(bone.radius, next.radius)`), add one bevel ring at `rho·cos θ`, set `rho·sin θ` beyond the joint along the segment's axis (θ about 45°), and mirror it before the child's first ring. Both ends then lie on the same sphere of radius `rho` about the joint, so any flexion shows a closed, rounded knee or elbow. This is the artist's mannequin's ball joint on the same eight-sided rings. The rings lie on the capsule of radius `rho` about the joint, so the collision solids keep their capsule caps. It adds one ring per hinge end; apply it to the knee, elbow and wrist, and to the ankle if its stills show the same wedge.
 
 Filed in `.wiki/issues/dossier.md` § Cross-owner requests on 2026-12-09 (re-filed the same day after a dossier rewrite dropped it). `motion-visual` recaptures `gallery` and `bodies` (front, right, three-quarter) after the change and records the outcome here.
+
+## Measured ring specification (2026-12-10 11:50)
+
+The corrections above, with the measures each ring takes. Every tape below is already a field of `IAutoMovieHumanBodyAnatomy` that Human resolves for every body; the resolver receives one radius per bone (`IAutoMovieResolvedBone`), so items F5 and F6 need the bone records to carry the named tapes (motion-core's resolver input; Human is read-only in this campaign and already resolves them). A ring's radius is its tape over 2π; `s` runs along the segment from its proximal joint centre (0) to its distal one (1).
+
+| Item | Ring | Where | Radius or breadth | Source |
+| --- | --- | --- | --- | --- |
+| F5 thigh | proximal | just below the gluteal furrow | `thighCircumference`/2π | ANSUR 1988 `THIGH_CIRC-PROXIMAL` |
+| F5 thigh | distal | suprapatella, the patella's upper border | `lowerThighCircumference`/2π | ANSUR II lower thigh circumference (400.7 and 409.3 mm means, women and men) |
+| F5 thigh | end | knee centre | `kneeCircumference`/2π | ANSUR 1988 knee circumference at mid-patella |
+| F5 shank | calf | 1 − `AutoMovieHumanLegSites.CALF_SHARE` of the way from mid-patella down to the lateral malleolus (0.359 women, 0.346 men) | `calfCircumference`/2π | ANSUR 1988 calf height on the same subjects: share 0.6414 (SD 0.0345) and 0.6537 (0.0269) up from the malleolus |
+| F5 shank | end | ankle | `ankleCircumference`/2π | Human's resolved ankle tape |
+| F5 upper arm | belly | mid-segment | `upperArmCircumference`/2π | ANSUR biceps circumference |
+| F5 upper arm | end | elbow centre | `elbowCircumference`/2π | ANSUR elbow circumference |
+| F5 forearm | belly | `s` = 0.215 of elbow centre to stylion | `forearmCircumference`/2π | `AutoMovieHumanForearmBelly.BELLY` (median of four scanned references) |
+| F5 forearm | end | stylion | `wristCircumference`/2π | ANSUR wrist circumference |
+| F3 crotch | hip module's bottom ring | one thigh radius below the hip joints, as now | half-breadth = half the hip joints' separation − the thigh's proximal radius | the thighs' inner borders meet there, so the ring closes the crotch between them instead of spanning the hips |
+| F6 hinge | bevel, each side of the knee, elbow and wrist | `rho·sin θ` from the joint centre along the segment's axis, θ = 45° | `rho·cos θ`, `rho` = min of the two segments' end radii | the joint's sphere of radius `rho` |
+
+Scale check on the ANSUR 1988 tape-on-stature regressions for a man of 1,758 mm: thigh 597, knee 387, calf 378, elbow 277, forearm 281 and wrist 174 mm, radii 95.0, 61.6, 60.2, 44.1, 44.7 and 27.7 mm. The thigh therefore narrows by a third from the furrow to the knee, and the forearm by 38% from its belly to the wrist; the current column rings hold the proximal radius to mid-segment.
+
+F1, F2 and F4 take no new tape: F1 places the neck sections on the neck's section centre (the craniovertebral angle of about 50° puts the C7-to-tragus line about 40° off vertical, so the front of the neck stands forward of that line by the neck radius); F2 fits the cranial rings to an ellipsoid through the crown the head bone already carries (`tip`) with its `radius` as the half-breadth (Human's anatomy has no head length or breadth tape); F4 adds the trapezius ring halfway from the neck ring to the acromion, raised to the shoulder's convex line, and starts the upper arm at the acromion's outer border.
