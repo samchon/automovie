@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -73,6 +74,33 @@ describe("planHumanWalk", async () => {
     assert.ok(
       elite > 0.6 * Math.SQRT2 * 0.01 && elite < 1.4 * Math.SQRT2 * 0.01,
       `elite ${elite}`,
+    );
+  });
+
+  test("keeps an entrained partner's step times in place of its own draws", () => {
+    // Walkers holding hands fall into step (Zivotofsky and Hausdorff 2007).
+    const partner: readonly IHumanWalkStep[] = steps("partner", 2 / 3);
+    const opening: number = 0.5;
+    const entrained = planHumanWalk(
+      motionActionContext(body, {}, { seed: "follower" }),
+      {
+        ...props,
+        entrain: prepareHumanPart({
+          events: partner.flatMap((step: IHumanWalkStep, i: number) => [
+            { name: `${step.side}ToeOff${i + 1}`, time: opening + step.lifts },
+            { name: `${step.side}HeelStrike${i + 1}`, time: opening + step.lands },
+          ]),
+        }),
+      },
+    ) as IPlannedWalk;
+    assert.equal(entrained.plan.steps.length, partner.length);
+    entrained.plan.steps.forEach((step: IHumanWalkStep, i: number): void => {
+      assert.ok(Math.abs(step.lifts - partner[i]!.lifts) < 1e-12, `step ${i} lifts`);
+      assert.ok(Math.abs(step.lands - partner[i]!.lands) < 1e-12, `step ${i} lands`);
+    });
+    assert.notDeepEqual(
+      durations(steps("follower", 2 / 3)),
+      durations(entrained.plan.steps),
     );
   });
 

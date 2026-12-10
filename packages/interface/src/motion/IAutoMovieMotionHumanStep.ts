@@ -278,10 +278,14 @@ export namespace IAutoMovieMotionHumanStep {
     steps?: number;
 
     /**
-     * Each step's length, metres, at most the length of the stance the
-     * performer stands in. A turning or lead-changing phrase may be in place
-     * (zero). When absent, turns and lead changes stay in place and straight
-     * steps travel `step.stanceShare` (a half) of that stance's length.
+     * Each step's length, metres. The foot leading the step moves first, so
+     * the stance opens by this length before the other foot follows; the
+     * open stance spans at most the legs' longest step (the trailing hip
+     * extended 28 degrees and the leading one flexed 20, Perry and
+     * Burnfield), less the stance the performer stands in. A turning or
+     * lead-changing phrase may be in place (zero). When absent, turns and
+     * lead changes stay in place and straight steps travel
+     * `step.stanceShare` (a half) of that stance's length.
      */
     length?: number;
 
@@ -567,6 +571,16 @@ export namespace IAutoMovieMotionHumanStep {
 
     /** The body's gait profile; an able adult's when absent. */
     profile?: IAutoMovieMotionHumanVariationProfile;
+
+    /**
+     * A partner's prepared walk whose step times this walk keeps, as walkers
+     * holding hands fall into step (Zivotofsky and Hausdorff 2007): each step
+     * lifts and lands when the partner's step of the same index does, counted
+     * from the partner's first toe-off. Only a walk from rest to rest along a
+     * single leg takes it, in as many steps as the partner's. The walk's own
+     * seeded stride-time variability when absent.
+     */
+    entrain?: IAutoMovieMotionHumanPreparedPart;
   }
 
   /** One landing of a locomotion. */

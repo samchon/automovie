@@ -13,6 +13,8 @@ export function admitOptions(props: IAutoMovieMotionHumanStep.IMeasureLocomote):
   ]);
   if (props.profile !== undefined && props.mode !== "walk")
     throw prepareStepLocomotionUnsupported("profile", props.profile.kind, "use the measured profile in walk mode");
+  if (props.entrain !== undefined && props.mode !== "walk")
+    throw prepareStepLocomotionUnsupported("entrain", null, "entrain a walk");
   if ((props.medium?.length ?? 0) > 0 && props.mode !== "walk")
     throw prepareStepLocomotionUnsupported("medium", null, "use walk mode through a medium");
   if (props.turn !== undefined)

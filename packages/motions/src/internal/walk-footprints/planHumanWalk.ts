@@ -13,8 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
-import { prepareUnevenness } from "../walk-tempo/walk-clock/prepareUnevenness";
 import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
@@ -22,10 +20,12 @@ import type { IPlannedWalk } from "./IPlannedWalk";
 import type { IWalkPath } from "./IWalkPath";
 import { FASTEST } from "./plan-human-walk/FASTEST";
 import { FROUDE } from "./plan-human-walk/FROUDE";
+import type { IHumanWalkTiming } from "./plan-human-walk/IHumanWalkTiming";
 import { LONGEST } from "./plan-human-walk/LONGEST";
-import { SWING } from "./plan-human-walk/SWING";
 import { ankleMiddle } from "./plan-human-walk/ankleMiddle";
 import { entered } from "./plan-human-walk/entered";
+import { entrainedTiming } from "./plan-human-walk/entrainedTiming";
+import { ownTiming } from "./plan-human-walk/ownTiming";
 import { prepareAnkleAt } from "./plan-human-walk/prepareAnkleAt";
 import { prepareFacing } from "./plan-human-walk/prepareFacing";
 import { prepareTrailing } from "./plan-human-walk/prepareTrailing";
@@ -42,9 +42,10 @@ import { prepareWalkPath } from "./prepareWalkPath";
  * hip's range. The count is the nearest whole number of such steps that keeps
  * each within that reach, and the period is the step over the pace's speed, so
  * the walk crosses its way at that speed; each step's period is stretched by
- * the performer's seeded stride-time variability. The walk stops with the
- * pelvis over the floor point it ends at, the root behind it by the pelvis's
- * rest offset from the rig's origin.
+ * the performer's seeded stride-time variability (`ownTiming`), or an
+ * entrained walk keeps its partner's step times (`entrainedTiming`). The walk
+ * stops with the pelvis over the floor point it ends at, the root behind it by
+ * the pelvis's rest offset from the rig's origin.
  * A foot swings 40 % of its stride, so a double support lasts a tenth of it
  * (Perry and Burnfield). The comfortable pace is Froude 0.25, the metabolic
  * minimum (PMID 21653821); a walk becomes a run past 0.5 (Alexander 1984).
@@ -112,22 +113,11 @@ export function planHumanWalk(
   // The pace's speed holds over the rounded steps: a shorter step comes
   // quicker, a longer one slower.
   const period: number = (path.length === 0 ? full : stride) / speed;
-  // Each step lasts the period stretched by its own draw, the stride-time
-  // variability of `walkClock` (3 % at novice to 1 % at elite, Hausdorff), so
-  // no two takes or performers step in lockstep. Swing keeps its share.
-  const uneven: (index: number) => number = prepareUnevenness(context, {});
-  const durations: readonly number[] = Array.from(
-    { length: count + 1 },
-    (_unused: unknown, i: number): number =>
-      period *
-      (1 + Math.max(-WALK_TEMPO_HOLD, Math.min(WALK_TEMPO_HOLD, uneven(i)))),
-  );
-  let elapsed: number = 0;
-  const lifts: readonly number[] = durations.map((duration: number): number => {
-    const lift: number = elapsed;
-    elapsed += duration;
-    return lift;
-  });
+  const timing: IHumanWalkTiming | IAutoMovieMotionHumanMeasureFailure =
+    props.entrain === undefined
+      ? ownTiming(context, period, count + 1)
+      : entrainedTiming(props.entrain, count + 1);
+  if ("success" in timing) return timing;
   const center: IAutoMovieVector3 | undefined = turnCenter(
     context,
     props,
@@ -209,8 +199,8 @@ export function planHumanWalk(
         side,
         ...(ground === undefined ? { ankle } : ground[side].place(ankle, yaw)),
         yaw,
-        lifts: lifts[i]!,
-        lands: lifts[i]! + SWING * durations[i]!,
+        lifts: timing.lifts[i]!,
+        lands: timing.lands[i]!,
         middle: ground === undefined ? support : { ...support, y: ground.height(support) },
         heading,
       };
@@ -221,7 +211,7 @@ export function planHumanWalk(
     plan: {
       period,
       stride,
-      end: lifts[count]! + SWING * durations[count]!,
+      end: timing.lands[count]!,
       entered: [
         entered(context, lead, ground !== undefined),
         entered(context, other, ground !== undefined),

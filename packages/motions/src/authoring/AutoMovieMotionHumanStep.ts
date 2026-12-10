@@ -647,6 +647,8 @@ export namespace AutoMovieMotionHumanStep {
    * adapts pace, swing clearance and trunk lean to the supplied conditions.
    * A walk from rest to rest can give `ground` while facing the path, or give
    * a fixed yaw and one destination ahead of both the entry and that yaw.
+   * Such a walk can `entrain` to a partner's prepared walk and step when it
+   * steps, as a pair holding hands does, in as many steps as the partner's.
    * Enter with both soles on the ground. Each footprint fits the terrain's
    * upward normal before placement, and the heel and toe rock about that frame.
    * A shuffle travels to one lateral destination without changing heading or
@@ -673,7 +675,8 @@ export namespace AutoMovieMotionHumanStep {
    *   entry or a raised foot at rest; `cut` for a moving entry whose opening,
    *   displayed pose or ground plant the gait cannot carry; `parameter` for
    *   unsupported options, a first leg against the incoming direction, speed
-   *   outside the gait's range, or an end before settlement; `affordance` on
+   *   outside the gait's range, an end before settlement, or on `entrain` a
+   *   partner walk of another step count or no walking schedule; `affordance` on
    *   `ground` for an unusable or slipping foothold; `reach` on `path`
    *   when an obstacle blocks the stepped route or `lead` when that foot would
    *   cross the foot it stands on.

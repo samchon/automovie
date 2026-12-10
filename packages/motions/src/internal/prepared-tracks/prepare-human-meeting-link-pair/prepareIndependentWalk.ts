@@ -67,7 +67,7 @@ export function prepareIndependentWalk(props: {
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "follower.walk", value: follower.subject,
       reason: "the two native walks have different toe-off or heel-strike schedules",
-      fix: "give the follower a complete native walk with the leader's step order and times relative to gait opening",
+      fix: "plan the follower's walk with the leader's lead foot and entrain it to the leader's walk",
     });
   return following.place();
 }

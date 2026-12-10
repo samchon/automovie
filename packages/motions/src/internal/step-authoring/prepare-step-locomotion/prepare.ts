@@ -90,6 +90,9 @@ export function prepare(
     (ordinary || fixedWalk || fixedGroundWalk)
   )
     return undefined;
+  // Only the rest-to-rest walk planner keeps a partner's step times.
+  if (props.entrain !== undefined)
+    throw prepareStepLocomotionUnsupported("entrain", null, "entrain a walk from rest to rest along one leg");
   if (props.ground !== undefined)
     throw prepareStepLocomotionUnsupported("ground", null, "walk from rest to rest facing the path, or give one destination ahead of both the entry and fixed yaw");
 

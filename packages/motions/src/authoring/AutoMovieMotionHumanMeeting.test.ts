@@ -1713,7 +1713,8 @@ describe("meeting mesh", () => {
  * Scenarios:
  * 1. Both bodies keep their own ground paths and remain joined as their roots
  *    respond in proportion to the other body's mass.
- * 2. The follower uses the leader's ordered footfalls at the declared lag.
+ * 2. The follower, its native walk entrained to the leader's step times, uses
+ *    the leader's ordered footfalls at the declared lag.
  * 3. A different opening foot refuses on the authored follower walk.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the independent gait geometry, retained palm contact and lagged schedule.
@@ -1819,7 +1820,8 @@ describe("meeting mixed rig link", () => {
       ],
     });
     // A shared speed and size-adjusted step scale give the two native walks the
-    // same step period while their own measured stance and leg lengths differ.
+    // same step count while their own measured stance and leg lengths differ;
+    // the follower keeps the leader's step times, as a pair holding hands does.
     const gait = {
       phases: followingClock,
       mode: "walk",
@@ -1827,6 +1829,7 @@ describe("meeting mixed rig link", () => {
       stride: followingStride,
       path: [{ ...mark, z: mark.z + distance }],
       armSwing: 0,
+      entrain: leadingWalk,
       start: "walk",
       end: "end",
     } as const;
