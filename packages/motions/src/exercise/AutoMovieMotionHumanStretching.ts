@@ -26,14 +26,17 @@ export namespace AutoMovieMotionHumanStretching {
    *   (`stretch.overheadShoulder`, `stretch.overheadElbow`), the palms facing
    *   in, while the spine bends toward the other side over planted feet, the
    *   arms riding the chest.
-   * - `calf`: the `side` foot steps straight back over a third of the entry
-   *   and lands at `planted`; the hips travel forward over the bending front
-   *   knee, its shank upright, until the straight rear leg leans by the
+   * - `calf`: the weight shifts over the other foot over a third of the entry
+   *   seconds, the `side` foot leaves at `lift`, steps straight back over two
+   *   thirds and lands at `landed`, the weight held over the front foot until
+   *   mid-swing (Jian et al. 1993); the hips travel forward over the bending
+   *   front knee, its shank upright, until the straight rear leg leans by the
    *   depth's share of that ankle's dorsiflexion range with the heel down,
    *   the trunk tipping forward along that leg by any lean beyond the share
    *   of the hip's extension range. The release travels back, the foot steps
-   *   forward from `lifted` and the act stands on both feet from `settled`
-   *   for 0.3 s.
+   *   forward from `gathered`, lands beside the other at `returned`, the
+   *   weight returns to the middle over a third of the entry, and the act
+   *   stands on both feet from `settled` for 0.3 s.
    * - `warriorOne`, `warriorTwo`, `triangle` (B. K. S. Iyengar, Light on
    *   Yoga, 1966): the foot behind the `side` leg steps straight back and
    *   lands turned out by `atan(E / D)` of its ankle's frontal and
@@ -52,9 +55,10 @@ export namespace AutoMovieMotionHumanStretching {
    *   one line across the chest. The phrase and its events are the calf
    *   stretch's.
    *
-   * Events: `enter`, `reachEnd` and `release`, and the split stance's
-   * `planted`, `lifted` and `settled` (calf and the yoga poses). A cut to any
-   * action blends smoothly at any second, from `settled` on a split stance.
+   * Events: `enter`, `reachEnd` and `release`, and the split stance's `lift`,
+   * `landed`, `gathered`, `returned` and `settled` (calf and the yoga poses).
+   * A cut to any action blends smoothly at any second, from `settled` on a
+   * split stance.
    *
    * @param context The standing entry and the stretch.
    * @returns The prepared stretch.

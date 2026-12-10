@@ -57,10 +57,12 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
    *
    * Scenarios:
    *
-   * 1. The phrase steps the rear foot back, leans, holds the asked seconds,
-   *    leans back, steps forward and settles, each cue after the last.
-   * 2. The front foot bears throughout; the rear foot bears on its footprint
-   *    from `planted` to `lifted` and on its entry place from `settled`.
+   * 1. The phrase shifts the weight, steps the rear foot back, leans, holds
+   *    the asked seconds, leans back, steps forward, shifts back and settles,
+   *    each cue after the last.
+   * 2. The front foot bears throughout; the rear foot bears on its entry
+   *    place until `lift`, on its footprint from `landed` to `gathered` and on
+   *    its entry place again from `returned`.
    * 3. The plan reports the depth's share it read: `stretch.mild` for a mild
    *    stretch and `stretch.moderate` for a moderate one.
    *
@@ -84,11 +86,12 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
    *
    * Scenarios:
    *
-   * 1. Each pose on the right leg steps the left foot back, takes the pose,
-   *    holds the asked seconds, returns, steps forward and settles, each cue
-   *    after the last.
-   * 2. The right foot bears throughout; the left foot bears on its footprint
-   *    from `planted` to `lifted` and on its entry place from `settled`.
+   * 1. Each pose on the right leg shifts the weight, steps the left foot back,
+   *    takes the pose, holds the asked seconds, returns, steps forward, shifts
+   *    back and settles, each cue after the last.
+   * 2. The right foot bears throughout; the left foot bears on its entry
+   *    place until `lift`, on its footprint from `landed` to `gathered` and on
+   *    its entry place again from `returned`.
    * 3. Warrior I reports the overhead arms' keys and the other two do not.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names the yoga phrase's cues, its feet's windows and the overhead keys only warrior I reads.
@@ -133,9 +136,9 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
 
 /**
  * Assert a split stance's phrase: its cues in order, the hold's seconds, the
- * front foot bearing throughout, the rear foot on its footprint from `planted`
- * to `lifted` and on its entry place from `settled`, and the defaults keys the
- * plan reports.
+ * front foot bearing throughout, the rear foot on its entry place until
+ * `lift`, on its footprint from `landed` to `gathered` and on its entry place
+ * again from `returned`, and the defaults keys the plan reports.
  */
 function splitStance(
   planned: IAutoMovieMotionHumanPrepared,
@@ -150,7 +153,16 @@ function splitStance(
   const { label } = props;
   const at = (name: string): number =>
     planned.events.find((event) => event.name === name)!.time;
-  const cues: readonly string[] = ["enter", "planted", "reachEnd", "release", "lifted", "settled"];
+  const cues: readonly string[] = [
+    "enter",
+    "lift",
+    "landed",
+    "reachEnd",
+    "release",
+    "gathered",
+    "returned",
+    "settled",
+  ];
   for (const [i, cue] of cues.slice(1).entries())
     assert.ok(at(cues[i]!) < at(cue), `${label}: ${cues[i]} before ${cue}`);
   assert.ok(at("settled") < planned.end, `${label}: settled before the end`);
@@ -162,14 +174,18 @@ function splitStance(
   const rear = planned.contacts
     .filter((c) => c.part === props.rear)
     .sort((a, b) => a.start - b.start);
-  assert.equal(rear.length, 2, `${label}: two rear contacts`);
+  assert.equal(rear.length, 3, `${label}: three rear contacts`);
   assert.ok(
-    nclose(rear[0]!.start, share("planted"), 1e-9) && nclose(rear[0]!.end, share("lifted"), 1e-9),
-    `${label}: rear footprint from planted to lifted`,
+    nclose(rear[0]!.start, 0) && nclose(rear[0]!.end, share("lift"), 1e-9),
+    `${label}: rear entry place until lift`,
   );
   assert.ok(
-    nclose(rear[1]!.start, share("settled"), 1e-9) && nclose(rear[1]!.end, 1),
-    `${label}: rear entry place from settled`,
+    nclose(rear[1]!.start, share("landed"), 1e-9) && nclose(rear[1]!.end, share("gathered"), 1e-9),
+    `${label}: rear footprint from landed to gathered`,
+  );
+  assert.ok(
+    nclose(rear[2]!.start, share("returned"), 1e-9) && nclose(rear[2]!.end, 1),
+    `${label}: rear entry place from returned`,
   );
   for (const key of props.keys)
     assert.ok(

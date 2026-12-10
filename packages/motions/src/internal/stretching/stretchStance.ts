@@ -1,17 +1,21 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStretch,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
@@ -21,17 +25,28 @@ import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { StretchStanceInstant } from "./StretchStanceInstant";
 
 /**
- * A stretch or pose held in a split stance: the `moving` foot steps straight
- * back `stride` metres from `enter` and lands at `planted`, turned out about the
- * vertical through its footprint by `turn` degrees; from there the body moves
- * from the `planted` key into the `stretched` one by `reachEnd`, holds it, and
- * from `release` returns to `planted`; from `lifted` the foot steps forward to
- * its entry place, and from `settled` the act stands on both feet in the
- * `standing` key.
+ * A stretch or pose held in a split stance: from `enter` the weight shifts
+ * over the other foot, the `moving` foot leaves at `lift`, swings straight back
+ * `stride` metres and lands at `landed`, turned out about the vertical through
+ * its footprint by `turn` degrees; from there the body moves from the
+ * `planted` key into the `stretched` one by `reachEnd`, holds it, and from
+ * `release` returns to `planted`; at `gathered` the foot leaves again, swings
+ * forward and lands on its entry place at `returned`, and from `settled` the
+ * act stands on both feet in the `standing` key.
  *
- * The step is a third of the entry seconds and the move into the pose the
- * rest, and the act stands 0.3 s after the foot returns (provisional; ACSM's
- * Guidelines, 11th ed., the split stance).
+ * The weight moves over the foot that stays before the other leaves it and
+ * stays there until that foot is down again, as a step is begun and ended
+ * (Jian et al. 1993): with the pelvis level and the trunk upright, both legs
+ * lean over their ankles until the hips stand over the middle of that foot's
+ * sole (Winter 1995, the hip load and unload of the mediolateral shift), and
+ * the fit keeps the centre of mass over the bearing feet at every key and
+ * mid-swing. Once the foot lands, the weight moves onto both feet.
+ *
+ * The shift and the return to the middle are each a third of the entry
+ * seconds, each swing and each move between the landed stance and the pose
+ * two thirds, so the centre, held over the front foot until mid-swing, trails
+ * the swinging foot, and the act stands 0.3 s after the foot returns
+ * (provisional; ACSM's Guidelines, 11th ed., the split stance).
  *
  * @param context The standing entry and the stretch.
  * @param props The moving foot, its stride and turn, the keys, the entry
@@ -59,10 +74,12 @@ export function stretchStance(
       ...(context.params.manner === undefined ? {} : { manner: context.params.manner }),
       phases: [
         { name: "enter", length: step },
-        { name: "planted", length: props.enter - step },
+        { name: "lift", length: 2 * step },
+        { name: "landed", length: 2 * step },
         { name: "reachEnd", length: props.hold, still: true },
-        { name: "release", length: props.enter - step },
-        { name: "lifted", length: step },
+        { name: "release", length: 2 * step },
+        { name: "gathered", length: 2 * step },
+        { name: "returned", length: step },
         { name: "settled", length: SETTLE, still: true },
       ],
     });
@@ -72,7 +89,7 @@ export function stretchStance(
     AutoMovieMotionHumanFoot.pattern<StretchStanceInstant>(context, {
       lead: props.moving,
       pattern: [[true, 0, -props.stride / (2 * context.body.measure.shoulderHalfWidth)]],
-      windows: [{ leave: "enter", time: "planted" }],
+      windows: [{ leave: "lift", time: "landed" }],
       clearance: 0,
     }).steps[0]!;
   // A foot turned out turns its toes away from the other foot: the right one
@@ -96,30 +113,37 @@ export function stretchStance(
           },
           degrees: props.moving === "right" ? -props.turn : props.turn,
         };
+  const shifted: IAutoMovieMotionHumanExerciseKey.IKey = over(context, props.standing, other);
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.support<StretchStanceInstant>(context, {
       phases,
       contacts: [
         AutoMovieMotionHumanFoot.entryContact<StretchStanceInstant>(context, other),
         {
+          ...AutoMovieMotionHumanFoot.entryContact<StretchStanceInstant>(context, props.moving),
+          end: "lift",
+        },
+        {
           effector: { type: "foot", side: props.moving, point: footprint.point ?? "ball" },
           target,
-          start: "planted",
-          end: "lifted",
+          start: "landed",
+          end: "gathered",
         },
         {
           ...AutoMovieMotionHumanFoot.entryContact<StretchStanceInstant>(context, props.moving),
-          start: "settled",
+          start: "returned",
         },
       ],
       keys: [
-        { time: "planted", posture: props.planted, stop: true },
+        { time: "lift", posture: shifted, stop: true },
+        { time: "landed", posture: props.planted, stop: true },
         { time: "reachEnd", posture: props.stretched, stop: true },
         { time: "release", posture: props.stretched, stop: true },
-        { time: "lifted", posture: props.planted, stop: true },
+        { time: "gathered", posture: props.planted, stop: true },
+        { time: "returned", posture: shifted, stop: true },
         { time: "settled", posture: props.standing, stop: true },
       ],
-      balance: "free",
+      balance: "static",
       ends: "standing",
     });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -130,6 +154,62 @@ export function stretchStance(
     base: { ...base, defaults: [...base.defaults, ...props.uses] },
     parts: [],
   });
+}
+
+/**
+ * The standing key with the hips over one foot: the pelvis level and the trunk
+ * upright, the hip over that foot adducted and the other abducted by the angle
+ * that carries the hips, pivoting on the ankles, across the entry's lateral
+ * distance from the centre of mass to the middle of that foot's heel and ball.
+ *
+ * @param context The standing entry.
+ * @param standing The standing key.
+ * @param side The foot that takes the weight.
+ * @returns The shifted key.
+ */
+function over(
+  context: IAutoMovieMotionHumanActionContext,
+  standing: IAutoMovieMotionHumanExerciseKey.IKey,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanExerciseKey.IKey {
+  const away: AutoMovieHumanSide = side === "right" ? "left" : "right";
+  function middle(foot: AutoMovieHumanSide): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.mean(
+      AutoMovieMotionHumanFoot.prepareSockets(context, { side: foot })()
+        .filter((socket: IAutoMovieMotionHumanFoot.ISocket): boolean => socket.socket !== "toe")
+        .map((socket: IAutoMovieMotionHumanFoot.ISocket): IAutoMovieVector3 => socket.point),
+    );
+  }
+  const under: IAutoMovieVector3 = middle(side);
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(under, middle(away));
+  const centre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.prepareCentre(context)({
+    posture: context.entry.posture,
+  }).centre;
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(under, centre);
+  const distance: number = Math.max(
+    0,
+    AutoMovieEngineVector3.dot(
+      { x: offset.x, y: 0, z: offset.z },
+      AutoMovieEngineVector3.normalize({ x: across.x, y: 0, z: across.z }),
+    ),
+  );
+  const { thigh, shank } = context.body.measure;
+  const angle: number = (Math.asin(Math.min(1, distance / (thigh + shank))) * 180) / Math.PI;
+  const lean = (
+    bone: `${AutoMovieHumanSide}UpperLeg`,
+    by: number,
+  ): readonly [number, number, number] => {
+    const [flexion, abduction, twist] = standing.joints[bone] ?? [0, 0, 0];
+    return [flexion, abduction + by, twist];
+  };
+  return {
+    ...standing,
+    joints: {
+      ...standing.joints,
+      [`${side}UpperLeg`]: lean(`${side}UpperLeg`, -angle),
+      [`${away}UpperLeg`]: lean(`${away}UpperLeg`, angle),
+    },
+  };
 }
 
 /** Seconds the act stands on both feet after the foot returns. */

@@ -16,12 +16,13 @@ import { standingWorkoutUpright } from "../workout-planning/standing-workout/sta
 import { stretchStance } from "./stretchStance";
 
 /**
- * The standing calf stretch: the stretched side's foot steps straight back
- * into a split stance from `enter` and lands at `planted`; from there the
- * hips travel forward over a bending front knee until the straight rear leg
- * leans forward by the depth's share of that ankle's dorsiflexion range, the
- * heel kept down, at `reachEnd`; the hold follows, and from `release` the
- * hips travel back, from `lifted` the foot steps forward beside the other,
+ * The standing calf stretch: the weight shifts over the other foot from
+ * `enter`, the stretched side's foot steps straight back into a split stance
+ * from `lift` and lands at `landed`; from there the hips travel forward over a
+ * bending front knee until the straight rear leg leans forward by the depth's
+ * share of that ankle's dorsiflexion range, the heel kept down, at
+ * `reachEnd`; the hold follows, and from `release` the hips travel back, from
+ * `gathered` the foot steps forward beside the other, landing at `returned`,
  * and from `settled` the act stands on both feet (`stretchStance`).
  *
  * The stance is the closed form of two legs from one hip over flat feet: the

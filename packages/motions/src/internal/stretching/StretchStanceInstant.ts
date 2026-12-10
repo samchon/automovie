@@ -2,9 +2,11 @@
 export type StretchStanceInstant =
   | "start"
   | "enter"
-  | "planted"
+  | "lift"
+  | "landed"
   | "reachEnd"
   | "release"
-  | "lifted"
+  | "gathered"
+  | "returned"
   | "settled"
   | "end";

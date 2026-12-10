@@ -48,9 +48,10 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *   range it meets allows.
  *
  * Events: `enter`, `reachEnd`, `release`, with the phrase instants; the calf
- * stretch and the three yoga poses add `planted` as the foot lands behind,
- * `lifted` as it leaves to step back, and `settled` as the act stands on both
- * feet.
+ * stretch and the three yoga poses add `lift` as the foot leaves to step
+ * back, `landed` as it lands behind, `gathered` as it leaves to step forward,
+ * `returned` as it lands beside the other, and `settled` as the act stands on
+ * both feet.
  *
  * Not drafted: seated and floor stretches, PNF, dynamic stretches and the flows
  * (sun salutation); they need floor supports for the hands and seat.

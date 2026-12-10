@@ -248,7 +248,10 @@ export function stretchYoga(
           stretched: key(opened * open, tilt, 0, {
             ...standingWorkoutArms([0, 90, 0], 0),
             ...trunk(-tilt, 0, twist * open),
-            ...look(-Math.min(opened + twist, cervical) * open),
+            // The arms stand square out from the chest, so the head turns a
+            // right angle from it to look over the front hand, whatever the
+            // pelvis and the spine leave of the chest's own turn.
+            ...look(-Math.min(90, cervical) * open),
             ...legs,
           }),
         };
