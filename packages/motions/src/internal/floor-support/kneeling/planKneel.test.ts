@@ -39,4 +39,24 @@ describe("planKneel", () => {
     assert.equal(refusal?.kind, "parameter");
     assert.equal(refusal?.axis, "hold");
   });
+
+  test("rests only a free hand on its thigh: a hand holding a prop keeps its arm (#4987)", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const params: IAutoMovieMotionHumanKneel.IParams = { kind: "both", hold: 0.5, rise: false };
+    const context = motionActionContext(
+      body,
+      params,
+      { seed: "plan-kneel", holds: { right: "cup" } },
+    );
+    const plan = planKneel(context);
+    const knelt = plan.posture(plan.end).joints;
+    const entered = context.entry.posture.joints;
+    for (const bone of ["rightUpperArm", "rightLowerArm"] as const)
+      assert.deepEqual(knelt[bone], entered[bone], `the holding ${bone} keeps its entry articulation`);
+    // The kneel opens a free hand flat on its thigh and leaves a holding one
+    // unwritten, with the custody that holds the prop.
+    assert.equal(knelt.rightHand, undefined, "the holding hand is not opened onto the thigh");
+    assert.ok(knelt.leftHand !== undefined, "the free hand opens onto its thigh");
+    assert.notDeepEqual(knelt.leftUpperArm, entered.leftUpperArm, "the free left arm lowers its hand to the thigh");
+  });
 });

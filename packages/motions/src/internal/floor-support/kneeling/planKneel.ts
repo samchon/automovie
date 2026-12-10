@@ -53,7 +53,8 @@ import { solveKneelKeys } from "./solveKneelKeys";
 /**
  * Plan a kneel.
  * Parameter context: The action's context.
- * Parameter hands: Whether to fit the palms on the thighs.
+ * Parameter hands: Whether to fit the palms on the thighs; a hand that holds
+ * a prop at the entry keeps it either way.
  * Returns: The plan.
  * When the hold is negative.
  */
@@ -344,9 +345,17 @@ export function planKneel(
       next,
       duration,
     });
-    // Only the raised thigh is reachable in a half kneel.
-    const sides: readonly AutoMovieHumanSide[] =
-      kind === "one" ? [k === "left" ? "right" : "left"] : ["left", "right"];
+    // Only the raised thigh is reachable in a half kneel, and only a free
+    // hand rests on it: a hand that holds a prop keeps it (#4987), as
+    // `Base.footwork` and `Base.dip` leave a held hand to its custody.
+    const sides: readonly AutoMovieHumanSide[] = (
+      kind === "one"
+        ? [k === "left" ? ("right" as const) : ("left" as const)]
+        : (["left", "right"] as const)
+    ).filter(
+      (side: AutoMovieHumanSide): boolean =>
+        context.entry.holds[side] === undefined,
+    );
     handParts.push(...sides.map(hand), ...sides.map(open));
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = kneelContacts(
