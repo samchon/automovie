@@ -2,10 +2,8 @@ import {
   IAutoMovieProductionAcousticResponse,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionSoundEvent,
-  IAutoMovieProductionSoundPlan,
   type IAutoMovieApplyInteriorAcousticResponse,
   type IAutoMovieDeriveInteriorAcousticResponse,
-  type IAutoMovieDeriveProductionSoundPlan,
   type IAutoMovieDeriveSoundPropagation,
   type IAutoMovieDialogueExpressionLayers,
   type IAutoMovieDialogueMouth,
@@ -14,8 +12,10 @@ import {
   type IAutoMovieHumanVisemeWeights,
   type IAutoMovieJoinDialogueVisemes,
   type IAutoMovieLoudnessMeter,
+  type IAutoMovieLowerFilmSoundEvents,
   type IAutoMovieMasterProductionSound,
   type IAutoMovieMeasureLipSyncLag,
+  type IAutoMovieMixFilmSound,
   type IAutoMovieProductionPhonemesToVisemes,
   type IAutoMovieProductionSoundRaster,
   type IAutoMovieProductionViseme,
@@ -39,7 +39,7 @@ import { masterProductionSound as masterProductionSoundInternal } from "../inter
 import { dialogueEnvelopeJaw as dialogueEnvelopeJawInternal } from "../internal/sound-mixing/dialogueEnvelopeJaw";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
-import { deriveProductionSoundPlan as deriveProductionSoundPlanInternal } from "../internal/sound-planning/deriveProductionSoundPlan";
+import { lowerFilmSoundEvents as lowerFilmSoundEventsInternal } from "../internal/sound-planning/lowerFilmSoundEvents";
 import { deriveSoundPropagation as deriveSoundPropagationInternal } from "../internal/sound-propagation/deriveSoundPropagation";
 import { assertRasterInput as assertRasterInputInternal } from "../internal/sound-rasters/assertRasterInput";
 import { soundSpectrogram as soundSpectrogramInternal } from "../internal/sound-rasters/soundSpectrogram";
@@ -114,21 +114,21 @@ export namespace AutoMovieEngineSound {
     return deriveSoundPropagationInternal(props);
   }
 
-  /**
-   * Lowers production events, recorded footfalls and authored cues onto the
-   * film sound clock.
-   */
-  export function deriveProductionSoundPlan(
-    props: IAutoMovieDeriveProductionSoundPlan.IProps,
-  ): IAutoMovieProductionSoundPlan {
-    return deriveProductionSoundPlanInternal(props);
-  }
-
   /** Binds timed visemes to the uniquely resolved dialogue speaker. */
   export function joinDialogueVisemes(
     props: IAutoMovieJoinDialogueVisemes.IProps,
   ): IAutoMovieDialogueVisemeCompilation {
     return joinDialogueVisemesInternal(props);
+  }
+
+  /**
+   * Lowers the events and footfalls a film's played shots realize onto its
+   * frame grid, heard from each shot's camera, for render's `mixFilmSound`.
+   */
+  export function lowerFilmSoundEvents(
+    props: IAutoMovieLowerFilmSoundEvents.IProps,
+  ): IAutoMovieMixFilmSound.IEvents {
+    return lowerFilmSoundEventsInternal(props);
   }
 
   /** Masters a rendered mix to its integrated loudness and true-peak targets. */

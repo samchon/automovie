@@ -8,6 +8,7 @@ import type {
   IAutoMovieFilmSound,
   IAutoMovieFluidDomain,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieLowerFilmSoundEvents,
   IAutoMovieMark,
   IAutoMoviePathLocomotion,
   IAutoMoviePhysicalFrame,
@@ -16,6 +17,7 @@ import type {
   IAutoMoviePhysicalSupportWrench,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieShot,
+  IAutoMovieSoundPropagationProfile,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -130,6 +132,17 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
    * Leave `delivery.audio.path` unset when providing this list.
    */
   sound?: IAutoMovieFilmSound;
+
+  /**
+   * Declare the shots whose realized events and footfalls the delivery mixes.
+   *
+   * Each entry of `playback` plays its shot's events on the film's frames,
+   * heard from the shot camera; without `playback`, every declared shot plays
+   * from second zero for the whole film. A film may declare this without
+   * `sound`, and then mixes only its events. Leave `delivery.audio.path` unset
+   * when providing it.
+   */
+  eventSound?: IAutoMovieRenderFilmProduction.IEventSound;
 
   /**
    * Accept rendered dialogue mouths once before capture or delivery.
@@ -276,6 +289,20 @@ export namespace IAutoMovieRenderFilmProduction {
      * feature names; a feature naming none uses the default water material.
      */
     readonly materials?: Pick<IAutoMovieRenderMaterialLibrary, "resolve">;
+  }
+
+  /** The shots a film's event sound is lowered from, and how it propagates. */
+  export interface IEventSound {
+    /** Every shot the film plays, by shot id: its contract and compiled source. */
+    readonly shots: Readonly<
+      Record<string, IAutoMovieLowerFilmSoundEvents.IShot>
+    >;
+
+    /**
+     * The direct-path propagation every event is derived with; absent, the
+     * events carry none.
+     */
+    readonly propagationProfile?: IAutoMovieSoundPropagationProfile;
   }
 
   /** Support records and the duration in seconds each measurement governs. */

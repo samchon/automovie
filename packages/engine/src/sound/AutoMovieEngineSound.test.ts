@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
-import type { AutoMovieAcousticMaterial, AutoMovieHumanoidBone, IAutoMovieCompiledFormation, IAutoMovieCompiledShotSource, IAutoMovieFilmTimeline, IAutoMovieFootfall, IAutoMovieFootPlant, IAutoMovieFormationMotion, IAutoMovieModel, IAutoMoviePinStanceTargets, IAutoMovieProductionRoomTone, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieRenderedProductionSound, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieAcousticMaterial, AutoMovieHumanoidBone, IAutoMovieCompiledFormation, IAutoMovieCompiledShotSource, IAutoMovieFootfall, IAutoMovieFootPlant, IAutoMovieFormationMotion, IAutoMovieLowerFilmSoundEvents, IAutoMovieMixFilmSound, IAutoMovieModel, IAutoMoviePinStanceTargets, IAutoMovieProductionRoomTone, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieProductionViseme, IAutoMovieRenderedProductionSound, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { productionSoundCompiled } from "../internal/test/engine/productionSoundCompiled";
-import { productionSoundTimeline } from "../internal/test/engine/productionSoundTimeline";
 import { shotContractFixture } from "../internal/test/engine/shotContractFixture";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineMotionPlanting } from "../motion/AutoMovieEngineMotionPlanting";
@@ -322,6 +321,46 @@ describe("AutoMovieEngineSound", (): void => {
       "a one-frame fade-in starts at silence",
     );
   });
+
+  test("caption phonemes become mouth targets in equal shares of their chunk", (): void => {
+    const visemes: IAutoMovieProductionViseme[] =
+      AutoMovieEngineSound.phonemesToVisemes({
+        chunks: [{ phonemes: "a ɪ u ɛ o h", startSample: 0, endSample: 600 }],
+      });
+    assert.deepEqual(visemes.map(
+        (item: IAutoMovieProductionViseme): [string, number, number] => [
+          item.viseme,
+          item.startSample,
+          item.endSample,
+        ],
+      ), [
+        ["aa", 0, 100],
+        ["I", 100, 200],
+        ["U", 200, 300],
+        ["E", 300, 400],
+        ["O", 400, 500],
+        ["sil", 500, 600],
+      ], "a chunk's phonemes map to MPEG-4 vowels and silence in equal shares");
+    assert.deepEqual(AutoMovieEngineSound.phonemesToVisemes({
+        chunks: [{ phonemes: " ", startSample: 0, endSample: 20 }],
+      }), [], "a chunk of only whitespace adds no phoneme");
+    const chunkTimed: IAutoMovieProductionViseme[] =
+      AutoMovieEngineSound.phonemesToVisemes({
+        chunks: [
+          { phonemes: "a", startSample: 0, endSample: 100 },
+          { phonemes: "iueo", startSample: 100, endSample: 1_000 },
+        ],
+      });
+    assert.ok(chunkTimed[0]?.endSample === 100 &&
+        chunkTimed.every(
+          (item: IAutoMovieProductionViseme, index: number): boolean =>
+            index === 0 ||
+            item.startSample === chunkTimed[index - 1]!.endSample,
+        ) &&
+        chunkTimed
+          .map((item: IAutoMovieProductionViseme): string => item.phoneme)
+          .join("") === "aiueo", "chunk sample clocks preserve timing and no phoneme token is discarded");
+  });
 });
 
 describe("AutoMovieEngineSound production density", (): void => {
@@ -511,31 +550,32 @@ describe("AutoMovieEngineSound production density", (): void => {
     } satisfies IAutoMovieCompiledShotSource;
   }
 
-  /** Declare the original density shot duration and empty auxiliary tracks. */
-  function timeline(): IAutoMovieFilmTimeline {
-    return {
-      version: 1,
-      builder: "test",
-      inputFingerprint: digest,
-      sourceDigest: digest,
-      id: "film",
+  /**
+   * Lower the density shot, played whole by a three-second film, into a plan
+   * on the film's clock with no cue or line.
+   */
+  function lowered(): IAutoMovieProductionSoundPlan {
+    const film: IAutoMovieLowerFilmSoundEvents.IProps = {
+      film: "film",
       fps: 20,
       totalFrames: 60,
-      segments: [
-        {
-          shot: "density-shot",
-          sourceInFrame: 0,
-          sourceOutFrame: 60,
-          startFrame: 0,
-          endFrame: 60,
-          headHandleFrames: 0,
-          tailHandleFrames: 0,
-          transitionIn: { kind: "cut" },
-          transitionOut: { kind: "cut" },
-        },
+      entries: [
+        { entry: 0, shot: "density-shot", start: 0, played: 3, offset: 0 },
       ],
-      omissions: [],
-      tracks: { audio: [], captions: [], effects: [] },
+      shots: new Map([
+        ["density-shot", { contract: contract(), compiled: compiled() }],
+      ]),
+    };
+    return {
+      version: 1,
+      inputFingerprint: digest,
+      fps: film.fps,
+      totalFrames: film.totalFrames,
+      sampleRate: 48_000,
+      channels: 2,
+      ...AutoMovieEngineSound.lowerFilmSoundEvents(film),
+      cues: [],
+      dialogue: [],
     };
   }
 
@@ -594,12 +634,7 @@ describe("AutoMovieEngineSound production density", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations Equal placement and footprint cancel distance in the controlled pair. Sixty-four times the source count gives eight times the model's amplitude. Uniform-box variance supplies the RMS term, and weighting a hero at (20, -10) and 100 members at (0, -30) gives x = 20/101 and z = -3010/101.
    */
   test("count scaling and the adopted uniform-box spread model affect planned and mixed sound", (): void => {
-    const plan: IAutoMovieProductionSoundPlan =
-      AutoMovieEngineSound.deriveProductionSoundPlan({
-        timeline: timeline(),
-        contracts: new Map([["density-shot", contract()]]),
-        compiled: new Map([["density-shot", compiled()]]),
-      });
+    const plan: IAutoMovieProductionSoundPlan = lowered();
     const small: IAutoMovieProductionSoundEvent = eventOf(plan, "small");
     const large: IAutoMovieProductionSoundEvent = eventOf(plan, "large");
     const mixed: IAutoMovieProductionSoundEvent = eventOf(plan, "mixed");
@@ -870,31 +905,32 @@ describe("AutoMovieEngineSound production spread", (): void => {
     } satisfies IAutoMovieCompiledShotSource;
   }
 
-  /** Declare the original spread shot duration and empty auxiliary tracks. */
-  function timeline(): IAutoMovieFilmTimeline {
-    return {
-      version: 1,
-      builder: "test",
-      inputFingerprint: digest,
-      sourceDigest: digest,
-      id: "film",
+  /**
+   * Lower the spread shot, played whole by a four-second film, into a plan on
+   * the film's clock with no cue or line.
+   */
+  function lowered(): IAutoMovieProductionSoundPlan {
+    const film: IAutoMovieLowerFilmSoundEvents.IProps = {
+      film: "film",
       fps: 20,
       totalFrames: 80,
-      segments: [
-        {
-          shot: "spread-shot",
-          sourceInFrame: 0,
-          sourceOutFrame: 80,
-          startFrame: 0,
-          endFrame: 80,
-          headHandleFrames: 0,
-          tailHandleFrames: 0,
-          transitionIn: { kind: "cut" },
-          transitionOut: { kind: "cut" },
-        },
+      entries: [
+        { entry: 0, shot: "spread-shot", start: 0, played: 4, offset: 0 },
       ],
-      omissions: [],
-      tracks: { audio: [], captions: [], effects: [] },
+      shots: new Map([
+        ["spread-shot", { contract: contract(), compiled: compiled() }],
+      ]),
+    };
+    return {
+      version: 1,
+      inputFingerprint: digest,
+      fps: film.fps,
+      totalFrames: film.totalFrames,
+      sampleRate: 48_000,
+      channels: 2,
+      ...AutoMovieEngineSound.lowerFilmSoundEvents(film),
+      cues: [],
+      dialogue: [],
     };
   }
 
@@ -968,12 +1004,7 @@ describe("AutoMovieEngineSound production spread", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations A five-member rank at four-metre spacing has half-width 8 m. A uniform interval gives RMS spread 8/sqrt(3), with half the spread when spacing halves. The independent count-weighted variance adds squared distances from each source center, so an implementation that only averages source variances cannot pass.
    */
   test("the adopted extended-source approximation combines uniform-box variance with displacement between subject centres", (): void => {
-    const plan: IAutoMovieProductionSoundPlan =
-      AutoMovieEngineSound.deriveProductionSoundPlan({
-        timeline: timeline(),
-        contracts: new Map([["spread-shot", contract()]]),
-        compiled: new Map([["spread-shot", compiled()]]),
-      });
+    const plan: IAutoMovieProductionSoundPlan = lowered();
     const rest: IAutoMovieProductionSoundEvent = eventOf(plan, "rest");
     const closed: IAutoMovieProductionSoundEvent = eventOf(plan, "closed");
     const mixed: IAutoMovieProductionSoundEvent = eventOf(plan, "mixed");
@@ -1261,15 +1292,24 @@ describe("AutoMovieEngineSound contact footsteps", (): void => {
       models: [walker("wood")],
       shot: { ...base.shot, footfalls },
     };
-    const plan: IAutoMovieProductionSoundPlan =
-      AutoMovieEngineSound.deriveProductionSoundPlan({
-        timeline: productionSoundTimeline(),
-        contracts: new Map([["sound-shot", shotContractFixture("sound-shot")]]),
-        compiled: new Map([["sound-shot", compiled]]),
+    const lowered: IAutoMovieMixFilmSound.IEvents =
+      AutoMovieEngineSound.lowerFilmSoundEvents({
+        film: "film",
+        fps: 20,
+        totalFrames: 60,
+        entries: [
+          { entry: 0, shot: "sound-shot", start: 0, played: 2, offset: 0 },
+        ],
+        shots: new Map([
+          [
+            "sound-shot",
+            { contract: shotContractFixture("sound-shot"), compiled },
+          ],
+        ]),
       });
     const steps: IAutoMovieProductionSoundEvent[] = footfalls.map(
       (footfall: IAutoMovieFootfall): IAutoMovieProductionSoundEvent =>
-        plan.events.find(
+        lowered.events.find(
           (event: IAutoMovieProductionSoundEvent): boolean =>
             event.event === footfall.id,
         )!,

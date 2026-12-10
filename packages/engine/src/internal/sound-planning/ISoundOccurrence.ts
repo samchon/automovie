@@ -5,7 +5,7 @@ import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 /*
  * One audible instant of a shot before it is placed on the film: a sampled
  * contract event or a recorded footfall. Its source mass and contact are
- * derived only once the instant survives the segment's trim.
+ * derived only once an entry plays the instant.
  */
 export interface ISoundOccurrence {
   /*

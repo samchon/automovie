@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { namedFacts } from "../test/archetypes/namedFacts";
+import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
 import { productionSoundContract } from "../test/engine/productionSoundContract";
 import { productionSoundRefused } from "../test/engine/productionSoundRefused";
-import { productionSoundTimeline } from "../test/engine/productionSoundTimeline";
-import { deriveProductionSoundPlan } from "../sound-planning/deriveProductionSoundPlan";
+import { lowerFilmSoundEvents } from "../sound-planning/lowerFilmSoundEvents";
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";
 import { soundSpectrogram } from "./soundSpectrogram";
 import { soundWaveform } from "./soundWaveform";
@@ -20,16 +20,40 @@ import { soundWaveform } from "./soundWaveform";
 describe("soundWaveform", (): void => {
   test("actual mixed PCM becomes opaque evidence rasters with bounded drawable rows", (): void => {
     const source: IAutoMovieCompiledShotSource = productionSoundCompiled();
-    const plan: IAutoMovieProductionSoundPlan =
-      deriveProductionSoundPlan({
-        timeline: productionSoundTimeline(),
-        contracts: new Map([["sound-shot", productionSoundContract()]]),
-        compiled: new Map([["sound-shot", source]]),
-      });
+    // A three-second film whose first two seconds play the sound shot.
+    const film = { fps: 20, totalFrames: 60 };
+    const plan: IAutoMovieProductionSoundPlan = {
+      ...createSoundPropagationTestInputs().planOf(
+        film,
+        lowerFilmSoundEvents({
+          ...film,
+          film: "film",
+          entries: [
+            { entry: 0, shot: "sound-shot", start: 0, played: 2, offset: 0 },
+          ],
+          shots: new Map([
+            [
+              "sound-shot",
+              { contract: productionSoundContract(), compiled: source },
+            ],
+          ]),
+        }),
+      ),
+      dialogue: [
+        {
+          id: "line",
+          text: "Advance.",
+          language: "en-US",
+          speaker: "captain",
+          startFrame: 52,
+          endFrame: 60,
+        },
+      ],
+    };
     const mixed: IAutoMovieRenderedProductionSound =
       renderProductionSound({
         plan,
-        // A 0.3 s 220 Hz line at 0.1 peak inside the caption's 0.4 s window.
+        // A 0.3 s 220 Hz line at 0.1 peak inside its 0.4 s window.
         dialogue: new Map([
           [
             "line",

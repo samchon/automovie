@@ -7,6 +7,7 @@ import type {
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEvent,
   IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
@@ -22,6 +23,7 @@ import { inspectFilmProduction } from "../production-admission/inspectFilmProduc
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
+import { lowerFilmEventSound } from "./lowerFilmEventSound";
 import { traceFilmPath } from "./traceFilmPath";
 
 /**
@@ -29,8 +31,9 @@ import { traceFilmPath } from "./traceFilmPath";
  * subject. Each mount owns a fresh scene. Placement and film readers share
  * the film's closed time interval, and shot placement keeps the original
  * shot-local second. Declared shot effects and water are drawn after every
- * placement. When supplied, `readVerdicts` reads a mounted human performance
- * once across capture and delivery samples.
+ * placement, and declared event sound is lowered onto the film's frames. When
+ * supplied, `readVerdicts` reads a mounted human performance once across
+ * capture and delivery samples.
  */
 export function selectFilmSubject<VerdictSource>(
   name: string,
@@ -104,6 +107,17 @@ export function selectFilmSubject<VerdictSource>(
           ? {}
           : { delivery: production.delivery }),
         ...(production.sound === undefined ? {} : { sound: production.sound }),
+        ...(production.eventSound === undefined
+          ? {}
+          : {
+              soundEvents: (): IAutoMovieMixFilmSound.IEvents =>
+                lowerFilmEventSound(
+                  name,
+                  film,
+                  production.eventSound!,
+                  playback?.timeline.entries,
+                ),
+            }),
         ...(production.speak === undefined
           ? {}
           : {

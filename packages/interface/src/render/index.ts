@@ -147,6 +147,7 @@ export type * from "./IAutoMovieInspectionViewFilm";
 export type * from "./IAutoMovieInspectionViewFixed";
 export type * from "./IAutoMovieInspectionViewNamed";
 export type * from "./IAutoMovieListInspectionKindsProps";
+export type * from "./IAutoMovieLowerFilmSoundEvents";
 export type * from "./IAutoMovieMeasureRenderInventory";
 export type * from "./IAutoMovieMeasureRenderPopulation";
 export type * from "./IAutoMovieMeasureRenderSimulation";

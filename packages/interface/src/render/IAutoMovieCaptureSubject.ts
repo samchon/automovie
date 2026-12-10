@@ -32,7 +32,8 @@ export interface IAutoMovieCaptureSubject
 
   /**
    * The events the film's shots realize, lowered onto its frame grid, which
-   * the delivery host mixes with `sound`, when the film declares any.
+   * the delivery host mixes with `sound`, or alone without it, when the film
+   * declares any.
    */
   soundEvents?: IAutoMovieMixFilmSound.IEvents;
 
