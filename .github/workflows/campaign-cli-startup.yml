@@ -45,6 +45,7 @@ jobs:
       # Head builds every package, since the production installs them packed;
       # the base builds the CLI and the template with their workspace deps.
       - name: Build head
+        id: head
         run: pnpm install && pnpm run build
       - name: Build the merge base
         run: |
@@ -58,6 +59,7 @@ jobs:
       # workspace package resolves through its source `main`, since
       # `publishConfig` applies only on pack, and Node cannot run that source.
       - name: Install each side's packed CLI
+        id: install-cli
         run: |
           for side in base head; do
             root="$GITHUB_WORKSPACE"
@@ -103,7 +105,6 @@ jobs:
       # Each command runs 10 times with a fresh NODE_COMPILE_CACHE (cold) and
       # 10 times sharing one a first untimed run filled (warm).
       - name: Time the CLI commands
-        continue-on-error: true
         run: |
           node - <<'EOF' | tee "$RUNNER_TEMP/cli-startup/commands.md"
           const { spawnSync } = require("node:child_process");
@@ -153,6 +154,8 @@ jobs:
       # it: head's public packages packed, the scaffold created by the
       # checkout's CLI, and every AutoMovie dependency bound to the archives.
       - name: Generate a production
+        id: generate
+        if: ${{ !cancelled() && steps.head.outcome == 'success' }}
         run: |
           tarballs="$RUNNER_TEMP/tarballs"
           production="$RUNNER_TEMP/production"
@@ -174,19 +177,23 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm run build
       # review records the inspector page through Playwright's own ffmpeg.
-      - run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell ffmpeg
+      - name: Install the rendering host
+        id: host
+        if: ${{ !cancelled() && steps.generate.outcome == 'success' }}
+        run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell ffmpeg
 
       - name: Time capture and render in the production
-        continue-on-error: true
+        if: ${{ !cancelled() && steps.host.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/production
         run: |
           set -o pipefail
           clock() { date +%s%N; }
           # The capture's timing lines name the phases its wall time goes to;
           # the artifact keeps them.
+          capture_status=0
           start=$(clock)
           AUTOMOVIE_CAPTURE_TIMING=1 pnpm exec automovie capture --module src/subjects.ts --subject starter --at 1 --backend software \
-            2> >(tee "$RUNNER_TEMP/cli-startup/capture-timing.log" >&2)
+            2> >(tee "$RUNNER_TEMP/cli-startup/capture-timing.log" >&2) || capture_status=$?
           capture=$(( ($(clock) - start) / 1000000 ))
           # Each render's report goes to the artifact under its own name, and a
           # failed render stops neither the next render nor the preview.
@@ -255,26 +262,28 @@ jobs:
             echo
             echo "| production command | wall ms |"
             echo "| --- | ---: |"
-            echo "| capture --subject starter --at 1 | $capture |"
+            echo "| capture --subject starter --at 1 (exit $capture_status) | $capture |"
             echo "| render (exit $render_status) | $render_ms |"
             echo "| render-report progress.elapsedMilliseconds | $render_elapsed |"
             echo "| render --background transparent (exit $render_transparent_status) | $render_transparent_ms |"
             echo "| render-transparent-report progress.elapsedMilliseconds | $render_transparent_elapsed |"
             echo "| dev, ?subject=starter to #root canvas | ${preview:-failed, see preview.log} |"
           } | tee "$RUNNER_TEMP/cli-startup/production.md" >> "$GITHUB_STEP_SUMMARY"
-          for status in "$render_status" "$render_transparent_status" "$preview_status"; do
+          for status in "$capture_status" "$render_status" "$render_transparent_status" "$preview_status"; do
             [ "$status" = 0 ] || exit 1
           done
 
       # #5026: a production's modules share one engine and one interface
       # instance only when no CommonJS build of either loads beside its ES build.
       - name: Count the SDK builds a production test loads
-        continue-on-error: true
+        if: ${{ !cancelled() && steps.generate.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/production
         run: |
           log="$RUNNER_TEMP/cli-startup/test-module.log"
           status=0
-          NODE_DEBUG=module pnpm exec automovie test 2> "$log" || status=$?
+          mkdir -p test/features
+          cp "$GITHUB_WORKSPACE/test/src/fixtures/e2e-template-sdk/test_sdk_module_identity.ts" test/features/
+          NODE_DEBUG=module,esm pnpm exec automovie test --include test_sdk_module_identity 2> "$log" || status=$?
           count() { grep -cF -- "$1" "$log" || true; }
           {
             echo
@@ -284,13 +293,20 @@ jobs:
               echo "| @automovie/$package | $(count "@automovie/$package/lib/index.js") | $(count "@automovie/$package/lib/index.mjs") |"
             done
           } | tee "$RUNNER_TEMP/cli-startup/module-builds.md" >> "$GITHUB_STEP_SUMMARY"
+          for package in engine interface; do
+            if (( $(count "@automovie/$package/lib/index.js") != 0 ||
+                  $(count "@automovie/$package/lib/index.mjs") == 0 )); then
+              echo "The installed test must load @automovie/$package through its ES build only." >&2
+              status=1
+            fi
+          done
           exit "$status"
 
       # Each command's exit status and wall time go to production.md and its
       # output to its own log in the artifact; a failed command does not stop
       # the next, which scaffold-cli reads.
       - name: Run the workspace, inspect, review and check commands
-        continue-on-error: true
+        if: ${{ !cancelled() && steps.host.outcome == 'success' }}
         run: |
           logs="$RUNNER_TEMP/cli-startup"
           workspace="$RUNNER_TEMP/workspace"
@@ -356,30 +372,64 @@ jobs:
       # film.mov as a layer, as renderVideoImplementation.ts's report states.
       - name: Check the scene and transparent renders publish their films
         id: published
+        if: ${{ !cancelled() && steps.host.outcome == 'success' }}
         run: |
           status=0
-          node - "$RUNNER_TEMP/cli-startup/render-report.json" "$RUNNER_TEMP/cli-startup/render-transparent-report.json" <<'EOF' | tee "$RUNNER_TEMP/cli-startup/publication.md" || status=$?
+          node - "$RUNNER_TEMP" <<'EOF' | tee "$RUNNER_TEMP/cli-startup/publication.md" || status=$?
           const fs = require("node:fs");
-          const [scene, transparent] = process.argv.slice(2).map((file) =>
-            fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null,
-          );
-          console.log("| render | status | video | layer | expected |");
-          console.log("| --- | --- | --- | --- | --- |");
-          const row = (label, report, video, layered) => {
+          const path = require("node:path");
+          const root = process.argv[2];
+          console.log("| render | status | video | bytes | layer | expected |");
+          console.log("| --- | --- | --- | ---: | --- | --- |");
+          const row = (label, folder, video, layered) => {
+            const receipt = path.join(root, "cli-startup", `${folder}-report.json`);
+            const report = fs.existsSync(receipt) ? JSON.parse(fs.readFileSync(receipt, "utf8")) : null;
+            const film = path.join(root, folder, video);
+            const bytes = fs.existsSync(film) ? fs.statSync(film).size : 0;
             const right =
               report?.status === "published" &&
               report.video === video &&
+              bytes > 0 &&
               (!layered || report.layer !== undefined);
             if (!right) process.exitCode = 1;
             console.log(
-              `| ${label} | ${report?.status ?? "no report"} | ${report?.video ?? "none"} | ${report?.layer === undefined ? "absent" : "present"} | published ${video}${layered ? " with a layer" : ""} |`,
+              `| ${label} | ${report?.status ?? "no report"} | ${report?.video ?? "none"} | ${bytes} | ${report?.layer === undefined ? "absent" : "present"} | published ${video}${layered ? " with a layer" : ""} |`,
             );
           };
-          row("render", scene, "film.mp4", false);
-          row("render --background transparent", transparent, "film.mov", true);
+          row("render", "render", "film.mp4", false);
+          row("render --background transparent", "render-transparent", "film.mov", true);
           EOF
           cat "$RUNNER_TEMP/cli-startup/publication.md" >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+      - name: Check installed draft timing and retain delivery
+        if: ${{ !cancelled() && steps.published.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}/production
+        run: |
+          delivery="$RUNNER_TEMP/render"
+          before=$(sha256sum "$delivery/film.mp4" "$delivery/render-report.json")
+          pnpm exec automovie render --module src/subjects.ts --subject starter --backend software \
+            --draft --from 1 --to 4 --fps 15 --grid '-2,-2,2,2' --overlay --out "$delivery"
+          pnpm exec automovie render --module src/subjects.ts --subject starter --backend software \
+            --draft --from 2 --to 4 --fps 15 --slow-motion 0.2 --out "$RUNNER_TEMP/slow"
+          test "$before" = "$(sha256sum "$delivery/film.mp4" "$delivery/render-report.json")"
+          node --input-type=module - "$delivery/draft.mp4" "$RUNNER_TEMP/slow/draft.mp4" <<'EOF'
+          import assert from "node:assert/strict";
+          import { spawnSync } from "node:child_process";
+          import ffmpeg from "ffmpeg-static";
+          const videos = process.argv.slice(2);
+          for (const [i, seconds, frames] of [[0, 3, 45], [1, 10, 30]]) {
+            const read = spawnSync(ffmpeg, [
+              "-hide_banner", "-nostats", "-i", videos[i], "-map", "0:v:0",
+              "-progress", "pipe:1", "-f", "null", "-",
+            ], { encoding: "utf8" });
+            assert.equal(read.status, 0, read.stderr);
+            assert.match(read.stderr, /Video: h264.*480x270/u);
+            assert.match(read.stderr, new RegExp(`Duration: 00:00:${String(seconds).padStart(2, "0")}\\.00`, "u"));
+            assert.equal(Number([...read.stdout.matchAll(/^frame=(\d+)$/gmu)].at(-1)?.[1]), frames);
+            console.log(`${videos[i]}: H.264 480x270, ${frames} frames, ${seconds} seconds`);
+          }
+          EOF
 
       # #5019: head's installed CLI loads no engine module for --version,
       # --help or create, and no yaml for --version or --help. create writes
@@ -387,8 +437,8 @@ jobs:
       # only reported. NODE_DEBUG names each module Node's CommonJS (module)
       # and ES (esm) loaders resolve and load.
       - name: Check the modules the CLI commands load
+        if: ${{ !cancelled() && steps.install-cli.outcome == 'success' }}
         id: modules
-        if: ${{ success() || steps.published.outcome == 'failure' }}
         run: |
           status=0
           node - <<'EOF' | tee "$RUNNER_TEMP/cli-startup/command-modules.md" || status=$?
@@ -430,7 +480,7 @@ jobs:
       # default is installed from head's archive into an empty project, where
       # each such entry's `.mjs` is imported and its sibling `.js` required.
       - name: Compare each ES entry's export names with its CommonJS build
-        if: ${{ success() || steps.published.outcome == 'failure' || steps.modules.outcome == 'failure' }}
+        if: ${{ !cancelled() && steps.generate.outcome == 'success' }}
         run: |
           project="$RUNNER_TEMP/es-exports"
           mkdir -p "$project"
@@ -452,6 +502,8 @@ jobs:
               dependencies[manifest.name] =
                 `file:${path.join(tarballs, manifest.name.replace(/^@/, "").replace("/", "-"))}.tgz`;
           }
+          if (Object.keys(dependencies).length === 0)
+            throw new Error("No published package declares an ES module entry");
           fs.writeFileSync(
             path.join(project, "package.json"),
             `${JSON.stringify({ private: true, dependencies }, null, 2)}\n`,
@@ -505,4 +557,9 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: cli-startup
-          path: ${{ runner.temp }}/cli-startup
+          path: |
+            ${{ runner.temp }}/cli-startup
+            ${{ runner.temp }}/render/film.mp4
+            ${{ runner.temp }}/render/draft.mp4
+            ${{ runner.temp }}/render-transparent/film.mov
+            ${{ runner.temp }}/slow/draft.mp4

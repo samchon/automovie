@@ -20,6 +20,7 @@ on:
       - "test/src/**/*.cts"
       - "test/src/**/*.mts"
       - "test/package.json"
+      - "test/tsconfig.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
   workflow_dispatch:
@@ -70,6 +71,7 @@ jobs:
       # scenarios: a type error elsewhere in the program does not stop them.
       - name: Run the integration scenarios
         if: ${{ !cancelled() }}
+        timeout-minutes: 30
         run: pnpm --filter @automovie/test exec ttsx --noCheck src/index.ts
       # ttsx builds its plugins before it runs a scenario, so a run that fails
       # still saves them; the next push then skips the minutes a plugin build

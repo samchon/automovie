@@ -32,21 +32,20 @@ jobs:
         with:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
-      - run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell
       - run: echo "LOGS=$RUNNER_TEMP/capture-logs" >> "$GITHUB_ENV" && mkdir -p "$RUNNER_TEMP/capture-logs"
+      - run: pnpm install
+        id: dependencies
+      - name: Install Chromium
+        id: browser
+        run: pnpm --filter automovie exec playwright-core install --with-deps chromium-headless-shell
 
-      # Failing verdicts are the batch's data, so the steps never fail the job;
-      # each exit code goes to the summary. The draw steps come first so the
-      # round's stills land even when the all-case verdicts overrun. Every step
-      # carries its own backstop: a step that times out fails without
-      # cancelling the job, so the artifact uploads at the end always run and
-      # keep whatever the tee'd logs hold.
+      # Each batch reports its own result. Keep the independent batches and
+      # artifact uploads running after a failure so one result does not hide
+      # the rest.
 
       - name: Draw the gallery and bodies
         id: gallery
-        if: ${{ !cancelled() }}
-        continue-on-error: true
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         timeout-minutes: 45
         run: |
           set -o pipefail
@@ -54,8 +53,7 @@ jobs:
 
       - name: Draw the walking, crouch, seat, floor, kick, exercise, dance and mat cases
         id: batch
-        if: ${{ !cancelled() }}
-        continue-on-error: true
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         timeout-minutes: 45
         run: |
           set -o pipefail
@@ -63,13 +61,12 @@ jobs:
 
       - name: Draw the rest animals, seats and entity archetypes
         id: archetypes
-        if: ${{ !cancelled() }}
-        continue-on-error: true
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         timeout-minutes: 45
         run: |
           set -o pipefail
           status=0
-          for subject in rest-dog rest-horse seats bird snake fish aircraft helicopter insect flower grass shrub; do
+          for subject in rest-dog rest-horse horse seats vehicles tableware fracture-wall-breach bird snake fish aircraft helicopter insect flower grass shrub; do
             pnpm --dir packages/archetypes capture --subject "$subject" --backend software 2>&1 | tee "$LOGS/archetypes-$subject.log" || status=$?
           done
           exit "$status"
@@ -78,31 +75,40 @@ jobs:
       # heap; #4991 when every stairs flight reports its own verdict or
       # refusal. The case list runs in two halves so a case that hangs one
       # half still leaves the other half's verdicts.
+      - name: List capture cases
+        id: cases
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          list=$(pnpm -s --dir packages/motions node:capture --list)
+          mapfile -t all <<< "$list"
+          if (( ${#all[@]} < 2 )); then
+            echo "The capture catalog must provide cases for both halves." >&2
+            exit 1
+          fi
+          half=$(( (${#all[@]} + 1) / 2 ))
+          IFS=,
+          printf 'first=%s\nsecond=%s\n' "${all[*]:0:half}" "${all[*]:half}" >> "$GITHUB_OUTPUT"
+          echo "Split ${#all[@]} capture cases into $half and $(( ${#all[@]} - half ))."
+
       - name: Verdicts of the first half of the cases
         id: verdicts-a
-        if: ${{ !cancelled() }}
-        continue-on-error: true
+        if: ${{ !cancelled() && steps.cases.outcome == 'success' }}
         timeout-minutes: 75
+        env:
+          CASES: ${{ steps.cases.outputs.first }}
         run: |
           set -o pipefail
-          mapfile -t all < <(pnpm -s --dir packages/motions node:capture --list)
-          half=$(( (${#all[@]} + 1) / 2 ))
-          printf -v cases '%s,' "${all[@]:0:$half}"; cases=${cases%,}
-          echo "first half: $half of ${#all[@]} cases"
-          pnpm --dir packages/motions node:capture -- --case "$cases" --verdicts 2>&1 | tee "$LOGS/verdicts-a.log"
+          pnpm --dir packages/motions node:capture -- --case "$CASES" --verdicts 2>&1 | tee "$LOGS/verdicts-a.log"
 
       - name: Verdicts of the second half of the cases
         id: verdicts-b
-        if: ${{ !cancelled() }}
-        continue-on-error: true
+        if: ${{ !cancelled() && steps.cases.outcome == 'success' }}
         timeout-minutes: 75
+        env:
+          CASES: ${{ steps.cases.outputs.second }}
         run: |
           set -o pipefail
-          mapfile -t all < <(pnpm -s --dir packages/motions node:capture --list)
-          half=$(( (${#all[@]} + 1) / 2 ))
-          printf -v cases '%s,' "${all[@]:$half}"; cases=${cases%,}
-          echo "second half: $(( ${#all[@]} - half )) of ${#all[@]} cases"
-          pnpm --dir packages/motions node:capture -- --case "$cases" --verdicts 2>&1 | tee "$LOGS/verdicts-b.log"
+          pnpm --dir packages/motions node:capture -- --case "$CASES" --verdicts 2>&1 | tee "$LOGS/verdicts-b.log"
 
       - name: Summary
         if: ${{ !cancelled() }}
@@ -112,7 +118,8 @@ jobs:
             echo "| --- | --- |"
             echo "| gallery, bodies | ${{ steps.gallery.outcome }} |"
             echo "| walk, run, crouch, seat, floor, kicks, exercise, dance, mat | ${{ steps.batch.outcome }} |"
-            echo "| rest-dog, rest-horse, seats, bird, snake, fish, aircraft, helicopter, insect, flower, grass, shrub | ${{ steps.archetypes.outcome }} |"
+            echo "| rest animals, seats, vehicles, tableware, fracture and entity models | ${{ steps.archetypes.outcome }} |"
+            echo "| list capture cases | ${{ steps.cases.outcome }} |"
             echo "| verdicts, first half | ${{ steps.verdicts-a.outcome }} |"
             echo "| verdicts, second half | ${{ steps.verdicts-b.outcome }} |"
             echo
