@@ -57,8 +57,11 @@ export namespace IAutoMovieMotionHumanRelayPass {
      */
     end?: string;
 
-    /** The passing hand of both runners; `right` when absent. */
+    /** This runner's passing hand, right when absent. */
     hand?: AutoMovieHumanSide;
+
+    /** The partner's passing hand for an incoming role, this runner's side when absent. */
+    partnerHand?: AutoMovieHumanSide;
 
     /** The takeover zone the baton must pass in; unchecked when absent. */
     zone?: IAutoMovieMotionHumanRelayPass.IZone;

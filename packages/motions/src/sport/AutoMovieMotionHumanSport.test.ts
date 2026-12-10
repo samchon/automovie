@@ -32,8 +32,10 @@ import type {
 
 import {
   AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
@@ -674,6 +676,22 @@ describe("relay pass", async () => {
     }
   });
 
+  test("meets an explicitly opposite passing hand at the same film second", () => {
+    const occurrence = context({ role: "incoming", hand: "left", partnerHand: "right" });
+    const travel: number = AutoMovieMotionHumanReach.prepareMeasure(occurrence, {
+      limb: "leftArm",
+      side: "left",
+      target: { type: "site", entity: "b", site: "palmRight" },
+      effector: { type: "hand", side: "left", surface: "fist" },
+    })(TIME - OFFSET).travel;
+    const duration: number = AutoMovieMotionHumanVariation.transport(occurrence, {
+      distance: travel, target: 0,
+    }).duration;
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanSport.relayPass(occurrence);
+    assert.ok(nclose(at(motion, "pass"), TIME - OFFSET));
+    assert.ok(nclose(at(motion, "reach"), TIME - OFFSET - duration));
+  });
+
   test("refuses a worn baton, a missing palm and a pass the arm cannot reach in time", () => {
     const refused = (
       params: Partial<IAutoMovieMotionHumanRelayPass.IParams>,
@@ -710,6 +728,41 @@ describe("relay pass", async () => {
     assert.doesNotThrow(() =>
       AutoMovieMotionHumanSport.relayPass(context({ role: "incoming" }, null)),
     );
+  });
+
+  test("a relay over a sprint replaces only its passing arm at the authored second", () => {
+    const design = {
+      seed: "relay-on-sprint",
+      performers: [{
+        subject: "runner",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" } as const,
+      }],
+    };
+    const sprint = () => AutoMovieMotionHumanChain.subject("runner").play({
+      name: "sprint",
+      template: AutoMovieMotionHumanGait.sprint,
+      params: { to: { x: 0, y: 0, z: 12 } },
+    });
+    const time = 1.5;
+    const unoverlaid = new AutoMovieMotionHumanPerformance({ ...design, composition: sprint().node });
+    const passing = new AutoMovieMotionHumanPerformance({
+      ...design,
+      composition: sprint().over((over) => over.play({
+        name: "relayOutgoing",
+        template: AutoMovieMotionHumanSport.relayPass,
+        params: { role: "outgoing", partner: "receiver", time, palm: PALM },
+      })).node,
+    });
+    assert.ok(time < passing.end);
+    assert.equal(passing.end, unoverlaid.end);
+    const before = unoverlaid.bones("runner")(time);
+    const after = passing.bones("runner")(time);
+    for (const bone of ["hips", "spine", "leftHand", "leftFoot", "rightFoot"] as const)
+      assert.deepEqual(after[AutoMovieEngineBoneIndex[bone]], before[AutoMovieEngineBoneIndex[bone]], bone);
+    assert.notDeepEqual(after[AutoMovieEngineBoneIndex.rightHand], before[AutoMovieEngineBoneIndex.rightHand]);
   });
 });
 

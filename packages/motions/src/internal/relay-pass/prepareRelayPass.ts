@@ -64,6 +64,7 @@ export function prepareRelayPass(
         fix: "mime the pass: leave `baton` and `end` absent",
       });
   const side: AutoMovieHumanSide = params.hand ?? "right";
+  const partnerSide: AutoMovieHumanSide = params.partnerHand ?? side;
   const at: number = params.time - context.offset;
   const outgoing: boolean = params.role === "outgoing";
   if (outgoing && params.palm === undefined)
@@ -90,7 +91,7 @@ export function prepareRelayPass(
     : {
         type: "site",
         entity: params.partner,
-        site: side === "left" ? "palmLeft" : "palmRight",
+        site: partnerSide === "left" ? "palmLeft" : "palmRight",
       };
   const goal: IAutoMovieMotionHumanEffectorGoal = outgoing
     ? {
@@ -149,10 +150,14 @@ export function prepareRelayPass(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "pass",
+    ...(context.carrier === undefined ? {} : { overlay: true }),
     parts: [
       AutoMovieMotionHumanReach.arm(context, {
         phases,
         side,
+        // The carrier owns the root, trunk and legs. An unreachable handover
+        // must be repaired at the passing mark or time.
+        ...(context.carrier === undefined ? {} : { recourse: [] }),
         // The incoming hand meets the displayed palm exactly at the pass.
         stages: [
           {
