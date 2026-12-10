@@ -24,7 +24,7 @@ describe("writeScaffold", () => {
       assert.equal(
         report,
         `Scaffolded ${Object.keys(files).length} files into ${directory}\n\n${listed}` +
-          renderScaffoldNextSteps(directory, "production"),
+          renderScaffoldNextSteps(directory, "production", false),
       );
     });
   });
@@ -65,6 +65,29 @@ describe("writeScaffold", () => {
       assert.ok(report.includes(`Scaffolded ${relatives.length - 1} files into ${root}\n\n`));
       assert.ok(report.includes(`\n\nKept 1 existing project files\n\n  ${owned}`));
       assert.ok(report.includes(`\n\nRemoved 1 instruction files this version no longer ships\n\n  ${retired}\n`));
+      // An update keeps the production's repository and films.
+      assert.ok(report.endsWith(renderScaffoldNextSteps(root, "production", true)));
+      assert.equal(report.includes("git init"), false);
+      assert.equal(report.includes("a new production has only starter"), false);
+    });
+  });
+
+  test("with force lists the removed instructions in code-unit order whatever the locale", () => {
+    withRoot((root: string): void => {
+      // A locale order puts `a.md` first; code units put the capital first.
+      const retired: string[] = [".agents/skills/retired/a.md", ".agents/skills/retired/B.md"];
+      for (const relative of retired) {
+        fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
+        fs.writeFileSync(path.join(root, relative), "edited");
+      }
+
+      const report: string = writeScaffold(root, PRODUCTION, true);
+      assert.ok(
+        report.includes(
+          "\n\nRemoved 2 instruction files this version no longer ships\n\n" +
+            "  .agents/skills/retired/B.md\n  .agents/skills/retired/a.md\n",
+        ),
+      );
     });
   });
 

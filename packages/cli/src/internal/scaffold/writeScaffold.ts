@@ -69,6 +69,6 @@ export function writeScaffold(
       ? ""
       : `\n\nRemoved ${removed.length} instruction files this version no longer ships\n\n` +
         removed.map((relative: string): string => `  ${relative}`).join("\n")) +
-    renderScaffoldNextSteps(directory, props.kind)
+    renderScaffoldNextSteps(directory, props.kind, kept.length !== 0)
   );
 }
