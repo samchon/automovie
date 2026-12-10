@@ -3806,15 +3806,21 @@ describe("reach strike", () => {
     const windup: number =
       Math.min(duration / 2, travel / speed) * coordinated.gains[0]!;
     const stopped: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    assert.ok(nclose(limb.position.times[hit - 1]!, at - windup) &&
+    // Pass keys refine the drive's last stretch before the contact, so the
+    // wind-up key is found by its second.
+    const ready: number = limb.position.times.findIndex(
+      (time: number): boolean => nclose(time, at - windup),
+    );
+    assert.ok(ready >= 0 &&
+        ready < hit &&
         vclose(
           AutoMovieEngineVector3.subtract(
-            positionCoefficient(limb, hit - 1, 0),
+            positionCoefficient(limb, ready, 0),
             contact,
           ),
           { x: 0, y: 0, z: -(speed * windup) / 2 },
         ) &&
-        vclose(positionCoefficient(limb, hit - 1, 1), stopped) &&
+        vclose(positionCoefficient(limb, ready, 1), stopped) &&
         nclose(limb.position.times[hit + 1]!, at + fall) &&
         vclose(
           AutoMovieEngineVector3.subtract(

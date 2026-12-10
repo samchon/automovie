@@ -599,9 +599,9 @@ describe("repeat joint orbit", () => {
 });
 
 /**
- * A meeting stroke (a handshake's pump): each role's contact frame moved
- * along world up by the amplitude times the swing, on one clock every role
- * shares.
+ * A meeting stroke (a handshake's pump): each role's contact frame centred
+ * on the joined contact by the amplitude's sine along world up, on one clock
+ * every role shares.
  *
  * Scenarios, over a reader that places the wrist on each goal's origin, for
  * two roles of one shared meeting:
@@ -610,21 +610,22 @@ describe("repeat joint orbit", () => {
  *    performers and seeds, lay the same equal cycles, read no draw, and lift
  *    their contacts by the same amount at every second, so the joined hands
  *    move as one.
- * 2. The lift is the amplitude times the minimum-jerk swing of equal cycles:
- *    0 at every bound, the amplitude at every turn, and only along world up.
+ * 2. The lift is the amplitude times the sine of equal cycles: 0 at every
+ *    bound, the amplitude a quarter in and its opposite three quarters in,
+ *    and only along world up.
  * 3. Events `pump<n>` lie at the turns of the equal cycles.
  * 4. `start` is the role's contact frame, and `length` paces the amplitude
  *    out and back per cycle.
  * 5. A performer the meeting places in no role is refused on
  *    `stroke.meeting` with `participant`, and a stroke with no point on
  *    `effector`.
- * 6. Standing partners 0.6 m apart share a 25 mm downward pump within both
- *    wrist spans. A shoulder gap between the reserved and unreserved limits
+ * 6. Standing partners 0.6 m apart share a 25 mm pump about the joined
+ *    contact within both wrist spans, at its bounds and both extremes. A shoulder gap between the reserved and unreserved limits
  *    is refused with the reserved limit reported.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the shared clock, the lift, the events, the start, the length and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares meeting strokes through the generator and the public Repeat members on two performers' contexts. Resolves the handshake through Meeting.share and reads both real wrist goals.
- * @evidence contracts/development/testing.md#independent-expectations Computes the minimum-jerk lifts, the reserved shoulder gap from the waist plane's intersection with each reach sphere, and the span of each two-link wrist chain.
+ * @evidence contracts/development/testing.md#independent-expectations Computes the sine lifts, the reserved shoulder gap from the waist plane's intersection with each reach sphere, and the span of each two-link wrist chain.
  */
 describe("repeat meeting", () => {
   /** The window: four pumps from 1 s to 3 s. */
@@ -744,10 +745,15 @@ describe("repeat meeting", () => {
             variations: [],
           }),
       });
-      // The wrist traverses a line segment between the base and turn goals.
+      // The palm pumps along world up about the joined contact by the
+      // stroke's signed amplitude times the sine of the cycle's ratio
+      // (`prepareStrokeRead`): -25 mm a quarter in, +25 mm three quarters in.
+      const span: number = end - start;
       const keys: readonly (readonly [number, number])[] = [
         [start, point.y],
-        [(start + end) / 2, point.y - amplitude],
+        [start + span / 4, point.y - amplitude],
+        [start + span / 2, point.y],
+        [start + (3 * span) / 4, point.y + amplitude],
         [end, point.y],
       ];
       for (const [time, y] of keys) {

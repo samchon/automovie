@@ -39,8 +39,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
  *
  * 1. A 90° arrival after passing a via point keeps ankle errors below 2 mm
  *    immediately before toe-offs and heel strikes.
- * 2. The pelvis finishes over the requested floor destination with its rig
- *    offset turned to face +X.
+ * 2. The pelvis finishes over the requested floor destination, facing +X.
  */
 function arrivalTurn(body: IAutoMovieMotionHumanBody): void {
   const to: IAutoMovieVector3 = { x: 1.5, y: 0, z: 4 };
@@ -123,12 +122,11 @@ function arrivalTurn(body: IAutoMovieMotionHumanBody): void {
     hips.worldRotation,
     { x: 0, y: 0, z: 1 },
   );
-  // The destination places the rig origin. At the requested +90° yaw, a
-  // pelvis rest offset of (x, y, z) becomes (z, y, -x).
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  // The walk stops with the pelvis over its destination (`planHumanWalk`),
+  // the rig origin behind it by the pelvis's rest offset.
   const miss: number = Math.hypot(
-    hips.worldPosition.x - (to.x + rest.z),
-    hips.worldPosition.z - (to.z - rest.x),
+    hips.worldPosition.x - to.x,
+    hips.worldPosition.z - to.z,
   );
   const angle: number = Math.atan2(Math.abs(forward.z), forward.x);
   assert.ok(miss <= 0.02 && angle <= Math.PI / 60, `the pelvis stands within 2 cm of its goal and faces +X within 3° (miss ${miss} m, heading error ${(angle * 180) / Math.PI}°)`);
@@ -227,15 +225,14 @@ function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
  *
  * 1. A 90° arrival after passing a via point keeps ankle errors below 2 mm
  *    immediately before toe-offs and heel strikes, and the pelvis finishes
- *    over the requested floor destination with its rig offset turned to face
- *    +X.
+ *    over the requested floor destination, facing +X.
  * 2. A short walk cut in from standing holds the material point of each rocker:
  *    the toe on its floor point as the heel lifts in the opening push, and the
  *    newly landed heel on its strike point during loading.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The displayed arrival turn and the rockers of a short walk follow their prepared controls.
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates the stock walk through an arrival turn and a short walk cut in from standing.
- * @evidence contracts/development/testing.md#independent-expectations The displayed arrival compares the pelvis with the destination plus the rig's rest offset at the requested yaw, within 2 cm and 3 degrees. Each rocker must hold its displayed world-space socket at the floor, and the forefoot rocker must lift the heel.
+ * @evidence contracts/development/testing.md#independent-expectations The displayed arrival compares the pelvis with the destination, where the walk stops it (`planHumanWalk`), within 2 cm, and its heading with the requested yaw within 3 degrees. Each rocker must hold its displayed world-space socket at the floor, and the forefoot rocker must lift the heel.
  */
 describe("AutoMovieMotionHumanGait walk", () => {
   test("displays the walk's feet and pelvis where its arrival and rockers place them", async () => {

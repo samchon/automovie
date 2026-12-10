@@ -61,6 +61,7 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanSwim,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVerdicts,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -5305,8 +5306,28 @@ describe("base neutral", () => {
     );
     const origin = hip(immersed.entry.posture);
     assert.ok(Math.abs(origin.z - immersed.entry.posture.root.z) > 0.005);
-    const middle = { ...origin, z: origin.z + 0.7 };
-    const last = { ...origin, z: origin.z + 1.4 };
+    // This swimmer's crawl cycle, its seconds and the metres it covers, as the
+    // occurrence's plan reports its draws; the path swim reads the same ones.
+    const reference = AutoMovieMotionHumanBase.swim(immersed, {
+      stroke,
+      water,
+      cycles: 1,
+      phases,
+      start: "start",
+      end: "settle",
+    });
+    function drawn(key: string): number {
+      const use: IAutoMovieMotionHumanVariation.IUse | undefined =
+        reference.variations.find(
+          (u: IAutoMovieMotionHumanVariation.IUse): boolean => u.key === key,
+        );
+      assert.ok(use !== undefined, `the crawl reports ${key}`);
+      return use!.value;
+    }
+    const period: number = drawn("swim.crawl.period");
+    const length: number = drawn("swim.crawl.strokeLength");
+    const middle = { ...origin, z: origin.z + length / 2 };
+    const last = { ...origin, z: origin.z + length };
     const path = [middle, last];
     const measured = AutoMovieMotionHumanBase.measureSwim(immersed, {
       stroke,
@@ -5318,7 +5339,7 @@ describe("base neutral", () => {
         `${measured.kind}/${measured.axis}: ${measured.reason} (${JSON.stringify(measured.value)})`,
       );
     assert.equal(measured.cycles, 1);
-    assert.ok(nclose(measured.duration, 1.4));
+    assert.ok(nclose(measured.duration, period));
     const part = AutoMovieMotionHumanBase.swim(immersed, {
       stroke,
       water,
@@ -5330,18 +5351,18 @@ describe("base neutral", () => {
     assert.equal(part.ends?.kind, "immersed");
     assert.deepEqual(part.contacts, []);
     assert.equal(event(part, "stroke1"), 0);
-    assert.ok(nclose(event(part, "relax"), 1.4));
+    assert.ok(nclose(event(part, "relax"), period));
     const read = prepareRead(immersed, phases, part);
     assert.ok(
-      vclose(hip(read(1.6)), last, 0.005),
+      vclose(hip(read(period + 0.2)), last, 0.005),
       "the hips hold the final waypoint",
     );
     assert.ok(
-      vclose(hip(read(1.4)), last, 0.005),
+      vclose(hip(read(period)), last, 0.005),
       "the hips reach the final waypoint at relax",
     );
     assert.ok(
-      vclose(hip(read(0.7)), middle, 0.005),
+      vclose(hip(read(period / 2)), middle, 0.005),
       "the hips pass the middle waypoint",
     );
     assert.ok(
@@ -8062,8 +8083,10 @@ describe("rope swing", () => {
  *
  * Scenarios:
  *
- * 1. Crawl, tread, backstroke, breaststroke and float keep their authored
- *    neutral cadence for one and two cycles.
+ * 1. Crawl, tread, backstroke, breaststroke and float keep their cycle's
+ *    neutral cadence for one and two cycles: the swimmer's drawn period for
+ *    the crawl and the tread (`swim.crawl.period`, `swim.tread.period`, as the
+ *    swim's plan reports it), the authored one for the others.
  * 2. Surface mode changes continue from the preceding stroke's displayed
  *    endpoint. Tread stands upright and breathes, crawl reaches its breath
  *    clearance, and crawl and backstroke roll into each other at the surface.
@@ -8071,7 +8094,7 @@ describe("rope swing", () => {
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines surface stroke clocks, continuity, upright breathing and split-cycle consistency.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares isolated swim commands on a stored rig and feeds each preceding endpoint into the next command. Reads resolved bones at fixed seconds around cuts and cues.
- * @evidence contracts/development/testing.md#independent-expectations Authored periods fix neutral cadence. The water plane is 0.8 m, with mouth clearance of 50 mm in tread and 20 mm at the crawl cue. Split and continuous cycles must agree to 2 mm at sampled bones.
+ * @evidence contracts/development/testing.md#independent-expectations Reported drawn periods and authored periods fix neutral cadence. The water plane is 0.8 m, with mouth clearance of 50 mm in tread and 20 mm at the crawl cue. Split and continuous cycles must agree to 2 mm at sampled bones.
  */
 describe("sport swim modes", () => {
   const WATER: number = 0.8;
@@ -8122,13 +8145,43 @@ describe("sport swim modes", () => {
       },
     );
 
-    for (const [stroke, duration] of [
+    // A crawl's and a tread's cycle is this swimmer's draw about its nominal
+    // seconds, which the swim's plan reports; the other strokes keep theirs.
+    const DRAWN: Partial<Record<IAutoMovieMotionHumanSwim.Kind, string>> = {
+      frontCrawl: "swim.crawl.period",
+      treadWater: "swim.tread.period",
+    };
+    function cycle(stroke: IAutoMovieMotionHumanSwim.Kind, nominal: number): number {
+      const key: string | undefined = DRAWN[stroke];
+      if (key === undefined) return nominal;
+      // The clock spans the measured cycle; the period is the plan's report.
+      const measured: IAutoMovieMotionHumanBase.ISwimMeasure =
+        AutoMovieMotionHumanBase.measureSwim(context, {
+          stroke,
+          water: WATER,
+          cycles: 1,
+        });
+      assert.ok(measured.success, `${stroke} measures one cycle`);
+      const use: IAutoMovieMotionHumanVariation.IUse | undefined = prepare(
+        context,
+        stroke,
+        1,
+        measured.duration,
+      ).motion.variations?.find(
+        (u: IAutoMovieMotionHumanVariation.IUse): boolean => u.key === key,
+      );
+      assert.ok(use !== undefined, `${stroke} reports ${key}`);
+      return use!.value;
+    }
+
+    for (const [stroke, nominal] of [
       ["frontCrawl", 1.4],
       ["treadWater", 1],
       ["backstroke", 1.4],
       ["breaststroke", 1.35],
       ["float", 2],
     ] as const) {
+      const duration: number = cycle(stroke, nominal);
       const once = AutoMovieMotionHumanBase.measureSwim(context, {
         stroke,
         water: WATER,
@@ -8142,7 +8195,7 @@ describe("sport swim modes", () => {
       assert.ok(once.success &&
           twice.success &&
           nclose(once.duration, duration, 1e-12) &&
-          nclose(twice.duration, 2 * duration, 1e-12), `${stroke} keeps the authored period for one and two cycles`);
+          nclose(twice.duration, 2 * duration, 1e-12), `${stroke} keeps its cycle's period for one and two cycles`);
     }
 
     for (const [before, firstDuration, after, secondDuration] of [
@@ -8154,8 +8207,13 @@ describe("sport swim modes", () => {
       ["frontCrawl", 1.4, "backstroke", 1.4],
       ["backstroke", 1.4, "frontCrawl", 1.4],
     ] as const) {
-      const prior = prepare(context, before, 1, firstDuration);
-      const next = continueSwim(before, prior, after, secondDuration);
+      const prior = prepare(context, before, 1, cycle(before, firstDuration));
+      const next = continueSwim(
+        before,
+        prior,
+        after,
+        cycle(after, secondDuration),
+      );
       continuous(prior, next, `${before} to ${after}`);
       if (after === "treadWater") {
         const middle: IAutoMovieResolvedBones = next.bones(0.78);
@@ -8181,12 +8239,16 @@ describe("sport swim modes", () => {
         }
     }
 
-    const first = prepare(context, "frontCrawl", 1, 1.4);
-    const second = continueSwim("frontCrawl", first, "frontCrawl", 1.4);
-    const longer = prepare(context, "frontCrawl", 2, 2.8);
+    const crawl: number = cycle("frontCrawl", 1.4);
+    const first = prepare(context, "frontCrawl", 1, crawl);
+    const second = continueSwim("frontCrawl", first, "frontCrawl", crawl);
+    const longer = prepare(context, "frontCrawl", 2, 2 * crawl);
     continuous(first, second, "consecutive crawl cycles");
     breath(second);
-    for (const time of [2.37, 1.65, 2.73, 1.4]) {
+    // The nominal 1.4 s cycle's sample seconds, at this swimmer's period.
+    for (const time of [2.37, 1.65, 2.73, 1.4].map(
+      (nominal: number): number => (nominal / 1.4) * crawl,
+    )) {
       const split: IAutoMovieResolvedBones = second.bones(
         time - first.motion.end,
       );
@@ -8292,40 +8354,48 @@ describe("sport swim modes", () => {
  *
  * Scenarios:
  *
- * 1. Two crawl cycles of 1.4 s put the right entry at 1.4 s, the first
- *    breath at 1.12 s and relaxation at 2.8 s.
+ * Each cycle lasts the swimmer's drawn period (`swim.crawl.period` or
+ * `swim.tread.period`, about the nominal 1.4 s and 1 s), which the swim's plan
+ * reports and its measure reads.
+ *
+ * 1. Two crawl cycles put the right entry one period in, the first breath at
+ *    0.8 of a period and relaxation at two periods.
  * 2. At both sequencing endpoints, the left entry uses the propulsive
  *    phase minus the measured coordination index.
- * 3. Three tread cycles of 1 s place the third cue at 2 s and end at 3 s.
+ * 3. Three tread cycles place the third cue two periods in and end at three.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the crawl coordination endpoints, breathing cue and tread clock.
  * @evidence contracts/development/testing.md#behavioral-verification Measures and prepares the two-cycle crawls and three-cycle tread through the public base commands.
- * @evidence contracts/development/testing.md#independent-expectations At period 1.4, breathing share 0.8 gives 1.12 s. The 0.465 propulsive share minus the coordination index gives the left entry share. A third one-second tread cycle begins at 2 s.
+ * @evidence contracts/development/testing.md#independent-expectations Each cue is a literal share of the reported period: breathing share 0.8 (1.12 s at the nominal 1.4 s), the 0.465 propulsive share minus the coordination index for the left entry, whole periods for entries, tread cycles and relaxation. The measure must equal the cycles times that period.
  */
 describe("sport swim strokes", () => {
   function check(
     context: IAutoMovieMotionHumanActionContext,
     request: IAutoMovieMotionHumanBase.IMeasureSwim,
-    duration: number,
+    key: string,
     cues: readonly (readonly [string, number])[],
     index?: number,
   ): void {
     const measured: IAutoMovieMotionHumanBase.ISwimMeasure =
       AutoMovieMotionHumanBase.measureSwim(context, request);
-    assert.ok(measured.success &&
-        measured.cycles === request.cycles &&
-        nclose(measured.duration, duration, 1e-12), `${request.stroke} retains its authored cadence`);
+    assert.ok(measured.success, `${request.stroke} measures`);
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "swimming", length: duration, fixed: true }],
+        phases: [{ name: "swimming", length: measured.duration, fixed: true }],
       });
     const swim: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.swim(
       context,
       { ...request, phases, start: "swimming", end: "end" },
     );
-    for (const [name, second] of cues) {
+    const period: number | undefined = swim.variations.find(
+      (variation) => variation.key === key,
+    )?.value;
+    assert.ok(period !== undefined, `${request.stroke} reports ${key}`);
+    assert.ok(measured.cycles === request.cycles &&
+        nclose(measured.duration, request.cycles! * period!, 1e-12), `${request.stroke} retains its drawn cadence`);
+    for (const [name, share] of cues) {
       const cue = swim.events.find((event) => event.name === name);
-      assert.ok(cue !== undefined && nclose(cue.time, second, 1e-12), `${request.stroke} ${name} occurs at ${second} s`);
+      assert.ok(cue !== undefined && nclose(cue.time, share * period!, 1e-12), `${request.stroke} ${name} occurs ${share} of a period in`);
     }
     assert.ok(swim.contacts.length === 0, "surface swim has no ground contacts");
     if (index !== undefined)
@@ -8365,19 +8435,24 @@ describe("sport swim strokes", () => {
           skill: { ...context.skill, axes: { ...context.skill.axes, sequencing } },
         },
         { stroke: "frontCrawl", water: 0.8, cycles: 2 },
-        2.8,
+        "swim.crawl.period",
         [
-          ["entryRight2", 1.4],
-          ["entryLeft1", (0.465 - index) * 1.4],
-          ["breath1", 1.12],
-          ["relax", 2.8],
+          ["entryRight2", 1],
+          ["entryLeft1", 0.465 - index],
+          ["breath1", 0.8],
+          ["relax", 2],
         ],
         index,
       );
     }
-    check(context, { stroke: "treadWater", water: 0.8, cycles: 3 }, 3, [
-      ["cycle3", 2],
-      ["relax", 3],
-    ]);
+    check(
+      context,
+      { stroke: "treadWater", water: 0.8, cycles: 3 },
+      "swim.tread.period",
+      [
+        ["cycle3", 2],
+        ["relax", 3],
+      ],
+    );
   });
 });

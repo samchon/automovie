@@ -855,7 +855,8 @@ describe("intercept take", () => {
  *
  * 1. A prepared drag-free flight from a 1.28 m centre crosses the receiver's
  *    reachable centre, 1.33 m high and 0.72 m ahead, 0.4 s after release. Both
- *    palms reserve that same launch at interception and share its capture.
+ *    palms reserve that same launch at interception and share its capture,
+ *    and the give lasts the give time the take drew (`catch.giveTime`).
  * 2. At the previous 48 Hz sample neither hand intersects the sphere. At
  *    interception both posed hands are tangent to the material ball.
  * 3. The authoring command publishes the same clock and both captured holds.
@@ -980,8 +981,14 @@ describe("sport stock court receive", () => {
     }
     const contact: number = at("contact");
     const contactAt: number = start + contact;
-    assert.ok(nclose(contactAt, 0.8, 1e-10) &&
-        nclose(at("secured") - contact, 0.15, 1e-10), "the interception and give land on the prepared flight");
+    // The give lasts the receiver's own give time, drawn for this take.
+    const giveTime: number | undefined = plan.variations?.find(
+      ({ key }: IAutoMovieMotionHumanVariation.IUse): boolean =>
+        key === "catch.giveTime",
+    )?.value;
+    assert.ok(giveTime !== undefined &&
+        nclose(contactAt, 0.8, 1e-10) &&
+        nclose(at("secured") - contact, giveTime, 1e-10), "the interception lands on the prepared flight and the give lasts the drawn give time");
     const holds: readonly IAutoMovieMotionPropHold[] = plan.holds ?? [];
     assert.deepEqual(holds.map(
         (hold: IAutoMovieMotionPropHold): AutoMovieHumanSide => hold.side,
@@ -1050,7 +1057,7 @@ describe("sport stock court receive", () => {
       });
     const pairedContact: number = paired.phases.time("contact");
     assert.ok(nclose(start + pairedContact, release + intercept, 1e-10) &&
-        nclose(paired.phases.time("secured") - pairedContact, 0.15, 1e-10), "the public command places contact and the turn of the give");
+        nclose(paired.phases.time("secured") - pairedContact, giveTime, 1e-10), "the public command places contact and the turn of the give");
     assert.deepEqual(paired.part.holds.map(({ side }) => side), ["left", "right"], "the public part assigns both palms to the launch");
     assert.ok(paired.part.holds.every(
         (hold: IAutoMovieMotionHumanPreparedHold): boolean =>
