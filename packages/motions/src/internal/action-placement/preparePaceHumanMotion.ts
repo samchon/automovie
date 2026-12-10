@@ -20,15 +20,17 @@ import { span } from "./span";
  * Scaling time by a factor keeps a path and divides every speed on it by the
  * factor (Hollerbach 1984, "Dynamic scaling of manipulator trajectories", J Dyn
  * Syst Meas Control 106:102), so one preparation more meets the bound where the
- * path stays. Where the slower base moves the path once, the second takes the
- * secant through the two refusals, exact where the span grows affinely with the
- * time scale. A preparation stops at the first arm group that refuses, so one
- * that meets a group's need can reveal another's, stepped to in turn: each
- * refusing source has its own replans, a group of the preparation by its place
- * among them, any other refusal under none. A source that still refuses has the
- * action refused with the whole time it needs. The slower time reaches the
- * template through the action's time scale
- * (`IAutoMovieMotionHumanActionContext.tempo`).
+ * path stays. A span that grew by less than that proportion when its action
+ * slowed is held by another clock, such as speech or a partner, at one end or
+ * both: the slower time cannot give it the span it needs, so the action is
+ * refused with the time the secant through the two refusals puts it at, or
+ * with no feasible time when the span did not grow at all. A preparation stops
+ * at the first arm group that refuses, so one that meets a group's need can
+ * reveal another's, stepped to in turn: each refusing source has its own
+ * replans, a group of the preparation by its place among them, any other
+ * refusal under none. A source that still refuses has the action refused with
+ * the whole time it needs. The slower time reaches the template through the
+ * action's time scale (`IAutoMovieMotionHumanActionContext.tempo`).
  */
 export function preparePaceHumanMotion<Motion>(
   prepare: (context: IAutoMovieMotionHumanActionContext) => Motion,
@@ -85,14 +87,30 @@ export function preparePaceHumanMotion<Motion>(
             fix: "give the action more time",
           });
         }
-        const slope: number =
-          last === undefined || tempo - last.tempo <= 0
-            ? 0
-            : (read.had - last.had) / (tempo - last.tempo);
-        const secant: number =
-          slope > 0 ? tempo + (read.needs - read.had) / slope : 0;
+        if (last !== undefined && tempo > last.tempo) {
+          // The span's growth per unit of time scale, against the growth of a
+          // span the scale stretches whole.
+          const slope: number = (read.had - last.had) / (tempo - last.tempo);
+          if (slope * tempo < read.had) {
+            const needed: number | null =
+              slope > 0
+                ? (tempo + (read.needs - read.had) / slope) / first
+                : null;
+            throw new AutoMovieMotionHumanRefusal({
+              kind: "reach",
+              axis: "duration",
+              value: tempo / first,
+              feasible: null,
+              reason:
+                needed === null
+                  ? `the hands' span of ${read.had.toFixed(3)} s did not grow when the action slowed from ${(last.tempo / first).toFixed(3)} to ${(tempo / first).toFixed(3)} times its time, so no slower time gives it the ${read.needs.toFixed(3)} s it needs within the speed bound`
+                  : `the hands' span of ${read.had.toFixed(3)} s grew by less than the action's time when it slowed from ${(last.tempo / first).toFixed(3)} to ${(tempo / first).toFixed(3)} times its time: another clock holds it, and the ${read.needs.toFixed(3)} s it needs within the speed bound comes only at ${needed.toFixed(3)} times its time`,
+              fix: "give the held span more time where its clock is set, or a shorter movement",
+            });
+          }
+        }
         return attempt(
-          Math.max(secant, tempo * factor),
+          tempo * factor,
           [
             ...sources.filter((source: ISource): boolean => source !== last),
             { group, replans: replans + 1, tempo, had: read.had },
