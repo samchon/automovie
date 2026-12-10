@@ -13,7 +13,7 @@ import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticO
  * failure.
  *
  * @param props The review scene, draw callback, actual draw raster, stroke
- *   width and optional placed diagnostics.
+ *   width and optional inspection or validation diagnostics.
  * @returns Legend entries for the kinds of witnesses drawn.
  */
 export function renderWithInspectionDiagnostics(

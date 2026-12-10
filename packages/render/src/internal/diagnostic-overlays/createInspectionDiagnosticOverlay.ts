@@ -23,8 +23,8 @@ import { select } from "./select";
  *
  * Each picture draws a translucent red wire cube at each confirmed error and
  * amber at each warning or possible error, in world space through the stroke
- * renderer. Findings with interval-only or
- * other-time evidence remain in the report for review at their own time.
+ * renderer. A shared validation result supplies its world points directly.
+ * Findings with interval-only or other-time evidence remain in their reports.
  * While the number of cubes, their colours and the stroke stay the same, the
  * cubes are moved by rewriting their vertices in place; otherwise they are
  * built again and the previous ones released. The overlay is attached to the
@@ -39,14 +39,16 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
       props: IAutoMovieRenderInspectionDiagnosticsProps,
     ): IAutoMovieInspectionLegendEntry[] => {
       if (
-        props.diagnostics === undefined ||
-        props.diagnostics.findings.length === 0
+        (props.diagnostics?.findings.length ?? 0) === 0 &&
+        props.validation === undefined
       ) {
         props.render();
         return [];
       }
       const witnesses: ICreateInspectionDiagnosticOverlayWitness[] = select(
         props.diagnostics,
+        props.validation,
+        props.filmTime,
       );
       if (witnesses.length === 0) {
         props.render();

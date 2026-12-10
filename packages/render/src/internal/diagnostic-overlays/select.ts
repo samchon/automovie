@@ -1,4 +1,9 @@
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieError,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieValidation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { COLOR } from "./COLOR";
 import type { ICreateInspectionDiagnosticOverlayWitness } from "./ICreateInspectionDiagnosticOverlayWitness";
@@ -9,27 +14,47 @@ import { POSSIBLE_COLOR } from "./POSSIBLE_COLOR";
  */
 export function select(
   diagnostics: IAutoMovieInspectionDiagnostics | undefined,
+  validation?: IAutoMovieValidation<unknown>,
+  filmTime?: number,
 ): ICreateInspectionDiagnosticOverlayWitness[] {
   const out: ICreateInspectionDiagnosticOverlayWitness[] = [];
-  if (diagnostics === undefined) return out;
-  for (const finding of diagnostics.findings) {
-    const { point, time } = finding.witness;
-    if (
-      point === undefined ||
-      (time !== undefined &&
-        time.filmTime !== diagnostics.time.filmTime &&
-        finding.check !== "motion-refusal" &&
-        finding.check !== "acting-rhythm")
-    )
-      continue;
+  function append(
+    point: IAutoMovieVector3,
+    severity: IAutoMovieError["severity"],
+    confirmed: boolean,
+  ): void {
     out.push({
       point,
-      color:
-        finding.category === "error" && finding.confidence === "confirmed"
-          ? COLOR
-          : POSSIBLE_COLOR,
-      ...(finding.category === "warning" && { warning: true }),
+      color: severity === "error" && confirmed ? COLOR : POSSIBLE_COLOR,
+      ...(severity === "warning" && { warning: true }),
     });
+  }
+
+  const second: number | undefined = diagnostics?.time.filmTime ?? filmTime;
+  for (const finding of diagnostics?.findings ?? []) {
+    const { point, time } = finding.witness;
+    // The prepared motion reader has already assigned its point to a sample.
+    if (
+      point !== undefined &&
+      (time === undefined ||
+        time.filmTime === second ||
+        finding.check === "motion-refusal" ||
+        finding.check === "acting-rhythm")
+    )
+      append(point, finding.category, finding.confidence === "confirmed");
+  }
+
+  function appendValidation(findings: readonly IAutoMovieError[] | undefined): void {
+    for (const { location, severity } of findings ?? [])
+      if (
+        location?.point !== undefined &&
+        (location.filmTime === undefined || location.filmTime === second)
+      )
+        append(location.point, severity, true);
+  }
+  if (validation !== undefined) {
+    if (!validation.success) appendValidation(validation.errors);
+    appendValidation(validation.warnings);
   }
   return out;
 }

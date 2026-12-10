@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
+import { AutoMovieEngineBuiltRoute } from "@automovie/engine";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltRoute,
+  IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics as Diagnostics,
   IAutoMovieInspectionLegendEntry,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderInspectionOverlay";
 import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 describe("createInspectionDiagnosticOverlay", (): void => {
@@ -140,6 +146,76 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     );
     assert.equal(rendered, 1);
     assert.equal(scene.children.length, 0);
+  });
+
+  test("draws SDK route failures and timed constraint warnings through the public overlay", (): void => {
+    const environment: IAutoMovieBuiltEnvironment = {
+      version: 1, id: "hall", units: "meter",
+      buildings: [{ id: "hall", element: "building", space: "hall" }],
+      models: [], modelReferences: [],
+      elements: [{
+        id: "building", kind: "building", parent: null, model: null, space: "hall",
+        transform: {
+          translation: { x: 0, y: 0, z: 0 },
+          scale: { x: 1, y: 1, z: 1 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      }],
+      spaces: [{ id: "hall", kind: "room", parent: null, cells: [] }],
+      boundaries: [], openings: [], connectors: [], surfaces: [], walkable: [],
+    };
+    const route: IAutoMovieBuiltRoute.IResult = AutoMovieEngineBuiltRoute.plan(environment, {
+      from: { space: "hall", point: { x: 2, y: 0, z: 0 } },
+      to: { space: "hall", point: { x: 4, y: 0, z: 0 } },
+      at: 1, radius: 0.25, height: 1.7, tolerance: 0,
+    });
+    assert.equal(route.success, false);
+    const overlay = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
+    const scene: THREE.Scene = new THREE.Scene();
+    const bounds: THREE.Box3 = new THREE.Box3();
+    try {
+      assert.deepEqual(overlay.render({
+        scene, validation: route, width: 640, height: 360, stroke: 2,
+        render: (): void => { bounds.setFromObject(scene); },
+      }), [{ label: "production error", color: 0xff0000, count: 2 }]);
+      assert.ok(Math.abs(bounds.min.x - 1.975) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.max.x - 4.025) <= VERTEX_TOLERANCE);
+      assert.equal(scene.children.length, 0);
+      const warning: IAutoMovieConstraintError = {
+        domain: "constraint", kind: "physics", severity: "warning",
+        path: "actor.support", value: 0.05, expected: "Full planted support",
+        reason: "The heel lifts", fix: "Lower the support target",
+        location: { subject: "actor", filmTime: 1, point: { x: 2, y: 0, z: 0 } },
+      };
+      assert.deepEqual(overlay.render({
+        scene, validation: { success: true, data: undefined, warnings: [warning] }, filmTime: 1,
+        width: 640, height: 360, stroke: 2,
+        render: (): void => { bounds.setFromObject(scene); },
+      }), [{ label: "production warning", color: 0xe6a300, count: 1 }]);
+      assert.ok(Math.abs(bounds.min.x - 1.975) <= VERTEX_TOLERANCE);
+      const unlocated: IAutoMovieArchetypeError = {
+        domain: "archetype", kind: "parameter", severity: "error",
+        path: "measure.width", archetype: "desk", axis: "width", value: -1,
+        expected: "A positive width", reason: "The width is negative",
+        fix: "Choose a width in range", feasible: null,
+      };
+      assert.deepEqual(overlay.render({
+        scene, diagnostics: packet([{ x: 1, confidence: "candidate" }]),
+        validation: { success: false, errors: [unlocated], warnings: [
+          warning,
+          { ...warning, location: { filmTime: 2, point: { x: 6, y: 0, z: 0 } } },
+        ] },
+        width: 640, height: 360, stroke: 2,
+        render: (): void => { bounds.setFromObject(scene); },
+      }), [
+        { label: "possible production error", color: 0xe6a300, count: 1 },
+        { label: "production warning", color: 0xe6a300, count: 1 },
+      ]);
+      assert.ok(Math.abs(bounds.min.x - 0.975) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.max.x - 2.025) <= VERTEX_TOLERANCE);
+    } finally {
+      overlay.dispose();
+    }
   });
 
   test("detaches the overlay when the render throws and disposes idempotently", (): void => {

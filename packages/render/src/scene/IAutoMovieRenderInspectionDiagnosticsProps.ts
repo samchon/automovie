@@ -1,4 +1,4 @@
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics, IAutoMovieValidation } from "@automovie/interface";
 import type * as THREE from "three";
 
 /** What one review picture draws over the scene, and how it is drawn. */
@@ -6,8 +6,14 @@ export interface IAutoMovieRenderInspectionDiagnosticsProps {
   /** The scene the cubes are attached to while it renders. */
   scene: THREE.Scene;
 
-  /** The placed sample's diagnostics, or undefined to draw no witness. */
-  diagnostics: IAutoMovieInspectionDiagnostics | undefined;
+  /** The placed sample's inspection packet, when available. */
+  diagnostics?: IAutoMovieInspectionDiagnostics | undefined;
+
+  /** An SDK validation result whose located findings can share this overlay. */
+  validation?: IAutoMovieValidation<unknown>;
+
+  /** Shown film second for standalone validation. An inspection packet supplies its own second. */
+  filmTime?: number;
 
   /** Render the scene once, through the caller's camera and target. */
   render: () => void;

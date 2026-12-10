@@ -3,9 +3,10 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "vitest";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, OrthographicCamera, PerspectiveCamera, Scene, SphereGeometry, Sprite } from "three";
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, OrthographicCamera, PerspectiveCamera, Scene, SphereGeometry, Sprite } from "three";
 
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderInspectionOverlay";
 import { AutoMovieRenderPreparedModel } from "../../scene/AutoMovieRenderPreparedModel";
 import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
 import { createModel } from "../test/engine/createModel";
@@ -192,6 +193,23 @@ test("reads opaque blockers and side clipping through the mounted film without a
     assert.ok(result.warnings?.[0]?.screenBox !== undefined && result.warnings[0].screenBox.maxY > 1);
     assert.equal(result.data.observations[3]?.result.framing, "possible");
     assert.equal(result.data.observations[3]?.result.occlusion.status, "witnesses");
+    const overlay = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
+    const review: Scene = new Scene();
+    const bounds: Box3 = new Box3();
+    try {
+      const draw = (filmTime: number): ReturnType<typeof overlay.render> => overlay.render({
+        scene: review, validation: result, filmTime, width: 400, height: 400, stroke: 2,
+        render: (): void => { bounds.setFromObject(review); },
+      });
+      assert.deepEqual(draw(0), [{ label: "production error", color: 0xff0000, count: 1 }]);
+      assert.ok(Math.abs(bounds.max.z + 2.475) < 1e-6);
+      assert.deepEqual(draw(0.5), []);
+      assert.ok(bounds.isEmpty());
+      assert.deepEqual(draw(1), []);
+      assert.deepEqual(draw(2), [{ label: "production error", color: 0xff0000, count: 1 }]);
+    } finally {
+      overlay.dispose();
+    }
   } finally {
     box.dispose();
     material.dispose();

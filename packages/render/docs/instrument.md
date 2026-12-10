@@ -22,6 +22,8 @@ The instrument measures mesh edges, defects and trails. The engine supplies arti
 
 Refuse unsupported mark kinds before drawing. Give each kind a distinct color and count. Flagged marks use the flag color. Keep labels apart and report dropped labels.
 
+A host can pass an SDK check result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Its located errors draw in red and its located warnings draw in amber. A placed inspection packet supplies the shown film second. For a standalone result, pass `filmTime` to see its timed points. The overlay also draws world points whose source has no film time.
+
 ### Views and passes
 
 A view is one of three things:
