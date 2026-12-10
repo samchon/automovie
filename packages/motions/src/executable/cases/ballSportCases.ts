@@ -40,7 +40,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * - `team-ball-dig`: the two wrists within 8 cm of each other at `stroke` and the
  *   forearms pointing between 10 and 60 degrees below the horizontal (the
  *   platform);
- * - `team-ball-set`: both wrists above the crown at `stroke`;
+ * - `team-ball-set`: both wrists above the crown at `stroke`, each palm facing
+ *   up, forward and in and its fingers pointing up, back and out, so the
+ *   thumbs point toward each other;
  * - `team-ball-throwIn`: both wrists behind the head at `ready` and, at the
  *   instant the hands move fastest, their path rising between 20 and 40 degrees
  *   (about 30 degrees, Linthorne and Everett 2006);
@@ -282,12 +284,38 @@ export function* ballSportCases(
             body,
             region: "crown",
           })(stroke).point.y;
-          for (const side of ["left", "right"] as const)
+          const palm = { surface: "palm", shape: "flat" } as const;
+          for (const side of ["left", "right"] as const) {
             verdicts.push({
               name: `${side} wrist above the crown at stroke`,
               passed: at(stroke, `${side}Hand`).y > crown,
               detail: `${((at(stroke, `${side}Hand`).y - crown) * 1000).toFixed(1)} mm`,
             });
+            // The performer faces +Z with +X to the left, so a hand's inward
+            // side is toward -X on the left and +X on the right.
+            const inward: number = side === "left" ? -1 : 1;
+            const bone: AutoMovieHumanoidBone = `${side}Hand`;
+            const hand = bonesOf(stroke)[AutoMovieEngineBoneIndex[bone]]!;
+            const local = prepareHumanTouchEffectorLocal(body, side)(palm);
+            const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+              hand.worldRotation,
+              local.normal,
+            );
+            const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+              hand.worldRotation,
+              local.forward,
+            );
+            verdicts.push({
+              name: `${side} palm faces up, forward and in at stroke`,
+              passed: n.y > 0 && n.z > 0 && inward * n.x > 0,
+              detail: `(${n.x.toFixed(2)}, ${n.y.toFixed(2)}, ${n.z.toFixed(2)})`,
+            });
+            verdicts.push({
+              name: `${side} fingers point up, back and out at stroke`,
+              passed: f.y > 0 && f.z < 0 && inward * f.x < 0,
+              detail: `(${f.x.toFixed(2)}, ${f.y.toFixed(2)}, ${f.z.toFixed(2)})`,
+            });
+          }
           break;
         }
         case "throwIn": {
