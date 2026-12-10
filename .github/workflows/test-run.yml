@@ -36,9 +36,8 @@ concurrency:
 
 jobs:
   # The build and test-build workflows check types and lints. This job runs
-  # the workspace unit suites and the scenario that checks the installed
-  # instructions. It keeps the job name `test`, the check the master ruleset
-  # requires.
+  # the workspace unit suites and the integration scenarios. It keeps the job
+  # name `test`, the check the master ruleset requires.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -48,7 +47,7 @@ jobs:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
-      # The scenario below runs through ttsx, which builds the ttsc plugins
+      # The scenarios below run through ttsx, which builds the ttsc plugins
       # first; the test program's plugins are test-build's.
       - id: ttsc-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -63,14 +62,16 @@ jobs:
         run: pnpm test:unit
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-      # #5064: the instructions a production installs cite SDK names that
-      # must resolve to public declarations. It runs after a unit failure too.
+      # Every scenario under `test/src/integration/` proves what only a
+      # production folder, a spawned CLI or several packages together show, so
+      # no unit suite covers it (#5068). A failing scenario is fixed at its
+      # cause, never excluded here. The step runs after a unit failure too.
       # test-build checks the test program's types, so this step only runs the
-      # scenario: a type error elsewhere in the program does not stop it.
-      - name: Check the SDK names the installed instructions cite
+      # scenarios: a type error elsewhere in the program does not stop them.
+      - name: Run the integration scenarios
         if: ${{ !cancelled() }}
-        run: pnpm --filter @automovie/test exec ttsx --noCheck src/index.ts --include test_integration_template_instructions
-      # ttsx builds its plugins before it runs the scenario, so a run that fails
+        run: pnpm --filter @automovie/test exec ttsx --noCheck src/index.ts
+      # ttsx builds its plugins before it runs a scenario, so a run that fails
       # still saves them; the next push then skips the minutes a plugin build
       # costs.
       - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
