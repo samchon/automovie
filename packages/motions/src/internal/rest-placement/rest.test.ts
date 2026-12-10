@@ -203,6 +203,31 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
   }
 });
 
+/**
+ * Pin parade rest's plan: the hands hang beside the thighs at `lowered`
+ * before they are placed behind the back at `placed`, and the rest holds its
+ * authored seconds from there, on a small and an average body.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names parade rest's cues and its hold.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the rest template from a standing entry and reads only the published cues and the plan's end.
+ * @evidence contracts/development/testing.md#independent-expectations The cue order follows from the documented hanging pass and the hold from the authored seconds.
+ */
+test("lets the clasped hands hang at the sides before taking them behind the back", async () => {
+  for (const name of ["m-average", "f-small"] as const) {
+    const plan = rest(
+      motionActionContext<IAutoMovieMotionHumanRest.IParams>(await humanFixtureBody(name), {
+        left: "claspedBehind",
+        right: "claspedBehind",
+        hold: 1.5,
+      }),
+    );
+    const at = (event: string): number => plan.events.find(({ name: e }) => e === event)!.time;
+    const [lowered, placed] = [at("lowered"), at("placed")];
+    assert.ok(0 < lowered && lowered < placed, `${name}: the hands hang before they are placed`);
+    assert.ok(nclose(plan.end - placed, 1.5), `${name}: parade rest holds its 1.5 s`);
+  }
+});
+
 /** Place a collider segment in the displayed frame of its bone. */
 function colliderFrame(
   bone: IAutoMovieResolvedBone,

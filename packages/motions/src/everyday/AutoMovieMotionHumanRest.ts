@@ -20,7 +20,8 @@ export namespace AutoMovieMotionHumanRest {
    * the body: breathing and sway carry the hands, and a laid hand touches the
    * skin rather than sinking into it. Each hand reaches its place
    * (`AutoMovieMotionHumanReach`), holds for `hold` seconds and stays there
-   * until the next action. It is performed over a stand, or over a carried
+   * until the next action. Hands clasped behind the back first hang beside
+   * the thighs (`lowered`). It is performed over a stand, or over a carried
    * body such as a walk, taking only the arms.
    *
    * @param context The occurrence, with the places and hold bound.
@@ -29,8 +30,9 @@ export namespace AutoMovieMotionHumanRest {
    *   place names one hand only, when `elbowSupport` lacks the other hand at
    *   `chinRest`, or when the hold is not positive; `reach` when a hand cannot
    *   reach its place.
-   * @mechanics local the rest goals' places on the body and the crossed arms'
-   *   order (`restGoal`, `crossingPort`, `elbowOf`)
+   * @mechanics local the rest goals' places on the body, the crossed arms'
+   *   order and the hands' pass at the sides (`restGoal`, `crossingPort`,
+   *   `hangingPort`, `elbowOf`)
    */
   export function rest(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,

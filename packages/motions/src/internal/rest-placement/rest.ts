@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
 import type { IMove } from "./IMove";
 import { INTERRUPTS } from "./INTERRUPTS";
@@ -33,6 +34,7 @@ import { admit } from "./admit";
 import { akimboDrop } from "./akimboDrop";
 import { crossingPort } from "./crossingPort";
 import { elbowOf } from "./elbowOf";
+import { hangingPort } from "./hangingPort";
 import { restGoal } from "./restGoal";
 import { shapeOf } from "./shapeOf";
 
@@ -54,6 +56,11 @@ import { shapeOf } from "./shapeOf";
  * other arm, are set together before either moves (`Bend.crossed`), so
  * neither place waits on the other arm. Each hand lifts beside its own elbow before it folds inward,
  * with the right wrist taking a forward route past the left hand's fingers.
+ * Hands clasped behind the back first hang beside their thighs
+ * (`hangingPort`): from in front of the body the hand turns too far to keep
+ * one elbow path, and the straight hanging arm is where its elbow may change
+ * path. The back of each such hand lies flat on the lower back or in the other
+ * palm, free to spin there (a `slab` freedom), the fingers across preferred.
  * The left palm approaches along its finger line while the right palm
  * approaches diagonally from in front and on its own side. The two lines
  * keep the right forearm forward as the left elbow folds under it.
@@ -64,7 +71,8 @@ import { shapeOf } from "./shapeOf";
  *
  * Events: `reach` at the start, `placed` once both hands arrive; crossed arms
  * add `lifted` at the turn inward, then `wrapped` and `gripClosed` once
- * the digits have closed round the arms.
+ * the digits have closed round the arms; hands clasped behind the back add
+ * `lowered` as they hang beside the thighs.
  */
 
 /**
@@ -128,15 +136,22 @@ export function rest(
       ? []
       : [{ side: "right" as const, place: right as Moved, goal: rightGoal }]),
   ];
+  // Each hand's pass before its place, and the instant it passes there:
+  // crossed arms lift beside their elbows, and hands clasped behind the back
+  // hang beside their thighs.
   const ports:
     | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal>>
     | undefined =
-    crossed === undefined
-      ? undefined
-      : {
+    crossed !== undefined
+      ? {
           left: crossingPort(context, "left", crossed.left.elbow),
           right: crossingPort(context, "right", crossed.right.elbow),
-        };
+        }
+      : left === "claspedBehind"
+        ? { left: hangingPort("left"), right: hangingPort("right") }
+        : undefined;
+  const passed: "lifted" | "lowered" =
+    crossed === undefined ? "lowered" : "lifted";
   // The farther hand's travel times each shared movement. The fold begins
   // from the prepared lift, with its distance measured between the two marks.
   let reach: number = 0;
@@ -184,7 +199,7 @@ export function rest(
           ? []
           : [
               {
-                name: "lifted" as const,
+                name: passed,
                 length: { type: "transport" as const, reach: fold },
               },
             ]),
@@ -203,9 +218,8 @@ export function rest(
   }: IMove): IAutoMovieMotionHumanReach.IArm<RestInstant> {
     const port: IAutoMovieMotionHumanEffectorGoal | undefined = ports?.[side];
     const landing: IAutoMovieMotionHumanEffectorGoal =
-      place !== "crossed"
-        ? goal
-        : {
+      place === "crossed"
+        ? {
             ...goal,
             // Both marks set the wrists back toward their own sides.
             // The right wrist also clears the left forearm in depth.
@@ -216,14 +230,28 @@ export function rest(
             setback:
               context.body.measure.forearmRadius +
               context.body.measure.handBreadth / (side === "right" ? 1 : 2),
-          };
+          }
+        : place === "claspedBehind"
+          ? {
+              ...goal,
+              // The back of the hand lies flat on the lower back or in the
+              // other palm, free to spin there: the fit starts from the
+              // fingers across and turns them only as far as the arm needs.
+              freedom: {
+                type: "slab",
+                normal: AutoMovieEngineVector3.normalize(
+                  prepareOffset(context.body, side, "handBack")().normal,
+                ),
+              },
+            }
+          : goal;
     const arm: IAutoMovieMotionHumanReach.IArm<RestInstant> = {
       phases,
       side,
       stages: [
         ...(port === undefined
           ? []
-          : [{ type: "goal" as const, goal: port, start: "lifted" as const }]),
+          : [{ type: "goal" as const, goal: port, start: passed }]),
         {
           type: "goal",
           goal: landing,
