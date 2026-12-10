@@ -10,6 +10,7 @@ import type { IWaveClock } from "../motion-chain/IWaveClock";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IPeristalticLink } from "./IPeristalticLink";
 import { axialFrame } from "./axialFrame";
+import { straightTurns } from "./straightTurns";
 
 /**
  * Prepares axial shortening in the chain's local frame.
@@ -88,6 +89,8 @@ export function preparePeristalticWave(
         }
         return velocities;
       },
+      turns: (): IAutoMovieEngineMotionChainWave.ITurn[] =>
+        straightTurns(linksWithSuccessor.length),
     },
   };
 }

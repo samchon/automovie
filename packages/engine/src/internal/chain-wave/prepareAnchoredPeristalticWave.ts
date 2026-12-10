@@ -10,6 +10,7 @@ import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefus
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IAnchoredLink } from "./IAnchoredLink";
 import { axialFrame } from "./axialFrame";
+import { straightTurns } from "./straightTurns";
 import { wrapTurns } from "./wrapTurns";
 
 /**
@@ -87,6 +88,8 @@ export function prepareAnchoredPeristalticWave(
           z: extensionRate * extension(wrapTurns(phase - link.phaseLag)),
         }));
       },
+      turns: (): IAutoMovieEngineMotionChainWave.ITurn[] =>
+        straightTurns(starts.length),
     },
   };
 

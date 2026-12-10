@@ -10,12 +10,14 @@ import { AIM_READ as INTERNAL_AIM_READ } from "../internal/motion-chain/AIM_READ
 import { AIM_TOLERANCE as INTERNAL_AIM_TOLERANCE } from "../internal/motion-chain/AIM_TOLERANCE";
 import { REACH_TOLERANCE as INTERNAL_REACH_TOLERANCE } from "../internal/motion-chain/REACH_TOLERANCE";
 import { chainAlongCurve } from "../internal/motion-chain/chainAlongCurve";
+import { chainHinges } from "../internal/motion-chain/chainHinges";
 import { chainPrepareAim } from "../internal/motion-chain/chainPrepareAim";
 import { chainPrepareReach } from "../internal/motion-chain/chainPrepareReach";
 import { chainPrepareReachAttitude } from "../internal/motion-chain/chainPrepareReachAttitude";
 import { chainWave } from "../internal/motion-chain/chainWave";
 import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
 import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
+import type { IAutoMovieEngineMotionChainHinges } from "./IAutoMovieEngineMotionChainHinges";
 import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
@@ -307,4 +309,43 @@ export namespace AutoMovieEngineMotionChain {
     return chainWave(wave);
   }
 
+  /**
+   * Plays a bending wave on a rig's chain of hinges, as a fish's or a snake's
+   * lowered archetype carries its body.
+   *
+   * The wave is prepared once, as {@link wave} prepares it. Its links turn about
+   * one normal, `+Z × plane`, so each hinge turned about that normal takes the
+   * turn between the links on either side of it, and the root takes the first
+   * link's turn about the chain's head, which stays where it rests. At rest the
+   * hinges lie on the root's `-Z` line, their height along the normal free, at
+   * the stations of the wave's links: the head lies the first link's length
+   * ahead of the first hinge, and the last link runs behind the last hinge to
+   * the tail. A transverse wave's chords stretch (`stretch`) while hinges keep
+   * their links' lengths, so its hinges take its turns and its tail lies short
+   * of its stations by that stretch; a serpenoid wave keeps every length.
+   *
+   * Each hinge's travel over the whole wave is the wave's own turn range
+   * (`turns`), checked against the hinge's range here so that no read leaves
+   * it. Preparation reads the rig's rest once; a read takes linear time in the
+   * links.
+   *
+   * @param props The rig, its hinges head to tail, and the bending wave.
+   * @returns The prepared wave, each hinge's travel range and the pose reader,
+   *   or a refusal: the wave's own; `links` for a hinge count other than one
+   *   fewer than the links or a rest gap off the wave's link; `hinge` for a
+   *   link that is not a free revolute or continuous hinge riding the one
+   *   ahead (the first riding the root), one off the `-Z` line, one turning
+   *   about another axis, or one whose range the wave's turn leaves.
+   * @throws {RangeError} When the rig is not an admissible tree, as
+   *   `AutoMovieEngineKinematics.prepareArticulatedRig` refuses it.
+   */
+  export function hinges<Link extends string>(
+    props: IAutoMovieEngineMotionChainHinges<Link>,
+  ):
+    | IAutoMovieMotionPreparationSuccess<
+        IAutoMovieEngineMotionChainHinges.IPrepared<Link>
+      >
+    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainHinges.RefusalKind> {
+    return chainHinges(props);
+  }
 }

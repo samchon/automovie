@@ -69,6 +69,7 @@ export * from "./AutoMovieEngineMotionWing";
 export * from "./AutoMovieEnginePlantResidualEpsilon";
 export type * from "./IAutoMovieEngineMotionChainAlong";
 export type * from "./IAutoMovieEngineMotionChainCrack";
+export type * from "./IAutoMovieEngineMotionChainHinges";
 export type * from "./IAutoMovieEngineMotionChainWave";
 export type * from "./IAutoMovieEngineMotionChainWavePeristaltic";
 export type * from "./IAutoMovieEngineMotionChainWaveSerpenoid";

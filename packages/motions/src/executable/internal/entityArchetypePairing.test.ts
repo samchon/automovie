@@ -96,53 +96,92 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
 });
 
 /**
- * Pin that the serpentine law prepares on the stock snake archetype's links.
+ * Pin that the serpentine pose plays the stock snake archetype on its own
+ * hinges.
  *
- * The links are the lowered rig's chain, head to tail: the head's link to the
- * first hinge, then each hinge to the next, then the last to the tail tip. The
- * law admits them and gives a frame to every link. Driving the hinges from
- * those frames waits on a binder the chain laws lack (dossier, #5028).
+ * The entity is the archetype's model as the engine lowers it, and the links
+ * are its chain, head to tail: the head's link to the first hinge, each hinge
+ * to the next, the last to the tail tip. The serpenoid keeps every length, so
+ * each hinge of the placed, posed snake stands where the law lays the leading
+ * point of the link behind it, with the head held at the snout.
  */
-test("the serpentine law prepares its wave on the stock snake archetype's own links", (): void => {
+test("the serpentine pose plays its wave on the stock snake archetype's own hinges", (): void => {
   const snake = AutoMovieArchetypeSnake.create();
   const length: number = snake.dimensions.length ?? Number.NaN;
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(snake);
   const links: number[] = chainLinks(entity, AutoMovieArchetypeSnake.SEGMENTS, length);
-  assert.equal(links.length, AutoMovieArchetypeSnake.SEGMENTS);
-  const wave = AutoMovieMotionSnake.serpentine({
+  const hinges: string[] = chainHinges(AutoMovieArchetypeSnake.SEGMENTS);
+  const wave: AutoMovieMotionSnake.ISerpentine = {
     links,
     wavelength: length / 1.5,
     frequency: 1,
     winding: 40,
-  });
-  if (!wave.success) assert.fail(JSON.stringify(wave));
-  assert.equal(wave.value.at(0.3).length, AutoMovieArchetypeSnake.SEGMENTS);
+  };
+  const placement = PLACEMENT;
+  const posed = AutoMovieMotionSnake.serpentinePose({ ...wave, entity, hinges, placement, start: 1, end: 4 });
+  if (!posed.success) assert.fail(`${posed.type} ${posed.axis}: ${posed.fix}`);
+  const laid = AutoMovieMotionSnake.serpentine(wave);
+  if (!laid.success) assert.fail(`${laid.type} ${laid.axis}: ${laid.fix}`);
+  const shown = AutoMovieEngineEntity.prepare(entity);
+  const rest = chainRest(entity);
+  const head = rest.segment1!.position;
+  const place = AutoMovieEngineRigidTransform.preparePoint(placement);
+  for (const t of [1.3, 2.2, 3.9]) {
+    const posedLinks = shown.pose(posed.value.pose(t)).links;
+    const frames = laid.value.at(t);
+    hinges.forEach((hinge: string, k: number): void => {
+      // The hinges turn about +Y, so each keeps its own height at rest.
+      const lead = frames[k + 1]!.position;
+      const expected = place({ x: head.x + lead.x, y: rest[hinge]!.position.y, z: lead.z });
+      const at = posedLinks[hinge]!.position;
+      const miss: number = Math.hypot(at.x - expected.x, at.y - expected.y, at.z - expected.z);
+      assert.ok(miss <= 1e-9, `${hinge} at ${t} s misses the wave by ${miss} m`);
+    });
+  }
 });
 
 /**
- * Pin that the body-and-tail law prepares on the stock fish archetype's links.
+ * Pin that the body-and-tail pose plays the stock fish archetype on its own
+ * hinges.
  *
  * The links are the lowered rig's chain, the last running to the caudal fin's
  * tip. A subcarangiform envelope, zero at the head and growing toward the
- * tail, admits on them and gives a frame to every link.
+ * tail, turns every link of the placed, posed fish along the law's own link
+ * behind each hinge, within the archetype's bend.
  */
-test("the body-and-tail law prepares its wave on the stock fish archetype's own links", (): void => {
+test("the body-and-tail pose plays its wave on the stock fish archetype's own hinges", (): void => {
   const fish = AutoMovieArchetypeFish.create();
   const length: number = fish.dimensions.length ?? Number.NaN;
-  const links: number[] = chainLinks(
-    AutoMovieEngineEntity.fromModel(fish),
-    AutoMovieArchetypeFish.SEGMENTS,
-    length,
-  );
-  assert.equal(links.length, AutoMovieArchetypeFish.SEGMENTS);
-  const wave = AutoMovieMotionFish.bodyTail({
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(fish);
+  const links: number[] = chainLinks(entity, AutoMovieArchetypeFish.SEGMENTS, length);
+  const hinges: string[] = chainHinges(AutoMovieArchetypeFish.SEGMENTS);
+  const wave: AutoMovieMotionFish.IBodyTail = {
     links,
     wavelength: length,
     frequency: 3,
     amplitude: (distance: number): number => 0.1 * length * (distance / length) ** 2,
-  });
-  if (!wave.success) assert.fail(JSON.stringify(wave));
-  assert.equal(wave.value.at(0.1).length, AutoMovieArchetypeFish.SEGMENTS);
+  };
+  const placement = PLACEMENT;
+  const posed = AutoMovieMotionFish.bodyTailPose({ ...wave, entity, hinges, placement, start: 1, end: 4 });
+  if (!posed.success) assert.fail(`${posed.type} ${posed.axis}: ${posed.fix}`);
+  const laid = AutoMovieMotionFish.bodyTail(wave);
+  if (!laid.success) assert.fail(`${laid.type} ${laid.axis}: ${laid.fix}`);
+  const shown = AutoMovieEngineEntity.prepare(entity);
+  for (const t of [1.1, 2.45, 3.7]) {
+    const pose = posed.value.pose(t);
+    const posedLinks = shown.pose(pose).links;
+    const frames = laid.value.at(t);
+    hinges.forEach((hinge: string, k: number): void => {
+      const back = AutoMovieEngineQuaternion.rotateVector(posedLinks[hinge]!.rotation, { x: 1, y: 0, z: 0 });
+      const expected = AutoMovieEngineQuaternion.rotateVector(
+        placement.rotation,
+        AutoMovieEngineQuaternion.rotateVector(frames[k + 1]!.rotation, { x: 0, y: 0, z: -1 }),
+      );
+      const miss: number = Math.hypot(back.x - expected.x, back.y - expected.y, back.z - expected.z);
+      assert.ok(miss <= 1e-9, `${hinge} at ${t} s turns off the wave by ${miss}`);
+      assert.ok(Math.abs(pose.travels[hinge]!) <= 45, `${hinge} at ${t} s: ${pose.travels[hinge]}`);
+    });
+  }
 });
 
 /**
@@ -396,11 +435,7 @@ test("the vegetation pose bends the stock flower's stem on its own hinge", (): v
  * @returns The links' lengths.
  */
 function chainLinks(entity: IAutoMovieEntity, count: number, length: number): number[] {
-  const rest = AutoMovieEngineEntity.prepare(entity).pose({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    links: {},
-    travels: {},
-  }).links;
+  const rest = chainRest(entity);
   const joints: number[] = [
     0,
     ...Array.from({ length: count - 1 }, (_, i): number => rest[`segment${i + 1}`]!.position.z),
@@ -408,3 +443,35 @@ function chainLinks(entity: IAutoMovieEntity, count: number, length: number): nu
   ];
   return joints.slice(1).map((z: number, i: number): number => joints[i]! - z);
 }
+
+/**
+ * A chain body's hinges, head to tail: one fewer than its links.
+ *
+ * @param count Its links.
+ * @returns The hinges' link names.
+ */
+function chainHinges(count: number): string[] {
+  return Array.from({ length: count - 1 }, (_, i): string => `segment${i + 1}`);
+}
+
+/**
+ * A chain body's link frames at rest, its root at the origin. The snout, where
+ * `chainLinks` starts the head's link, lies at `Z = 0` on the first hinge's
+ * line along `+Z`.
+ *
+ * @param entity The lowered archetype.
+ * @returns Each link's frame.
+ */
+function chainRest(entity: IAutoMovieEntity): ReturnType<ReturnType<typeof AutoMovieEngineEntity.prepare>["pose"]>["links"] {
+  return AutoMovieEngineEntity.prepare(entity).pose({
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    links: {},
+    travels: {},
+  }).links;
+}
+
+/** A placement off the origin, turned 30 degrees about `+Y`. */
+const PLACEMENT = {
+  position: { x: 2, y: 0.5, z: -1 },
+  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
+};
