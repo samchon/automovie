@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
@@ -102,5 +103,23 @@ describe("weaponStrike", async () => {
     assert.equal(records.length, 1, "the limb records its strike once");
     assert.equal(records[0]!.status, "reached", "the planned point is reached");
     assert.equal(records[0]!.stop(phases.end), undefined, "nothing in its line stops it");
+  });
+
+  test("a limb strike with no peak speed refuses on `peak`", () => {
+    assert.throws(
+      () =>
+        AutoMovieMotionHumanWeapon.strike(context, {
+          phases,
+          limb: "rightArm",
+          effector: { type: "hand", side: "right", surface: "fist" },
+          target,
+          outcome: { type: "land" },
+          start: "delivery",
+          time: "impact",
+          end: "end",
+        }),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "peak",
+    );
   });
 });

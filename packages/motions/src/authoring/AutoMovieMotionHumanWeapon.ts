@@ -210,7 +210,8 @@ export namespace AutoMovieMotionHumanWeapon {
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, each with its fix:
    *   (axis `start`) unless `start`, `time` and `end` run in order: order them;
    *   (axis `limb`) for a limb surface with no limb: name the limb, or strike
-   *   with the head; (axis `effector`) for a surface the limb does not carry:
+   *   with the head; (axis `peak`) for a limb strike with no peak speed: state
+   *   its range; (axis `effector`) for a surface the limb does not carry:
    *   name one of its surfaces, or for a `stop` with a held weapon: use
    *   `land`; (axis `through`) for a drive not into the surface (-Y): point it
    *   into the surface; (axis `outcome`) for a head strike that stops or

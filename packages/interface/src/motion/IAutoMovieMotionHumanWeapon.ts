@@ -256,9 +256,9 @@ export namespace IAutoMovieMotionHumanWeapon {
      * The effector's peak speed, metres per second, as the law's cited range from
      * a novice to an elite on the `speed` axis, such as a lead straight punch's
      * (Liu et al. 2022: 6.317 m/s for national juniors, 7.162 m/s for elite
-     * boxers).
+     * boxers). Required for a limb strike; a head strike reads none.
      */
-    peak: IAutoMovieMotionHumanVariation.IRange;
+    peak?: IAutoMovieMotionHumanVariation.IRange;
 
     /** The instant the strike launches. */
     start: Instant;

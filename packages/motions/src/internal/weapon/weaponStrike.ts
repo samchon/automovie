@@ -81,6 +81,15 @@ export function weaponStrike<Instant extends string>(
       reason: "a strike with a limb's surface names the limb",
       fix: "name the striking limb, or strike with the head",
     });
+  if (props.peak === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "peak",
+      value: null,
+      reason: "a limb strike lands at a share of its effector's peak speed",
+      fix: "state the effector's peak speed range, such as a lead straight punch's 6.317 to 7.162 m/s (Liu et al. 2022)",
+    });
+  const range: IAutoMovieMotionHumanVariation.IRange = props.peak;
   const limb: AutoMovieHumanLimb = props.limb;
   const side: AutoMovieHumanSide =
     limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
@@ -191,12 +200,12 @@ export function weaponStrike<Instant extends string>(
   // draw, so the refusal never depends on the seed.
   const nominal: number = AutoMovieMotionHumanVariation.quantity(context, {
     range: {
-      key: props.peak.key,
-      novice: props.peak.novice,
-      elite: props.peak.elite,
-      unit: props.peak.unit,
-      source: props.peak.source,
-      ...(props.peak.axis === undefined ? {} : { axis: props.peak.axis }),
+      key: range.key,
+      novice: range.novice,
+      elite: range.elite,
+      unit: range.unit,
+      source: range.source,
+      ...(range.axis === undefined ? {} : { axis: range.axis }),
     },
   }).value;
   const contact: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
@@ -259,7 +268,7 @@ export function weaponStrike<Instant extends string>(
       fix: "move the return later",
     });
   const peak: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range: props.peak });
+    AutoMovieMotionHumanVariation.quantity(context, { range });
 
   // The landing: the aim and one draw of the endpoint scatter over the
   // travel on the tangent plane, with a miss's outward draw on the normal.
