@@ -57,8 +57,8 @@ import { SHIFT } from "./flinch/SHIFT";
  * A flinch's act: the reflex rise to the stroke and the return.
  *
  * The trunk tilts and the hips carry away from the threat, the neck ducks, and
- * the fists close with both palms before the face. Every part is back by the
- * end.
+ * each free hand closes into a fist with its palm before the face; a hand that
+ * holds a prop keeps its grip and its arm. Every part is back by the end.
  *
  * @param context The authored threat, intensity and manner.
  * @returns The act.
@@ -113,6 +113,10 @@ export function flinch(
         };
   const neck: number =
     AutoMovieMotionHumanLimits.of(context).joints.neck?.flexion.maximum ?? 0;
+  // A hand holding a prop keeps it: only a free hand rises to the face.
+  const free: readonly AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+    (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === undefined,
+  );
   // A palm before the face, a forearm's radius and half a hand off its skin,
   // on the arm's own side of it.
   const off: number = context.body.measure.hand * 0.5;
@@ -164,6 +168,7 @@ export function flinch(
         { target: "defend", window: "fromStroke", blend: "quick" },
         { target: "stagger", window: "anytime", blend: "reflex" },
         { target: "knockdown", window: "anytime", blend: "reflex" },
+        { target: "borne", window: "anytime", blend: "reflex" },
       ],
     }),
     accepts: AutoMovieMotionHumanCut.table({
@@ -189,10 +194,8 @@ export function flinch(
       prepareHumanPart({
         variations: [lean.use, shift.use, duck.use],
       }),
-      cover("left"),
-      cover("right"),
-      closed("left"),
-      closed("right"),
+      ...free.map(cover),
+      ...free.map(closed),
     ],
   });
 }
