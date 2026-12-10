@@ -192,7 +192,12 @@ function diagnostics(
     scope: "film/shot",
     time: { filmTime: seconds },
     findings: seconds === 0.25 ? findings : [],
-    coverage: [{ check: "fixture", key: "collision", required: true, success: true }],
+    coverage: findings.map(({ check, key }) => ({
+      check,
+      key,
+      required: true,
+      success: true,
+    })),
   };
 }
 
