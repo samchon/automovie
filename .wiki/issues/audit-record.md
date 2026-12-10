@@ -1,29 +1,35 @@
 # Audit record
 
-The auditor, a subagent of the lead (thread `db45e97e`), audited `campaign/performance` (PR #5016) from 09:44 to 13:01 KST on 2026-12-10 under the lead's briefs r1 to r10. It read only threads, git, gh, files and processes, and its only outputs were warnings to violators and reports to the lead. User order 11 stopped it at 13:01; the lead then had it write this page. Times are KST and were read from the clock. An "item" is a position in the warned agent's T3 thread.
+The auditor, a subagent of the lead, audits `campaign/performance` (PR #5016) after the fact. It reads only threads, the agents' session transcripts, git, gh, files and processes. Its only outputs are warnings to violators, reports to the lead and this page. Times are KST on 2026-12-10, read from the clock. An "item" is a position in the warned agent's T3 thread; a "transcript line" is a line of its Claude Code session file.
+
+- The first auditor worked on the other machine under lead thread `db45e97e` and briefs r1 to r10. It ran audits 1 to 17 (09:44 to 13:01) and drew warnings 1 to 51; user order 11 stopped it.
+- Its successor works on this machine (64 GB) under lead thread `c0700abd` and brief r1. It has audited from 14:10, in audits 18 onward, and draws warnings from 52.
 
 ## Threads
 
-| Role | Threads warned, oldest first |
-| --- | --- |
-| lead | `db45e97e` |
-| motion-core | `d3692751`, `30852ed5` |
-| motion-combat | `cea827f3`, `9f8b06e7` |
-| motion-everyday | `eead8ab4` |
-| motion-visual | `ba876b8d`, `c03aa19f`, `f416d55e` |
-| render-perf | `403e629c`, `3149dd73`, `8fc4e5c8` |
-| scaffold-cli | `5c59286a`, `1aaecf59` |
-| tests-ci | `39d609a9`, `04bab87b` |
-| triage-wiki | `75c9aee6`, `de477a38` |
+| Role | Threads on the other machine, oldest first | Live thread on this machine |
+| --- | --- | --- |
+| lead | `db45e97e` | `c0700abd` |
+| motion-core | `d3692751`, `30852ed5` | `b1c34759` |
+| motion-combat | `cea827f3`, `9f8b06e7` | `aa0e28fc` |
+| motion-everyday | `eead8ab4` | `dfbe5fd3` |
+| motion-visual | `ba876b8d`, `c03aa19f`, `f416d55e` | `40a89b43` |
+| render-perf | `403e629c`, `3149dd73`, `8fc4e5c8` | `7357d434` |
+| scaffold-cli | `5c59286a`, `1aaecf59` | `b0c51d76` |
+| tests-ci | `39d609a9`, `04bab87b` | `4fa2574b` |
+| triage-wiki | `75c9aee6`, `de477a38` | `7829b075` |
+| auditor | none | `fb3c7136` |
 
-Each suffix is the last segment of a `delegate-task` thread id. The last thread of each role was live at the stop. The lead replaced the earlier threads before user orders 9 and 10 (11:18) forbade replacement; since then a repeated cause gets a FINAL warning and nobody is replaced.
+- Each worker suffix is the last segment of a `delegate-task` thread id. The live threads were created from 14:03 to 14:10; never message a thread created before 2026-12-10T05:00Z.
+- On the other machine, user orders 9 and 10 (11:18) forbade replacement, so a repeated cause drew a FINAL warning there.
+- On this machine, user order B (13:47) requires the multi-agent skill without exception. The auditor reports each worker that repeats a corrected violation to the lead, which decides the replacement ([supervisor.md](../../.agents/skills/multi-agent/supervisor.md) § Roster).
 
 ## Rules enforced
 
 - Tooling: [convention.md:75](../../.agents/skills/development/convention.md), "Use only the editor, git, search tools, TypeScript and repository scripts for repository work."
   - Breaches: shell reads of repository files (`cat`, `sed -n`, `tail`, `wc`, `ls`) and shell edits (`sed -i`, heredocs, Python, `node -e`).
   - Allowed: `grep`, `sed`, `cut` or `head` over `git` or `gh` output, and `gh` loops.
-- One round: [workflow.md](../../.agents/skills/development/workflow.md) and user orders 2 and 3. Research the whole scope, develop it in one pass, then verify it in one batched round and collect every finding before fixing any. No probe or test runs during development.
+- One round: [workflow.md](../../.agents/skills/development/workflow.md), user orders 2 and 3, and user order B ("단 한 방에 정복"). Research the whole scope, develop it in one pass, then verify it in one batched round and collect every finding before fixing any. No probe, test or profile runs during development.
 - Waiting: each worker brief (line 135, never wait idle; line 231, never block the turn on CI, a slot, memory or a peer) and user order 6. Sleeps, polling loops, foreground waits and a turn ended in `waiting` all count.
 - Machine lock: [machine-lock.md](../architecture/machine-lock.md). One heavy run at a time, the lock read before it, one line per run, and the line closed when the run ends.
 - True times: [AGENTS.md](../../AGENTS.md), "Write the true time in records". Read the clock before every stamp.
@@ -40,6 +46,14 @@ Each suffix is the last segment of a `delegate-task` thread id. The last thread 
 - 12:53:12. Audit 15 rated render-perf's single-file runs "exempt under machine-lock.md:18". That was wrong: line 18 exempts a single-file run from taking a slot, and from nothing else. Every foreground test, probe or profile that holds a turn counts as waiting, and every serial single-file run during development breaks the one-round rule. Audit 16 rechecked every worker under this standard.
 
 ## Audits
+
+### This machine
+
+| Audit | Ran | Warnings | Note |
+| --- | --- | --- | --- |
+| 18 | 14:10–14:20 | 4 | Started on brief r1; trigger bound to the auditor thread at 14:10:39, every 10 minutes |
+
+### Other machine
 
 | Audit | Ran | Warnings | Note |
 | --- | --- | --- | --- |
@@ -116,12 +130,18 @@ Each suffix is the last segment of a `delegate-task` thread id. The last thread 
 | 49 | 12:37:37 | triage-wiki (`de477a38`) | True times | Recorded 12:37 before that time came; corrected to 12:35 in ec57626b41 with the correction disclosed | No; resolved |
 | 50 | 12:56:26 | motion-visual (`f416d55e`) | Waiting; one round | FINAL. Foreground diagnostic vitest over 18 archetypes files from 12:29:15 to 12:38:29 (item 1267); foreground `--cpu-prof` run from 12:53:13 (item 1286); a serial profile-capture-release chain; lock line 47 held through code research | Yes, of #44 |
 | 51 | 12:59:47 | tests-ci (`04bab87b`) | True times | 9a49de9d89 (12:56:57) stamped `ci/inventory.md` round 11 "13:02 KST"; tests-ci corrected it to 12:56 in 74e15234c2 | No; resolved |
+| 52 | 14:17 | motion-core (`b1c34759`) | One round | First edit at 14:06:56, 1.5 minutes after its wiki reading ended; then one failure at a time: `git show b309446494` (14:07:17), then `prepareSurfaceSwim.test.ts`; `f851e172c2` (14:07:40), then `prepareAuthoredHumanTrunkCrouch.test.ts`; `960619f03b` (14:07:51), then `weaponStrike.test.ts`; research again 14:08–14:13; `prepareLeggedPostureLimb.ts` at about 14:14 | Same cause as #10 and #27 in predecessor threads |
+| 53 | 14:17 | motion-combat (`aa0e28fc`) | Tooling | `git grep -ln … \| xargs -I{} sed -n '1,80p' {}` read a repository file at 14:09:39 (transcript line 593) | Same rule as #4, #31 and #39 in predecessor threads |
+| 54 | 14:17 | render-perf (`7357d434`) | One round | Started the `collision-sync` after-profile, a step of its verification round, at 14:14:00 under lock line 49; developed S1 and T1 from 14:14:25 while it ran. render-perf closed line 49 `stopped` at 14:17 and recorded that the profile is not #4981's verification | Same cause as the predecessor's lock line 39 |
+| 55 | 14:18 | lead (`c0700abd`) | Tooling; clean checkout; briefs | `ls -la type.watch.log` (13:54:05), `wc -l` (13:56:07) and `sed -n` (13:56:19, 13:59:00) on repository files; scratch files `m3/base` and `m3/theirs` (13:51:24) and a temporary `backup.index` (13:55:45) in its scratchpad, both since removed; briefs r1 name no peer or auditor thread ID ([supervisor.md](../../.agents/skills/multi-agent/supervisor.md) § Briefs). Its turn had ended, so the warning started a new one | Tooling and scratch: same rules as #9 and #17 against the other machine's lead |
 
-FINAL warnings went to motion-core (1), tests-ci (2), motion-visual (3), scaffold-cli (2), render-perf (1) and motion-everyday (1). The lead sent its own FINAL warnings to tests-ci at 12:00:34 and to render-perf at 12:53, and warned render-perf again at 12:56:33.
+FINAL warnings on the other machine went to motion-core (1), tests-ci (2), motion-visual (3), scaffold-cli (2), render-perf (1) and motion-everyday (1). The other machine's lead sent its own FINAL warnings to tests-ci at 12:00:34 and to render-perf at 12:53, and warned render-perf again at 12:56:33.
+
+On this machine, the lead warned motion-core at 14:12:52 for narrowing `prepareSurfaceSwim.test.ts` to one cycle for every stroke. By 14:13:25 motion-core passed no count, so each stroke runs its own default.
 
 ## CI per pushed head
 
-Read with `gh run list` at 13:04. Causes of each red are in [ci/inventory.md](../ci/inventory.md).
+Read with `gh run list` at 13:04, and at 14:18 for 9088fc796e. Causes of each red are in [ci/inventory.md](../ci/inventory.md).
 
 | Head | Pushed | Previous head's test-run ended | build | test-build | test-run | e2e | website | capture | cli-startup |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -129,31 +149,30 @@ Read with `gh run list` at 13:04. Causes of each red are in [ci/inventory.md](..
 | 066af25daa | 10:22:18 | 10:20:14 | 48447809954 passed | 48447809989 failed | 48447809999 failed | 48447809894 failed | 48447809711 failed | 48447809952 cancelled | 48447809859 passed |
 | b9fd77393c | 10:54:33 | 10:53:42 | 48452217968 passed | 48452218134 failed | 48452217814 failed | 48452217934 failed | 48452217946 failed | 48452217884 cancelled | 48452217955 passed |
 | ae1f44c458 | 11:18:48 | 11:17:30 | 48455450454 passed | 48455450421 failed | 48455450282 failed | 48455450256 failed | 48455450418 failed | 48455450285 cancelled | 48455450336 passed |
-| 4b6594ed8b | 11:50:49 | 11:44:33 | 48459747989 passed | 48459748011 passed | 48459748144 failed | 48459748002 failed | 48459748036 running | 48459747998 running | 48459748305 passed |
-| 5fc163f758 | 12:31:43 | 12:21:09 | 48465049741 passed | 48465049730 passed | 48465049812 failed | 48465049759 failed | 48465049724 cancelled | 48465049745 cancelled | 48465049793 running |
-| 2997f68d93 | 12:54:15 | 12:52:39 | 48467885931 passed | 48467885814 passed | 48467885834 running | 48467885791 running | 48467885836 pending | 48467885889 pending | 48467885796 pending |
+| 4b6594ed8b | 11:50:49 | 11:44:33 | 48459747989 passed | 48459748011 passed | 48459748144 failed | 48459748002 failed | 48459748036 failed | 48459747998 running at 14:20 | 48459748305 passed |
+| 5fc163f758 | 12:31:43 | 12:21:09 | 48465049741 passed | 48465049730 passed | 48465049812 failed | 48465049759 failed | 48465049724 cancelled | 48465049745 cancelled | 48465049793 passed |
+| 2997f68d93 | 12:54:15 | 12:52:39 | 48467885931 passed | 48467885814 passed | 48467885834 failed | 48467885791 failed | 48467885836 failed | 48467885889 cancelled | 48467885796 passed |
+| 9088fc796e | 13:25:39 | 13:21:43 | 48471870056 failed | 48471870058 failed | 48471870048 failed | 48471870281 failed | 48471870057 failed | 48471870053 pending | 48471870037 failed |
 
-Every push in the audit window came after the previous head's `test-run` had finished, as user order 7 requires. 5fc163f758's `test-run` failed on motions (36 tests in 23 files) and cli (2), and its production-check scenario passed 4 of 4; its `e2e` failed on #5018.
+Every push so far came after the previous head's `test-run` had finished, as user order 7 requires. On 9088fc796e, `test-run` passed the render suite (516 files, 1666 tests), and `campaign-capture` was still pending at 14:18. 5fc163f758's `test-run` failed on motions (36 tests in 23 files) and cli (2), and its production-check scenario passed 4 of 4; its `e2e` failed on #5018.
 
 ## Open findings
 
-A successor must still check these. Git and the lock were read at 13:05:11, the index at 13:07:06.
+Rechecked at 14:20. HEAD and origin are both 9088fc796e, 380 commits over master, and the index is empty. The tree holds 46 modified and 2 untracked files of five workers. No lock line is active, and no `ttsc`, `tsc` or `plugin.exe` process runs. `backup/performance-local-0436` is at 0a5ed23e60, and `stash@{0}` is in place.
 
-1. render-perf's guard. `renderDrawnVideo.ts` holds an uncommitted diff (+24, −9) whose `refused` flag stops asking for frames after a refused one. It was restored after render-perf's reverted-guard run, and render-perf's [handover](../performance/render-perf-handover.md) plans it as commit A. `renderDrawnVideo.test.ts` as a whole is unverified on the guarded loop. Check that commit A lands with the guard and that a `test-run` passes `renderVideoImplementation.test.ts`.
-2. motion-visual's shell-edited files. `createWallArchetype.ts` and `createWallArchetype.test.ts` are modified and `admitWallBreachArchetype.ts` is untracked, all under `packages/archetypes/src/internal/mounted-fixtures/`. A `/g` shell replace touched all three (#33). No record shows the line-by-line check #33 required. Read every changed line before they are committed. Their untracked siblings `IWallBreaking.ts`, `WALL_MASONRY_MODULE.ts` and `layWallMasonryArchetype.ts` belong to the same change.
-3. Scratch files outside the checkout. Warnings named these. Whether each still exists is unverified.
-   - motion-visual: the diagnostic `vitest.diag.config.ts` and its setup file (#50), and its profile tooling.
-   - motion-core: `diag5018/compose.test.ts` and `diagleg/` (#10). Audit 16 saw it delete its scratch scripts at 12:53.
-   - motion-combat: the kick-reach probe (#31).
-   - scaffold-cli: `deadcontracts.py` (#7).
-   - motion-everyday: `research-r2.md` (#23).
-   - triage-wiki: a scratchpad script (audit 16).
-   - the lead: the briefs scripts (#17).
-   - My #28 told motion-visual to write a TypeScript parser in its scratchpad, which worker.md:28 forbids. Apply worker.md:28, not #28.
-4. Lock lines. No line was active at 13:05:11. Line 47 (motion-visual) closed `stopped` at 13:01; lines 46 (scaffold-cli) and 48 (motion-everyday) closed `yielded` and never ran. These verification rounds are outstanding:
-   - scaffold-cli: the cli vitest over 13 files, the template prepare and its scaffold test, the create and add runs, and the ES layout second pass.
-   - motion-everyday: the motions vitest over BalanceWalk, Exchange and Mat, and its exercise and everyday captures.
-   - motion-visual: the motions vitest over the 9 quadruped-consuming suites and every capture of line 47. Its archetypes vitest failed 18 files and 24 tests (12:18–12:23), recorded in [archetype-findings.md](../visual/archetype-findings.md).
-5. CI still running at 13:04: 2997f68d93's `test-run` 48467885834 and `e2e` 48467885791, with `website`, `capture` and `cli-startup` pending; 5fc163f758's `cli-startup` 48465049793; and 4b6594ed8b's `website` 48459748036 and `capture` 48459747998, still `in_progress` 74 minutes after their push. The next push waits for 48467885834 to finish (user order 7).
-6. The index holds staged changes that no commit names: deletions under `equine-body-placement/`, `sound-mixing/` and `sound-planning/`, of `IAutoMovieDeriveProductionSoundPlan.ts` and of `collision-inspection/sameTopologyInput.ts`, two renames, and a 4-line `dossier.md` hunk. A `git commit` without `--only` would sweep them into an unrelated commit.
-7. Branch: HEAD aae0c095ba, origin 2997f68d93, 6 commits unpushed and 297 over master.
+1. Warnings 52 to 55 are open. At audit 19, recheck:
+   - whether motion-core still edits before its research is finished (#52);
+   - whether motion-combat still pipes repository paths into shell text tools (#53);
+   - whether render-perf runs anything of its round before its scope is developed (#54);
+   - whether the lead resends the briefs whole with thread IDs (#55).
+2. motion-core's uncommitted test edits that change expectations:
+   - `weaponStrike.test.ts` changes "each offered capsule records the strike" to one record per limb.
+   - `prepareAuthoredHumanTrunkCrouch.test.ts` replaces "publishes no plant for a knee depth" with #4997's planted feet.
+   - At commit, check that each follows a stated contract change of its implementation and loosens no check.
+3. motion-visual's shell-replaced wall files (#33) landed in W1 `c72441cede` (unverified): `createWallArchetype.ts`, its test and `admitWallBreachArchetype.ts` under `packages/archetypes/src/internal/mounted-fixtures/`. No record shows the line-by-line read #33 required. Check that motion-visual's round reads every changed line.
+4. `campaign-capture` 48459747998 on 4b6594ed8b was still `in_progress` at 14:20, about 2.5 hours after its push, and 9088fc796e's 48471870053 was still `pending`. This is tests-ci's campaign CI ([ci/inventory.md](../ci/inventory.md)).
+5. Settled since the first auditor's list:
+   - Commit A `b789b4ac23` landed the `refused` guard, and `test-run` 48471870048 passed the render suite.
+   - The index is empty.
+   - Lock lines 46 to 48 are closed, and each live brief names the verification rounds they left.
+   - The other machine's scratch files cannot be checked from this machine.
