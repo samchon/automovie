@@ -1,8 +1,11 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
@@ -10,10 +13,12 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanGesture } from "../../authoring/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -28,13 +33,26 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * `60 / bpm` seconds, 120 bpm when absent, and the act settles one beat on
  * both feet before cuts open, as the stepping figures do.
  *
+ * The head leads the turn: from the first step to the last landing the neck
+ * and the head turn into it by the defaults' `turn.headLead`, half each,
+ * reaching it over the first beat and giving it back over the last, as the
+ * head's yaw anticipates a turn while the trunk does not (Imai et al. 2001).
+ * Each free arm is carried rounded before the waist, at the defaults'
+ * `dance.carriageShoulder` flexion, `dance.carriageAbduction` abduction and
+ * `dance.carriageElbow` flexion, closing over the turn's first beat and
+ * lowering over the settle. Both are angles added over the body beneath
+ * (`AutoMovieMotionHumanPose.add`), each arm joint adding what the entry
+ * posture leaves to its carriage angle.
+ *
  * `underarmTurn` turns under the raised `side` hand: the hand rises as the
  * `raiseHand` gesture's stroke (`AutoMovieMotionHumanGesture.prepareStroke`),
  * the pivot steps fill its held stroke, and the hand comes down on its
- * retraction.
+ * retraction. The other arm is the free one: it closes into the carriage as
+ * the hand rises and lowers as it comes down.
  *
  * @param context The standing entry and the turn.
- * @returns The prepared turn, with `step<k>` at each landing.
+ * @returns The prepared turn, with `step<k>` at each landing; its first added
+ *   part reports the four defaults read.
  * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding or unplanted
  *   entry; `parameter` on `count` for fewer than three steps or a fractional
  *   count, and on `bpm` for a nonpositive tempo; and as the step and the
@@ -74,6 +92,38 @@ export function prepareDanceTurn(
   // A turn is positive toward the performer's left about +Y, so turning
   // toward the right pivot is negative.
   const turn: number = (pivot === "right" ? -360 : 360) / count;
+  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+  function read(key: IAutoMovieMotionHumanDefault.Key): number {
+    const numbered: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key });
+    uses.push(numbered.use);
+    return numbered.value;
+  }
+  // A twist is positive toward the performer's left, as the turn is.
+  const lead: number = (Math.sign(turn) * read("turn.headLead")) / 2;
+  const shoulder: number = read("dance.carriageShoulder");
+  const abduction: number = read("dance.carriageAbduction");
+  const elbow: number = read("dance.carriageElbow");
+  const entry: IAutoMovieMotionHumanPosture["joints"] = context.entry.posture.joints;
+  function carried(sides: readonly AutoMovieHumanSide[]): IAutoMovieMotionHumanPose.Angles {
+    const angles: IAutoMovieMotionHumanPose.Angles = {};
+    for (const side of sides) {
+      const upper = `${side}UpperArm` as const;
+      const lower = `${side}LowerArm` as const;
+      const [flexion, abducted] = entry[upper] ?? REST;
+      angles[upper] = [shoulder - flexion, abduction - abducted, 0];
+      angles[lower] = [elbow - (entry[lower] ?? REST)[0], 0, 0];
+    }
+    return angles;
+  }
+  const ahead: IAutoMovieMotionHumanPose.Angles = {
+    neck: [0, 0, lead],
+    head: [0, 0, lead],
+  };
+  // The defaults read are reported once, on the first added part.
+  function reported(part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart {
+    return { ...part, defaults: [...part.defaults, ...uses] };
+  }
   if (kind === "spin") {
     const phases: IAutoMovieMotionHumanPhases<SpinInstant> =
       AutoMovieMotionHumanPhases.sequence(context, {
@@ -95,7 +145,26 @@ export function prepareDanceTurn(
         turn,
         pivot,
       }),
-      parts: [],
+      parts: [
+        reported(
+          AutoMovieMotionHumanPose.add<SpinInstant>(context, {
+            phases,
+            start: "start",
+            end: "end",
+            rise: beat,
+            fall: beat,
+            angles: carried(["left", "right"]),
+          }),
+        ),
+        AutoMovieMotionHumanPose.add<SpinInstant>(context, {
+          phases,
+          start: "start",
+          end: "turned",
+          rise: beat,
+          fall: beat,
+          angles: ahead,
+        }),
+      ],
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [{ target: "any", window: { start: "turned", end: 1 }, blend: "smooth" }],
       }),
@@ -143,7 +212,27 @@ export function prepareDanceTurn(
     // otherwise list a second time.
     phases: { ...phases, events: () => [] },
     base,
-    parts: [stroke.bind(phases).part],
+    parts: [
+      stroke.bind(phases).part,
+      reported(
+        AutoMovieMotionHumanPose.add<UnderarmInstant>(context, {
+          phases,
+          start: "strokeStart",
+          end: "end",
+          rise: span("strokeStart", "strokeEnd"),
+          fall: span("retract", "end"),
+          angles: carried([first]),
+        }),
+      ),
+      AutoMovieMotionHumanPose.add<UnderarmInstant>(context, {
+        phases,
+        start: "strokeEnd",
+        end: "retract",
+        rise: beat,
+        fall: beat,
+        angles: ahead,
+      }),
+    ],
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [{ target: "any", window: { start: "retract", end: 1 }, blend: "smooth" }],
     }),
@@ -158,3 +247,6 @@ type UnderarmInstant = IAutoMovieMotionHumanGesture.Instant | "turning";
 
 /** A turn on the spot carries the stance nowhere. */
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/** A joint the entry posture holds no angles for. */
+const REST: readonly [number, number, number] = [0, 0, 0];

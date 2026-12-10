@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -35,7 +38,12 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *
  * The turns, `dance-spin` and `dance-underarmTurn`, take four beats at 120 bpm
  * about the right foot, and read the stepping left foot's footfalls the same
- * way against their `step<k>` landings: one within a frame of each.
+ * way against their `step<k>` landings: one within a frame of each. They also
+ * read the head's lead and the arms' carriage: at every landing but the last,
+ * the head faces at least 5 degrees further into the turn than the hips, the
+ * floor the conversation cases read a turned head by, and each free hand lies
+ * at least a forearm's length ahead of the hips' frontal plane, where a
+ * hanging hand, beside the thigh, cannot be.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -87,6 +95,45 @@ export function* danceCases(
       for (let k: number = 1; k <= TURN_BEATS; k++)
         landings.push(TouchVerdicts.event(performance, "a", `step${k}`));
       const falls: number[] = footfalls(performance, ["leftFoot"]);
+      const bones = performance.bones("a");
+      // A bone's forward yaw, degrees, positive toward the performer's left.
+      function yaw(t: number, bone: number): number {
+        const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          bones(t)[bone]!.worldRotation,
+          { x: 0, y: 0, z: 1 },
+        );
+        return (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
+      }
+      // The right pivot turns the body toward its right, the negative yaw; the
+      // last landing ends the lead.
+      const lead: number = Math.min(
+        ...landings.slice(0, -1).map((t: number): number => {
+          const ahead: number =
+            yaw(t, AutoMovieEngineBoneIndex.head) - yaw(t, AutoMovieEngineBoneIndex.hips);
+          return -(((ahead % 360) + 540) % 360 - 180);
+        }),
+      );
+      // The free hands, both in a spin and the unraised left in an underarm
+      // turn, measured ahead of the hips' frontal plane.
+      const free: readonly ("leftHand" | "rightHand")[] =
+        kind === "spin" ? ["leftHand", "rightHand"] : ["leftHand"];
+      const carried: number = Math.min(
+        ...landings.slice(0, -1).flatMap((t: number): number[] => {
+          const hips = bones(t)[AutoMovieEngineBoneIndex.hips]!;
+          const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+            hips.worldRotation,
+            { x: 0, y: 0, z: 1 },
+          );
+          return free.map((hand: "leftHand" | "rightHand"): number => {
+            const at: IAutoMovieVector3 = bones(t)[AutoMovieEngineBoneIndex[hand]]!.worldPosition;
+            return (
+              (at.x - hips.worldPosition.x) * forward.x +
+              (at.y - hips.worldPosition.y) * forward.y +
+              (at.z - hips.worldPosition.z) * forward.z
+            );
+          });
+        }),
+      );
       const late: number =
         falls.length === 0
           ? Infinity
@@ -117,6 +164,16 @@ export function* danceCases(
             name: "one stepping footfall a landing",
             passed: falls.length === landings.length,
             detail: `${falls.length} footfalls for ${landings.length} landings`,
+          },
+          {
+            name: "the head leads the turn at every landing but the last",
+            passed: lead >= 5,
+            detail: `${lead.toFixed(1)} deg (at least 5.0 deg)`,
+          },
+          {
+            name: "each free hand is carried before the hips at every landing but the last",
+            passed: carried >= body.measure.forearm,
+            detail: `${(carried * 1000).toFixed(1)} mm (at least a forearm, ${(body.measure.forearm * 1000).toFixed(1)} mm)`,
           },
         ],
       });
