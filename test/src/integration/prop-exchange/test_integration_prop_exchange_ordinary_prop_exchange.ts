@@ -47,7 +47,7 @@ import { workspaceSourcePlugins } from "../../internal/workspaceSourcePlugins.mt
  *    minimum.
  * 4. Withdrawing and an unavailable receiver refuse the witness and its
  *    measurement with the same reason, and an independent setup refuses a
- *    hold parameter.
+ *    hold parameter while retaining the performer's opening pose.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the exchange's timing chain, planted holds, custody transfer, lift measurement and refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Bundles and runs the shipped instruction against the workspace packages, prepares and samples its passage and executes its lift measurement for a completed exchange and two refused handoffs.
@@ -234,6 +234,13 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     "extra", "stand", 1, -1,
   ]);
   assert.ok(refusal.fix.trim().length > 0, "the hold refusal tells the author how to correct it");
+  assert.deepEqual(independent.data.segments("extra"), [], "the refused stand never plays");
+  const hips = independent.data.bones("extra")(0)[AutoMovieEngineBoneIndex.hips];
+  assert.ok(hips, "the fallback still resolves the standing performer");
+  assert.ok(
+    hips.worldPosition.y > 0 && Object.values(hips.worldPosition).every(Number.isFinite),
+    "the fallback keeps the performer upright at its opening pose",
+  );
 }
 
 /**
