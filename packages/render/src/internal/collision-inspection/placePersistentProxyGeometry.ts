@@ -48,7 +48,6 @@ export function placePersistentProxyGeometry(
   proxy.material = mesh.material;
   const elements: readonly number[] = mesh.matrixWorld.elements;
   for (let i: number = 0; i < 16; ++i) proxy.worldElements[i] = elements[i]!;
-  proxy.motionPose = undefined;
   proxy.shapeCollider = null;
   proxy.surface = undefined;
   proxy.reason = undefined;
@@ -97,8 +96,8 @@ export function placePersistentProxyGeometry(
     proxy.bounded = true;
   }
 
-  if (!supportsStockDisplayedMaterial(mesh))
-    return setUnbounded("custom-appearance");
+  proxy.stock = supportsStockDisplayedMaterial(mesh);
+  if (!proxy.stock) return setUnbounded("custom-appearance");
   if (mesh.geometry.morphAttributes.position?.length)
     return setUnbounded("morph-targets");
   const skin: PosedSkinnedMesh | undefined = isAutoMovieSkinnedMesh(mesh)

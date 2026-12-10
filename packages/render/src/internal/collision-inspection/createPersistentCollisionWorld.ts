@@ -256,6 +256,7 @@ export function createPersistentCollisionWorld(
       excludedIndices: new Set(),
       geometry: entry.mesh.geometry,
       material: entry.mesh.material,
+      stock: false,
       rigid: undefined,
       worldElements: new Float64Array(16),
       part: { id: entry.path, geometry: null },
@@ -278,8 +279,6 @@ export function createPersistentCollisionWorld(
       bounded: false,
       leaf: null,
       stage: 0,
-      movedThisFrame: true,
-      motionPose: undefined,
       pairs: new Map(),
     };
     placePersistentProxyGeometry(proxy, readings);

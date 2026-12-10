@@ -164,6 +164,60 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     }
   });
 
+  test("re-reads a material edited in place as the cold path does", async (): Promise<void> => {
+    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const floorMaterial: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const propMaterial: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const floorGeo: THREE.BoxGeometry = new THREE.BoxGeometry(10, 0.2, 10);
+    const propGeo: THREE.BoxGeometry = new THREE.BoxGeometry(0.4, 0.4, 0.4);
+    const floor: THREE.Mesh = new THREE.Mesh(floorGeo, floorMaterial);
+    floor.name = "floor";
+    floor.position.set(0, -0.1, 0);
+    // Sunk 0.05 m into the floor, so the stock pair reports a penetration.
+    const prop: THREE.Mesh = new THREE.Mesh(propGeo, propMaterial);
+    prop.name = "prop";
+    prop.position.set(0, 0.15, 0);
+    scene.add(floor, prop);
+    scene.updateMatrixWorld(true);
+
+    try {
+      const world = createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+      const layer = { id: "main", root: scene, localSeconds: 0, sweeps: [] as const };
+      const props = {
+        time: { filmTime: 0, outputFrame: 0 },
+        layers: [layer],
+        geometry,
+        refinement: "region" as const,
+        limits: SETTLED_COLLISION_LIMITS,
+      };
+      const stock = observePersistentLayerCollisions(world, props, layer).result;
+      assert.deepEqual(stock, observePlacedSceneCollisions(props));
+      assert.ok(stock.findings.some((f) => f.paths.includes("prop")));
+
+      // The same material object turned transparent: the prop's displayed
+      // surface is no longer admitted, in the persistent world as in the cold.
+      propMaterial.transparent = true;
+      assert.equal(syncPersistentCollisionWorld(world), true);
+      const transparent = observePersistentLayerCollisions(world, props, layer).result;
+      assert.deepEqual(transparent, observePlacedSceneCollisions(props));
+      assert.equal(transparent.findings.some((f) => f.paths.includes("prop")), false);
+
+      // Turned opaque again, it is read again.
+      propMaterial.transparent = false;
+      assert.equal(syncPersistentCollisionWorld(world), true);
+      assert.deepEqual(
+        observePersistentLayerCollisions(world, props, layer).result,
+        stock,
+      );
+    } finally {
+      floorGeo.dispose();
+      propGeo.dispose();
+      floorMaterial.dispose();
+      propMaterial.dispose();
+    }
+  });
+
   test("reads no part of a subtree that is no solid and keeps the world through its changes", async (): Promise<void> => {
     const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();

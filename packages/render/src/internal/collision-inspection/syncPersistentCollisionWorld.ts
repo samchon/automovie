@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
+import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 import { ASSEMBLY } from "./ASSEMBLY";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
@@ -94,17 +95,19 @@ export function syncPersistentCollisionWorld(
         p.rigid !== undefined
           ? readings.readRigid(mesh.geometry)
           : undefined;
+      // A material edited in place (made transparent, hidden, displaced)
+      // changes the stock decision without a new material object.
       if (
         mesh.geometry !== p.geometry ||
         mesh.material !== p.material ||
         (p.rigid !== undefined && currentRigid !== p.rigid) ||
-        !sameMatrix16(p.worldElements, mesh.matrixWorld.elements)
+        !sameMatrix16(p.worldElements, mesh.matrixWorld.elements) ||
+        supportsStockDisplayedMaterial(mesh) !== p.stock
       )
         changed = true;
     }
 
     if (!changed) {
-      p.movedThisFrame = false;
       if (p.bounded && p.stage < STAGE_FIXED) {
         ++p.stage;
         if (p.stage === STAGE_FIXED && p.leaf !== null) {
@@ -124,7 +127,6 @@ export function syncPersistentCollisionWorld(
       continue;
     }
 
-    p.movedThisFrame = true;
     const wasBounded: boolean = p.bounded;
     placePersistentProxyGeometry(p, readings);
     if (wasBounded !== p.bounded) boundedChanged = true;
