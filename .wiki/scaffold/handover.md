@@ -12,7 +12,10 @@ The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST
   - **R3**, the regression cases on the unrepaired sources, ending 14:57:48. #5068's case failed with "Verification source changed after it loaded: src\target.ts". #5070's two cases wrote `# automovie-examples` and `# demo` instead of the kept names.
   - **R4**, the checkpoint fix: `openRenderCheckpoint.test.ts` and `renderVideoImplementation.test.ts`, 26 tests passed, ending 15:01:16.
   - **R5**, the new checkpoint case on the unrepaired wrapper: it failed at its first assertion, ending 15:01:51.
-- Every result above is local. No CI run has seen the seven commits yet, and no type check has: the watch's next finished pass and CI `build` give it.
+- Every result above is local. No CI run has seen the seven commits yet.
+- Type check: the watch's pass from 14:44:48 had reported seven projects by 15:10: gallery, archetypes, cli, engine, human, ingest and motions. No error is in a scaffold-cli file.
+  - The cli and ingest projects each report the same 20 errors, in five engine render files (`measureRenderTextures.ts:49`, `sealRenderTarget.ts:92`, `measureRenderTextureClosure.ts`, `normalizeShadowFilter.ts:13`, `resolveShadowProfile.ts:18`). They come from the working tree's uncommitted shadow and texture contract changes in `interface/src/render` and `interface/src/scene` (the dossier's #5079 line).
+  - The template and interface projects had not reported yet. CI `build` gives the final type and `@ttsc/lint` check.
 
 ## Issues
 
