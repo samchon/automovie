@@ -50,6 +50,24 @@ User order 11 (received by the lead at 12:59 KST on 2026-12-10) stopped every wo
 | auditor | [issues/audit-record.md](issues/audit-record.md) | none |
 | triage-wiki | [issues/triage-wiki-handover.md](issues/triage-wiki-handover.md) | [issues/dossier.md](issues/dossier.md), this README, the protocol text of [architecture/machine-lock.md](architecture/machine-lock.md) |
 
+### Resumed on the 64 GB machine
+
+The lead pushed 9088fc796e at 13:25 KST and, on the user's order of 13:47 KST, resumed the campaign on another machine (64 GB of RAM installed, 59.6 GiB visible to Windows) under a new account. The new roster's threads started between 14:03 and 14:10 KST on 2026-12-10; each thread ID is `thread:delegated-task:command%3Amcp%3Ae4657b82-f918-4f3b-a5c4-6d74431ed6ef%3Adelegate-task%3A` followed by its suffix:
+
+| Agent | Thread suffix | Started (KST) |
+| --- | --- | --- |
+| motion-core | `b1c34759-bc6b-4a66-8e62-ddf4db04c3b6` | 14:03:30 |
+| motion-combat | `aa0e28fc-a220-4f91-8c92-5786d5e11aab` | 14:04:15 |
+| motion-everyday | `dfbe5fd3-1a17-4488-bc8f-f678f6abc3f6` | 14:05:04 |
+| motion-visual | `40a89b43-7dcf-488f-818e-e98c8ffbac5a` | 14:05:49 |
+| render-perf | `7357d434-15b0-4183-8c7d-585f0cd38dfb` | 14:06:34 |
+| scaffold-cli | `b0c51d76-d0db-44fb-a906-2a66ffdb402f` | 14:07:20 |
+| tests-ci | `4fa2574b-e7ce-4371-86f4-0e29e7466dd2` | 14:08:06 |
+| triage-wiki | `7829b075-853c-4146-9ec2-71445032d3ca` | 14:08:44 |
+| auditor | `fb3c7136-4f70-4b15-946b-98711e9f63cc` | 14:09:54 |
+
+The lead's thread is `c0700abd-548d-4499-9b46-7c40c776871c`. This machine's previous roster stopped on the rate limit at 04:36 KST; its threads (the same prefix with `e50de406-4f14-4357-bdec-16179f50e8ff` in place of `e4657b82-f918-4f3b-a5c4-6d74431ed6ef`) are read-only records, and so are the other machine's, which stopped at 12:59 (`issues/audit-record.md` § Threads). That previous roster's unpushed work is kept untouched on this machine: branch `backup/performance-local-0436` (a808b08c21, 34 commits on 6cbf03ce90; its child 0a5ed23e60 holds the workers' uncommitted tree at 04:36) and `stash@{0}` (the same tree). Each owner triages its own paths into HEAD; deleting the branch and the stash is the user's decision. User order 6 (no local type check of any kind) and the machine-lock slots stand until the user decides whether they relax on this machine. [issues/dossier.md](issues/dossier.md) § Resumed on the 64 GB machine maps each unverified commit to its result in `test-run` 48471870048.
+
 ## Standing rules for every writer
 
 - Read open-source sources first from the local corpus `D:/github/contributions` (115 repositories at 11:38 KST on 2026-12-10, among them three.js, trajopt, toppra, ruckig, Clarabel.rs, mujoco_mpc, drake, bullet3, fcl, JoltPhysics, ozz-animation, godot, mpfb2 and makehuman; mujoco, dm_control, pinocchio, glTF and vrm-specification are not there). The handover's `d:/github/samchon/contributions` does not exist.
