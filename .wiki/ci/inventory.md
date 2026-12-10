@@ -18,31 +18,33 @@ All except `release` also take `workflow_dispatch` (`gh workflow run <file> --re
 
 GitHub keeps one pending run per concurrency group, so a newer push replaces the pending run of an older head; the in-progress run completes (campaign exception, #5033). A `cancelled` run is queue noise. Only a completed `failure` on a head counts, and it is attributed to the commit set since the previous green head of that workflow (`git log <green>..<red>`), not to the pusher alone.
 
-## Round 7 (2026-12-10 08:30 KST, heads 983fa57fc1 and 6cbf03ce90)
+## Round 8 (2026-12-10 09:45 KST, head 1a50d7719b)
 
-After 6cbf03ce90, PR #5016 conflicted with master in `pnpm-lock.yaml` (master's 689877748e and a784225a94), so GitHub started no `pull_request` workflow on e0e25d48e4 or the pushes before it. The merge 667e992da7 (#5005) took this branch's lockfile, which `pnpm install --lockfile-only` leaves unchanged on the merged manifests. Every workflow started on 1a50d7719b at 08:51 KST: `build` 48434398943, `test-build` 48434399188, `test-run` 48434399194, `e2e` 48434399122, `website` 48434398903, `campaign-cli-startup` 48434399042 and `campaign-capture` 48434399085. Round 8 reads them.
+1a50d7719b is the first head after the master merge 667e992da7 (#5005), so every workflow ran on it. `build` 48434398943 and `campaign-cli-startup` 48434399042 passed, which verifies 30ac0a64a5's `FORM.ts` fix and #5058's three ES builds. `test-build` no longer reports cdf7d7d999's TS2322. Every command of the CLI end-to-end step (f378eeca14) exited 0 (artifact `cli-startup`, `production.md`):
 
-`build` 48370041909, `test-build` 48370041881, `campaign-cli-startup` 48370041880 and `campaign-capture` 48370042192 passed on 983fa57fc1, which confirms d32d4c1691's TS12028 fix and 407ec04227's packed-CLI startup timing.
+- `create --workspace` 7.1 s, the workspace install 1.4 s, `add shorts/demo` 0.7 s, the member install 4.0 s and `pnpm --filter demo run build` 21.3 s;
+- `inspect` to its address 1.5 s, `review --seconds 2` 7.0 s and `check --json` 1.0 s.
 
-| Check | Run (head) | Failure | Cause | Owner | State |
+The production's `automovie test` loads engine's `lib/index.mjs` and neither engine's nor interface's `lib/index.js`.
+
+| Check | Run | Failure | Cause | Owner | State |
 | --- | --- | --- | --- | --- | --- |
-| `build`, `test-build`, `e2e`, `website` type check, `campaign-cli-startup` | 48380465163, 48380465206, 48380465160, 48380465352, 48380464961 (6cbf03ce90) | TS2741 at `packages/motions/src/internal/martial-forms/martial-art-stance-forms/FORM.ts:8`: `frontStance` missing from `Record<Kind, IForm>` | 9e9ce546fc added `frontStance` to the martial-art `Kind` but not to `Kind2`, the forms the plan stages itself | motion-combat | fixed in 30ac0a64a5; verify on its runs |
-| `test-build` | 48380465206 (6cbf03ce90) | TS2322 at `gallery/src/motions/package/MotionInventory.test.ts:13`: `PUBLIC_NAMES` is not `IPublicNamesComplete` | 6e217cc444 and 0c919ed04c exported 43 template rows (34 strikes, `stageSlap`, `stagePalmStrike`, `stageHeadbutt`, `perturb`, `duck`, `diveForCover`, `restrain`, `Firearm.draw`, `Firearm.holster`) that `PUBLIC_NAMES` did not name | tests-ci | fixed in cdf7d7d999 |
-| `test-build` | 48380465206 (6cbf03ce90) | TS2339 at `packages/render/src/internal/collision-inspection/persistentCollisionWorld.test.ts:201`: `unboundedParts` is not on `IPlacedSceneCollisionResult` | b861043771 removed the field and left the test reading it | render-perf | open |
-| `e2e` | 48370041917 (983fa57fc1) | `test_sdk_motion_compose`: `a.stand#1` slip 7.6 mm over 5 mm at 1.79 s and loose 56.3 mm over 50 mm at 1.13 s (left foot) | a composed stand's feet are not held planted (#5018) | motion-core | open |
-| `test-run` | 48380464973 (6cbf03ce90) | motions 41 tests in 27 files; engine 1; archetypes 1; render 2 | each failing suite's own code; listed below | as listed | open; config, evidence, gallery, cli, human, ingest, template, recovery and viewer green |
-| `website` bake | 48370041768 (983fa57fc1) | 144 new takes, 61 scenes set aside, 34 unexpected scene refusals, 8 motion trial refusals, 1 worker failure, 1 timeout | product refusals; see [Website bake](#website-bake-48370041768) | motion-core, motion-combat, motion-everyday | open |
-| `website` scene checks | 48370041768 | 231 of 374 jobs passed in 1214 s; talking-hands "Another seed" timed out at its 300 s budget | the bake's takes and the talking-hands span grid | same | open; the one unsharded job judged all 374 within its 2100 s budget (#5008's structure, 01cda045cd), so #5008 is verified once this job passes |
-| `campaign-capture` | 48380465231 (6cbf03ce90) | running | | | |
+| `test-build` | 48434399188 | TS12028 `evidence/singular` at `test/src/benchmarks/motion/ownerCounters.cts:18`, TS13354 `evidence/documented` at `:27` and `:28` | 362d1c4751 exported `ICollisionSyncFrame` beside `ownerCounters` and left two of its members undocumented | tests-ci | fixed in 95ace8cb58: the interface has its own documented file |
+| `test-build` | 48434399188 | TS2339 at `persistentCollisionWorld.test.ts:201` (`unboundedParts`) | b861043771 removed the field and left the test reading it | render-perf | open (triage-wiki's #5027 line) |
+| `test-run`, #5064 step | 48434399194 | `ttsx: project check failed` on the four errors above, so the scenario never ran | the step ran `ttsx src/index.ts`, whose project check covers the whole test program | tests-ci | fixed in 95ace8cb58: `ttsx --noCheck`, with `test-build` as the type gate |
+| `test-run`, unit suites | 48434399194 | motions 43 tests in 28 files; engine 1; render 2 | listed by owner below | as listed | open; config, evidence, cli, human, archetypes, ingest, template, recovery, viewer, interface and gallery pass, so cdf7d7d999's bindings and 10c59b94f6's mail wall pass |
+| `e2e` | 48434399122 | `test_sdk_motion_compose`: `a.stand#1` slip 7.6 mm over 5 mm at 1.79 s, loose 56.3 mm over 50 mm at 1.13 s (left foot) | a composed stand's feet are not held planted (#5018) | motion-core | open. The production's `automovie build` transformed 16,033 modules in 24.58 s, against 23,391 in 29.38 s before #5058 (48323457390) |
+| `website`, `campaign-capture` | 48434398903, 48434399085 | running at 09:45 | | | read next round; the latest completed bake is below |
 
-`test-run` 48380464973 failures by owner (read with `gh run view 48380464973 --repo samchon/automovie --log-failed`):
+`test-run` 48434399194 failures by owner (`gh run view 48434399194 --repo samchon/automovie --log-failed`):
 
-- motion-core (21): authoring Base x3 (neutral transitions, swim modes, swim strokes), Gesture (chin lift), Intercept (court receive), Meeting (mixed rig link), Reach x2 (ankle cross, strike keys), Repeat (meeting stroke), Step (locomote turn), Weapon (strike); `prepareFitHumanLimb`, `prepareCrossing`, `prepareHumanArmTrajectoryEvaluate` x2, `prepareHumanArmTrajectoryPlayback`; `prepareMountHang` x2; Gait x2 (walk arrival, walk in place); Touch (shoulder pat).
-- motion-combat (15): WeaponStageBlade (hanging guard), Firearm (shot), Fencing x3, Melee x2, StageFight x3, StrikeKick, Reaction (rows), Court (defender), `prepareSprintStart` x2. The Fencing, Melee, StageFight and Firearm tests are the skips 0c919ed04c restored; their causes are in motion-combat's motion-core lines in the dossier.
-- motion-everyday (5): SeatedTransitions (cues and chair support), `seatedTransitionsCrossAnkleOverKnee`, `prepareStandingExercise` x3.
-- motion-core: engine `AutoMovieEnginePopulationRuntime.test.ts` (prototype variation).
-- motion-visual: archetypes `armourMailWall.test.ts` ("refuses more steel than the record's whole box could hold"), new since 48368579387.
-- render-perf: `persistentCollisionWorld.test.ts` (subtree with no solid) and `selectFilmSubject.test.ts` (shot effects and water bit-exact at their second).
+- motion-core (22): round 7's 21 (Base x3, Gesture chin lift, Intercept, Meeting mixed rig, Reach ankle cross and strike keys, Repeat meeting stroke, Step locomote turn, Weapon strike, `prepareFitHumanLimb`, `prepareCrossing`, `prepareHumanArmTrajectoryEvaluate` x2, `prepareHumanArmTrajectoryPlayback`, `prepareMountHang` x2, Gait x2, Touch shoulder pat). Also Reach "Exercise hand and held-prop reaches and their public input refusals", which ran out its 120 s at 177.6 s; it took 118.7 s in 48380464973, already at the limit. The whole Reach file took 500.9 s against 331.2 s, so this runner was slower. Between the two heads, motions source changed only by 30ac0a64a5's type and engine only by master's skinning, so the cost is the test's own.
+- motion-combat (16): round 7's 15 (WeaponStageBlade hanging guard, Firearm shot, Fencing x3, Melee x2, StageFight x3, StrikeKick, Reaction rows, Court defender, `prepareSprintStart` x2). Also Throwing "a catch's give replays its seed, varies by another, and spreads wider for a novice": 130.9 s against 120 s, 78.4 s in 48380464973.
+- motion-everyday (5): SeatedTransitions, `seatedTransitionsCrossAnkleOverKnee`, `prepareStandingExercise` x3.
+- motion-core: engine `AutoMovieEnginePopulationRuntime.test.ts`, which 4d49c901a2 rewrites to the slot shape c39a0df988 compiles.
+- render-perf: `persistentCollisionWorld.test.ts` and `selectFilmSubject.test.ts`, as in round 7.
+
+Queued on 2aeeee1283 (pushed 09:40 KST): `build` 48440540434, `test-build` 48440540551, `test-run` 48440540451, `e2e` 48440541050, `website` 48440540441, `campaign-cli-startup` 48440540429 and `campaign-capture` 48440540487.
 
 ### Website bake 48370041768
 
@@ -80,11 +82,15 @@ Each commit since 5258aa6bcc that touches a test, a tolerance, a lint rule or a 
 | 0c919ed04c | lifts the 9 skips of 9378ae0087 and restores the dodge step to 0.3 m and the stage-fight partner to 0.45 m | consistent: it reverts the weakenings above; 15 of the restored tests fail in `test-run` 48380464973 and stay motion-combat's (dossier) |
 | 09a4248a00 | `campaign-cli-startup.yml` times the production's dev preview and counts the SDK builds its test loads, both `continue-on-error` | consistent: campaign-only measurement steps beside the other timed ones; no check relaxed |
 | 10c59b94f6 | `armourMailWall.test.ts` passes the record's box instead of its spread, and adds "refuses a fitted body whose shell outgrows the record's depth" | consistent: the call follows the new signature, the failing "more steel than the record's whole box" case is unchanged and passes on the fix, and one case is added |
+| 8a4bda2657 | `AutoMovieEnginePhysics.test.ts`: the three `try { ... } catch {}` refusal loops now record each refusal's type and message, or `accepted`, and compare the list with the refusals the contract names | strengthens: a crash no longer passes as a refusal; settles #4883's one finding |
+| 6252543828 | deletes #5009 step 1's engine duplicates (collision, geometry, `meshDeformation`, `modelCrossings`, `triangleRegionSelection`, clip-sequence selections) and the meeting-timing delegator's copy of `motionMeetingMet`'s two tests | consistent: every deleted title is present in its kernel suite (`measureSweptCapsuleCollision`, `createMeshRayCaster`, `createMeshDeformer`, `measureModelCrossings`, `selectTriangleRegion`, `prepareClipSequenceSelections`, `motionMeetingMet`) |
+| 4d49c901a2 | the population runtime test asserts the twelve slot keys on every slot of every set kind instead of the legacy short slot | strengthens: it asserts the compiled shape |
+| 726b013312 | the arm trajectory readers' fixture decomposes each arm bone's identity at the T-pose bind instead of encoding zero clinical angles | consistent: the fixture follows the rig's rest; no tolerance moved |
 | 0c3f844381 | deletes 8 tests from `prepareHandToolDraw.test.ts` and `prepareLongImplementDraw.test.ts` (band draws per kind, midpoints, fixed values, refusals, the knife and rod read models) | consistent with #5009 step 2: each contract stays at its owner, read: `drawArchetypeDimensions.test.ts` (midpoint, seeded draw, endpoint and other-variant refusals), `selectArchetypeCatalogueModel.test.ts` (first entry unseeded, refusal of a dimension the entry supplies), `createTableKnifeArchetype.test.ts` and `createFishingRodArchetype.test.ts` (each read model whole) |
 
 ## #4994 skip census
 
-2026-12-10 08:35, HEAD cb27edfbf2: 11 `Skipped until #4994` sites in 6 files. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1, `mountInspectorScene.test.ts` 1. 0c919ed04c lifted the nine of 9378ae0087. The working tree holds one site fewer, a peer's uncommitted lift.
+2026-12-10 09:45, HEAD 2aeeee1283: 11 `Skipped until #4994` sites in 6 files, unchanged since cb27edfbf2. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1, `mountInspectorScene.test.ts` 1. 0c919ed04c lifted the nine of 9378ae0087. The working tree holds one site fewer, a peer's uncommitted lift.
 
 ## #4883 vacuous-pass audit
 
@@ -93,23 +99,19 @@ Pattern scan of every `*.test.ts(x)` under `packages`, `gallery`, `website` and 
 - `test.todo`, `skipIf`, `runIf`: none. `test.skip`: only the #4994 census sites.
 - An early `return` inside a test: every site follows an assertion of the same condition (type narrowing) or is a `forEach` continue or a fixture's recursion.
 - A loop over a filtered collection: every site collects findings asserted empty or counts its checks and asserts the count.
-- A swallowing `catch {}`: `packages/engine/src/physics/AutoMovieEnginePhysics.test.ts:2929,3079,3100` treat any thrown error as the expected refusal, so a crash in `Playback.decode` passes as a refusal. Routed to motion-core.
+- A swallowing `catch {}`: `packages/engine/src/physics/AutoMovieEnginePhysics.test.ts:2929,3079,3100` treated any thrown error as the expected refusal, so a crash in `Playback.decode` passed as a refusal. motion-core's 8a4bda2657 asserts each refusal's message instead.
+- Rescan at 2aeeee1283 (09:45): no swallowing `catch`, `only`, `todo`, `skipIf` or `runIf` in any suite, and no `skip` outside the #4994 census. The audit's one finding is fixed; #4883 is resolved once the engine suite passes in `test-run` 48440540451.
 - Earlier rounds: `website/src/**/*.test.ts` and `packages/evidence/src/**/*.test.ts` read in full, no vacuous pass.
 
 ## #5009 duplicate tests
 
-Tests whose bodies are identical once `AutoMovie<Name>.` qualifiers and whitespace are removed, in two files:
+Tests whose bodies are identical once `AutoMovie<Name>.` qualifiers and whitespace are removed, in two files. motion-core's 6252543828 removed every engine copy and the meeting-timing copy, keeping each at its kernel; motion-visual's 0c3f844381 removed the hand-tool draw copies. Open at 2aeeee1283:
 
 | Test | Same body in | Owner |
 | --- | --- | --- |
-| `engine/src/internal/collision-validation/measureSweptCapsuleCollision.test.ts:9` | `engine/src/validation/AutoMovieEngineCollision.test.ts:211` | motion-core |
-| `engine/src/internal/mesh-ray-query/createMeshRayCaster.test.ts:18` | `engine/src/geometry/AutoMovieEngineGeometry.test.ts:477` | motion-core |
-| `engine/src/internal/mesh-deformation/createMeshDeformer.test.ts:156,340` | `engine/src/geometry/meshDeformation.test.ts:163,347` | motion-core |
-| `engine/src/internal/model-contacts/measureModelCrossings.test.ts:13,195` | `engine/src/geometry/modelCrossings.test.ts:12,194` | motion-core |
-| `engine/src/internal/keyframes/clip-playback/prepareSampleClipSequence.test.ts:10,66` | `prepareClipSequenceSelections.test.ts:6,62` (same folder) | motion-core |
-| `motions/src/internal/standing-transitions/standingTransitionsTakeAKnee.test.ts:16,26` | `standingTransitionsKneelBriefly.test.ts:15`, `standingTransitionsKneelSit.test.ts:26` | motion-everyday |
+| `motions/src/internal/standing-transitions/standingTransitionsTakeAKnee.test.ts:16,26` | `standingTransitionsKneelBriefly.test.ts:15`, `standingTransitionsKneelSit.test.ts:26` | motion-everyday (deletions staged, not committed, at 09:45) |
 
-Near-duplicates (same title, at least 60% shared lines): `engine/src/geometry/triangleRegionSelection.test.ts` and `engine/src/internal/triangle-regions/selectTriangleRegion.test.ts`; `physical-playback/prepareCompletedPhysicalOwnership.test.ts` and `prepareSamplePhysicalOwnership.test.ts`; `prepareCompletedPhysicalPlaybackBreaks.test.ts` and `prepareLivePhysicalPlaybackBreaks.test.ts` (motion-core); `motions/src/internal/meeting-timing/motionMeetingMet.test.ts` and `prepareMotionMeeting.test.ts` (motion-core); `archetypes/src/internal/hand-tool-geometry/prepareHandToolDraw.test.ts:16` and `prepareLongImplementDraw.test.ts:42` (motion-visual). Each owner keeps the test at the contract's owner and deletes the copy.
+Near-duplicates (same title, at least 60% shared lines), open: `engine/src/internal/physical-playback/prepareCompletedPhysicalOwnership.test.ts` and `prepareSamplePhysicalOwnership.test.ts`; `prepareCompletedPhysicalPlaybackBreaks.test.ts` and `prepareLivePhysicalPlaybackBreaks.test.ts` (motion-core). 6252543828 removed `triangleRegionSelection.test.ts`.
 
 Step 2 (tests that assert nothing a reader relies on) in tests-ci's paths: every config, evidence, gallery and website suite read in full on 2026-12-10. One finding: `website/src/motions/package/MotionInventory.test.ts` judged the gallery's `MotionInventory` from the website suite, beside no module of its name; moved once to `gallery/src/motions/package/MotionInventory.test.ts` in ef3365a967. `SceneBuildTypes.test.ts` holds only `expectTypeOf` assertions, which the test build checks. The package owners' suites are routed in the dossier.
 
