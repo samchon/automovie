@@ -1,19 +1,14 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
+import type { IStrikingWristReach } from "./prepare-striking-wrist-reach/IStrikingWristReach";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
-import { prepareStrikingRollShoulder } from "./prepareStrikingRollShoulder";
+import { prepareStrikingWristReach } from "./prepareStrikingWristReach";
 
 /**
  * Admit a decisive tool frame only within straight-arm reach and the fitted 10
@@ -28,17 +23,8 @@ export function prepareReachableStrikingRoll(
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   posture: IAutoMovieMotionHumanPosture,
 ) => void {
-  const grip: IAutoMovieVector3 = prepareOffset(
-    context.body,
-    tool.side,
-    "grip",
-  )().point;
-  const limit: number =
-    context.body.measure.upperArm + context.body.measure.forearm;
-  const shoulder: ReturnType<typeof prepareStrikingRollShoulder> = prepareStrikingRollShoulder(
-    context,
-    tool.side,
-  );
+  const wrist: ReturnType<typeof prepareStrikingWristReach> =
+    prepareStrikingWristReach(context, tool);
   const miss: ReturnType<typeof prepareStrikingReachMiss> = prepareStrikingReachMiss(
     context,
     tool,
@@ -48,14 +34,7 @@ export function prepareReachableStrikingRoll(
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     posture: IAutoMovieMotionHumanPosture,
   ): void => {
-    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      frame.point,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, grip),
-    );
-    const distance: number = AutoMovieEngineVector3.distance(
-      wrist,
-      shoulder(posture),
-    );
+    const { distance, limit }: IStrikingWristReach = wrist(frame, posture);
     if (distance > limit)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
