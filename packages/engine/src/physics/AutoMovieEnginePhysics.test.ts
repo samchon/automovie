@@ -2857,7 +2857,7 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
    *
    * @evidence contracts/development/common.md#meaningful-documentation Explains archived performance identity, causal contact and recovery history, owned bytes and refusal boundaries.
    * @evidence contracts/development/testing.md#behavioral-verification Encodes an actual simulation, seeks it at sampled and fractional times, mutates the input bytes, and submits bad identity, sizes and causal records.
-   * @evidence contracts/development/testing.md#independent-expectations Live reads are the exact transport reference. The fixture's newest valid landing retains its endpoint offset, while stale, truncated, excessive and temporally invalid archives fail.
+   * @evidence contracts/development/testing.md#independent-expectations Live reads are the exact transport reference. The fixture's newest valid landing retains its endpoint offset, while stale, truncated, excessive and temporally invalid archives fail, each with the codec's own refusal type and message, so a crash cannot pass as a refusal.
    */
   test("a Node-computed archive replays the same performance without stepping a solver", async (): Promise<void> => {
     const input: IAutoMoviePhysicalSimulationInput.IInput =
@@ -2921,13 +2921,19 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
         }),
       (): Promise<unknown> => Playback.encode(simulation.cache, valid.length - 1),
     ];
-    const findings: string[] = [];
-    for (const [index, attempt] of cases.entries()) {
+    /** The refusal's type and message, or "accepted" when the attempt resolves. */
+    async function refusal(attempt: () => Promise<unknown>): Promise<string> {
       try {
         await attempt();
-        findings.push(`Malformed archive case ${index} was accepted`);
-      } catch {}
+      } catch (error: unknown) {
+        return error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : `thrown ${String(error)}`;
+      }
+      return "accepted";
     }
+    const refusals: string[] = [];
+    for (const attempt of cases) refusals.push(await refusal(attempt));
     // A valid SHA trailer proves byte integrity, not metadata semantics. These
     // producer fixtures deliberately retain the expected input identity while
     // supplying causal rows that would crash or mislead the real overlay.
@@ -3069,16 +3075,18 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
           time: 0.25,
           status: kind === "early-landing" ? "landed" : "failed",
         };
-      try {
-        await Playback.decode(
-          await Playback.encode(cache, 1_000_000),
-          simulation.cache.identity,
-          budget,
-        );
-        findings.push(`Noncausal recovery history ${kind} was accepted`);
-      } catch {}
+      refusals.push(
+        await refusal(
+          async (): Promise<unknown> =>
+            Playback.decode(
+              await Playback.encode(cache, 1_000_000),
+              simulation.cache.identity,
+              budget,
+            ),
+        ),
+      );
     }
-    for (const [index, mutate] of mutations.entries()) {
+    for (const mutate of mutations) {
       const malformed: IAutoMoviePhysicsCache = new Cache(
         simulation.cache.identity,
         120,
@@ -3092,14 +3100,42 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
       );
       mutate(malformed);
       const encoded: Uint8Array = await Playback.encode(malformed, 1_000_000);
-      try {
-        await Playback.decode(encoded, simulation.cache.identity, budget);
-        findings.push(
-          `Integrity-valid malformed metadata case ${index} was accepted`,
-        );
-      } catch {}
+      refusals.push(
+        await refusal(
+          (): Promise<unknown> =>
+            Playback.decode(encoded, simulation.cache.identity, budget),
+        ),
+      );
     }
-    assert.deepEqual(findings, [], "all archive refusals");
+    assert.deepEqual(
+      refusals,
+      [
+        // Stale identity, flipped byte, truncation, byte and frame budgets, export budget.
+        "Error: Incompatible or malformed physical playback metadata",
+        "Error: Damaged physical playback archive",
+        "Error: Damaged physical playback archive",
+        "Error: Invalid physical playback archive or allocation budget",
+        "Error: Incompatible or malformed physical playback metadata",
+        "Error: Physical playback export byte budget exceeded",
+        // Reversed steps, landings and handoffs; early landing and failure.
+        "Error: Nonchronological physical playback recovery steps",
+        "Error: Malformed physical playback measured landing",
+        "Error: Nonchronological physical playback recovery handoffs",
+        "Error: Malformed physical playback recovery resolution",
+        "Error: Malformed physical playback recovery resolution",
+        // Integrity-valid malformed metadata, in the mutations' order.
+        "Error: Malformed physical playback contact sample",
+        "Error: Malformed physical playback contact episode",
+        "Error: Malformed physical playback contact episode",
+        "Error: Malformed physical playback contact episode",
+        "Error: Malformed physical playback contact episode",
+        "Error: Malformed physical playback contact sample",
+        "Error: Geometric contact cannot assert solved samples",
+        "Error: Malformed physical playback contact episode",
+        "Error: Malformed physical playback recovery state",
+      ],
+      "each malformed archive is refused by its own archive check",
+    );
   });
 });
 
