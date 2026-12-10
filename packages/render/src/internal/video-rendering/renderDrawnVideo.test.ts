@@ -119,11 +119,12 @@ describe("renderDrawnVideo", (): void => {
   test("draws, writes and reports every native frame in order, then encodes once", async (): Promise<void> => {
     const { events, files, props }: IHost = host(SUBJECT, {});
     const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    // Both frames are asked for before the first is written.
     assert.deepEqual(events, [
       "frame 0 beauty delivery undefined beauty",
+      "frame 0.25 beauty delivery undefined beauty",
       "write frames/frame_00000.png",
       "written 0",
-      "frame 0.25 beauty delivery undefined beauty",
       "write frames/frame_00001.png",
       "written 1",
       "encode out.mp4 2",
@@ -157,6 +158,57 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(png[COLOUR_TYPE_OFFSET], 2);
   });
 
+  test("asks for two frames beyond the one it writes, never more", async (): Promise<void> => {
+    const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: 1.25 }, {});
+    await renderDrawnVideo(props);
+    assert.deepEqual(
+      events.map((event: string): string => event.split(" ").slice(0, 2).join(" ")),
+      [
+        "frame 0",
+        "frame 0.25",
+        "frame 0.5",
+        "write frames/frame_00000.png",
+        "written 0",
+        "frame 0.75",
+        "write frames/frame_00001.png",
+        "written 1",
+        "frame 1",
+        "write frames/frame_00002.png",
+        "written 2",
+        "write frames/frame_00003.png",
+        "written 3",
+        "write frames/frame_00004.png",
+        "written 4",
+        "encode out.mp4",
+      ],
+    );
+  });
+
+  test("settles the frames in flight before it reports a failed write", async (): Promise<void> => {
+    const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: 1 }, {});
+    const frame: IAutoMovieRenderDrawnVideoProps["session"]["frame"] = props.session.frame;
+    const failing: IAutoMovieRenderDrawnVideoProps = {
+      ...props,
+      session: {
+        ...props.session,
+        // Every frame after the first answers a little later.
+        frame: async (...args: Parameters<typeof frame>): Promise<IAutoMovieDrawnPass[]> => {
+          const pictures: IAutoMovieDrawnPass[] = await frame(...args);
+          if (args[0] !== 0) await new Promise<void>((resolve: () => void): void => void setTimeout(resolve, 20));
+          events.push(`settled ${args[0]}`);
+          return pictures;
+        },
+      },
+      write: async (path: string): Promise<void> => {
+        events.push(`write ${path}`);
+        throw new Error("disk full");
+      },
+    };
+    await assert.rejects(renderDrawnVideo(failing), { message: "disk full" });
+    events.push("reported");
+    assert.deepEqual(events.slice(-4), ["write frames/frame_00000.png", "settled 0.25", "settled 0.5", "reported"]);
+  });
+
   test("wraps a transparent layer's straight-alpha frames as they are", async (): Promise<void> => {
     const { events, files, props }: IHost = host(SUBJECT, {
       background: "transparent",
@@ -165,9 +217,9 @@ describe("renderDrawnVideo", (): void => {
     const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
     assert.deepEqual(events, [
       "frame 0 beauty delivery transparent beauty",
+      "frame 0.25 beauty delivery transparent beauty",
       "write frames/frame_00000.png",
       "written 0",
-      "frame 0.25 beauty delivery transparent beauty",
       "write frames/frame_00001.png",
       "written 1",
       "encode out.mov 2",
@@ -236,9 +288,9 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, [
       "stream-begin pipe:0",
       "frame 0 beauty delivery undefined beauty",
+      "frame 0.25 beauty delivery undefined beauty",
       "stream-frame 16",
       "written 0",
-      "frame 0.25 beauty delivery undefined beauty",
       "stream-frame 16",
       "written 1",
       "stream-end 2",
@@ -366,9 +418,9 @@ describe("renderDrawnVideo", (): void => {
     await assert.rejects(renderDrawnVideo(props), { message: "frame refused" });
     assert.deepEqual(events, [
       "frame 0 beauty delivery undefined beauty",
+      "frame 0.25 beauty delivery undefined beauty",
       "write frames/frame_00000.png",
       "written 0",
-      "frame 0.25 beauty delivery undefined beauty",
     ]);
   });
 });

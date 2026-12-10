@@ -27,6 +27,7 @@ import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
+import { DRAWN_AHEAD } from "./DRAWN_AHEAD";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
 import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
@@ -41,10 +42,12 @@ import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
  * frame zero and pipes each drawn frame directly (raw RGBA for opaque films,
  * straight-alpha PNG over `image2pipe` for transparent layers) without writing
  * scratch frame files to disk. Otherwise writes each frame PNG through `write`
- * before calling `encode`. The host can observe completed writes and a partial
- * scene audit after interrupted drawing. A partial audit counts only
- * observations on the output grid it actually visited. File retention belongs
- * to the host.
+ * before calling `encode`. Frames are asked for up to `DRAWN_AHEAD` ahead of
+ * the one written, so drawing, readback and encoding overlap; writes, receipts
+ * and diagnostics still follow the clock. The host can observe completed
+ * writes and a partial scene audit after interrupted drawing. A partial audit
+ * counts only observations on the output grid it actually visited. File
+ * retention belongs to the host.
  */
 export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
@@ -191,6 +194,45 @@ export async function renderDrawnVideo(
   const frames: IRenderDrawnVideoFrame[] = [];
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
+  /**
+   * Ask the session for one frame. One frame request ties every pass to the
+   * same seek and camera. A refusal is held until the loop reaches the frame.
+   */
+  function draw(index: number): Promise<IAutoMovieDrawnPass[]> {
+    const seconds: number = times[index]!;
+    const drawing: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
+      props.observe,
+      { frame: index, seconds, frameCount: times.length, stage: "draw-frame" },
+      (): Promise<IAutoMovieDrawnPass[]> =>
+        props.session.frame(
+          seconds,
+          ["beauty", ...passes],
+          "delivery",
+          transparent ? "transparent" : undefined,
+          "beauty",
+          props.controls === undefined
+            ? undefined
+            : {
+                ...(props.controls.depth === undefined
+                  ? {}
+                  : { depth: props.controls.depth }),
+                ...(props.controls.pose === undefined
+                  ? {}
+                  : { pose: props.controls.pose }),
+              },
+        ),
+    );
+    void drawing.catch((): undefined => undefined);
+    return drawing;
+  }
+  // The frames after the one being written are already asked for: the page
+  // places the next while it reads this one back, and the host writes a frame
+  // while the page draws the next two.
+  const drawing: Promise<IAutoMovieDrawnPass[]>[] = times
+    .slice(0, DRAWN_AHEAD)
+    .map((_: number, index: number): Promise<IAutoMovieDrawnPass[]> =>
+      draw(index),
+    );
   try {
     for (const [index, seconds] of times.entries()) {
       const clock: IFrameClock = {
@@ -198,29 +240,9 @@ export async function renderDrawnVideo(
         seconds,
         frameCount: times.length,
       };
-      // One frame request ties every pass to the same seek and camera.
-      const pictures: IAutoMovieDrawnPass[] = await observeDrawActivity(
-        props.observe,
-        { ...clock, stage: "draw-frame" },
-        (): Promise<IAutoMovieDrawnPass[]> =>
-          props.session.frame(
-            seconds,
-            ["beauty", ...passes],
-            "delivery",
-            transparent ? "transparent" : undefined,
-            "beauty",
-            props.controls === undefined
-              ? undefined
-              : {
-                  ...(props.controls.depth === undefined
-                    ? {}
-                    : { depth: props.controls.depth }),
-                  ...(props.controls.pose === undefined
-                    ? {}
-                    : { pose: props.controls.pose }),
-                },
-          ),
-      );
+      const pictures: IAutoMovieDrawnPass[] = await drawing.shift()!;
+      if (index + DRAWN_AHEAD < times.length)
+        drawing.push(draw(index + DRAWN_AHEAD));
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;
       mouths.push(pictures[0]!.mouths);
       if (diagnostics !== undefined) {
@@ -279,6 +301,9 @@ export async function renderDrawnVideo(
       props.frameWritten?.(receipt);
     }
   } catch (cause) {
+    // The frames still in flight settle first, so nothing draws after the
+    // failure is reported; their own refusals are not the cause.
+    await Promise.allSettled(drawing);
     const cleanupErrors: unknown[] = [];
     if (stream !== undefined) {
       try {

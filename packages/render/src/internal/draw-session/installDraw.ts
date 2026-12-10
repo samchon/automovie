@@ -169,6 +169,8 @@ export function installDraw<Props = unknown>(
         resolveView: prepareInspectionCameraViewResolver(),
         resolvePreparedView: prepareInspectionCameraViewResolver(),
         downsampler: createDrawDownsampler(renderer),
+        packedBuffers: [],
+        queue: Promise.resolve(undefined),
       };
     }));
   }

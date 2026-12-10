@@ -57,8 +57,20 @@ export interface ILoaded {
   /** Reusable `gl.readPixels` buffer sized to the drawn supersampled raster. */
   readBuffer?: Uint8Array;
 
-  /** Reusable downsampled top-down RGBA buffer sized to the output raster. */
-  packedBuffer?: Uint8Array;
+  /**
+   * Downsampled top-down RGBA buffers sized to the output raster that no call
+   * in flight holds: a call takes one for its readback and returns it once its
+   * bytes are encoded or sent.
+   */
+  packedBuffers: Uint8Array[];
+
+  /**
+   * Settles when the latest call has queued its readback. Calls place and draw
+   * one at a time in arrival order and overlap only while reading back, so a
+   * host that sends the next call early overlaps this readback with that
+   * placement.
+   */
+  queue: Promise<undefined>;
 
   /** Lazy WebGL2 GPU 1x / 2x2 filter and async PBO readback helper. */
   downsampler?: IDrawDownsampler;
