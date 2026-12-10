@@ -43,8 +43,8 @@ Confirmed on these heads:
 
 `test-run` 48447809999 failures by owner (`gh run view 48447809999 --repo samchon/automovie --log-failed`):
 
-- motion-core (17 tests in 11 files): Base x3 (neutral transitions, the surface swimmer's waterline, the surface swim strokes), Intercept's staged two-hand catch, Meeting mixed rig, Reach ankle cross and strike keys, Repeat meeting stroke, Step locomote turn, Weapon strike, `prepareFitHumanLimb` continuation, `prepareMountHang` x2, Gait x2 and Touch shoulder pat. Also Reach "Exercise hand and held-prop reaches and their public input refusals", which ran out its 120 s at 154.8 s (177.6 s in 48434399194 and 142.4 s in 48455450282; it passed in 114.2 s in 48452217814).
-- motion-combat (15 tests in 9 files): WeaponStageBlade hanging guard, Firearm shot, Fencing x3, Melee x2, StageFight x3, StrikeKick, Reaction rows, Court defender and `prepareSprintStart` x2.
+- motion-core (18 tests in 12 files): WeaponStageBlade hanging guard (public `authoring/`, refusing in `prepareHumanArmSeedHold` per motion-combat's 11:45 dossier line), Base x3 (neutral transitions, the surface swimmer's waterline, the surface swim strokes), Intercept's staged two-hand catch, Meeting mixed rig, Reach ankle cross and strike keys, Repeat meeting stroke, Step locomote turn, Weapon strike, `prepareFitHumanLimb` continuation, `prepareMountHang` x2, Gait x2 and Touch shoulder pat. Also Reach "Exercise hand and held-prop reaches and their public input refusals", which ran out its 120 s at 154.8 s (177.6 s in 48434399194 and 142.4 s in 48455450282; it passed in 114.2 s in 48452217814).
+- motion-combat (14 tests in 8 files): Firearm shot, Fencing x3, Melee x2, StageFight x3, StrikeKick, Reaction rows, Court defender and `prepareSprintStart` x2.
 - motion-everyday (5 tests in 3 files): SeatedTransitions, `seatedTransitionsCrossAnkleOverKnee` and `prepareStandingExercise` x3.
 - cli, new: two `renderVideoImplementation.test.ts` tests. "render progress" expects the draw host's last call `['draw-frame', 2]` when the draw stops and gets `['write-frame', 1]`; "render checkpoint resume" expects the redrawn suffix `[0, 0.25, 0.5]` and gets `0.75` as well. cli passed in 48440540451 (2aeeee1283). Of the commits since, e82a6668f1 overlaps each frame's readback and upload with the next frame's draw, and both diffs show a stop one frame behind the draw. That this commit caused it is an inference from the diffs; nobody has reproduced it. The test is scaffold-cli's and the pipeline render-perf's, routed by triage-wiki's 11:03 dossier line (#4982): `renderDrawnVideo` now draws `DRAWN_AHEAD` (2) frames ahead.
 
@@ -125,7 +125,7 @@ Each commit from 5258aa6bcc to 3f152a1e28 that touches a test, a tolerance, a li
 
 ## #4994 skip census
 
-2026-12-10 11:04, HEAD 832a0078fa: 10 `Skipped until #4994` sites in 5 files, unchanged since 375c3404a1. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1. 8e107d14fc lifted the `mountInspectorScene.test.ts` site. 0c919ed04c lifted the nine of 9378ae0087.
+2026-12-10 11:57, HEAD 7a01d079d4: 10 `Skipped until #4994` sites in 5 files, unchanged since 375c3404a1. Mat 5 (supine rows) and humanCoupledSupportWalk 1 are motion-everyday's; WeaponStageBlade 2, Phases 1 and wipe 1 are motion-core's (`authoring/` and the `weapon*` kernels, per motion-combat's 11:45 dossier line). An uncommitted working-tree edit lifts the humanCoupledSupportWalk site; it counts when committed. 8e107d14fc lifted the `mountInspectorScene.test.ts` site. 0c919ed04c lifted the nine of 9378ae0087.
 
 ## #4883 vacuous-pass audit
 
