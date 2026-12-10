@@ -156,3 +156,10 @@ Most of #5079 is wording or required fields (handover). Two forms changed what a
     - `extractRecoveryMeshSections` forwarded the optional `IAutoMovieRecoveryInput.criticalPolicy`;
     - the public `AutoMovieRecoveryGeometry.critical` has no caller in the repository.
   - Applied: one classifier, under which an open sheet's boundary vertex with a regular-path fan is no event. Closed meshes keep their stations.
+
+## F9. Exact stills keep the time of prepared motion witnesses (#5102, #5109)
+
+- The first actual `one-step` diagnostic sheet showed Miyagi's frozen-hold cube at 3.150 s and at frame 95, 3.1666666666666665 s. Its two world points were identical. The 3.150 s sample had no output-frame address. The nearest-frame assignment was appropriate for delivery and did not describe the exact still.
+- Revision `25914aca51` keeps the active interval and measured source time at an off-grid still. It draws a point at its exact observation. An addressed delivery frame keeps nearest-frame assignment, and a draft frame uses its declared source window. Scoped local session `80496` passed 368 Render tests and 28 Engine tests, including all three sampling cases.
+- Actual retake (2026-12-11 05:45–05:49 KST, session `83823`) rendered both original still addresses on SwiftShader, Chromium 159.0.8154.6, from clean examples `312d4e0e77`. The 3.150 s cell retained the frozen-hold interval from 0.8333333333333334 to 3.1666666666666665 s with no point. Frame 95 retained the original position `(-2.594244, 1.142508, 8.275230)` metres and showed the amber cube next to Miyagi's back. The inspected sheet and record remain under `movies/shorts/bench-basketball/media/capture/one-step/render-exact-clock-20261211-054557/` in the examples checkout.
+- The SDK runtime source digest `e898ab2731e2ad3a5d6a5879e7f851469fb388517b5aa30d60a24ab969a09fc6` matched at start and exit. Campaign HEAD moved from `b195c08233` to `c69e885bcb` during independent Gallery and evidence commits. The Render tree and the linked examples revision matched at both boundaries.
