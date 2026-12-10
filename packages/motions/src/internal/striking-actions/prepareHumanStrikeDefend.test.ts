@@ -321,14 +321,16 @@ describe("prepareHumanStrikeDefend", () => {
   });
 
   // The striker's own next defence may take over its return once the
-  // strike has landed, so a counter can be defended in time.
+  // strike has landed, so a counter can be defended in time. Each strike is
+  // met by the defence its line takes: the hook by a parry, the round kick
+  // at the thigh by a check.
   test("lets a defence cut a punch's or a kick's return from its impact", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    const params = { kind: "parry", against: "jab", outcome: "late" } as const;
-    for (const [name, strike] of [
-      ["punch", { punch: { technique: "hook", hand: "rear" } }],
-      ["kick", { kick: { technique: "round", leg: "rear", region: "thighOuterLeft" } }],
+    for (const [name, kind, strike] of [
+      ["punch", "parry", { punch: { technique: "hook", hand: "rear" } }],
+      ["kick", "check", { kick: { technique: "round", leg: "rear", region: "thighOuterLeft" } }],
     ] as const) {
+      const params = { kind, against: "jab", outcome: "late" } as const;
       const segment: IAutoMovieMotionHumanSegment = defended(body, params, strike)
         .performance.segments("a")
         .find((candidate) => candidate.name === name)!;
