@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieActingRhythmError,
   IAutoMovieCompiledEffect,
   IAutoMovieContactReceipt,
   IAutoMovieDeliveryContentAudit,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieFilmSound,
   IAutoMovieFluidDomain,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieMotionError,
   IAutoMovieLowerFilmSoundEvents,
   IAutoMovieMark,
   IAutoMoviePathLocomotion,
@@ -315,10 +317,10 @@ export namespace IAutoMovieRenderFilmProduction {
   }
 
   /** The whole-performance findings and coverage shared by inspection samples. */
-  export type IVerdicts = Pick<
-    IAutoMovieInspectionDiagnostics,
-    "findings" | "coverage"
-  >;
+  export interface IVerdicts extends Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
+    /** Recoverable motion refusals and acting warnings on the film clock. */
+    motionDiagnostics?: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError)[];
+  }
 
   /** The camera requirements of one placed sample. */
   export interface IInspectionCamera {

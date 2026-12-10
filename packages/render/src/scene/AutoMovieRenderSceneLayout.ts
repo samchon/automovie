@@ -16,6 +16,7 @@ import { buildScenePropArticulation } from "../internal/scene-assembly/buildScen
 import { captureMetricFrame as captureMetricFrameInternal } from "../internal/scene-assembly/captureMetricFrame";
 import { createMetricOrthographicCamera as createMetricOrthographicCameraInternal } from "../internal/scene-assembly/createMetricOrthographicCamera";
 import { createRenderSphereGeometry } from "../internal/scene-assembly/createRenderSphereGeometry";
+import { buildSceneSoftProps } from "../internal/soft-surface/buildSceneSoftProps";
 import type { IAutoMovieRenderBuildPropArticulationProps } from "./IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "./IAutoMovieRenderBuiltPropArticulation";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
@@ -117,6 +118,13 @@ export namespace AutoMovieRenderSceneLayout {
    * failed ownership and preserves the same failure for repeated callers.
    */
   export const buildMaterialLibrary: typeof buildMaterialLibraryInternal = buildMaterialLibraryInternal;
+
+  /**
+   * Mount evaluated world-space cloth and cord frames in an existing scene.
+   * A subject keeps its mesh when it appears in consecutive updates. Dispose
+   * the projection when the scene stops using it.
+   */
+  export const buildSoftProps: typeof buildSceneSoftProps = buildSceneSoftProps;
 
   /**
    * Project one derived plant and its arrangement into GPU-instanced batches.

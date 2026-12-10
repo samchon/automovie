@@ -191,6 +191,7 @@ export function findCollisionWitness(
       solid: holderSolid.solid,
       allowance,
       budget,
+      ...(props.observeAllowed === undefined ? {} : { observeAllowed: props.observeAllowed }),
       ...(separatedMargin === undefined ? {} : { separatedMargin }),
       onSeparated: (margin: number): void => {
         if (separatedMargin === undefined || margin > separatedMargin)

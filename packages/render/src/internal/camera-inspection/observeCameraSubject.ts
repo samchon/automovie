@@ -11,6 +11,7 @@ import { hasStockCameraBounds } from "./hasStockCameraBounds";
 import { isDisplayed } from "./isDisplayed";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { outsidePlane } from "./outsidePlane";
+import { projectedRectangle } from "./projectedRectangle";
 import { sampleCameraOcclusion } from "./sampleCameraOcclusion";
 
 /** Grade one subject and retain settled geometry when no sparse ray will run. */
@@ -30,8 +31,10 @@ export function observeCameraSubject(
   }
   if (target === undefined || !isDisplayed(scene, target)) return unavailable();
 
-  camera.updateWorldMatrix(true, false);
-  target.updateWorldMatrix(true, true);
+  if (prepared?.worldCurrent !== true) {
+    camera.updateWorldMatrix(true, false);
+    target.updateWorldMatrix(true, true);
+  }
   const meshes: Mesh[] | undefined =
     props.targetBounds === undefined && scene.overrideMaterial === null
       ? listCameraSubjectMeshes(target, camera)
@@ -77,6 +80,9 @@ export function observeCameraSubject(
     prepared.meshes = meshes;
     prepared.bounds = bounds;
   }
+  if (prepared?.readScreenBox === true &&
+      (framing === "possible" || framing === "crosses-side" || framing === "outside"))
+    prepared.screenBox = projectedRectangle(bounds, projection, false);
   const triangleBudget: number = props.triangleBudget ?? 0;
   const witnesses: IAutoMovieCameraInspection.IWitnesses | undefined =
     (framing === "possible" || framing === "crosses-side") &&
@@ -90,6 +96,7 @@ export function observeCameraSubject(
           projection,
           frustum,
           triangleBudget,
+          ...(prepared?.worldCurrent === true ? { worldCurrent: true as const } : {}),
         })
       : undefined;
   return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({

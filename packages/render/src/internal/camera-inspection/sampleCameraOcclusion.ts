@@ -18,6 +18,7 @@ import type { ICameraPixelRectangle } from "./ICameraPixelRectangle";
 import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps";
 import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
 import { projectedRectangle } from "./projectedRectangle";
+import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { supportsRay } from "./supportsRay";
 
 /**
@@ -40,7 +41,7 @@ export function sampleCameraOcclusion(
     targetMeshes.add(object);
   });
 
-  scene.updateMatrixWorld();
+  if (props.worldCurrent !== true) scene.updateMatrixWorld();
   const world: Box3 = new Box3();
   let triangles: number = 0;
   let supportedTarget: boolean = true;
@@ -137,17 +138,20 @@ export function sampleCameraOcclusion(
         blocker.distance < subject.distance - epsilon
       ) {
         ++witnesses.blocked;
-        witnesses.blocker ??= {
-          x: blocker.point.x,
-          y: blocker.point.y,
-          z: blocker.point.z,
-        };
+        if (witnesses.blocker === undefined) {
+          witnesses.blocker = {
+            x: blocker.point.x,
+            y: blocker.point.y,
+            z: blocker.point.z,
+          };
+          witnesses.blockerPath = readRenderInspectionEntityPath({ root: scene, object: blocker.object });
+        }
       } else if (
         !unsupportedBlocker &&
         (blocker === undefined || blocker.distance > subject.distance + epsilon)
       ) {
         ++witnesses.clear;
-      }
+      } else witnesses.uncertain = (witnesses.uncertain ?? 0) + 1;
     }
   return witnesses;
 }

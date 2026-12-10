@@ -248,6 +248,11 @@ export function observeLayer(
         required,
         location,
       );
+      if (outcome.separation < 0)
+        findings.push(createCollisionFinding(
+          identity, paths, "frame", true, outcome.separation, outcome.allowance, outcome.point,
+          { time: props.time }, true,
+        ));
       continue;
     }
     if (outcome.success && outcome.type === "clear") continue;

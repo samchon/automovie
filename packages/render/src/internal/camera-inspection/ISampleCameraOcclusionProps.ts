@@ -38,4 +38,7 @@ export interface ISampleCameraOcclusionProps {
    * Total candidate triangle count allowed for this witness pass.
    */
   triangleBudget: number;
+
+  /** Scene world matrices were updated for the whole sample by the caller. */
+  worldCurrent?: true;
 }

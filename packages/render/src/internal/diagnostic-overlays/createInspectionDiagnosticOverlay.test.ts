@@ -100,7 +100,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     assert.notEqual(seen[2], seen[1]);
   });
 
-  test("draws only located errors of the sample's own time", (): void => {
+  test("draws located errors and warnings of the sample's own time", (): void => {
     const { seen, draw } = harness();
     const legend: IAutoMovieInspectionLegendEntry[] = draw([
       { x: 1, category: "warning" },
@@ -108,8 +108,15 @@ describe("createInspectionDiagnosticOverlay", (): void => {
       { x: 3, filmTime: 2 },
       { x: 4, filmTime: 1 },
     ]);
-    assert.deepEqual(legend, [{ label: "production error", color: 0xff0000, count: 1 }]);
-    assert.ok(Math.abs(left(seen[0]) - 3.975) <= VERTEX_TOLERANCE);
+    assert.deepEqual(legend, [
+      { label: "production error", color: 0xff0000, count: 1 },
+      { label: "production warning", color: 0xe6a300, count: 1 },
+    ]);
+    const group: THREE.Object3D | undefined = seen[0];
+    assert.ok(group !== undefined);
+    const bounds: THREE.Box3 = new THREE.Box3().setFromObject(group);
+    assert.ok(Math.abs(bounds.min.x - 0.975) <= VERTEX_TOLERANCE);
+    assert.ok(Math.abs(bounds.max.x - 4.025) <= VERTEX_TOLERANCE);
   });
 
   test("renders without attaching anything when no witness is located or findings are empty", (): void => {

@@ -1,11 +1,13 @@
 import type {
   IAutoMovieCameraInspection,
+  IAutoMovieCameraError,
   IAutoMovieEnvironment,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionView,
   IAutoMovieResult,
   IAutoMovieSubjectBox,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
@@ -21,6 +23,7 @@ import type {
 
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
+import type { IAutoMovieRenderFilm } from "../film/IAutoMovieRenderFilm";
 import type { CameraFrameEdgeSurface } from "../internal/camera-inspection/CameraFrameEdgeSurface";
 import { createInspectionProjectionKey } from "../internal/camera-inspection/createInspectionProjectionKey";
 import { createRecordedInspectionProjectionKey } from "../internal/camera-inspection/createRecordedInspectionProjectionKey";
@@ -32,6 +35,8 @@ import { observeInspectionCamera } from "../internal/camera-inspection/observeIn
 import { observePlacedInspectionCamera } from "../internal/camera-inspection/observePlacedInspectionCamera";
 import { planInspectionStationViews } from "../internal/camera-inspection/planInspectionStationViews";
 import { prepareInspectionCameraViewResolver } from "../internal/camera-inspection/prepareInspectionCameraViewResolver";
+import { precheckCamera } from "../internal/camera-inspection/precheckCamera";
+import { precheckFilmCamera } from "../internal/camera-inspection/precheckFilmCamera";
 import { resolveInspectionCameraView } from "../internal/camera-inspection/resolveInspectionCameraView";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 
@@ -201,6 +206,9 @@ export namespace AutoMovieRenderInspectionCamera {
     readonly maxOcclusionRatio?: number;
     /** Optional certified envelope of the whole posed subject in world metres. */
     readonly targetBounds?: IAutoMovieSubjectBox;
+
+    /** Minimum projected height as a fraction of the frame for a planned shot scale. */
+    readonly minScreenHeight?: number;
   }
 
   /** Settled sample and its active source requirements. */
@@ -350,6 +358,63 @@ export namespace AutoMovieRenderInspectionCamera {
     props: AutoMovieRenderInspectionCamera.IObserveProps,
   ): IAutoMovieCameraInspection.IResult {
     return observeInspectionCamera(props);
+  }
+
+  /** Cadence and triangle budget of a CPU-only visibility pre-check. */
+  export interface IPrecheckOptions {
+    /** Samples per film second, with at least one at each shot's start. */
+    rate?: number;
+
+    /** Largest number of triangles admitted per required-subject check. */
+    triangleBudget?: number;
+  }
+
+  /** A settled scene and the targets the camera should show. */
+  export interface IPrecheckSample {
+    scene: Scene;
+    camera: Camera;
+    targets: readonly IObservePlacedRequirement[];
+  }
+
+  /** A shot occurrence placed on the film clock. */
+  export interface IPrecheckShot {
+    id: string;
+    from: number;
+    to: number;
+    sample: (filmTime: number) => IPrecheckSample | Promise<IPrecheckSample>;
+  }
+
+  /** The independently observed evidence for a target at one sample. */
+  export interface IPrecheckObservation {
+    shot: string;
+    subject: string;
+    filmTime: number;
+    result: IAutoMovieCameraInspection.IResult;
+    screenBox?: IAutoMovieCameraError.IScreenBox;
+  }
+
+  /** Every sampled camera observation, including unavailable evidence. */
+  export interface IPrecheckReport {
+    observations: IPrecheckObservation[];
+  }
+
+  /** A pre-check keeps the observations even when it finds an occlusion. */
+  export type IPrecheckResult = IAutoMovieValidation<IPrecheckReport, IAutoMovieCameraError, IPrecheckReport>;
+
+  /** Sample authored shots for sparse visibility and framing, without WebGL. */
+  export function precheck(
+    props: IPrecheckOptions & { shots: readonly IPrecheckShot[] },
+  ): Promise<IPrecheckResult> {
+    return precheckCamera(props);
+  }
+
+  /** Mount and sample a film's delivery camera without starting a browser. */
+  export function precheckFilm<Source>(
+    name: string,
+    film: IAutoMovieRenderFilm<Source>,
+    options?: IPrecheckOptions,
+  ): Promise<IPrecheckResult> {
+    return precheckFilmCamera(name, film, options);
   }
 
   /**

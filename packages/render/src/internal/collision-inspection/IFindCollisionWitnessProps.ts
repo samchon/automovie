@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
@@ -29,6 +29,14 @@ export interface IFindCollisionWitnessProps {
     moverJoint: string | undefined,
     holderJoint: string | undefined,
   ) => number;
+  /** Record a measured contact that did not exceed the pair's current limit. */
+  readonly observeAllowed?: (
+    point: IAutoMovieVector3,
+    separation: number,
+    mover: string,
+    moverJoint: string | undefined,
+    holderJoint: string | undefined,
+  ) => void;
   /**
    * Comparisons and triangle visits the frame may still spend.
    */

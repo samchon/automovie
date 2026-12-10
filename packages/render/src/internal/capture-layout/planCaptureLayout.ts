@@ -21,8 +21,8 @@ import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
  * {@link measureRasterSheetCaption} gives, so every caption keeps every word
  * that identifies its cell.
  *
- * A cell keeps the still's proportions, so a portrait still gives upright
- * cells, and never enlarges the still. The smallest cell decides how many cells
+ * A cell keeps the still's proportions as pixel rounding permits, so a portrait
+ * still gives upright cells. The smallest cell decides how many cells
  * one sheet can hold; when the cells do not fit one sheet they are spread
  * evenly over as few sheets as hold them. Cells come in groups of `group`, such
  * as the views and passes of one instant: when a group fits a row, a sheet
@@ -76,10 +76,10 @@ export function planCaptureLayout(
   );
 
   // The caption strip under a cell: as many lines as the longest caption wraps to at the cell's width.
-  function strip(cell: number): ICaptureLayoutStrip {
+  function strip(cell: number, width: number = cellWidth(cell)): ICaptureLayoutStrip {
     const lines: number = countRasterSheetLines(
       props.captions,
-      Math.max(1, Math.floor((width * cell) / height + CAPTURE_LAYOUT_EPSILON)),
+      width,
       cell,
     );
     return { lines, height: measureRasterSheetCaption(cell, lines) };
@@ -139,6 +139,21 @@ export function planCaptureLayout(
         budget.pixels
     )
       cell--;
+    // Width still needs its own bound when rounding the short side to 1 px.
+    let rasterWidth: number = Math.min(cellWidth(cell), Math.floor(budget.longest / columns));
+    let caption: ICaptureLayoutStrip = strip(cell, rasterWidth);
+    while (rasterWidth > 0 && (
+      cell + caption.height > rowHeight ||
+      columns * rasterWidth * rows * (cell + caption.height) > budget.pixels
+    )) {
+      if (cell + caption.height > rowHeight) {
+        rasterWidth = 0;
+        break;
+      }
+      rasterWidth = Math.floor(budget.pixels / (columns * rows * (cell + caption.height)));
+      if (rasterWidth !== 0) caption = strip(cell, rasterWidth);
+    }
+    if (rasterWidth === 0) continue;
     const scale: number = cell / height;
     if (
       best === null ||
@@ -147,16 +162,15 @@ export function planCaptureLayout(
         (columns * rows < best.columns * best.rows ||
           (columns * rows === best.columns * best.rows && rows < best.rows)))
     )
-      best = { columns, rows, scale, cell };
+      best = { columns, rows, scale, cell, width: rasterWidth, strip: caption };
   }
 
-  // The widest grid always fits, since a sheet holds no more whole groups than a row of them times the rows.
   if (best === null)
-    throw new Error("A capture layout found no grid; this is a defect");
+    throw new Error("The capture budget cannot contain the requested cells and captions");
   return {
-    cell: { width: cellWidth(best.cell), height: best.cell },
-    caption: strip(best.cell).height,
-    lines: strip(best.cell).lines,
+    cell: { width: best.width, height: best.cell },
+    caption: best.strip.height,
+    lines: best.strip.lines,
     columns: best.columns,
     rows: best.rows,
     perSheet,

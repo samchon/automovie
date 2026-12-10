@@ -4,6 +4,7 @@ import type {
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
 /**
  * Film identity, production inspection sources, prepared geometry queries, the
@@ -27,6 +28,9 @@ export interface IInspectFilmProductionProps {
 
   /** The run's verdict reader; asked only in a capture or delivery sample. */
   verdicts?: () => IAutoMovieRenderFilmProduction.IVerdicts;
+
+  /** Located motion diagnostics prepared for this mount. */
+  motionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
 
   /** The one settled draw sample. */
   sample: IAutoMovieRenderDrawScene.IPlacedSample;

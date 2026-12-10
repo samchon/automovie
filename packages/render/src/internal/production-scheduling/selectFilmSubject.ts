@@ -20,6 +20,7 @@ import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
@@ -78,6 +79,12 @@ export function selectFilmSubject<VerdictSource>(
           ? undefined
           : (): IAutoMovieRenderFilmProduction.IVerdicts =>
               (packet ??= readVerdicts(readPerformance()));
+      let motionFindings: ReturnType<typeof projectMotionDiagnostics> | undefined;
+      const motionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
+        verdicts === undefined
+          ? undefined
+          : (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval): readonly IAutoMovieInspectionDiagnostics.IFinding[] =>
+              (motionFindings ??= projectMotionDiagnostics(verdicts().motionDiagnostics, film.fps))(filmTime, window);
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
@@ -105,6 +112,7 @@ export function selectFilmSubject<VerdictSource>(
           geometry,
           fps: film.fps,
           ...(verdicts === undefined ? {} : { verdicts }),
+          ...(motionDiagnostics === undefined ? {} : { motionDiagnostics }),
           sample,
         });
       const subject: IAutoMovieRenderDrawScene = {

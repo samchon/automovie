@@ -1,0 +1,108 @@
+import type {
+  IAutoMovieDrawnPicture,
+  IAutoMovieDrawnVideoResult,
+  IAutoMovieInspectionView,
+  IAutoMoviePlanVideoEncodingResult,
+} from "@automovie/interface";
+
+import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
+import type { IAutoMovieRenderPreviewProps } from "../../draw/IAutoMovieRenderPreviewProps";
+import { parseInspectionView } from "../inspection-identity/parseInspectionView";
+import { hashRasterImage } from "../raster-processing/hashRasterImage";
+import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
+import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
+
+/**
+ * Stream a review view using an independent source and presentation clock.
+ *
+ * Sample at `from + index / fps` while the instant lies before `to`. Give
+ * the encoder each picture once at `fps * slowMotion` with no soundtrack.
+ * Invoke no delivery checks or publication steps. On failure, release the
+ * encoder before returning the draw or encode error to the host.
+ */
+export async function renderPreview(
+  props: IAutoMovieRenderPreviewProps,
+): Promise<IAutoMovieDrawnVideoResult> {
+  const { from, to, fps, slowMotion, width, height }: IAutoMovieRenderPreviewProps =
+    props;
+  if (from < 0 || to <= from || to > props.session.subject.durationSeconds)
+    throw new RangeError("The preview interval must lie within the subject's duration");
+  if (fps <= 0 || slowMotion <= 0 || slowMotion > 1)
+    throw new RangeError("A preview requires a positive frame rate and speed in (0, 1]");
+
+  const last: number = Math.ceil((to - from) * fps) - 1;
+  const count: number = from + last / fps < to ? last + 1 : last;
+  if (count < 1 || count > MAXIMUM_FRAMES)
+    throw new RangeError(`A preview requires between 1 and ${MAXIMUM_FRAMES} frames`);
+  const playback: number = fps * slowMotion;
+  const plan: IAutoMoviePlanVideoEncodingResult = planVideoRawPipeEncoding({
+    spec: { ...props.spec, frameFormat: { fps: playback, width, height } },
+    durationSeconds: count / playback,
+    frameDir: "",
+    outputPath: props.outputPath,
+    audio: null,
+  });
+  const view: IAutoMovieInspectionView = parseInspectionView(props.view);
+  const times: number[] = Array.from(
+    { length: plan.frameCount },
+    (_: unknown, index: number): number => from + index / fps,
+  );
+  const steadyFit: boolean = view.type === "named" && !view.follow;
+  const clock: string = steadyFit ? `${from}/${fps}/${count}` : "";
+  const encoder: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession =
+    await props.streamEncode.begin(plan.args, {
+      width,
+      height,
+      frameCount: plan.frameCount,
+      frameRate: plan.frameRate,
+      transparent: false,
+    });
+  const frames: IAutoMovieDrawnVideoResult["frames"] = [];
+  try {
+    for (const [index, seconds] of times.entries()) {
+      const { picture }: Pick<IAutoMovieDrawnPicture, "picture"> = await props.session.draw(
+        {
+          seconds,
+          view: props.view,
+          request: props.request,
+          width,
+          height,
+          frame: steadyFit ? (index === 0 ? times : []) : [seconds],
+          ...(steadyFit && {
+            framing: { type: index === 0 ? "prepare" : "reuse", clock },
+          }),
+          scale: 1,
+          ...(props.overlay
+            ? { drawInspectionDiagnostics: true, witnessWindow: {
+                start: index === 0 ? from : from + (index - 0.5) / fps,
+                end: index === times.length - 1 ? to : from + (index + 0.5) / fps,
+              } }
+            : { omitInspectionDiagnostics: true }),
+        },
+        `Preview frame ${index} at ${seconds} s`,
+      );
+      await encoder.writeFrame({
+        rgba: new Uint8Array(
+          picture.pixels.buffer,
+          picture.pixels.byteOffset,
+          picture.pixels.byteLength,
+        ),
+      });
+      frames.push({
+        index,
+        seconds,
+        file: props.outputPath,
+        hash: hashRasterImage(picture),
+      });
+    }
+    await encoder.end({ frames });
+  } catch (error: unknown) {
+    try {
+      await encoder.abort();
+    } catch (abort: unknown) {
+      throw new AggregateError([error, abort], "Preview and encoder cleanup failed");
+    }
+    throw error;
+  }
+  return { frames, args: plan.args, frameRate: plan.frameRate };
+}

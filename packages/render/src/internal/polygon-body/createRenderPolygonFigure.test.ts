@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
+import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
+import { readCollisionTopology } from "../collision-inspection/readCollisionTopology";
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 import { createRenderPolygonFigure } from "./createRenderPolygonFigure";
@@ -14,6 +17,56 @@ function face(figure: AutoMovieRenderHumanPolygon.IFigure): THREE.Object3D | und
 }
 
 describe("createRenderPolygonFigure", (): void => {
+  test("registers every solid face mark and excludes only its fitted neighbors", (): void => {
+    const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({
+      evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture,
+    });
+    try {
+      const head: THREE.Mesh = figure.drawing.parts.get("head")!;
+      const helmet: THREE.Object3D = new THREE.Object3D();
+      helmet.name = "helmet";
+      figure.object.add(helmet);
+      for (const opening of [0, 20]) {
+        const previous: THREE.Object3D | undefined = face(figure)?.getObjectByName("human.cartoon.brow.left");
+        const prior: ReturnType<typeof readCollisionJointedBody> = readCollisionJointedBody(figure.object);
+        bindCollisionJointedBody(figure.object, {
+          parts: [...(prior?.parts ?? [head]), ...(prior?.parts.includes(helmet) ? [] : [helmet])],
+          exclusions: [...(prior?.exclusions ?? [[head, helmet] as const]),
+            ...(previous === undefined ? [] : [[helmet, previous] as const]),
+          ],
+          give: 0,
+        });
+        figure.place({ posed: fixture.posed }, { jaw: { opening } });
+        const current: THREE.Object3D | undefined = face(figure);
+        const body: ReturnType<typeof readCollisionJointedBody> =
+          readCollisionJointedBody(figure.object);
+        assert.ok(current !== undefined && body !== undefined);
+        const excluded = (a: THREE.Object3D, b: THREE.Object3D): boolean =>
+          body.exclusions.some(([first, second]): boolean =>
+            (first === a && second === b) || (first === b && second === a),
+          );
+        assert.ok(excluded(head, helmet));
+        if (previous !== undefined) {
+          assert.ok(excluded(helmet, current.getObjectByName("human.cartoon.brow.left")!));
+          assert.equal(excluded(helmet, current.getObjectByName("human.cartoon.brow.right")!), false);
+        }
+        for (const [index, mark] of current.children.entries()) {
+          assert.ok(mark instanceof THREE.Mesh);
+          assert.ok(body.parts.includes(mark), mark.name);
+          assert.ok(excluded(head, mark), mark.name);
+          assert.equal(readCollisionTopology(mark.geometry)?.closed, true, mark.name);
+          for (const other of current.children.slice(0, index))
+            assert.ok(excluded(other, mark), `${other.name} / ${mark.name}`);
+        }
+        assert.ok(body.parts.every((part: THREE.Object3D): boolean =>
+          !part.name.startsWith("human.cartoon.") || current.children.includes(part),
+        ));
+      }
+    } finally {
+      figure.dispose();
+    }
+  });
+
   test("builds the cartoon face once per head pose and expression, declaring its marks for collision", (): void => {
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture });
     try {
@@ -23,11 +76,11 @@ describe("createRenderPolygonFigure", (): void => {
       assert.ok(readCollisionJointedBody(figure.object)?.parts.some((part: THREE.Object3D): boolean => part.name === "human.cartoon.nose"));
       figure.place({ posed: fixture.posed });
       assert.equal(face(figure), first);
-      figure.place({ posed: fixture.posed }, undefined, { units: [{ unit: "tongueOut", intensity: 1, side: "both" }] });
+      figure.place({ posed: fixture.posed }, undefined, { units: [], mouth: { tongue: {} } });
       const second: THREE.Object3D | undefined = face(figure);
       assert.notEqual(second, first);
       assert.equal(first.parent, null);
-      assert.deepEqual(figure.unsupported, ["tongueOut"]);
+      assert.deepEqual(figure.unsupported, ["mouth.tongue"]);
     } finally {
       figure.dispose();
     }
@@ -88,6 +141,42 @@ describe("createRenderPolygonFigure", (): void => {
       figure.place({ posed: fixture.posed }, undefined, undefined);
       assert.equal(face(figure), neutralFace);
       assert.equal(frontQueries, afterNeutralQueries);
+    } finally {
+      figure.dispose();
+    }
+  });
+
+  test("moves the pupils during changing gaze and preserves the other face marks and bindings", (): void => {
+    const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({
+      evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture,
+    });
+    try {
+      figure.place({ posed: fixture.posed });
+      const faceGroup: THREE.Object3D | undefined = face(figure);
+      const pupil: THREE.Object3D | undefined = faceGroup?.getObjectByName("human.cartoon.pupil.left");
+      const brow: THREE.Object3D | undefined = faceGroup?.getObjectByName("human.cartoon.brow.left");
+      assert.ok(pupil instanceof THREE.Mesh && brow instanceof THREE.Mesh);
+      const geometry: THREE.BufferGeometry = pupil.geometry;
+      const eyebrow: THREE.BufferGeometry = brow.geometry;
+      const start: number = pupil.geometry.boundingBox!.getCenter(new THREE.Vector3()).z;
+      const drive: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+        seed: "gaze",
+        gazeAt: (degrees: number) => ({ x: 1, y: 0, z: Math.tan(THREE.MathUtils.degToRad(degrees)) }),
+      });
+      for (const horizontal of [10, 20, 30, 0]) {
+        const sample: AutoMovieRenderHumanCartoon.IFaceSample = drive(horizontal, {
+          position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        });
+        figure.place({ posed: fixture.posed }, { eyes: sample.head.eyes });
+        assert.equal(face(figure), faceGroup);
+        assert.equal(pupil.geometry, geometry);
+        assert.equal(brow.geometry, eyebrow);
+        assert.ok(readCollisionJointedBody(figure.object)?.parts.includes(pupil));
+        assert.equal(readCollisionTopology(geometry)?.closed, true);
+        const current: number = pupil.geometry.boundingBox!.getCenter(new THREE.Vector3()).z;
+        if (horizontal > 0) assert.ok(current > start);
+        else assert.ok(Math.abs(current - start) < 1e-7);
+      }
     } finally {
       figure.dispose();
     }

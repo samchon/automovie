@@ -280,6 +280,7 @@ export function inspectFilmProduction(
       ...motion.findings,
       ...camera.findings,
       ...human.findings,
+      ...(sample.mode === "viewer" ? [] : (props.motionDiagnostics?.(sample.time.filmTime, sample.witnessWindow) ?? [])),
       ...(authored?.findings ?? []),
     ],
     coverage: [

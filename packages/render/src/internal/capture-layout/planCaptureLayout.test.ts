@@ -69,6 +69,15 @@ describe("planCaptureLayout", (): void => {
     assert.deepEqual(strip.cell, { width: 1000, height: 1 });
   });
 
+  test("bounds an extreme panorama after its shorter edge rounds up to one pixel", (): void => {
+    const layout: IAutoMovieCaptureLayout = plan({
+      width: 10_000, height: 20, count: 1, captions: ["Panorama"],
+      budget: { longest: 200, pixels: 40_000, smallest: 200, reduction: "area" },
+    });
+    assert.deepEqual(layout.cell, { width: 200, height: 1 });
+    assertWithinBudget(layout, 200, 40_000);
+  });
+
   test("splits cells over more sheets when the area, not an edge, binds", (): void => {
     const edges: IAutoMovieCaptureLayout = plan({ budget: { longest: 1568, pixels: 1568 * 1568, smallest: 200, reduction: "area" } });
     const tokens: IAutoMovieCaptureLayout = plan({});

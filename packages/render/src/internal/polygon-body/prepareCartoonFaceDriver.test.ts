@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import { test } from "vitest";
+
+import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+
+const HEAD: IAutoMovieRigidTransform = {
+  position: { x: 1, y: 2, z: 3 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+test("projects head-local gaze with signed angular bounds and a continuous rear crossing", (): void => {
+  const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+    seed: "actor",
+    gazeAt: (second: number) => ({
+      x: HEAD.position.x + (second < 3 ? 1 : -1),
+      y: HEAD.position.y + (second === 0 ? 2 : 0),
+      z: HEAD.position.z + (second === 1 ? 2 : second === 2 ? -2 : second === 3 ? 1e-6 : -1e-6),
+    }),
+  });
+  assert.equal(read(0, HEAD).head.eyes?.left?.vertical, 20);
+  assert.equal(read(1, HEAD).head.eyes?.left?.horizontal, 30);
+  assert.equal(read(2, HEAD).head.eyes?.right?.horizontal, -30);
+  assert.ok(Math.abs(read(3, HEAD).head.eyes?.right?.horizontal ?? Infinity) < 0.5);
+  assert.ok(Math.abs(read(4, HEAD).head.eyes?.right?.horizontal ?? Infinity) < 0.5);
+});
+
+test("holds timed expressions and gives focused, resting and conversing actors distinct blink counts", (): void => {
+  const counts: number[] = [];
+  for (const blink of ["focused", "rest", "conversing"] as const) {
+    const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+      seed: "performer", blink,
+      cues: [{ at: 1, ease: 2, units: [{ unit: "lipCornerPuller", side: "both", intensity: 1 }] }],
+    });
+    const value = (time: number, unit: AutoMovieRenderHumanCartoon.ActionUnit): number =>
+      read(time, HEAD).expression.units.find((row) => row.unit === unit)?.intensity ?? 0;
+    assert.equal(value(1, "lipCornerPuller"), 0);
+    assert.equal(value(2, "lipCornerPuller"), 0.5);
+    assert.equal(value(4, "lipCornerPuller"), 1);
+    let last: number = 0;
+    let count: number = 0;
+    for (let frame: number = 0; frame < 6_000; ++frame) {
+      const current: number = value(frame / 100, "eyesClosed");
+      assert.ok(current >= 0 && current <= 1);
+      if (current > 0 && last === 0) ++count;
+      last = current;
+    }
+    counts.push(count);
+    assert.equal(value(2, "lipCornerPuller"), 0.5);
+  }
+  assert.ok(counts[0]! >= 4 && counts[0]! <= 5);
+  assert.deepEqual(counts.slice(1), [17, 26]);
+});

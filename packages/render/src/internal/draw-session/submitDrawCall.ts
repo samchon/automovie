@@ -145,6 +145,7 @@ export async function submitDrawCall(
           picture.byShot,
           placed,
           clearMouths,
+          call.witnessWindow,
         );
       else if (scene.inspectPlaced !== undefined)
         updateInspectionTransforms(scene);
@@ -176,7 +177,10 @@ export async function submitDrawCall(
   const diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[] =
     renderWithInspectionDiagnostics({
       scene: composites ? beauty.displays.overlay : scene.scene,
-      diagnostics: delivery || shade !== "beauty" ? undefined : diagnostics,
+      diagnostics:
+        delivery || (shade !== "beauty" && call.drawInspectionDiagnostics !== true)
+          ? undefined
+          : diagnostics,
       render: (): void => {
         if (composites) drawBeautyOverlay(beauty, resolved.camera);
         else if (shade === "beauty" || shade === "graphics")

@@ -224,6 +224,9 @@ export namespace IAutoMovieRenderDrawScene {
     /** Film time with an exact delivery frame when available. */
     readonly time: IAutoMovieInspectionDiagnostics.ITime;
 
+    /** Source time window represented by this diagnostic review frame. */
+    readonly witnessWindow?: IAutoMovieInspectionDiagnostics.IInterval;
+
     /** The subject's settled world scene. Borrowed for this sample. */
     readonly scene: THREE.Scene;
 

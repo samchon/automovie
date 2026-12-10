@@ -1,13 +1,92 @@
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IBuildHumanCartoonFaceResult } from "../internal/polygon-body/IBuildHumanCartoonFaceResult";
+import { CARTOON_ACTION_UNIT_NUMBERS } from "../internal/polygon-body/CARTOON_ACTION_UNIT_NUMBERS";
 import { buildHumanCartoonFace } from "../internal/polygon-body/buildHumanCartoonFace";
+import { prepareCartoonFaceDriver } from "../internal/polygon-body/prepareCartoonFaceDriver";
 
 /**
  * Generator-independent inputs consumed by the original cartoon face drawing.
  * These marks express selected action units; they are not anatomical skin.
  */
 export namespace AutoMovieRenderHumanCartoon {
+  /** FACS names supported by the cartoon drawing. */
+  export type ActionUnit =
+    | "innerBrowRaiser"
+    | "outerBrowRaiser"
+    | "browLowerer"
+    | "upperLidRaiser"
+    | "cheekRaiser"
+    | "lidTightener"
+    | "lipCornerPuller"
+    | "lipCornerDepressor"
+    | "lipStretcher"
+    | "lipTightener"
+    | "lipPressor"
+    | "lipsPart"
+    | "jawDrop"
+    | "mouthStretch"
+    | "lidDroop"
+    | "eyesClosed";
+
+  /** The exact names accepted in {@link IUnitIntensity}. */
+  export const SUPPORTED_UNITS: readonly ActionUnit[] = Object.freeze(
+    Object.keys(CARTOON_ACTION_UNIT_NUMBERS) as ActionUnit[],
+  );
+
+  /** A timed expression with finite seconds and jaw displacements. */
+  export interface IFaceCue {
+    /** Second at which the cue begins its transition. */
+    at: number;
+
+    /** Transition time in seconds. Omission applies the cue at once. */
+    ease?: number;
+
+    /** Minimum time to hold the target after its transition, in seconds. */
+    hold?: number;
+
+    /** Target action units. Omitted actions ease toward neutral. */
+    units?: readonly IUnitIntensity[];
+
+    /** Target lip intensities, using the same channels as an expression. */
+    lips?: Partial<Record<
+      "lipCornerPuller" | "lipCornerDepressor" | "lipStretcher" | "lipTightener" | "lipPressor" | "lipsPart",
+      number | IBilateralMouthIntensity
+    >>;
+
+    /** Target jaw displacements. Omission eases toward neutral. */
+    jaw?: IHeadPoseJaw;
+  }
+
+  /** Inputs prepared once for an actor's face. */
+  export interface IFaceDriverProps {
+    /** Stable actor seed, independent of frame or sample order. */
+    seed: string;
+
+    /** Spontaneous blink cadence. Omission leaves blinking unscored. */
+    blink?: "rest" | "focused" | "conversing" | "none";
+
+    /** Optional target sampled in world metres at the current film second. */
+    gazeAt?: (filmTime: number) => IAutoMovieVector3 | undefined;
+
+    /** Cues in increasing time, with no overlapping transition intervals. */
+    cues?: readonly IFaceCue[];
+  }
+
+  /** A resolved cartoon face pose for one film second. */
+  export interface IFaceSample {
+    head: IHeadPose;
+    expression: IExpression;
+  }
+
+  /** Read any film second at the actual head transform, in any order. */
+  export type FaceDriver = (filmTime: number, head: IAutoMovieRigidTransform) => IFaceSample;
+
+  /** Prepare time-based eye, jaw and face action channels. */
+  export function prepareDriver(props: IFaceDriverProps): FaceDriver {
+    return prepareCartoonFaceDriver(props);
+  }
+
   /** Sided FACS intensities and optional named mouth actions. */
   export interface IExpression {
     /** Omitted units are neutral; overlapping unit/side activations refuse. */
@@ -19,7 +98,12 @@ export namespace AutoMovieRenderHumanCartoon {
 
   /** The mouth object of {@link IExpression}. */
   export type IExpressionMouth = {
-    /** Named scalar or bilateral [0,1] mouth action intensities. */
+    /**
+     * Named scalar or bilateral [0,1] mouth actions. The supported lip names
+     * are `lipCornerPuller`, `lipCornerDepressor`, `lipStretcher`,
+     * `lipTightener`, `lipPressor` and `lipsPart`. Nonzero intensities of the
+     * other names appear in the face's `unsupported` list.
+     */
     lips?: Partial<
       Record<
         | "upperLipRaiser"
@@ -117,12 +201,11 @@ export namespace AutoMovieRenderHumanCartoon {
    * metres with +X forward, +Y up and +Z left. Marks follow the shell front and
    * stay inside its projected silhouette. By default the bounds determine their
    * positions. A supplied stock anchor replaces its mark's default site. The
-   * marks are independent of collision.
+   * marks form closed solids with fitted collision exclusions on a figure.
    *
-   * Supported units are AU1/2/4/5/6/7/12/15/20/23/24/25/26/27/41/43. Named lip
-   * fields use the same units. Other actions, tongue and visemes are reported
-   * as unsupported. Gaze changes the pupils and jaw displacement changes the
-   * mouth marks. The caller supplies already admitted pose values.
+   * FACS actions use names such as `innerBrowRaiser` (AU1) and
+   * `lipCornerPuller` (AU12), listed in {@link SUPPORTED_UNITS}. Gaze moves the
+   * pupils, and jaw displacement moves the mouth marks.
    *
    * @param head Local polygon bounds and front query, with optional anchors.
    * @param expression Sided action units; omission means neutral.
@@ -136,14 +219,14 @@ export namespace AutoMovieRenderHumanCartoon {
     head: AutoMovieRenderHumanCartoon.IHeadBounds,
     expression?: AutoMovieRenderHumanCartoon.IExpression,
     pose?: AutoMovieRenderHumanCartoon.IHeadPose,
-  ): IBuildHumanCartoonFaceResult {
+  ): IFace {
     return buildHumanCartoonFace(head, expression, pose);
   }
 
   /** One FACS action unit's drawing intensity on one side or both. */
   export interface IUnitIntensity {
-    /** FACS action name; unsupported nonzero actions are reported. */
-    unit: string;
+    /** FACS action name, such as `browLowerer` (AU4). */
+    unit: ActionUnit;
     /** Drawing intensity from zero to one. */
     intensity: number;
     /** Anatomical side, or the same value on both sides. */

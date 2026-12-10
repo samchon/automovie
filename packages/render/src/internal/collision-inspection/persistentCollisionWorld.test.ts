@@ -195,21 +195,23 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       assert.deepEqual(stock, observePlacedSceneCollisions(props));
       assert.ok(stock.findings.some((f) => f.paths.includes("prop")));
 
-      // The same material object turned transparent: the prop's displayed
-      // surface is no longer admitted, in the persistent world as in the cold.
-      propMaterial.transparent = true;
-      assert.equal(syncPersistentCollisionWorld(world), true);
-      const transparent = observePersistentLayerCollisions(world, props, layer).result;
-      assert.deepEqual(transparent, observePlacedSceneCollisions(props));
-      assert.equal(transparent.findings.some((f) => f.paths.includes("prop")), false);
+      const edits: readonly (readonly [Partial<THREE.MeshBasicMaterial>, Partial<THREE.MeshBasicMaterial>])[] = [
+        [{ transparent: true }, { transparent: false }],
+        [{ visible: false }, { visible: true }],
+        [{ alphaTest: 0.5 }, { alphaTest: 0 }],
+        [{ side: THREE.BackSide }, { side: THREE.FrontSide }],
+      ];
+      for (const [edit, restore] of edits) {
+        Object.assign(propMaterial, edit);
+        assert.equal(syncPersistentCollisionWorld(world), true);
+        const observed = observePersistentLayerCollisions(world, props, layer).result;
+        assert.deepEqual(observed, observePlacedSceneCollisions(props), JSON.stringify(edit));
+        assert.equal(observed.findings.some((f) => f.paths.includes("prop")), false);
 
-      // Turned opaque again, it is read again.
-      propMaterial.transparent = false;
-      assert.equal(syncPersistentCollisionWorld(world), true);
-      assert.deepEqual(
-        observePersistentLayerCollisions(world, props, layer).result,
-        stock,
-      );
+        Object.assign(propMaterial, restore);
+        assert.equal(syncPersistentCollisionWorld(world), true);
+        assert.deepEqual(observePersistentLayerCollisions(world, props, layer).result, stock);
+      }
     } finally {
       floorGeo.dispose();
       propGeo.dispose();

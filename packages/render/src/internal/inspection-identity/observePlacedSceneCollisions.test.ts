@@ -5,6 +5,7 @@ import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieVector3 } from "@auto
 import * as THREE from "three";
 
 import { AutoMovieRenderInspection } from "../../index";
+import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { createCollisionShellGeometry } from "../test/render/createCollisionShellGeometry";
 
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
@@ -61,7 +62,13 @@ void test("permits overlap only at its named allowance and defers a sweep across
         }],
       }],
     });
-    assert.deepEqual(allowed.findings, []);
+    assert.equal(allowed.findings.length, 1);
+    const contact = allowed.findings[0]!;
+    assert.equal(contact.code, "permitted-contact");
+    assert.equal(contact.category, "warning");
+    assert.equal(contact.confidence, "confirmed");
+    assert.deepEqual(contact.paths, paths);
+    assert.equal(isBlockingInspectionFinding(contact), false);
     const physical = allowed.coverage
       .filter((row) => row.paths?.join() === paths.join())
       .map((row) => [row.basis, row.success ? "checked" : row.type]);
@@ -76,11 +83,57 @@ void test("permits overlap only at its named allowance and defers a sweep across
     assert.equal(later.findings.length, 1);
     assert.deepEqual(later.findings[0]?.paths, paths);
     assert.equal(later.findings[0]?.witness.time?.outputFrame, 15);
+    assert.equal(isBlockingInspectionFinding(later.findings[0]!), true);
     assert.ok(later.coverage.some((row) =>
       row.success && row.basis === "static" && row.paths?.join() === paths.join(),
     ));
   } finally {
     box.dispose();
+    material.dispose();
+  }
+});
+
+void test("keeps exact drawn contact within its authored depth visible without releasing deeper overlap", async (): Promise<void> => {
+  const geometry: Awaited<ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>> =
+    await AutoMovieEnginePhysicalGeometry.prepare();
+  const root: THREE.Scene = new THREE.Scene();
+  const cuboid: THREE.BoxGeometry = new THREE.BoxGeometry();
+  const drawn: THREE.BufferGeometry = new THREE.BufferGeometry().copy(cuboid);
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const thigh: THREE.Mesh = new THREE.Mesh(drawn, material);
+  const bench: THREE.Mesh = new THREE.Mesh(drawn, material);
+  thigh.name = "thigh";
+  bench.name = "bench";
+  root.add(thigh, bench);
+  const read = (): ReturnType<typeof observePlacedSceneCollisions> => {
+    root.updateMatrixWorld(true);
+    return observePlacedSceneCollisions({
+      time: { filmTime: 0.5 },
+      layers: [{
+        id: "seated", root, localSeconds: 0.5, required: true,
+        allowances: [{ first: "thigh", second: "bench", startSeconds: 0, endSeconds: 1, maxPenetration: 0.015 }],
+      }],
+      geometry,
+      limits: { comparisons: 10_000, posedVertices: 5_000, surfaceTriangles: 100_000, sweptCells: 0 },
+    });
+  };
+  try {
+    // Stagger the faces to put corners inside the opposite solid. The first
+    // overlap is 10 mm along X, inside the 15 mm authored contact allowance.
+    thigh.position.set(0.99, 0.1, 0.1);
+    const permitted = read().findings;
+    assert.deepEqual(permitted.map((finding) => [finding.code, finding.category, isBlockingInspectionFinding(finding)]), [
+      ["permitted-contact", "warning", false],
+    ]);
+    assert.ok(permitted[0]!.witness.point !== undefined);
+    thigh.position.x = 0.94;
+    const deeper = read().findings;
+    assert.deepEqual(deeper.map((finding) => [finding.code, finding.category, isBlockingInspectionFinding(finding)]), [
+      ["scene-penetration", "error", true],
+    ]);
+  } finally {
+    cuboid.dispose();
+    drawn.dispose();
     material.dispose();
   }
 });

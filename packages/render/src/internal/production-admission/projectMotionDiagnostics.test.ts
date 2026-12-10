@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics, IAutoMovieMotionError } from "@automovie/interface";
+import { test } from "vitest";
+
+import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
+import { select } from "../diagnostic-overlays/select";
+import { projectMotionDiagnostics } from "./projectMotionDiagnostics";
+
+test("shows a recoverable refusal's timed witness on the nearest frame without blocking release", (): void => {
+  const point = { x: 1, y: 2, z: 3 };
+  const common = {
+    path: "hand",
+    value: 2,
+    expected: "Reach the intended grip point",
+    reason: "The wrist falls short",
+    fix: "Move the body within reach",
+    location: { subject: "actor", filmTime: 0.123, point },
+  };
+  const refusal: IAutoMovieMotionError = {
+    ...common, domain: "motion", kind: "reach", severity: "error",
+    performer: "actor", act: "grip", instance: 1, axis: "hand", feasible: null,
+  };
+  const rhythm: IAutoMovieActingRhythmError = {
+    ...common, domain: "rhythm", kind: "frozen-hold", severity: "warning", span: [0.1, 0.2],
+  };
+  const filmTime: number = 4 / 30;
+  const read: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([refusal, rhythm], 30);
+  const findings: IAutoMovieInspectionDiagnostics["findings"] = read(filmTime);
+  assert.equal(findings.length, 2);
+  assert.equal(findings[0]?.witness.time?.filmTime, 0.123);
+  assert.ok(findings.every((finding): boolean => !isBlockingInspectionFinding(finding)));
+  assert.deepEqual(select({ scope: "film", time: { filmTime }, coverage: [], findings }), [
+    { point, color: 0xff0000 }, { point, color: 0xe6a300, warning: true },
+  ]);
+  const next: IAutoMovieInspectionDiagnostics["findings"] = read(5 / 30);
+  assert.equal(next.length, 1);
+  assert.equal(next[0]?.check, "acting-rhythm");
+  assert.equal(next[0]?.witness.point, undefined);
+  const preview: IAutoMovieInspectionDiagnostics["findings"] = read(0.1, { start: 0.05, end: 0.15 });
+  assert.deepEqual(select({ scope: "film", time: { filmTime: 0.1 }, coverage: [], findings: preview }), [
+    { point, color: 0xff0000 }, { point, color: 0xe6a300, warning: true },
+  ]);
+  const nativeGrip: IAutoMovieInspectionDiagnostics.IFinding = {
+    check: "grip", key: "left-hand", code: "grip-range-error", paths: ["actor/hand"],
+    category: "error", confidence: "confirmed", message: "The held object's orientation exceeds the grip range.",
+    witness: { point, measurements: [{ name: "angle", value: 2.43, limit: 0.5, unit: "rad" }] },
+  };
+  assert.deepEqual([...findings, nativeGrip].filter(isBlockingInspectionFinding), [nativeGrip]);
+});

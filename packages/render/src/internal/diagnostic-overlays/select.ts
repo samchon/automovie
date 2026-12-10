@@ -5,8 +5,7 @@ import type { ICreateInspectionDiagnosticOverlayWitness } from "./ICreateInspect
 import { POSSIBLE_COLOR } from "./POSSIBLE_COLOR";
 
 /**
- * The located error witnesses of the sample's own time, in finding order, with
- * their colours.
+ * Give the current sample's located error and warning witnesses their colours.
  */
 export function select(
   diagnostics: IAutoMovieInspectionDiagnostics | undefined,
@@ -16,14 +15,20 @@ export function select(
   for (const finding of diagnostics.findings) {
     const { point, time } = finding.witness;
     if (
-      finding.category !== "error" ||
       point === undefined ||
-      (time !== undefined && time.filmTime !== diagnostics.time.filmTime)
+      (time !== undefined &&
+        time.filmTime !== diagnostics.time.filmTime &&
+        finding.check !== "motion-refusal" &&
+        finding.check !== "acting-rhythm")
     )
       continue;
     out.push({
       point,
-      color: finding.confidence === "confirmed" ? COLOR : POSSIBLE_COLOR,
+      color:
+        finding.category === "error" && finding.confidence === "confirmed"
+          ? COLOR
+          : POSSIBLE_COLOR,
+      ...(finding.category === "warning" && { warning: true }),
     });
   }
   return out;

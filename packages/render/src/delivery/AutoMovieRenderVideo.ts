@@ -8,6 +8,7 @@ import { planVideoAlphaWrap } from "../internal/video-rendering/planVideoAlphaWr
 import { planVideoEncoding as planVideoEncodingInternal } from "../internal/video-rendering/planVideoEncoding";
 import { readVideoFrameRate } from "../internal/video-rendering/readVideoFrameRate";
 import { renderDrawnVideo as renderDrawnVideoInternal } from "../internal/video-rendering/renderDrawnVideo";
+import { renderPreview as renderPreviewInternal } from "../internal/video-rendering/renderPreview";
 import { renderVideoSpec as renderInternal } from "../internal/video-rendering/renderVideoSpec";
 import { renderVideoSpecAndSee as renderAndSeeInternal } from "../internal/video-rendering/renderVideoSpecAndSee";
 
@@ -48,6 +49,9 @@ export namespace AutoMovieRenderVideo {
    * actually visited. File retention belongs to the host.
    */
   export const renderDrawnVideo: typeof renderDrawnVideoInternal = renderDrawnVideoInternal;
+
+  /** Stream a silent diagnostic clip over the selected source interval. */
+  export const renderPreview: typeof renderPreviewInternal = renderPreviewInternal;
   /** Plan a lossless, silent QuickTime wrapper for transparent PNG frames. */
   export function planAlphaWrap(props: IAutoMoviePlanAlphaWrapProps): string[] {
     return planVideoAlphaWrap(props);

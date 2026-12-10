@@ -47,8 +47,14 @@ export namespace IAutoMovieCameraInspection {
     /** Rays that met the subject with no potential intervening surface found. */
     clear: number;
 
+    /** Rays that met the subject but could not establish depth order. */
+    uncertain?: number;
+
     /** Camera-visible blocker hit in world metres, when available. */
     blocker?: IAutoMovieVector3;
+
+    /** Inspection path of the mesh at `blocker`. */
+    blockerPath?: string;
   }
 
   /** Pixel counts using the same pose, projection, clipping and output raster. */
