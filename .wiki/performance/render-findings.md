@@ -1,6 +1,6 @@
 # Render performance findings (render-perf)
 
-Verified causes in `packages/render/**` and `packages/viewer/**`, what was applied, and measurement state. Owner: `render-perf`. render-perf stopped at user order 11 (2026-12-10 12:59); its uncommitted changes, issue states and next steps are in [render-perf-handover.md](render-perf-handover.md).
+Verified causes in render-perf's scope, what was applied, and measurement state. Owner: `render-perf`. Issue states, the tree's uncommitted changes and next steps are in [render-perf-handover.md](render-perf-handover.md).
 
 ## Measurement state
 
@@ -39,12 +39,15 @@ Verified causes in `packages/render/**` and `packages/viewer/**`, what was appli
 - Research profile (2026-12-10 12:16-12:18, render-perf, `machine-lock.md`) on the working tree with the changes above. At 20 actors it read 3,080 dirty proxies, sync p50 35.6 ms, observe p50 112.0 ms, live pairs p50 414, CPU 19.1 s and GC 6.9 %. Module load took 80 s beside another checkout's capture, render and test processes, so the times are about twice the 09:51 run's, and only self-time shares compare.
   - Observe costs about three times sync. Its pairs are mostly actor-to-reflection contacts: the workload's reflections are solid clones standing on the actors' feet, which a production's mirror is not. Reusing a non-clear outcome across frames is not exact, so observe keeps its proofs.
   - In sync, `isMaterial` took 1.05 % self time and built a one-element array per call. Placement took 1.86 % self time. It allocated its three helpers as closures on every call, and for each rigid surface a vertex-pose closure, two lazy-reader closures, a surface literal and a snapshot record. Step 3 read the rigid geometry of every rigid proxy before its cheaper checks, so a moved proxy read it twice, once there and once in placement. Step 5 built one query closure per dirty proxy.
-- Applied (2026-12-10 12:26, render-perf; uncommitted until the verification round), each exact:
+- Applied (2026-12-10 12:26, render-perf; committed in 5da6fb72dd, whose unit tests pass in `test-run` 48471870048), each exact:
   - `isMaterial` is `!Array.isArray(value)`.
   - Step 3 reads the rigid geometry last, only for a proxy whose other checks left it unchanged. Placement reads it for every proxy those checks mark.
   - Step 5 queries both trees through one overlap visitor per sync.
   - Placement's part, unbounded and bounds helpers are module functions. `prepareRigidCollisionSurface` builds the rigid snapshot surface for both `placePersistentProxyGeometry` and `readCollisionMesh`. It builds its vertex reader on first read, so a surface no pair reads never builds one. `prepareLazyCollisionSurface` lost its `rigid` parameter, which nothing passed any more.
-  - The after-profile is part of the same verification round.
+  - Paired profile (2026-12-10, render-perf, `machine-lock.md` 15:03), at 20 actors on one machine within five minutes. With C's 19 files restored to 5da6fb72dd^ (15:23): sync p50 35.2 ms, observe p50 117.9 ms, CPU 18.2 s, GC 8.21 %. With C (15:28): sync p50 27.6 ms, observe p50 89.5 ms, CPU 15.6 s, GC 6.63 %. A more loaded run with C at 15:18 read sync p50 25.9 ms and observe p50 88.9 ms. Live pairs are 414 at p50 in all three.
+  - In the parent's profile, `boxSeparationLowerBound` and the local-surface `recurse` each appear twice, about 1,247 ms and 961 ms together: the witness search repeating the proofs step 4 failed. With C each appears once (the `rejected` hint).
+  - `isMaterial` is below every profile's top-20 cutoff (0.84–0.94 %).
+  - Placement plus the rigid surface took 261 ms of self time at the parent and 161 ms plus at most about 131 ms with C, so moving the helpers to module functions saved little. The profile does not break the rest of the sync cut out by change. Sync's own self time fell from 622 ms to 585 ms, and garbage collection from 8.21 % to 6.63 %, which matches the records and closures no longer built.
 - Correctness gap found while reading (2026-12-10, #5067): step 3 re-placed a proxy only when its geometry, material object, rigid reading or world matrix changed, so a material edited in place (made `transparent`, hidden, given an `alphaTest`, displacement or `BackSide`) kept the `supportsStockDisplayedMaterial` decision from its placement, while the cold path (`collectCollisionParts` → `readCollisionMesh`) re-reads it every frame. Fixed: placement records the decision as `IPersistentBodyProxy.stock`, and step 3 re-places a proxy whose decision changed. It is a few property reads per rigid proxy per frame. A unit test toggles a sunk prop's material between opaque and transparent and holds the persistent result to the cold one.
 
 ## F3. Readback allocates a GPU buffer per frame and polls on a fixed 4 ms timer (#4982)
@@ -82,7 +85,7 @@ Verified causes in `packages/render/**` and `packages/viewer/**`, what was appli
 - Cause: the test expected a checked pair row at exact contact, which render's own contract denies. `resolveCollisionHit` documents that exact shapes touching within the native query's precision are clear, and the engine's `measureSceneCollision` returns no finding for that pair. The earlier routing to motion-core asked the engine to change a rule render already states, so it was withdrawn.
 - Applied (2026-12-10): the test runs again (skip removed). It checks the layer row on every frame and the pair row and diagnostic cube only while the boxes penetrate, and asserts that exact contact yields no pair row. `persistentCollisionWorld.test.ts` asserts the exact coverage the persistent path emits instead of the removed `unboundedParts` field.
 
-## F6. #3542 depth & pose presets (implemented, CI verification pending)
+## F6. #3542 depth & pose presets (landed, `Close #3542` in 4aa140c656)
 
 Verified by reading:
 - Previously `depth` shaded only `clamp(1 - viewZ / DEPTH_NORMALIZATION_RANGE, 0, 1)` (`{ kind: "linear", rangeMetres }`) and `pose` drew only `{ kind: "bone-segments" }`.
@@ -100,7 +103,7 @@ State on 2026-12-10:
   - Handedness. Under a reflection M, (M·side) × (M·up) = −M·(side × up), so an eyeless figure placed by a negative-determinant transform (a floor reflection, a mirrored batch) would face backward. Each joint source now returns an `IPoseFigure` with its joints and the sign of its head's world determinant (`readPoseHandedness`): the polygon drawing's head group, the skinned head bone, the instanced batch mesh (part and root rows only turn and move).
   - Visibility. A figure under a hidden group is skipped, as the beauty pass skips it.
   - Docs. `AutoMovieEngineDefaultKeypointBones` and `IAutoMoviePoseKeypointSidecar` now say they carry humanoid bone heads, not COCO-18; a host that conditions on COCO-18 reads the rendered pass.
-- Verification: unit tests cover exact keypoints, rotation and translation equivariance and the floor mirror with and without eye bones, the handedness of proper and mirrored polygon, instanced and skinned figures, shared skinned skeletons, and hidden groups. A 09:22-09:29 run, opened before the scope was developed, found two test defects, both fixed: the eyeless expectations were 10-digit literals 4e-11 m off the closed form (now computed from `POSE_COCO18_FACE`), and the collector test asked the synthetic fixture for `leftFoot` and `leftIndexDistal`, which it does not define. Unverified until the verification round.
+- Verification: unit tests cover exact keypoints, rotation and translation equivariance and the floor mirror with and without eye bones, the handedness of proper and mirrored polygon, instanced and skinned figures, shared skinned skeletons, and hidden groups. A 09:22-09:29 run, opened before the scope was developed, found two test defects, both fixed: the eyeless expectations were 10-digit literals 4e-11 m off the closed form (now computed from `POSE_COCO18_FACE`), and the collector test asked the synthetic fixture for `leftFoot` and `leftIndexDistal`, which it does not define. The pose-pass tests pass in `test-run` 48447809999 (066af25daa) and 48471870048 (9088fc796e).
 
 ## F7. Two render instances per production (#5026, from scaffold-cli's evidence)
 
@@ -108,3 +111,17 @@ State on 2026-12-10:
 - Applied in `74670dcd0a`: `default: ./lib/index.mjs` for both packages, which `require(esm)` loads on Node >=22.23.2. Neither source tree has top-level await.
 - Unverified locally: packaging applies only to packed output. CI's e2e production build and `campaign-cli-startup` are the check; scaffold-cli records the startup delta.
 - `recovery`'s ES build (#5058) landed in `e282a8d1f0`.
+
+## F8. Legacy forms that changed behavior (#5079)
+
+Most of #5079 is wording or required fields (handover). Two forms changed what a pass draws or reports.
+
+- **Shadow maps priced but never drawn.** Verified by reading at 9088fc796e.
+  - Cause: the engine read an omitted shadow policy as enabled PCF, so a budget priced shadow-map targets for a scene with no environment. The compiled-scene pass drew such a scene with whatever curve, exposure and shadow state the host renderer held. A default host has `shadowMap.enabled` false, so the priced maps were never allocated.
+  - Applied: an absent environment is a null policy. The engine resolves null as disabled (motion-core's half), and `applyRendererEnvironment` draws that beauty pass on the delivery curve or none, at exposure one, with no shadow map, the settings `renderTargetSettingsOfShot` projects.
+  - Expected effect: a no-environment scene's budget loses its shadow-map rows. Default hosts draw the same frames.
+- **Two critical-vertex classifiers.** `findRecoveryCriticalVertices` took a `policy` that chose between the old link-cycle classifier and the boundary regular-path one.
+  - The slab, terminal and open-continuation observers passed the regular-path one. Two callers defaulted to the old classifier, `legacy-link-cycle-v1` at HEAD 9088fc796e:
+    - `extractRecoveryMeshSections` forwarded the optional `IAutoMovieRecoveryInput.criticalPolicy`;
+    - the public `AutoMovieRecoveryGeometry.critical` has no caller in the repository.
+  - Applied: one classifier, under which an open sheet's boundary vertex with a regular-path fan is no event. Closed meshes keep their stations.
