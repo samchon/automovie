@@ -221,7 +221,15 @@ export function plan(
       : "left";
   const standing: AutoMovieHumanSide = oppositeHumanSide(stepping);
   // The standing foot stands throughout; the stepping foot steps over the
-  // way into the stance and back over the way out of it, and bears between.
+  // way into the stance and back over the way out of it, and bears where
+  // `bearing` holds it down: at the start before it lifts, between `ready`
+  // and `relax`, and from its return to the end, so the next act enters on
+  // both feet.
+  const steppingPlant: Omit<IAutoMovieMotionHumanContactWindow, "start" | "end"> = {
+    part: `${stepping}Foot`,
+    kind: "plant",
+    support: { kind: "ground" },
+  };
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {
       part: `${standing}Foot`,
@@ -230,13 +238,13 @@ export function plan(
       end: 1,
       support: { kind: "ground" },
     },
+    { ...steppingPlant, start: 0, end: 0 },
     {
-      part: `${stepping}Foot`,
-      kind: "plant",
+      ...steppingPlant,
       start: clock.time("ready") / clock.end,
       end: clock.time("relax") / clock.end,
-      support: { kind: "ground" },
     },
+    { ...steppingPlant, start: 1, end: 1 },
   ];
 
   if (p.kind === "horseStance" || p.kind === "chokuZuki") {

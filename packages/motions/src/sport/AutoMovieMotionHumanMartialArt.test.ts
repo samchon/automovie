@@ -47,6 +47,29 @@ describe("AutoMovieMotionHumanMartialArt", () => {
       );
   });
 
+  test("plants the stepping foot again where its return lands, so the next act enters on both feet", async () => {
+    const performer: IAutoMovieMotionHumanBody = await fixture();
+    for (const params of [
+      { kind: "horseStance", hold: 1 },
+      { kind: "frontStance", hold: 0.5 },
+      { kind: "frontStance", hold: 0.5, lead: "right" },
+    ] as const) {
+      const prepared: IAutoMovieMotionHumanPrepared = play(performer, params);
+      // A window open at the act's share `ratio`, a terminal one staying open
+      // past the end, as the next act's entry reads it.
+      const planted = (ratio: number): string[] =>
+        prepared.contacts
+          .filter(
+            ({ kind, start, end }): boolean =>
+              kind === "plant" && start <= ratio && (ratio < end || end >= 1),
+          )
+          .map(({ part }): string => part)
+          .sort();
+      assert.deepEqual(planted(1), ["leftFoot", "rightFoot"], `${JSON.stringify(params)}: both feet bear at the end`);
+      assert.equal(planted(0.5).length, 2, `${JSON.stringify(params)}: both feet bear in the held stance`);
+    }
+  });
+
   test("times each chokuZuki punch inside the measured 400 ms", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     const prepared: IAutoMovieMotionHumanPrepared = play(performer, {
