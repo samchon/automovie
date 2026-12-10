@@ -276,6 +276,8 @@ A TypeScript syntax inventory of immediate package topics found 403 public `crea
 
 The hosted `e0aea4a83e` [type job](https://github.com/samchon/automovie/actions/runs/48641454902/job/149491818979) reported one missing id in a Motion fixture. It carried both seed provenance fixture corrections from `b4ad31db99` and reported no Archetypes errors.
 
+The hosted `317c6e0cec` [type job](https://github.com/samchon/automovie/actions/runs/48656308132/job/149544943591) reported 15 diagnostics in five files, all in Gallery, Engine and Motions. This revision carries the typed tail reader. The newer trunk-bound coat and stock trace tessellation changes still need the declared type watch or their own hosted type build.
+
 ## Stock shape and support round on December 11 at 06:52:59–07:06:14 KST
 
 Local controller 59494 began on `b0125bdce771`. Its eight Archetypes draft paths retained fingerprint `932a3be67cb8cc7283f7de8fe02bd5415a7ebeeb`. Route commit `5481dfd67f` recorded files already loaded at the start. The controller's live-HEAD fingerprint changed when that commit landed. Recomputing against the fixed starting tree at the finish reproduced the original linked source fingerprint `fa5f977ec9b06558276ffe0b3f4d3135d032f4f3`. The selected Vitest invocation reported 145 passes and 20 failures across 21 files. The previous trunk-bound coat control and the catenary tessellation controls passed, along with all five tail checks using the typed preparation at `7f67e80a90` and its reader at `bfd6091b6e`. The same-name ribcage requires a separate negative control.
