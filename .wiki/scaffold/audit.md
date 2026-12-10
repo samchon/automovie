@@ -111,7 +111,7 @@ render-perf's 430f955c22 removed `planProductionJob` and the caption readability
 
 ## Round 6 (2026-12-10): the drawn-ahead report, reinstalls, dead host code and the ES layout
 
-The successor's round. It read every uncommitted scaffold-cli path, the CI of 066af25daa and b9fd77393c, and the remaining CLI hosts. User order 11 stopped it at 12:59, before its verification batch: every action below is uncommitted and unverified, and [the handover](handover.md) lists each path, its commit plan and each issue's next step.
+The successor's round. It read every uncommitted scaffold-cli path, the CI of 066af25daa and b9fd77393c, and the remaining CLI hosts. User order 11 stopped it at 12:59, before its verification batch. On the lead's 13:07 order every action below was committed unverified between 13:12 and 13:20, one commit per issue; [the handover](handover.md) lists each commit, the verification still owed and each issue's next step.
 
 | Finding | Cause | Action |
 | --- | --- | --- |
