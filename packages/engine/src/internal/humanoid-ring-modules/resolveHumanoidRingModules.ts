@@ -260,9 +260,12 @@ export function resolveHumanoidRingModules(
   }
   const crownAt: (ratio: number) => IAutoMovieVector3 =
     prepareLerp(headCentre, crown);
-  // The nominal polygon vault uses the adult cephalic ratio from the 3D
-  // Facial Norms reference (Weinberg et al. 2016, doi:10.1597/15-199).
-  // The brow section preserves the authored circumference and front edge.
+  // FaceBase 3D Facial Norms, age 23, European Caucasian combined group:
+  // 148.12 mm maximum width over 191.36 mm maximum length, rounded to 0.77
+  // (Weinberg et al., doi:10.1597/15-199, CDC tables 39061/DS2 pp. 3, 19).
+  // The stylized vault takes that ratio at the brow. Both measurements are
+  // skull maxima; the selection of the brow as their section is authored.
+  // Preserve the brow's circumference and front edge.
   const cranialBreadthRatio: number = 0.77;
   const depth: number =
     (2 * Math.PI * head.radius) /
@@ -288,29 +291,12 @@ export function resolveHumanoidRingModules(
     null,
     crown,
   );
-  const neckBase: ISection = neckRings[0]!;
-  const shoulderRing: ISection = section(
-    shoulderCentre,
-    chest.radius,
-    shoulderBreadth,
-  );
-  const trapezius: IAutoMovieVector3 = prepareLerp(
-    shoulderRing.centre,
-    neckBase.centre,
-  )(0.5);
   add(
     chest,
     [
       chestRing,
-      shoulderRing,
-      {
-        centre: trapezius,
-        depth: (shoulderRing.depth + neckBase.depth) / 2,
-        breadth:
-          neckBase.breadth +
-          (shoulderBreadth - neckBase.breadth) * Math.sqrt(0.75),
-      },
-      neckBase,
+      section(shoulderCentre, chest.radius, shoulderBreadth),
+      neckRings[0]!,
     ],
     UP,
     null,
@@ -363,15 +349,13 @@ export function resolveHumanoidRingModules(
       hand.radius,
       boneAt(`${side}LowerArm`).radius,
     );
-    const palmAxis: IAutoMovieVector3 = subtract(knuckles, at(hand));
     add(
       hand,
       [
-        bevel(at(hand), palmAxis, wrist, -1),
         section(at(hand), wrist, wrist),
         section(knuckles, hand.radius, Math.max(width, hand.radius)),
       ],
-      palmAxis,
+      subtract(knuckles, at(hand)),
       across,
       null,
     );
@@ -466,24 +450,6 @@ export function resolveHumanoidRingModules(
     );
   }
 
-  /**
-   * The 45-degree section of a hemisphere, centred around the hinge.
-   * Each attached module rounds into the other without moving the pivot.
-   */
-  function bevel(
-    hinge: IAutoMovieVector3,
-    axis: IAutoMovieVector3,
-    radius: number,
-    direction: -1 | 1,
-  ): ISection {
-    const width: number = radius * Math.SQRT1_2;
-    return section(
-      addVector3(hinge, scale(axis, (direction * width) / lengthVector3(axis))),
-      width,
-      width,
-    );
-  }
-
   // Each remaining segment once. Scapula and foot joints are coincident
   // driving pivots whose descendants carry the form.
   for (const bone of bones) {
@@ -541,10 +507,6 @@ export function resolveHumanoidRingModules(
     const lowerLeg: boolean = limb === "LowerLeg";
     const upperArm: boolean = limb === "UpperArm";
     const upperLeg: boolean = limb === "UpperLeg";
-    const proximal: number =
-      lowerArm || lowerLeg
-        ? Math.min(bone.radius, boneAt(bone.parent!).radius)
-        : bone.radius;
     // Forearm belly at 0.215 of its elbow-to-stylion length (four scanned
     // reference bodies). Calf at the mean of ANSUR 1988 men's and women's
     // axial sites measured down from the knee: 0.346 and 0.359.
@@ -554,11 +516,9 @@ export function resolveHumanoidRingModules(
     add(
       bone,
       [
-        ...(lowerArm || lowerLeg ? [bevel(start, axis, proximal, -1)] : []),
-        section(start, proximal, proximal),
+        section(start, bone.radius, bone.radius),
         section(lineAt(middleShare), middleRadius, middleRadius),
         { centre: last, depth: distal, breadth: distal },
-        ...(upperArm || upperLeg || lowerArm ? [bevel(last, axis, distal, 1)] : []),
       ],
       outlineAxis ?? axis,
       outlineAxis === undefined ? null : crossVector3(outlineAxis, UP),

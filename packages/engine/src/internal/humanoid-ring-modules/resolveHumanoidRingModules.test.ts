@@ -9,9 +9,9 @@ type Ring = IAutoMovieResolveHumanoidRingModules.IRing;
 type Module = IAutoMovieResolveHumanoidRingModules.IModule;
 
 /**
- * Check the authored section shape and the two sides of each limb hinge.
+ * Check the authored trunk, throat, cranial vault and limb section shape.
  *
- * @evidence contracts/development/testing.md#independent-expectations The literal hinge coordinates carry one forty-five degree bevel from each side. A separate thigh span gives the inner crotch distance.
+ * @evidence contracts/development/testing.md#independent-expectations The authored thigh span gives the crotch size. Known elbow, wrist, knee and ankle positions locate the widest forearm and calf sections without moving the hinge centres.
  */
 test("rounds the silhouette from neck to hips and keeps the limb pivots", (): void => {
   const bones: Bone[] = [
@@ -56,8 +56,6 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   near(neck[0]!.centre.x + neck[0]!.depth, neck[1]!.centre.x + neck[1]!.depth);
   assert.ok(neck[0]!.centre.x > -0.02);
   assert.deepEqual(chest.at(-1), neck[0]);
-  assert.equal(chest.length, 4);
-  assert.ok(chest[2]!.breadth > (chest[1]!.breadth + chest[3]!.breadth) / 2);
 
   const skull: Ring[] = rings("head");
   assert.equal(skull.length, 3);
@@ -71,21 +69,17 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   const upper: Ring[] = rings("leftUpperArm");
   const forearm: Ring[] = rings("leftLowerArm");
   const palm: Ring[] = rings("leftHand");
-  assert.equal(upper.length, 4);
   assert.ok(upper[0]!.breadth > upper[1]!.breadth && upper[1]!.breadth > upper[2]!.breadth);
-  assert.deepEqual(upper[2]!.centre, forearm[1]!.centre);
-  assert.deepEqual(forearm[3]!.centre, palm[1]!.centre);
-  near(upper[3]!.centre.z, 0.4882842712474619);
-  near(forearm[0]!.centre.z, 0.4317157287525381);
-  near(upper[3]!.breadth, 0.0282842712474619);
-  near(forearm[0]!.breadth, 0.0282842712474619);
+  assert.deepEqual(upper[2]!.centre, forearm[0]!.centre);
+  assert.deepEqual(forearm[2]!.centre, palm[0]!.centre);
+  near(forearm[1]!.centre.z, 0.50945);
+  near(forearm[1]!.breadth, 0.04);
+  near(forearm[2]!.breadth, 0.03);
 
   const thigh: Ring[] = rings("leftUpperLeg");
   const shin: Ring[] = rings("leftLowerLeg");
-  assert.deepEqual(thigh[2]!.centre, shin[1]!.centre);
-  near(thigh[3]!.centre.y, 0.4611091270347399);
-  near(shin[0]!.centre.y, 0.5388908729652601);
-  near(shin[2]!.centre.y, 0.355475);
+  assert.deepEqual(thigh[2]!.centre, shin[0]!.centre);
+  near(shin[1]!.centre.y, 0.355475);
   for (const module of modules)
     for (const ring of module.rings)
       assert.equal(ring.points.length, 8, module.bone);
