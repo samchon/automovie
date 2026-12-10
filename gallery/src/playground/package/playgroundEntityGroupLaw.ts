@@ -25,7 +25,7 @@ export function playgroundEntityGroupLaw(
         throw new Error("A tow needs a harnessed leader followed by one cart");
       const [horse, towed] = models as [SceneArchetype.Model, SceneArchetype.Model];
       const { plan, prepared, restLinks } = playgroundLeggedMove.prepare(
-        SceneArchetype.physical(horse), law.params.trajectory,
+        SceneArchetype.physical(horse), law.params.trajectory, law.subjects[0]!,
       );
       const cart = towed as ReturnType<typeof AutoMovieArchetypeCart.create>;
       const result = AutoMovieMotionVehicle.tow({

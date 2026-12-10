@@ -58,28 +58,32 @@ test("entity studies stay intact across the playground address", (): void => {
 });
 
 /** The take response carries a positioned SDK refusal through the worker. */
-test("a refused stock pose names the authored key", (): void => {
+test("a refused stock pose names the placed animal and authored key", (): void => {
   const scene = SCENES_ENTITY.find(({ id }) => id === "entity-quadruped-pose");
   const composition = scene?.composition;
   const motion = composition?.entityMotion;
   const law = motion?.laws[0];
   assert.ok(composition && motion && law?.name === "AutoMovieMotionLegged.pose");
+  const dog = composition.objects?.find(({ subject }) => subject === law.subject);
   const first = law.params.keys[0];
-  assert.ok(first);
+  assert.ok(dog && first);
+  const subject = "named-dog";
   const response = structuredClone(TakeCompute.answer({
     kind: "take",
     id: 37,
     fps: 12,
     composition: {
       ...composition,
+      objects: [{ ...dog, subject }],
       entityMotion: {
         ...motion,
-        laws: [{ ...law, params: { ...law.params, keys: [first, first] } }],
+        laws: [{ ...law, subject, params: { ...law.params, keys: [first, first] } }],
       },
     },
   }).response);
   assert.ok(response.kind === "refusal");
   assert.equal(response.id, 37);
+  assert.equal(response.refusal.performer, subject);
   assert.equal(response.refusal.axis, "keys[1].time");
   assert.equal(response.refusal.value, 0);
   assert.equal(response.refusal.fix, "Order the posture keys by strictly increasing film seconds.");
@@ -88,7 +92,7 @@ test("a refused stock pose names the authored key", (): void => {
   ), [{
     domain: "motion",
     kind: "parameter",
-    location: { subject: "dog", act: "pose" },
+    location: { subject, act: "pose" },
     path: "keys[1].time",
   }]);
 });

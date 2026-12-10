@@ -60,6 +60,7 @@ export function playgroundVehicleTrajectory(
     object.producer,
     model,
     trajectory,
+    object.subject,
   );
 
   // Every reader of one film second shares one native ride sample.
@@ -284,6 +285,7 @@ const RIDE_BUILDERS: Readonly<
     (
       model: object,
       trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+      subject: string,
     ) => ArchetypeRegistry.IRide
   >
 > = {
@@ -317,15 +319,17 @@ const RIDE_BUILDERS: Readonly<
       trajectory,
     );
   },
-  createHorse: (model, trajectory) =>
+  createHorse: (model, trajectory, subject) =>
     playgroundLeggedMove(
       model as archetypes.AutoMovieArchetype<string, string>,
       trajectory,
+      subject,
     ),
-  createPony: (model, trajectory) =>
+  createPony: (model, trajectory, subject) =>
     playgroundLeggedMove(
       model as archetypes.AutoMovieArchetype<string, string>,
       trajectory,
+      subject,
     ),
   createCart: (model, trajectory) =>
     archetypeRide(
@@ -348,10 +352,11 @@ function buildRide(
   id: string,
   model: object,
   trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+  subject: string,
 ): ArchetypeRegistry.IRide {
   if (!Object.hasOwn(RIDE_BUILDERS, id))
     throw new Error(`"${id}" does not supply a vehicle trajectory.`);
-  return RIDE_BUILDERS[id]!(model, trajectory);
+  return RIDE_BUILDERS[id]!(model, trajectory, subject);
 }
 
 /** An archetype ride as the shared ride reader. */

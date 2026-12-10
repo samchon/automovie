@@ -36,6 +36,7 @@ import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
  *
  * @param animal The quadruped archetype at rest.
  * @param trajectory The trajectory its root follows.
+ * @param subject The placed animal's identity in the composition.
  * @returns The ride reader.
  * @throws {Error} With the refusal's reason and fix when the trajectory or the
  *   legged law refuses it.
@@ -43,8 +44,9 @@ import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 export function playgroundLeggedMove(
   animal: archetypes.AutoMovieArchetype<string, string>,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+  subject: string,
 ): ArchetypeRegistry.IRide {
-  const { plan, prepared, restLinks } = playgroundLeggedMove.prepare(animal, trajectory);
+  const { plan, prepared, restLinks } = playgroundLeggedMove.prepare(animal, trajectory, subject);
   const draw = AutoMovieEngineEntity.prepareDrawFromLinks(animal, prepared.entity, restLinks);
   return {
     at: (seconds: number): ArchetypeRegistry.ISample => {
@@ -95,6 +97,7 @@ export namespace playgroundLeggedMove {
   export function prepare(
     animal: archetypes.AutoMovieArchetype<string, string>,
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+    subject: string,
   ): {
     plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
     prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>;
@@ -102,9 +105,12 @@ export namespace playgroundLeggedMove {
   } {
     const planned: IAutoMovieMotionTrajectory.IResult =
       AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-    if (!planned.success) throw refusal(animal, planned);
-    const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
-      archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal);
+    if (!planned.success)
+      throw new Error(`${subject}: ${planned.axis} ${planned.reason}; ${planned.fix}`);
+    const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = {
+      ...archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal),
+      id: subject,
+    };
     const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
       AutoMovieEngineEntity.prepare(entity);
     const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
@@ -135,15 +141,3 @@ const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
-
-/*
- * A refusal as the error the playground reports, naming the animal.
- */
-function refusal(
-  animal: archetypes.AutoMovieArchetype<string, string>,
-  failure: { axis: string; reason: string; fix: string },
-): Error {
-  return new Error(
-    `${animal.id}: ${failure.axis} ${failure.reason}; ${failure.fix}`,
-  );
-}
