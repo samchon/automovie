@@ -25,18 +25,18 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
   };
   const filmTime: number = 4 / 30;
   const read: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([refusal, rhythm], 30, 1);
-  const findings: IAutoMovieInspectionDiagnostics["findings"] = read(filmTime);
+  const findings: IAutoMovieInspectionDiagnostics["findings"] = read(filmTime).findings;
   assert.equal(findings.length, 2);
   assert.equal(findings[0]?.witness.time?.filmTime, 0.123);
   assert.ok(findings.every((finding): boolean => !isBlockingInspectionFinding(finding)));
   assert.deepEqual(select({ scope: "film", time: { filmTime }, coverage: [], findings }), [
     { point, color: 0xff0000 }, { point, color: 0xe6a300, warning: true },
   ]);
-  const next: IAutoMovieInspectionDiagnostics["findings"] = read(5 / 30);
+  const next: IAutoMovieInspectionDiagnostics["findings"] = read(5 / 30).findings;
   assert.equal(next.length, 1);
   assert.equal(next[0]?.check, "acting-rhythm");
   assert.equal(next[0]?.witness.point, undefined);
-  const preview: IAutoMovieInspectionDiagnostics["findings"] = read(0.1, { start: 0.05, end: 0.15 });
+  const preview: IAutoMovieInspectionDiagnostics["findings"] = read(0.1, { start: 0.05, end: 0.15 }).findings;
   assert.deepEqual(select({ scope: "film", time: { filmTime: 0.1 }, coverage: [], findings: preview }), [
     { point, color: 0xff0000 }, { point, color: 0xe6a300, warning: true },
   ]);
@@ -53,8 +53,8 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
     { ...rhythm, location: end, span: [1, 1] },
     { ...refusal, location: { ...end, filmTime: 1.01 } },
   ], 30, 1);
-  assert.deepEqual(endpoint(28 / 30), []);
-  assert.deepEqual(endpoint(29 / 30).map(({ witness }) => [witness.time?.filmTime, witness.point]), [
+  assert.deepEqual(endpoint(28 / 30).findings, []);
+  assert.deepEqual(endpoint(29 / 30).findings.map(({ witness }) => [witness.time?.filmTime, witness.point]), [
     [1, point], [1, point],
   ]);
 });

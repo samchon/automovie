@@ -147,3 +147,40 @@ void test("gives each coverage range the outcome of its own samples when the pol
     ],
   );
 });
+
+void test("retains the witness's film time and checks coverage at the enclosing sample", () => {
+  const sample: Diagnostics.ITime = { filmTime: 2, outputFrame: 48 };
+  const witness: Diagnostics.ITime = { filmTime: 6.625 };
+  const observations: Diagnostics.IAudit = reduceInspectionEpisodes([{
+    scope: "wide",
+    time: sample,
+    coverage: [{ ...obligation, success: true }],
+    findings: [{ ...present, witness: { ...present.witness, time: witness } }],
+  }]);
+  const [episode] = observations.episodes;
+  assert.ok(episode !== undefined);
+  assert.deepEqual([episode.first.time, episode.worst.time], [witness, witness]);
+  assert.deepEqual([episode.firstSample, episode.last], [sample, sample]);
+  const journal = {
+    state: "complete",
+    subject: { name: "placed" },
+    rows: [{
+      view: "film", pass: "beauty", time: { seconds: 2, frame: 48 },
+      success: true, file: "frame.png", fileSha256: "0".repeat(64),
+    }],
+    diagnostics: observations,
+  };
+  const recorded = AutoMovieEngineCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
+  assert.ok(recorded.success);
+  assert.deepEqual(
+    selectInspectionDiagnostics({ observations: recorded, paths: ["dancer"] })
+      .coverage.map(({ status }) => status),
+    ["checked-with-findings"],
+  );
+  for (const firstSample of [{ filmTime: "invalid" }, { filmTime: 2.01 }]) {
+    assert.deepEqual(AutoMovieEngineCaptureRecord.observe({
+      ...journal,
+      diagnostics: { ...observations, episodes: [{ ...episode, firstSample }] },
+    }), { success: false, reason: "malformed" });
+  }
+});

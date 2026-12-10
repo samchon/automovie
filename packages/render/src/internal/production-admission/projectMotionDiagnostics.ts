@@ -7,7 +7,7 @@ export function projectMotionDiagnostics(
   diagnostics: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] | undefined,
   fps: number,
   duration: number,
-): (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval) => readonly IAutoMovieInspectionDiagnostics.IFinding[] {
+): (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval) => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
   const lastFrame: number = countEncodedFrames(fps, duration) - 1;
   // The last encoded frame covers the end of the film, which has no sample of its own.
   function frameAt(second: number): number {
@@ -16,6 +16,7 @@ export function projectMotionDiagnostics(
   const instants: Map<number, IAutoMovieInspectionDiagnostics.IFinding[]> = new Map();
   const untimed: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const intervals: [IAutoMovieInspectionDiagnostics.IFinding, number, number, number | undefined][] = [];
+  const coverage: Map<string, IAutoMovieInspectionDiagnostics.ICoverage> = new Map();
   for (const [index, finding] of (diagnostics ?? []).entries()) {
     const location: (typeof finding)["location"] = finding.location;
     const second: number | undefined = location?.filmTime;
@@ -36,6 +37,13 @@ export function projectMotionDiagnostics(
         ...(interval === undefined ? {} : { interval }),
       },
     };
+    coverage.set(projected.key, {
+      check: projected.check,
+      key: projected.key,
+      paths: projected.paths,
+      required: false,
+      success: true,
+    });
     const frame: number | undefined = second !== undefined && second >= 0 && second <= duration
       ? frameAt(second)
       : undefined;
@@ -52,7 +60,7 @@ export function projectMotionDiagnostics(
   const timed: readonly IAutoMovieInspectionDiagnostics.IFinding[] = [...instants.values()].flat().sort(
     (a, b): number => a.witness.time!.filmTime - b.witness.time!.filmTime,
   );
-  return (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval): readonly IAutoMovieInspectionDiagnostics.IFinding[] => {
+  return (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => {
     const frame: number = frameAt(filmTime);
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [...untimed];
     if (window === undefined) findings.push(...(instants.get(frame) ?? []));
@@ -78,6 +86,10 @@ export function projectMotionDiagnostics(
         findings.push({ ...finding, witness });
       }
     }
-    return findings;
+    return {
+      findings,
+      coverage: findings.map((finding: IAutoMovieInspectionDiagnostics.IFinding) =>
+        coverage.get(finding.key)!),
+    };
   };
 }

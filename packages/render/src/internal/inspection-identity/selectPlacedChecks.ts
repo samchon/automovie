@@ -3,6 +3,7 @@ import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/I
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene/IAutoMovieRenderSelectPlacedChecksSupportPhase";
 import type { IScheduleEntry } from "./IScheduleEntry";
+import { bindContactAllowance } from "./bindContactAllowance";
 import { envelope } from "./envelope";
 import { holderOf } from "./holderOf";
 import { readGripExpected } from "./readGripExpected";
@@ -28,8 +29,11 @@ export function selectPlacedChecks(
     const phase: IAutoMovieRenderSelectPlacedChecksSupportPhase | undefined =
       support.phases[index];
     if (phase === undefined) continue;
+    const contactAllowance: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance | undefined =
+      bindContactAllowance(props.scene, phase, [phase.socket, phase.support]);
     checks.push({
       ...envelope(support, seconds),
+      ...(contactAllowance === undefined ? {} : { contactAllowance }),
       input: {
         kind: "scene-support",
         path: `${support.path}.phases[${index}]`,
@@ -51,8 +55,11 @@ export function selectPlacedChecks(
     const window: IAutoMovieRenderSelectPlacedChecksGripWindow | undefined =
       grip.windows[index];
     if (window === undefined) continue;
+    const contactAllowance: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance | undefined =
+      bindContactAllowance(props.scene, window, [window.hand, window.prop]);
     checks.push({
       ...envelope(grip, seconds),
+      ...(contactAllowance === undefined ? {} : { contactAllowance }),
       input: {
         kind: "scene-grip",
         path: `${grip.path}.windows[${index}]`,

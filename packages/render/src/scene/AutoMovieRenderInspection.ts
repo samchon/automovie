@@ -268,6 +268,8 @@ export namespace AutoMovieRenderInspection {
     required?: boolean;
     /** Named permitted contact for placed frames and motion cells. */
     allowances?: readonly IAutoMovieSceneCollision.IAllowance[];
+    /** Role contact windows at film seconds, resolved to this layer's part paths. */
+    filmContactAllowances?: readonly IAutoMovieSceneCollision.IAllowance[];
     /** Source-certified motion cells with permitted depth from allowances. */
     sweeps?: readonly IPlacedSceneCollisionSweptCell[];
   }

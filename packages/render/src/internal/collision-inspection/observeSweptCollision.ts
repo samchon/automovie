@@ -6,6 +6,7 @@ import type {
 
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
 import { cellAllowance } from "./cellAllowance";
+import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { createCollisionFinding } from "./createCollisionFinding";
 
 /**
@@ -95,7 +96,13 @@ export function observeSweptCollision(
       continue;
     }
     const named: number | "split" = cellAllowance(
-      allowances,
+      contactAllowancesAtLayer(
+        allowances,
+        props.filmContactAllowances,
+        -interval.filmOffset,
+        startSeconds,
+        endSeconds,
+      ),
       paths,
       startSeconds,
       endSeconds,

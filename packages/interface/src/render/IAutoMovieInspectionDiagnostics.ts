@@ -192,6 +192,9 @@ export namespace IAutoMovieInspectionDiagnostics {
     /** The first observation in sample order. */
     readonly first: IObservation;
 
+    /** First inspected sample when its film clock differs from the first witness. */
+    readonly firstSample?: ITime;
+
     /**
      * Strongest confidence, then category, then rank. The earlier observation
      * wins a tie.

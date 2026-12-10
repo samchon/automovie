@@ -108,6 +108,7 @@ export * from "./IAutoMovieRenderModeHandle";
 export type * from "./IAutoMovieRenderModelInstance";
 export * from "./IAutoMovieRenderModelObject";
 export type * from "./IAutoMovieRenderObservePlacedSceneCheck";
+export type * from "./IAutoMovieRenderContactParts";
 export type * from "./IAutoMovieRenderObservePlacedSceneNativeGrip";
 export type * from "./IAutoMovieRenderObservePlacedSceneNativeSupport";
 export type * from "./IAutoMovieRenderObservePlacedSceneProps";
