@@ -343,7 +343,7 @@ Two paths close an issue when PR #5016 merges:
 
 No head of PR #5016 has passed every workflow; `ci/inventory.md` (tests-ci) records each head's runs and failures by owner. The latest completed run of each workflow at 11:25 KST:
 
-- `build` 48452217968 (b9fd77393c) passed.
+- `build` 48455450454 (ae1f44c458) passed.
 - `test-build` 48455450421 (ae1f44c458) failed only on TS2554 at `gallery/src/scenes/data/SceneBuildTypes.test.ts:31`: the case 281f2cdbd3 adds, `expectTypeOf<{ ball: string }>().not.toExtend<SceneBuildTypes.ActionParams<"kickRight">>()`, finds that a `kickRight` with only its ball still type-checks (Cross-owner requests); tests-ci's 3f152a1e28 (local) makes the fixed argument a `const` type parameter so its literal is kept. 281f2cdbd3 cleared 48452218134's (b9fd77393c) two errors: TS2769 at `SCENES_GAMES.ts:828` and `:843`, where ball-yard's two `twoHandCatch` calls gave no `intercept` (#4915), and TS2322 at `MotionInventory.test.ts:13`, where `PUBLIC_NAMES` did not name 417b2feaf7's `kickBall`.
 - `test-run` 48452217814 (b9fd77393c) failed 36 motions tests in 23 files and two cli tests of `renderVideoImplementation.test.ts` that pass in 48440540451 (2aeeee1283) and that e82a6668f1 (#4982) broke (Cross-owner requests). Its motions failures are 48447809999's (066af25daa) 37 but for `AutoMovieMotionHumanReach.test.ts` "Exercise hand and held-prop reaches and their public input refusals", which passed in 114.2 s of its 120 s timeout after timing out at 154.8 s there. Render passed 1,663 of 1,663 (8e107d14fc and 375c3404a1 fix its two earlier failures), the viewer 159 of 159 with no skip, the engine 10,375 of 10,375, and the #5064 step passed, as in 48447809999. Against 48440032146 (80212e318d, the code of 1a50d7719b), 48440540451 had fixed the engine's slot test (4d49c901a2), the gesture's drawn tempo (2aeeee1283) and four arm-trajectory tests (726b013312).
 - `e2e` 48452217934 (b9fd77393c) failed only `test_sdk_motion_compose` (#5018), with 48447809894's (066af25daa) verdict: stand foot slip 7.6 mm and loose 56.3 mm.
@@ -351,7 +351,7 @@ No head of PR #5016 has passed every workflow; `ci/inventory.md` (tests-ci) reco
 - `campaign-cli-startup` 48452217955 (b9fd77393c) passed; its 450-frame render took 81.0 s from `render: mount` to `render: publish` by the log's stamps, against 83.6 s in 48447809859 (066af25daa) and 149.9 s in 48370041880 (983fa57fc1).
 - `campaign-capture` 48380465231 (6cbf03ce90) passed; 48434399085 (1a50d7719b) still runs, and each later head's run was cancelled while it waited, 48452217884 (b9fd77393c) the latest.
 
-The lead pushed ae1f44c458 at 11:18 KST; its `test-build` failed (above), and its other workflows run or wait. Local commits after ae1f44c458 have not reached CI. Each row's state reads "landed" until a green head verifies it; then it names that head and its run IDs.
+The lead pushed ae1f44c458 at 11:18 KST; its `build` passed and its `test-build` failed (above); its `website` 48455450418 passed the type check and bakes, and its other workflows run or wait. Local commits after ae1f44c458 have not reached CI. Each row's state reads "landed" until a green head verifies it; then it names that head and its run IDs.
 
 | Issue | Evidence on the branch | State |
 | --- | --- | --- |
