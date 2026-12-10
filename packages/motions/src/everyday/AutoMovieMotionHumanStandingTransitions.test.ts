@@ -26,6 +26,60 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 
+describe("everyday kneeling rows plan", () => {
+  /**
+   * Each kneeling row of the standing transitions bears on its knee and keeps
+   * its own hold and ending.
+   *
+   * Scenarios, one per row from an m-average standing entry:
+   * 1. `takeAKnee` and `kneelBriefly` bear the right knee on the ground by
+   *    `kneeContact`, and `kneelSit` by `seatOnHeels`, each no later than
+   *    `settled`.
+   * 2. `takeAKnee` and `kneelSit` hold 3 s after settling and end kneeling,
+   *    never standing again.
+   * 3. `kneelBriefly` lifts the knee at least 1 s after settling, stands after
+   *    that and ends standing.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names each row's bearing cue, hold and ending.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls each public row from a standing entry and reads only its published cues, contacts and ending.
+   * @evidence contracts/development/testing.md#independent-expectations The holds of 3 s and 1 s and each ending are the rows' documented contracts, written in the table.
+   */
+  test("Each kneeling row bears on its knee and keeps its own hold and ending", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const rows: readonly [
+      "takeAKnee" | "kneelBriefly" | "kneelSit",
+      string,
+      "kneeling" | "standing",
+    ][] = [
+      ["takeAKnee", "kneeContact", "kneeling"],
+      ["kneelBriefly", "kneeContact", "standing"],
+      ["kneelSit", "seatOnHeels", "kneeling"],
+    ];
+    for (const [row, cue, ends] of rows) {
+      const plan: IAutoMovieMotionHumanPrepared =
+        AutoMovieMotionHumanStandingTransitions[row](motionActionContext(body, {}));
+      const settled: number = second(plan, "settled");
+      assert.ok(second(plan, cue) <= settled, `${row} bears by ${cue}`);
+      assert.ok(
+        plan.contacts.some(
+          ({ part, region, kind, support }) =>
+            part === "rightLowerLeg" && region === "kneeRight" && kind === "bear" && support.kind === "ground",
+        ),
+        `${row} bears the right knee on the ground`,
+      );
+      assert.equal(plan.ends?.kind, ends, row);
+      if (ends === "kneeling") {
+        assert.ok(nclose(plan.end - settled, 3), `${row} holds 3 s`);
+        assert.ok(!plan.events.some(({ name }) => name === "stood"), `${row} never stands`);
+      } else {
+        const kneeOff: number = second(plan, "kneeOff");
+        assert.ok(kneeOff >= settled + 1 - 1e-9, `${row} holds 1 s`);
+        assert.ok(second(plan, "stood") > kneeOff, `${row} stands after the knee lifts`);
+      }
+    }
+  });
+});
+
 describe("everyday historical standing brace plan", () => {
   /**
    * Verify that the historical impact brace establishes a grounded stagger.
