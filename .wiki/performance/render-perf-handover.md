@@ -21,7 +21,7 @@ The causes and measurements behind this page are in [render-findings.md](render-
 | #4982 | e82a6668f1 and b789b4ac23 (A) landed | `test-run` 48471870048 passes cli's 387 tests, `renderVideoImplementation.test.ts` among them, and render in full | Item 1, the real Chromium and FFmpeg render of in-repo subjects publishing `film.mp4` and a transparent `film.mov`, needs tests-ci's `campaign-cli-startup.yml` change, which was uncommitted in the tree at 15:05; `campaign-cli-startup` 48471870037 (9088fc796e) stopped at the motions build. **User-reserved:** whether #4982 closes without the production-film E2E benchmarks, which are production work outside this repository. |
 | #5042 | c74da51315, 430f955c22, d7568210fa (B) and A landed. Step 2 is committed: motion-core's ea5f5e1a0d (16:16) deletes the timeline-only engine entry points with `productionSoundTimeline.ts` and `productionSoundDigest.ts`, and scaffold-cli's 60293fb1f9 (16:17) the matching `production` contracts | `test-run` 48471870048 passes engine's 10,377 tests and render's 1,666. Step 2 is unverified. The 16:27 round's render suites pass on a tree that holds it | The next pushed head's `test-run` and `build`; closes from the PR body's closing line on a green head |
 | #5079 | render-perf's half committed: eaa020c59a (recovery), febfa087eb (wording), ac628821db (render contracts, no-environment shadows). motion-core's engine half is 1ad296c2e4 (16:18) | The verification round and its fix batch (below). 1ad296c2e4 is unverified | Both halves push together on the next head; read its `test-run` and `build` |
-| #5050 | Blocked | None | motion-core's part-id skin joints in interface `model` and engine skinning (dossier, motion-visual 08:34). Render's half then binds a skin whose joints name part ids to a `THREE.Skeleton` over those sibling part objects, with the interface's inverse bind matrices. |
+| #5050 | motion-visual's issue. Render's half is researched (§ #5050 below), not developed | None | motion-core's part skins in interface `model` and engine skinning (dossier, motion-visual 08:34), not started at 16:54. Render's half is developed in one pass against that interface, as § #5050 states |
 | #5083 | 2be5ded00a (16:32, `Refs #5083`), developed in one pass at c87129382d, and its comment-only self-review batch adf634b7ee (16:47, `Refs #5083`) (§ #5083 below) | The 16:27 round (§ Verification round, #5083). The shared watch's 16:23:55 pass shows no error in render-perf's paths. adf634b7ee changes comment lines only | Closes from the PR body's closing line on a green head |
 
 A, B and C are ancestors of 9088fc796e, so `test-run` 48471870048 ran their unit tests. That run fails only in `packages/archetypes`. `build`, `test-build`, `e2e`, `website` and `campaign-cli-startup` on 9088fc796e fail in motions code (`ci/inventory.md:37`).
@@ -83,6 +83,19 @@ Self-review after the commit, against `convention.md` § Comments ("Open with on
 - Two wrap defects from 2be5ded00a are fixed in the same batch. `approximateRecoveryConicsAhn`'s detail broke mid-sentence after "its", and `updateRecoveryRegularization`'s Ceres citation line ran to 81 columns.
 - To fit 80 columns, `resolveSourceMass`'s variance formula writes the product without an explicit `*`.
 - Every changed line is a comment line, checked over the diff before the commit.
+
+## #5050: render's half, researched at 16:54
+
+`IAutoMovieMeshSkin.joints` names humanoid bones and roll helpers, and `buildSceneModel` binds a skin only against the model's skeleton (`buildSceneModel.ts:333-354`). Neither interface `model` nor engine skinning has part skins at 16:54. motion-core's design is `IAutoMovieMeshSkin.bind?: "skeleton" | "parts"`: a part skin's joints name sibling part ids, and its inverse binds come from the parts' rest (`architecture/motion-core-handover.md`, "#5050 part skins").
+
+Render's half:
+- `buildSceneModel` builds every part first, then binds each part skin. Each joint part gets an identity `THREE.Bone` child named by its part id, since `SkeletonUtils.clone` rebinds bones by name (`RECORDED_PART.ts:7`).
+- `THREE.Skeleton` takes its inverses from the parts' rest world matrices, the rest the design names. The GPU deforms the skin by the parts' current world matrices, with no CPU pass per frame. Render therefore never calls the engine's planned `preparePartSkinMeshInto`.
+
+Readers that change with it:
+- `collectPoseCoco18Skeletons.ts:88-105` reads every skinned skeleton's bones by humanoid name. Quadruped part ids include `neck` (`layQuadrupedBodyArchetype.ts:99`), so a part skin would enter the COCO-18 pass as part of a humanoid. A part skin is flagged in `userData`, which clones keep, and the collector skips it.
+- `flattenRigidParts.ts:46-47` refuses a skinned source mesh, so a part-skinned model cannot enter an instanced formation or instance set. Its per-vertex rigid-part index generalizes to four part indices and weights over the same part matrices; a rigid part is one index at weight 1. No quadruped archetype declares a model-profile gait today, so `bakeFormationCycle` would bake no cycle for one, but the flatten refuses regardless.
+- `readSkin.ts` blends whatever skeleton the mesh holds. `boneAt.ts:48` names the dominant bone, which becomes the part id.
 
 ## Review defects and lost local work
 
@@ -166,7 +179,8 @@ e0d82df778 carries this page, `render-gpu-inventory.md` (rows 14 and 15 state wh
 
 - When the lead pushes the next head, read its `test-run` and `build` for render, viewer, recovery, interface and the engine sound suites.
 - #4982: the transparent `film.mov` run waits on tests-ci's `campaign-cli-startup.yml` change. Closing #4982 without the production-film benchmarks is the user's decision.
-- #5050: render's half after motion-core's part-id skin joints.
+- #5050: develop render's half (§ #5050) in one pass once motion-core's part skins land. The research was sent to motion-core and motion-visual at 16:54.
+- `campaign-capture` 48471870053 (9088fc796e) has run since 14:41 KST. Inspect its captures for render defects when it completes.
 - #5042 and #5079: both halves are committed; read the next pushed head's runs.
 
 ## Warnings and disclosures
