@@ -18,13 +18,6 @@ const STEP: number = 0.35;
  * held guard, a flinch, a step away, a fall), so each blow arrives as the
  * leader blocks or sells it. The wrestlers' exchange is the grappling
  * mutual's, whose two roles share one clock.
- *
- * An unarmed defence against a named strike (`defend`) has no public
- * template until #4881 ships it, so the boxing bout keeps its defences and
- * waits on that issue. The kickboxing round is the landing film, which must
- * play with the public commands of today: Kai takes each strike of the
- * combination on his guard and flinches, and his sway, parry, cover, check,
- * roll and high block return with #4881.
  */
 export const SCENES_BOUTS: readonly IScene[] = [
   scene(
@@ -41,9 +34,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
     "kickboxing-round",
     [
       // Both elite, opening at kicking range: Ren presses behind a feint and
-      // a Dutch combination that ends in a low kick; Kai takes it on his guard
-      // and counters; Ren answers, then feints, digs the liver and ends it
-      // with a head kick.
+      // a Dutch combination that ends in a low kick; Kai sways from the feint,
+      // parries the jab, covers the cross, checks the low kick and counters;
+      // Ren answers, then feints, digs the liver and ends it with a head kick.
       person(
         "red",
         "m1",
@@ -133,21 +126,10 @@ export const SCENES_BOUTS: readonly IScene[] = [
             { at: at("red", "face"), accuracy: "miss" },
             { sync: { of: "kr-lean", event: "stroke", align: "impact" } },
           ),
-          act(
-            "flinch",
-            { target: at("red", "handBackLeft"), intensity: 0.3 },
-            { sync: { of: "kr-jab", event: "impact" } },
-          ),
-          act(
-            "flinch",
-            { target: at("red", "handBackRight"), intensity: 0.4 },
-            { sync: { of: "kr-cross", event: "impact" } },
-          ),
-          act(
-            "flinch",
-            { target: at("red", "footTopRight"), intensity: 0.5 },
-            { sync: { of: "kr-low", event: "impact" } },
-          ),
+          act("defend", { kind: "sway", against: "kr-feint" }),
+          act("defend", { kind: "parry", against: "kr-jab" }),
+          act("defend", { kind: "cover", against: "kr-cross" }),
+          act("defend", { kind: "check", against: "kr-low" }),
           act(
             "cross",
             { at: at("red", "chin") },
@@ -165,16 +147,13 @@ export const SCENES_BOUTS: readonly IScene[] = [
               },
             },
           ),
-          act(
-            "flinch",
-            { target: at("red", "handBackRight"), intensity: 0.4 },
-            { sync: { of: "kr-counter", event: "impact" } },
-          ),
+          act("defend", { kind: "roll", against: "kr-counter" }),
           act(
             "teep",
             { at: at("red", "abdomen") },
             { sync: { of: "kr-teeped", event: "start", align: "impact" } },
           ),
+          act("defend", { kind: "highBlock", against: "kr-feint2" }),
           act(
             "flinch",
             { target: at("red", "handBackLeft"), intensity: 0.8 },

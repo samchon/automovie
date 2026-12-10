@@ -54,9 +54,6 @@ export const MISSING_COMMANDS = {
   pnfHamstring: 4929,
 
   // Sport.
-  throwIn: 4915,
-  setShot: 4915,
-  twoHandCatch: 4915,
   header: 4965,
   chestTrap: 4965,
   thighTrap: 4965,

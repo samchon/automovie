@@ -27,12 +27,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
         act("stand", { hold: 0.4 }),
         // WABC Level 1, sections 2.7.3 to 2.7.5, describes the balanced
         // stance, grip and release that the planted shot composes.
-        act("throwBall", {
-          side: "right",
-          ball: "ball",
-          style: "overarm",
-          target: RING,
-        }),
+        act("setShot", { prop: "ball", at: RING }),
         act("stand", { hold: 0.6 }),
       ]),
     ],

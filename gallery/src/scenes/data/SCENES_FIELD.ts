@@ -76,10 +76,9 @@ export const SCENES_FIELD: readonly IScene[] = [
         dag: "goalkeeper",
       },
       needs: [],
-      // The throw-in has no public template until #4915, the shot's kickLeft
-      // none until #4921, and the header, traps and keeper's dive none until
-      // #4965.
-      refusedUntil: 4915,
+      // The header, traps and keeper's dive have no public template until
+      // #4965, nor the shot's kickLeft until #4921.
+      refusedUntil: 4965,
     },
     "five-a-side",
     [
@@ -175,8 +174,6 @@ export const SCENES_FIELD: readonly IScene[] = [
       setting: "sport",
       roles: { eli: "guard", fen: "forward" },
       needs: [],
-      // The set shot has no public template until #4915.
-      refusedUntil: 4915,
     },
     "shoot-around",
     [

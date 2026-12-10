@@ -20,7 +20,7 @@ GitHub keeps one pending run per concurrency group, so a newer push replaces the
 
 Type and `@ttsc/lint` errors come only from CI (user order 6): `build` compiles every package, and `test-build`'s step `Type-check the test program` checks the test program, which spans the packages' tests, `gallery/` and `test/`. Read them with `gh run view <run> --repo samchon/automovie --log-failed | grep "error"`.
 
-## Round 9 (2026-12-10 10:05 KST, heads 1a50d7719b to 2aeeee1283)
+## Round 9 (2026-12-10 10:00 KST, heads 1a50d7719b to 2aeeee1283)
 
 The latest completed run of each workflow: `build` 48440540434 (2aeeee1283) and `campaign-cli-startup` 48434399042 (1a50d7719b) passed; `test-build` 48440540551 (2aeeee1283), `test-run` 48434399194 (1a50d7719b), `e2e` 48440541050 (2aeeee1283) and `website` 48434398903 (1a50d7719b) failed. `campaign-capture` 48434399085 has run since 08:51 KST. On 2aeeee1283, `test-run` 48440540451 and `website` 48440540441 are running and both campaign checks are queued. `test-build` 48440540551 no longer reports 48434399188's lint errors in `ownerCounters.cts`, which confirms 95ace8cb58.
 
@@ -67,12 +67,14 @@ Against 48370041768 (983fa57fc1), read with `gh run view 48434398903 --repo samc
 Every red by owner:
 
 - motion-core: worker failure talking-hands (`Invalid array length`, unchanged; its "Another seed" scene check times out at 300 s); timeouts knights, shoulder-greeting and carried-off; refusals sabre-bout `red.enGarde`, stage-brawl `ned.touch` (goal 16 mm past the arm; the novice take's path turns too sharply at 0.819 s), picnic `max.handToFace`, farewell `uli.shoulderPat`, load-the-washer `resident.operate`, wine-toast `val.fistBump#2`, parade `s1.rest`, upper-hammer `pat.useTool`, victory-lap-low-five `w3.firmPress`, firing-range `f1.fire`, range-counter `eve.fire`, sword-drill `ari.fencingCut`, goodnight `kid.flickOff`, lifts-and-carries `hux.bearing` and stairs-and-ladder `fin.stepOver`; trials `crouchWalk` and `dodge`. Scene checks only: fall-and-rise's held palm (`touch`, `kind: "hold"`, on `hipRight`) 18.4 mm off the hip (17.4 mm with other bodies), red in 48370041768 too; reload-drill "Other bodies" `fil.touch#1` goal 9 mm past the left arm; shoulder-greeting "Other bodies" `b.handshake#1` finds no shared turn; knights "Another seed" `tor.lunge#1` sync still moves 1.17e-5 s after 27 rounds.
-- motion-combat: martial-forms, stage-slap, chokehold and scuffle (above); kickboxing-round `blu.jab` cut window, boxing-counters `bea.defend` reads no jab, sparring `blue.defend#2` 10 ms early, boxing-class `m2.leadHook` elbow, knife-drill `cal.fencingCut` 28 mm, low-table-scramble `ath.aerialJump` vertical push, collect-and-shoot `nia.throwBall` and swimming `ula.floating` entry; trials `aerialJump` and `racket`. Scene checks only: knights "Other bodies" `tor.flinch#1` needs the right hand, which holds `swordT` (flinch closes both fists before the face); carried-off "Other bodies" `gst.borne#1`, which flinch declares no cut window into.
+- motion-combat: martial-forms, stage-slap, chokehold and scuffle (above); kickboxing-round `blu.jab` cut window, boxing-counters `bea.defend` reads no jab, sparring `blue.defend#2` 10 ms early, boxing-class `m2.leadHook` elbow, knife-drill `cal.fencingCut` 28 mm, low-table-scramble `ath.aerialJump` vertical push and swimming `ula.floating` entry; trials `aerialJump` and `racket`. Scene checks only: knights "Other bodies" `tor.flinch#1` needs the right hand, which holds `swordT` (flinch closes both fists before the face); carried-off "Other bodies" `gst.borne#1`, which flinch declares no cut window into.
 - motion-everyday: the arm starting inside the hips proxy (left-luggage `att.wipe`, drop-test `photographer.victorySign`, victory-lap `w2.thumbsUp`, and upper-bench-break "Other bodies" `lee.wipe`); stance misses (gym-floor `di.hangingKneeRaise` 62.7 mm, core-class `ha.birdDog` 99.0 mm, mat-work `quin.bicycleCrunch` 28.1 mm); ride-out `rid.sitCarried`; stuck-sled `ath.pushPull` (#4896); trials `bicycleCrunch`, `lyingLegRaise`, `russianTwist` and `birdDog`. Scene checks only: floor-circuit "Other bodies" `ana.pushUp#1` left foot 232.1 mm off its target; rescue's novice `res.walk#1` finds the right foot bearing nothing after `kneelBriefly`.
+
+Scene records tests-ci changed after this run, which no CI run has played yet: collect-and-shoot's `nia` shoots at the ring with `setShot` instead of an overarm `throwBall`, which no throw style lets reach the ring 19.6 degrees above the release line; shoot-around plays, and five-a-side waits on #4965, since #4915's `throwIn`, `setShot` and `twoHandCatch` are bound; the kickboxing round's Kai sways, parries, covers, checks, rolls and high-blocks with `defend` again (#4881).
 
 ## Peer-diff audit of tests, tolerances, lint and workflows
 
-Each commit from 5258aa6bcc to 375c3404a1 that touches a test, a tolerance, a lint rule or a workflow, read as a diff:
+Each commit from 5258aa6bcc to cf31c668d1 that touches a test, a tolerance, a lint rule or a workflow, read as a diff:
 
 | Commit | Change | Finding |
 | --- | --- | --- |
@@ -106,10 +108,17 @@ Each commit from 5258aa6bcc to 375c3404a1 that touches a test, a tolerance, a li
 | 8e107d14fc | `mountInspectorScene.test.ts` lifts its #4994 skip, expects no pair row at an exact zero gap (`gap <= 0` to `gap < 0`) and adds an assertion that the pair is checked only while it penetrates; `persistentCollisionWorld.test.ts` asserts the whole result instead of `unboundedParts` | consistent: `resolveCollisionHit` documents exact contact as clear (its line 10), and both assertions are exact |
 | 9e5c91b744 | adds a test that toggles a sunk prop's material in place and holds the persistent result to the cold one | adds a check |
 | 375c3404a1 | the shot-effects dam grows from 2x1 to 2x2 cells, and the visibility assertion lists the hidden or empty objects | consistent: the surface draws a quad from four cell centres (`sampleFluidSurfaceGrid`), so a 2x1 dam drew nothing; the assertion keeps its condition |
+| 0551838c91 | the defend fixture can place a strike row (`jab`) instead of `punch`, with a new case that a late cover refuses a jab row as it does the lead straight; the strike rows test asserts each row's family | adds checks |
+| 864d3b932b | adds a redirected round kick that strikes with the leg the cut kick lifted, and refuses the other leg | adds a check |
+| cf31c668d1 | renames one `instanceMatrix.test.ts` case | no assertion changed |
+| f1143c42ce | the MP4 probe tests read the sample count and coded size where the probe now reports them once; the 47-sample profile case refuses on `samples.lastDts` instead of `samples.count` | consistent: the case still refuses, on the one field that now carries the count |
+| 14db01ff25 | the usage test adds the check options and a case that each has its own entry | adds checks |
+| 445bb217b3 | the forced scaffold test adds a retired instruction that `--force` removes and a workspace case that removes nothing | adds checks |
+| 8c08d7051a | the draw page tests expect the entry's warm-up before close and read the entry script by its new field; `settleProductionPageDependencies.test.ts` is new | consistent with the source change; adds checks |
 
 ## #4994 skip census
 
-2026-12-10 10:05, HEAD 375c3404a1: 10 `Skipped until #4994` sites in 5 files. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1. 8e107d14fc lifted the `mountInspectorScene.test.ts` site. 0c919ed04c lifted the nine of 9378ae0087.
+2026-12-10 10:00, HEAD 375c3404a1: 10 `Skipped until #4994` sites in 5 files. Mat 5 (supine rows), WeaponStageBlade 2, Phases 1, wipe 1, humanCoupledSupportWalk 1. 8e107d14fc lifted the `mountInspectorScene.test.ts` site. 0c919ed04c lifted the nine of 9378ae0087.
 
 ## #4883 vacuous-pass audit
 
