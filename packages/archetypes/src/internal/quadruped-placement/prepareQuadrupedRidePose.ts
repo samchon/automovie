@@ -454,10 +454,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         const scapula: IQuadrupedScapulaJoint | undefined = target.constraint.scapula;
         const limit: IAutoMovieAngleRange | undefined =
           blade === undefined ? undefined : humerus.get(blade);
-        if (
-          blade !== undefined && scapula !== undefined && limit !== undefined &&
-          target.constraint.goal.x === scapula.glenoid.x
-        ) {
+        if (blade !== undefined && scapula !== undefined && limit !== undefined) {
           const fitted: IQuadrupedForeSolution | undefined =
             solveQuadrupedForeAttachment(
               {

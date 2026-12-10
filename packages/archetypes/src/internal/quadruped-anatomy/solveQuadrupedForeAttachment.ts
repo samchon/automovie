@@ -26,13 +26,13 @@ export function solveQuadrupedForeAttachment(
   solve: (shoulder: IAutoMovieVector3) => readonly IAutoMovieVector3[] | undefined,
 ): IQuadrupedForeSolution | undefined {
   const { joint, target, height, reach, margin, upper, flexion } = input;
+  // The circle construction requires a sagittal target. Floating-point
+  // placement error is smaller than a quarter of the reach margin.
+  if (Math.abs(target.x - joint.glenoid.x) > margin / 4) return undefined;
   const degree: number = AutoMovieArchetypeUnits.DEGREE;
   const nominal: number = leastQuadrupedScapula(joint, target, reach, height, margin);
   const original: IQuadrupedForeSolution | undefined = at(nominal);
   if (original !== undefined) return original;
-  // This construction is sagittal. A three-dimensional foothold retains the
-  // original spatial limb solver and its final articulated admission.
-  if (target.x !== joint.glenoid.x) return undefined;
   const bound: number = QUADRUPED_SCAPULA_RANGE * degree / 2;
   const lower: number = input.lowerLength;
   const fromY: number = joint.glenoid.y - joint.pivot.y;

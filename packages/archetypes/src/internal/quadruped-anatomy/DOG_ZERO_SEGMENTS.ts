@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 
 /**
  * The dm_control dog's limb segments at its zero pose, the pose its joint
- * ranges are offsets from (`dm_control/suite/dog.xml` at `9a220fc061`,
+ * ranges are offsets from (`dm_control/suite/dog.xml` at `f71c077d23`,
  * Apache-2.0), metres in its frame: `x` forward, `y` to the animal's left and
  * `z` up. No body is turned at the zero pose, so each segment runs from a
  * body's origin to its child's position, or to the foot's sole or palm site:

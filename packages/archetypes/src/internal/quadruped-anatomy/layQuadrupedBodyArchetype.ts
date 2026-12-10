@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
 import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
+import type { IQuadrupedScapulaBar } from "./IQuadrupedScapulaBar";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { barQuadrupedScapula } from "./barQuadrupedScapula";
 import { barrelQuadrupedBodyArchetype } from "./barrelQuadrupedBodyArchetype";
@@ -155,14 +156,16 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
     const shares: readonly number[] | undefined = limb.endsWith("Fore")
       ? share?.fore
       : share?.hind;
-    if (limb === "leftFore" || limb === "rightFore")
+    if (limb === "leftFore" || limb === "rightFore") {
+      const blade: IQuadrupedScapulaBar = barQuadrupedScapula(joints[0]!, h);
       builder.rod(
         QUADRUPED_SCAPULA_BONES[limb],
         body.bones.upperLimb * h,
-        barQuadrupedScapula(joints[0]!, h).from,
-        barQuadrupedScapula(joints[0]!, h).to,
+        blade.from,
+        blade.to,
         { color: coat, opacity: 0, round: false, share: 0 },
       );
+    }
     AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach((bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
       builder.rod(bone, boneRadii[k]! * h, joints[k]!, joints[k + 1]!, {
         color: coat,
