@@ -1,14 +1,6 @@
-import type {
-  IAutoMovieFilmTimeline,
-  IAutoMoviePlanProductionRenderJobProps,
-  IAutoMovieProductionRenderJobPlan,
-} from "@automovie/interface";
-
 import type { AutoMovieRenderDrawSubjects } from "../draw/AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawSubject } from "../draw/IAutoMovieRenderDrawSubject";
 import { createEmptyFilm } from "../internal/production-scheduling/createEmptyFilm";
-import { findProductionVisualDeliveryOccurrence } from "../internal/production-scheduling/findProductionVisualDeliveryOccurrence";
-import { planProductionJob as planProductionJobImplementation } from "../internal/production-scheduling/planProductionJob";
 import { selectFilmSubject } from "../internal/production-scheduling/selectFilmSubject";
 import { selectFilmSubjects } from "../internal/production-scheduling/selectFilmSubjects";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
@@ -51,28 +43,5 @@ export namespace AutoMovieRenderFilm {
     timing: Omit<IAutoMovieRenderFilm, "create">,
   ): IAutoMovieRenderFilm {
     return createEmptyFilm(timing);
-  }
-
-  /** Name one timeline segment occurrence for visual delivery identity. */
-  export function productionVisualDeliveryOccurrence(
-    segment: IAutoMovieFilmTimeline["segments"][number],
-    index: number,
-  ): string {
-    return findProductionVisualDeliveryOccurrence(segment, index);
-  }
-
-  /**
-   * Plan a production edit's content-addressed render chunks and tracks.
-   *
-   * Default to the final tier. Split each moving deliverable into ranges of at
-   * most `chunkFrames`. Chunk identities bind formats, clock, range, runtime
-   * and displayed sources.
-   *
-   * Refuse incompatible timeline, tier, media, pass or runtime inputs.
-   */
-  export function planProductionJob(
-    props: IAutoMoviePlanProductionRenderJobProps,
-  ): IAutoMovieProductionRenderJobPlan {
-    return planProductionJobImplementation(props);
   }
 }
