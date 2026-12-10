@@ -77,7 +77,10 @@ interface IWorker {
  * Each worker's old space is bounded by its lane's share of the memory free
  * when the queue starts, when that share is below V8's own heap limit, so the
  * lanes' heaps together fit the machine: a take that outgrows its share fails
- * in its own worker, and the system kills no worker of another lane.
+ * in its own worker, and the system kills no worker of another lane. Fewer
+ * lanes than `parallel` run when the free memory holds fewer `TAKE_HEAP`s, so
+ * no share falls below what a valid take needs on a machine with more cores
+ * than memory.
  *
  * @returns Per-take timeouts and process failures, including queued work when
  *   the queue's budget expires.
@@ -89,8 +92,17 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
   const started: number = performance.now();
   const deadline: number = started + options.totalTimeout;
   const failures: IBakeWorkerFailure[] = [];
-  const parallel: number = Math.min(options.parallel, options.jobs.length);
-  const space: number | null = oldSpace(parallel);
+  const requested: number = Math.min(options.parallel, options.jobs.length);
+  const free: number = Math.floor(process.availableMemory() / 1_048_576);
+  const parallel: number = Math.max(
+    1,
+    Math.min(requested, Math.floor(free / TAKE_HEAP)),
+  );
+  if (parallel < requested)
+    options.report(
+      `  ${parallel} of ${requested} workers run: ${free} MB free holds ${parallel} of the ${TAKE_HEAP} MB a take may need`,
+    );
+  const space: number | null = oldSpace(free, parallel);
   const args: readonly string[] =
     space === null
       ? options.args
@@ -161,17 +173,25 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
 }
 
 /**
+ * The heap a valid take may need, MiB: the most a worker held after a take it
+ * completed, 2,649 MiB in `website` run 48467885836 (2997f68d93), whose
+ * workers ran under V8's own limit. Each lane's share is at least this much
+ * while the free memory allows; a take that outgrows its share fails in its
+ * own lane, as `rescue`'s take, which held about 4 GB, does.
+ */
+const TAKE_HEAP: number = 2_649;
+
+/**
  * A worker's old-space bound: its lane's share of the free memory, or none
  * when V8's own heap limit, which the workers share with this process through
  * the environment, already lies within the share.
  *
+ * @param free The memory free when the queue starts, MiB.
  * @param lanes The workers running at once.
  * @returns The bound in MiB, or `null` for V8's own limit.
  */
-function oldSpace(lanes: number): number | null {
-  const share: number = Math.floor(
-    process.availableMemory() / Math.max(lanes, 1) / 1_048_576,
-  );
+function oldSpace(free: number, lanes: number): number | null {
+  const share: number = Math.floor(free / lanes);
   return share * 1_048_576 < getHeapStatistics().heap_size_limit
     ? share
     : null;
