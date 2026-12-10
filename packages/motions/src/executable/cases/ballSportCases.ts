@@ -409,7 +409,10 @@ function courtDribbleCase(
   );
 
   // The palm at each push: its facing, and its centre against the authored
-  // place in the root frame (the pelvis).
+  // place in the root frame. That frame is the displayed pose's root, the
+  // posture root turned by its yaw, pitch and roll; the hips bone would add
+  // the pelvis joint's own turn.
+  const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
   const palm = { surface: "palm", shape: "flat" } as const;
   const pointOf: ReturnType<typeof prepareHumanTouchEffectorPoint> =
     prepareHumanTouchEffectorPoint(body, "right", palm);
@@ -427,11 +430,14 @@ function courtDribbleCase(
       tilt,
       (Math.acos(Math.max(-1, Math.min(1, -n.y))) * 180) / Math.PI,
     );
-    const hips = bones[AutoMovieEngineBoneIndex.hips]!;
-    const place: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      hips.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(hips.worldRotation, params.palm),
-    );
+    const root = poseOf(t).root;
+    const place: IAutoMovieVector3 =
+      root === null
+        ? params.palm
+        : AutoMovieEngineVector3.add(
+            root.translation,
+            AutoMovieEngineQuaternion.rotateVector(root.rotation, params.palm),
+          );
     off = Math.max(off, AutoMovieEngineVector3.distance(pointOf(bones), place));
   }
 
