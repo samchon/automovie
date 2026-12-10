@@ -545,10 +545,3 @@ export namespace AutoMovieArchetypeQuadruped {
     record?: IAutoMovieArchetypeRecord;
   }
 }
-
-declare module "../core/IAutoMovieArchetypeRecords" {
-  /** A quadruped publishes its species and barrel. */
-  interface IAutoMovieArchetypeRecords {
-    quadruped: AutoMovieArchetypeQuadruped.IRecord;
-  }
-}

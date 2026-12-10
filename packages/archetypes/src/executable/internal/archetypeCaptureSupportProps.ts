@@ -6,6 +6,7 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 
 /**
@@ -21,17 +22,76 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
  *   and a four-wheel wagon with its drawbar hinge.
  */
 export function archetypeCaptureSupportProps(): Readonly<
-  Record<string, IArchetypeCaptureSubject>
+  Record<string, ArchetypeCaptureSubjectFactory>
+> {
+  return {
+    "towing-limbered-gun": (): IArchetypeCaptureSubject => limberedGun(limberLeader()),
+    "towing-limbered-wagon": (): IArchetypeCaptureSubject => limberedWagon(limberLeader()),
+    "towing-limbers": (): IArchetypeCaptureSubject => {
+      const leader: ReturnType<typeof limberLeader> = limberLeader();
+      const trailing: ReturnType<typeof AutoMovieArchetypeCart.create> =
+        AutoMovieArchetypeCart.create({
+          kind: "limber",
+          id: "trailing-limber",
+        });
+      const trailer: AutoMovieArchetypeRide.IRide<
+        AutoMovieArchetypeCart.Affordance,
+        AutoMovieArchetypeCart.Dimension
+      > = AutoMovieArchetypeRide.towed(leader, "pintle", trailing, "coupling", {
+        support: AutoMovieArchetypeCart.towing(trailing),
+        pose: (
+          state: AutoMovieArchetypeTrajectory.IState,
+        ): ReturnType<typeof AutoMovieArchetypeCart.create> =>
+          rolling(trailing, state.progress),
+      });
+      return {
+        duration: leader.duration,
+        instants: leader.instants,
+        members: [
+          {
+            name: "coupled-limbers",
+            at: (seconds: number): IArchetypeCaptureSupportPropsAtResult => {
+              const front: AutoMovieArchetypeRide.ISample<
+                AutoMovieArchetypeCart.Affordance,
+                AutoMovieArchetypeCart.Dimension
+              > = leader.at(seconds);
+              const rear: AutoMovieArchetypeRide.ISample<
+                AutoMovieArchetypeCart.Affordance,
+                AutoMovieArchetypeCart.Dimension
+              > = trailer.at(seconds);
+              return {
+                archetype: AutoMovieArchetypeAssembly.of(
+                  "capture-towing-limbers",
+                  "Authored tandem limber tow",
+                  {
+                    leader: {
+                      archetype: rolling(front.archetype, front.trajectory.progress),
+                      placement: front.placement,
+                    },
+                    trailer: {
+                      archetype: rear.archetype,
+                      placement: rear.placement,
+                    },
+                  },
+                ),
+              };
+            },
+          },
+        ],
+      };
+    },
+  };
+}
+
+/** Prepare the leading limber and its straight travel. */
+function limberLeader(): AutoMovieArchetypeRide.IRide<
+  AutoMovieArchetypeCart.Affordance,
+  AutoMovieArchetypeCart.Dimension
 > {
   const leading: ReturnType<typeof AutoMovieArchetypeCart.create> =
     AutoMovieArchetypeCart.create({
       kind: "limber",
       id: "leading-limber",
-    });
-  const trailing: ReturnType<typeof AutoMovieArchetypeCart.create> =
-    AutoMovieArchetypeCart.create({
-      kind: "limber",
-      id: "trailing-limber",
     });
   const road: AutoMovieArchetypeTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
@@ -40,59 +100,7 @@ export function archetypeCaptureSupportProps(): Readonly<
     startSpeed: 1,
     endSpeed: 1,
   };
-  const leader: AutoMovieArchetypeRide.IRide<
-    AutoMovieArchetypeCart.Affordance,
-    AutoMovieArchetypeCart.Dimension
-  > = AutoMovieArchetypeRide.along(leading, road);
-  const trailer: AutoMovieArchetypeRide.IRide<
-    AutoMovieArchetypeCart.Affordance,
-    AutoMovieArchetypeCart.Dimension
-  > = AutoMovieArchetypeRide.towed(leader, "pintle", trailing, "coupling", {
-    support: AutoMovieArchetypeCart.towing(trailing),
-    pose: (
-      state: AutoMovieArchetypeTrajectory.IState,
-    ): ReturnType<typeof AutoMovieArchetypeCart.create> =>
-      rolling(trailing, state.progress),
-  });
-  return {
-    "towing-limbered-gun": limberedGun(leader),
-    "towing-limbered-wagon": limberedWagon(leader),
-    "towing-limbers": {
-      duration: leader.duration,
-      instants: leader.instants,
-      members: [
-        {
-          name: "coupled-limbers",
-          at: (seconds: number): IArchetypeCaptureSupportPropsAtResult => {
-            const front: AutoMovieArchetypeRide.ISample<
-              AutoMovieArchetypeCart.Affordance,
-              AutoMovieArchetypeCart.Dimension
-            > = leader.at(seconds);
-            const rear: AutoMovieArchetypeRide.ISample<
-              AutoMovieArchetypeCart.Affordance,
-              AutoMovieArchetypeCart.Dimension
-            > = trailer.at(seconds);
-            return {
-              archetype: AutoMovieArchetypeAssembly.of(
-                "capture-towing-limbers",
-                "Authored tandem limber tow",
-                {
-                  leader: {
-                    archetype: rolling(front.archetype, front.trajectory.progress),
-                    placement: front.placement,
-                  },
-                  trailer: {
-                    archetype: rear.archetype,
-                    placement: rear.placement,
-                  },
-                },
-              ),
-            };
-          },
-        },
-      ],
-    },
-  };
+  return AutoMovieArchetypeRide.along(leading, road);
 }
 
 /*

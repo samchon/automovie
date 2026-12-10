@@ -12,9 +12,7 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
  *   each class's load opening.
  * @throws {RangeError} If an opening has no positive travel.
  */
-export function archetypeCaptureCarOpenings(): Readonly<
-  Record<string, IArchetypeCaptureSubject>
-> {
+export function archetypeCaptureCarOpenings(): IArchetypeCaptureSubject {
   const selected: ReadonlySet<AutoMovieArchetypeCar.Affordance> = new Set([
     "rearLeftDoor",
     "rearRightDoor",
@@ -49,5 +47,5 @@ export function archetypeCaptureCarOpenings(): Readonly<
     members[`${kind}-closed`] = car;
     members[`${kind}-open`] = car.articulate(movements);
   }
-  return { "car-rear-openings": createStillArchetypeCaptureSubject(members) };
+  return createStillArchetypeCaptureSubject(members);
 }

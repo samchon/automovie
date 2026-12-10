@@ -1,3 +1,4 @@
+import type { IAutoMovieErrorRange } from "@automovie/interface";
 import {
   AutoMovieEnginePlanarGeometry,
   AutoMovieEnginePlanarRegion,
@@ -357,7 +358,7 @@ function budgetRefusal(
   archetype: string,
   axis: string,
   value: number,
-  feasible: AutoMovieArchetypeRefusal.IRange,
+  feasible: IAutoMovieErrorRange,
   reason: string,
   fix: string,
 ): AutoMovieArchetypeRefusal {

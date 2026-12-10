@@ -19,13 +19,6 @@ export interface IQuadrupedRidePoseGoalsGoal {
    * neutral model-space direction.
    */
   orientation?: IAutoMovieQuaternion;
-  /**
-   * The terminal trails its third bar at its neutral angle to it, so it
-   * turns as the carpus or hock folds, in place of an orientation: a
-   * swinging hoof whose direction no foothold gives. Only a sagittal goal on
-   * the nominal floor trails; absent, the terminal keeps `orientation`.
-   */
-  trailing?: true;
   /** Optional local landing plane. Defaults to the nominal model floor. */
   surface?: AutoMovieArchetypeQuadrupedFooting.ISurface;
   /**

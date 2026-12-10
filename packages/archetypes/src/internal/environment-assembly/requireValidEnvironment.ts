@@ -1,12 +1,12 @@
 import type {
   IAutoMovieConstraintViolation,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 /**
  * Keep the first error at the canonical support or prop gate's diagnostic path.
  */
-export function requireValidEnvironment(validation: IAutoMovieValidation): void {
+export function requireValidEnvironment(validation: IAutoMovieConstraintValidation): void {
   if (validation.success) return;
   const error: IAutoMovieConstraintViolation | undefined =
     validation.violations.find(

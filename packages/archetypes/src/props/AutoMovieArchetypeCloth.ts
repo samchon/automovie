@@ -138,10 +138,3 @@ export namespace AutoMovieArchetypeCloth {
     hoist: { from: IAutoMovieVector3; to: IAutoMovieVector3 } | null;
   }
 }
-
-declare module "../core/IAutoMovieArchetypeRecords" {
-  /** A cloth publishes its rest panel, thickness and areal mass, and a flag's hoist. */
-  interface IAutoMovieArchetypeRecords {
-    cloth: AutoMovieArchetypeCloth.IRecord;
-  }
-}

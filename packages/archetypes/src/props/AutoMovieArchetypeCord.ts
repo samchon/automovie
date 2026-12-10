@@ -101,10 +101,3 @@ export namespace AutoMovieArchetypeCord {
     linearMass: number;
   }
 }
-
-declare module "../core/IAutoMovieArchetypeRecords" {
-  /** A line publishes its rest centreline, diameter and mass per metre. */
-  interface IAutoMovieArchetypeRecords {
-    cord: AutoMovieArchetypeCord.IRecord;
-  }
-}

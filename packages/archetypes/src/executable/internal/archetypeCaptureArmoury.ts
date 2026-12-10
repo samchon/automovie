@@ -25,6 +25,7 @@ import { AutoMovieArchetypeStageShaftToken } from "../../weapons/AutoMovieArchet
 import { AutoMovieArchetypeStageStockBowProp } from "../../weapons/AutoMovieArchetypeStageStockBowProp";
 import { AutoMovieArchetypeStageStoneProp } from "../../weapons/AutoMovieArchetypeStageStoneProp";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
@@ -39,10 +40,10 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
  * @returns The subjects by name, in the catalog's order.
  */
 export function archetypeCaptureArmoury(): Readonly<
-  Record<string, IArchetypeCaptureSubject>
+  Record<string, ArchetypeCaptureSubjectFactory>
 > {
   return {
-    weapons: createStillArchetypeCaptureSubject({
+    weapons: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
       ...archetypeCaptureKinds(
         "handgun",
         AutoMovieArchetypeHandgun.FRAMES,
@@ -90,7 +91,7 @@ export function archetypeCaptureArmoury(): Readonly<
         (kind: AutoMovieArchetypeClub.Kind): AutoMovieArchetype => club(kind),
       ),
     }),
-    blades: createStillArchetypeCaptureSubject({
+    blades: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
       ...archetypeCaptureKinds(
         "sword",
         AutoMovieArchetypeSword.KINDS,

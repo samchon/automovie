@@ -1,3 +1,4 @@
+import type { IAutoMovieError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
@@ -58,7 +59,7 @@ describe("rideMovingWalkwayArchetype", (): void => {
         (): unknown => rideMovingWalkwayArchetype(WALKWAY, ORIGIN, { speed, direction: "forward" }),
         (error: unknown): boolean => {
           if (!(error instanceof AutoMovieArchetypeRefusal)) return false;
-          const feasible: AutoMovieArchetypeRefusal.Feasible | null = error.feasible;
+          const feasible: IAutoMovieError.IFeasible | null = error.feasible;
           return (
             error.archetype === "movingWalkway" &&
             error.axis === "speed" &&

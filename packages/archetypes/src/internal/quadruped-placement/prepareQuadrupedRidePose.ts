@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieAngleRange,
   IAutoMovieArticulatedRig,
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -15,6 +16,8 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IQuadrupedForeSolution } from "../quadruped-anatomy/IQuadrupedForeSolution";
+import type { IQuadrupedLimbFold } from "../quadruped-anatomy/IQuadrupedLimbFold";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IQuadrupedLimbRange } from "../quadruped-anatomy/IQuadrupedLimbRange";
 import type { IQuadrupedPelvisHip } from "../quadruped-anatomy/IQuadrupedPelvisHip";
@@ -29,6 +32,7 @@ import { glenoidQuadrupedScapula } from "../quadruped-anatomy/glenoidQuadrupedSc
 import { leastQuadrupedScapula } from "../quadruped-anatomy/leastQuadrupedScapula";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { relaxQuadrupedRootRange } from "../quadruped-anatomy/relaxQuadrupedRootRange";
+import { solveQuadrupedForeAttachment } from "../quadruped-anatomy/solveQuadrupedForeAttachment";
 import { turnQuadrupedPelvis } from "../quadruped-anatomy/turnQuadrupedPelvis";
 import { prepareQuadrupedRestFloor as quadrupedRestFloorPrepare } from "../quadruped-footing/prepareQuadrupedRestFloor";
 import type { IPrepareQuadrupedPosePrepared } from "./IPrepareQuadrupedPosePrepared";
@@ -73,6 +77,25 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   const pose: IPrepareQuadrupedPosePrepared<Id, Dimension> =
     prepareQuadrupedPose(animal, bindings.parts, bindings.contacts, true);
   const neutral: IQuadrupedPosePlanState = pose.read();
+  const humerus: ReadonlyMap<QuadrupedScapulaBone, IAutoMovieAngleRange> =
+    new Map(
+      (["leftFore", "rightFore"] as const).flatMap(
+        (limb: "leftFore" | "rightFore"): [QuadrupedScapulaBone, IAutoMovieAngleRange][] => {
+          const limit: IAutoMovieAngleRange | undefined = flexion(
+            AutoMovieArchetypeQuadrupedBody.BONES[limb][0],
+          );
+          return limit === undefined ? [] : [[QUADRUPED_SCAPULA_BONES[limb], limit]];
+        },
+      ),
+    );
+  const uppers: Readonly<Record<QuadrupedScapulaBone, IAutoMovieVector3>> = {
+    leftForeScapula: AutoMovieEngineVector3.subtract(
+      source.limbs.leftFore[1]!, source.limbs.leftFore[0]!,
+    ),
+    rightForeScapula: AutoMovieEngineVector3.subtract(
+      source.limbs.rightFore[1]!, source.limbs.rightFore[0]!,
+    ),
+  };
   const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
     x: 1,
     y: 0,
@@ -82,12 +105,6 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): QuadrupedRideTerminalBinding {
     // The elbow's or stifle's declared flexion bounds the limb's reach band.
-    const joint: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]["joint"] | undefined =
-      pose.rig.bones.find(
-        (
-          each: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number],
-        ): boolean => each.bone === AutoMovieArchetypeQuadrupedBody.BONES[limb][1],
-      )?.joint;
     return ofQuadrupedRideTerminal(
       limb,
       source.limbs[limb],
@@ -95,10 +112,18 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         (part: IAutoMovieModelPart): boolean =>
           part.id === AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
       ),
-      joint?.type === "spherical" && joint.limit.type === "clinical"
-        ? (joint.limit.constraint.flexion ?? undefined)
-        : undefined,
+      flexion(AutoMovieArchetypeQuadrupedBody.BONES[limb][1]),
     );
+  }
+  /** The authored clinical range used by a mounted limb's solver. */
+  function flexion(bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieAngleRange | undefined {
+    const joint: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]["joint"] | undefined =
+      pose.rig.bones.find(
+        (each: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]): boolean => each.bone === bone,
+      )?.joint;
+    return joint?.type === "spherical" && joint.limit.type === "clinical"
+      ? joint.limit.constraint.flexion ?? undefined
+      : undefined;
   }
   const ends: Readonly<
     Record<
@@ -310,7 +335,6 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         goal.orientation,
         goal.x !== undefined,
         normal,
-        goal.trailing,
       );
       const x: number = goal.x ?? attachment.x;
       const offset: number = goal.lift + support.clearance;
@@ -423,8 +447,43 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       function solve(
         target: QuadrupedRidePoseTypesTarget,
       ): readonly IAutoMovieVector3[] {
+        const prepared: IQuadrupedLimbFold = target.solver.prepare(target.fold);
         const hip: IQuadrupedScapulaJoint | undefined =
           target.constraint.pelvis;
+        const blade: QuadrupedScapulaBone | undefined = target.blade;
+        const scapula: IQuadrupedScapulaJoint | undefined = target.constraint.scapula;
+        const limit: IAutoMovieAngleRange | undefined =
+          blade === undefined ? undefined : humerus.get(blade);
+        if (
+          blade !== undefined && scapula !== undefined && limit !== undefined &&
+          target.constraint.goal.x === scapula.glenoid.x
+        ) {
+          const fitted: IQuadrupedForeSolution | undefined =
+            solveQuadrupedForeAttachment(
+              {
+                joint: scapula,
+                target: target.constraint.goal,
+                height,
+                reach: target.constraint.reach,
+                margin: 256 * Number.EPSILON * coordinateScale,
+                upper: uppers[blade],
+                lowerLength: prepared.lowerLength,
+                flexion: limit,
+              },
+              (joint: IAutoMovieVector3): readonly IAutoMovieVector3[] | undefined => {
+                try {
+                  return prepared.solve(joint, short(target, joint));
+                } catch (error) {
+                  if (error instanceof RangeError) return undefined;
+                  throw error;
+                }
+              },
+            );
+          if (fitted !== undefined) {
+            if (fitted.turn !== 0) turned[blade] = bar(blade, fitted.turn);
+            return fitted.points;
+          }
+        }
         const attachment: IAutoMovieVector3 =
           hip === undefined
             ? shoulder(target, height, turned)
@@ -433,7 +492,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           ...attachment,
           y: attachment.y + height,
         };
-        return target.solver.solve(joint, short(target, joint), target.fold);
+        return prepared.solve(joint, short(target, joint));
       }
     }
 

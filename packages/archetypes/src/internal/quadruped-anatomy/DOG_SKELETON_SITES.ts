@@ -11,15 +11,15 @@ import type { IDogSkeletonSites } from "./IDogSkeletonSites";
  * the rump's caudal-most skin beside the tail within 5 cm of the hip's height,
  * the stop the eyes' level, the head's radius the mean of each section's half
  * width and half height from the stop to the nose. One anatomically built dog,
- * not a breed survey: the measured cohort supplies every size it has
- * (`DOG_BODY_MEASURES`), and these fractions only place the joints between
- * them.
+ * not a breed survey: the cohort supplies external sizes
+ * (`DOG_BODY_MEASURES`), and these fractions locate its control joints.
  */
 export const DOG_SKELETON_SITES: Readonly<IDogSkeletonSites> = {
   hipDrop: 0.1304,
   hipBehind: 0.046,
   buttockBehind: 0.1259,
   shoulderAhead: 0.131,
+  shoulderDrop: 0.2574,
   neckRoot: 0.0809,
   pollRise: 0.258,
   pollAhead: 0.1453,

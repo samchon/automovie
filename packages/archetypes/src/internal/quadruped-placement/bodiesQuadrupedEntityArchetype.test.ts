@@ -71,6 +71,16 @@ describe("bodiesQuadrupedEntityArchetype", (): void => {
       };
       for (const part of animal.parts) {
         if (BONES.has(part.id)) continue;
+        if (
+          part.geometry.type === "mesh" &&
+          part.geometry.mesh.partSkin !== undefined
+        ) {
+          assert.ok(
+            carried.every((body) => !body.parts.includes(part.id)),
+            `${animal.archetype} ${part.id} has no rigid carrier`,
+          );
+          continue;
+        }
         const link: AutoMovieQuadrupedLink = (tacked.headed ?? []).includes(part.id)
           ? "head"
           : tacked.nodding.includes(part.id)

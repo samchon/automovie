@@ -1,3 +1,5 @@
+import type { IAutoMovieArchetypeError, IAutoMovieError } from "@automovie/interface";
+
 import { describeArchetypeFeasibility } from "../internal/seeded-parameters/describeArchetypeFeasibility";
 import { formatArchetypeRefusal } from "../internal/seeded-parameters/formatArchetypeRefusal";
 
@@ -7,9 +9,15 @@ import { formatArchetypeRefusal } from "../internal/seeded-parameters/formatArch
  * Read `archetype`, `kind`, `axis`, `value`, `feasible`, `reason` and `fix`
  * when handling the error. The message presents these facts for an author.
  */
-export class AutoMovieArchetypeRefusal extends Error {
+export class AutoMovieArchetypeRefusal extends Error implements IAutoMovieArchetypeError {
+  /** The public diagnostic domain. */
+  public readonly domain: "archetype" = "archetype";
+
+  /** A refused request could not produce its intended result. */
+  public readonly severity: "error" = "error";
+
   /** Category of the failed request. */
-  public readonly kind: AutoMovieArchetypeRefusal.Kind;
+  public readonly kind: IAutoMovieArchetypeError.Kind;
 
   /** Producer name reported by the operation that refused the request. */
   public readonly archetype: string;
@@ -17,13 +25,19 @@ export class AutoMovieArchetypeRefusal extends Error {
   /** Parameter, dimension or contact axis that failed admission. */
   public readonly axis: string;
 
+  /** The authoring path equals the named failing axis. */
+  public readonly path: string;
+
   /** Value received by the refusing operation. */
   public readonly value: unknown;
 
   /**
    * Accepted numeric range or alternatives. Null indicates no set was supplied.
    */
-  public readonly feasible: AutoMovieArchetypeRefusal.Feasible | null;
+  public readonly feasible: IAutoMovieError.IFeasible | null;
+
+  /** Human-readable admission condition or feasible values. */
+  public readonly expected: string;
 
   /** Explanation of the failed admission condition. */
   public readonly reason: string;
@@ -37,15 +51,19 @@ export class AutoMovieArchetypeRefusal extends Error {
    * @param props Facts supplied by the operation that refused the request.
    */
   public constructor(props: AutoMovieArchetypeRefusal.IProps) {
-    const feasible: AutoMovieArchetypeRefusal.Feasible | null =
+    const feasible: IAutoMovieError.IFeasible | null =
       props.feasible ?? null;
-    super(formatArchetypeRefusal(props, feasible));
+    const description: string | null =
+      feasible === null ? null : describeArchetypeFeasibility(feasible);
+    super(formatArchetypeRefusal(props, description));
     this.name = "AutoMovieArchetypeRefusal";
     this.kind = props.kind;
     this.archetype = props.archetype;
     this.axis = props.axis;
+    this.path = props.axis;
     this.value = props.value;
     this.feasible = feasible;
+    this.expected = description ?? props.reason;
     this.reason = props.reason;
     this.fix = props.fix;
   }
@@ -57,57 +75,17 @@ export class AutoMovieArchetypeRefusal extends Error {
    * @returns Text such as `0.38 to 0.56 m`, `at least 1`, a list of names,
    *   `any` for an unbounded range or `none` for an empty list.
    */
-  public static describe(feasible: AutoMovieArchetypeRefusal.Feasible): string {
+  public static describe(feasible: IAutoMovieError.IFeasible): string {
     return describeArchetypeFeasibility(feasible);
   }
 }
 
 /** Categories and recovery information for structured archetype refusals. */
 export namespace AutoMovieArchetypeRefusal {
-  /**
-   * Operation that refused the request.
-   *
-   * `parameter` covers inputs and dimensions. `affordance` covers contact
-   * lookup. `articulation` covers a moving contact or requested travel.
-   * `site` covers a requested position on an affordance.
-   */
-  export type Kind = "parameter" | "affordance" | "articulation" | "site";
-
-  /** Accepted values for the reported axis, as an inclusive range or a list. */
-  export type Feasible = IRange | IAlternatives;
-
-  /** Inclusive numeric range. Null denotes a side without a bound. */
-  export interface IRange {
-    /** Identifies numeric-range recovery information. */
-    kind: "range";
-
-    /** Inclusive lower bound, or null when the lower side is unbounded. */
-    minimum: number | null;
-
-    /** Inclusive upper bound, or null when the upper side is unbounded. */
-    maximum: number | null;
-
-    /**
-     * Label for the supplied bounds. Use the empty string for a unitless value.
-     */
-    unit: string;
-  }
-
-  /** Available authored choices represented as labels. */
-  export interface IAlternatives {
-    /** Identifies enumerated recovery information. */
-    kind: "alternatives";
-
-    /**
-     * Choices as the author would enter them. An empty array gives no alternatives.
-     */
-    values: readonly string[];
-  }
-
   /** Facts supplied by the operation that defines an archetype refusal. */
   export interface IProps {
     /** Category of failed operation. */
-    kind: Kind;
+    kind: IAutoMovieArchetypeError.Kind;
 
     /** Producer name for the refused request. */
     archetype: string;
@@ -119,7 +97,7 @@ export namespace AutoMovieArchetypeRefusal {
     value: unknown;
 
     /** Optional accepted range or alternatives. */
-    feasible?: Feasible | null;
+    feasible?: IAutoMovieError.IFeasible | null;
 
     /** Condition that the request failed. */
     reason: string;

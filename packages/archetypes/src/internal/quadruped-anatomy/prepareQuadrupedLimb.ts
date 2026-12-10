@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { solveQuadrupedSupportPlane } from "../quadruped-footing/solveQuadrupedSupportPlane";
+import type { IQuadrupedLimbFold } from "./IQuadrupedLimbFold";
 import type { IQuadrupedLimbOriented } from "./IQuadrupedLimbOriented";
 import type { IQuadrupedLimbPiece } from "./IQuadrupedLimbPiece";
 import type { IQuadrupedLimbPrepared } from "./IQuadrupedLimbPrepared";
@@ -115,9 +116,9 @@ export function prepareQuadrupedLimb(
     const offset: number = Math.atan2(z, -y);
     const [least, most] = turns(offset);
     const distance = (turn: number): number =>
-      Math.sqrt(
-        Math.max(0, a * a + lower * lower + 2 * a * lower * Math.cos(turn)),
-      );
+      turn === Math.PI
+        ? Math.abs(a - lower)
+        : Math.hypot(a + lower * Math.cos(turn), lower * Math.sin(turn));
     const minimum: number = distance(most);
     const maximum: number = distance(least);
     if (lower <= 0 || maximum <= minimum)
@@ -176,6 +177,8 @@ export function prepareQuadrupedLimb(
     root: IAutoMovieVector3,
     goal: IAutoMovieVector3,
     fold: number,
+    lower: IQuadrupedLimbPiece,
+    solve: (distance: number) => IAutoMovieTwoBoneIK,
     oriented: boolean,
     supportPlane: boolean = false,
   ): IAutoMovieVector3[] {
@@ -185,10 +188,9 @@ export function prepareQuadrupedLimb(
         root,
         goal,
         (planar: IAutoMovieVector3): IAutoMovieVector3[] =>
-          fit(root, planar, fold, oriented),
+          fit(root, planar, fold, lower, solve, oriented),
       );
     admit(goal);
-    const lower: IQuadrupedLimbPiece = piece(fold, oriented);
     const dy: number = goal.y - root.y;
     const dz: number = goal.z - root.z;
     const distance: number = Math.hypot(dy, dz);
@@ -198,10 +200,7 @@ export function prepareQuadrupedLimb(
       );
     let triangle: IAutoMovieTwoBoneIK;
     try {
-      triangle = AutoMovieEngineKinematics.prepareSolveTwoBoneIK(
-        a,
-        lower.lower,
-      )(distance);
+      triangle = solve(distance);
     } catch (error) {
       throw new RangeError(
         error instanceof Error
@@ -279,8 +278,13 @@ export function prepareQuadrupedLimb(
       root: IAutoMovieVector3,
       goal: IAutoMovieVector3,
       fold: number,
-    ): IAutoMovieVector3[] =>
-      checked([...fit(root, goal, fold, false), { ...goal }]),
+    ): IAutoMovieVector3[] => {
+      const lower: IQuadrupedLimbPiece = piece(fold, false);
+      return checked([
+        ...fit(root, goal, fold, lower, AutoMovieEngineKinematics.prepareSolveTwoBoneIK(a, lower.lower), false),
+        { ...goal },
+      ]);
+    },
     oriented: (
       direction: IAutoMovieVector3,
       supportPlane: boolean = false,
@@ -328,21 +332,32 @@ export function prepareQuadrupedLimb(
         if (!supportPlane) admit(goal);
         return goal;
       }
+      /** Prepare the fixed geometry for repeated fits at this fold. */
+      function prepare(fold: number): IQuadrupedLimbFold {
+        const lower: IQuadrupedLimbPiece = piece(fold, true);
+        const solve: (distance: number) => IAutoMovieTwoBoneIK =
+          AutoMovieEngineKinematics.prepareSolveTwoBoneIK(a, lower.lower);
+        return {
+          lowerLength: lower.lower,
+          solve: (root: IAutoMovieVector3, endpoint: IAutoMovieVector3): IAutoMovieVector3[] =>
+            checked([
+              ...fit(root, target(endpoint), fold, lower, solve, true, supportPlane),
+              { ...endpoint },
+            ]),
+        };
+      }
       return {
         range: (fold: number): IQuadrupedLimbRange => {
           const lower: IQuadrupedLimbPiece = piece(fold, true);
           return { minimum: lower.minimum, maximum: lower.maximum };
         },
+        prepare,
         target,
         solve: (
           root: IAutoMovieVector3,
           endpoint: IAutoMovieVector3,
           fold: number,
-        ): IAutoMovieVector3[] =>
-          checked([
-            ...fit(root, target(endpoint), fold, true, supportPlane),
-            { ...endpoint },
-          ]),
+        ): IAutoMovieVector3[] => prepare(fold).solve(root, endpoint),
       };
     },
   };

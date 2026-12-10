@@ -1,13 +1,13 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /** Format the refused input, any feasible alternatives and the authoring fix. */
 export function formatArchetypeRefusal(
   props: AutoMovieArchetypeRefusal.IProps,
-  feasible: AutoMovieArchetypeRefusal.Feasible | null,
+  feasible: string | null,
 ): string {
   return `${props.archetype} ${props.axis}: ${props.reason}${
     feasible === null
       ? ""
-      : `; feasible: ${AutoMovieArchetypeRefusal.describe(feasible)}`
+      : `; feasible: ${feasible}`
   }; fix: ${props.fix}`;
 }

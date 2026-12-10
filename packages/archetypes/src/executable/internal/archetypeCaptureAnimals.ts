@@ -16,9 +16,7 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
  * @returns Rest, neck-turn and head-turn views of the same seeded horse with
  *   riding and harness tack.
  */
-export function archetypeCaptureAnimals(): Readonly<
-  Record<string, IArchetypeCaptureSubject>
-> {
+export function archetypeCaptureAnimals(): IArchetypeCaptureSubject {
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({ tack: "both" }, 12);
   // The carrier of each part and contact at its place, as every ride binds
@@ -58,13 +56,11 @@ export function archetypeCaptureAnimals(): Readonly<
       "horse-head": turn("head"),
     });
   return {
-    "animal-skeleton": {
-      ...subject,
+    ...subject,
       members: subject.members.map(
-        (
+      (
           member: IArchetypeCaptureMember,
         ): IArchetypeCaptureMember => ({ ...member, reference: horse }),
-      ),
-    },
+    ),
   };
 }

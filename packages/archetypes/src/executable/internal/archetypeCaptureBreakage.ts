@@ -7,6 +7,7 @@ import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembl
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 
 /**
@@ -22,16 +23,16 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
  *   subject's hit.
  */
 export function archetypeCaptureBreakage(): Readonly<
-  Record<string, IArchetypeCaptureSubject>
+  Record<string, ArchetypeCaptureSubjectFactory>
 > {
   return {
-    "fracture-beer-bottle": captureBreakage(
+    "fracture-beer-bottle": (): IArchetypeCaptureSubject => captureBreakage(
       "bottle",
       AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0 }),
       { energy: 40, momentum: { x: 0.2, y: 0, z: 0 } },
       AutoMovieArchetypeFrame.upright({ x: 0, y: 1.2, z: 0 }),
     ),
-    "fracture-wall-breach": captureBreakage(
+    "fracture-wall-breach": (): IArchetypeCaptureSubject => captureBreakage(
       "wall",
       AutoMovieArchetypeWall.create({
         kind: "full",

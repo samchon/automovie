@@ -422,10 +422,3 @@ export namespace AutoMovieArchetypeArmour {
     return boneArmourArchetype(kind, side);
   }
 }
-
-declare module "../core/IAutoMovieArchetypeRecords" {
-  /** An armour piece publishes the body it was fitted to and its shell's height. */
-  interface IAutoMovieArchetypeRecords {
-    armour: AutoMovieArchetypeArmour.IRecord;
-  }
-}

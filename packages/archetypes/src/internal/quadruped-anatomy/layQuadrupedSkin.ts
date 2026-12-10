@@ -1,10 +1,15 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
 import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
+import { axisPointQuadrupedAttachments } from "../quadruped-equipment/axisPointQuadrupedAttachments";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
 import type { IQuadrupedSkinBar } from "./IQuadrupedSkinBar";
 import type { IQuadrupedSkinMesh } from "./IQuadrupedSkinMesh";
+import type { IQuadrupedSkinStation } from "./IQuadrupedSkinStation";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
@@ -19,9 +24,10 @@ import { tubeQuadrupedSkin } from "./tubeQuadrupedSkin";
  * `suite/dog.xml`). The torso runs from the hindquarters' rear dome to the
  * trunk's front dome and bends at the lumbosacral joint. The neck runs from
  * inside the trunk to the poll, where it blends half into the head and ends
- * flat inside the head's round end. Each limb runs from a dome at its top,
- * where it blends half into the blade or the hindquarters it hangs from,
- * through its joints to the flat sole. Each section is the hidden bar's own:
+ * flat inside the head's round end. Each limb begins with its closed collar
+ * inside the supporting barrel. The collar follows the torso and the joint
+ * section blends into the limb before its own joints and flat sole.
+ * Each section is the hidden bar's own:
  * the barrel's oval section on the torso, each bone's radius on a limb. The
  * head, the withers, the face and the tail stay rigid and visible.
  *
@@ -83,10 +89,17 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
     body.bones.cannon * h,
     body.bones.pastern * h,
   ];
-  for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
-    tubeQuadrupedSkin(mesh, {
-      stations: stationsQuadrupedSkin(
-        rig.limbs[limb],
+  for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
+    const fore: boolean = limb === "leftFore" || limb === "rightFore";
+    const parent: QuadrupedAttachmentsParent = fore ? "trunk" : "hindquarters";
+    const nodes: readonly IAutoMovieVector3[] = rig.limbs[limb];
+    const root: IAutoMovieVector3 = nodes[0]!;
+    const parentAxis: IAutoMovieVector3 = axisPointQuadrupedAttachments(root, parents[parent]);
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(parentAxis, root);
+    const distance: number = AutoMovieEngineVector3.length(toward);
+    const proximalRadius: number = radii[0]!;
+    const stations: IQuadrupedSkinStation[] = stationsQuadrupedSkin(
+        nodes,
         AutoMovieArchetypeQuadrupedBody.BONES[limb].map(
           (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): IQuadrupedSkinBar => ({
             joint: place(bone),
@@ -94,16 +107,28 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
             along: radii[k]!,
           }),
         ),
-        place(
-          limb === "leftFore" || limb === "rightFore"
-            ? QUADRUPED_SCAPULA_BONES[limb]
-            : "hindquarters",
+        place(fore ? QUADRUPED_SCAPULA_BONES[limb] : "hindquarters"),
+    );
+    if (distance > 0) {
+      // When the joint sits on the parent surface, capping the limb at the
+      // joint exposes its cap. Put the seam one section radius inside the
+      // torso, with its coordinates bound to the torso instead.
+      stations.unshift({
+        centre: AutoMovieEngineVector3.addScaled(
+          root, toward, Math.min(1, proximalRadius / distance),
         ),
-      ),
+        across: proximalRadius,
+        along: proximalRadius,
+        influences: [[place(parent), 1]],
+      });
+    }
+    tubeQuadrupedSkin(mesh, {
+      stations,
       sides: QUADRUPED_SKIN_SIDES,
-      start: radii[0]!,
+      start: 0,
       end: 0,
     });
+  }
   builder.partSkin(
     "skin",
     {

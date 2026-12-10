@@ -4,7 +4,7 @@ import type {
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieTransform,
-  IAutoMovieValidation,
+  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,7 +26,7 @@ export function placeEnvironmentSpace(
   local: IAutoMovieSpace,
   frame: IAutoMovieTransform,
 ): IAutoMovieSpace {
-  const report: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSpace(
+  const report: IAutoMovieConstraintValidation = AutoMovieEngineProductionValidation.validateSpace(
     { space: local },
   );
   if (!report.success) {

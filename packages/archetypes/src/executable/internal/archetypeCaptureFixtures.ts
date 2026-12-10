@@ -24,6 +24,7 @@ import { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeVa
 import { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
@@ -33,15 +34,12 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
  * controls beside them, the climbing aids, the fixtures, the obstacles and the
  * street, each every kind of its producers at the middle of their bands.
  *
- * @param door The lever door at rest, which the catalog also shows open.
  * @returns The subjects by name, in the catalog's order.
  */
-export function archetypeCaptureFixtures(
-  door: ReturnType<typeof AutoMovieArchetypeDoor.create>,
-): Readonly<Record<string, IArchetypeCaptureSubject>> {
+export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCaptureSubjectFactory>> {
   return {
-    doors: createStillArchetypeCaptureSubject({
-      "door-lever-right": door,
+    doors: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
+      "door-lever-right": AutoMovieArchetypeDoor.create({ hardware: "lever" }),
       "door-knob-left": AutoMovieArchetypeDoor.create({
         hinge: "left",
         hardware: "knob",
@@ -72,7 +70,7 @@ export function archetypeCaptureFixtures(
       hatch: AutoMovieArchetypeHatch.create(),
       beerTap: AutoMovieArchetypeBeerTap.create(),
     }),
-    climbing: createStillArchetypeCaptureSubject({
+    climbing: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
       stairs: AutoMovieArchetypeStairs.create({ steps: 8 }),
       ramp: AutoMovieArchetypeRamp.create(),
       ...archetypeCaptureKinds(
@@ -94,7 +92,7 @@ export function archetypeCaptureFixtures(
           AutoMovieArchetypeWall.create({ kind }),
       ),
     }),
-    fixtures: createStillArchetypeCaptureSubject({
+    fixtures: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
       ...archetypeCaptureKinds(
         "sanitary",
         AutoMovieArchetypeSanitary.KINDS,
@@ -108,7 +106,7 @@ export function archetypeCaptureFixtures(
           AutoMovieArchetypeAppliance.create({ kind }),
       ),
     }),
-    obstacles: createStillArchetypeCaptureSubject(
+    obstacles: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(
       archetypeCaptureKinds(
         "obstacle",
         AutoMovieArchetypeObstacle.KINDS,
@@ -116,7 +114,7 @@ export function archetypeCaptureFixtures(
           AutoMovieArchetypeObstacle.create({ kind }),
       ),
     ),
-    street: createStillArchetypeCaptureSubject({
+    street: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
       ...archetypeCaptureKinds(
         "streetFixture",
         AutoMovieArchetypeStreetFixture.KINDS,

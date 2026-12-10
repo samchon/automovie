@@ -15,6 +15,9 @@ export interface IDogSkeletonSites {
   /** The shoulder joint ahead of the withers. */
   shoulderAhead: number;
 
+  /** The shoulder joint below the withers. */
+  shoulderDrop: number;
+
   /** The neck's root, the cervicothoracic joint, below the back. */
   neckRoot: number;
 

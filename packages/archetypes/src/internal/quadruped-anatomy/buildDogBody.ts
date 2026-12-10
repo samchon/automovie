@@ -1,35 +1,27 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
+import { DOG_ZERO_SEGMENTS } from "./DOG_ZERO_SEGMENTS";
 import type { DogCohort } from "./DogCohort";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { IDogSkeletonSites } from "./IDogSkeletonSites";
+import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
+import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
+import { ofQuadrupedBarrel } from "./ofQuadrupedBarrel";
 
 /**
  * A coarse Husky control rig from one whole morphometric cohort mean.
  *
- * Huson, Srikanth and Ellis 2025, Genes 16:1355, Table 1 reports tape-measured
- * surface landmarks, not skeletal lengths
- * (https://doi.org/10.3390/genes16111355), by the protocol of Sutter et al.
- * 2008 (Mammalian Genome 19:713, Table 1): the upper hind leg runs from the
- * patella to the dorsal tail base, the lower from the hock to the patella. Pet,
- * show and sled means remain separate. The joints no tape reaches stand where
- * the dm_control dog's skeleton puts them from the same landmarks
- * (`DOG_SKELETON_SITES`): the hip joint below and behind the tail base, the
- * shoulder joint ahead of the withers, the neck's root, the poll, the stop and
- * the head's section. The tape triangle still places the patella: the tail
- * base stands over the hock, which tops a vertical foot, and the femur runs
- * from the hip to that patella. The foot measurement is divided equally into
- * two control bars; their historical Cannon/Pastern names do not turn that
- * discretization into measured canine metapodial or digit lengths. Initial
- * fore controls are vertical; the shared AutoMovieArchetypeQuadrupedBody
- * parent-solid construction connects an outside-body root by articulating its
- * two proximal controls with unchanged lengths and foot. That neutral
- * construction is authored geometry, not measured canine pose. Circular cross
- * sections and a straight tail are construction proxies; the round barrel's
- * girth is the chest's, so the rounded rump stands that half-depth over the
- * hip. No canine segment masses or paw material are known here.
+ * Huson, Srikanth and Ellis 2025, Genes 16:1355, Table 1 provides the separate
+ * pet, show and sled cohorts' external measures, not skeletal lengths.
+ * Project the dm_control dog's neutral segments into the sagittal plane so
+ * their proportions and joint angles use the same baseline as the rig's
+ * ranges. Scale each projected limb to its cohort's shoulder or hip height
+ * after accounting for the terminal cylinder's sole clearance. The barrel
+ * uses the source torso ellipsoid's width-to-depth ratio at measured girth.
  * @param cohort The complete measured cohort, never a blend of its traits.
  * @returns Its coarse control proportions; no anatomical or visual validation
  * is claimed.
@@ -40,51 +32,25 @@ export function buildDogBody(
   const m: Readonly<IDogBodyMeasures> = DOG_BODY_MEASURES[cohort];
   const s: Readonly<IDogSkeletonSites> = DOG_SKELETON_SITES;
   const h: number = m.withers;
-  const foot: number = m.hindFoot;
-  const reach: number = m.tailBase - foot;
-  const a: number = m.upperHind;
-  const b: number = m.lowerHind;
-
-  // The tape triangle: the patella, from the tail base over the hock, by the law of cosines.
-  const atBase: number = Math.acos(
-    (reach * reach + a * a - b * b) / (2 * reach * a),
-  );
-  const atHock: number = Math.acos(
-    (reach * reach + b * b - a * a) / (2 * reach * b),
-  );
-
-  // The femur from the hip joint to that patella, both from the tail base, ahead and down.
-  const ahead: number = a * Math.sin(atBase) + s.hipBehind * h;
-  const down: number = a * Math.cos(atBase) - s.hipDrop * h;
-  const femur: number = Math.hypot(ahead, down);
-  const barrel: number = m.girth / (2 * Math.PI);
+  // dm_control's collision_torso ellipsoid has lateral and vertical semi-axes 0.09 and 0.11 m.
+  const section: number = 0.09 / 0.11;
+  const barrel: IQuadrupedBarrelSection = ofQuadrupedBarrel(m.girth, section);
   const neck: number = m.neck / (2 * Math.PI);
   const radius: number = m.foreCircumference / (2 * Math.PI * h);
-  const withers: number = (h - m.upperFore - m.lowerFore - m.foreFoot) / h;
+  const back: number = m.tailBase / h;
   const trunk: number = m.body / h + s.shoulderAhead + s.hipBehind;
+  const fore: IDogLimbProportions = limb("leftFore", 1 - s.shoulderDrop);
+  const hind: IDogLimbProportions = limb("leftHind", back - s.hipDrop);
   return {
     lengths: {
-      fore: [
-        m.upperFore / h,
-        m.lowerFore / h,
-        m.foreFoot / (2 * h),
-        m.foreFoot / (2 * h),
-      ],
-      hind: [femur / h, b / h, foot / (2 * h), foot / (2 * h)],
+      fore: fore.lengths,
+      hind: hind.lengths,
       trunk,
     },
-    stance: {
-      fore: [0, 0, 0, 0],
-      hind: [
-        Math.atan2(ahead, down) / AutoMovieArchetypeUnits.DEGREE,
-        -atHock / AutoMovieArchetypeUnits.DEGREE,
-        0,
-        0,
-      ],
-    },
-    back: 1 - withers,
+    stance: { fore: fore.angles, hind: hind.angles },
+    back,
     buttock: trunk + s.buttockBehind,
-    withers,
+    withers: 1 - back,
     neck: { root: s.neckRoot, radius: neck / h },
     head: {
       poll: { rise: s.pollRise, ahead: s.pollAhead },
@@ -93,18 +59,64 @@ export function buildDogBody(
       mouth: 0,
     },
     // The tail's root at the measured tail-base height over the hip, up and back from the rump's centre.
-    tail: { radius, drop: 0, back: m.tail / h, dock: (s.hipDrop * h) / barrel },
+    tail: {
+      radius,
+      drop: 0,
+      back: m.tail / h,
+      dock: (s.hipDrop * h) / barrel.halfDepth,
+    },
     bones: {
       upperLimb: radius,
       lowerLimb: radius,
       cannon: radius,
       pastern: radius,
     },
-    // No canine body width or depth at the girth is read, so the barrel's section stays round.
-    section: 1,
+    section,
     track: {
-      inset: (barrel - m.chestWidth / 2) * AutoMovieArchetypeUnits.CENTIMETRE,
+      inset:
+        (barrel.halfWidth - m.chestWidth / 2) *
+        AutoMovieArchetypeUnits.CENTIMETRE,
     },
     colors: { coat: "#8a8c90", tail: "#d5d6d8" },
   };
+
+  /** Project one neutral limb and scale it to the cohort's standing height. */
+  function limb(
+    side: "leftFore" | "leftHind",
+    height: number,
+  ): IDogLimbProportions {
+    const [upperId, lowerId, cannonId, digitId] =
+      AutoMovieArchetypeQuadrupedBody.BONES[side];
+    const upper: IAutoMovieVector3 = DOG_ZERO_SEGMENTS[upperId]!;
+    const lower: IAutoMovieVector3 = DOG_ZERO_SEGMENTS[lowerId]!;
+    const cannon: IAutoMovieVector3 = DOG_ZERO_SEGMENTS[cannonId]!;
+    const digit: IAutoMovieVector3 = DOG_ZERO_SEGMENTS[digitId]!;
+    const upperAngle: number = Math.atan2(upper.x, -upper.z);
+    const lowerAngle: number = Math.atan2(lower.x, -lower.z);
+    const cannonAngle: number = Math.atan2(cannon.x, -cannon.z);
+    const digitAngle: number = Math.atan2(digit.x, -digit.z);
+    const scale: number =
+      (height - radius * Math.abs(Math.sin(digitAngle))) /
+      -(upper.z + lower.z + cannon.z + digit.z);
+    return {
+      lengths: [
+        scale * Math.hypot(upper.x, upper.z),
+        scale * Math.hypot(lower.x, lower.z),
+        scale * Math.hypot(cannon.x, cannon.z),
+        scale * Math.hypot(digit.x, digit.z),
+      ],
+      angles: [
+        upperAngle / AutoMovieArchetypeUnits.DEGREE,
+        lowerAngle / AutoMovieArchetypeUnits.DEGREE,
+        cannonAngle / AutoMovieArchetypeUnits.DEGREE,
+        digitAngle / AutoMovieArchetypeUnits.DEGREE,
+      ],
+    };
+  }
+}
+
+/** The calculated fractions of withers height and sagittal angles of one limb. */
+interface IDogLimbProportions {
+  lengths: QuadrupedProportionsLimbValues;
+  angles: QuadrupedProportionsLimbValues;
 }

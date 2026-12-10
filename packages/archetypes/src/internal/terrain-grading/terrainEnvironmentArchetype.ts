@@ -12,8 +12,8 @@ import type {
   IAutoMovieSurface,
   IAutoMovieTerrainRecipe,
   IAutoMovieTransform,
-  IAutoMovieValidation,
-  IAutoMovieValidationFailure,
+  IAutoMovieConstraintValidation,
+  IAutoMovieConstraintValidationFailure,
   IAutoMovieVector3,
   IAutoMovieWorldRoute,
   IAutoMovieWorldSurface,
@@ -149,10 +149,10 @@ export function terrainEnvironmentArchetype(
         ...inlays.map((surface: IAutoMovieSurface): string => surface.id),
       ],
     };
-    const validation: IAutoMovieValidation =
+    const validation: IAutoMovieConstraintValidation =
       AutoMovieEngineProductionValidation.validateSpace({ space });
     if (validation.success === false) {
-      const failure: IAutoMovieValidationFailure["violations"][number] =
+      const failure: IAutoMovieConstraintValidationFailure["violations"][number] =
         validation.violations[0]!;
       throw new Error(
         `Terrain "${context.id}" ${failure.path}: ${failure.expected}.`,

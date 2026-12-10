@@ -1,3 +1,4 @@
+import type { IAutoMovieError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape } from "@automovie/interface";
@@ -27,7 +28,7 @@ function refusal(axis: string, minimum: number): (error: unknown) => boolean {
   return (error: unknown): boolean => {
     if (!(error instanceof AutoMovieArchetypeRefusal)) return false;
     // A deck refusal always states its feasible range; null fails the case.
-    const feasible: AutoMovieArchetypeRefusal.Feasible | null = error.feasible;
+    const feasible: IAutoMovieError.IFeasible | null = error.feasible;
     return (
       error.archetype === "deck" &&
       error.axis === axis &&

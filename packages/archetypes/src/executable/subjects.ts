@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
+import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
 
@@ -51,13 +52,13 @@ export function subjects(): Readonly<
 > {
   return Object.fromEntries(
     Object.entries(archetypeCaptureCatalog()).map(
-      ([name, entry]: [string, IArchetypeCaptureSubject]): [
+      ([name, create]: [string, ArchetypeCaptureSubjectFactory]): [
         string,
         IAutoMovieRenderDrawSubject,
       ] => [
         name,
         {
-          create: async (): Promise<IAutoMovieRenderDrawScene> => build(entry),
+          create: async (): Promise<IAutoMovieRenderDrawScene> => build(create()),
         },
       ],
     ),

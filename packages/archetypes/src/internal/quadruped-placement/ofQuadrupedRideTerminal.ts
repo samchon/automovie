@@ -54,24 +54,12 @@ export function ofQuadrupedRideTerminal(
     middle,
   );
   const defaultSupport: IQuadrupedRideTerminalEnd = support(axis, false);
-  // A trailing terminal keeps its neutral angle to the cannon: the whole chain reaches the endpoint, which is its own target.
-  const trailingSupport: IQuadrupedRideTerminalEnd = {
-    solver: {
-      range: prepared.range,
-      target: (endpoint: IAutoMovieVector3): IAutoMovieVector3 => endpoint,
-      solve: prepared.solve,
-    },
-    clearance: defaultSupport.clearance,
-  };
   return (
     orientation: IAutoMovieQuaternion | undefined,
     lateral: boolean,
     normal?: IAutoMovieVector3,
-    trailing?: true,
   ): IQuadrupedRideTerminalEnd =>
-    trailing === true && !lateral && normal === undefined
-      ? trailingSupport
-      : orientation === undefined && !lateral && normal === undefined
+    orientation === undefined && !lateral && normal === undefined
       ? defaultSupport
       : support(
           orientation === undefined
