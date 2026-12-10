@@ -48,8 +48,9 @@ const TEMPLATE: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanGymnastics.IP
  * et al. 2023, a 90 degree crouch), one somersault forward to a spot 1 m ahead
  * or back to one 0.7 m behind, then landed with the hall's 0.6 s recovery.
  * Each reports foot slip at most 5 mm and no range-of-motion overshoot, and
- * the hips' level travel from the entry to `touchdown` within 15 mm of the
- * spot's offset (the ball strikes' contact bound).
+ * the hips at `touchdown` level within 15 mm of the spot (the ball strikes'
+ * contact bound): the flight runs from the floor beneath the entry root to the
+ * spot, and the root follows it at its own height.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -291,17 +292,11 @@ function saltoCase(
   }
   const takeoff: number = TouchVerdicts.event(performance, "a", "takeoff");
   const touchdown: number = TouchVerdicts.event(performance, "a", "touchdown");
-  // The root lands over the spot as it stood over the floor beneath it at the
-  // start, so the hips travel from their entry by the spot's offset.
-  const hipsAt = (t: number): IAutoMovieVector3 =>
-    performance.bones("a")(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-  const entry: IAutoMovieVector3 = hipsAt(0);
-  const landed: IAutoMovieVector3 = hipsAt(touchdown);
-  const hips: IAutoMovieVector3 = {
-    x: landed.x - entry.x,
-    y: 0,
-    z: landed.z - entry.z,
-  };
+  // The flight runs from the floor beneath the entry root to the spot, and the
+  // root follows it at its own height, so the hips land level over the spot.
+  const hips: IAutoMovieVector3 =
+    performance.bones("a")(touchdown)[AutoMovieEngineBoneIndex.hips]!
+      .worldPosition;
   return {
     name,
     times: TouchVerdicts.times(performance.end, 0.0625, [
