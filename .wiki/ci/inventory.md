@@ -104,7 +104,7 @@ Scene records tests-ci changed that no bake has played yet (each refusal there i
 
 ## Peer-diff audit of tests, tolerances, lint and workflows
 
-Each commit from 5258aa6bcc to e9970db07c (17:16) that touches a test, a tolerance, a lint rule or a workflow, read as a diff. tests-ci's own commits are not audited here:
+Each commit from 5258aa6bcc to 512ae0ebec (17:23) that touches a test, a tolerance, a lint rule or a workflow, read as a diff. tests-ci's own commits are not audited here:
 
 | Commit | Change | Finding |
 | --- | --- | --- |
@@ -171,6 +171,7 @@ Each commit from 5258aa6bcc to e9970db07c (17:16) that touches a test, a toleran
 | eaa020c59a | the legacy two-endpoint loft interval and link-cycle classifier cases go with those forms; the one classifier's events are asserted | consistent (convention: no legacy form) |
 | ac628821db | a no-environment beauty pass asserts unit exposure and no shadow map; the host-VSM refusal case becomes a pass | consistent: the commit's contract change |
 | febfa087eb, 1709d394e9 | renames of "legacy" fixtures; count messages in number agreement | consistent |
+| 43f6e38230 | the flower pairing test drives `vegetationPose` on the lowered stock flower and pins the stem's travel to the beam law's tip slope, base held, tip downwind; the pose test's orchard turns each hinge a quarter about +Z, asserting the same anchors, tips and travels | consistent, stricter (the branch reads along +X, stated in the body) |
 | 512ae0ebec | `emitApplyQuadrupedCarrierPose.test.ts` maps the optional rest frames, leaving an absent frame absent | consistent: a type adaptation; every lift and head move asserted before is asserted on each laid frame |
 | ea5f5e1a0d, e7d77aa55a, f3b2395f19 | each deleted test goes with its deleted source (timeline-only entry points, the legacy workout law, the dead elbow-pole and placed-wrist helpers) | consistent |
 | e9970db07c, 71cc0b453f, c509ad904a, f80ae2ab84, ca164c8476, 094f91519c, 358e30561b, 9e0173e49a, 8c72e4e63f, af3dcd2966, 3b13254387, 057a3aff3c, 61719662c0, 6c340319a7, a81a6658f7, ed919851c9, a314829f52, 4cf90d527b, 470199a7bf, 442398d932, e93f1c2097, 890c37943f, 1c8c3b71f9, ffe08400d6, 1ad296c2e4, 2be5ded00a, 4f4c67ecda, 0137712496, ab9247ee83, 6dccd70025, a6082a02ec | add tests or bounds, or change them with their source; no removed assertion, skip, timeout or widened bound (screened from each diff's removed lines, 17:19) | consistent |
