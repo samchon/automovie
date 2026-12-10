@@ -41,3 +41,9 @@ Use `AutoMovieMotionHumanScene.respond` for a listener's look or nod at a played
 Play `AutoMovieMotionHumanGroup.reactToCue` for each person who should keep watching a shared moving target through a brief reaction. Sync the actions to the same cue and choose each person's response. Check the reaction onset, return to rest and eyelines in the delivery camera.
 
 For one performer approaching a person or a mark, use `AutoMovieMotionHumanGait.approach` with `avoid` subject IDs for already placed people along the route. Use `track: "pace"` to match a moving person's pace before closing to the final stop. Review the clearance and pace in the delivery camera.
+
+## Guard a moving opponent
+
+<!-- @reference `AutoMovieMotionHumanCourt.guard` in `@automovie/motions`. -->
+
+Compose the attacker first and play `AutoMovieMotionHumanCourt.guard` for the defender. Set `opponent`, `protect` and the required `gap` along the line toward the defended point. Use `contest` when the beat requires a free hand raised. Check the defender's spacing, steps and gaze through the played interval and both joins in the delivery camera.
