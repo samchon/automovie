@@ -227,6 +227,8 @@ Pattern scan of every `*.test.ts(x)` under `packages`, `gallery`, `website` and 
 - Rescan at 2aeeee1283 (09:37) and 832a0078fa (11:04): no swallowing `catch`, `only`, `todo`, `skipIf` or `runIf` in any suite, and no `skip` outside the #4994 census. The audit's one finding is fixed, and the engine suite passes in `test-run` 48440540451 and 48447809999, so #4883 is resolved.
 - Earlier rounds: `website/src/**/*.test.ts` and `packages/evidence/src/**/*.test.ts` read in full, no vacuous pass.
 
+The 2026-12-11 02:54 KST rescan compared `60c82b74a158463693a484614d5f5064b1c3a2a7` with `master`. It covered 509 changed test files by path and inspected all nine added catches. The five Mat skips were the only explicit skip sites on that published head. Firearm draw and holster, the melee club rows and the named strike rows still accept matching failure messages for some plans expected to play. These cases went to the Motions owner. `234eeadd12` requires each staged gallery subject to move, and `c3d039c442` requires each composed scene and named reading to own a take. Verification of the whole batch remains open.
+
 ## #5009 duplicate tests
 
 Tests whose bodies are identical once `AutoMovie<Name>.` qualifiers and whitespace are removed, in two files. motion-core's 6252543828 removed every engine copy and the meeting-timing copy, keeping each at its kernel; motion-visual's 0c3f844381 removed the hand-tool draw copies; motion-everyday's 3810a908e9 removed the standing-transitions copies, keeping each kneeling row's case once at the facade. None is open at d0d9882475.
