@@ -118,6 +118,7 @@ export function prepareHumanCloseStrike(
       rows: [
         { target: "closeStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
         { target: "punch", window: { start: "impact", end: 1 }, blend: 0.12 },
+        { target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 },
       ],
     }),
     family: "closeStrike",
@@ -132,7 +133,6 @@ export function prepareHumanCloseStrike(
               target,
               outcome:
                 p.feint !== undefined ? { type: "feint", share: p.feint } : { type: "land" },
-              peak: STRIKING_RANGES.punchPeak,
               start: "drive",
               time: "impact",
               end: "end",

@@ -11,5 +11,8 @@ export const INTERRUPTS: ReturnType<typeof AutoMovieMotionHumanCut.table> =
         kind: "redirect",
         entry: 0,
       },
+      // The kicking leg recoils while the opponent's next strike is read: a
+      // defence takes over from the impact.
+      { target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 },
     ],
   });

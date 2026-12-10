@@ -270,6 +270,9 @@ export function prepareHumanStrikePunch(
           blend: 0.12,
           keep: ["stanceFoot"],
         },
+        // The defender's own strike returns while the opponent's next
+        // strike is read: a defence takes over from the impact.
+        { target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 },
       ],
     }),
     phases,

@@ -47,6 +47,8 @@ function defended(
     kick?: Pick<IAutoMovieMotionHumanKick.IParams, "technique" | "leg"> & {
       region: AutoMovieHumanoidRegion;
     };
+    /** Seconds `b` guards before the defence opens; 0.8 when absent. */
+    busy?: number;
   },
 ): { performance: IAutoMovieMotionHumanPerformance.IView; segment: IAutoMovieMotionHumanSegment } {
   const face: (subject: string) => IAutoMovieMotionTarget = (subject) => ({
@@ -102,7 +104,7 @@ function defended(
         .play({
           name: "guard",
           template: AutoMovieMotionHumanStrike.guard,
-          params: { duration: 0.8, facing: face("a") },
+          params: { duration: strike.busy ?? 0.8, facing: face("a") },
         })
         .play({ name: "defend", template: AutoMovieMotionHumanStrike.defend, params }),
     ).node,
@@ -126,6 +128,11 @@ function offered(segment: IAutoMovieMotionHumanSegment): string[] {
       }),
     ),
   ].sort();
+}
+
+/** Whether two seconds agree within a microsecond. */
+function nearly(a: number, b: number): boolean {
+  return Math.abs(a - b) < 1e-6;
 }
 
 /** An event's second on the defence's clock. */
@@ -244,6 +251,72 @@ describe("prepareHumanStrikeDefend", () => {
       };
       const moved: number = sign * (lead(at(segment, "set")) - lead(at(segment, "read")));
       assert.ok(moved >= least, `${kind}: ${moved.toFixed(3)} m, at least ${least.toFixed(3)} m`);
+    }
+  });
+
+  /**
+   * A defender still busy when the strike comes defends from the defence's
+   * own opening, and a defence opened after the strike's contact is refused.
+   *
+   * Scenarios:
+   *
+   * 1. `b` guards until 0.01 s before `a`'s rear hook lands: the defence is
+   *    admitted, and its `read` falls no earlier than its opening.
+   * 2. `b` guards until 0.05 s past that contact: the defence is refused on
+   *    `against` with its opening second, naming the contact as the latest
+   *    opening.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the busy defender's two openings and what each yields.
+   * @evidence contracts/development/testing.md#behavioral-verification Two performers play the strike and the public defence; the defence's events and refusal are read.
+   * @evidence contracts/development/testing.md#independent-expectations The openings are set from the strike's displayed contact in a first take, not from the defence's decision.
+   */
+  test("defends from its own opening when busy, and refuses one opened after the contact", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const hook = { punch: { technique: "hook", hand: "rear" } } as const;
+    const params = { kind: "parry", against: "jab" } as const;
+    const { performance } = defended(body, params, hook);
+    const strike: IAutoMovieMotionHumanSegment = performance
+      .segments("a")
+      .find((segment) => segment.name === "punch")!;
+    const hit: number = strike.offset + at(strike, "impact");
+    const late: IAutoMovieMotionHumanSegment = defended(body, params, {
+      ...hook,
+      busy: hit - 0.01,
+    }).segment;
+    assert.ok(nearly(late.offset, hit - 0.01), `opens at ${late.offset}`);
+    assert.ok(at(late, "read") >= 0, `reads at ${at(late, "read")} on its own clock`);
+    let refusal: unknown;
+    try {
+      defended(body, params, { ...hook, busy: hit + 0.05 });
+    } catch (error: unknown) {
+      refusal = error;
+    }
+    assert.ok(
+      refusal instanceof AutoMovieMotionHumanRefusal &&
+        refusal.axis === "against" &&
+        typeof refusal.value === "number" &&
+        nearly(refusal.value, hit + 0.05) &&
+        refusal.feasible?.kind === "range" &&
+        refusal.feasible.maximum !== null &&
+        nearly(refusal.feasible.maximum, hit),
+      String(refusal),
+    );
+  });
+
+  // A combination's next defence or a counter takes over once the contact
+  // has passed, so a defence placed at its strike's start opens before the
+  // previous one recovers.
+  test("is cut from its contact by the next defence or a counter", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const { segment } = defended(
+      body,
+      { kind: "parry", against: "jab", outcome: "late" },
+      { punch: { technique: "hook", hand: "rear" } },
+    );
+    for (const name of ["defend", "punch", "kick", "knee", "closeStrike", "footStrike"]) {
+      const rows = segment.motion.interrupts[name];
+      assert.ok(rows !== undefined && rows.length === 1, `${name} may cut the defence`);
+      assert.deepEqual(rows[0]!.window, { start: "contact", end: 1 }, name);
     }
   });
 

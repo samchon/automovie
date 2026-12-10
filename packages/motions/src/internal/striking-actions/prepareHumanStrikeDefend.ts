@@ -20,6 +20,9 @@ import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
 import {
+  AutoMovieMotionHumanCut,
+} from "../../authoring/AutoMovieMotionHumanCut";
+import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
 import {
@@ -46,6 +49,19 @@ import { readStrikeParams } from "./readStrikeParams";
 
 /** The instants of a defence, in the order its timing puts them. */
 type Instant = "wait" | "read" | "set" | "contact" | "release";
+
+/**
+ * The actions that may cut a defence once its strike's contact has passed:
+ * the next defence of a combination and the striking families' counters.
+ */
+const DEFEND_CUTS: readonly string[] = [
+  "defend",
+  "punch",
+  "kick",
+  "knee",
+  "closeStrike",
+  "footStrike",
+];
 
 /** The head's regions, which a cover meets with the gloves. */
 const HEAD: ReadonlySet<AutoMovieHumanoidRegion> = new Set<AutoMovieHumanoidRegion>(
@@ -135,28 +151,30 @@ export function prepareHumanStrikeDefend(
       },
       movement: movement.value,
       ...(p.outcome === undefined ? {} : { forced: p.outcome }),
+      // The defender is free from the defence's own opening: still busy
+      // before it, the defence starts there and is late or fails.
+      earliest: context.offset,
     });
   // The defence's instants on its own clock: it reads at its start, is set
   // one movement later, meets the contact, and holds one movement past the
   // later of the set and the contact.
   const read: number = decision.start - context.offset;
-  if (read <= 0)
+  const set: number = read + movement.value;
+  const contact: number = decision.hit - context.offset;
+  if (contact < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "against",
-      value: decision.start,
+      value: context.offset,
       feasible: {
         kind: "range",
-        minimum: context.offset,
-        maximum: null,
+        minimum: null,
+        maximum: decision.hit,
         unit: "s",
-        open: "minimum",
       },
-      reason: `the defence starts at ${decision.start.toFixed(3)} s, before its action opens at ${context.offset.toFixed(3)} s`,
-      fix: "place the defence earlier, beside the strike's launch",
+      reason: `the strike's contact at ${decision.hit.toFixed(3)} s comes before the defence opens at ${context.offset.toFixed(3)} s`,
+      fix: "open the defence before the strike's contact, at its launch",
     });
-  const set: number = read + movement.value;
-  const contact: number = decision.hit - context.offset;
   const release: number = Math.max(set, contact) + movement.value;
   const marks: [Instant, number][] = (
     [
@@ -361,7 +379,15 @@ export function prepareHumanStrikeDefend(
     }),
   );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
-    interrupts: {},
+    // Once the strike's contact has passed, the next defence of a combination
+    // or a counter takes over from the hold or the return to the guard.
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: DEFEND_CUTS.map((target: string) => ({
+        target,
+        window: { start: "contact", end: 1 },
+        blend: 0.1,
+      })),
+    }),
     family: "defend",
     phases,
     base,

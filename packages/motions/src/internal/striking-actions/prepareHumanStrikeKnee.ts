@@ -18,6 +18,9 @@ import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
 import {
+  AutoMovieMotionHumanCut,
+} from "../../authoring/AutoMovieMotionHumanCut";
+import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import {
@@ -157,7 +160,11 @@ export function prepareHumanStrikeKnee(
   const over: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean]);
   return AutoMovieMotionHumanAuthoring.prepare(context, {
-    interrupts: {},
+    // The knee recoils while the opponent's next strike is read: a defence
+    // takes over from the impact.
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 }],
+    }),
     family: "knee",
     // The delivery draw shapes the lift and drive lengths; report it with
     // the recoil draw the impact phase already tracks.

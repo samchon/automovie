@@ -178,11 +178,13 @@ export namespace AutoMovieMotionHumanStrike {
    * from the strike's launch, its contact (or a feint's shown point) and its
    * telegraph (a round kick 1, any other kick, knee or close strike 0.8, a lead
    * straight 0.4, any other punch 0.6), with the defence's movement read at
-   * the skill (`STRIKING_RANGES.defendMovement`). The limb or head moves from
-   * `read` to `set`, holds one movement past the later of `set` and the
-   * strike's `contact`, then returns over one hand recovery. Those instants
-   * are matched to the attacker and keep their lengths under the manner; the
-   * return varies with it.
+   * the skill (`STRIKING_RANGES.defendMovement`). The defender is free to move
+   * from the defence's own opening (the law's `earliest`), so a defender still
+   * busy with the previous action starts there and is late or fails. The limb
+   * or head moves from `read` to `set`, holds one movement past the later of
+   * `set` and the strike's `contact`, then returns over one hand recovery.
+   * Those instants are matched to the attacker and keep their lengths under
+   * the manner; the return varies with it.
    *
    * Where: on the defender's own struck region. The struck side is the
    * region's, or for a central region the side the attacking limb comes in on.
@@ -202,14 +204,22 @@ export namespace AutoMovieMotionHumanStrike {
    * Events: `read`, `set`, `contact` in the order the timing gives them,
    * `release` and `recovered` (`end`); `set` is the decisive instant.
    *
+   * Cuts: from `contact` on, the next defence of a combination or a counter
+   * (`punch`, `kick`, `knee`, `closeStrike`, `footStrike`) may cut the hold
+   * or the return to the guard; every strike's return (`punch`, `kick`,
+   * `knee`, `closeStrike`, `footStrike`) may likewise be cut by a defence
+   * from its impact. A defence placed at its strike's start therefore opens
+   * before the defender's previous defence or strike has recovered.
+   *
    * @param context The occurrence, with the `kind`, the strike's anchor
    *   `against`, the forced `outcome` and the `manner`.
    * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `against`) for a
    *   strike aimed at someone else, an action that is no strike, a strike with
-   *   no contact, or a defence that would start before its action opens;
-   *   `AutoMovieMotionHumanWeapon.defend`'s refusal of a forced outcome no
-   *   plausible timing reaches.
+   *   no contact, or a defence that opens after the strike's contact (with the
+   *   contact as the latest second); `AutoMovieMotionHumanWeapon.defend`'s
+   *   refusal of a forced outcome no plausible timing from the defence's
+   *   opening reaches.
    * @mechanics delegated
    */
   export function defend(

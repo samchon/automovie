@@ -121,7 +121,10 @@ export function prepareHumanFootStrike(
   );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: AutoMovieMotionHumanCut.table({
-      rows: [{ target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 }],
+      rows: [
+        { target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
+        { target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 },
+      ],
     }),
     family: "footStrike",
     phases,
