@@ -52,7 +52,7 @@ Branch `backup/performance-local-0436` (a808b08c21, 34 commits on 6cbf03ce90; ch
 4. **#5068's second acceptance item waits on the user.** It adds the scenario step to the CI table in `.agents/skills/development/testing/running.md`, a skill change reserved for the user's explicit order.
 5. **Close the trackers with their sub-issues** and their own conditions: #4948 (the gallery's missing commands), #5002 (the #4847 leftovers), #5013 (the #4868 leftovers). Each stays open at 9088fc796e (their rows name the open sub-issues).
 6. **Run the pre-merge gate's wiki part.** It needs a head where every workflow passes, after tests-ci has removed `.github/workflows/campaign-*.yml` (#5033):
-   1. Verify each landed issue on that head. Add a PR-body closing line for every verified row whose commits carry no `Close` line: the 15 below, and any other row verified there.
+   1. Verify each landed issue on that head. Add a PR-body closing line for every verified row whose commits carry no `Close` line: the 15 below, #5022 once motion-core's `?? []` drop lands (its row), and any other row verified there.
    2. Once every other worker is done, commit `git rm -r .wiki` as the branch's last commit.
    3. Read back the published PR body.
    4. Report the merge to the lead as the user's decision, with the head SHA and its green runs.
