@@ -93,7 +93,7 @@ Verified causes in render-perf's scope, what was applied, and measurement state.
   - AMD Radeon 8060S, ANGLE D3D11. Batch 6.362 s. Fence p50 15.0 ms and p95 219.6 ms.
   - SwiftShader, ANGLE Vulkan. Batch 6.487 s. Fence p50 153.5 ms and p95 209.5 ms.
   - Start revision `c6233a6484`. Equine commits `2bb6046d92` and `819251ff50` landed at 01:59 KST. The render and CLI trees matched at both ends of the probe. The trolley uses the ride and cart archetypes. The shared builder diff added `opacity` to the TypeScript options of `visualMesh`.
-  - Full Chromium and FFmpeg publication on `one-step` and `night-margin` remains an independent #4982 requirement.
+  - The maintainer's 2026-12-09 scope note calls for MP4 and transparent MOV publication through Chromium and FFmpeg on an in-repo subject. The external `one-step` and `night-margin` results belong to the production campaign. [#4982 scope note](https://github.com/samchon/automovie/issues/4982#issuecomment-7552857908)
 
 ## F4. Capture sheets exceed the reader's visual-token cap (#3534)
 
