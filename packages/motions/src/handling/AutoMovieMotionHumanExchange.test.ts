@@ -59,9 +59,6 @@ import {
   AutoMovieArchetypeDrinkware,
 } from "@automovie/archetypes";
 import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
-import {
   captureRefusal,
 } from "../internal/test/motions/captureRefusal";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
@@ -583,7 +580,8 @@ describe("handling handshake declined", () => {
    *    publishes a clasp, closure, release or grip window.
    * 2. At `ready` the offerer's hand has travelled more than 100 mm and the
    *    refuser keeps its entry pose. At the end the offered hand is back.
-   * 3. The prepared take passes the shipped 24 Hz motion verdicts.
+   *
+   * Take-wide verdicts belong to the bake and the e2e template (#5009).
    */
   test("Check a declined handshake on the shared clock and in the displayed take", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -655,7 +653,6 @@ describe("handling handshake declined", () => {
     assert.ok(AutoMovieEngineVector3.distance(offeredHand(offer.entryTime), offeredHand(ready)) > 0.1 &&
         AutoMovieEngineVector3.distance(refusingHand(refusal.entryTime), refusingHand(ready)) < 1e-6 &&
         AutoMovieEngineVector3.distance(offeredHand(offer.entryTime), offeredHand(offer.end)) < 0.005, "only the offering hand leaves its entry pose and returns to it");
-    assertTakeClean("declined handshake", take);
   });
 });
 

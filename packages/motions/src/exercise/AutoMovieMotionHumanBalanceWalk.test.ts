@@ -25,9 +25,6 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "../index";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -114,7 +111,6 @@ describe("exercise balance walk plan", () => {
             vclose(ball(body, pose(1.75), step.side), mark, AutoMovieEngineFilmTolerance.SITE) &&
             vclose(ball(body, pose(time), step.side), mark, AutoMovieEngineFilmTolerance.SITE), `${support} footprint ${i + 1} lands and holds`);
       }
-      if (support === "beam") assertTakeClean("raised beam crossing", take);
     }
   }
 
