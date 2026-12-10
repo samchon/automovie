@@ -25,3 +25,15 @@ Play both joins. Check that the entering support holds through contact and relea
 ## Tilt the head while walking
 
 Play `AutoMovieMotionHumanGait.walk`. Use `over` to play `AutoMovieMotionHumanEveryday.headTilt` on its yielded head channel. Inspect the gait and head movement together and check that the head movement reads in the delivery camera. If the beat depends on a visible eyeline, use a supported gaze action or layer.
+
+## Follow a cue with the eyes
+
+<!-- @reference `AutoMovieRenderHumanCartoon.prepareDriver` and `AutoMovieRenderHumanPolygon.createFigure` in `@automovie/render`. -->
+
+For a Polygon Man close-up, prepare the face driver once with the actor's seed, gaze target and timed expression cues. Sample it at the film second with the head's world transform and pass the returned head pose and expression to the figure's `place` call. Inspect whether the target is readable in the delivery camera.
+
+## Cue a group response
+
+<!-- @reference `AutoMovieMotionHumanScene.respond`, `AutoMovieMotionHumanGroup.applause` and `AutoMovieMotionHumanGroup.crowd` in `@automovie/motions`. -->
+
+Use `AutoMovieMotionHumanScene.respond` for a listener's look or nod at a played cue. To distribute applause, time the group's claps with `AutoMovieMotionHumanGroup.applause`. Use `AutoMovieMotionHumanGroup.crowd` when the performers travel toward goals around one another or around fixed obstacles. Check the reaction timing and clearance in the played passage.
