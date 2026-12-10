@@ -30,10 +30,11 @@ import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "./prepa
  * The action context's meeting reader (`IHumanActionContext.meeting`): one
  * record per meeting, computed by the role planned first from where and when
  * every role sets out, and read by every other role while it lies ahead of its
- * own start. A partner's actions are placed before the record is computed, so
- * each role sets out when its own earlier actions end and the contact waits
- * for the later arrival (`motionMeeting`), as a handshake or a high five meets
- * when the slower hand arrives. Each role states whether a seat bears it then
+ * own start. A partner's earlier actions, those that reach this action's
+ * start, are placed before the record is computed, so each role sets out when
+ * its own earlier actions end and the contact waits for the later arrival
+ * (`motionMeeting`), as a handshake or a high five meets when the slower hand
+ * arrives. Each role states whether a seat bears it then
  * (`motionMeeting.IRole.seated`): this role from its entry's supports,
  * a partner from the seat window its placed action holds open at that second.
  */
@@ -111,10 +112,10 @@ export function reader(
     }
     const early: IAutoMovieMotionMeeting | undefined = reused();
     if (early !== undefined) return early;
-    // A partner placed whole plans the meeting in its own part, reading
-    // this role where its placed actions end, and this role reads that
-    // record.
-    humanPerformanceMeetingPlace(self, others);
+    // A partner whose part starts before this action plans the meeting in
+    // that part, reading this role where its placed actions end, and this
+    // role reads that record; otherwise this role computes it.
+    humanPerformanceMeetingPlace(self, others, start);
     const planned: IAutoMovieMotionMeeting | undefined = reused();
     if (planned !== undefined) return planned;
     const meeting: IAutoMovieMotionMeeting = prepareMotionMeeting(kind)(

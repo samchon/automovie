@@ -187,9 +187,10 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * with others (`IAutoMovieMotionJointTiming`): this role states the least
    * length its own law needs for each phase, from this action's start, and
    * every role of the act reads back the same agreed seconds, each phase as
-   * long as its slowest role needs. The partners' earlier actions are placed
-   * first, so each role's set-out second is known; a partner whose own part
-   * waits on this one is agreed without its needs and checked when it plans.
+   * long as its slowest role needs. The partners' earlier actions, those that
+   * reach this action's start, are placed first, so each role's set-out second
+   * is known; a partner whose own part starts no earlier than this action, or
+   * waits on it, is agreed without its needs and checked when it plans.
    * Absent outside a performance, where a law times its phases alone.
    *
    * @example
