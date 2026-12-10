@@ -20,9 +20,9 @@ GitHub keeps one pending run per concurrency group, so a newer push replaces the
 
 Type and `@ttsc/lint` errors come only from CI (user order 6): `build` compiles every package, and `test-build`'s step `Type-check the test program` checks the test program, which spans the packages' tests, `gallery/` and `test/`. Read them with `gh run view <run> --repo samchon/automovie --log-failed | grep "error"`.
 
-## Round 10 (2026-12-10 11:04 KST, heads 2aeeee1283 and 066af25daa)
+## Round 10 (2026-12-10 11:10 KST, heads 2aeeee1283, 066af25daa and b9fd77393c)
 
-The latest completed run of each workflow: `build` 48447809954 and `campaign-cli-startup` 48447809859 passed; `test-build` 48447809989, `test-run` 48447809999, `e2e` 48447809894 and `website` 48447809711 failed (all on 066af25daa, which the lead pushed at 10:22 KST). `campaign-capture` 48447809952 waits; 2aeeee1283's 48440540487 was cancelled in the queue. On 2aeeee1283, `test-run` 48440540451 and `website` 48440540441 completed. The local commits from 417b2feaf7 to 281f2cdbd3 have not reached CI.
+On 066af25daa, which the lead pushed at 10:22 KST, `build` 48447809954 and `campaign-cli-startup` 48447809859 passed; `test-build` 48447809989, `test-run` 48447809999, `e2e` 48447809894 and `website` 48447809711 failed. On b9fd77393c, pushed at 10:54 KST, `build` 48452217968 passed; `test-build` 48452218134, `e2e` 48452217934 and `website` 48452217946 failed as on 066af25daa, and `test-build` adds TS2322 at `gallery/src/motions/package/MotionInventory.test.ts:13`: `IPublicNamesComplete` requires 417b2feaf7's `AutoMovieMotionHumanSport.kickBall` in `PUBLIC_NAMES`. `test-run` 48452217814 and `campaign-cli-startup` 48452217955 run, and `campaign-capture` 48452217884 waits; the queue cancelled 066af25daa's and 2aeeee1283's. On 2aeeee1283, `test-run` 48440540451 and `website` 48440540441 completed. The local commits from 832a0078fa to 0ab1d63a78, among them 281f2cdbd3, have not reached CI.
 
 Confirmed on these heads:
 
@@ -33,9 +33,10 @@ Confirmed on these heads:
 
 | Check | Run | Failure | Cause | Owner | State |
 | --- | --- | --- | --- | --- | --- |
-| `test-build`; `website` project check | 48447809989, 48447809711 | TS2769 at `gallery/src/scenes/data/SCENES_GAMES.ts:828` and `:843`; the website stopped before its bake | 066af25daa bound `twoHandCatch` to `Throwing.catchObject`, whose `intercept` 59ed11a2ce's lexicon row also requires, and ball-yard's two catches gave none | tests-ci | fixed in 281f2cdbd3 (not pushed): the catches give `intercept` 0.5 s and 0.6 s |
+| `test-build`; `website` project check | 48447809989, 48447809711, 48452218134, 48452217946 | TS2769 at `gallery/src/scenes/data/SCENES_GAMES.ts:828` and `:843`; the website stopped before its bake | 066af25daa bound `twoHandCatch` to `Throwing.catchObject`, whose `intercept` 59ed11a2ce's lexicon row also requires, and ball-yard's two catches gave none | tests-ci | fixed in 281f2cdbd3 (not pushed): the catches give `intercept` 0.5 s and 0.6 s |
+| `test-build` | 48452218134 | TS2322 at `gallery/src/motions/package/MotionInventory.test.ts:13`: `AutoMovieMotionHumanSport.kickBall` missing from `PUBLIC_NAMES` | 417b2feaf7 published `kickBall` | tests-ci | fixed in 281f2cdbd3 (not pushed), which names and binds it |
 | `test-run`, unit suites | 48447809999 | motions 37 tests in 23 files; cli 2 tests in 1 file | listed by owner below | as listed | open; config, evidence, gallery, human, archetypes, ingest, template, recovery, viewer, engine and render pass |
-| `e2e` | 48440541050, 48447809894 | `test_sdk_motion_compose`: `a.stand#1` slip 7.6 mm over 5 mm at 1.79 s, loose 56.3 mm over 50 mm at 1.13 s (left foot), unchanged since 1a50d7719b | a composed stand's feet are not held planted (#5018) | motion-core | open |
+| `e2e` | 48440541050, 48447809894, 48452217934 | `test_sdk_motion_compose`: `a.stand#1` slip 7.6 mm over 5 mm at 1.79 s, loose 56.3 mm over 50 mm at 1.13 s (left foot), unchanged since 1a50d7719b | a composed stand's feet are not held planted (#5018) | motion-core | open |
 | `website`, bake | 48440540441 (2aeeee1283) | "Gallery unchanged": 35 unexpected scene refusals, 8 motion trial refusals, talking-hands' worker failure, timeouts of shoulder-greeting, carried-off and knights | as in 48434398903, [below](#website-48434398903) | by owner below | open |
 | `website`, scene checks | 48440540441 | 229 of 386 jobs passed in 1,650 s of the 2,100 s budget; `rescue` "Other bodies" killed its worker on the 4 GB heap again; talking-hands "Another seed" timed out at 300 s | as in 48434398903 | by owner below | open; a59c8192c5's per-take heap lines first print in the first bake of a head after 066af25daa |
 
