@@ -52,7 +52,9 @@ At 13:01 these paths were uncommitted:
 - 67 tracked files under `packages/archetypes/`, +1,382 −953 lines against HEAD. Nine of them are staged deletions or renames.
 - 22 untracked new files.
 
-The user's decision of 13:03–13:07 commits them as they stood, in the four topic commits below (W1–W4). Paths are relative to `packages/archetypes/src/`. The other uncommitted paths in the checkout belong to other owners, among them `packages/interface/src/{motion,production,render}`.
+The user's decision of 13:03–13:07 commits them as they stood, in the four topic commits below (W1–W4). They landed between 13:17:50 and 13:19:25 KST, and none of these paths remains uncommitted. Paths are relative to `packages/archetypes/src/`.
+
+Each commit body opens with an adjusted form of the lead's unverified sentence. The lead's form says no test ran, but the local vitest round of 12:18 did run on this tree, so the adjusted form names that run instead. The other uncommitted paths in the checkout belong to other owners, among them `packages/interface/src/{motion,production,render}`.
 
 **None of the four commits is verified.** No test, type check, build or capture ran on them after the stop.
 
@@ -62,7 +64,7 @@ The vitest round of 12:18 ran on the same tree before the stop:
 - The quadruped rig failed 18 files and 24 tests (`archetype-findings.md` § Verification round of 12:18).
 - Once W4 is pushed, CI's archetypes suite fails on those files until the next steps of W4 land.
 
-### W1: breaching wall (#4956), commit pending
+### W1: breaching wall (#4956), `c72441cede`, unverified
 
 - `architecture/AutoMovieArchetypeWall.ts`: adds the public `breach?` rectangle with its `fractureEnergy?`, the `IBreach` record and the masonry `MODULE`.
 - `internal/mounted-fixtures/createWallArchetype.ts`: admits a breach and lays a breaking wall through the two helpers below.
@@ -70,7 +72,7 @@ The vitest round of 12:18 ran on the same tree before the stop:
 - New `internal/mounted-fixtures/IWallBreaking.ts`: an admitted breach and its calibration.
 - New `internal/mounted-fixtures/WALL_MASONRY_MODULE.ts`: the ASTM C90 module, 16 by 8 in, joint included.
 - New `internal/mounted-fixtures/admitWallBreachArchetype.ts`: refuses a calibration that is not finite and positive, either value without the other, and a breach outside the face.
-- New `internal/mounted-fixtures/layWallMasonryArchetype.ts`: lays half-bond courses. Each block whose centre lies in the breach is its own fragment set, the rest of each breached course is one bar on each side, and each run of whole courses is one slab. A breach that holds no block's centre is refused.
+- New `internal/mounted-fixtures/layWallMasonryArchetype.ts`: lays half-bond courses. Each block whose centre lies in the breach is its own fragment set, the rest of each breached course is one bar on each side, and each run of whole courses is one slab. It returns no set for a breach that holds no block's centre, and `createWallArchetype` refuses that breach. The body of `c72441cede` names `layWallMasonryArchetype` as the function that refuses it; this line corrects that.
 - `executable/internal/archetypeCaptureBreakage.ts`: the breakage capture becomes two subjects, `fracture-beer-bottle` and `fracture-wall-breach`, each with an authored 1 s fracture instant.
 
 Why: this is #4956's prop side. Doors, windows, bottles and legged seats already broke; a wall did not.
@@ -82,7 +84,7 @@ Next steps:
 1. Type check.
 2. Run `pnpm --dir packages/archetypes capture --subject fracture-wall-breach --backend software` and inspect the intact wall, then its remainder and its blocks in flight.
 
-### W2: throwing-circle test measures once, commit pending
+### W2: throwing-circle test measures once, `22448c90a7`, unverified
 
 - `internal/sport-implements/createThrowingCircleArchetype.test.ts`: measures each angle's span once. Before, the assertion and its message measured it twice. The 3 mm tolerance is unchanged.
 
@@ -90,7 +92,7 @@ Why: compute each value once (`AGENTS.md`). This suite's band sweep was the seco
 
 Evidence: it passed in the 12:18 round.
 
-### W3: dog joints at dm_control's skeleton sites (#5055), commit pending
+### W3: dog joints at dm_control's skeleton sites (#5055), `514093b049`, unverified
 
 - New `internal/quadruped-anatomy/DOG_SKELETON_SITES.ts` and `IDogSkeletonSites.ts`: the dm_control dog's measured sites, as shares of the withers height (`archetype-findings.md` § Dog proportions).
 - `internal/quadruped-anatomy/buildDogBody.ts`: places these from the sites:
@@ -106,7 +108,7 @@ Evidence: `buildDogBody.test.ts` passed in the 12:18 round, on the whole tree. T
 
 Next step: recapture `rest-dog` in side, front and three-quarter views.
 
-### W4: quadruped skeleton face bones (#5045), anatomical limits (#5051), caudal chain (#5052) and capsule bars (#5055), commit pending
+### W4: quadruped skeleton face bones (#5045), anatomical limits (#5051), caudal chain (#5052) and capsule bars (#5055), `210cce67d8`, unverified and failing
 
 This is one commit because the three issues share files. `QUADRUPED_SKELETON_BONES.ts`, `AutoMovieArchetypeQuadrupedBody.ts`, `prepareOfQuadrupedSkeletonArchetype.ts`, the placement layer and the expression pose each carry two or three of the issues.
 
@@ -207,10 +209,10 @@ Next steps, in order, each from that section's causes:
 
 | Issue | State at 13:16 KST | Next step | Blockers and cross-owner requests |
 | --- | --- | --- | --- |
-| #4956 breakaway | OPEN. The prop side: seats in `82e197974d`, the wall in W1 (unverified) | Verify W1 and capture `fracture-wall-breach` | motion-combat owns the hit and the act (dossier line of 2026-12-09) |
+| #4956 breakaway | OPEN. The prop side: seats in `82e197974d`, the wall in W1 `c72441cede` (unverified) | Verify W1 and capture `fracture-wall-breach` | motion-combat owns the hit and the act (dossier line of 2026-12-09) |
 | #5028 entity-law archetypes | OPEN. Nine archetypes committed with `Refs` | Download `capture-media` of `campaign-capture` 48434399085 (`1a50d7719b`, drawn 12:14 KST), inspect each subject, then close | All three requests are to motion-core: #5059 (propeller binder), the snake and fish chain binder, and the `vegetationPose` axis (`entity-archetypes.md`) |
 | #5029, #5043, #5044, #5046, #5047, #5048, #5049, #5053, #5054 | OPEN until PR #5016 merges; their `Close` commits are listed above | None | None |
-| #5045 face joints, #5051 joint limits, #5052 caudal chain | OPEN. Developed in W4, which fails | W4's next steps | None |
+| #5045 face joints, #5051 joint limits, #5052 caudal chain | OPEN. In W4 `210cce67d8`, unverified and failing | W4's next steps | None |
 | #5050 skinned quadruped | OPEN, not started | Lay a display skin over the rigid bars once the engine lowers a skinned `model` | Blocked on motion-core's skinned-model path. Requested in the dossier at 08:34; render-perf replied at 08:54 |
 | #5055 rigging standard | OPEN tracker | Closes when #5029 and #5043–#5054 close and no producer rebuilds rest geometry per sample | None |
 | #5031 polygon man (motion-core's) | OPEN | After it lands, motion-visual recaptures `gallery` and `bodies` | Ring corrections F1–F6 in `polygon-man.md` |
