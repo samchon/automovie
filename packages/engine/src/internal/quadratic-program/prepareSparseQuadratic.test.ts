@@ -41,6 +41,28 @@ describe("sparse quadratic program", () => {
     solved(solve(data), [2], -8);
   });
 
+  test("scales a changed linear term by the kept equilibration and solves as a fresh preparation does", () => {
+    const pattern = {
+      hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [4, 1, 2] },
+      constraints: { rows: 3, columns: 2, start: [0, 2, 4], index: [0, 1, 0, 2], value: [1, 1, 1, 1] },
+    };
+    const reused = prepareSparseQuadratic(pattern).solve;
+    // A penalty raise rewrites only q, as an epigraph cost does, on one
+    // linearisation's bounds; each answer is the fresh preparation's.
+    for (const linear of [[1, 1], [10, -3], [3, 4], [-0.5, 2], [1, 1]]) {
+      const problem = {
+        ...pattern,
+        linear,
+        lower: [-Infinity, -2, -1],
+        upper: [1, 0.9, 0.65],
+      };
+      const got = reused(problem);
+      const fresh = prepareSparseQuadratic(pattern).solve(problem);
+      assert.ok(got.success && fresh.success, JSON.stringify([got, fresh]));
+      solved(got, fresh.x, fresh.cost);
+    }
+  });
+
   test("updates a coupled Hessian and recovers after both refusal statuses", () => {
     const data = {
       hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [4, 1, 2] },

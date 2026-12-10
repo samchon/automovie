@@ -14,8 +14,10 @@ import { prepareSparseQuadratic } from "../internal/quadratic-program/prepareSpa
  * Prepare once per pattern (`prepare`), then solve each problem of that
  * pattern. Fixed rows enter the zero cone once. Other finite bound sides enter
  * the nonnegative cone. Consecutive programs with the same conic row pattern
- * share their symbolic factorization. When their coefficients also agree, they
- * share equilibration and the initial factor.
+ * share their symbolic factorization. When their Hessian and constraint
+ * coefficients also agree, they share equilibration and the initial factor,
+ * and a changed linear term is scaled by that equilibration, as Clarabel's
+ * `update_q` does (`src/solver/implementations/default/data_updating.rs`).
  */
 export namespace AutoMovieEngineSparseQuadratic {
   /** A matrix in compressed sparse columns. */

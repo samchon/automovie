@@ -139,8 +139,7 @@ export function prepareSparseQuadratic(
       if (
         previous !== undefined &&
         sameSparseQuadraticValues(previous.p, problem.hessian.value) &&
-        sameSparseQuadraticValues(previous.a, problem.constraints.value) &&
-        sameSparseQuadraticValues(previous.q, problem.linear)
+        sameSparseQuadraticValues(previous.a, problem.constraints.value)
       ) {
         numeric = previous;
         // Clarabel.rs 25540f5, default/data_updating.rs::update_b:
@@ -154,6 +153,23 @@ export function prepareSparseQuadratic(
         const scratch: IQuadraticData = (numeric.scaledScratch ??= {
           ...numeric.scaled,
         });
+        // Clarabel.rs b6aa042, default/data_updating.rs::update_q: scale a
+        // new q by the kept variable and cost scales and recompute its
+        // unscaled norm. The KKT matrix holds no q, so its factor stands.
+        if (!sameSparseQuadraticValues(numeric.q, problem.linear)) {
+          const linear: readonly number[] = problem.linear;
+          const { d, c }: IQuadraticData = numeric.scaled;
+          const q: Float64Array = new Float64Array(n);
+          let normq: number = 0;
+          for (let i: number = 0; i < n; i++) {
+            const value: number = linear[i]!;
+            numeric.q[i] = value;
+            q[i] = c * d[i]! * value;
+            normq = Math.max(normq, Math.abs(value));
+          }
+          scratch.q = q;
+          scratch.normq = normq;
+        }
         scratch.b = b;
         scratch.normb = normb;
         scaled = scratch;
