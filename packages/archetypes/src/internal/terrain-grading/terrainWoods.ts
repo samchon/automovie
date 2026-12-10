@@ -1,4 +1,3 @@
-import type { IAutoMovieErrorRange } from "@automovie/interface";
 import {
   AutoMovieEnginePlanarGeometry,
   AutoMovieEnginePlanarRegion,
@@ -8,6 +7,7 @@ import {
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
+  IAutoMovieErrorRange,
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieHeightRule,
   IAutoMovieInstancePrototypeDesign,

@@ -90,8 +90,12 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
     body.bones.pastern * h,
   ];
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
-    const fore: boolean = limb === "leftFore" || limb === "rightFore";
-    const parent: QuadrupedAttachmentsParent = fore ? "trunk" : "hindquarters";
+    const proximal: AutoMovieArchetypeQuadrupedBody.Bone =
+      limb === "leftFore" || limb === "rightFore"
+        ? QUADRUPED_SCAPULA_BONES[limb]
+        : "hindquarters";
+    const parent: QuadrupedAttachmentsParent =
+      proximal === "hindquarters" ? "hindquarters" : "trunk";
     const nodes: readonly IAutoMovieVector3[] = rig.limbs[limb];
     const root: IAutoMovieVector3 = nodes[0]!;
     const parentAxis: IAutoMovieVector3 = axisPointQuadrupedAttachments(
@@ -102,15 +106,15 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
     const distance: number = AutoMovieEngineVector3.length(toward);
     const proximalRadius: number = radii[0]!;
     const stations: IQuadrupedSkinStation[] = stationsQuadrupedSkin(
-        nodes,
-        AutoMovieArchetypeQuadrupedBody.BONES[limb].map(
-          (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): IQuadrupedSkinBar => ({
-            joint: place(bone),
-            across: radii[k]!,
-            along: radii[k]!,
-          }),
-        ),
-        place(fore ? QUADRUPED_SCAPULA_BONES[limb] : "hindquarters"),
+      nodes,
+      AutoMovieArchetypeQuadrupedBody.BONES[limb].map(
+        (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): IQuadrupedSkinBar => ({
+          joint: place(bone),
+          across: radii[k]!,
+          along: radii[k]!,
+        }),
+      ),
+      place(proximal),
     );
     if (distance > 0) {
       // When the joint sits on the parent surface, capping the limb at the

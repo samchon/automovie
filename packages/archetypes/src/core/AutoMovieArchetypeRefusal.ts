@@ -11,10 +11,10 @@ import { formatArchetypeRefusal } from "../internal/seeded-parameters/formatArch
  */
 export class AutoMovieArchetypeRefusal extends Error implements IAutoMovieArchetypeError {
   /** The public diagnostic domain. */
-  public readonly domain: "archetype" = "archetype";
+  public readonly domain: IAutoMovieArchetypeError["domain"] = "archetype";
 
   /** A refused request could not produce its intended result. */
-  public readonly severity: "error" = "error";
+  public readonly severity = "error" as const;
 
   /** Category of the failed request. */
   public readonly kind: IAutoMovieArchetypeError.Kind;
