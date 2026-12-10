@@ -30,6 +30,7 @@ import {
 import { SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
 import { MotionInventory } from "@automovie/gallery/compute";
+import { BakedClient } from "../src/baked/BakedClient";
 import { BakedManifest } from "../src/baked/BakedManifest";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";
 import { MotionIndex } from "../src/motions/package/MotionIndex";
@@ -63,6 +64,9 @@ interface ICase {
 
   /** Whether the browser asks for reduced motion. */
   reduced?: boolean;
+
+  /** The baked take this page must read successfully from the static export. */
+  baked?: string;
 
   /** A further check once the selectors match, adding what it finds to problems. */
   check?: (page: Page, problems: string[]) => Promise<void>;
@@ -238,6 +242,7 @@ const CASES: readonly ICase[] = [
     lacks: [".am-scene-view-refusal", ".am-scene-view-note.am-danger-text"],
     contexts: 1,
     check: hoverCard,
+    baked: BakedClient.address("scene", HOVER_SCENE, "take"),
   },
   {
     name: "a scene page plays its baked take, its code and its takes",
@@ -245,6 +250,7 @@ const CASES: readonly ICase[] = [
     shows: [`.am-scene-page ${DRAWN}`, ".am-transport", ".am-code"],
     lacks: [".am-scene-view-note.am-danger-text"],
     contexts: 1,
+    baked: BakedClient.address("scene", PLAYED.id, "take"),
     check: async (page: Page, problems: string[]): Promise<void> => {
       await page.getByRole("tab", { name: /^Takes/ }).click();
       try {
@@ -280,6 +286,7 @@ const CASES: readonly ICase[] = [
       shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
       lacks: [".am-scene-view-refusal", ".am-scene-view-note.am-danger-text"],
       contexts: 1,
+      baked: BakedClient.address("scene", scene.id, "take"),
       check: async (): Promise<void> => {
         if (MANIFEST.scenes[scene.id] === undefined)
           throw new Error(`The build did not bake ${scene.id}`);
@@ -368,6 +375,7 @@ const CASES: readonly ICase[] = [
     shows: [`.am-scene-page ${DRAWN}`, `a[href$="${MOTION.api}"]`],
     lacks: [".am-scene-view-note.am-danger-text"],
     contexts: 1,
+    baked: BakedClient.address("motion", MOTION.name, "take"),
   },
   {
     name: "a motion named in the catalogue's fragment arrives at its page",
@@ -420,6 +428,7 @@ const CASES: readonly ICase[] = [
     lacks: ['a[href="/playground/"]', ".am-gallery-saved"],
     contexts: 1,
     check: hoverCard,
+    baked: BakedClient.address("scene", HOVER_SCENE, "take"),
   },
   {
     name: "the former editor address opens the gallery",
@@ -496,6 +505,12 @@ async function main(): Promise<void> {
       await context.addInitScript(COUNTERS);
       const page: Page = await context.newPage();
       const problems: string[] = [];
+      let bakedStatus: number | undefined;
+      if (each.baked !== undefined)
+        page.on("response", (response) => {
+          if (new URL(response.url()).pathname === each.baked)
+            bakedStatus = response.status();
+        });
       page.on("console", (message: ConsoleMessage): void => {
         if (message.type() === "error")
           problems.push(`console: ${message.text()}`);
@@ -534,6 +549,8 @@ async function main(): Promise<void> {
         } catch (error: unknown) {
           problems.push(error instanceof Error ? error.message : String(error));
         }
+      if (each.baked !== undefined && bakedStatus !== 200)
+        problems.push(`${each.baked} did not load (HTTP ${bakedStatus ?? "unrequested"})`);
       for (const selector of each.lacks)
         if ((await page.locator(selector).count()) !== 0)
           problems.push(

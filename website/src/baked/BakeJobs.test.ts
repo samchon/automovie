@@ -53,6 +53,8 @@ void test("the bake holds out every scene set aside and bakes every other shown 
       .filter((job: IBakeJob): boolean => job.kind === "scene")
       .map((job: IBakeJob): string => job.id),
   );
+  assert.ok(baked.has("waiting-room"), "the waiting-room scene must bake");
+  assert.ok(!baked.has("meeting"), "the marked meeting must stay out of the bake");
   const wrong: string[] = [];
   for (const scene of SCENES) {
     if (scene.composition === null || scene.hidden === true || scene.takes.length === 0)

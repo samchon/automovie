@@ -68,6 +68,16 @@ test("the stock entity studies produce moving prop tracks", (): void => {
       assert.equal(take.track.fps, 12);
       const baked = BakedTake.decode(BakedTake.encode(take));
       assert.deepEqual(baked.track.values, take.track.values);
+      assert.deepEqual(
+        baked.water?.map(({ subject }) => subject) ?? [],
+        composition.entityMotion?.water?.map(({ subject }) => subject) ?? [],
+        "every declared water sheet is displayed",
+      );
+      assert.equal(
+        baked.cloth?.subject,
+        composition.entityMotion?.cloth?.subject,
+        "the declared cloth panel is displayed",
+      );
       const { values, frames } = baked.track;
       const stride: number = values.length / frames;
       const partsMove: boolean = values.some((value, index): boolean =>
@@ -86,7 +96,7 @@ test("the stock entity studies produce moving prop tracks", (): void => {
         waterMoves || partsMove,
         "every displayed frame holds its initial pose",
       );
-      if (take.cloth !== undefined) {
+      if (composition.entityMotion?.cloth !== undefined) {
         assert.ok(baked.cloth, "the cloth surface survives the baked take");
         assert.notDeepEqual(
           baked.cloth.frames[0]!.mesh.positions,
