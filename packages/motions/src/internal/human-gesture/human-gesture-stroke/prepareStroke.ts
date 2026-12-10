@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
   IAutoMovieMotionHumanVariation,
@@ -42,6 +43,7 @@ import { prepareStand } from "../../locomotion/prepareStand";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import { motionManner } from "../../phase-clock/motionManner";
+import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { motionHumanVariation } from "../../seeded-variation/motionHumanVariation";
 import { prepareHumanVariationDuration } from "../../seeded-variation/prepareHumanVariationDuration";
 import { prepareVaryHumanVariationPlace } from "../../seeded-variation/prepareVaryHumanVariationPlace";
@@ -76,8 +78,9 @@ import { TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_TRANSPORT_SPEED } from "./TRANS
  * post-stroke hold, and retraction to rest.
  *
  * The feet stay planted and the body stands as the stand law places it;
- * performed over a carrier (a walk, a seat, a ride) the body is the carrier's,
- * instant by instant, and the gesture takes only the parts it moves. Each
+ * performed over a carrier (a walk, a seat, a ride) or over parts prepared
+ * beneath it (a stepping base) the body is theirs, instant by instant, and the
+ * gesture takes only the parts it moves. Each
  * moving hand is an effector goal (gestureStroke), solved by inverse
  * kinematics with a natural elbow hint widened by the gesture and the Effort;
  * the moving arms are planned over the whole gesture as one trajectory
@@ -231,12 +234,15 @@ export function prepareStroke(
   }
 
   // The body under the gesture: the carrier's when the gesture is an
-  // overlay, otherwise the stand law's. Each hand starts where the entry
-  // left it and rests where that body's arm hangs.
+  // overlay, the parts' prepared beneath it (`AutoMovieMotionHumanAuthoring
+  // .over`, or those `bind` is given), otherwise the stand law's. Each hand
+  // starts where the entry left it and rests where that body's arm hangs.
   // A one-handed gesture's stand sways in that hand's frame, so a left
   // gesture mirrors a right one.
   // A body not standing on its feet at the entry (seated, kneeling) keeps
   // the base it was entered in: the stand law would stand it up.
+  const over: readonly IAutoMovieMotionHumanPreparedPart[] =
+    context.carrier === undefined ? (context.beneath ?? []) : [];
   const standing: boolean =
     context.entry.base.kind === "standing" &&
     context.entry.supports.length > 0 &&
@@ -251,11 +257,28 @@ export function prepareStroke(
         phases: [{ name: "probe", length: 1, fixed: true }],
       }).end;
   const stand: ReturnType<typeof prepareStand> | undefined =
-    context.carrier === undefined && standing
+    context.carrier === undefined && over.length === 0 && standing
       ? prepareStand({ ...context, params: {} }, sides[0])
       : undefined;
-  function under(end: number): IAutoMovieMotionHumanActionPlan {
-    return stand === undefined ? humanBaseUnder(context, end) : stand(end);
+  // The parts beneath as the gesture's base: their posture at each second,
+  // with no contact of its own, since the parts declare theirs.
+  function beneathOf(
+    parts: readonly IAutoMovieMotionHumanPreparedPart[],
+    end: number,
+  ): IAutoMovieMotionHumanActionPlan {
+    const read: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath({ ...context, beneath: parts }, end);
+    return { end, events: [], contacts: [], posture: (t: number) => read(t) };
+  }
+  function under(
+    end: number,
+    parts: readonly IAutoMovieMotionHumanPreparedPart[] = over,
+  ): IAutoMovieMotionHumanActionPlan {
+    return context.carrier === undefined && parts.length > 0
+      ? beneathOf(parts, end)
+      : stand === undefined
+        ? humanBaseUnder(context, end)
+        : stand(end);
   }
   const at0: IAutoMovieMotionHumanPosture =
     probeEnd === undefined ? context.entry.posture : under(probeEnd).posture(0);
@@ -385,7 +408,10 @@ export function prepareStroke(
     });
   function bind(
     phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>,
+    beneath: readonly IAutoMovieMotionHumanPreparedPart[] = over,
   ): IBound {
+    const layered: boolean =
+      context.carrier === undefined && beneath.length > 0;
     const events: IAutoMovieMotionEvent[] = phases.events().filter(
       (event: IAutoMovieMotionEvent): boolean =>
         event.name !== "start" && event.name !== "end",
@@ -418,7 +444,7 @@ export function prepareStroke(
           ...humanPhysicsDeclared(p, window),
         };
     }
-    const base: IAutoMovieMotionHumanActionPlan = under(phases.end);
+    const base: IAutoMovieMotionHumanActionPlan = under(phases.end, beneath);
 
     const direct: readonly AutoMovieHumanoidBone[] = Object.keys(
       gestureJointsPrepareAt(p.kind, cycles, 1)(0, 1),
@@ -458,6 +484,7 @@ export function prepareStroke(
       base,
       direct,
       claimed,
+      layered,
     });
   }
   return { natural, bind };

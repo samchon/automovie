@@ -50,8 +50,21 @@ export namespace IAutoMovieMotionHumanGesture {
     /** The phase lengths suggested by the movement and the authored hold. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** Fit the stroke and its supports once on the chosen clock. */
-    bind(phases: IAutoMovieMotionHumanPhases<Instant>): IBoundStroke;
+    /**
+     * Fit the stroke and its supports once on the chosen clock.
+     *
+     * @param phases The chosen clock.
+     * @param beneath The parts prepared beneath the stroke on that clock,
+     *   such as a stepping base built from the stroke's own spans. The stroke
+     *   takes the body from them, as over a carrier, and writes only the
+     *   channels it moves; the parts the stroke was prepared over
+     *   (`AutoMovieMotionHumanAuthoring.over`) when absent, else the stand
+     *   law's body on the entry's feet, with every channel written.
+     */
+    bind(
+      phases: IAutoMovieMotionHumanPhases<Instant>,
+      beneath?: readonly IAutoMovieMotionHumanPreparedPart[],
+    ): IBoundStroke;
   }
 
   /** A gesture's channel writes and the balance window they use. */

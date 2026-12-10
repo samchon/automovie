@@ -42,6 +42,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanStep,
 } from "../index";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -643,5 +644,99 @@ describe("everyday gesture standalone chin lift", () => {
     checkStance(actor);
     checkStance(actor, deck);
     checkCollapsed(body);
+  });
+});
+
+/**
+ * A raised hand bound over a stepping turn keeps the turn.
+ *
+ * Scenarios:
+ * 1. Bind a `raiseHand` stroke over a quarter-turn `Step.shuffle` built from
+ *    the stroke's own spans. The bound part writes the raised arm and hand,
+ *    and neither the root nor a leg.
+ * 2. The displayed root turns and steps as the shuffle alone moves it, at
+ *    each step's middle and at the turn's end.
+ * 3. The raised hand stands above its shoulder through the hold.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the claimed channels, the kept turn and the raised hand.
+ * @evidence contracts/development/testing.md#behavioral-verification Binds the public stroke over a public shuffle and reads both through the public evaluator.
+ * @evidence contracts/development/testing.md#independent-expectations The shuffle prepared alone gives the root the stroke must keep.
+ */
+describe("gesture stroke over parts beneath", () => {
+  test("A raised hand bound over a stepping turn keeps the turn", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke =
+      AutoMovieMotionHumanGesture.prepareStroke(context, {
+        kind: "raiseHand",
+        hand: "right",
+        hold: 1,
+      });
+    const natural = stroke.phases;
+    function span(
+      from: IAutoMovieMotionHumanGesture.Instant,
+      to: IAutoMovieMotionHumanGesture.Instant,
+    ): number {
+      return natural.time(to) - natural.time(from);
+    }
+    const phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "prepare", length: span("prepare", "strokeStart"), fixed: true },
+          { name: "strokeStart", length: span("strokeStart", "strokeEnd"), fixed: true },
+          { name: "strokeEnd", length: span("strokeEnd", "retract"), fixed: true },
+          { name: "retract", length: span("retract", "end"), fixed: true },
+        ],
+      });
+    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(
+      context,
+      {
+        phases,
+        travel: { x: 0, y: 0, z: 0 },
+        start: "strokeEnd",
+        end: "retract",
+        count: 2,
+        turn: 90,
+        pivot: "right",
+      },
+    );
+    const bound: IAutoMovieMotionHumanPreparedPart = stroke.bind(phases, [base]).part;
+    const written: readonly string[] = bound.tracks.flatMap(
+      (track: IAutoMovieMotionHumanPreparedTrack): readonly string[] =>
+        track.type === "posture" ? track.channels : [],
+    );
+    assert.ok(written.includes("rightArm") && written.includes("rightHand"), "the stroke writes the raised arm and hand");
+    for (const channel of ["root", "leftLeg", "rightLeg"])
+      assert.ok(!written.includes(channel), `the stroke leaves ${channel} to the shuffle`);
+
+    const together: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      { phases: { ...phases, events: () => [] }, base, parts: [bound] },
+    );
+    const alone: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      { phases, base, parts: [] },
+    );
+    const readTogether = AutoMovieMotionHumanEvaluator.prepareRead(body, together);
+    const readAlone = AutoMovieMotionHumanEvaluator.prepareRead(body, alone);
+    const hold: number = phases.time("strokeEnd");
+    const turned: number = phases.time("retract");
+    for (const t of [hold + (turned - hold) / 4, hold + (3 * (turned - hold)) / 4, turned]) {
+      const shown: IAutoMovieMotionHumanPosture = readTogether(t, [], undefined, context.entry.posture);
+      const stepped: IAutoMovieMotionHumanPosture = readAlone(t, [], undefined, context.entry.posture);
+      assert.ok(vclose(shown.root, stepped.root, 1e-9), `the root steps as the shuffle alone at ${t} s`);
+      assert.ok(nclose(shown.yaw, stepped.yaw, 1e-9), `the body turns as the shuffle alone at ${t} s`);
+    }
+    assert.ok(Math.abs(readAlone(turned, [], undefined, context.entry.posture).yaw - context.entry.posture.yaw) > 45, "the shuffle turns the body");
+
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    for (const t of [hold, turned]) {
+      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        display(readTogether(t, [], undefined, context.entry.posture)),
+      );
+      const hand: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      assert.ok(hand.y > shoulder.y, `the raised hand stands above its shoulder at ${t} s`);
+    }
   });
 });

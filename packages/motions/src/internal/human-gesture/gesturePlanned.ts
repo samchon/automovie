@@ -57,6 +57,7 @@ export function gesturePlanned(
     base,
     direct,
     claimed,
+    layered,
   }: IGesturePlanningScope = scope;
   const duration: number = phases.end;
   const prepare: number = phases.time("strokeStart");
@@ -202,6 +203,10 @@ export function gesturePlanned(
                   channel === `${side}Arm` || channel === `${side}Hand`,
               ),
           ),
+        }),
+    ...(context.carrier === undefined && !layered
+      ? {}
+      : {
           channels: HUMAN_CHANNEL_ORDER.filter(
             (c: AutoMovieMotionHumanChannel): boolean => claimed.includes(c),
           ),

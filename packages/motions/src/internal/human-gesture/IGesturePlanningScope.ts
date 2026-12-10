@@ -107,7 +107,13 @@ export interface IGesturePlanningScope {
   direct: readonly AutoMovieHumanoidBone[];
 
   /**
-   * The channels the gesture claims from its carrier.
+   * The channels the gesture claims from its carrier or the parts beneath it.
    */
   claimed: AutoMovieMotionHumanChannel[];
+
+  /**
+   * Whether the body under the gesture is parts prepared beneath it, with no
+   * carrier: the gesture writes only the channels it claims.
+   */
+  layered: boolean;
 }
