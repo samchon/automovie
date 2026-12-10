@@ -4,7 +4,8 @@ import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
 
 /** Read the template names and cast for the scene's displayed program. */
 export namespace SceneChainNames {
-  export function read(composition: IPlaygroundComposition): ISceneChainNames {
+  /** Resolve the laws the performed chains and their mutual parts call. */
+  export function actions(composition: IPlaygroundComposition): Pick<ISceneChainNames, "rows" | "mutuals"> {
     const rows: ISceneChainNames["rows"] = Object.create(null);
     function add(name: string): void {
       const source: MotionInventory.ISource | undefined =
@@ -24,7 +25,10 @@ export namespace SceneChainNames {
       for (const { act } of parts) add(act.name);
       return parts;
     });
+    return { rows: { ...rows }, mutuals };
+  }
 
+  export function read(composition: IPlaygroundComposition): ISceneChainNames {
     const frames: string[] = [];
     const formats: string[] = [];
     for (const name of ArchetypeRegistry.rootIds()) {
@@ -32,6 +36,6 @@ export namespace SceneChainNames {
       if (producer?.variant.key === "frame") frames.push(name);
       else if (producer?.variant.key === "format") formats.push(name);
     }
-    return { rows: { ...rows }, mutuals, frames, formats };
+    return { ...actions(composition), frames, formats };
   }
 }

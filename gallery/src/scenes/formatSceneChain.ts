@@ -1,4 +1,4 @@
-import { AutoMovieEngineScheduleCut } from "@automovie/engine";
+import { AutoMovieEngineScheduleCut, AutoMovieEngineText } from "@automovie/engine";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalkAction";
@@ -20,68 +20,12 @@ export function formatSceneChain(
   );
   const imports: Set<string> = new Set<string>(["AutoMovieMotionHumanChain"]);
   const body: string[] = [];
-  const templates: Map<string, string> = new Map();
   const requiredParts: string[] = [];
   const aidTracks: Set<string> = new Set();
-  function indent(text: string, by: string): string {
-    return text.split("\n").join(`\n${by}`);
-  }
   function value(v: unknown): string {
     return indent(literal(v, imports), "  ");
   }
-
-  // The namespace a qualified name such as `HumanSocial.toast` is imported by.
-  function use(expression: string): string {
-    imports.add(expression.split(".")[0]!);
-    return expression;
-  }
-
-  function playing(name: string, params: object, anchor?: string): string {
-    const row = Object.hasOwn(names.rows, name) ? names.rows[name] : undefined;
-    const bound: string = value({ ...params, ...row?.fixed });
-    const label: string = JSON.stringify(name);
-    const id: string = anchor === undefined ? "" : `, anchor: ${JSON.stringify(anchor)}`;
-    if (row?.public && row.playing !== undefined)
-      return `{ ...${use(row.playing)}(${bound}), name: ${label}${id} }`;
-    let template: string;
-    if (row?.public) template = use(row.expression);
-    else {
-      template = `template${templates.size}`;
-      if (!templates.has(name)) templates.set(name, template);
-      template = templates.get(name)!;
-    }
-    return `{ name: ${label}, template: ${template}, params: ${bound}${id} }`;
-  }
-
-  function calls(
-    actions: IPlaygroundComposition.IAction[],
-    by: string,
-  ): string[] {
-    return actions.flatMap(
-      (action: IPlaygroundComposition.IAction): string[] => {
-        const out: string[] = [
-          `${by}.play(${indent(playing(action.name, action.params, action.anchor), by)})`,
-        ];
-        if (action.until !== undefined)
-          out.push(
-            `${by}.until(${indent(
-              value(AutoMovieEngineScheduleCut.normalize(action.until)),
-              by,
-            )})`,
-          );
-        if (action.over !== undefined && action.over.length !== 0)
-          out.push(
-            `${by}.over((overlay) =>`,
-            `${by}  overlay`,
-            ...calls(action.over, `${by}    `),
-            `${by})`,
-          );
-        if (action.sync !== undefined)
-          out.push(`${by}.sync(${indent(value(action.sync), by)})`);
-        return out;
-      },
-    );
-  }
+  const { calls, playing, templates, use } = actionSource(names.rows, imports, value);
 
   // The body of the performer a fitted costume piece is worn by.
   function wearer(subject: string): string {
@@ -342,12 +286,14 @@ ${parts.map(({ subject, act }) =>
     ...(objects.length === 0 ? [] : ["  props,"]),
     ...(hasCues ? ["  cues,"] : []),
     "};",
-    "const performance = new AutoMovieMotionHumanPerformance(input);",
+    "const prepared = AutoMovieMotionHumanPerformance.prepare(input);",
+    "if (!prepared.success) console.error(prepared.errors);",
+    "const performance = prepared.data;",
   );
 
   const header: string[] = [
     `import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.length === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieTransform"} } from "@automovie/interface";`,
-    `import { ${[...imports].sort().join(", ")} } from "@automovie/motions";`,
+    `import { ${[...imports].sort(AutoMovieEngineText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
     ...(objects.length === 0
       ? []
       : ['import * as archetypes from "@automovie/archetypes";']),
@@ -360,6 +306,94 @@ ${parts.map(({ subject, act }) =>
   ];
   return [...header, ...body].join("\n");
 }
+
+export namespace formatSceneChain {
+  /** Format independent portions of the named performer chains for display. */
+  export function excerpt(
+    chains: readonly { subject: string; actions: readonly IPlaygroundComposition.IAction[] }[],
+    rows: ISceneChainNames["rows"],
+    module: string,
+    previous?: string,
+    notes: readonly string[] = [],
+  ): string[] {
+    const imports: Set<string> = new Set();
+    const { calls, templates } = actionSource(rows, imports, (value) => indent(literal(value, imports), "  "));
+    if (previous === undefined) imports.add("AutoMovieMotionHumanChain");
+    const body: string[] = chains.flatMap(({ subject, actions }): string[] => {
+      const name: string = identifier(subject);
+      const start: string = previous === undefined
+        ? `AutoMovieMotionHumanChain.subject(${JSON.stringify(subject)})`
+        : `${previous}.${name}`;
+      const lines: string[] = [`  ${name}: ${start}`, ...calls(actions, "    ")];
+      lines[lines.length - 1] += ",";
+      return lines;
+    });
+    if (templates.size !== 0)
+      throw new Error(`The scene excerpt names unpublished templates: ${[...templates.keys()].join(", ")}`);
+    return [
+      ...(imports.size === 0 ? [] : [`import { ${[...imports].sort(AutoMovieEngineText.compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
+      ...(previous === undefined ? [] : [`import { ${previous} } from "./${previous}";`]),
+      "",
+      ...notes,
+      `export const ${module} = {`,
+      ...body,
+      "};",
+    ];
+  }
+}
+
+/** Bind the public action names and collect the imports used by their source. */
+function actionSource(
+  rows: ISceneChainNames["rows"],
+  imports: Set<string>,
+  value: (input: unknown) => string,
+) {
+  const templates: Map<string, string> = new Map();
+
+  // The namespace a qualified name such as `HumanSocial.toast` is imported by.
+  function use(expression: string): string {
+    imports.add(expression.split(".")[0]!);
+    return expression;
+  }
+
+  function playing(name: string, params: object, anchor?: string): string {
+    const row = Object.hasOwn(rows, name) ? rows[name] : undefined;
+    const bound: string = value({ ...params, ...row?.fixed });
+    const label: string = JSON.stringify(name);
+    const id: string = anchor === undefined ? "" : `, anchor: ${JSON.stringify(anchor)}`;
+    if (row?.public && row.playing !== undefined)
+      return `{ ...${use(row.playing)}(${bound}), name: ${label}${id} }`;
+    let template: string;
+    if (row?.public) template = use(row.expression);
+    else {
+      template = `template${templates.size}`;
+      if (!templates.has(name)) templates.set(name, template);
+      template = templates.get(name)!;
+    }
+    return `{ name: ${label}, template: ${template}, params: ${bound}${id} }`;
+  }
+
+  function calls(actions: readonly IPlaygroundComposition.IAction[], by: string): string[] {
+    return actions.flatMap((action): string[] => {
+      const out: string[] = [
+        `${by}.play(${indent(playing(action.name, action.params, action.anchor), by)})`,
+      ];
+      if (action.until !== undefined)
+        out.push(`${by}.until(${indent(value(AutoMovieEngineScheduleCut.normalize(action.until)), by)})`);
+      if (action.over !== undefined && action.over.length !== 0)
+        out.push(`${by}.over((overlay) =>`, `${by}  overlay`, ...calls(action.over, `${by}    `), `${by})`);
+      if (action.sync !== undefined)
+        out.push(`${by}.sync(${indent(value(action.sync), by)})`);
+      return out;
+    });
+  }
+  return { calls, playing, templates, use };
+}
+
+function indent(text: string, by: string): string {
+  return text.split("\n").join(`\n${by}`);
+}
+
 /** The words a variable cannot be named. */
 const RESERVED: ReadonlySet<string> = new Set<string>(
   "break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public await arguments eval".split(
