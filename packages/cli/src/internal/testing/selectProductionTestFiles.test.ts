@@ -31,8 +31,8 @@ describe("selectProductionTestFiles", () => {
 
   test("distinguishes malformed selections, unknown terms and an empty result", () => {
     const cases: readonly [readonly string[], RegExp][] = [
-      [["--unknown"], /Unexpected argument/u],
-      [["walk"], /Unexpected argument/u],
+      [["--unknown"], /^Unexpected argument "--unknown"; automovie test takes only --include <term\.\.\.> and --exclude <term\.\.\.>\.$/u],
+      [["walk"], /^Unexpected argument "walk"; automovie test takes only --include <term\.\.\.> and --exclude <term\.\.\.>\.$/u],
       [["--include"], /at least one nonblank term/u],
       [["--exclude"], /at least one nonblank term/u],
       [["--include="], /requires a nonblank term/u],
