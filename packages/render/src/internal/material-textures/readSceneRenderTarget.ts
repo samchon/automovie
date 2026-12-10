@@ -76,6 +76,6 @@ export function readSceneRenderTarget(
     samples: target.samples,
     depthBytesPerTexel,
     depthTexture: target.depthBuffer && depth !== null,
-    ...(cube ? { faces: 6 as const } : {}),
+    faces: cube ? 6 : 1,
   };
 }

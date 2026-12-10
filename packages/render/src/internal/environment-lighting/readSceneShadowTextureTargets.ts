@@ -1,7 +1,7 @@
 import { AutoMovieEngineRenderShadow } from "@automovie/engine";
 import type {
   IAutoMovieRenderTextureTarget,
-  IAutoMovieSceneEnvironment,
+  IAutoMovieSceneShadows,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -22,9 +22,10 @@ import { readShadowLightSource } from "./readShadowLightSource";
  * enabled caster whose next factory differs also supplies a distinct planned
  * row; this conservative phase union is neither an observed GLuint count nor
  * a claim that every retained and planned attachment is simultaneously live.
- * Supply the scene's effective override before configuring its render pass.
- * Otherwise the current host selects the native VSM or legacy PCF allocator
- * family. Compatibility admission remains the Engine's single policy owner.
+ * Supply the scene's effective policy before configuring its render pass, null
+ * for a pass that draws no shadow map; omitted, the host's current shadow-map
+ * state selects the native VSM or PCF allocator family. The Engine's shadow
+ * profile remains the single policy owner.
  * Caller scope and light keys identify distinct retained light-owned slots;
  * include each scope once when assembling a context's renderTargets closure.
  */
@@ -32,7 +33,7 @@ export function readSceneShadowTextureTargets(
   scope: string,
   renderer: IAutoMovieRenderShadowTextureHost,
   lights: ReadonlyMap<string, THREE.Light>,
-  effectiveShadows?: IAutoMovieSceneEnvironment["shadows"],
+  effectiveShadows?: IAutoMovieSceneShadows | null,
 ): IAutoMovieRenderTextureTarget[] {
   guardShadowRetirement(undefined, renderer);
   const records: IShadowTextureTargetRecord[] = [...lights].flatMap(
@@ -51,10 +52,14 @@ export function readSceneShadowTextureTargets(
       ): NonNullable<ReturnType<typeof readShadowLightSource>> =>
         record.source,
     ),
-    shadows: effectiveShadows ?? {
-      enabled: renderer.shadowMap.enabled,
-      type: renderer.shadowMap.type === THREE.VSMShadowMap ? "vsm" : "pcf",
-    },
+    shadows:
+      effectiveShadows === undefined
+        ? {
+            enabled: renderer.shadowMap.enabled,
+            type:
+              renderer.shadowMap.type === THREE.VSMShadowMap ? "vsm" : "pcf",
+          }
+        : effectiveShadows,
   });
   if (!profile.success)
     throw new Error(

@@ -58,19 +58,12 @@ export function assessRenderBudget(
     const mask: ReturnType<
       typeof AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask
     > = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject);
-    const targetBase: ReturnType<
-      typeof AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget
-    > = AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
-      renderer: props.renderer,
-      settings: props.settings,
-      assets: props.assets,
-    });
     const inventory: ReturnType<
       typeof AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory
     > = AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
       subject,
       mask,
-      settings: targetBase.settings,
+      settings: props.settings,
     });
     const required: Set<string> = new Set(
       inventory.textures.flatMap(
@@ -82,7 +75,7 @@ export function assessRenderBudget(
       typeof AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget
     > = AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
       renderer: props.renderer,
-      settings: targetBase.settings,
+      settings: props.settings,
       assets: props.assets,
       textureDigest: AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
         (props.textures ?? []).filter(

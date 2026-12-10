@@ -18,7 +18,7 @@ export interface IAutoMovieRenderTargetSettings {
   shadows: boolean;
 
   /** Deterministic shadow-filter family, or `none` when shadows are off. */
-  shadowType: "none" | "pcf" | "pcfSoft" | "vsm";
+  shadowType: "none" | "pcf" | "vsm";
 
   /** Beauty-pass tone-mapping curve. */
   toneMapping: AutoMovieToneMapping;

@@ -7,9 +7,9 @@ export interface IAutoMovieResolveShadowProfileResolved {
    * fields.
    */
   success: true;
-  /** Effective global shadow enablement, including the legacy true default. */
+  /** Effective global shadow enablement; a null policy is disabled. */
   enabled: boolean;
-  /** Effective filtering mode after the pcfSoft-to-pcf fallback. */
+  /** Effective filtering mode. */
   type: "pcf" | "vsm";
   /**
    * New list in light order; empty when disabled, excluding area/noncasting
