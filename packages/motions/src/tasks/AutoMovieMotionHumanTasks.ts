@@ -257,8 +257,9 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * Supply the two resting palm frames for the hand stack on the stationary
    * casualty. The palms arrive at `handsPlaced` and stay through the end.
-   * Position the knees and torso so that both goals fit from that base.
-   * The fixed clock lets the placement precede a separate press action.
+   * The trunk leans over the hands as far as the palms need; a placement
+   * beyond that lean is refused. The fixed clock lets the placement precede a
+   * separate press action.
    *
    * @param context The prepared kneeling entry, palm goals and cue lengths.
    * @returns The prepared reach, decisive at `handsPlaced`.
