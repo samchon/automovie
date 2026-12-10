@@ -1,6 +1,11 @@
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieFluidSpraySample,
+  IAutoMovieFluidSurface,
   IAutoMovieHumanBindBone,
+  IAutoMovieMesh,
+  IAutoMovieRenderSoftPropFrame,
+  IAutoMovieSoftBodySurface,
 } from "@automovie/interface";
 
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
@@ -36,10 +41,38 @@ export interface ITake {
   /** The subject ids of the props, in the track's order after the figures. */
   props: string[];
 
+  /** Dynamic stock water surfaces in world space, on the same frame grid. */
+  water?: ITake.IWater[];
+
+  /** World-space cloth projection on each recorded frame, when the scene has one. */
+  cloth?: ITake.ICloth;
+
   /** Each performer's placed actions and their named instants on the film clock. */
   timeline: IPlaygroundTimeline;
 }
 export namespace ITake {
+  /** A still basin or moving wave with optional spray sampled in film order. */
+  export interface IWater {
+    subject: string;
+    topology: IMeshTopology;
+    surfaces: (Omit<IAutoMovieFluidSurface, "mesh"> & { mesh: IMeshSample })[];
+    spray?: (IAutoMovieFluidSpraySample | null)[];
+  }
+
+  /** Topology shared by every sample of one surface. */
+  export type IMeshTopology = Pick<IAutoMovieMesh, "indices" | "uvs">;
+
+  /** The moving vertex attributes of a fixed-topology surface. */
+  export type IMeshSample = Pick<IAutoMovieMesh, "positions" | "normals">;
+
+  /** One cloth panel and its deformations in film order. */
+  export interface ICloth {
+    subject: string;
+    topology: IMeshTopology;
+    status: IAutoMovieRenderSoftPropFrame["status"];
+    frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & { mesh: IMeshSample })[];
+  }
+
   /** One figure of a take. */
   export interface IFigure {
     /** The performer's subject id. */

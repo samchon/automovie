@@ -43,36 +43,8 @@ export function playgroundLeggedMove(
   animal: archetypes.AutoMovieArchetype<string, string>,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
 ): ArchetypeRegistry.IRide {
-  const planned: IAutoMovieMotionTrajectory.IResult =
-    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-  if (!planned.success) throw refusal(animal, planned);
-  const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
-    archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal);
-  const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
-    AutoMovieEngineEntity.prepare(entity);
+  const { plan, prepared } = playgroundLeggedMove.prepare(animal, trajectory);
   const draw = AutoMovieEngineEntity.prepareDraw(animal, prepared);
-  const hip: number = prepared.pose({ root: ORIGIN, links: {}, travels: {} })
-    .links.leftHindFemur.position.y;
-  const dimensions: Readonly<Partial<Record<string, number>>> =
-    animal.dimensions;
-  const moved: IAutoMovieMotionLegged.IMoveResult<
-    archetypes.AutoMovieArchetypeQuadrupedGait.Gait,
-    string,
-    AutoMovieQuadrupedLink
-  > = AutoMovieMotionLegged.move({
-    table: archetypes.AutoMovieArchetypeQuadruped.species(animal).table,
-    body: {
-      withers: dimensions.withersHeight!,
-      hip,
-      mass: animal.properties.mass,
-      ...(dimensions.tempo === undefined ? {} : { tempo: dimensions.tempo }),
-    },
-    trajectory: planned.plan,
-    entity,
-    neck: "neck",
-  });
-  if (!moved.success) throw refusal(animal, moved);
-  const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = moved.plan;
   return {
     at: (seconds: number): ArchetypeRegistry.ISample => {
       const pose: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
@@ -119,6 +91,46 @@ export function playgroundLeggedMove(
       }),
     ),
   };
+}
+
+export namespace playgroundLeggedMove {
+  /** Prepare the stock gait for its own poses and any entity following its sites. */
+  export function prepare(
+    animal: archetypes.AutoMovieArchetype<string, string>,
+    trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+  ): {
+    plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
+    prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>;
+  } {
+    const planned: IAutoMovieMotionTrajectory.IResult =
+      AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
+    if (!planned.success) throw refusal(animal, planned);
+    const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
+      archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal);
+    const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
+      AutoMovieEngineEntity.prepare(entity);
+    const hip: number = prepared.pose({ root: ORIGIN, links: {}, travels: {} })
+      .links.leftHindFemur.position.y;
+    const dimensions: Readonly<Partial<Record<string, number>>> = animal.dimensions;
+    const moved: IAutoMovieMotionLegged.IMoveResult<
+      archetypes.AutoMovieArchetypeQuadrupedGait.Gait,
+      string,
+      AutoMovieQuadrupedLink
+    > = AutoMovieMotionLegged.move({
+      table: archetypes.AutoMovieArchetypeQuadruped.species(animal).table,
+      body: {
+        withers: dimensions.withersHeight!,
+        hip,
+        mass: animal.properties.mass,
+        ...(dimensions.tempo === undefined ? {} : { tempo: dimensions.tempo }),
+      },
+      trajectory: planned.plan,
+      entity,
+      neck: "neck",
+    });
+    if (!moved.success) throw refusal(animal, moved);
+    return { plan: moved.plan, prepared };
+  }
 }
 
 /* The model's origin as a pose's root. */

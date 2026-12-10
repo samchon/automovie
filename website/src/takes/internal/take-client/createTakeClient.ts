@@ -1,6 +1,7 @@
 import type {
   IPlaygroundComposition,
   IPlaygroundVerdicts,
+  ITake,
   ITakeRequest,
   ITakeResponse,
 } from "@automovie/gallery";
@@ -23,8 +24,8 @@ import type { ITakeSlot } from "./ITakeSlot";
  * include/Gaffer/Private/IECorePreview/LRUCache.inl), so the client never
  * serializes a composition. Callers of one key share its pending request; a
  * queued request leaves the queue when its last waiter leaves. A settled take
- * or refusal enters `recent`, whose cost is the bytes of the take's packed
- * backing buffer, so the page retains a bounded number of bytes and entries.
+ * or refusal enters `recent`, which charges the packed backing buffer and
+ * sampled surface data against the page's byte and entry budgets.
  * A failed request is never retained, so a later call retries it. Evicting a
  * result only stops the cache holding it: a view that holds the take keeps it.
  *
@@ -84,13 +85,13 @@ export function createTakeClient(
     return follow(key, entry.result, signal, entry.job);
   }
 
-  /** Enter a settled result into the recent results, at its buffer's bytes. */
+  /** Enter a settled result at the cost of its recorded motion data. */
   function retain(key: string, result: ITakeResult): ITakeResult {
     writeCostCache(
       recent,
       key,
       result,
-      result.kind === "take" ? result.take.track.values.buffer.byteLength : 0,
+      result.kind === "take" ? takeCost(result.take) : 0,
     );
     return result;
   }
@@ -243,4 +244,36 @@ export function createTakeClient(
   }
 
   return { take, verdicts };
+}
+
+/** Count the data retained by one cached take, including shared mesh topology once. */
+function takeCost(take: ITake): number {
+  let bytes: number = take.track.values.buffer.byteLength;
+  const arrays: Set<readonly number[]> = new Set();
+  function add(data: readonly number[] | null): void {
+    if (data === null || arrays.has(data)) return;
+    arrays.add(data);
+    // Numeric fields occupy up to eight bytes each in the stored arrays.
+    bytes += 32 + 8 * data.length;
+  }
+  for (const track of take.water ?? []) {
+    add(track.topology.uvs);
+    add(track.topology.indices);
+    for (const { mesh, flow } of track.surfaces) {
+      add(mesh.positions);
+      add(mesh.normals);
+      add(flow);
+    }
+    for (const spray of track.spray ?? [])
+      bytes += (spray?.particles.length ?? 0) * 96;
+  }
+  if (take.cloth !== undefined) {
+    add(take.cloth.topology.uvs);
+    add(take.cloth.topology.indices);
+    for (const { mesh } of take.cloth.frames) {
+      add(mesh.positions);
+      add(mesh.normals);
+    }
+  }
+  return bytes;
 }

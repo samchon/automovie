@@ -459,7 +459,7 @@ export namespace ArchetypeRegistry {
 
   /** A producer's selector. */
   export interface IVariant {
-    /** `kind`, `frame`, `format`, or empty for one form. */
+    /** `kind`, `frame`, `format`, `model`, or empty for one form. */
     key: string;
     /** Supported values, in package order. */
     values: readonly string[];
@@ -470,6 +470,7 @@ export namespace ArchetypeRegistry {
     KINDS?: readonly string[];
     FRAMES?: readonly string[];
     FORMATS?: readonly string[];
+    MODELS?: readonly string[];
     REFERENCE?: IFactory["reference"];
     PRODUCERS?: Readonly<Record<string, unknown>>;
     PRODUCER_VARIANTS?: Readonly<Record<string, string>>;
@@ -681,7 +682,9 @@ export namespace ArchetypeRegistry {
           ? { key: "frame", values: metadata.FRAMES }
           : metadata.FORMATS !== undefined
             ? { key: "format", values: metadata.FORMATS }
-            : { key: "", values: [] };
+            : metadata.MODELS !== undefined
+              ? { key: "model", values: metadata.MODELS }
+              : { key: "", values: [] };
     const producers: Record<string, IFactory> = {};
     for (const [name, child] of Object.entries(metadata.PRODUCERS ?? {}))
       if (isFactory(child))
@@ -721,6 +724,7 @@ export namespace ArchetypeRegistry {
     const kinds: unknown = Reflect.get(owner, "KINDS");
     const frames: unknown = Reflect.get(owner, "FRAMES");
     const formats: unknown = Reflect.get(owner, "FORMATS");
+    const models: unknown = Reflect.get(owner, "MODELS");
     const reference: unknown = Reflect.get(owner, "REFERENCE");
     const producers: unknown = Reflect.get(owner, "PRODUCERS");
     const producerVariants: unknown = Reflect.get(owner, "PRODUCER_VARIANTS");
@@ -728,6 +732,7 @@ export namespace ArchetypeRegistry {
       ...(isStringArray(kinds) ? { KINDS: kinds } : {}),
       ...(isStringArray(frames) ? { FRAMES: frames } : {}),
       ...(isStringArray(formats) ? { FORMATS: formats } : {}),
+      ...(isStringArray(models) ? { MODELS: models } : {}),
       ...(isReference(reference) ? { REFERENCE: reference } : {}),
       ...(isRecord(producers) ? { PRODUCERS: producers } : {}),
       ...(isStringRecord(producerVariants)

@@ -125,7 +125,7 @@ function child(staged: string, takeTimeout: number): void {
         SCENE_FPS,
         job.check === null
           ? undefined
-          : (built: AutoMovieMotionHumanPerformance): void => {
+          : (built: AutoMovieMotionHumanPerformance | undefined): void => {
               performance = built;
             },
       );
@@ -449,7 +449,7 @@ function publish(
           from: job.from,
           ghosts: job.kind === "scene" ? 3 : 5,
           window: job.kind === "scene" ? 1.6 : undefined,
-          props: PropShapes.of(job.composition.objects ?? [], take.figures),
+          props: PropShapes.of(job.composition.objects ?? [], take),
         }),
       );
       manifest[`${job.kind}s`][job.id] = {

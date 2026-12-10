@@ -119,7 +119,10 @@ export namespace sceneChecks {
       for (const reader of readers)
         if (reader.scene === job.id && reader.takes.includes(job.index))
           try {
-            reader.read(result.played);
+            const { performance, ...played } = result.played;
+            if (performance === undefined)
+              throw new Error("This contact check requires a human performance");
+            reader.read({ ...played, performance });
           } catch (error: unknown) {
             failures.push(`${name}: ${reason(error)}`);
           }

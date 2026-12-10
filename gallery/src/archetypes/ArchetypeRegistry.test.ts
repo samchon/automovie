@@ -38,6 +38,7 @@ describe("ArchetypeRegistry", (): void => {
     "AutoMovieArchetypeEnvironment",
     "AutoMovieArchetypeEquineDraft",
     "AutoMovieArchetypeEquineDraggedLoad",
+    "AutoMovieArchetypeEquineFord",
     "AutoMovieArchetypeEquineTeam",
   ]);
 

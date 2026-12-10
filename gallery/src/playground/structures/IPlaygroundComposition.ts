@@ -7,6 +7,9 @@ import type {
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanImpulse,
 } from "@automovie/interface";
+import type { IPlaygroundEntityGroupLaw } from "./IPlaygroundEntityGroupLaw";
+import type { IPlaygroundEntityLaw } from "./IPlaygroundEntityLaw";
+import type { IPlaygroundWaterLaw } from "./IPlaygroundWaterLaw";
 
 /**
  * A composition as the playground holds it: plain data that the editor changes,
@@ -39,6 +42,9 @@ export interface IPlaygroundComposition {
    */
   objects?: IPlaygroundComposition.IObject[];
 
+  /** Entity laws for a scene with no human chain. */
+  entityMotion?: IPlaygroundComposition.IEntityMotion;
+
   /**
    * Authored impulses in world newton seconds at film seconds, as the public
    * performance input takes them; none when absent. Only the serializable
@@ -57,6 +63,29 @@ export interface IPlaygroundComposition {
   cues?: Readonly<Record<string, readonly IPlaygroundComposition.ICue[]>>;
 }
 export namespace IPlaygroundComposition {
+  /** A finite view of entity plans, including plans that run indefinitely. */
+  export interface IEntityMotion {
+    /** The shot's end on the film clock, in seconds. */
+    end: number;
+
+    /** The laws that move the placed objects. */
+    laws: IPlaygroundEntityLaw[];
+
+    /** Laws prepared once for a group of objects. */
+    groups?: IPlaygroundEntityGroupLaw[];
+
+    /** Surface laws placed on compatible water archetypes. */
+    water?: IPlaygroundWaterLaw[];
+
+    /** A pinned stock cloth panel and the capsule prop that pushes it. */
+    cloth?: {
+      name: "AutoMovieMotionCloth.capsuleExchange";
+      subject: string;
+      capsule: string;
+      velocity: IAutoMovieVector3;
+    };
+  }
+
   /** One named instant of a cue track. */
   export interface ICue {
     /** The instant's name, by which an action addresses it. */

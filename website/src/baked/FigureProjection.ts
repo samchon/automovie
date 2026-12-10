@@ -1,5 +1,7 @@
 import { SceneTrack } from "@automovie/gallery";
 import type { IScene, ITake } from "@automovie/gallery";
+import type { IAutoMovieFluidSprayParticle } from "@automovie/interface";
+import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 /**
  * A take's figures seen orthographically from a named view, as flat capsules:
@@ -44,8 +46,17 @@ export namespace FigureProjection {
     /** Each figure's hip, world metres. */
     hips: [number, number, number][];
 
-    /** Each prop's frame in the world, in the take's order. */
-    props: SceneTrack.IPlacement[];
+    /** Each prop's world frame followed by its model-local part frames. */
+    props: SceneTrack.IPlacement[][];
+
+    /** World-space triples of each drawn water surface at this second. */
+    water: readonly number[][];
+
+    /** Each live fountain particle at this second. */
+    spray: readonly IAutoMovieFluidSprayParticle[];
+
+    /** World-space triples of the projected cloth, when one was baked. */
+    cloth?: readonly number[];
   }
 
   /** One capsule ready to draw. */
@@ -174,11 +185,18 @@ export namespace FigureProjection {
         return out;
       },
     );
-    const props: SceneTrack.IPlacement[] = take.props.map(
-      (_subject: string, i: number): SceneTrack.IPlacement =>
-        groups[take.figures.length + i]![0]!,
+    const props: SceneTrack.IPlacement[][] = groups.slice(take.figures.length);
+    const surfaces: ITake.IWater[] = take.water ?? [];
+    const frame: number = surfaces.length === 0 && take.cloth === undefined ? 0 : AutoMovieRenderFrameGrid.nearest(
+      seconds, take.duration, take.track.fps, take.track.frames - 1,
     );
-    return { figures, hips, props };
+    return {
+      figures, hips, props,
+      water: surfaces.map((water) =>
+        water.surfaces[water.surfaces.length === 1 ? 0 : frame]!.mesh.positions),
+      spray: surfaces.flatMap((water) => water.spray?.[frame]?.particles ?? []),
+      cloth: take.cloth?.frames[frame]?.mesh.positions,
+    };
   }
 
   /**

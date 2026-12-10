@@ -1,9 +1,11 @@
 import type {
   IAutoMovieHumanCanonicalBody,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieScheduleCue,
+  IAutoMovieValidation,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import { AutoMovieMotionHumanPerformance, AutoMovieMotionHumanRefusal } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
@@ -39,6 +41,9 @@ export namespace PlaygroundPerformance {
     figures: IFigure[];
   }
 
+  /** A gallery performance and the located errors of any fallback. */
+  export type IResult = IAutoMovieValidation<IBuilt, IAutoMovieMotionError, IBuilt>;
+
   /**
    * Build a composition. An object that waits on an action's instant
    * (`IPlaygroundComposition.Seconds`) is placed after that action: the
@@ -58,20 +63,28 @@ export namespace PlaygroundPerformance {
    *   composition does not place or on an action that waits on it.
    */
   export function build(composition: IPlaygroundComposition): IBuilt {
+    const result: IResult = prepare(composition);
+    if (!result.success) throw new AutoMovieMotionHumanRefusal(result.errors[0]!);
+    return result.data;
+  }
+
+  /** Prepare a composition and expose the SDK's located result before sampling. */
+  export function prepare(composition: IPlaygroundComposition): IResult {
     const waits: Set<string> = playgroundObjectInstants.waiting(composition);
     if (waits.size === 0) return once(composition);
     playgroundObjectInstants.check(composition, waits);
-    const held: IBuilt = once(
+    const held: IResult = once(
       playgroundObjectInstants.held(composition, waits),
     );
-    return once(playgroundObjectInstants.placed(composition, held.performance));
+    if (!held.success) return held;
+    return once(playgroundObjectInstants.placed(composition, held.data.performance));
   }
 
   /*
    * Build a composition whose objects wait on no unplaced instant, or hold
    * while they do.
    */
-  function once(composition: IPlaygroundComposition): IBuilt {
+  function once(composition: IPlaygroundComposition): IResult {
     const node = PlaygroundChain.build(composition);
     const figures: IFigure[] = [];
     const input: IAutoMovieMotionHumanPerformance.IInput = {
@@ -127,9 +140,9 @@ export namespace PlaygroundPerformance {
       ...(props === undefined || props.length === 0 ? {} : { props }),
       ...(Object.keys(cues).length === 0 ? {} : { cues }),
     };
-    return {
-      performance: new AutoMovieMotionHumanPerformance(full),
-      figures,
-    };
+    const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
+      AutoMovieMotionHumanPerformance.prepare(full);
+    const data: IBuilt = { performance: result.data, figures };
+    return { ...result, data };
   }
 }

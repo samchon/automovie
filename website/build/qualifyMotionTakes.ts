@@ -239,7 +239,7 @@ function qualify(id: string): void {
     from: item.from,
     ghosts: item.kind === "scene" ? 3 : 5,
     window: item.kind === "scene" ? 1.6 : undefined,
-    props: PropShapes.of(item.composition.objects ?? [], made.figures),
+    props: PropShapes.of(item.composition.objects ?? [], made),
   });
   const bakeMs: number = performance.now() - start;
   const decoded: ITake = BakedTake.decode(gunzipSync(compressed));
@@ -247,7 +247,29 @@ function qualify(id: string): void {
   assert.equal(decoded.duration, made.duration);
   assert.equal(decoded.track.frames, made.track.frames);
   assert.deepEqual(decoded.track.values, made.track.values);
-  assert(built);
+  const endToEndMs: number = preparationMs + samplingMs + packingMs;
+  const timing = {
+    id,
+    frames: made.track.frames,
+    setupMs: Math.round(setupMs),
+    preparationMs: Math.round(preparationMs),
+    samplingMs: Math.round(samplingMs),
+    packingMs: Math.round(packingMs),
+    bakeMs: Math.round(bakeMs),
+    endToEndMs: Math.round(endToEndMs),
+    take: createHash("sha256").update(encoded).digest("hex"),
+  };
+  if (built === undefined) {
+    assert(item.composition.entityMotion !== undefined);
+    assert.deepEqual(decoded.water, made.water);
+    assert.deepEqual(decoded.cloth, made.cloth);
+    console.log(JSON.stringify({
+      ...timing,
+      encodedBytes: encoded.byteLength,
+      compressedBytes: compressed.byteLength,
+    }));
+    return;
+  }
   const film: AutoMovieMotionHumanPerformance = built;
   const readers: IReader[] = film.performers.map(({ subject }) => ({
     subject,
@@ -260,19 +282,11 @@ function qualify(id: string): void {
   // package reads of any performance.
   const verdicts: IAutoMovieMotionHumanVerdicts.IReport =
     AutoMovieMotionHumanVerdicts.read(built, SCENE_FPS);
-  const endToEndMs: number = preparationMs + samplingMs + packingMs;
   console.log(
     JSON.stringify({
-      id,
-      frames: made.track.frames,
-      setupMs: Math.round(setupMs),
-      preparationMs: Math.round(preparationMs),
-      samplingMs: Math.round(samplingMs),
-      packingMs: Math.round(packingMs),
-      bakeMs: Math.round(bakeMs),
+      ...timing,
       seekMs: Math.round(seekMs),
       // The historical end-to-end target of an eligible workload (#4327).
-      endToEndMs: Math.round(endToEndMs),
       targetGapMs: Math.round(endToEndMs - TARGET_MS),
       frameP95Ms: Number(frame.p95.toFixed(2)),
       frameMaxMs: Number(frame.max.toFixed(2)),
@@ -293,7 +307,6 @@ function qualify(id: string): void {
           }),
         ),
       },
-      take: createHash("sha256").update(encoded).digest("hex"),
     }),
   );
   // A gallery take that plays must also hold its physical witnesses.

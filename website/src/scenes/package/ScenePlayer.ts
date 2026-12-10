@@ -6,6 +6,7 @@ import {
   AutoMovieRenderSceneResource,
   type IAutoMovieRenderModelObject,
 } from "@automovie/render";
+import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
 import * as THREE from "three";
 
 import { BakedClient } from "../../baked/BakedClient";
@@ -26,6 +27,7 @@ import { expandSceneTrackBounds } from "../internal/scene-bounds/expandSceneTrac
 import type { IScenePlaybackFigure } from "../internal/scene-playback/IScenePlaybackFigure";
 import type { IScenePlaybackProp } from "../internal/scene-playback/IScenePlaybackProp";
 import { bindScenePropTargets } from "../internal/scene-playback/bindScenePropTargets";
+import { bindSceneWater } from "../internal/scene-playback/bindSceneWater";
 import { poseSceneFigures } from "../internal/scene-playback/poseSceneFigures";
 import { poseSceneProps } from "../internal/scene-playback/poseSceneProps";
 import type { IScenePlayer } from "../structures/IScenePlayer";
@@ -171,6 +173,24 @@ export namespace ScenePlayer {
     // Each prop as its archetype, moved by its frame.
     const objects: readonly IPlaygroundComposition.IObject[] =
       record.composition?.objects ?? [];
+    const waterSubjects: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
+    const cloth = take.cloth;
+    const clothDrape = cloth === undefined ? undefined : AutoMovieRenderSceneLayout.buildSoftProps(scene);
+    let drawnCloth: number = 0;
+    function clothFrame(track: ITake.ICloth, index: number): IAutoMovieRenderSoftPropFrame {
+      const frame: ITake.ICloth["frames"][number] = track.frames[index]!;
+      return {
+        subject: track.subject,
+        status: track.status,
+        surface: { ...frame, mesh: { ...track.topology, ...frame.mesh, skin: null } },
+      };
+    }
+    if (clothDrape !== undefined) {
+      clothDrape.update([clothFrame(cloth!, 0)]);
+      disposers.push(clothDrape.dispose);
+    }
+    const drawWater: ((frame: number) => void) | undefined =
+      bindSceneWater(scene, take, disposers);
     const props: IScenePlaybackProp[] = take.props.map(
       (subject: string, i: number): IScenePlaybackProp => {
         const placed: IPlaygroundComposition.IObject | undefined = objects.find(
@@ -183,7 +203,7 @@ export namespace ScenePlayer {
           { target: group, offset },
         ];
         const lights: ((seconds: number) => void)[] = [];
-        if (placed !== undefined) {
+        if (placed !== undefined && !waterSubjects.has(subject) && cloth?.subject !== subject) {
           const archetype: SceneArchetype.Model = SceneArchetype.drawn(
             placed,
             take.figures,
@@ -215,6 +235,16 @@ export namespace ScenePlayer {
       reader.seek(seconds);
       poseSceneFigures(reader, figures);
       poseSceneProps(reader, props, seconds, propTransform);
+      if (drawWater !== undefined || clothDrape !== undefined) {
+        const frame: number = AutoMovieRenderFrameGrid.nearest(
+          seconds, take.duration, track.fps, track.frames - 1,
+        );
+        drawWater?.(frame);
+        if (clothDrape !== undefined && frame !== drawnCloth) {
+          clothDrape.update([clothFrame(cloth!, frame)]);
+          drawnCloth = frame;
+        }
+      }
     }
     poseSceneProps(reader, props, 0, propTransform);
 
@@ -228,6 +258,22 @@ export namespace ScenePlayer {
       figures.length,
       reflect,
     );
+    const point: THREE.Vector3 = new THREE.Vector3();
+    for (const water of take.water ?? []) {
+      for (const { bounds } of water.surfaces)
+        if (bounds !== null) {
+          box.expandByPoint(point.set(bounds.min.x, bounds.min.y, bounds.min.z));
+          box.expandByPoint(point.set(bounds.max.x, bounds.max.y, bounds.max.z));
+        }
+      for (const spray of water.spray ?? [])
+        for (const { position } of spray?.particles ?? [])
+          box.expandByPoint(point.set(position.x, position.y, position.z));
+    }
+    for (const { bounds } of cloth?.frames ?? [])
+      if (bounds !== null) {
+        box.expandByPoint(point.set(bounds.min.x, bounds.min.y, bounds.min.z));
+        box.expandByPoint(point.set(bounds.max.x, bounds.max.y, bounds.max.z));
+      }
     box.min.y = Math.min(0, box.min.y);
     const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
     const floor: THREE.Box3 = box.clone().expandByScalar(1);

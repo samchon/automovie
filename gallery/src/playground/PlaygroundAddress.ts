@@ -86,7 +86,9 @@ export namespace PlaygroundAddress {
           typeof mutual.name === "string" &&
           record(mutual.cast) &&
           record(mutual.params),
-      )
+      ) ||
+      (composition.entityMotion !== undefined &&
+        !entityMotion(composition.entityMotion))
     )
       throw new Error("The address carries a composition that cannot be read");
     admitForces(composition);
@@ -97,6 +99,25 @@ export namespace PlaygroundAddress {
         ? {}
         : { forces: migrateForces(composition.forces) }),
     });
+  }
+
+  /** Check the stored entity-motion envelope before preparing any law. */
+  function entityMotion(value: unknown): boolean {
+    return record(value) && numeric(value.end) && Array.isArray(value.laws) &&
+      value.laws.every((law: unknown): boolean =>
+        record(law) && token(law.name) && token(law.subject) && record(law.params),
+      ) && (value.groups === undefined || (Array.isArray(value.groups) &&
+        value.groups.every((law: unknown): boolean => record(law) && token(law.name) &&
+          Array.isArray(law.subjects) && law.subjects.every(token) && record(law.params),
+        )
+      )) && (value.water === undefined || (Array.isArray(value.water) &&
+        value.water.every((law: unknown): boolean =>
+          record(law) && token(law.name) && token(law.subject) && record(law.params),
+        ))) && (value.cloth === undefined || (record(value.cloth) &&
+          value.cloth.name === "AutoMovieMotionCloth.capsuleExchange" &&
+          token(value.cloth.subject) && token(value.cloth.capsule) &&
+          record(value.cloth.velocity) && numeric(value.cloth.velocity.x) &&
+          numeric(value.cloth.velocity.y) && numeric(value.cloth.velocity.z)));
   }
 
   /** Canonicalize cuts without changing a saved composition's other data. */

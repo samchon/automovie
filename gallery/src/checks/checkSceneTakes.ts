@@ -61,7 +61,9 @@ export namespace checkSceneTakes {
       success: true;
 
       /** The played take. */
-      played: IPlayed;
+      played: Omit<IPlayed, "performance"> & {
+        performance: AutoMovieMotionHumanPerformance | undefined;
+      };
     }
 
     /** The take did not play. */
@@ -134,7 +136,7 @@ export namespace checkSceneTakes {
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
       composition,
       SCENE_FPS,
-      (built: AutoMovieMotionHumanPerformance): void => {
+      (built: AutoMovieMotionHumanPerformance | undefined): void => {
         performance = built;
       },
     );
@@ -150,8 +152,7 @@ export namespace checkSceneTakes {
    * @param job The take.
    * @param composition The composition it performed, as `compose` gives it.
    * @param result What `TakeCompute.take` returned for it at `SCENE_FPS`.
-   * @param performance The performance `TakeCompute.take` observed, which it
-   *   does for every take it returns.
+   * @param performance The human performance, absent for an entity study.
    * @param encoded The take's baked bytes when the caller already encoded them,
    *   as the bake does to store the take; encoded here when absent.
    * @returns The played take, or why it did not play.
@@ -181,7 +182,7 @@ export namespace checkSceneTakes {
         scene: found,
         take: found.takes[job.index]!,
         composition,
-        performance: performance!,
+        performance,
         baked,
       },
     };

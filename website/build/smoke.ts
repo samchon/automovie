@@ -291,6 +291,18 @@ const CASES: readonly ICase[] = [
     lacks: [".am-scene-view-note.am-danger-text"],
     reduced: true,
   },
+  ...SCENES.filter((scene: IScene): boolean => scene.composition?.entityMotion !== undefined)
+    .map((scene: IScene): ICase => ({
+      name: `entity scene ${scene.id} plays its baked take`,
+      path: `scenes/${scene.id}/`,
+      shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
+      lacks: [".am-scene-view-refusal", ".am-scene-view-note.am-danger-text"],
+      contexts: 1,
+      check: async (): Promise<void> => {
+        if (MANIFEST.scenes[scene.id] === undefined)
+          throw new Error(`The build did not bake ${scene.id}`);
+      },
+    })),
   {
     name: "a scene that waits shows what it waits on",
     path: "scenes/line-volley/",

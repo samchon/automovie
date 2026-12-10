@@ -15,7 +15,7 @@ import type { ITakeResult } from "./structures/ITakeResult";
  *
  * Requests wait in one queue and run on workers made on demand. Callers share
  * pending work and reuse recent completed takes and refusals, up to 32 MiB of
- * packed track buffers and 64 results. A queued take leaves the queue when its
+ * motion data and 64 results. A queued take leaves the queue when its
  * last waiter leaves, so scrolling past a gallery does not hold the views the
  * visitor stops at.
  */
@@ -23,7 +23,7 @@ export namespace TakeClient {
   /** What computing a composition gives. */
   export type Result = ITakeResult;
 
-  /** Packed track bytes the page retains across recent results. */
+  /** Motion data bytes the page retains across recent results. */
   const MAX_RETAINED_BYTES: number = 32 * 1024 * 1024;
 
   /** Recent results the page retains, whatever their bytes. */

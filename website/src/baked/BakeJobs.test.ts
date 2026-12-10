@@ -28,6 +28,8 @@ void test("a seated act's trial from the opening stand plays in its scene", () =
     SCENE_FPS,
   );
   assert.ok(!("track" in made) && made.kind === "base", "shift refuses a standing entry");
+  assert.equal(made.act, "shift");
+  assert.ok(made.fix.length > 0, "the refusal tells the author how to stage the seat");
   assert.equal(BakeJobs.needsScene(shift, made.kind), true);
 
   // A standing act's copied trial bakes from the same opening stand.

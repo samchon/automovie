@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "@automovie/interface";
+
 /**
  * Why a composition was not performed, with the facts of the package's
  * `AutoMovieMotionHumanRefusal` copied field for field.
@@ -36,6 +38,9 @@ export interface IPlaygroundRefusal {
 
   /** One sentence naming what to change; empty for an error. */
   fix: string;
+
+  /** The SDK's located findings when preparation returned a failed result. */
+  errors?: readonly IAutoMovieMotionError[];
 
   /**
    * Where a runtime error of kind `error` was thrown, as its stack reads, for

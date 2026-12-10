@@ -3,6 +3,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieModelPart,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
   IAutoMoviePose,
@@ -28,6 +29,7 @@ import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../structures/ITake";
 import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
+import { takeEntityMotion } from "./takeEntityMotion";
 
 /**
  * What the take worker computes with the packages: a composition's take and its
@@ -48,11 +50,10 @@ export namespace TakeCompute {
 
   /**
    * An optional observation of the build, frame and packing stages of this
-   * take: building the performance, posing and placing every frame, and packing
-   * the frames into the track.
+   * take. The human performance is available for character compositions.
    */
   export type Observe = (
-    performance: AutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance | undefined,
     preparationMs: number,
     samplingMs: number,
     packingMs: number,
@@ -131,6 +132,21 @@ export namespace TakeCompute {
     fps: number,
     observe?: Observe,
   ): ITake | IPlaygroundRefusal {
+    if (composition.entityMotion !== undefined) {
+      try {
+        return takeEntityMotion(
+          composition,
+          composition.entityMotion,
+          fps,
+          PROP,
+          observe === undefined
+            ? undefined
+            : (prepared, sampled, packed): void => observe(undefined, prepared, sampled, packed),
+        );
+      } catch (error: unknown) {
+        return refusal(error);
+      }
+    }
     let built: PlaygroundPerformance.IBuilt;
     const frames: SceneTrack.IPlacement[][][] = [];
     const objects: IPlaygroundComposition.IObject[] = composition.objects ?? [];
@@ -143,7 +159,16 @@ export namespace TakeCompute {
     const started: number = observe === undefined ? 0 : performance.now();
     let prepared: number = 0;
     try {
-      built = PlaygroundPerformance.build(composition);
+      const result: PlaygroundPerformance.IResult = PlaygroundPerformance.prepare(composition);
+      if (!result.success) {
+        const first: IPlaygroundRefusal = motionRefusal(result.errors[0]!);
+        return {
+          ...first,
+          errors: result.errors,
+          message: result.errors.map(AutoMovieMotionHumanRefusal.message).join("\n"),
+        };
+      }
+      built = result.data;
       if (observe !== undefined) prepared = performance.now();
       last = {
         key: JSON.stringify(composition),
@@ -386,24 +411,7 @@ export namespace TakeCompute {
    */
   function refusal(error: unknown): IPlaygroundRefusal {
     if (error instanceof AutoMovieMotionHumanRefusal)
-      return {
-        kind: error.kind,
-        message: error.message,
-        performer: error.performer,
-        act: error.act,
-        instance: error.instance,
-        axis: error.axis,
-        value: error.value,
-        feasible:
-          error.feasible === null
-            ? null
-            : AutoMovieMotionHumanRefusal.describe(error.feasible),
-        alternatives:
-          error.feasible !== null && error.feasible.kind === "alternatives"
-            ? [...error.feasible.values]
-            : [],
-        fix: error.fix,
-      };
+      return motionRefusal(error);
     const missing = error instanceof PlaygroundChain.MissingAction;
     return {
       kind: missing ? "dependency" : "error",
@@ -424,6 +432,22 @@ export namespace TakeCompute {
       ...(missing === false && error instanceof Error && error.stack !== undefined
         ? { stack: error.stack }
         : {}),
+    };
+  }
+
+  /** Offer the same located correction for an SDK result and a thrown law refusal. */
+  function motionRefusal(error: IAutoMovieMotionError | AutoMovieMotionHumanRefusal): IPlaygroundRefusal {
+    return {
+      kind: error.kind,
+      message: "message" in error ? error.message : AutoMovieMotionHumanRefusal.message(error),
+      performer: error.performer,
+      act: error.act,
+      instance: error.instance,
+      axis: error.axis,
+      value: error.value,
+      feasible: error.feasible === null ? null : AutoMovieMotionHumanRefusal.describe(error.feasible),
+      alternatives: error.feasible?.kind === "alternatives" ? [...error.feasible.values] : [],
+      fix: error.fix,
     };
   }
 

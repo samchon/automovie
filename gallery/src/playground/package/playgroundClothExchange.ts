@@ -1,0 +1,109 @@
+import type { AutoMovieArchetypeCloth } from "@automovie/archetypes";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineGravity,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineSoftBody,
+} from "@automovie/engine";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieIndexedSoftCloth,
+  IAutoMovieRenderSoftPropFrame,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionCloth } from "@automovie/motions";
+
+import { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { playgroundEntityLaw } from "./playgroundEntityLaw";
+
+/** Stage the stock fabric panel against the exact stock pike's rounded tip. */
+export function playgroundClothExchange(
+  cloth: IPlaygroundComposition.IObject,
+  capsule: IPlaygroundComposition.IObject,
+  velocity: IAutoMovieVector3,
+  end: number,
+): {
+  prop: playgroundEntityLaw.IPlan;
+  at: (seconds: number) => IAutoMovieRenderSoftPropFrame;
+} {
+  if (cloth.producer !== "createCloth" || cloth.kind !== "towel")
+    throw new Error("The cloth exchange needs a stock towel panel");
+  const record = SceneArchetype.model(cloth).record as AutoMovieArchetypeCloth.IRecord;
+  const model: SceneArchetype.Model = SceneArchetype.model(capsule);
+  const tip = model.parts.find((part) => part.id === "ornament");
+  if (tip?.geometry.type !== "primitive" || tip.geometry.shape.type !== "capsule" ||
+      tip.transform === null || tip.material === null)
+    throw new Error("The cloth exchange needs a stock rounded capsule tip");
+  const modelEntity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
+  const body = modelEntity.bodies[0];
+  if (modelEntity.bodies.length !== 1 || body === undefined)
+    throw new Error("The stock rounded tip needs one rigid root body");
+  const { height, radius } = tip.geometry.shape;
+  const prop: IAutoMovieEntity = {
+    ...modelEntity,
+    bodies: [{
+      ...body,
+      shapes: [{
+        id: tip.id, kind: "capsule", halfLength: height / 2, radius,
+        material: tip.material,
+        transform: { position: tip.transform.translation, rotation: tip.transform.rotation },
+      }],
+    }],
+  };
+  const fabric: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
+    playgroundEntityLaw.placement(cloth),
+  )({ position: record.panel.translation, rotation: record.panel.rotation });
+  const place = AutoMovieEngineRigidTransform.preparePoint(fabric);
+  const columns: number = 9;
+  const rows: number = 11;
+  const rest: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row: number = 0; row < rows; row++)
+    for (let column: number = 0; column < columns; column++) {
+      const u: number = column / (columns - 1);
+      const v: number = row / (rows - 1);
+      const point: IAutoMovieVector3 = place({
+        x: (u - 0.5) * record.width, y: 0, z: (v - 0.5) * record.length,
+      });
+      rest.push(point.x, point.y, point.z);
+      uvs.push(u, v);
+      if (row === rows - 1 || column === columns - 1) continue;
+      const a: number = row * columns + column;
+      indices.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
+    }
+  const fixedStepDuration: number = 1 / 60;
+  const maxSteps: number = Math.ceil(end / fixedStepDuration);
+  const domain: IAutoMovieIndexedSoftCloth = {
+    type: "indexed-cloth", version: 1, id: cloth.subject, units: "meter",
+    rest, indices, uvs,
+    mass: new Array<number>(rows * columns).fill(record.width * record.length * record.arealMass / (rows * columns)),
+    anchors: [], states: [], colliders: [], wind: null, selfCollision: false,
+    solver: {
+      fixedStepDuration, maxSteps, iterations: 6, referenceSpeed: 1.2,
+      gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
+      drag: 0.4, stretchCompliance: 0.00001, dihedralCompliance: 0.001,
+    },
+  };
+  const pinned = [0, columns - 1, columns * (rows - 1), columns * rows - 1]
+    .map((particle) => ({
+      particle,
+      position: { x: rest[particle * 3]!, y: rest[particle * 3 + 1]!, z: rest[particle * 3 + 2]! },
+    }));
+  const coupled = AutoMovieMotionCloth.capsuleExchange({
+    domain, start: 0, prop, velocity, from: playgroundEntityLaw.placement(capsule),
+    pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
+  });
+  if (!coupled.success) throw new Error(JSON.stringify(coupled.violations));
+  const surface = AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
+  return {
+    prop: playgroundEntityLaw.bind(model, coupled.value.prop),
+    at: (seconds: number): IAutoMovieRenderSoftPropFrame => {
+      const { positions } = coupled.value.at(seconds);
+      const step: number = Math.max(0, Math.min(maxSteps, Math.floor(seconds / fixedStepDuration)));
+      return { subject: cloth.subject, status: "solved", surface: surface({ positions: [...positions], step }) };
+    },
+  };
+}

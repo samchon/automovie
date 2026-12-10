@@ -264,22 +264,6 @@ const VAN_HANDLE: Readonly<{ left: IAutoMovieVector3; right: IAutoMovieVector3 }
 const VAN_REAR: number = parked(VAN, PARKED.van, "cargoLeftDoor").z;
 
 /**
- * The opener's stance behind the van's rear face, metres: the scene's choice,
- * the chest a little short of the shut doors, so a shut door's handle lies
- * within the arm. `operate` takes the handle from where the opener stands
- * and leans to none farther.
- */
-const REAR_DOOR_STANCE: number = 0.3;
-
-/**
- * How far across the middle from the door she opens the opener stands,
- * metres: the scene's choice, a body's half-breadth and a little more. Each
- * leaf is half the van wide and hinges at its outer edge, so its free edge
- * sweeps no farther than the middle and passes the opener.
- */
-const REAR_DOOR_ASIDE: number = 0.25;
-
-/**
  * The loader's stance behind the van's rear face to take the case up,
  * metres: the scene's choice, behind the opened doors' free edges.
  */
@@ -287,10 +271,35 @@ const CASE_STANCE: number = 0.7;
 
 /**
  * How far each rear door is swung out, degrees: the scene's choice, wide
- * enough to carry a case between the two leaves while the handle stays beside
- * the opener's shoulder rather than behind it.
+ * enough to carry a case between the two leaves.
  */
 const REAR_DOOR_SWING: number = 60;
+
+/**
+ * Face the chord between the actual closed and open handle positions. Stand
+ * behind the rear surface and on the center side of the moving leaf so both
+ * ends of the reach are in front of the shoulder.
+ */
+function rearDoorStance(side: "left" | "right"): { x: number; z: number; yaw: number } {
+  const prefix = side === "left" ? "cargoLeftDoor" : "cargoRightDoor";
+  const opened: IAutoMovieVector3 = parked(
+    VAN.articulate({ [prefix]: REAR_DOOR_SWING }),
+    PARKED.van,
+    `${prefix}Handle`,
+  );
+  const closed: IAutoMovieVector3 = VAN_HANDLE[side];
+  const dx: number = opened.x - closed.x;
+  const dz: number = opened.z - closed.z;
+  const width: number = Math.hypot(dx, dz);
+  const rear: number = (dx > 0 ? -1 : 1) * 0.36 / width;
+  return {
+    x: (closed.x + opened.x) / 2 - rear * dz,
+    z: (closed.z + opened.z) / 2 + rear * dx,
+    yaw: Math.atan2(rear * dz, -rear * dx) * (180 / Math.PI),
+  };
+}
+
+const VAN_STANCE = { left: rearDoorStance("left"), right: rearDoorStance("right") };
 
 /**
  * A bag on the floor where a standing hand picks it up: beside the right foot
@@ -798,16 +807,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
     },
     "van-and-pickup",
     [
-      // She opens the right door standing across the middle on the left
-      // door's side and the left door from the right door's side, each with
-      // the hand on the door's side, then steps back to the case standing at
-      // her right foot and takes it to the cargo floor.
+      // She opens the two doors from the center side of their swing, then
+      // steps back to the case and takes it to the cargo floor.
       person(
         "ann",
         "f1",
-        PARKED.van + REAR_DOOR_ASIDE,
-        VAN_REAR - REAR_DOOR_STANCE,
-        0,
+        VAN_STANCE.right.x,
+        VAN_STANCE.right.z,
+        VAN_STANCE.right.yaw,
         [
           act("operate", {
             hand: "right",
@@ -818,8 +825,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
             },
           }),
           act("walk", {
-            to: to(PARKED.van - REAR_DOOR_ASIDE, VAN_REAR - REAR_DOOR_STANCE),
-            face: 0,
+            to: to(VAN_STANCE.left.x, VAN_STANCE.left.z),
+            face: VAN_STANCE.left.yaw,
           }),
           act("operate", {
             hand: "left",
