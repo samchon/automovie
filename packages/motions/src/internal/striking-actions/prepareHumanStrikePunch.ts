@@ -59,6 +59,7 @@ import { STRIKING_STANCE } from "./STRIKING_STANCE";
 import { PUNCH_GUARD_DROP } from "./prepare-human-strike-punch/PUNCH_GUARD_DROP";
 import { PUNCH_HOOK_FLEXION } from "./prepare-human-strike-punch/PUNCH_HOOK_FLEXION";
 import { PUNCH_TURN } from "./prepare-human-strike-punch/PUNCH_TURN";
+import { readStrikeParams } from "./readStrikeParams";
 
 /** Prepares a staged punch with its placement and recovery. */
 export function prepareHumanStrikePunch(
@@ -135,8 +136,11 @@ export function prepareHumanStrikePunch(
               : p.at,
           facing: "entry",
         });
+  // The interrupted strike as it was prepared: a row reads its own hand.
   const before: Partial<IAutoMovieMotionHumanPunch.IParams> | undefined =
-    context.entry.from?.params;
+    context.entry.from === undefined
+      ? undefined
+      : readStrikeParams(context.entry.from);
   const delivery: number = AutoMovieMotionHumanGuard.delivery(context, {
     family: "punch",
     contact: "impact",
@@ -257,6 +261,7 @@ export function prepareHumanStrikePunch(
       ? { x: p.accuracy.x, z: p.accuracy.z }
       : undefined;
   const prepared: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "punch",
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         {

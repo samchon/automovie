@@ -42,6 +42,7 @@ import {
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { DEFEND_FORM } from "./DEFEND_FORM";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
+import { readStrikeParams } from "./readStrikeParams";
 
 /** The instants of a defence, in the order its timing puts them. */
 type Instant = "wait" | "read" | "set" | "contact" | "release";
@@ -361,6 +362,7 @@ export function prepareHumanStrikeDefend(
   );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: {},
+    family: "defend",
     phases,
     base,
     parts: [...parts, ...offers],
@@ -380,11 +382,12 @@ function sideOf(region: AutoMovieHumanoidRegion): AutoMovieHumanSide | undefined
 /**
  * How much of a strike its preparation shows (`IAutoMovieMotionHumanDefend`):
  * a round kick 1, any other kick or close strike 0.8, a lead straight 0.4, any
- * other punch 0.6; none for an action that is no strike.
+ * other punch 0.6; none for an action that is no strike. A named row (a jab, a
+ * teep) reads the technique and the hand it fixes.
  */
 function telegraphOf(strike: IAutoMovieMotionHumanPlacedAction): number | undefined {
   return TELEGRAPHS[strike.family]?.(
-    strike.params as { technique?: string; hand?: string },
+    readStrikeParams(strike) as { technique?: string; hand?: string },
   );
 }
 

@@ -120,6 +120,7 @@ export function prepareHumanCloseStrike(
         { target: "punch", window: { start: "impact", end: 1 }, blend: 0.12 },
       ],
     }),
+    family: "closeStrike",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

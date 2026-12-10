@@ -29,14 +29,15 @@ const TRUNK: IAutoMovieMotionTarget = ahead(0.8, 1.0);
 const FLOOR: IAutoMovieMotionTarget = ahead(0.4, 0.05);
 
 /**
- * A plan's projection a row must share with its base command: the end, the
- * decisive instant and every event's name and second; a refusal's message
- * otherwise.
+ * A plan's projection a row must share with its base command: the family a
+ * cut or a defence reads it by, the end, the decisive instant and every
+ * event's name and second; a refusal's message otherwise.
  */
 function outline(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
   try {
     const plan: IAutoMovieMotionHumanPrepared = prepare();
     return {
+      family: plan.family,
       end: plan.end,
       decisive: plan.decisive,
       events: plan.events.map(({ name, time }) => ({ name, time })),
@@ -62,6 +63,8 @@ function outline(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
  *    after a whole turn.
  * 4. The kicks fix the round or push technique and the leg; the knees fix the
  *    leg.
+ * 5. Each row and its base command name the base command as their family, so
+ *    a cut table or a defence that names `punch` reads a jab.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row family and the parameters it fixes.
  * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry and its plan, or its refusal, is read.
@@ -106,16 +109,26 @@ describe("AutoMovieMotionHumanStrike rows", () => {
       ["leadKnee", strike.leadKnee, strike.knee, { leg: "lead" }, TRUNK],
       ["rearKnee", strike.rearKnee, strike.knee, { leg: "rear" }, TRUNK],
     ];
+    const families: ReadonlyMap<Prepare, string> = new Map<Prepare, string>([
+      [strike.punch, "punch"],
+      [strike.closeStrike, "closeStrike"],
+      [strike.footStrike, "footStrike"],
+      [strike.kick, "kick"],
+      [strike.knee, "knee"],
+    ]);
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const [name, row, base, fixed, at] of rows) {
       const context = motionActionContext(body, { at }, { seed: `strike-row-${name}` });
+      const expected: unknown = outline(() =>
+        base({ ...context, params: { at, ...fixed } } as IAutoMovieMotionHumanActionContext<never>),
+      );
       assert.deepStrictEqual(
         outline(() => row(context as IAutoMovieMotionHumanActionContext<never>)),
-        outline(() =>
-          base({ ...context, params: { at, ...fixed } } as IAutoMovieMotionHumanActionContext<never>),
-        ),
+        expected,
         name,
       );
+      if (!("refused" in (expected as object)))
+        assert.equal((expected as { family: unknown }).family, families.get(base), `${name} family`);
     }
   });
 });

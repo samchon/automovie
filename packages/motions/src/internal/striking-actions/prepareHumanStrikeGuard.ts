@@ -79,8 +79,12 @@ export function prepareHumanStrikeGuard(
         { target: "kick", window: "anytime", blend: 0.1 },
         { target: "defend", window: "anytime", blend: 0.1 },
         { target: "step", window: "anytime", blend: 0.1 },
+        { target: "knee", window: "anytime", blend: 0.1 },
+        { target: "closeStrike", window: "anytime", blend: 0.1 },
+        { target: "footStrike", window: "anytime", blend: 0.1 },
       ],
     }),
+    family: "guard",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

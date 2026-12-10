@@ -158,6 +158,7 @@ export function prepareHumanStrikeKnee(
     AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean]);
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: {},
+    family: "knee",
     // The delivery draw shapes the lift and drive lengths; report it with
     // the recoil draw the impact phase already tracks.
     phases: { ...phases, uses: [kick.use, ...(phases.uses ?? [])] },

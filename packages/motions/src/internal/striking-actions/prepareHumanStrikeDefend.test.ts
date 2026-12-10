@@ -19,19 +19,42 @@ import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
 /**
- * A punch from `a` at `b`'s face, a jab unless `punch` names another, and
- * `b`'s defence against `against`.
+ * A punch from `a` at `b`'s face, a jab unless `punch` names another or a
+ * `row` is placed instead, and `b`'s defence against `against`.
  */
 function defend(
   body: IAutoMovieMotionHumanBody,
   params: IAutoMovieMotionHumanDefend.IParams,
   punch: Pick<IAutoMovieMotionHumanPunch.IParams, "technique" | "hand"> = { technique: "straight" },
+  row?: "jab",
 ): IAutoMovieMotionHumanSegment {
   const face: (subject: string) => IAutoMovieMotionTarget = (subject) => ({
     kind: "person",
     subject,
     region: "face",
   });
+  const guarded = AutoMovieMotionHumanChain.subject("a").play({
+    name: "guard",
+    template: AutoMovieMotionHumanStrike.guard,
+    params: { duration: 0.8, facing: face("b") },
+    anchor: "stance",
+  });
+  const struck: typeof guarded =
+    row === undefined
+      ? guarded.play({
+          name: "punch",
+          template: AutoMovieMotionHumanStrike.punch,
+          params: { ...punch, at: face("b") },
+          anchor: "jab",
+          discipline: STRIKING_DISCIPLINE,
+        })
+      : guarded.play({
+          name: row,
+          template: AutoMovieMotionHumanStrike[row],
+          params: { at: face("b") },
+          anchor: "jab",
+          discipline: STRIKING_DISCIPLINE,
+        });
   const performance: IAutoMovieMotionHumanPerformance.IView = new AutoMovieMotionHumanPerformance({
     seed: "defend",
     performers: (["a", "b"] as const).map((subject) => ({
@@ -41,29 +64,15 @@ function defend(
       yaw: subject === "a" ? 0 : 180,
       proficiency: { type: "level", level: "trained" } as const,
     })),
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play({
-        name: "guard",
-        template: AutoMovieMotionHumanStrike.guard,
-        params: { duration: 0.8, facing: face("b") },
-        anchor: "stance",
-      })
-      .play({
-        name: "punch",
-        template: AutoMovieMotionHumanStrike.punch,
-        params: { ...punch, at: face("b") },
-        anchor: "jab",
-        discipline: STRIKING_DISCIPLINE,
-      })
-      .with(
-        AutoMovieMotionHumanChain.subject("b")
-          .play({
-            name: "guard",
-            template: AutoMovieMotionHumanStrike.guard,
-            params: { duration: 0.8, facing: face("a") },
-          })
-          .play({ name: "defend", template: AutoMovieMotionHumanStrike.defend, params }),
-      ).node,
+    composition: struck.with(
+      AutoMovieMotionHumanChain.subject("b")
+        .play({
+          name: "guard",
+          template: AutoMovieMotionHumanStrike.guard,
+          params: { duration: 0.8, facing: face("a") },
+        })
+        .play({ name: "defend", template: AutoMovieMotionHumanStrike.defend, params }),
+    ).node,
   });
   return performance.segments("b").find((segment) => segment.name === "defend")!;
 }
@@ -98,6 +107,19 @@ describe("prepareHumanStrikeDefend", () => {
       (error: unknown) =>
         error instanceof AutoMovieMotionHumanRefusal && error.axis.endsWith("outcome"),
     );
+  });
+
+  // A row is read as the strike it fixes: the jab row is the lead straight,
+  // whose preparation shows too little for even a late cover.
+  test("reads the jab row as the lead straight it fixes", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    for (const row of [undefined, "jab"] as const)
+      assert.throws(
+        () => defend(body, { kind: "cover", against: "jab", outcome: "late" }, undefined, row),
+        (error: unknown) =>
+          error instanceof AutoMovieMotionHumanRefusal && error.axis.endsWith("outcome"),
+        row ?? "punch",
+      );
   });
 
   test("refuses a defence against an action that is no strike", async () => {

@@ -123,6 +123,7 @@ export function prepareHumanFootStrike(
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [{ target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 }],
     }),
+    family: "footStrike",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
