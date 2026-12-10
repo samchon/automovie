@@ -7,6 +7,7 @@ import {
   AutoMovieEngineSkeletonPose,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSex,
   IAutoMovieBone,
   IAutoMovieHumanBodyAnthropometry,
   IAutoMovieMotionHumanBody,
@@ -42,6 +43,7 @@ export function createHumanBody(
   skeleton: IAutoMovieSkeleton,
   profile: IAutoMoviePhysicalProfile,
   anthropometry?: IAutoMovieHumanBodyAnthropometry,
+  sex?: AutoMovieHumanSex,
 ): IAutoMovieMotionHumanBody {
   // Each bone's record and rest joint, at the bone's own index, which is
   // read off its name once.
@@ -118,6 +120,7 @@ export function createHumanBody(
     return {
       skeleton,
       profile: hulled,
+      ...(sex === undefined ? {} : { sex }),
       measure:
         anthropometry === undefined
           ? measure

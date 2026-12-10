@@ -93,6 +93,7 @@ import type {
   IHumanFixture,
 } from "../internal/test/engine/fixtures/IHumanFixture";
 import { humanFixture } from "../internal/test/human/fixtures/humanFixture";
+import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionHumanBody } from "../internal/test/human/motionHumanBody";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -3502,5 +3503,36 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
     tuckBetweenEnds(complaints);
     await layout(complaints);
     assert.deepEqual(complaints, [], "shooting preserves the physical request");
+  });
+});
+
+/**
+ * The body carries the person's sex, the stratum laws measured by sex read.
+ *
+ * 1. The f-average and m-average fixtures, made with the sex their
+ *    parameters resolve to, carry `female` and `male`.
+ * 2. A body narrowed from the m-average one keeps `male`.
+ * 3. A rig made with no sex carries none.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Builds bodies through `AutoMovieMotionHumanBody.create` and `narrow` and reads the record.
+ * @evidence contracts/development/testing.md#independent-expectations The sexes are the fixtures' own, read by name.
+ */
+describe("AutoMovieMotionHumanBody sex", () => {
+  test("carries the person's sex through creation and narrowing", async () => {
+    const female: IAutoMovieMotionHumanBody = await humanFixtureBody("f-average");
+    const male: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    assert.equal(female.sex, "female");
+    assert.equal(male.sex, "male");
+    const narrowed: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.narrow(male, {
+      leftLowerArm: {
+        flexion: { minimum: 60, maximum: 90 },
+        abduction: { minimum: 0, maximum: 0 },
+        twist: { minimum: -90, maximum: 90 },
+      },
+    });
+    assert.notEqual(narrowed, male);
+    assert.equal(narrowed.sex, "male");
+    const { skeleton, profile } = humanFixture.rig("m-average");
+    assert.equal(AutoMovieMotionHumanBody.create(skeleton, profile).sex, undefined);
   });
 });

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSex,
   AutoMovieHumanoidBone,
   IAutoMovieHumanBodyAnthropometry,
   IAutoMovieMotionHumanBody,
@@ -21,6 +22,9 @@ export namespace AutoMovieMotionHumanBody {
    *   the rig cannot give (`IAutoMovieHumanCanonicalBody.IBody.anthropometry`);
    *   its hand breadth replaces the measure's, which a rig without a human
    *   identity reads from its hand colliders, about 5 % wide.
+   * @param sex The person's sex (`AutoMovieHumanBodyAnatomy.sexOf` of the
+   *   person's parameters), which the body carries for the laws measured by
+   *   sex; omit it for a rig with no human identity.
    * @returns The body with its measure, surfaces, topology, rest joints, bone
    *   records by name, immutable canonical FK preparation, bone-local mass
    *   model and the bones its colliders ride, and its solved properties: each
@@ -33,8 +37,9 @@ export namespace AutoMovieMotionHumanBody {
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
     anthropometry?: IAutoMovieHumanBodyAnthropometry,
+    sex?: AutoMovieHumanSex,
   ): IAutoMovieMotionHumanBody {
-    return createHumanBody(skeleton, profile, anthropometry);
+    return createHumanBody(skeleton, profile, anthropometry, sex);
   }
 
   /**
