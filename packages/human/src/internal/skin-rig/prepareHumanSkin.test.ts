@@ -1,77 +1,17 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanSegmentFrame,
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
-
-const ID_AXES: [
-  AutoMovieVector3Tuple,
-  AutoMovieVector3Tuple,
-  AutoMovieVector3Tuple,
-] = [
-  [1, 0, 0],
-  [0, 1, 0],
-  [0, 0, 1],
-];
-
-/** Build a synthetic, closed-form anatomical frame map (millimetres) scaled by `scale`. */
-function syntheticFrames(
-  scale: number = 1,
-): Map<string, IAutoMovieHumanSegmentFrame> {
-  const s = (x: number, y: number, z: number): IAutoMovieHumanSegmentFrame => ({
-    origin: [x * scale, y * scale, z * scale],
-    axes: [
-      [...ID_AXES[0]],
-      [...ID_AXES[1]],
-      [...ID_AXES[2]],
-    ],
-  });
-  const m = new Map<string, IAutoMovieHumanSegmentFrame>([
-    ["pelvis", s(0, 900, 0)],
-    ["thorax", s(0, 1400, 0)],
-    ["head", s(0, 1550, 0)],
-    ["eye", s(80, 1580, 32)],
-    ["humerus", s(0, 1340, 150)],
-    ["forearm", s(0, 1100, 290)],
-    ["hand", s(120, 960, 410)],
-    ["thumb.metacarpal", s(145, 950, 405)],
-    ["thumb.proximal", s(175, 935, 405)],
-    ["thumb.distal", s(195, 920, 405)],
-    ["index.proximal", s(185, 925, 440)],
-    ["index.middle", s(210, 895, 448)],
-    ["index.distal", s(225, 875, 450)],
-    ["middle.proximal", s(170, 920, 452)],
-    ["middle.middle", s(195, 885, 460)],
-    ["middle.distal", s(210, 862, 462)],
-    ["ring.proximal", s(155, 912, 450)],
-    ["ring.middle", s(172, 880, 458)],
-    ["ring.distal", s(185, 855, 460)],
-    ["pinky.proximal", s(142, 902, 444)],
-    ["pinky.middle", s(152, 878, 450)],
-    ["pinky.distal", s(160, 860, 452)],
-    ["femur", s(0, 900, 95)],
-    ["tibia", s(0, 470, 110)],
-    ["foot", s(0, 75, 125)],
-    ["bigtoe.proximal", s(140, 20, 125)],
-    ["bigtoe.distal", s(170, 16, 132)],
-    ["indextoe.proximal", s(135, 20, 148)],
-    ["indextoe.distal", s(162, 16, 155)],
-    ["middletoe.proximal", s(130, 20, 164)],
-    ["middletoe.distal", s(152, 14, 170)],
-    ["ringtoe.proximal", s(122, 18, 177)],
-    ["ringtoe.distal", s(142, 14, 184)],
-    ["littletoe.proximal", s(112, 15, 190)],
-    ["littletoe.distal", s(128, 12, 194)],
-  ]);
-  return m;
-}
 
 /**
  * Build a synthetic closed-form multi-owner mesh with bilateral mirrors,
@@ -185,7 +125,7 @@ function syntheticMesh(
 
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
   test("derives all 55 humanoid bones + 6 roll helpers and passes model admission", (): void => {
-    const prepared = prepareHumanSkin(syntheticMesh(1), syntheticFrames(1), {
+    const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1), {
       revision: "synth-v1",
       eyePieces: [
         {
@@ -219,7 +159,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("zero pose reproduces exact rest mesh and mirrored poses preserve exact bilateral symmetry", (): void => {
-    const prepared = prepareHumanSkin(syntheticMesh(1), syntheticFrames(1));
+    const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1));
     const inst = prepared.instantiate();
     const restOut = inst.positions();
     for (let i: number = 0; i < restOut.length; ++i) {
@@ -309,7 +249,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("upper lip and lower lip keep distinct weights and separate when jaw opens", (): void => {
-    const prepared = prepareHumanSkin(syntheticMesh(1), syntheticFrames(1));
+    const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1));
     const inst = prepared.instantiate();
     // vertex 28 = upperLip, vertex 29 = lowerLip, vertex 30 = chin
     const restPos = Float64Array.from(inst.positions());
@@ -331,7 +271,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("two interleaved instances pose independently with atomic rollback, disposal and zero warm regen", (): void => {
-    const prepared = prepareHumanSkin(syntheticMesh(1.12), syntheticFrames(1.12));
+    const prepared = prepareHumanSkin(syntheticMesh(1.12), createHumanSkinTubeFrames(1.12));
     const a = prepared.instantiate();
     const b = prepared.instantiate();
 
@@ -392,7 +332,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       assert.ok(Math.abs(restoredA[i]! - prepared.bodyMesh.positions[i]!) < 1e-12);
 
     // Material-coordinate skinPoint matches vertex position on B.
-    const skinnedPt = b.skinPoint(prepared.coordinates[24]!, {
+    const skinnedPt = b.skinPoint(prepared.coordinate(24), {
       x: prepared.bodyMesh.positions[24 * 3]!,
       y: prepared.bodyMesh.positions[24 * 3 + 1]!,
       z: prepared.bodyMesh.positions[24 * 3 + 2]!,
@@ -483,6 +423,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       indices,
       coordinates,
       owners,
+      coincident: groupCoincidentHumanSkinVertices(positions, 1e5),
       jointCount: 4,
       boneIndices,
       weights,
@@ -545,7 +486,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
 
     const prepared = prepareHumanSkin(
       { positions, indices, coordinates, owners },
-      syntheticFrames(1),
+      createHumanSkinTubeFrames(1),
     );
     const axTarget = prepared.bodyMesh.targets!.find(
       (t) => t.name === "right_shoulder_overhead_axilla_corrective",
@@ -569,5 +510,64 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       `expected inward stomion recess, got ${jawTarget.positions[3 * stomionVert]}`,
     );
     assert.equal(jawTarget.positions[3 * 28], 0);
+  });
+
+  test("dense tube preparation reproduces the outputs pinned at a784225a94", (): void => {
+    // Digests recorded by running this preparation at a784225a94, before #5085
+    // replaced its object code with typed arrays. Integers and copied positions
+    // hash exactly; computed floats hash after rounding to 1e-9 (1e-7 for
+    // weights), inside the 1e-6 equality #5085 admits.
+    const prepared = prepareHumanSkin(
+      createHumanSkinTubeMesh(),
+      createHumanSkinTubeFrames(),
+    );
+    const mesh = prepared.bodyMesh;
+    const rounded = (values: readonly number[], step: number): number[] =>
+      values.map((value: number): number => Math.round(value / step));
+    const digest = (values: readonly number[]): string =>
+      createHash("sha256")
+        .update(Buffer.from(Float64Array.from(values).buffer))
+        .digest("hex");
+    const targets: number[] = [];
+    for (const target of mesh.targets ?? []) {
+      const delta: number[] = [];
+      for (let v: number = 0; v < mesh.positions.length / 3; ++v) {
+        const at: number = 3 * v;
+        const x: number = target.positions[at]!;
+        const y: number = target.positions[at + 1]!;
+        const z: number = target.positions[at + 2]!;
+        if (x !== 0 || y !== 0 || z !== 0) delta.push(v, x, y, z);
+      }
+      targets.push(...rounded(delta, 1e-9));
+    }
+    const physical: number[] = (mesh.physicalVertices?.vertices ?? []).map(
+      (v: number | null): number => (v === null ? -1 : v),
+    );
+    assert.deepEqual(
+      {
+        vertices: mesh.positions.length / 3,
+        positions: digest(mesh.positions),
+        normals: digest(rounded(mesh.normals!, 1e-9)),
+        boneIndices: digest(mesh.skin!.boneIndices),
+        weights: digest(rounded(mesh.skin!.weights, 1e-7)),
+        physical: digest(physical),
+        targets: digest(targets),
+      },
+      {
+        vertices: 11128,
+        positions:
+          "2f579483e597b23dc14c2d3ebff685cf7d472ab05070b6b4ec0b4265d07fb1dc",
+        normals:
+          "08ff8bb2869d814926bff466792c0b7d4c1e0b2445565c79524c64b26ffcf9d4",
+        boneIndices:
+          "a95e8141cc8514b31b31df8717d81ac0fa4ff04802b25fa21fcf71c18fb82980",
+        weights:
+          "3792fe006b91fdf9e06dc405032be77a2ab5c92d10b6db8a35da96ec5250dba1",
+        physical:
+          "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
+        targets:
+          "712051fda90cd0fb917feab8c1cb1e23c1aae32fa1685cc6f07fb735b00142ac",
+      },
+    );
   });
 });

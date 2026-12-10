@@ -1,5 +1,6 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
+  AutoMovieHumanSkinPreparationStageName,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinDiscardSummary,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieHumanSkinPreparationStage,
   IAutoMovieHumanSkinWeightBinding,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
@@ -19,10 +21,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
+import type { IHumanSkinCorrective } from "./IHumanSkinCorrective";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
+import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
+import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
@@ -30,6 +35,10 @@ import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 /**
  * Prepare an immutable skinned realistic Human from a realized neutral skin
  * mesh and its anatomical segment frames.
+ *
+ * Every per-vertex table is a flat typed or number array indexed by vertex,
+ * owner or palette joint; objects are built only where an API returns one.
+ * Each stage's wall-clock time is recorded in `stages`.
  */
 export function prepareHumanSkin(
   mesh: Pick<
@@ -44,6 +53,13 @@ export function prepareHumanSkin(
   const method: "linear" | "dual-quaternion" =
     options.method ?? "dual-quaternion";
   const includeCorrectives: boolean = options.correctives !== false;
+  const stages: IAutoMovieHumanSkinPreparationStage[] = [];
+  let clock: number = performance.now();
+  const lap = (stage: AutoMovieHumanSkinPreparationStageName): void => {
+    const now: number = performance.now();
+    stages.push({ stage, milliseconds: now - clock });
+    clock = now;
+  };
 
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(frames, skeletonId);
   const resolveRest = AutoMovieEngineKinematics.prepareResolvePose(
@@ -56,6 +72,7 @@ export function prepareHumanSkin(
     root: null,
     joints: [],
   });
+  lap("skeleton");
 
   const vertexCount: number = mesh.positions.length / 3;
   const ownerCount: number = mesh.owners.length;
@@ -73,22 +90,16 @@ export function prepareHumanSkin(
     if (a < ownerStationMin[oi]!) ownerStationMin[oi] = a;
     if (a > ownerStationMax[oi]!) ownerStationMax[oi] = a;
   }
-
-  const coordinates: IAutoMovieHumanMaterialCoordinate[] = new Array(
-    vertexCount,
-  );
+  const coordinates: Float64Array = new Float64Array(3 * vertexCount);
   for (let v: number = 0; v < vertexCount; ++v) {
     const oi: number = mesh.coordinates[3 * v]!;
-    const a: number = mesh.coordinates[3 * v + 1]!;
-    const b: number = mesh.coordinates[3 * v + 2]!;
     const span: number = ownerStationMax[oi]! - ownerStationMin[oi]!;
-    const s: number = span > 1e-9 ? (a - ownerStationMin[oi]!) / span : 0;
-    coordinates[v] = {
-      owner: mesh.owners[oi]!,
-      station: s,
-      phase: b,
-    };
+    coordinates[3 * v] = oi;
+    coordinates[3 * v + 1] =
+      span > 1e-9 ? (mesh.coordinates[3 * v + 1]! - ownerStationMin[oi]!) / span : 0;
+    coordinates[3 * v + 2] = mesh.coordinates[3 * v + 2]!;
   }
+  lap("coordinates");
 
   // Build joint palette (all 55 humanoid bones + 6 roll helpers).
   const palette: AutoMovieSkinJoint[] = [
@@ -124,13 +135,14 @@ export function prepareHumanSkin(
   );
   for (let v: number = 0; v < vertexCount; ++v) {
     const oi: number = mesh.coordinates[3 * v]!;
-    const owner: string = mesh.owners[oi]!;
-    const p: AutoMovieVector3Tuple = [
-      mesh.positions[3 * v]!,
-      mesh.positions[3 * v + 1]!,
-      mesh.positions[3 * v + 2]!,
-    ];
-    const b: IAutoMovieHumanSkinWeightBinding = evaluateAtPoint(owner, p);
+    const b: IAutoMovieHumanSkinWeightBinding = evaluateAtPoint(
+      mesh.owners[oi]!,
+      [
+        mesh.positions[3 * v]!,
+        mesh.positions[3 * v + 1]!,
+        mesh.positions[3 * v + 2]!,
+      ],
+    );
     const off: number = v * 4;
     boneIndices[off] = paletteIndex.get(b.joints[0])!;
     boneIndices[off + 1] = paletteIndex.get(b.joints[1])!;
@@ -145,6 +157,7 @@ export function prepareHumanSkin(
     ownerSumDiscard[oi] = ownerSumDiscard[oi]! + b.discardedMass;
     ownerVertCount[oi] = ownerVertCount[oi]! + 1;
   }
+  lap("weights");
 
   // Weld weights across seam duplicates (10-micrometre grid, excluding the oral
   // fissure so upper and lower lips keep distinct head/jaw weights) and record
@@ -155,77 +168,46 @@ export function prepareHumanSkin(
     mouthOriginMetres !== undefined
       ? mouthOriginMetres[1]
       : headOrigin[1] - 0.041;
-  const firstAtWeightPos: Map<bigint, number> = new Map();
-  const weightDuplicateGroups: Map<bigint, number[]> = new Map();
-  const firstAtNanoPos: Map<bigint, number> = new Map();
-  const nanoDuplicateGroups: Map<bigint, number[]> = new Map();
-  const W_BIAS: bigint = 1_000_000n;
-  const W_SHIFT21: bigint = 21n;
-  const W_SHIFT42: bigint = 42n;
-  const N_BIAS: bigint = 10_000_000_000n;
-  const N_SHIFT35: bigint = 35n;
-  const N_SHIFT70: bigint = 70n;
-
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const x: number = mesh.positions[3 * v]!;
-    const y: number = mesh.positions[3 * v + 1]!;
-    const z: number = mesh.positions[3 * v + 2]!;
-    const inOralFissure: boolean =
-      Math.abs(y - mouthY) < 0.012 &&
-      x > jawOrigin[0] + 0.04 &&
-      Math.abs(z) < 0.04;
-    if (inOralFissure) continue;
-    const wKey: bigint =
-      (BigInt(Math.round(x * 1e5)) + W_BIAS) |
-      ((BigInt(Math.round(y * 1e5)) + W_BIAS) << W_SHIFT21) |
-      ((BigInt(Math.round(z * 1e5)) + W_BIAS) << W_SHIFT42);
-    const wFirst: number | undefined = firstAtWeightPos.get(wKey);
-    if (wFirst === undefined) {
-      firstAtWeightPos.set(wKey, v);
-    } else {
-      let group: number[] | undefined = weightDuplicateGroups.get(wKey);
-      if (group === undefined) {
-        group = [wFirst, v];
-        weightDuplicateGroups.set(wKey, group);
-      } else {
-        group.push(v);
-      }
-    }
-
-    const nKey: bigint =
-      (BigInt(Math.round(x * 1e9)) + N_BIAS) |
-      ((BigInt(Math.round(y * 1e9)) + N_BIAS) << N_SHIFT35) |
-      ((BigInt(Math.round(z * 1e9)) + N_BIAS) << N_SHIFT70);
-    const nFirst: number | undefined = firstAtNanoPos.get(nKey);
-    if (nFirst === undefined) {
-      firstAtNanoPos.set(nKey, v);
-    } else {
-      let group: number[] | undefined = nanoDuplicateGroups.get(nKey);
-      if (group === undefined) {
-        group = [nFirst, v];
-        nanoDuplicateGroups.set(nKey, group);
-      } else {
-        group.push(v);
-      }
-    }
-  }
-  firstAtWeightPos.clear();
-  firstAtNanoPos.clear();
-
-  for (const group of weightDuplicateGroups.values()) {
-    const merged: Map<AutoMovieSkinJoint, number> = new Map();
+  const micro: Int32Array = groupCoincidentHumanSkinVertices(
+    mesh.positions,
+    1e5,
+  );
+  const nano: Int32Array = groupCoincidentHumanSkinVertices(
+    mesh.positions,
+    1e9,
+  );
+  const fissure: Uint8Array = new Uint8Array(vertexCount);
+  for (let v: number = 0; v < vertexCount; ++v)
+    if (
+      Math.abs(mesh.positions[3 * v + 1]! - mouthY) < 0.012 &&
+      mesh.positions[3 * v]! > jawOrigin[0] + 0.04 &&
+      Math.abs(mesh.positions[3 * v + 2]!) < 0.04
+    )
+      fissure[v] = 1;
+  // Sum each group's weights per palette joint, in vertex then slot order, into
+  // one reused accumulator; `touched` keeps first-touch order.
+  const accumulated: Float64Array = new Float64Array(palette.length);
+  const touched: number[] = [];
+  for (const group of chainCoincidentHumanSkinVertices(micro, fissure)) {
     for (const vi of group) {
       const off: number = vi * 4;
       for (let k: number = 0; k < 4; ++k) {
         const w: number = weights[off + k]!;
         if (w > 0) {
-          const j: AutoMovieSkinJoint = palette[boneIndices[off + k]!]!;
-          merged.set(j, (merged.get(j) ?? 0) + w);
+          const j: number = boneIndices[off + k]!;
+          if (accumulated[j] === 0) touched.push(j);
+          accumulated[j] = accumulated[j]! + w;
         }
       }
     }
-    const shared: IAutoMovieHumanSkinWeightBinding =
-      truncateAndNormalizeWeights(merged);
+    const shared: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(
+      touched.map((j: number): [AutoMovieSkinJoint, number] => [
+        palette[j]!,
+        accumulated[j]!,
+      ]),
+    );
+    for (const j of touched) accumulated[j] = 0;
+    touched.length = 0;
     const j0: number = paletteIndex.get(shared.joints[0])!;
     const j1: number = paletteIndex.get(shared.joints[1])!;
     const j2: number = paletteIndex.get(shared.joints[2])!;
@@ -242,6 +224,7 @@ export function prepareHumanSkin(
       weights[off + 3] = shared.weights[3];
     }
   }
+  lap("weld");
 
   // Geodesic mesh-graph harmonic smoothing across sewn collars (trunk<->root.arm<->arm,
   // trunk<->band.leg<->leg, hand<->finger.*, knee, elbow) with Dirichlet locks on rigid
@@ -262,6 +245,7 @@ export function prepareHumanSkin(
     indices: mesh.indices,
     coordinates: mesh.coordinates,
     owners: mesh.owners,
+    coincident: micro,
     jointCount: palette.length,
     boneIndices,
     weights,
@@ -270,69 +254,49 @@ export function prepareHumanSkin(
     pelvisOriginMetres: pelvisPos,
     neckSpan,
   });
+  lap("smoothing");
 
-  const physicalSources: IAutoMovieMeshPhysicalSource[] = [];
+  // Physical sources in the order each nanometre group meets its second member.
+  const nanoGroups: Int32Array[] = chainCoincidentHumanSkinVertices(
+    nano,
+    fissure,
+  );
+  const physicalSources: IAutoMovieMeshPhysicalSource[] = new Array(
+    nanoGroups.length,
+  );
   const physicalVertexMap: (number | null)[] = new Array<number | null>(
     vertexCount,
   ).fill(null);
-  let nextPhysicalId: number = 0;
+  nanoGroups.forEach((group: Int32Array, id: number): void => {
+    physicalSources[id] = { domain: "human.skin.seam", id };
+    for (const vi of group) physicalVertexMap[vi] = id;
+  });
+  lap("physical");
 
-  for (const group of nanoDuplicateGroups.values()) {
-    const sourceIndex: number = physicalSources.length;
-    physicalSources.push({ domain: "human.skin.seam", id: nextPhysicalId++ });
-    for (const vi of group) physicalVertexMap[vi] = sourceIndex;
-  }
-
-  // Build compact O(1) per-owner (32 x 16) weight grids for evaluateWeight(coord).
-  const ownerGrids: Map<
-    string,
-    {
-      cells: (IAutoMovieHumanSkinWeightBinding | undefined)[];
-      fallback: IAutoMovieHumanSkinWeightBinding;
-    }
-  > = new Map();
-  for (let oi: number = 0; oi < ownerCount; ++oi) {
-    ownerGrids.set(mesh.owners[oi]!, {
-      cells: new Array<IAutoMovieHumanSkinWeightBinding | undefined>(
-        GRID_S * GRID_P,
-      ),
-      fallback: {
-        joints: ["hips", "hips", "hips", "hips"],
-        weights: [1, 0, 0, 0],
-        discardedMass: 0,
-      },
-    });
-  }
-  const ownerHasFallback: Uint8Array = new Uint8Array(ownerCount);
+  // Per-owner (32 x 16) weight grids, flat by owner number, for evaluateWeight.
+  const cellCount: number = GRID_S * GRID_P;
+  const gridJoints: Int32Array = new Int32Array(ownerCount * cellCount * 4);
+  const gridWeights: Float64Array = new Float64Array(ownerCount * cellCount * 4);
+  const gridFilled: Uint8Array = new Uint8Array(ownerCount * cellCount);
+  const fallbackVertex: Int32Array = new Int32Array(ownerCount).fill(-1);
   for (let v: number = 0; v < vertexCount; ++v) {
-    const oi: number = mesh.coordinates[3 * v]!;
-    const coord = coordinates[v]!;
-    const grid = ownerGrids.get(coord.owner)!;
-    const cell: number = stationCell(coord.station) * GRID_P + phaseCell(coord.phase);
-    if (grid.cells[cell] === undefined || ownerHasFallback[oi] === 0) {
-      const off: number = v * 4;
-      const binding: IAutoMovieHumanSkinWeightBinding = {
-        joints: [
-          palette[boneIndices[off]!]!,
-          palette[boneIndices[off + 1]!]!,
-          palette[boneIndices[off + 2]!]!,
-          palette[boneIndices[off + 3]!]!,
-        ],
-        weights: [
-          weights[off]!,
-          weights[off + 1]!,
-          weights[off + 2]!,
-          weights[off + 3]!,
-        ],
-        discardedMass: 0,
-      };
-      if (grid.cells[cell] === undefined) grid.cells[cell] = binding;
-      if (ownerHasFallback[oi] === 0) {
-        grid.fallback = binding;
-        ownerHasFallback[oi] = 1;
+    const oi: number = coordinates[3 * v]!;
+    const cell: number =
+      oi * cellCount +
+      stationCell(coordinates[3 * v + 1]!) * GRID_P +
+      phaseCell(coordinates[3 * v + 2]!);
+    if (gridFilled[cell] === 0) {
+      gridFilled[cell] = 1;
+      for (let k: number = 0; k < 4; ++k) {
+        gridJoints[4 * cell + k] = boneIndices[4 * v + k]!;
+        gridWeights[4 * cell + k] = weights[4 * v + k]!;
       }
     }
+    if (fallbackVertex[oi] === -1) fallbackVertex[oi] = v;
   }
+  const ownerIndex: Map<string, number> = new Map(
+    mesh.owners.map((name: string, oi: number): [string, number] => [name, oi]),
+  );
 
   const discardedWeightStats: Record<string, IAutoMovieHumanSkinDiscardSummary> =
     {};
@@ -345,17 +309,24 @@ export function prepareHumanSkin(
       vertexCount: n,
     };
   }
+  lap("grids");
 
   const positions: number[] = Array.from(mesh.positions);
   const indices: number[] = Array.from(mesh.indices);
   const normals: number[] = computeSmoothNormals(positions, indices);
+  lap("normals");
+  // The mesh contract still takes one delta triple per vertex.
   const targets: IAutoMovieMeshMorphTarget[] = includeCorrectives
     ? buildHumanSkinCorrectives(positions, normals, rig, mouthOriginMetres, {
         joints: palette,
         boneIndices,
         weights,
-      })
+      }).map(
+        (corrective: IHumanSkinCorrective): IAutoMovieMeshMorphTarget =>
+          densifyCorrective(corrective, positions.length),
+      )
     : [];
+  lap("correctives");
 
   const bodyMesh: IAutoMovieMesh = {
     positions,
@@ -407,6 +378,7 @@ export function prepareHumanSkin(
       },
     };
   });
+  lap("eyes");
 
   const parts: IAutoMovieModelPart[] = [
     {
@@ -463,46 +435,83 @@ export function prepareHumanSkin(
     ],
   };
 
+  function bindingAt(cell: number): IAutoMovieHumanSkinWeightBinding {
+    return {
+      joints: [
+        palette[gridJoints[4 * cell]!]!,
+        palette[gridJoints[4 * cell + 1]!]!,
+        palette[gridJoints[4 * cell + 2]!]!,
+        palette[gridJoints[4 * cell + 3]!]!,
+      ],
+      weights: [
+        gridWeights[4 * cell]!,
+        gridWeights[4 * cell + 1]!,
+        gridWeights[4 * cell + 2]!,
+        gridWeights[4 * cell + 3]!,
+      ],
+      discardedMass: 0,
+    };
+  }
+
   function evaluateWeight(
     coord: IAutoMovieHumanMaterialCoordinate,
   ): IAutoMovieHumanSkinWeightBinding {
-    const grid = ownerGrids.get(coord.owner);
-    if (grid === undefined)
+    const oi: number | undefined = ownerIndex.get(coord.owner);
+    if (oi === undefined)
       throw new Error(
         `IAutoMovieHumanPreparedSkin.evaluateWeight: unknown surface owner "${coord.owner}"`,
       );
+    const base: number = oi * cellCount;
     const sIdx: number = stationCell(coord.station);
     const pIdx: number = phaseCell(coord.phase);
-    let found: IAutoMovieHumanSkinWeightBinding | undefined =
-      grid.cells[sIdx * GRID_P + pIdx];
-    if (found === undefined) {
+    let found: number = base + sIdx * GRID_P + pIdx;
+    if (gridFilled[found] === 0) {
       // Spiral search to nearest populated cell in the (32 x 16) grid.
+      found = -1;
       let bestDist: number = Infinity;
       for (let si: number = 0; si < GRID_S; ++si) {
         const ds: number = si - sIdx;
         for (let pi: number = 0; pi < GRID_P; ++pi) {
-          const entry = grid.cells[si * GRID_P + pi];
-          if (entry === undefined) continue;
+          if (gridFilled[base + si * GRID_P + pi] === 0) continue;
           const rawDp: number = Math.abs(pi - pIdx);
           const dp: number = Math.min(rawDp, GRID_P - rawDp);
           const d: number = ds * ds + dp * dp;
           if (d < bestDist) {
             bestDist = d;
-            found = entry;
+            found = base + si * GRID_P + pi;
           }
         }
       }
     }
-    const chosen: IAutoMovieHumanSkinWeightBinding = found ?? grid.fallback;
+    if (found !== -1) return bindingAt(found);
+    const v: number = fallbackVertex[oi]!;
+    if (v === -1)
+      return {
+        joints: ["hips", "hips", "hips", "hips"],
+        weights: [1, 0, 0, 0],
+        discardedMass: 0,
+      };
     return {
-      joints: [...chosen.joints],
-      weights: [...chosen.weights],
-      discardedMass: chosen.discardedMass,
+      joints: [
+        palette[boneIndices[4 * v]!]!,
+        palette[boneIndices[4 * v + 1]!]!,
+        palette[boneIndices[4 * v + 2]!]!,
+        palette[boneIndices[4 * v + 3]!]!,
+      ],
+      weights: [
+        weights[4 * v]!,
+        weights[4 * v + 1]!,
+        weights[4 * v + 2]!,
+        weights[4 * v + 3]!,
+      ],
+      discardedMass: 0,
     };
   }
 
+  lap("model");
   const prepared: IAutoMovieHumanPreparedSkin = {
     revision,
+    stages,
     skeleton: rig.skeleton,
     jointAxes: rig.jointAxes,
     restFrames: rig.restFrames,
@@ -511,7 +520,15 @@ export function prepareHumanSkin(
     bodyMesh,
     eyeMeshes,
     coordinates,
+    owners: mesh.owners,
     discardedWeightStats,
+    coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
+      return {
+        owner: mesh.owners[coordinates[3 * vertex]!]!,
+        station: coordinates[3 * vertex + 1]!,
+        phase: coordinates[3 * vertex + 2]!,
+      };
+    },
     evaluateWeight,
     instantiate(): IAutoMovieHumanSkinInstance {
       return createHumanSkinInstance(prepared);
@@ -523,6 +540,26 @@ const GRID_S: number = 32;
 
 const GRID_P: number = 16;
 
+function densifyCorrective(
+  corrective: IHumanSkinCorrective,
+  length: number,
+): IAutoMovieMeshMorphTarget {
+  const positions: number[] = new Array<number>(length).fill(0);
+  const normals: number[] | null =
+    corrective.normals === null ? null : new Array<number>(length).fill(0);
+  corrective.indices.forEach((v: number, k: number): void => {
+    for (let a: number = 0; a < 3; ++a) {
+      positions[3 * v + a] = corrective.positions[3 * k + a]!;
+      if (normals !== null) normals[3 * v + a] = corrective.normals![3 * k + a]!;
+    }
+  });
+  return {
+    name: corrective.name,
+    positions,
+    normals,
+    driver: corrective.driver,
+  };
+}
 function computeSmoothNormals(
   positions: readonly number[],
   indices: readonly number[],

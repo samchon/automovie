@@ -9,6 +9,7 @@ import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMateria
 import type { IAutoMovieHumanPreparedSkinEye } from "./IAutoMovieHumanPreparedSkinEye";
 import type { IAutoMovieHumanSkinDiscardSummary } from "./IAutoMovieHumanSkinDiscardSummary";
 import type { IAutoMovieHumanSkinInstance } from "./IAutoMovieHumanSkinInstance";
+import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinPreparationStage";
 import type { IAutoMovieHumanSkinWeightBinding } from "./IAutoMovieHumanSkinWeightBinding";
 
 /**
@@ -53,13 +54,26 @@ export interface IAutoMovieHumanPreparedSkin {
   /** Independent eye globe meshes attached to `leftEye` and `rightEye`. */
   readonly eyeMeshes: readonly IAutoMovieHumanPreparedSkinEye[];
 
-  /** Normalized material coordinates aligned one-to-one with `bodyMesh` vertices. */
-  readonly coordinates: readonly IAutoMovieHumanMaterialCoordinate[];
+  /**
+   * Flat `[owner, station, phase]` per `bodyMesh` vertex: the index into
+   * `owners`, the station normalized to `[0, 1]` over that owner's vertices and
+   * the phase in radians, as the realization emits them.
+   */
+  readonly coordinates: Float64Array;
+
+  /** Surface owner names by owner index, as the realization emits them. */
+  readonly owners: readonly string[];
+
+  /** Wall-clock time of each preparation stage, in the order they ran. */
+  readonly stages: readonly IAutoMovieHumanSkinPreparationStage[];
 
   /** Per-owner four-influence weight truncation summary recorded at bind time. */
   readonly discardedWeightStats: Readonly<
     Record<string, IAutoMovieHumanSkinDiscardSummary>
   >;
+
+  /** The material coordinate of one `bodyMesh` vertex, built on request. */
+  coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate;
 
   /**
    * Evaluate the shape-invariant skin weight binding at any normalized

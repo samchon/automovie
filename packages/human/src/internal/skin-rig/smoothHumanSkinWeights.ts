@@ -29,6 +29,7 @@ export function smoothHumanSkinWeights(
     indices,
     coordinates,
     owners,
+    coincident,
     jointCount,
     boneIndices,
     weights,
@@ -57,10 +58,11 @@ export function smoothHumanSkinWeights(
 
   // 1. Build 10 μm canonical welded node IDs so coincident seam duplicates share
   // one topological node (excluding oral fissure vertices so upper/lower lips
-  // never fuse across the closed slit).
+  // never fuse across the closed slit). Nodes are numbered in vertex order, a
+  // grid point's node at its first vertex outside the lip lock.
   const canon: Int32Array = new Int32Array(vertexCount);
   const pinnedVert: Uint8Array = new Uint8Array(vertexCount);
-  const keyToNode: Map<string, number> = new Map();
+  const nodeOfPoint: Int32Array = new Int32Array(vertexCount).fill(-1);
   let nodeCount: number = 0;
 
   for (let v: number = 0; v < vertexCount; ++v) {
@@ -85,19 +87,10 @@ export function smoothHumanSkinWeights(
       canon[v] = nodeCount++;
       continue;
     }
-    const qx: number = Math.round(px * 1e5);
-    const qy: number = Math.round(py * 1e5);
-    const qz: number = Math.round(pz * 1e5);
-    const key: string = `${qx},${qy},${qz}`;
-    const existing: number | undefined = keyToNode.get(key);
-    if (existing !== undefined) {
-      canon[v] = existing;
-    } else {
-      keyToNode.set(key, nodeCount);
-      canon[v] = nodeCount++;
-    }
+    const point: number = coincident[v]!;
+    if (nodeOfPoint[point] === -1) nodeOfPoint[point] = nodeCount++;
+    canon[v] = nodeOfPoint[point]!;
   }
-  keyToNode.clear();
 
   // Propagate pinned flag to canonical nodes (if any member is pinned, pin node).
   const nodePinned: Uint8Array = new Uint8Array(nodeCount);

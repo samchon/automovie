@@ -9,7 +9,7 @@ import type {
  * to sum to one.
  */
 export function truncateAndNormalizeWeights(
-  accumulated: ReadonlyMap<AutoMovieSkinJoint, number>,
+  accumulated: Iterable<readonly [AutoMovieSkinJoint, number]>,
   fallback: AutoMovieSkinJoint = "hips",
 ): IAutoMovieHumanSkinWeightBinding {
   const entries: [AutoMovieSkinJoint, number][] = [];
