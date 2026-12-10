@@ -8,6 +8,23 @@ import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshAppro
 /**
  * Balances sampled normal displacement extrema within the supplied weight
  * bracket.
+ *
+ * Initial source nodes bracket the witnessed displacement peaks.
+ * Golden-section refinement locates each peak between nodes; its source
+ * coordinate then joins the coefficient bisection, and the two signed lobes
+ * are balanced again. This is the extrema and equioscillation criterion of
+ * Ghosh et al. (2007), sections 3.2-3.3 and 6, without taking a fixed grid's
+ * maximum for the supremum. Finite peak brackets still cannot certify that an
+ * arbitrary callback has no unwitnessed extrema. Source endpoints have zero
+ * displacement by exact endpoint interpolation.
+ *
+ * @param sample The source point and normal at a parameter.
+ * @param domain The chart's parameter interval.
+ * @param bounds The weight bracket.
+ * @param maximumExchanges The exchange budget.
+ * @param roundoffMm The coordinates' roundoff in millimetres.
+ * @returns `[rho, refined maximum displacement in millimetres]`, or
+ *   `undefined` when the exchanges run out or a normal is invalid.
  */
 export function balanceRecoveryGhoshApproximation(
   sample: IAutoMovieGhoshConicApproximationBalance.Sample,
@@ -16,19 +33,6 @@ export function balanceRecoveryGhoshApproximation(
   maximumExchanges: number,
   roundoffMm: number,
 ): readonly [number, number] | undefined {
-  /*
-   * Balance a bitangent conic's signed normal extrema with numerical exchange.
-   * Initial source nodes bracket witnessed displacement peaks. Golden-section
-   * refinement locates each such peak between nodes, then its source coordinate
-   * joins the coefficient bisection and the two signed lobes are rebalanced. This
-   * implements the extrema/equioscillation criterion of Ghosh et al. (2007),
-   * sections 3.2–3.3 and 6, without treating a fixed grid maximum as a supremum.
-   *
-   * The returned tuple is [rho, refined maximum displacement in millimetres].
-   * Finite peak brackets still do not certify that an arbitrary callback has no
-   * unwitnessed extrema; exhausted exchange or an invalid normal returns absent.
-   * Source endpoints have displacement zero by exact endpoint interpolation.
-   */
   /**
    * A cached source point/normal already expressed in the tangent triangle.
    */

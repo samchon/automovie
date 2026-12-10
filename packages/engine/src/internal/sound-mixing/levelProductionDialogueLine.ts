@@ -14,12 +14,14 @@ import type { ILevelProductionDialogueLineResult } from "./ILevelProductionDialo
  * the same samples measured as mono. A line shorter than one 400 ms gating
  * block is measured as one block over its whole length. The gain is the target
  * minus the measured loudness, bounded to ±12 dB, the range #4053 allows the
- * mix to correct: a line that needs more, or that no block lifts over the −70
- * LUFS absolute gate, was generated at a level the mix should not hide and is
- * refused, naming its measured loudness.
- * Parameter props: The line's id, its placed samples' source, its edge fade and the
- * target.
- * Returns: The line's loudness as placed in LUFS and its gain in dB.
+ * mix to correct.
+ *
+ * @param props The line's id, its placed samples' source, its edge fade and the
+ *   target.
+ * @returns The line's loudness as placed in LUFS and its gain in dB.
+ * @throws When the line needs more than that range, or no block lifts it over
+ *   the −70 LUFS absolute gate: it was generated at a level the mix should not
+ *   hide. The refusal names its measured loudness.
  */
 export function levelProductionDialogueLine(
   props: ILevelProductionDialogueLineProps,

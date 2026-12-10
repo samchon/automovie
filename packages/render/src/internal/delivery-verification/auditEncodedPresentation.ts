@@ -13,8 +13,11 @@ import type { IProbedEncodedStream } from "./IProbedEncodedStream";
  * base, so AAC end padding never passes for film duration. Refuses missing or
  * extra streams, wrong codecs, rasters or rates, and truncated or extended
  * presentations. It cannot establish listening or picture quality.
- * Parameter probe: FFprobe `-show_streams -of json` output, parsed.
- * Parameter expected: The commissioned profile.
+ *
+ * @param probe FFprobe `-show_streams -of json` output, parsed.
+ * @param expected The commissioned profile.
+ * @throws When the duration is under one second, or the streams, codecs,
+ *   rasters, rates or presentations differ from the profile.
  */
 export function auditEncodedPresentation(
   probe: IAutoMovieAuditEncodedPresentationProbe,

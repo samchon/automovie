@@ -8,10 +8,6 @@ import { extract } from "./extract";
 import { matchesTopologyInput } from "./matchesTopologyInput";
 import { readTopologyInput } from "./readTopologyInput";
 
-/*
- * Drawn triangles, bounds, closure, lazy posing and world boxes shared by every
- * collision source.
- */
 /**
  * Attach a stock geometry's reader without extracting triangles until used.
  *

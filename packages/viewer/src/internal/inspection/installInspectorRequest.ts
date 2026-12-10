@@ -9,10 +9,14 @@ import { inspectInspectorRequest } from "./inspectInspectorRequest";
 
 /**
  * Install a request's inspection on the mount's subject with the marks of the
- * placed second; when the scene refuses it, install the applied request again,
- * so the preceding inspection stays in force, and hand the refusal to
- * `refused`.
- * Returns: Whether the request's own inspection was installed.
+ * placed second.
+ *
+ * When the scene refuses it, the applied request is installed again, so the
+ * preceding inspection stays in force, and the refusal goes to `refused`.
+ *
+ * @param props The mount's live state, the request, the placed second, its
+ *   trail marks and the refusal handler.
+ * @returns Whether the request's own inspection was installed.
  */
 export function installInspectorRequest(
   props: IInstallInspectorRequestProps,

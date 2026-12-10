@@ -13,11 +13,13 @@ import { TRUE_PEAK_LIMITER } from "./TRUE_PEAK_LIMITER";
  *
  * The dialogue target is the intent's `dialogueLufs` when present, otherwise
  * its `integratedLufs`. The ceiling is `maximumTruePeakDbtp` less
- * `TRUE_PEAK_LIMITER.ceilingMarginDb`. It refuses a declared intent
- * with a missing required value or a negative tolerance, naming the field.
- * Parameter intent: The production's declared loudness intent, if any.
- * Returns: The applied targets, their source, the dialogue target and the
- * ceiling.
+ * `TRUE_PEAK_LIMITER.ceilingMarginDb`.
+ *
+ * @param intent The production's declared loudness intent, if any.
+ * @returns The applied targets, their source, the dialogue target and the
+ *   ceiling.
+ * @throws When a declared intent misses a required value or has a negative
+ *   tolerance, naming the field.
  */
 export function resolveProductionLoudness(
   intent: IAutoMovieLoudnessIntent | undefined,

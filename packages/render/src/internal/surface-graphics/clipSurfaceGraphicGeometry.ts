@@ -19,10 +19,11 @@ import { signedTriangleArea2 } from "./signedTriangleArea2";
  * each piece keeps its triangle's winding; a piece with no area, left where a
  * clip edge runs along a triangle, is dropped. The result is unindexed; the
  * input is disposed.
- * Parameter geometry: A graphic mesh's geometry in the face frame, `y` ignored.
- * Parameter outline: The surface's outline in the face frame's XZ plane, metres.
- * Returns: A new geometry with the same attributes, covering exactly the part
- * of the input inside the outline.
+ *
+ * @param geometry A graphic mesh's geometry in the face frame, `y` ignored.
+ * @param outline The surface's outline in the face frame's XZ plane, metres.
+ * @returns A new geometry with the same attributes, covering exactly the part
+ *   of the input inside the outline.
  */
 export function clipSurfaceGraphicGeometry(
   geometry: THREE.BufferGeometry,

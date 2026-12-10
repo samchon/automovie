@@ -6,17 +6,22 @@ import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 
-/*
+/**
  * Clone rigid parts into world-rest geometry in their shared traversal order.
- * Reject skin, morph and multi-material sources before merging; normalize mixed
- * colour and relief presence on the owned clones while retaining the original
- * material objects. No source buffers or materials are mutated. Intermediate
- * clones retire after the merge or any refusal; a cleanup refusal also retires
- * the untransferred merged geometry and preserves all causes. Each array made
- * here goes to a `BufferAttribute`, which owns it without the copy
- * `Float32BufferAttribute` makes, so the merge copies it once.
+ *
+ * Skin, morph and multi-material sources are refused before merging. Mixed
+ * colour and relief presence is normalized on the owned clones, which keep the
+ * original material objects; no source buffer or material changes.
+ * Intermediate clones retire after the merge or any refusal, and a cleanup
+ * refusal also retires the untransferred merged geometry and keeps every
+ * cause. Each array made here goes to a `BufferAttribute`, which owns it
+ * without the copy `Float32BufferAttribute` makes, so the merge copies it
+ * once.
+ *
+ * @param parts The rigid meshes, in traversal order.
+ * @param owner The owner named in refusals.
+ * @returns The merged geometry and the part materials.
  */
-
 export function flattenRigidParts(
   parts: readonly THREE.Mesh[],
   owner: string,

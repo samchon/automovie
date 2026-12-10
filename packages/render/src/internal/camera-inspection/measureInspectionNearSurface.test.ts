@@ -262,9 +262,7 @@ test("measures near surfaces apart from subjects and refuses a frame a near wall
   material.dispose();
   (relief.material as THREE.Material).dispose();
 
-  /*
-   * An instanced mesh of 0.1 m boxes at the given x offsets and depth.
-   */
+  /** An instanced mesh of 0.1 m boxes at the given x offsets and depth. */
   function instanced(
     name: string,
     offsets: readonly number[],

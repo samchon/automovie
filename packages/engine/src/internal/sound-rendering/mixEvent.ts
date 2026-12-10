@@ -14,16 +14,20 @@ import { frameToSample } from "./frameToSample";
 import { noiseStream } from "./noiseStream";
 import { seededNoise } from "./seededNoise";
 
-/*
+/**
  * Mix the event's procedural voice from emission or declared arrival, skipping
- * segment-trimmed events; per-event pan/filter/density gains feed the same
- * Float32 accumulation order.
+ * segment-trimmed events.
  *
- * A contact plays its modal voice (`productionContactVoice`) from its planned
- * quantities: the modes carry their own decay, the voice lasts until it has
- * fallen by 60 dB, and the impact speed scales the whole event, onset impulse
- * included, since an impact's radiated pressure is linear in its speed. Every
- * other kind plays its fixed tone under the shared envelope.
+ * Per-event pan, filter and density gains feed the same Float32 accumulation
+ * order. A contact plays its modal voice (`productionContactVoice`) from its
+ * planned quantities: the modes carry their own decay, the voice lasts until it
+ * has fallen by 60 dB, and the impact speed scales the whole event, onset
+ * impulse included, since an impact's radiated pressure is linear in its
+ * speed. Every other kind plays its fixed tone under the shared envelope.
+ *
+ * @param pcm The interleaved stereo mix.
+ * @param plan The sound plan.
+ * @param event The event to mix.
  */
 export function mixEvent(
   pcm: Float32Array<ArrayBufferLike>,

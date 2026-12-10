@@ -1,8 +1,5 @@
 import * as THREE from "three";
 
-/*
- * Types of the frame ray.
- */
 /**
  * One frame point's ray between the clip planes.
  */

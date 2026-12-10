@@ -32,10 +32,11 @@ import { summarizeCaptureFindings } from "./summarizeCaptureFindings";
  * The outcome reads errors only: `worse` when an error is new or carried worse,
  * `better` when none is new, carried worse or unmatched and one is fixed or
  * carried better, and `same` otherwise.
- * Parameter props: The earlier round's audit and this round's, either absent when
- * that record has no diagnostics.
- * Returns: The compared entries and outcome, or `omitted` naming the records
- * without diagnostics.
+ *
+ * @param props The earlier round's audit and this round's, either absent when
+ *   that record has no diagnostics.
+ * @returns The compared entries and outcome, or `omitted` naming the records
+ *   without diagnostics.
  */
 export function diffCaptureFindings(
   props: IAutoMovieCaptureFindingDiffProps,

@@ -25,9 +25,10 @@ import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJ
  * and its parent, and the model's `<exclude>` pairs never collide. A part no
  * segment carries keeps every pair. Each distinct segment pair is judged once,
  * at build, so a frame's check only looks pairs up.
- * Parameter root: The drawing's root.
- * Parameter parts: The drawn part mesh of each emitted bone.
- * Parameter profile: The body's contact profile.
+ *
+ * @param root The drawing's root.
+ * @param parts The drawn part mesh of each emitted bone.
+ * @param profile The body's contact profile.
  */
 export function declareHumanPolygonBody(
   root: THREE.Object3D,

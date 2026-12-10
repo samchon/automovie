@@ -2,19 +2,19 @@ import type { IAutoMovieRecoveryImagePointsNormalization } from "@automovie/inte
 
 /**
  * Centre a nonempty pixel-point population and scale its mean Euclidean
- * distance to sqrt(2). Return normalized coordinates and a row-major
- * similarity transform. Coincident or unrepresentable charts throw.
+ * distance to sqrt(2), as Hartley's normalized eight-point algorithm does.
+ *
+ * The normalization changes the fitting chart, never the source pixels.
+ *
+ * @param points The matched image points, in pixels.
+ * @returns The normalized coordinates and the row-major similarity transform.
+ * @throws For an empty population, and for coincident points or a scale that
+ *   overflows, rather than adding an arbitrary spread.
+ * @see https://users.cecs.anu.edu.au/~hartley/Papers/fundamental/fundamental.pdf
  */
 export function normalizeRecoveryImagePoints(
   points: readonly (readonly [number, number])[],
 ): IAutoMovieRecoveryImagePointsNormalization.IResult {
-  /*
-   * Centre matched image points and set their mean Euclidean distance to sqrt(2).
-   * Hartley's normalized eight-point construction acts on the original design:
-   * https://users.cecs.anu.edu.au/~hartley/Papers/fundamental/fundamental.pdf
-   * Coincident or nonrepresentable charts refuse instead of adding an arbitrary
-   * spread. This normalization changes a fitting chart, never source pixels.
-   */
   if (points.length === 0)
     throw new Error("camera-design: empty point population");
   let cx: number = 0,

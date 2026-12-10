@@ -8,25 +8,33 @@ import type {
   IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
-/** Classify critical vertices of a piecewise-linear height function. */
+/**
+ * Classify critical vertices of a piecewise-linear height function.
+ *
+ * A vertex is classified by its connected lower and upper links (Bremer et
+ * al. 2004, sections II.C and III.A). Equal heights are ordered by a private
+ * symbolic address order, without perturbing physical coordinates. A strict
+ * regular boundary fan is regular, not an event: a connected simple path,
+ * qualified incident faces and radial edge incidence, no tied neighbour
+ * height, connected nonempty lower and upper links and opposite boundary-end
+ * signs (Turner, Robins and Morgan 2024, Definition 4.6). That condition is a
+ * sufficient local half-disk chart, not an embedding certificate.
+ *
+ * @param skin The indexed mesh with its canonical addresses.
+ * @param axis The height direction, used when no scalar heights are given.
+ * @param scalarHeights One height per vertex, in place of the axis.
+ * @returns The critical vertices; a manifold flag marks a link of one cycle,
+ *   and every other link stays an unresolved observation.
+ * @throws For a zero axis, heights or canonical addresses that do not align
+ *   with the vertices, and an address out of range.
+ * @see https://web.cs.ucdavis.edu/~hamann/BremerEdelsbrunnerHamannPascucci2004TVCG.pdf
+ * @see https://doi.org/10.1007/s41468-024-00175-8
+ */
 export function findRecoveryCriticalVertices(
   skin: IAutoMovieRecoveryIndexedMesh,
   axis: AutoMovieVector3Tuple | undefined = [0, 1, 0],
   scalarHeights?: readonly number[] | undefined,
 ): IAutoMovieMeshCriticalVertex[] {
-  /*
-   * Classifies generic PL height vertices by connected lower and upper links.
-   * Equal heights use a private symbolic address order without perturbing
-   * physical coordinates. Bremer et al. 2004, sections II.C and III.A:
-   * https://web.cs.ucdavis.edu/~hamann/BremerEdelsbrunnerHamannPascucci2004TVCG.pdf
-   * The returned manifold flag denotes one cycle; other links remain unresolved
-   * observations. A strict regular boundary fan is regular, not an event: a
-   * connected simple path, qualified incident faces and radial edge incidence,
-   * no tied neighbor height, connected nonempty lower/upper links and opposite
-   * boundary-end signs. This is a sufficient local half-disk chart condition,
-   * not an embedding certificate. Turner, Robins and Morgan 2024, Definition
-   * 4.6: https://doi.org/10.1007/s41468-024-00175-8
-   */
   const direction: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
     axis,
   );

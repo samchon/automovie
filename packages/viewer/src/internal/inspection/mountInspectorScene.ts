@@ -51,72 +51,75 @@ import { reportInspectorLabels } from "./reportInspectorLabels";
 import { resolveInspectorCamera } from "./resolveInspectorCamera";
 import { writeInspectorInspection } from "./writeInspectorInspection";
 
+/**
+ * Mount a subject on the inspector's canvas and draw it every animation frame
+ * at the playhead's second through the request's first view.
+ *
+ * The instance is created at once and arrives later. On arrival the mount
+ * checks its clock and raster, seeks it to the request's first second and
+ * waits until it is ready there, lists its paths and that second's marks,
+ * applies the newest request's inspection, sets the playhead's duration and
+ * second, reports `ready` and schedules the first frame. When the scene
+ * refuses the inspection, the mount applies the inspection of the request that
+ * asks for nothing and reports the refusal through `refused`.
+ *
+ * Each frame advances a playing playhead by the wall time since the last
+ * frame, follows the host's size, and redraws when the playhead's snapshot or
+ * the request changed. A redraw places the instance; once the instance is
+ * ready, it runs the subject's `beforeDraw` on a WebGL renderer, as the draw
+ * host does, so surface feeds show the drawn second with the scene's own
+ * materials, then updates the inspection with the second's marks, resolves the
+ * view and renders. Beauty pictures draw through `drawInspectorBeauty` with
+ * the subject's optics and indirect shading, as delivery draws one sample.
+ * While a seek is pending no other starts, and the next frame seeks the newest
+ * second, so a slow subject drops intermediate seconds. A trail request shares
+ * Draw's bounded sampler; after sampling, the host restores the requested
+ * pose, and a newer request or playhead jump discards the pending trace before
+ * paint. A drawing error pauses playback and is reported once until a frame
+ * draws again.
+ *
+ * The picture's aspect is the subject's raster, not the canvas's, so a view
+ * frames what a capture of the same subject frames; the page gives the canvas
+ * that aspect. The mount adds no listener and holds at most one pending frame,
+ * so mounting, disposing and mounting again on one canvas, as React's
+ * StrictMode runs an effect, leaves one renderer and one frame loop. A mount
+ * disposed before its instance arrives or is ready disposes the instance then
+ * and creates no renderer, and a seek that resolves after dispose draws
+ * nothing.
+ *
+ * A subject with `beforeDraw` or `inspectPlaced` is sampled at the second
+ * actually placed, before the inspection changes the scene. An inspection that
+ * changes layers, materials, mark geometry or clipping is restored before the
+ * seek and applied again after it; one that changes none of them, such as the
+ * default request, stays applied and only updates its marks. An observed
+ * subject's findings reach the report and the diagnostic log with the
+ * playhead's playing flag and jump count, so uninterrupted playback can join
+ * painted samples into an observed span. Its witness cubes are drawn under the
+ * beauty shade unless `overlay(false)` hid them; hiding them stops no check
+ * and no report.
+ *
+ * `placeInspectorTransition` places the subject with the shown shot last, so
+ * diagnostics, marks, camera and inspection pictures follow it as in the draw
+ * page. A plain beauty transition paints and holds its other layers first and
+ * composites them by their `playbackLayersAt` weights under the full-strength
+ * witness cubes, so a dissolve and a fade match delivery.
+ *
+ * The page draws the request's first view and first pass; the capture command
+ * draws them all. While paused, the inspection places the labels the request
+ * asks for on the picture's pixels and reports them in CSS pixels, with the
+ * stamp's font pixel at least one CSS pixel of the canvas, as a capture keeps
+ * it at least one sheet pixel; a named view with a focus frames what the focus
+ * selects. While paused, `AutoMovieRenderInspection.pick` answers the points
+ * the request picks on the placed scene through the painted camera, with a
+ * scene-changing inspection lifted around the query, and `picks` reports them.
+ *
+ * @param props The subject and its name, the first request, the borrowed
+ *   playhead, the canvas host and the report.
+ * @returns The mount's request, overlay and release controls.
+ */
 export function mountInspectorScene(
   props: AutoMovieViewerInspector.ISceneProps,
 ): IAutoMovieViewerInspectorScene {
-  /**
-   * Mount a subject on the inspector's canvas: build an instance, apply the
-   * request's inspection, and draw it every animation frame at the playhead's
-   * second through the request's first view.
-   *
-   * The instance is created at once and arrives later. When it arrives the mount
-   * checks its clock and raster, seeks it to the request's first second and waits
-   * until it is ready there, lists its paths and the marks of its first second,
-   * applies the inspection of the newest request (or, when the scene refuses it,
-   * of the request that asks for nothing, reported through `refused`), sets the
-   * playhead's duration and second, reports `ready` and schedules the first
-   * frame. Each frame advances a playing playhead by the wall time since the last
-   * frame, follows the host's size, and redraws when the playhead's snapshot or
-   * the request changed: place the instance and, once it is ready, run the
-   * subject's `beforeDraw` on a WebGL renderer, as the draw host does, so its
-   * surface feeds show the second drawn with the scene's own materials, then
-   * update the inspection with the second's marks, resolve the view and render.
-   * An inspection that changes the scene's materials or layers is lifted around
-   * the seek of a subject with `beforeDraw` or `inspectPlaced` and applied again
-   * after them. Beauty pictures draw through `drawInspectorBeauty`, the
-   * subject's optics and indirect shading as delivery draws one sample. While a
-   * seek is pending no other is started, and the next frame seeks the newest
-   * second, so a slow subject drops intermediate seconds instead of queueing
-   * them. A trail request shares Draw's bounded sampler. After sampling the host
-   * restores the requested pose, and a newer request or playhead jump discards
-   * the pending trace before paint. A drawing error pauses playback and is
-   * reported once until a frame
-   * draws again.
-   *
-   * The picture's aspect is the subject's raster, not the canvas's, so a view
-   * frames what a capture of the same subject frames; the page gives the canvas
-   * that aspect. The mount adds no listener and holds at most one pending frame,
-   * so a mount, dispose and mount again on one canvas, as React's StrictMode runs
-   * an effect, leaves one renderer and one frame loop; a mount disposed before
-   * its instance arrives or is ready disposes the instance then and creates no
-   * renderer, and a seek that resolves after dispose draws nothing.
-   *
-   * An opted-in subject is observed at the second actually placed, before the
-   * inspection changes the scene: an inspection that changes layers, materials,
-   * mark geometry or clipping is restored before the seek and re-applied after
-   * the observation, while one that changes none of them, as the default request,
-   * stays applied and only updates its marks, as for any subject. Its findings
-   * reach the report and the diagnostic log with the playhead's playing flag and
-   * jump count, so uninterrupted playback can join painted samples into an
-   * observed span. Its witness cubes are drawn under the beauty shade unless
-   * `overlay(false)` hid them; hiding them stops no check and no report.
-   *
-   * `placeInspectorTransition` places the subject, the shown shot last, so
-   * diagnostics, marks, camera and inspection pictures follow it as in the draw
-   * page; a plain beauty transition paints and holds its other layers first and
-   * composites them by their `playbackLayersAt` weights, under the witness cubes
-   * at full strength, so a dissolve and a fade match delivery.
-   *
-   * The page draws the first view and the first pass of the request; the capture
-   * command draws them all. While paused, the labels the request asks for are
-   * placed by the inspection on the picture's pixels, with the stamp's font pixel
-   * at least one CSS pixel of the canvas as a capture keeps it at least one sheet
-   * pixel, and reported in CSS pixels; a named view with a focus is framed on
-   * what the focus selects. While paused, the points the request picks are
-   * answered by `AutoMovieRenderInspection.pick` on the placed scene through the
-   * painted camera, an inspection that changes the scene lifted around the
-   * query, and reported through `picks`.
-   */
   const { host, playhead, report } = props;
   const diagnosticLog: IInspectorDiagnosticLog =
     createInspectorDiagnosticLog(report);

@@ -50,14 +50,15 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  * The head attachment uses the head joint's rest axes: +X forward, +Y up and +Z
  * left. Its bounds describe the emitted polygon, before the posed transform.
  * The caller may attach a face to `head.object` in that same local frame.
- * Parameter output: Generated bones and placements.
- * Parameter options: Optional display colours keyed by emitted bone name,
- * authored cues sampled on the shot-local source clock and the body's contact
- * profile, whose never-colliding pairs of its own parts the drawing declares.
- * Returns: Owned surface, actual bone/mesh registries, pose/palette ports,
- * generating sections, head attachment and cleanup. Local probe points use
- * registered rest point minus the corresponding rest joint; actor-root
- * placement belongs to the parent.
+ *
+ * @param output Generated bones and placements.
+ * @param options Optional display colours keyed by emitted bone name, authored
+ *   cues sampled on the shot-local source clock and the body's contact profile,
+ *   whose never-colliding pairs of its own parts the drawing declares.
+ * @returns Owned surface, actual bone/mesh registries, pose/palette ports,
+ *   generating sections, head attachment and cleanup. Local probe points use
+ *   registered rest point minus the corresponding rest joint; actor-root
+ *   placement belongs to the parent.
  */
 export function buildHumanPolygon(
   output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed" | "compression">,

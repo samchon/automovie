@@ -3,9 +3,15 @@ import { IAutoMovieProductionSoundPlan } from "@automovie/interface";
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 
-/*
- * Delegate a frame boundary to the shared rational film-clock nearest-tick rule
- * at the plan's sample rate, including its numeric admission failures.
+/**
+ * Convert a frame boundary to its nearest sample at the plan's sample rate.
+ *
+ * The shared rational film-clock rule does the conversion and raises its own
+ * numeric refusals.
+ *
+ * @param plan The sound plan, which gives the frame and sample rates.
+ * @param frame The frame boundary.
+ * @returns The nearest sample index.
  */
 export function frameToSample(
   plan: IAutoMovieProductionSoundPlan,

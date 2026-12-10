@@ -10,10 +10,19 @@ import { frameToSample } from "./frameToSample";
 import { noiseStream } from "./noiseStream";
 import { seededNoise } from "./seededNoise";
 
-/*
- * Read the admitted source trim at unit sample rate with authored fades, or use
- * the bus stand-in when the asset is absent; no rate reconciliation extends the
- * trim.
+/**
+ * Mix one cue into the stereo master: its source trim read at unit sample rate
+ * under the authored fades, or the bus stand-in when the asset is absent.
+ *
+ * No rate reconciliation extends the trim.
+ *
+ * @param pcm The interleaved stereo mix.
+ * @param plan The sound plan.
+ * @param cue The cue to mix.
+ * @param range The cue's presentation span and source trim in samples.
+ * @param source The adopted mono asset, or undefined to play the stand-in.
+ * @param scoreEnvelope Per-sample gain on the presentation clock, or undefined
+ *   for unity.
  */
 export function mixCue(
   pcm: Float32Array<ArrayBufferLike>,

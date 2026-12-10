@@ -3,9 +3,6 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 
-/*
- * Inputs and resolutions of one candidate pair.
- */
 /**
  * One hit and the frame state that decides it.
  */

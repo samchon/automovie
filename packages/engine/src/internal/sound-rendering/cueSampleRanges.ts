@@ -9,7 +9,7 @@ import { resolveProductionFrameRate } from "../production-clock/resolveProductio
 import type { ICueSampleRangesIntervalResult } from "./ICueSampleRangesIntervalResult";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
 
-/*
+/**
  * Place one cue on the sample clock, or refuse it by name.
  *
  * `sourceDurationFrames` is the complete asset on the frame clock: the ceiling
@@ -17,6 +17,11 @@ import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionS
  * contradictions when it lowers the edit, and the mix refuses them again here
  * because the plan is a public input and a cue that reads outside its source or
  * its film has no sample to mix.
+ *
+ * @param plan The sound plan, which gives the film length and sample rate.
+ * @param cue The cue to place.
+ * @returns The cue's presentation span and source trim in samples.
+ * @throws When the cue's span is empty or reads outside its source or the film.
  */
 export function cueSampleRanges(
   plan: IAutoMovieProductionSoundPlan,

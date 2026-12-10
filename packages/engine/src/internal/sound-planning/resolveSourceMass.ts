@@ -11,24 +11,27 @@ import { scale } from "../vectors/vector3/scale";
 import { subtract } from "../vectors/vector3/subtract";
 import type { ISoundMass } from "./ISoundMass";
 
-/*
- * Where an event's sound comes from, how much of it there is, and how far it is
- * spread: the extended incoherent source its subjects add up to. Each subject
- * is sampled as a source by sampleSoundSubject, which owns a group's own
- * uniform-box radius.
+/**
+ * Combine an event's sampled subjects into the extended incoherent source they
+ * add up to: where the sound comes from, how much of it there is, and how far
+ * it is spread.
  *
- * ## Combining subjects
- *
- * The model treats each member as one equal, mutually uncorrelated source and
- * combines subject centroids by member count.
- *
- * Given each modeled group variance, the parallel-axis identity combines it:
+ * Each member counts as one equal, mutually uncorrelated source, so subject
+ * centroids combine by member count. The parallel-axis identity combines each
+ * subject's modeled variance:
  *
  *     variance = sum_i n_i * (variance_i + |centroid_i - centroid|^2) / sum_i n_i
  *
- * Throwing when nothing resolves also covers the degenerate group: a subject
- * table that names only empty sets contributes no sources, and no sources is
- * silence, which is a contradiction in an event the contract says is audible.
+ * The sampler of each subject owns a group's own uniform-box radius.
+ *
+ * @param compiled The compiled shot, which names the shot in the refusal.
+ * @param subjects The event's subject ids, named in the refusal.
+ * @param current Each subject's current sample, or undefined where it has no
+ *   spatial resolution.
+ * @returns The combined centroid, member count and variance.
+ * @throws When no member resolves, including a subject table that names only
+ *   empty sets: no source is silence, which contradicts an event the contract
+ *   says is audible.
  */
 export function resolveSourceMass(
   compiled: IAutoMovieCompiledShotSource,

@@ -3,41 +3,39 @@ import type { IAutoMovieRecoveryChartBoxSolve } from "@automovie/interface";
 /**
  * Minimizes a sparse Gram quadratic within original-coordinate bounds.
  *
- * Supply exact symmetry and nonnegative diagonal. Initial values must be
- * feasible and default to projected zero. Exhaustion returns the best feasible
- * iterate. Invalid data, budget or row norm throws.
+ * The objective is `sum_axis(0.5 * x' H x - rhs' x)` on the control box. The
+ * caller supplies H as an exactly symmetric sparse positive-semidefinite Gram
+ * matrix; the solver checks distinct sparse addresses, reciprocal symmetry and
+ * nonnegative diagonals, and certifies neither semidefiniteness nor rank. An
+ * exactly zero diagonal requires an exactly zero row and three zero `rhs`
+ * entries; that unseen coordinate takes scale one and keeps its initial value.
+ *
+ * With `D_ii = 1 / sqrt(H_ii)`, `x = D y`, `H_s = D H D` and `b_s = D b`, the
+ * scaled problem has the same objective and box in real arithmetic. FISTA
+ * projects in y and restarts its momentum on an objective increase. A scaling
+ * that fails in binary64 throws rather than adding a regularizer or perturbing
+ * H. Active bounds keep their original endpoints. Termination reads the
+ * original infinity norm of `G_L(x) = L * (x - proj(x - gradient / L))`,
+ * through an equivalent component formula that avoids cancelling two nearly
+ * equal x values. Reported gradients and objectives are binary64 evaluations,
+ * not exact KKT, uniqueness, eigenvalue or geometric accuracy certificates.
+ *
+ * @param input The sparse Hessian rows, `rhs`, the box, the positive safe
+ *   integer attempt budget, the finite nonnegative gradient tolerance and the
+ *   optional initial values: finite, feasible original normalized coordinates,
+ *   three axes per control, copied and never clipped. Without them the solve
+ *   starts at projected zero.
+ * @returns The best finite feasible iterate with its own gradient metric and
+ *   objective, the objective of the initial values, and the projected
+ *   proposals counted, rejected momentum attempts included. Each call starts
+ *   with fresh momentum, and an exhausted budget is not convergence. An empty
+ *   system returns empty.
+ * @throws For invalid data, an invalid budget or tolerance, and a row norm or
+ *   scaling that overflows.
  */
 export function solveRecoveryChartBox(
   input: IAutoMovieRecoveryChartBoxSolve.IInput,
 ): IAutoMovieRecoveryChartBoxSolve.IResult {
-  /**
-   * Minimize sum_axis(0.5*x' H x - rhs' x) on the supplied original control box.
-   * H is an exactly symmetric sparse positive-semidefinite Gram matrix supplied
-   * by the caller. This helper validates distinct sparse
-   * addresses, reciprocal symmetry and nonnegative diagonals; it does not certify
-   * PSD or rank. An exactly zero diagonal requires an exactly zero row and three
-   * zero RHS entries. Such an unseen coordinate uses scale one and retains its
-   * feasible initial value.
-   *
-   * Dii=1/sqrt(Hii), x=Dy, Hs=DHD and bs=Db give the same real-arithmetic
-   * objective and box after scaling. FISTA projects in y, with objective-based
-   * momentum restarts. Numeric scaling is binary64; failed feasible
-   * transformations throw rather than adding a regularizer or perturbing H.
-   * Active bounds retain original endpoints. Termination uses the original
-   * infinity norm of G_L(x)=L*(x-proj(x-gradient/L)). An equivalent component
-   * formula avoids cancellation of two nearly equal x values. The best finite
-   * feasible original objective is returned, with its own gradient metric;
-   * exhausting the attempt budget is not convergence. Iterations counts all
-   * projected proposals, including rejected momentum attempts. Empty systems
-   * return empty. The attempt budget is a positive safe integer and gradient
-   * tolerance is finite and nonnegative. Reported gradients/objectives are
-   * binary64 evaluations, not exact KKT, uniqueness, eigenvalue or geometric
-   * accuracy certificates. Optional initialValues are copied original normalized
-   * coordinates, interleaved by three axes per control. They must be finite and
-   * feasible without clipping; omission starts at projected zero.
-   * initialObjective records their original Q, and every invocation starts with
-   * fresh momentum and retains that feasible best.
-   */
   const count: number = input.hessian.length,
     width: number = 3 * count;
   if (

@@ -20,10 +20,13 @@ import { measureTruePeakFrames } from "./measureTruePeakFrames";
  * that window can leave an interpolant slightly over the ceiling, and Float32
  * storage rounds each product. The limiter therefore aims 2^−16 (0.00013 dB)
  * under the ceiling, re-measures its output, and limits again where a peak
- * remains over; it throws when four passes leave one.
- * Parameter props: The master, its rate, the ceiling and the limiter lengths.
- * Returns: The smallest gain any pass applied to a frame in dB, and the
- * accepted master peak over frames starting at sample zero.
+ * remains over.
+ *
+ * @param props The master, its rate, the ceiling and the limiter lengths.
+ * @returns The smallest gain any pass applied to a frame in dB, and the
+ *   accepted master peak over frames starting at sample zero.
+ * @throws When a length is out of range, the master is not whole stereo
+ *   frames, or four passes leave a peak over the ceiling.
  */
 export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult {
   const { pcm }: typeof props = props;

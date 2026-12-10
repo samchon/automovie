@@ -26,10 +26,11 @@ import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
  * encoding can raise true peak above the value before encoding. Findings retain
  * the effective thresholds and the source evidence needed to reproduce the
  * audit.
- * Parameter props: The hashed artifact, commissioned clock, decoded stream evidence
- * and the reference measurement of the encoder's input.
- * Returns: The coverage and content findings and whether they permit delivering
- * the artifact.
+ *
+ * @param props The hashed artifact, commissioned clock, decoded stream evidence
+ *   and the reference measurement of the encoder's input.
+ * @returns The coverage and content findings and whether they permit delivering
+ *   the artifact.
  */
 export function auditDeliveryContent(
   props: IAutoMovieDeliveryContentAudit.IProps,

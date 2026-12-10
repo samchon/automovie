@@ -11,34 +11,40 @@ import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshAppro
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
-/** Fits bitangent conics using sampled equal signed normal extrema. */
+/**
+ * Fits bitangent conics using sampled equal signed normal extrema.
+ *
+ * It reproduces numerically the endpoint-bitangent equioscillation
+ * construction of Ghosh, Petitjean and Vegter, Approximation by Conic Splines
+ * (2007), sections 3.2-3.4 and 6. Source breaks are hard boundaries, since
+ * piecewise Hermite input does not gain the paper's smoothness by supplying
+ * derivatives. On each smooth chart it samples nonzero curvature and monotone
+ * affine curvature, constructs the endpoint triple-contact limits of the
+ * positive-weight bitangent family, and bisects the weight until the refined
+ * positive and negative normal extrema balance. Located extrema join the
+ * fitting nodes; independent held-out nodes validate the chosen coefficient
+ * without driving its fit. Endpoint bisection then selects an interval within
+ * the requested tolerance.
+ *
+ * Unlike the paper's symbolic implementation, admission and extrema use finite
+ * samples, so neither Hausdorff certification nor the global minimum arc
+ * count is claimed. A collinear chart takes a line, an extension of the paper.
+ * A zero-curvature chart endpoint uses the compactified infinite-weight limit
+ * only to bracket finite positive weights, a numerical boundary extension
+ * that does not prove the paper's theorem admits that endpoint.
+ *
+ * @param curve The planar source; its callbacks are borrowed.
+ * @param options The tolerance in millimetres and the arc, depth and query
+ *   budgets.
+ * @returns The arcs, or partial coverage where sampled admission failed. A
+ *   failing source callback refuses the whole call and discards every
+ *   coefficient.
+ * @see https://doi.org/10.1007/s11786-007-0004-8
+ */
 export function approximateRecoveryConicsGhosh(
   curve: IAutoMoviePlanarCurveSource,
   options: IAutoMovieConicApproximation.IOptions,
 ): IAutoMovieConicApproximation.IResult {
-  /*
-   * Numerically reproduce the endpoint-bitangent equioscillation construction of
-   * Ghosh, Petitjean and Vegter, Approximation by Conic Splines (2007), sections
-   * 3.2–3.4 and 6, DOI 10.1007/s11786-007-0004-8.
-   *
-   * Source breaks are hard boundaries: piecewise Hermite input does not acquire
-   * the paper's smoothness merely by supplying derivatives. On each smooth chart
-   * we sample nonzero curvature and monotone affine curvature, construct the
-   * endpoint triple-contact limits of the positive-weight bitangent family, and
-   * bisect its weight until refined positive and negative normal extrema balance.
-   * Located extrema are exchanged into the fitting nodes; independent held-out
-   * nodes then validate the selected coefficient rather than driving its fit.
-   * Endpoint bisection then selects an interval meeting the requested tolerance.
-   * Unlike the paper's symbolic implementation, this experiment uses finite
-   * admission/extremum samples, so neither Hausdorff certification nor global
-   * minimum arc count is claimed. Collinear charts are an explicit line
-   * extension. A zero-curvature chart endpoint uses the compactified
-   * infinite-weight limit only to bracket finite positive weights. This is an
-   * explicit numerical boundary extension, not a proof that the paper's theorem
-   * admits that endpoint. Source callback failures refuse the whole call and
-   * discard all coefficients; sampled mathematical admission failures may leave
-   * explicitly partial coverage.
-   */
   /**
    * A source point and its Euclidean unit normal, in the caller's frame.
    */

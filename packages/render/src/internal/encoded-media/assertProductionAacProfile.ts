@@ -17,7 +17,9 @@ import { PRODUCTION_AAC_PROFILE } from "./PRODUCTION_AAC_PROFILE";
  * what the track presents. The first difference, in that order, throws an
  * `Error` whose message starts with `unsupported-audio-profile.<field>` and
  * names the expected and observed values.
- * Parameter actual: The audio track facts a probe read from the file.
+ *
+ * @param actual The audio track facts a probe read from the file.
+ * @throws At the first field that differs from the profile.
  */
 export function assertProductionAacProfile(
   actual: IAutoMovieProductionAudioProbe,

@@ -4,9 +4,6 @@ import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRen
 import type { CollisionSolidResult } from "./CollisionSolidResult";
 import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";
 
-/*
- * Inputs, solids and outcomes of the witness search.
- */
 /**
  * The pair, its surfaces and solids, the allowance law and the work budget.
  */

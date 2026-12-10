@@ -20,8 +20,15 @@ import { withReceivedContact } from "./withReceivedContact";
 
 /**
  * Observe displayed native placement and the source checks selected for a
- * placed sample. It reads current world matrices and never seeks or chooses
- * intended contact ownership itself.
+ * placed sample.
+ *
+ * The host settles every world matrix of the scene and the camera first, as
+ * `observePlacedInspection` does. The observer reads each `matrixWorld` as
+ * drawn, never recomposes it, and never seeks or chooses intended contact
+ * ownership. Native coverage reads the active transforms and, when given, the
+ * physical snapshot. A source check without an authored rule is reported as
+ * optional unsupported coverage. Native findings address a node by
+ * `autoMovieInspectionEntityPathOf`, which stays unique when names repeat.
  *
  * @param props The original scene, delivery camera, placed clock and checks.
  * @returns Findings and coverage for this placed observation.
@@ -29,17 +36,6 @@ import { withReceivedContact } from "./withReceivedContact";
 export function observePlacedScene(
   props: IAutoMovieRenderObservePlacedSceneProps,
 ): IAutoMovieRenderObservePlacedSceneResult {
-  /**
-   * Audit the actual visible native placement and any independent source rules.
-   * Default coverage reads active native transforms and the available physical
-   * snapshot. Unavailable source intent is reported as optional coverage.
-   *
-   * Precondition: the host has settled every world matrix of the scene and the
-   * camera, as `observePlacedInspection` does. The observer reads each
-   * displayed `matrixWorld` as drawn and never recomposes it. Native findings
-   * address a node by `autoMovieInspectionEntityPathOf`, which stays unique when
-   * names repeat.
-   */
   const { scene, camera, physicalFrame, checks, time } = props;
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [
