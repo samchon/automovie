@@ -83,8 +83,16 @@ export function selectFilmSubject<VerdictSource>(
       const motionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
         verdicts === undefined
           ? undefined
-          : (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval): readonly IAutoMovieInspectionDiagnostics.IFinding[] =>
-              (motionFindings ??= projectMotionDiagnostics(verdicts().motionDiagnostics, film.fps, film.durationSeconds))(filmTime, window);
+          : (
+              filmTime: number,
+              window?: IAutoMovieInspectionDiagnostics.IInterval,
+              exact?: boolean,
+            ): ReturnType<ReturnType<typeof projectMotionDiagnostics>> =>
+              (motionFindings ??= projectMotionDiagnostics(
+                verdicts().motionDiagnostics,
+                film.fps,
+                film.durationSeconds,
+              ))(filmTime, window, exact);
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }

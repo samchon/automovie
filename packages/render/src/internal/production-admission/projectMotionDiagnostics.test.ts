@@ -40,6 +40,12 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
   assert.deepEqual(select({ scope: "film", time: { filmTime: 0.1 }, coverage: [], findings: preview }), [
     { point, color: 0xff0000 }, { point, color: 0xe6a300, warning: true },
   ]);
+  assert.deepEqual(read(0.119, undefined, true).findings.map(({ check, witness }) =>
+    [check, witness.time?.filmTime, witness.point],
+  ), [["acting-rhythm", 0.123, undefined]]);
+  assert.deepEqual(read(0.123, undefined, true).findings.map(({ check, witness }) =>
+    [check, witness.time?.filmTime, witness.point],
+  ), [["motion-refusal", 0.123, point], ["acting-rhythm", 0.123, point]]);
   const nativeGrip: IAutoMovieInspectionDiagnostics.IFinding = {
     check: "grip", key: "left-hand", code: "grip-range-error", paths: ["actor/hand"],
     category: "error", confidence: "confirmed", message: "The held object's orientation exceeds the grip range.",

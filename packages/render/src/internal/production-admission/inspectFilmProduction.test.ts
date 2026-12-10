@@ -52,6 +52,28 @@ test("retains one prepared rhythm episode and draws its measured point only at i
   assert.equal(coverage[0]?.coverage.basis, undefined);
   assert.equal(coverage[0]?.coverage.required, false);
   assert.equal(audit.hasBlockingFinding, false);
+  function capture(
+    filmTime: number,
+    witnessWindow?: IAutoMovieInspectionDiagnostics.IInterval,
+  ): IAutoMovieInspectionDiagnostics {
+    return inspectFilmProduction({
+      name: "film",
+      production,
+      geometry,
+      motionDiagnostics,
+      sample: {
+        scene, camera, time: { filmTime },
+        width: 320, height: 320, mode: "capture",
+        ...(witnessWindow === undefined ? {} : { witnessWindow }),
+      },
+    });
+  }
+  const exact: IAutoMovieInspectionDiagnostics = capture(0.19);
+  const exactRhythm = exact.findings.find(({ check }) => check === "acting-rhythm");
+  assert.deepEqual(exactRhythm?.witness, { time: { filmTime: 0.2 }, interval: { start: 0.1, end: 0.3 } });
+  assert.deepEqual(select(exact), []);
+  assert.deepEqual(select(capture(0.2)), [{ point, color: 0xe6a300, warning: true }]);
+  assert.deepEqual(select(capture(0.19, { start: 0.15, end: 0.25 })), [{ point, color: 0xe6a300, warning: true }]);
 });
 
 describe("inspectFilmProduction collision reuse", (): void => {

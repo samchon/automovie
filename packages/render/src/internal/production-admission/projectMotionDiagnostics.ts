@@ -7,7 +7,11 @@ export function projectMotionDiagnostics(
   diagnostics: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] | undefined,
   fps: number,
   duration: number,
-): (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval) => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
+): (
+  filmTime: number,
+  window?: IAutoMovieInspectionDiagnostics.IInterval,
+  exact?: boolean,
+) => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
   const lastFrame: number = countEncodedFrames(fps, duration) - 1;
   // The last encoded frame covers the end of the film, which has no sample of its own.
   function frameAt(second: number): number {
@@ -15,7 +19,13 @@ export function projectMotionDiagnostics(
   }
   const instants: Map<number, IAutoMovieInspectionDiagnostics.IFinding[]> = new Map();
   const untimed: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-  const intervals: [IAutoMovieInspectionDiagnostics.IFinding, number, number, number | undefined][] = [];
+  const intervals: [
+    IAutoMovieInspectionDiagnostics.IFinding,
+    IAutoMovieInspectionDiagnostics.IFinding,
+    number,
+    number,
+    number | undefined,
+  ][] = [];
   const coverage: Map<string, IAutoMovieInspectionDiagnostics.ICoverage> = new Map();
   for (const [index, finding] of (diagnostics ?? []).entries()) {
     const location: (typeof finding)["location"] = finding.location;
@@ -48,8 +58,16 @@ export function projectMotionDiagnostics(
       ? frameAt(second)
       : undefined;
     if (interval !== undefined) {
-      if (interval.end >= 0 && interval.start <= duration)
-        intervals.push([projected, frameAt(interval.start), frameAt(interval.end), frame]);
+      if (interval.end >= 0 && interval.start <= duration) {
+        const { point, ...witness }: IAutoMovieInspectionDiagnostics.IWitness = projected.witness;
+        intervals.push([
+          projected,
+          point === undefined ? projected : { ...projected, witness },
+          frameAt(interval.start),
+          frameAt(interval.end),
+          frame,
+        ]);
+      }
     } else if (second === undefined) untimed.push(projected);
     else if (frame !== undefined) {
       const existing: IAutoMovieInspectionDiagnostics.IFinding[] | undefined = instants.get(frame);
@@ -60,31 +78,48 @@ export function projectMotionDiagnostics(
   const timed: readonly IAutoMovieInspectionDiagnostics.IFinding[] = [...instants.values()].flat().sort(
     (a, b): number => a.witness.time!.filmTime - b.witness.time!.filmTime,
   );
-  return (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => {
+  return (
+    filmTime: number,
+    window?: IAutoMovieInspectionDiagnostics.IInterval,
+    exact: boolean = false,
+  ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => {
     const frame: number = frameAt(filmTime);
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [...untimed];
-    if (window === undefined) findings.push(...(instants.get(frame) ?? []));
+    if (window === undefined && !exact) findings.push(...(instants.get(frame) ?? []));
     else {
+      const start: number = window?.start ?? filmTime;
       let first: number = 0;
       let last: number = timed.length;
       while (first < last) {
         const middle: number = Math.floor((first + last) / 2);
-        if (timed[middle]!.witness.time!.filmTime < window.start) first = middle + 1;
+        if (timed[middle]!.witness.time!.filmTime < start) first = middle + 1;
         else last = middle;
       }
-      for (let i: number = first; i < timed.length && timed[i]!.witness.time!.filmTime < window.end; ++i)
-        findings.push(timed[i]!);
-    }
-    for (const [finding, firstFrame, endFrame, witnessFrame] of intervals) {
-      const span: IAutoMovieInspectionDiagnostics.IInterval = finding.witness.interval!;
-      if (window === undefined ? frame < firstFrame || frame > endFrame : span.end < window.start || span.start >= window.end) continue;
-      const second: number | undefined = finding.witness.time?.filmTime;
-      if (finding.witness.point === undefined || second === undefined || (window === undefined ? witnessFrame === frame : second >= window.start && second < window.end))
+      for (let i: number = first; i < timed.length; ++i) {
+        const finding: IAutoMovieInspectionDiagnostics.IFinding = timed[i]!;
+        const second: number = finding.witness.time!.filmTime;
+        if (window === undefined ? second !== filmTime : second >= window.end) break;
         findings.push(finding);
-      else {
-        const { point: _point, ...witness }: IAutoMovieInspectionDiagnostics.IWitness = finding.witness;
-        findings.push({ ...finding, witness });
       }
+    }
+    for (const [finding, summary, firstFrame, endFrame, witnessFrame] of intervals) {
+      const span: IAutoMovieInspectionDiagnostics.IInterval = finding.witness.interval!;
+      if (
+        window !== undefined
+          ? span.end < window.start || span.start >= window.end
+          : exact
+            ? filmTime < span.start || filmTime > span.end
+            : frame < firstFrame || frame > endFrame
+      ) continue;
+      const second: number | undefined = finding.witness.time?.filmTime;
+      const witnessHere: boolean =
+        second === undefined ||
+        (window !== undefined
+          ? second >= window.start && second < window.end
+          : exact
+            ? second === filmTime
+            : witnessFrame === frame);
+      findings.push(witnessHere ? finding : summary);
     }
     return {
       findings,

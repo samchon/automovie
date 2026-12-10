@@ -309,7 +309,11 @@ export function inspectFilmProduction(
   const preparedMotion: ReturnType<NonNullable<IInspectFilmProductionProps["motionDiagnostics"]>> | undefined =
     sample.mode === "viewer"
       ? undefined
-      : props.motionDiagnostics?.(sample.time.filmTime, sample.witnessWindow);
+      : props.motionDiagnostics?.(
+          sample.time.filmTime,
+          sample.witnessWindow,
+          sample.mode === "capture" && sample.time.outputFrame === undefined,
+        );
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
     layers.length === 1 && layers[0]!.shotPath !== undefined
       ? { path: layers[0]!.shotPath, time: layers[0]!.localSeconds }
