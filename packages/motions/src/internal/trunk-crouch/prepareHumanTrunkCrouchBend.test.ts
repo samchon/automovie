@@ -51,12 +51,15 @@ describe("prepareHumanTrunkCrouchBend", () => {
     ]);
   });
 
-  test("returns every joint on the one fall", () => {
+  test("plays the ascent as the descent reversed", () => {
     const { shares, atShare } = record();
     const bend = prepareHumanTrunkCrouchBend(influence, { ankle: 0.25, pelvis: 0.5 }, 12, atShare);
     bend(posture, 2.75);
-    const fall: number = jerk(0.25);
-    assert.deepEqual(shares, [{ knee: fall, ankle: fall, pelvis: fall }]);
+    // A quarter of the fall before its end, the mirror of a quarter of the
+    // rise: the ankle has not left its peak (its own fall is the last 0.25 s),
+    // the pelvis is half down (its last 0.5 s), the knee a quarter of the way
+    // from upright.
+    assert.deepEqual(shares, [{ knee: jerk(0.25), ankle: 1, pelvis: 0.5 }]);
   });
 
   test("inclines the trunk by the authored pitch at every second", () => {
