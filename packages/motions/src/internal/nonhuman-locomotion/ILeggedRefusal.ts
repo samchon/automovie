@@ -1,10 +1,10 @@
-import type { IAutoMovieMotionLegged } from "./IAutoMovieMotionLegged";
+import type { IAutoMovieErrorRange } from "@automovie/interface";
 
 /**
  * A plan refused, naming the field to change: the first defect found in the
  * trajectory, the cues or the body.
  */
-export interface IAutoMovieMotionLeggedFailure {
+export interface ILeggedRefusal {
   /** The discriminator. */
   success: false;
 
@@ -26,7 +26,7 @@ export interface IAutoMovieMotionLeggedFailure {
   value: unknown;
 
   /** The values accepted there, when a range states them; null otherwise. */
-  feasible: IAutoMovieMotionLegged.IRange | null;
+  feasible: IAutoMovieErrorRange | null;
 
   /** Why it is refused. */
   reason: string;

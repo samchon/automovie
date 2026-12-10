@@ -1,6 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieSecondaryChainCapsule } from "./IAutoMovieSecondaryChainCapsule";
 import type { IAutoMovieSecondaryChainPlane } from "./IAutoMovieSecondaryChainPlane";
 import type { IAutoMovieSecondaryChainSphere } from "./IAutoMovieSecondaryChainSphere";
@@ -136,21 +138,6 @@ export namespace IAutoMovieSecondaryChain {
     sample: (t: number) => IPose;
   }
 
-  /** A prepared chain. */
-  export interface ISuccess {
-    /** The discriminator. */
-    success: true;
-
-    /** The prepared chain. */
-    value: IPrepared;
-  }
-
-  /** A chain outside the oscillator's domain. */
-  export interface IFailure {
-    /** The discriminator. */
-    success: false;
-
-    /** Which condition the chain breaks. */
-    reason: string;
-  }
+  /** The prepared chain or every independent invalid input. */
+  export type IResult = IAutoMovieValidation<IPrepared, IAutoMovieConstraintError>;
 }

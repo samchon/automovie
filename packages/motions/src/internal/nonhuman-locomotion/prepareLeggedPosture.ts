@@ -17,6 +17,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { ILeggedPosePreparation } from "./ILeggedPosePreparation";
 
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IPostureFoot } from "./IPostureFoot";
@@ -38,7 +39,7 @@ export function prepareLeggedPosture<
   Link extends string,
 >(
   props: IAutoMovieMotionLegged.IPose<Gait, Effector, Link>,
-): IAutoMovieMotionLegged.IPoseResult<Link> {
+): ILeggedPosePreparation<Link> {
   const { entity, keys, ground } = props;
   if (keys.length < 2)
     return refuseLeggedPosture("keys", keys.length, "Give at least two posture keys.");

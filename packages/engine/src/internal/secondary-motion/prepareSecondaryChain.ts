@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieQuaternion,
   IAutoMovieSecondaryChain,
   IAutoMovieTransform,
@@ -63,27 +64,36 @@ import { refuse } from "./secondary-chain/refuse";
 export function prepareSecondaryChain(
   props: IAutoMovieSecondaryChain.IProps,
   step: number,
-): IAutoMovieSecondaryChain.ISuccess | IAutoMovieSecondaryChain.IFailure {
+): IAutoMovieSecondaryChain.IResult {
+  const errors: IAutoMovieConstraintError[] = [];
   if (props.end <= props.start)
-    return refuse("the interval must end after it starts");
-  if (step <= 0) return refuse("the knot step must be positive");
+    errors.push(refuse("$input.end", props.end, "a second after start",
+      "the interval must end after it starts", "give the chain an end later than its start", "temporal"));
+  if (step <= 0)
+    errors.push(refuse("$input.step", step, "positive seconds",
+      "the knot step must be positive", "give a positive knot spacing"));
   let previous: IAutoMovieVector3 = props.root;
   const offsets: IAutoMovieVector3[] = [];
   for (let index: number = 0; index < props.joints.length; ++index) {
     const joint: IAutoMovieSecondaryChain.IJoint = props.joints[index]!;
+    const path: string = `$input.joints[${index}]`;
     if (joint.frequency <= 0)
-      return refuse(`joint ${index} needs a positive natural frequency`);
+      errors.push(refuse(`${path}.frequency`, joint.frequency, "positive hertz",
+        `joint ${index} needs a positive natural frequency`, "give the joint a positive frequency"));
     if (joint.damping < 0)
-      return refuse(`joint ${index} needs a nonnegative damping ratio`);
+      errors.push(refuse(`${path}.damping`, joint.damping, "a nonnegative ratio",
+        `joint ${index} needs a nonnegative damping ratio`, "give the joint a nonnegative damping ratio"));
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       joint.tip,
       previous,
     );
     if (AutoMovieEngineVector3.length(offset) === 0)
-      return refuse(`joint ${index} needs a positive length`);
+      errors.push(refuse(`${path}.tip`, joint.tip, "a point apart from the segment's base",
+        `joint ${index} needs a positive length`, "move the joint tip away from its base"));
     offsets.push(offset);
     previous = joint.tip;
   }
+  if (errors.length !== 0) return { success: false, errors };
 
   const count: number = Math.max(
     INTERVALS,
@@ -197,5 +207,5 @@ export function prepareSecondaryChain(
     return { segments };
   }
 
-  return { success: true, value: { sample } };
+  return { success: true, data: { sample } };
 }

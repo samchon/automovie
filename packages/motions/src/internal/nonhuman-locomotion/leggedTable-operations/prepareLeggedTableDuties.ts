@@ -1,8 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
-  IAutoMovieMotionLeggedFailure,
 } from "@automovie/interface";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 
 import type { IDuties } from "./IDuties";
 import type { ILeggedTableDutyPoint } from "./ILeggedTableDutyPoint";
@@ -19,7 +19,7 @@ import { readLeggedTableGait } from "./readLeggedTableGait";
 export function prepareLeggedTableDuties<Gait extends string, Effector extends string>(
   reading: ILeggedTableReading<Gait, Effector>,
   name: Gait,
-): { success: true; value: IDuties } | IAutoMovieMotionLeggedFailure {
+): { success: true; value: IDuties } | ILeggedRefusal {
   const rows: readonly IAutoMovieGaitTable.IRow<string>[] =
     readLeggedTableGait(reading, name).rows;
   const points: ILeggedTableDutyPoint[] = [];
@@ -41,7 +41,7 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
           }`,
           value: stance,
           feasible: {
-            type: "range",
+            kind: "range",
             minimum: 0,
             maximum: row.stride,
             unit: "s",

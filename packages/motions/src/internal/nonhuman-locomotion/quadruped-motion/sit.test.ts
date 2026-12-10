@@ -25,7 +25,7 @@ function equals<T>(title: string, actual: T, expected: T): void {
  * Scenarios:
  *
  * 1. The three plans publish their authored endpoint seconds and posture keys.
- * 2. Both hind paws stay within 5 mm of their standing footprints at the
+ * 2. All four paws stay within 5 mm of their standing footprints at the
  *    sampled seconds. The haunches meet the floor within 2 mm at the seated
  *    endpoints and across the hold between sit and rise. The seated keys
  *    retain the authored tail turn.
@@ -118,7 +118,7 @@ describe("legged quadruped actions", () => {
       for (const time of times) {
         const frame: IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> =
           display.pose(plan.pose(time));
-        for (const paw of ["leftHind", "rightHind"] as const)
+        for (const paw of ["leftFore", "rightFore", "leftHind", "rightHind"] as const)
           predicate(
             `${paw} holds at ${time} in the plan starting at ${plan.start}`,
             AutoMovieEngineVector3.distance(
@@ -203,8 +203,8 @@ describe("legged quadruped actions", () => {
     predicate(
       "sitting requires a pelvis effector",
       !missingPelvis.success &&
-        missingPelvis.axis === "entity.effectors" &&
-        missingPelvis.value === "pelvis",
+        missingPelvis.errors[0]!.axis === "entity.effectors" &&
+        missingPelvis.errors[0]!.value === "pelvis",
     );
     const coincident = quadrupedStand({
       ...context,
@@ -215,8 +215,8 @@ describe("legged quadruped actions", () => {
     predicate(
       "the second stand key must follow the first",
       !coincident.success &&
-        coincident.axis === "keys[1].time" &&
-        coincident.value === 5.25,
+        coincident.errors[0]!.axis === "keys[1].time" &&
+        coincident.errors[0]!.value === 5.25,
     );
     const still: IAutoMovieMotionLegged.IPoseShake<AutoMovieQuadrupedLink> = {
       ...window,
@@ -228,7 +228,7 @@ describe("legged quadruped actions", () => {
     });
     predicate(
       "a shake requires a positive rate",
-      !zeroRate.success && zeroRate.axis === "shakes[0]" && zeroRate.value === still,
+      !zeroRate.success && zeroRate.errors[0]!.axis === "shakes[0]" && zeroRate.errors[0]!.value === still,
     );
 
     const attention = {
@@ -250,8 +250,8 @@ describe("legged quadruped actions", () => {
     for (const [seated, cues] of rows) {
       const result: IAutoMovieMotionLegged.IPoseResult<AutoMovieQuadrupedLink> =
         quadrupedAttend({ ...attention, seated });
-      if (!result.success) throw new Error(`${result.axis} ${result.reason}`);
-      const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.value;
+      if (!result.success) throw new Error(`${result.errors[0]!.axis} ${result.errors[0]!.reason}`);
+      const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.data;
       equals<readonly string[]>(
         "the authored response selects the posture cues",
         plan.instants.map(({ name }): string => name),
@@ -285,7 +285,7 @@ describe("legged quadruped actions", () => {
     });
     predicate(
       "the optional seat must follow focus",
-      !badSeat.success && badSeat.axis === "keys[3].time" && badSeat.value === 14,
+      !badSeat.success && badSeat.errors[0]!.axis === "keys[3].time" && badSeat.errors[0]!.value === 14,
     );
 
     function haunches(
@@ -302,8 +302,8 @@ describe("legged quadruped actions", () => {
     first: IAutoMovieMotionEntityPlan.IInstant,
     last: IAutoMovieMotionEntityPlan.IInstant,
   ): IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> {
-    if (!result.success) throw new Error(`${result.axis} ${result.reason}`);
-    const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.value;
+    if (!result.success) throw new Error(`${result.errors[0]!.axis} ${result.errors[0]!.reason}`);
+    const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.data;
     equals(
       `${first.name} to ${last.name} instants`,
       plan.instants,

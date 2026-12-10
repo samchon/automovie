@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDog, AutoMovieArchetypeHorse, AutoMovieArchetypeQuadr
 import { AutoMovieEngineEntity, AutoMovieEngineMotionTrajectoryPlanner, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionChain, AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics, AutoMovieEngineWorld } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3, AutoMovieQuadrupedLink, IAutoMovieArticulatedRig, IAutoMovieEffector, IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionLegged, IAutoMovieMotionLeggedMoved, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieModel, IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieMotionGround, IAutoMovieWorldGroundSample, IAutoMovieWorldSurface } from "@automovie/interface";
 import { move as leggedMove } from "./move";
+import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
 
 /** Assert deep equality, naming the check. */
 function equals<T>(title: string, actual: T, expected: T): void {
@@ -467,7 +468,7 @@ describe("legged move", () => {
     const axis: (changed: Partial<Move>) => string | null = (
       changed: Partial<Move>,
     ): string | null => {
-      const result: IAutoMovieMotionLegged.IMoveResult<
+      const result: ILeggedMovePreparation<
         AutoMovieArchetypeQuadrupedGait.Gait,
         string,
         AutoMovieQuadrupedLink
@@ -655,7 +656,7 @@ describe("legged move", () => {
     string,
     AutoMovieQuadrupedLink
   > {
-    const result: IAutoMovieMotionLegged.IMoveResult<
+    const result: ILeggedMovePreparation<
       AutoMovieArchetypeQuadrupedGait.Gait,
       string,
       AutoMovieQuadrupedLink

@@ -1,16 +1,16 @@
 import type { IAutoMovieMotionHumanRefusal } from "../motion/IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieError } from "./IAutoMovieError";
 
-/** An unrealized human action or a plausibility finding about its motion. */
+/** An unrealized performer or entity action, or a finding about its motion. */
 export interface IAutoMovieMotionError
   extends IAutoMovieError<"motion", IAutoMovieMotionHumanRefusal.Kind> {
-  /** Name of the performer whose action was prepared. */
+  /** The performer or entity id. Empty for a law called without either. */
   readonly performer: string;
 
   /** Name of the affected action. */
   readonly act: string;
 
-  /** One-based occurrence in the performer's chain, zero before placement. */
+  /** One-based occurrence in the performer's chain. Zero for an unscheduled law. */
   readonly instance: number;
 
   /** Action parameter or composition axis that produced the finding. */

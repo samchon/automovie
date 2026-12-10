@@ -4,11 +4,11 @@ import {
   type IAutoMovieEngineMotionKeyChannelVector,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionLeggedFailure,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { ILeggedRefusal } from "./ILeggedRefusal";
 
 import type { ILimbKey } from "./ILimbKey";
 import type { IPostureLimb } from "./IPostureLimb";
@@ -18,7 +18,7 @@ import { refuseLeggedPosture } from "./refuseLeggedPosture";
 /** Sample the limb's tip and joint guides on one clock. */
 export function prepareLeggedPostureLimbCurves<Link extends string>(
   limb: IPostureLimb<Link>,
-): IPostureLimbReader<Link> | IAutoMovieMotionLeggedFailure {
+): IPostureLimbReader<Link> | ILeggedRefusal {
   const { keys, links, parent, close, bend } = limb;
   const interpolation: IAutoMovieEngineMotionKeyChannelRotation["interpolation"] =
     keys.map(

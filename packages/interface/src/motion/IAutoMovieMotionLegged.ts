@@ -1,11 +1,11 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieGaitTable } from "./IAutoMovieGaitTable";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
-import type { IAutoMovieMotionLeggedFailure } from "./IAutoMovieMotionLeggedFailure";
 import type { IAutoMovieMotionLeggedMoved } from "./IAutoMovieMotionLeggedMoved";
-import type { IAutoMovieMotionLeggedPosed } from "./IAutoMovieMotionLeggedPosed";
 import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 
 /**
@@ -339,41 +339,18 @@ export namespace IAutoMovieMotionLegged {
     tail?: Link;
   }
 
-  /** A moved entity, or the first defect found. */
+  /** A moved entity or its motion preparation errors. */
   export type IMoveResult<
     Gait extends string = string,
     Effector extends string = string,
     Link extends string = string,
-  > =
-    | IAutoMovieMotionLeggedMoved<Gait, Effector, Link>
-    | IAutoMovieMotionLeggedFailure;
+  > = IAutoMovieValidation<IAutoMovieMotionLeggedMoved<Gait, Effector, Link>, IAutoMovieMotionError>;
 
-  /** A planned footfall sequence. */
-  export interface ISuccess<
+  /** The footfall sequence or its motion preparation errors. */
+  export type IPlanResult<
     Gait extends string = string,
     Effector extends string = string,
-  > {
-    /** The discriminator. */
-    success: true;
-
-    /** The plan. */
-    value: IAutoMovieMotionLegged.IPlan<Gait, Effector>;
-  }
-
-  /** An accepted range. */
-  export interface IRange {
-    /** The discriminator. */
-    type: "range";
-
-    /** The least accepted value; null when unbounded. */
-    minimum: number | null;
-
-    /** The greatest accepted value; null when unbounded. */
-    maximum: number | null;
-
-    /** The unit. */
-    unit: string;
-  }
+  > = IAutoMovieValidation<IPlan<Gait, Effector>, IAutoMovieMotionError>;
 
   /**
    * A four-legged posture an act passes through: standing square, head to the
@@ -460,6 +437,5 @@ export namespace IAutoMovieMotionLegged {
 
   /** `pose`'s result. */
   export type IPoseResult<Link extends string = string> =
-    | IAutoMovieMotionLeggedPosed<Link>
-    | IAutoMovieMotionLeggedFailure;
+    IAutoMovieValidation<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError>;
 }

@@ -33,6 +33,7 @@ export function prepareLeggedFittedArticulation(
   // The guide of the keys the placement last measured, which are the keys it
   // returns: each placement round builds it once for its error.
   let guide!: LeggedArticulationGuide;
+  let worst: { time: number; position: number; attitude: number; error: number } | undefined;
   try {
     placeHumanFittedKeys<ILeggedFittedArticulationKey>({
       times: props.times,
@@ -48,11 +49,16 @@ export function prepareLeggedFittedArticulation(
           throw new RangeError(
             `The foot misses its goal by ${miss} m at ${time} s, outside ${RIGID} m.`,
           );
+        const attitude: number = readLeggedAttitudeDegrees(frame.rotation, goal.rotation);
+        if (goal.planted === true && attitude > SITE_ATTITUDE)
+          throw new RangeError(
+            `The planted foot misses its attitude by ${attitude} degrees at ${time} s, outside ${SITE_ATTITUDE} degrees.`,
+          );
         return {
           time,
           rate: props.rates.get(time) ?? "both",
           rotations,
-          flat: readLeggedAttitudeDegrees(frame.rotation, goal.rotation) <= SITE_ATTITUDE,
+          flat: attitude <= SITE_ATTITUDE,
         };
       },
       error(
@@ -60,6 +66,7 @@ export function prepareLeggedFittedArticulation(
         times: readonly number[],
       ): (t: number) => number {
         guide = prepareLeggedArticulation(keys);
+        worst = undefined;
         const firstAfter: (t: number) => number =
           AutoMovieEngineKeyframeSearch.prepareFirstAfter(
             times.length,
@@ -74,19 +81,24 @@ export function prepareLeggedFittedArticulation(
             if (error instanceof RangeError) return Infinity;
             throw error;
           }
-          const miss: number =
-            AutoMovieEngineVector3.distance(frame.position, goal.target) / RIGID;
-          // When a fitted end could reach only the point, the curve keeps
-          // that point. An unattainable sole attitude is not a second target.
+          const position: number = AutoMovieEngineVector3.distance(frame.position, goal.target);
+          const attitude: number = readLeggedAttitudeDegrees(frame.rotation, goal.rotation);
           const next: number = firstAfter(t);
-          return keys[next - 1]!.flat && keys[next]!.flat
-            ? Math.max(miss, readLeggedAttitudeDegrees(frame.rotation, goal.rotation) / SITE_ATTITUDE)
-            : miss;
+          const error: number = goal.planted === true || (keys[next - 1]!.flat && keys[next]!.flat)
+            ? Math.max(position / RIGID, attitude / SITE_ATTITUDE)
+            : position / RIGID;
+          if (error > (worst?.error ?? 1)) worst = { time: t, position, attitude, error };
+          return error;
         };
       },
     });
     return { success: true, value: guide };
   } catch (error) {
+    if (error instanceof AutoMovieMotionHumanRefusal && worst !== undefined && error.value === worst.time)
+      return {
+        success: false,
+        reason: `The displayed sole differs by ${worst.position} m and ${worst.attitude} degrees at ${worst.time} s. ${error.reason}`,
+      };
     if (
       error instanceof AutoMovieMotionHumanRefusal ||
       error instanceof RangeError

@@ -31,9 +31,7 @@ export function prepareHumanFollowChain(
 ): IAutoMovieSecondaryChain.IPrepared {
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.prepareLocalPoint(opened);
-  const result:
-    | IAutoMovieSecondaryChain.ISuccess
-    | IAutoMovieSecondaryChain.IFailure =
+  const result: IAutoMovieSecondaryChain.IResult =
     AutoMovieEngineMotionSecondary.prepare({
       root: local(links[0]!.position),
       joints: props.chain.map(
@@ -69,8 +67,8 @@ export function prepareHumanFollowChain(
       kind: "parameter",
       axis: "chain",
       value: props.chain,
-      reason: `the chain cannot follow: ${result.reason}`,
+      reason: `the chain cannot follow: ${result.errors.map(({ reason }) => reason).join(". ")}`,
       fix: "name bones whose tips lie apart from their bases",
     });
-  return result.value;
+  return result.data;
 }

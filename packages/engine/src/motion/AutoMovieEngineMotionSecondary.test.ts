@@ -56,12 +56,10 @@ describe("AutoMovieEngineMotionSecondary.prepare", (): void => {
   function prepared(
     props: IAutoMovieSecondaryChain.IProps,
   ): IAutoMovieSecondaryChain.IPrepared {
-    const result:
-      | IAutoMovieSecondaryChain.ISuccess
-      | IAutoMovieSecondaryChain.IFailure =
+    const result: IAutoMovieSecondaryChain.IResult =
       AutoMovieEngineMotionSecondary.prepare(props);
-    if (!result.success) throw new Error(result.reason);
-    return result.value;
+    if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join(". "));
+    return result.data;
   }
 
   /*
@@ -437,8 +435,8 @@ describe("AutoMovieEngineMotionSecondary.prepare", (): void => {
         end: 2,
         step: 0.5,
       });
-      if (!result.success) throw new Error(result.reason);
-      const chain: IAutoMovieSecondaryChain.IPrepared = result.value;
+      if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join(". "));
+      const chain: IAutoMovieSecondaryChain.IPrepared = result.data;
       for (const t of [1.5, 0.5, 1.5, 0.5])
         assert.ok(
           vclose(chain.sample(t).segments[0]!.tip, t < 1 ? rim : tip, 1e-12),
@@ -566,10 +564,10 @@ describe("AutoMovieEngineMotionSecondary.prepare", (): void => {
     function prepare(
       input: IAutoMovieSecondaryChain.IProps,
     ): IAutoMovieSecondaryChain.IPrepared {
-      const result: IAutoMovieSecondaryChain.ISuccess | IAutoMovieSecondaryChain.IFailure =
+      const result: IAutoMovieSecondaryChain.IResult =
         AutoMovieEngineMotionSecondary.prepare(input);
-      if (!result.success) throw new Error(result.reason);
-      return result.value;
+      if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join(". "));
+      return result.data;
     }
   });
 });

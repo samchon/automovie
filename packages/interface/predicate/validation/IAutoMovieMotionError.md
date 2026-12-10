@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The action occurrence, performer and axis locate a refusal or warning. Instance zero means the action has yet to be placed.
+The action occurrence, performer or entity, and axis locate a refusal or warning. An unscheduled law reports occurrence zero.
 
 ## @evidence contracts/development/design.md#principled-representation
 

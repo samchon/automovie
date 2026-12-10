@@ -1,7 +1,6 @@
 import type { AutoMovieEngineGroundImprint } from "@automovie/engine";
 import type {
   IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionLeggedMoved,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,6 +11,7 @@ import {
   plan as planImplementation,
   pose as poseImplementation,
 } from "../internal/nonhuman-locomotion/legged";
+import { validateLeggedPreparation } from "../internal/nonhuman-locomotion/validateLeggedPreparation";
 
 /**
  * Legged locomotion of any entity with a gait table along a trajectory: each
@@ -103,10 +103,12 @@ export namespace AutoMovieMotionLegged {
    */
   export function plan<Gait extends string, Effector extends string>(
     props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
-  ):
-    | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
-    | IAutoMovieMotionLeggedFailure {
-    return planImplementation<Gait, Effector>(props);
+  ): IAutoMovieMotionLegged.IPlanResult<Gait, Effector> {
+    return validateLeggedPreparation(
+      planImplementation<Gait, Effector>(props),
+      ({ value }): IAutoMovieMotionLegged.IPlan<Gait, Effector> => value,
+      "plan",
+    );
   }
 
   /**
@@ -176,7 +178,7 @@ export namespace AutoMovieMotionLegged {
    *     neck: "neck",
    *     tail: "tail",
    *   });
-   *   if (moved.success) moved.plan.pose(4); // the horse 4 s into the trajectory
+   *   if (moved.success) moved.data.plan.pose(4); // the horse 4 s into the trajectory
    *
    * @param props The footfall plan's props, the entity, its neck and tail
    *   links, the ground and any turn lean.
@@ -201,7 +203,12 @@ export namespace AutoMovieMotionLegged {
   >(
     props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
   ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
-    return moveImplementation<Gait, Effector, Link>(props);
+    return validateLeggedPreparation(
+      moveImplementation<Gait, Effector, Link>(props),
+      ({ plan, footfalls }): IAutoMovieMotionLeggedMoved<Gait, Effector, Link> => ({ plan, footfalls }),
+      "move",
+      props.entity.id,
+    );
   }
 
   /**
@@ -263,6 +270,11 @@ export namespace AutoMovieMotionLegged {
   >(
     props: IAutoMovieMotionLegged.IPose<Gait, Effector, Link>,
   ): IAutoMovieMotionLegged.IPoseResult<Link> {
-    return poseImplementation<Gait, Effector, Link>(props);
+    return validateLeggedPreparation(
+      poseImplementation<Gait, Effector, Link>(props),
+      ({ value }) => value,
+      "pose",
+      props.entity.id,
+    );
   }
 }

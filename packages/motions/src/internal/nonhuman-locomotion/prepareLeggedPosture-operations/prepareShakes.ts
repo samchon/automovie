@@ -3,9 +3,9 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieArticulatedRig,
   IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { refuseLeggedPosture } from "../refuseLeggedPosture";
@@ -22,7 +22,7 @@ export function prepareShakes<Link extends string>(
   supports: readonly Link[],
   start: number,
   end: number,
-): Shake<Link>[] | IAutoMovieMotionLeggedFailure {
+): Shake<Link>[] | ILeggedRefusal {
   const readers: Shake<Link>[] = [];
   for (const [i, window] of windows.entries()) {
     if (

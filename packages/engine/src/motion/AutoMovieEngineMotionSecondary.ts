@@ -29,7 +29,7 @@ export namespace AutoMovieEngineMotionSecondary {
    */
   export function prepare(
     props: IAutoMovieSecondaryChain.IProps,
-  ): IAutoMovieSecondaryChain.ISuccess | IAutoMovieSecondaryChain.IFailure {
+  ): IAutoMovieSecondaryChain.IResult {
     return secondaryPrepare(props);
   }
 }

@@ -75,8 +75,8 @@ describe("legged postures sit", () => {
     ] as const;
     const result = AutoMovieMotionLegged.pose({ entity, table, body, keys });
     if (!result.success)
-      throw new Error(`Sit refused: ${result.axis} ${String(result.value)} ${result.reason}`);
-    const plan = result.value;
+      throw new Error(`Sit refused: ${result.errors[0]!.axis} ${String(result.errors[0]!.value)} ${result.errors[0]!.reason}`);
+    const plan = result.data;
     function frame(t: number): IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> {
       return prepared.pose(plan.pose(t));
     }
@@ -132,14 +132,21 @@ describe("legged postures sit", () => {
       body,
       keys,
     });
-    assert.ok(!noSeat.success && noSeat.axis === "entity.effectors", "a sit requests a real pelvis contact");
+    assert.ok(!noSeat.success && noSeat.errors[0]!.axis === "entity.effectors", "a sit requests a real pelvis contact");
+    const [error] = noSeat.errors;
+    assert.equal(error?.domain, "motion");
+    assert.equal(error?.severity, "error");
+    assert.equal(error?.act, "pose");
+    assert.equal(error?.location?.subject, entity.id);
+    assert.equal(error?.value, "pelvis");
+    assert.equal("data" in noSeat, false);
     const coincident = AutoMovieMotionLegged.pose({
       entity,
       table,
       body,
       keys: [keys[0], { ...keys[1], time: keys[0].time }],
     });
-    assert.ok(!coincident.success && coincident.axis === "keys[1].time", "coincident keys refuse");
+    assert.ok(!coincident.success && coincident.errors[0]!.axis === "keys[1].time", "coincident keys refuse");
     const noGroundUnderSeat = AutoMovieMotionLegged.pose({
       entity,
       table,
@@ -155,8 +162,8 @@ describe("legged postures sit", () => {
         },
       },
     });
-    assert.ok(!noGroundUnderSeat.success && noGroundUnderSeat.axis === "ground" &&
-        noGroundUnderSeat.reason.includes("Terrain ends behind the paws"), "a seated pelvis also needs a ground height");
+    assert.ok(!noGroundUnderSeat.success && noGroundUnderSeat.errors[0]!.axis === "ground" &&
+        noGroundUnderSeat.errors[0]!.reason.includes("Terrain ends behind the paws"), "a seated pelvis also needs a ground height");
   });
 });
 

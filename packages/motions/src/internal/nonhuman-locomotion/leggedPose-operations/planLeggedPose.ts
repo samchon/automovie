@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
@@ -19,7 +20,6 @@ import type {
   IAutoMovieMotionChain,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionPose,
   IAutoMovieMotionStride,
   IAutoMovieMotionTrajectory,
@@ -29,6 +29,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { type ILeggedArticulationKey } from "../leggedArticulation-operations/ILeggedArticulationKey";
@@ -37,6 +38,8 @@ import { STRAIGHT } from "../leggedArticulation-operations/STRAIGHT";
 import { prepareAdvance } from "../leggedArticulation-operations/prepareAdvance";
 import { prepareLeggedArticulation } from "../leggedArticulation-operations/prepareLeggedArticulation";
 import { prepareLeggedArticulationClosure } from "../leggedArticulation-operations/prepareLeggedArticulationClosure";
+import { prepareLeggedArticulationProjection } from "../leggedArticulation-operations/prepareLeggedArticulationProjection";
+import { prepareLeggedReachAdjustment } from "../leggedArticulation-operations/prepareLeggedReachAdjustment";
 import { readLeggedArticulationSide } from "../leggedArticulation-operations/readLeggedArticulationSide";
 import { leggedRange } from "../leggedRange";
 import { type ILeggedSwingFoldBound } from "../leggedSwingFold-operations/ILeggedSwingFoldBound";
@@ -47,6 +50,7 @@ import { readLeggedTableLead } from "../leggedTable-operations/readLeggedTableLe
 import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
 import { wrapLeggedTablePhase } from "../leggedTable-operations/wrapLeggedTablePhase";
 import { prepareLeggedFittedArticulation } from "../prepareLeggedFittedArticulation";
+import { readLeggedAttitudeDegrees } from "../leggedFittedArticulation-operations/readLeggedAttitudeDegrees";
 import { prepareLeggedGround } from "../prepareLeggedGround";
 import { refuseLeggedPosture } from "../refuseLeggedPosture";
 import type { ILeggedPoseArticulationKey } from "./ILeggedPoseArticulationKey";
@@ -77,7 +81,7 @@ export function planLeggedPose<
   Link extends string,
 >(
   props: ILeggedPoseProps<Gait, Effector, Link>,
-): IAutoMovieMotionEntityPlan<Link> | IAutoMovieMotionLeggedFailure {
+): IAutoMovieMotionEntityPlan<Link> | ILeggedRefusal {
   const { reading, footfalls, trajectory, entity, prepared, neck, ground } = props;
   function boneOf(
     link: Link,
@@ -613,8 +617,9 @@ export function planLeggedPose<
   // ancestors are posed (`IAutoMovieEntity.IPrepared.links`), each to the
   // frame the whole pose gives it, as ozz's local-to-model job converts
   // only the joints asked for.
-  const verifiesSphericalPath = limbs.some(
-    (limb) => limb.side === null && limb.chain.length > 1,
+  const verifyPath: boolean[] = limbs.map(
+    (limb: ILeggedPoseLimb<Link>): boolean => limb.chain.length > 1 &&
+      (limb.side === null || limb.chain.some(({ limit }) => limit.type !== "free")),
   );
   const carriedLinks: readonly Link[] = [...new Set<Link>([
     ...limbs.flatMap((limb: ILeggedPoseLimb<Link>): Link[] => [
@@ -1009,8 +1014,14 @@ export function planLeggedPose<
   }
   const articulations: (LeggedArticulationGuide | null)[] =
     prepareArticulations();
+  const closers: (ReturnType<typeof prepareLeggedArticulationClosure> | null)[] =
+    limbs.map((limb: ILeggedPoseLimb<Link>, k: number) =>
+      articulations[k] === null || limb.side === null
+        ? null
+        : prepareLeggedArticulationClosure(limb.chain, limb.side),
+    );
 
-  if (verifiesSphericalPath) {
+  if (verifyPath.some(Boolean)) {
     const times: number[] = [...new Set([
       from,
       last,
@@ -1026,7 +1037,15 @@ export function planLeggedPose<
       ),
     ])].filter((time) => time >= from && time <= last).sort((a, b) => a - b);
     for (const [k, limb] of limbs.entries()) {
-      if (limb.side !== null || limb.chain.length === 1) continue;
+      if (!verifyPath[k]) continue;
+      const guide: LeggedArticulationGuide | null = articulations[k]!;
+      const close: ReturnType<typeof prepareLeggedArticulationClosure> | null = closers[k]!;
+      const project: ReturnType<typeof prepareLeggedArticulationProjection> =
+        prepareLeggedArticulationProjection(limb.chain);
+      const adjust: ReturnType<typeof prepareLeggedReachAdjustment> =
+        prepareLeggedReachAdjustment(limb.chain, limb.point);
+      const hold = (turns: readonly IAutoMovieQuaternion[]): IAutoMovieQuaternion[] =>
+        turns.map((turn: IAutoMovieQuaternion, j: number): IAutoMovieQuaternion => project[j]!(turn));
       const tipLink: Link = limb.effector.link;
       // The tip from its parent's frame for an exact carriage, and the full read
       // of the tip for a capped one, both bound once for the limb.
@@ -1035,32 +1054,56 @@ export function planLeggedPose<
       const display: (pose: IAutoMovieMotionPose<Link>) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =
         prepared.links?.([tipLink]) ??
         ((pose: IAutoMovieMotionPose<Link>) => prepared.pose(pose).links);
+      function sample(
+        t: number,
+        rotations: readonly IAutoMovieQuaternion[],
+      ): IAutoMovieRigidTransform {
+        const { root, links, body }: ILeggedPoseCarried<Link> = carriedKey(t);
+        const held: readonly IAutoMovieQuaternion[] = hold(rotations);
+        let tip: IAutoMovieRigidTransform | undefined;
+        // A capped carriage approximates the recomposed world positions.
+        // Only a frame from the ordinary read is exact enough to lend here.
+        if (!body.translated)
+          tip = fromParent?.(body.links[limb.parent]!, held);
+        if (tip === undefined) {
+          const driven: Partial<Record<Link, IAutoMovieQuaternion>> = { ...links };
+          for (const [j, link] of limb.effector.chain.entries())
+            driven[link] = held[j]!;
+          tip = display({ root, links: driven, travels: {} })[tipLink]!;
+        }
+        return {
+          position: AutoMovieEngineVector3.add(
+            tip.position,
+            AutoMovieEngineQuaternion.rotateVector(tip.rotation, limb.point),
+          ),
+          rotation: tip.rotation,
+        };
+      }
       const fitted = prepareLeggedFittedArticulation({
         times,
         rates: stanceRates(limb.stride.stances),
-        fit: (t): readonly IAutoMovieQuaternion[] => reach(carriedKey(t), k),
-        goal: (t): ILeggedPoseGoal => carriedKey(t).goals[k]!,
-        sample: (t, rotations): IAutoMovieRigidTransform => {
-          const { root, links, body }: ILeggedPoseCarried<Link> = carriedKey(t);
-          let tip: IAutoMovieRigidTransform | undefined;
-          // A capped carriage approximates the recomposed world positions.
-          // Only a frame from the ordinary read is exact enough to lend here.
-          if (!body.translated)
-            tip = fromParent?.(body.links[limb.parent]!, rotations);
-          if (tip === undefined) {
-            const driven: Partial<Record<Link, IAutoMovieQuaternion>> = { ...links };
-            for (const [j, link] of limb.effector.chain.entries())
-              driven[link] = rotations[j]!;
-            tip = display({ root, links: driven, travels: {} })[tipLink]!;
-          }
-          return {
-            position: AutoMovieEngineVector3.add(
-              tip.position,
-              AutoMovieEngineQuaternion.rotateVector(tip.rotation, limb.point),
-            ),
-            rotation: tip.rotation,
-          };
+        fit: (t: number): readonly IAutoMovieQuaternion[] => {
+          const row: ILeggedPoseCarried<Link> = carriedKey(t);
+          // Test the closed form against the admitted FK. A binding limit
+          // can make that shape infeasible without making the contact itself
+          // unreachable. Only key preparation then asks for another fit.
+          const goal: ILeggedPoseGoal = row.goals[k]!;
+          const parent: IAutoMovieRigidTransform = row.body.links[limb.parent]!;
+          const candidate: readonly IAutoMovieQuaternion[] = guide === null || close === null
+            ? reach(row, k)
+            : close(parent, guide(t), goal.tip, goal.rotation);
+          const shown: IAutoMovieRigidTransform = sample(t, candidate);
+          const { RIGID, SITE_ATTITUDE } = AutoMovieEngineFilmTolerance;
+          if (AutoMovieEngineVector3.distance(shown.position, goal.target) <= RIGID &&
+              readLeggedAttitudeDegrees(shown.rotation, goal.rotation) <= SITE_ATTITUDE)
+            return candidate;
+          return adjust(parent, { position: goal.target, rotation: goal.rotation }, candidate);
         },
+        goal: (t: number) => {
+          const goal: ILeggedPoseGoal = carriedKey(t).goals[k]!;
+          return { ...goal, planted: goal.foot.planted };
+        },
+        sample,
       });
       if (!fitted.success)
         return refuseLeggedPosture(
@@ -1069,7 +1112,9 @@ export function planLeggedPose<
           "Give a reachable foot path and compatible joint limits.",
           fitted.reason,
         );
-      articulations[k] = fitted.value;
+      articulations[k] = (time: number): readonly IAutoMovieQuaternion[] =>
+        hold(fitted.value(time));
+      closers[k] = null;
     }
   }
 
@@ -1077,9 +1122,7 @@ export function planLeggedPose<
   // The same carriage supplies its knot frames and the frame at a sample.
   function prepareTail(): IAutoMovieSecondaryChain.IPrepared | null {
     if (tail === null) return null;
-    const chained:
-      | IAutoMovieSecondaryChain.ISuccess
-      | IAutoMovieSecondaryChain.IFailure =
+    const chained: IAutoMovieSecondaryChain.IResult =
       AutoMovieEngineMotionSecondary.prepare({
         root: tail.root,
         joints: tail.tips.map(
@@ -1103,22 +1146,9 @@ export function planLeggedPose<
         start: from,
         end: last,
       });
-    return chained.success ? chained.value : null;
+    return chained.success ? chained.data : null;
   }
   const secondary: IAutoMovieSecondaryChain.IPrepared | null = prepareTail();
-
-  // A free, bent chain closes its guided articulation onto the live goal.
-  const closers: (ReturnType<
-    typeof prepareLeggedArticulationClosure
-  > | null)[] = limbs.map(
-    (
-      limb: ILeggedPoseLimb<Link>,
-      k: number,
-    ): ReturnType<typeof prepareLeggedArticulationClosure> | null =>
-      articulations[k] === null || limb.side === null
-        ? null
-        : prepareLeggedArticulationClosure(limb.chain, limb.side),
-  );
 
   function pose(requested: number): IAutoMovieMotionPose<Link> {
     const t: number = Math.min(last, Math.max(from, requested));

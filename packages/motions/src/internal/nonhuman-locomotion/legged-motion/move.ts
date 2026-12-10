@@ -3,8 +3,10 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
 } from "@automovie/interface";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
+import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
+import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
 
 import { planLeggedPose } from "../leggedPose-operations/planLeggedPose";
 import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
@@ -119,12 +121,12 @@ export function move<
   Link extends string,
 >(
   props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
-): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
+): ILeggedMovePreparation<Gait, Effector, Link> {
   const reading: ILeggedTableReading<Gait, Effector> =
     prepareLeggedTableReading(props);
   const planned:
-    | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
-    | IAutoMovieMotionLeggedFailure = planFootfalls(props, reading);
+    | ILeggedPlanAdmitted<Gait, Effector>
+    | ILeggedRefusal = planFootfalls(props, reading);
   if (!planned.success) return planned;
   let prepared: IAutoMovieEntity.IPrepared<Link, string>;
   try {
@@ -141,7 +143,7 @@ export function move<
   }
   const posed:
     | IAutoMovieMotionEntityPlan<Link>
-    | IAutoMovieMotionLeggedFailure = planLeggedPose({
+    | ILeggedRefusal = planLeggedPose({
       reading,
       footfalls: planned.value,
       trajectory: props.trajectory,
