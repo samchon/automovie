@@ -277,6 +277,20 @@ The bake reports authored refusals, unexpected refusals, worker failures and tim
 
 `website.yml`'s `Unit tests` step stays (#4883). #5033 tracks the removal; every marker names it.
 
+### Retained installed evidence
+
+The `cli-startup` job on `b91bb01ca74698467d489e09a40efdb8c4b3bb4e` uploaded its [artifact](https://github.com/samchon/automovie/actions/runs/48595274179/artifacts/16430892434) at 2026-12-11 02:02:57 KST. The generated starter published a 23,438-byte `film.mp4` and a 7,271,823-byte transparent `film.mov` with a layer. The installed SDK test reported 11 ESM engine records and 18 ESM interface records, with zero CommonJS records for either. [CLI startup job](https://github.com/samchon/automovie/actions/runs/48595274179/job/149326046663)
+
+The installed moving-subject fixture rendered a 3-second inspection in 8,323 ms and a 2-second source interval at 0.2× in 4,899 ms. Both decoded as 480×270 H.264, with 45 and 30 frames over 3 and 10 seconds. The follow camera centered the actor, the grid was visible, and three paired source frames had mean RGB errors of 0.813, 0.748 and 0.789. The starter film and delivery report retained their hashes. [CLI startup job](https://github.com/samchon/automovie/actions/runs/48595274179/job/149326046663)
+
+The installed camera precheck passed in 1,356 ms with Chromium unavailable. The separate motion composition still failed with 7.6 mm foot slip against 5 mm and 56.3 mm looseness against 50 mm. [Installed SDK job](https://github.com/samchon/automovie/actions/runs/48595274909/job/149326049146)
+
+### Gallery verification follow-up
+
+The 2026-12-11 local diagnostic bake attempted 50 selected takes while the shared source tree changed. It staged 43 results, including `talking-hands`, and reported four entity worker failures, two typed scene refusals and a 120-second timeout for `knights`. The `shoulder-greeting` refusals reported 18.5 and 21.2 mm of arm overlap against 10 mm. The van and pickup refusals reported reach excesses from 3 to 135 mm. Publication and captured stills remain pending.
+
+`3c6908171f` connects the gallery motion inventory and evidence readers to public SDK exports. It checks the cache source identity before retaining or publishing takes. `959ed4f283` gives the pigeon the intended 62.5% duty factor as 0.25 seconds of a 0.4-second stride. `cf6e712f80` requires a decoded water or cloth subject and a successful static take request. These changes require a fresh website check.
+
 ## Open items from the hardcoding audit
 
 - `gallery/src/motions/package/MotionInventory.ts` binds internals of `packages/motions/src/internal/**` by relative path, so the gallery shows calls a production cannot make (#4882). Each owner publishes the act; tests-ci moves the binding to the public name in the round it lands. 68 at the audit; cdf7d7d999 moved the strikes, `perturb`, the firearm draw and holster and `frontStance` to public names; d53204737e bound the Social owner's twelve templates and the three Touch emblems (25 imports); this round's gallery commit binds `regrasp` to `AutoMovieMotionHumanFingerActs.regrasp` and `carryHang` to `AutoMovieMotionHumanCarrying.carryHang`. 41 remain in the tree (2026-12-10 17:51, as at 16:52): `pour`; the six apparel partner acts (`bindPartner`, `coatPartner`, `dressPartner`, `presentHand`, `slipRing`, `tipHat`); `HUMAN_STANCE_THINKING`; `checkWatch` and `prepareRubEyes`; `logRoll` and `turnOver`; `HumanAidWalk`; the assisted transfers (`assistedTransferMutual`, `prepareAssistedTransferRole`, `humanCarriedBorne`, `humanCarriedBearing`, `HumanHoldHandles`); `HumanBikeTransfer`; door traversal (`prepareMobilityPlan`, `humanTravelLeafOpenDoor`); `HumanStageProp`; the 18 gesture emblem presets; `prepareSurfaceSwim`. The throw, pitch, toss and tennis return no longer import anything: this round binds them to `throwObject` and `forehand`.
