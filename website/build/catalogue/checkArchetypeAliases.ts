@@ -1043,12 +1043,16 @@ export function checkArchetypeAliases(): void {
       leadRadius: 0.004,
     },
   };
-  const oldLead = GalleryCatalogue.producer("createQuadruped")!
-    .call({ ...collared, kind: "dog" }, dog.seed ?? undefined)
-    .affordance("lead");
-  const newLead = GalleryCatalogue.producer(dog.subject)!
-    .call(collared, dog.seed ?? undefined)
-    .affordance("lead");
+  const oldLead = ArchetypeRegistry.build(
+    "createQuadruped",
+    { ...collared, kind: "dog" },
+    dog.seed ?? undefined,
+  ).affordance("lead");
+  const newLead = ArchetypeRegistry.build(
+    dog.subject,
+    collared,
+    dog.seed ?? undefined,
+  ).affordance("lead");
   assert.deepEqual(newLead, oldLead, "the named dog's lead retains its frame");
 
   const restored = PlaygroundAddress.decode(SAVED_LINK)!;
