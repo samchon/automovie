@@ -30,6 +30,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanTouch,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieScheduleCue,
@@ -121,6 +122,122 @@ describe("touch self shoulder", () => {
     assert.ok(
       gap <= 0.01,
       `the displayed fingertip misses the right shoulder by ${(gap * 1000).toFixed(1)} mm at ${film.toFixed(3)} s. Fingertip ${JSON.stringify(fingertip.point)}, patch ${JSON.stringify(contact)}`,
+    );
+  });
+});
+
+/**
+ * A self touch that names no hand picks it by the region (#4869).
+ *
+ * 1. A palm held on the forehead is the dominant hand's: a right-hander's
+ *    right palm and a left-hander's left palm lie within 10 mm of the
+ *    forehead at the hold's middle, the other palm a hand length or more
+ *    from it.
+ * 2. A palm held on the left forearm is the right hand's, and the left
+ *    forearm is presented to it: at the hold's middle the forearm's middle
+ *    lies more than half a forearm ahead of the hips, and the right palm
+ *    within 10 mm of it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the region, the dominance, the hand each picks, the presented arm and the instant read.
+ * @evidence contracts/development/testing.md#behavioral-verification Drives the public Chain and Performance from a standing body and measures only the displayed palms against the body's own surface regions.
+ * @evidence contracts/development/testing.md#independent-expectations The hand follows from the stated dominance and the region's side, the 10 mm reach from the hold's contact, and the presented forearm's place from the body's own forearm length, not from the plan.
+ */
+describe("touch self hand by region", () => {
+  async function held(
+    region: "forehead" | "forearmLeft",
+    hand: "left" | "right",
+  ): Promise<{
+    body: IAutoMovieMotionHumanBody;
+    shown: ReturnType<AutoMovieMotionHumanPerformance["pose"]>;
+    film: number;
+  }> {
+    const body = await humanFixtureBody("m-average");
+    const take = new AutoMovieMotionHumanPerformance({
+      seed: "self-hand",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          dominance: { hand },
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.3 },
+        })
+        .play({
+          name: "touch",
+          template: AutoMovieMotionHumanTouch.touch,
+          params: { target: { kind: "self", region }, kind: "hold", hold: 0.4 },
+        }).node,
+    });
+    const touch = take.segments("a").find(({ name }) => name === "touch")!;
+    const at = (name: string): number =>
+      touch.motion.events.find((event) => event.name === name)!.time;
+    return {
+      body,
+      shown: take.pose("a"),
+      film: touch.offset + (at("ready") + at("relax")) / 2,
+    };
+  }
+  function surface(
+    body: IAutoMovieMotionHumanBody,
+    region: "forehead" | "forearmLeft",
+    pose: IAutoMoviePose,
+  ): IAutoMovieVector3 {
+    const frame = body.surfaces.regions[region];
+    const bones = body.poseResolution.prepareBones([frame.bone]).map(pose);
+    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      frame,
+    )(bones[AutoMovieEngineBoneIndex[frame.bone]]!).point;
+  }
+  function palm(
+    body: IAutoMovieMotionHumanBody,
+    side: "left" | "right",
+    pose: IAutoMoviePose,
+  ): IAutoMovieVector3 {
+    return AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "palm")(pose)
+      .point;
+  }
+
+  test("A forehead hold is the dominant hand's", async () => {
+    for (const hand of ["right", "left"] as const) {
+      const { body, shown, film } = await held("forehead", hand);
+      const pose = shown(film);
+      const forehead = surface(body, "forehead", pose);
+      const other = hand === "right" ? "left" : "right";
+      const on = AutoMovieEngineVector3.distance(palm(body, hand, pose), forehead);
+      const off = AutoMovieEngineVector3.distance(palm(body, other, pose), forehead);
+      assert.ok(
+        on <= 0.01,
+        `a ${hand}-hander's ${hand} palm is ${(on * 1000).toFixed(1)} mm off the forehead at ${film.toFixed(3)} s`,
+      );
+      assert.ok(
+        off >= body.measure.hand,
+        `a ${hand}-hander's ${other} palm is ${(off * 1000).toFixed(1)} mm from the forehead at ${film.toFixed(3)} s`,
+      );
+    }
+  });
+
+  test("A forearm hold presents the forearm to the other hand", async () => {
+    const { body, shown, film } = await held("forearmLeft", "right");
+    const pose = shown(film);
+    const forearm = surface(body, "forearmLeft", pose);
+    const hips = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    assert.ok(
+      forearm.z - hips.z > body.measure.forearm / 2,
+      `the left forearm's middle is ${((forearm.z - hips.z) * 1000).toFixed(1)} mm ahead of the hips at ${film.toFixed(3)} s`,
+    );
+    const gap = AutoMovieEngineVector3.distance(palm(body, "right", pose), forearm);
+    assert.ok(
+      gap <= 0.01,
+      `the right palm is ${(gap * 1000).toFixed(1)} mm off the left forearm at ${film.toFixed(3)} s`,
     );
   });
 });

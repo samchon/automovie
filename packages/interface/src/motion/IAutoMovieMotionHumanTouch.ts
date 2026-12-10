@@ -51,10 +51,11 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * performer's habit (provisional). The feet stay
  * planted and the body keeps the entry posture. A region of the performer's
  * limbs is read on the entry pose, so it must ride a limb the touch does not
- * move, except a region on the other arm: a person scratching or patting their
- * own forearm first brings it up, so that arm is carried on the same envelope
- * to its forearm held across the front of the waist, palm down, and the region
- * is read on the arm held there. A region above the shoulder that
+ * move, except a region on the other forearm or the back of its hand: a person
+ * scratching or patting their own forearm first brings it up, so that arm is
+ * carried on the same envelope to its forearm held across the front of the
+ * waist, palm down, and the region is read on the arm held there. A region of
+ * the other upper arm or palm is read on that arm as it hangs. A region above the shoulder that
  * the standing arm does not reach (a taller person's cheek) is risen to on the
  * toes, and a region beyond the standing arm (a thigh slapped while standing)
  * is leaned into, each as far as the hand needs, a leg's region then read
@@ -203,8 +204,11 @@ export namespace IAutoMovieMotionHumanTouch {
     effector?: IAutoMovieMotionHumanTouchEffectors.With;
 
     /**
-     * The hand; when absent, the one whose arm reaches the region with the
-     * least strain, or the hand holding `prop`.
+     * The hand; when absent, the hand holding `prop`, the other hand for a
+     * region on one of the performer's own arms, the performer's dominant
+     * hand (`IAutoMovieMotionHumanDominance`) for a region of their own on the
+     * body's midline (the forehead, the belly, the nape), or else the one whose
+     * arm reaches the region with the least strain.
      */
     hand?: AutoMovieHumanSide;
 

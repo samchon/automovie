@@ -23,8 +23,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
@@ -42,6 +44,7 @@ import type { TouchInstant } from "./TouchInstant";
 import { drawn } from "./drawn";
 import { gripped } from "./gripped";
 import { prepareSitedFrame } from "./prepareSitedFrame";
+import { presented } from "./presented";
 import { restsOf } from "./restsOf";
 
 /**
@@ -131,6 +134,15 @@ export function act(
           : undefined;
   const freeHand: AutoMovieHumanSide | undefined =
     ownArm === undefined ? undefined : ownArm === "left" ? "right" : "left";
+  // A median region of one's own (the forehead, the belly, the nape) is
+  // touched by the dominant hand, which performs a one-handed act that names
+  // no hand.
+  const median: AutoMovieHumanSide | undefined =
+    ownRegion === undefined ||
+    /(Left|Right)$/.test(ownRegion) ||
+    /^(left|right)/.test(ownBone!)
+      ? undefined
+      : AutoMovieMotionHumanDominance.hand(context);
   if (freeHand !== undefined && (p.hand ?? heldSide) === ownArm)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -139,7 +151,8 @@ export function act(
       reason: `the ${ownArm} hand cannot touch the ${ownRegion} on its own arm`,
       fix: `touch it with the ${freeHand} hand, or omit hand`,
     });
-  const named: AutoMovieHumanSide | undefined = p.hand ?? heldSide ?? freeHand;
+  const named: AutoMovieHumanSide | undefined =
+    p.hand ?? heldSide ?? freeHand ?? median;
   const probeTarget: IAutoMovieMotionFrameTarget = prepareTarget(
     named ?? "right",
   );
@@ -429,9 +442,37 @@ export function act(
     if (rests.length !== 0) arm.rests = rests;
     return arm;
   };
+  // A region of one's own lower arm or the back of its hand is presented to
+  // the touching hand palm down, which turns those regions up, unless that
+  // arm reaches a goal of its own.
+  const presenting: IAutoMovieMotionHumanPreparedPart | undefined =
+    ownArm === undefined ||
+    otherGoal !== undefined ||
+    (ownBone !== `${ownArm}LowerArm` &&
+      ownRegion !== `handBack${ownArm === "left" ? "Left" : "Right"}`)
+      ? undefined
+      : AutoMovieMotionHumanReach.arm(context, {
+          phases,
+          side: ownArm,
+          stages: [
+            {
+              type: "goal",
+              goal: presented(context, ownArm),
+              start: "strokeStart",
+              end: "relax",
+            },
+          ],
+          back: "end",
+          recourse: [],
+        });
   const arms: IAutoMovieMotionHumanPreparedPart =
     otherGoal === undefined
-      ? AutoMovieMotionHumanReach.arm(context, armOf(first, firstGoal))
+      ? AutoMovieMotionHumanReach.arm(
+          presenting === undefined
+            ? context
+            : AutoMovieMotionHumanAuthoring.over(context, [presenting]),
+          armOf(first, firstGoal),
+        )
       : AutoMovieMotionHumanReach.both(context, {
           left: armOf("left", first === "left" ? firstGoal : otherGoal),
           right: armOf("right", first === "right" ? firstGoal : otherGoal),
@@ -442,6 +483,7 @@ export function act(
   const traceArm: boolean =
     selfHold && otherGoal === undefined && firstGoal.effector.type === "hand";
   const parts: IAutoMovieMotionHumanPreparedPart[] = [
+    ...(presenting === undefined ? [] : [presenting]),
     traceArm
       ? AutoMovieMotionHumanReach.trajectory(context, {
           part: arms,
