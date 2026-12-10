@@ -95,12 +95,8 @@ export namespace bakeCache {
     const files: Set<string> = new Set();
     for (const source of SOURCES) {
       const root: string = path.join(SITE, source);
-      if (fs.statSync(root).isDirectory()) {
-        for (const file of fs.readdirSync(root, { recursive: true })) {
-          const full: string = path.join(root, String(file));
-          if (fs.statSync(full).isFile()) files.add(full);
-        }
-      } else files.add(root);
+      if (fs.statSync(root).isDirectory()) tree(root, files);
+      else files.add(root);
     }
     for (const entry of ENTRIES)
       // Without the module graph the closure is unknown, so every package and
@@ -245,12 +241,14 @@ function closure(entry: string, files: Set<string>): boolean {
   return true;
 }
 
-/* Add every file under a folder outside installed packages. */
+/* Add production files. Loaded test helpers still count through `closure`. */
 function tree(root: string, files: Set<string>): void {
   for (const file of fs.readdirSync(root, { recursive: true })) {
     const full: string = path.join(root, String(file));
     if (
       !full.includes(`${path.sep}node_modules${path.sep}`) &&
+      !full.includes(`${path.sep}internal${path.sep}test${path.sep}`) &&
+      !/\.test\.tsx?$/u.test(full) &&
       fs.statSync(full).isFile()
     )
       files.add(full);
