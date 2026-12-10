@@ -603,9 +603,12 @@ function reviewFileImplementationAddress(mark: IAutoMovieCliReviewObservation): 
     requested.to === null
       ? `requested ${requested.from} s`
       : `requested ${requested.from}–${requested.to} s`;
-  return observed === null
-    ? `${position}. ${mark.unavailable}`
-    : `${position}. Frames ${observed.firstFrame}–${observed.endFrame - 1}, PTS ${observed.start.ticks}–${observed.end.ticks} at ${observed.start.timeBase.join("/")} s per tick`;
+  if (observed === null) return `${position}. ${mark.unavailable}`;
+  const frames: string =
+    observed.endFrame - observed.firstFrame === 1
+      ? `Frame ${observed.firstFrame}`
+      : `Frames ${observed.firstFrame}–${observed.endFrame - 1}`;
+  return `${position}. ${frames}, PTS ${observed.start.ticks}–${observed.end.ticks} at ${observed.start.timeBase.join("/")} s per tick`;
 }
 
 /**
@@ -615,7 +618,7 @@ function originalAddress(
   old: IAutoMovieCliReviewObservation,
   replacement: IOriginalAddressReplacement | null,
 ): string {
-  const description: string = `Original ${old.file}. ${reviewFileImplementationAddress(old)}.`;
+  const description: string = `Original ${old.file}, ${reviewFileImplementationAddress(old)}.`;
   if (!old.cut.success) return `${description} Cut: ${old.cut.reason}.`;
   const { entry, shot }: IResolvedReviewCut = old.cut;
   const occurrence: string = `${description} Cut: entry ${entry} (${shot}).`;

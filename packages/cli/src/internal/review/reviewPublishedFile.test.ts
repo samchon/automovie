@@ -149,7 +149,9 @@ describe("reviewPublishedFile", () => {
       await assert.rejects(
         review([["mark", "before/review.json"]]),
         (error: Error): boolean =>
-          error.message.includes("requested 0.18 s") &&
+          error.message.includes(
+            "Original film.mp4, requested 0.18 s. Frame 4, PTS 4004–5005 at 1/24000 s per tick.",
+          ) &&
           error.message.includes("Shot repeat is absent from the replacement cut"),
       );
       retake.cut = [
