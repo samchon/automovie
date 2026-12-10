@@ -41,6 +41,15 @@ export function prepareEntityDraw<Link extends string, Site extends string>(
             body.parts.includes(part.id),
         );
       if (carrier === undefined) return (): IAutoMovieModelPart => part;
+      // A part skin follows its joint parts from its own rest placement, so a
+      // link that also moved it would apply that link's motion twice.
+      if (
+        part.geometry.type === "mesh" &&
+        part.geometry.mesh.partSkin !== undefined
+      )
+        throw new RangeError(
+          `Part ${part.id} deforms by its part skin and rides no link, but ${carrier.link}'s body lists it`,
+        );
       const link: Link = carrier.link;
       const from: IAutoMovieRigidTransform = rest[link];
       const unturn: IAutoMovieQuaternion = inverse(

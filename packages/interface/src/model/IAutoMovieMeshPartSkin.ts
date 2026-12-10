@@ -12,7 +12,9 @@ import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
  * bones' `rest`. The bind is stored because posing rewrites a part's
  * `transform` (`AutoMovieEngineEntity.prepareDraw`, an archetype's `reposed`),
  * so a posed model no longer holds its rest. A joint part's static scale
- * cancels in `P_j(t)·B_j⁻¹`, so every blended transform is rigid.
+ * cancels in `P_j(t)·B_j⁻¹`, so every blended transform is rigid. The
+ * part-skinned part itself stays where the model has it: it rides no link
+ * body (`IAutoMovieLinkBody.parts`), which would move it a second time.
  *
  * Both influence arrays are grouped in fours per vertex (glTF's
  * four-influences convention): vertex `i` is influenced by

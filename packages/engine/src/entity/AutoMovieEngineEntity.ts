@@ -58,7 +58,9 @@ export namespace AutoMovieEngineEntity {
    * Use it to show a non-human law's plan, such as `AutoMovieMotionLegged.move`
    * or `AutoMovieMotionVehicle.drive`: the plan gives the pose, this gives the
    * model to render, and the pose's `root` gives where to place it. Only parts
-   * listed in the entity's link bodies (`IAutoMovieLinkBody.parts`) move.
+   * listed in the entity's link bodies (`IAutoMovieLinkBody.parts`) move. A
+   * part-skinned part (`IAutoMovieMesh.partSkin`) deforms by its joint parts
+   * from where the model has it, so no link body may list it.
    *
    * @example
    *   const prepared = AutoMovieEngineEntity.prepare(entity);
@@ -71,7 +73,8 @@ export namespace AutoMovieEngineEntity {
    * @param prepared The model's entity, prepared.
    * @returns The reader of the pose to draw at, its `root` ignored: a new model,
    *   its parts moved; the input is unchanged.
-   * @throws {RangeError} As `prepared.pose` refuses the pose.
+   * @throws {RangeError} When a link body lists a part-skinned part, or as
+   *   `prepared.pose` refuses the pose.
    */
   export function prepareDraw<Link extends string, Site extends string>(
     model: IAutoMovieModel,
