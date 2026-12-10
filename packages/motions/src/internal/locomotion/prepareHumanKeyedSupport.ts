@@ -346,6 +346,84 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       );
     }
   }
+  // A landing's absorption and a take-off's push. The root comes onto the
+  // floor at the touchdown rate and leaves it at the launch rate, and the
+  // keyed span between a landing and the next key on the floor, or a key on
+  // the floor and a take-off, holds those rates only if it sinks enough.
+  // Where it does not, the root sinks to a bottom at rest between them,
+  // keyed on the root alone: a uniform deceleration from the touchdown rate
+  // `v` sinks `|v| Δ / 2` over `Δ` (OpenStax University Physics, section 3.4,
+  // equation 3.13), and a uniform acceleration into the launch rate the same.
+  // A landing followed by a take-off meets at one bottom,
+  // `y_a − |v_a| Δ1 / 2 = y_b − v_b Δ2 / 2` with `Δ1 + Δ2 = S`; a lone landing
+  // absorbs over at least half its floor span and a lone push likewise. Each
+  // span then keys an end rate at most twice its secant, within Fritsch and
+  // Carlson's monotone bound of three (Fritsch and Carlson 1980, section 4),
+  // and the planted legs, keyed at the bottom, bend to the sunk hips or
+  // refuse on their ranges.
+  const floor: readonly IKey[] = keyed.filter(
+    (at: IKey): boolean => at.aloft !== true && flying(at.time) === undefined,
+  );
+  const sunk: IKey[] = [];
+  // Each bottom's flight: the landing it absorbs, else the take-off it pushes.
+  const beside: Map<IKey, IFlight> = new Map();
+  for (let i: number = 1; i < floor.length; ++i) {
+    const a: IKey = floor[i - 1]!;
+    const b: IKey = floor[i]!;
+    if (flights.some((flight: IFlight): boolean => flight.start === a.time && flight.end === b.time))
+      continue;
+    const landed: IFlight | undefined = flights.find((flight: IFlight): boolean => flight.end === a.time);
+    const leaving: IFlight | undefined = flights.find((flight: IFlight): boolean => flight.start === b.time);
+    const fall: number = landed === undefined ? 0 : Math.max(0, -(a.flown?.velocity.y ?? 0));
+    const lift: number = leaving === undefined ? 0 : Math.max(0, b.flown?.velocity.y ?? 0);
+    if (fall === 0 && lift === 0) continue;
+    const from: IAutoMovieVector3 = a.flown?.position ?? a.root.position;
+    const to: IAutoMovieVector3 = b.flown?.position ?? b.root.position;
+    const span: number = b.time - a.time;
+    let first: number;
+    if (fall > 0 && lift > 0) first = (2 * (from.y - to.y) + lift * span) / (fall + lift);
+    else if (fall > 0) {
+      if (from.y - to.y >= (fall * span) / 2) continue;
+      first = Math.max(span / 2, (2 * (from.y - to.y)) / fall);
+    } else {
+      if (to.y - from.y >= (lift * span) / 2) continue;
+      first = span - Math.max(span / 2, (2 * (to.y - from.y)) / lift);
+    }
+    if (!(first > 0 && first < span)) {
+      const flight: IFlight = (landed ?? leaving)!;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter", axis: `flights[${flight.index}]`, value: [flight.start, flight.end],
+        reason: `the floor from ${a.time} s to ${b.time} s is too short to absorb the landing and push into the take-off at their rates`,
+        fix: "lengthen the floor between the flights, or lower the flights",
+      });
+    }
+    const share: number = first / span;
+    const position: IAutoMovieVector3 = {
+      x: from.x + (to.x - from.x) * share,
+      y: fall > 0 ? from.y - (fall * first) / 2 : to.y - (lift * (span - first)) / 2,
+      z: from.z + (to.z - from.z) * share,
+    };
+    // The hips are placed on the nearer key's posture, sunk to the bottom.
+    const near: IKey = share <= 0.5 ? a : b;
+    const bottom: IKey = {
+      ...near,
+      time: a.time + first,
+      type: "pass",
+      posture: {
+        ...near.posture,
+        root: AutoMovieEngineVector3.add(
+          near.posture.root,
+          AutoMovieEngineVector3.subtract(position, near.root.position),
+        ),
+      },
+      rootOnly: true,
+      flown: { position, velocity: ZERO },
+    };
+    sunk.push(bottom);
+    beside.set(bottom, (landed ?? leaving)!);
+  }
+  for (const bottom of sunk)
+    keyed.splice(keyed.findIndex((at: IKey): boolean => at.time > bottom.time), 0, bottom);
   // The keys that place the root, as its position channel keys them.
   const placing: readonly number[] = keyed.flatMap(
     (at: IKey, i: number): number[] => (at.aloft === true ? [] : [i]),
@@ -422,29 +500,48 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     .map((contact: IHumanKeyedSupportContact): IAutoMovieMotionHumanPreparedTrack => {
       const side: AutoMovieHumanSide = contact.window.part === "leftFoot" ? "left" : "right";
       const goalAt: ReturnType<typeof prepareHumanLegGoalAt> = legGoals[side];
-      const within: readonly IKey[] = posed.filter(
-        ({ time }: IKey): boolean => contact.start <= time && time <= contact.end,
+      const inside = ({ time }: IKey): boolean => contact.start <= time && time <= contact.end;
+      // The posed keys and the bottoms the root sinks to between them.
+      const within: readonly IKey[] = [...posed.filter(inside), ...sunk.filter(inside)].sort(
+        (a: IKey, b: IKey): number => a.time - b.time,
       );
       const foot: IAutoMovieResolvedBone = frames(
         resolve(within[0]!.posture).pose,
       )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-      return prepareHumanLimbTrack({
-        body,
-        limb: `${side}Leg`,
-        start: contact.start,
-        end: contact.end,
-        command: "AutoMovieMotionHumanBase.support",
-        ...(context.work === undefined ? {} : { work: context.work }),
-        keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => ({
-          type,
-          time,
-          goal: {
-            ...goalAt(posture, foot.worldPosition, foot.worldRotation, true),
-            rotation: foot.worldRotation,
-          },
-          pose: resolve(posture).pose,
-        })),
-      });
+      try {
+        return prepareHumanLimbTrack({
+          body,
+          limb: `${side}Leg`,
+          start: contact.start,
+          end: contact.end,
+          command: "AutoMovieMotionHumanBase.support",
+          ...(context.work === undefined ? {} : { work: context.work }),
+          keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => ({
+            type,
+            time,
+            goal: {
+              ...goalAt(posture, foot.worldPosition, foot.worldRotation, true),
+              rotation: foot.worldRotation,
+            },
+            pose: resolve(posture).pose,
+          })),
+        });
+      } catch (error: unknown) {
+        // A leg that cannot take a bottom cannot absorb the landing or push
+        // into the take-off beside it within its ranges.
+        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        const field: RegExpExecArray | null = /^keys\[(\d+)\]/.exec(error.axis);
+        const bottom: IKey | undefined = field === null ? undefined : within[Number(field[1])];
+        const flight: IFlight | undefined = bottom === undefined ? undefined : beside.get(bottom);
+        if (bottom === undefined || flight === undefined) throw error;
+        throw new AutoMovieMotionHumanRefusal({
+          kind: error.kind,
+          axis: `flights[${flight.index}]`,
+          value: [flight.start, flight.end],
+          reason: `the ${side} leg cannot bend to the hips sunk to ${bottom.flown!.position.y.toFixed(3)} m at ${bottom.time} s, where the root absorbs the flight's landing or pushes into its take-off`,
+          fix: "lengthen the floor beside the flight, or lower the flight",
+        });
+      }
     });
   return prepareHumanPart({
     tracks: [...keyedTracks, ...planted],
