@@ -1,12 +1,12 @@
 /** Why a public operation has no standalone entity take. */
 export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
-  "AutoMovieMotionFixture.conveyor": "The stock walkway lacks a moving belt link.",
+  "AutoMovieMotionFixture.conveyor": "The stock walkway has a rider-placement track and a rigid belt slab. It has no loop of moving pallets.",
   "AutoMovieMotionFixture.elevator": "The stock lift car articulates the doors. Its own root has no prismatic car link to ride between landings.",
   "AutoMovieMotionFixture.hammock": "There is no stock hammock rig.",
   "AutoMovieMotionFixture.pogo": "There is no stock pogo spring and body rig.",
-  "AutoMovieMotionFixture.seesaw": "The stock playground seesaw lacks the moving beam link.",
-  "AutoMovieMotionFixture.swing": "The stock playground swing lacks the moving hanger link.",
-  "AutoMovieMotionFixture.turntable": "The stock roundabout lacks a driven spindle link.",
+  "AutoMovieMotionFixture.seesaw": "The stock post and beam compose as a rider track. The beam has no revolute link on the post entity.",
+  "AutoMovieMotionFixture.swing": "The stock frame and seat compose as a rider track. The seat has no revolute hanger link on the frame entity.",
+  "AutoMovieMotionFixture.turntable": "The stock base and disc compose as a rider track. The disc has no continuous spindle link on the base entity.",
   "AutoMovieMotionFish.bodyTail": "Prepares the unbound wave played on the stock fish by bodyTailPose.",
   "AutoMovieMotionJellyfish.pulse": "There is no stock jellyfish rig to bind the bell pulse and lift to.",
   "AutoMovieMotionMachine.clock": "There is no stock clock rig with individual geared hand links.",

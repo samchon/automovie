@@ -9,7 +9,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
-import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityGroupLaw } from "../structures/IPlaygroundEntityGroupLaw";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 import { playgroundLeggedMove } from "./playgroundLeggedMove";
@@ -24,7 +24,7 @@ export function playgroundEntityGroupLaw(
       if (models.length !== 2)
         throw new Error("A tow needs a harnessed leader followed by one cart");
       const [horse, towed] = models as [SceneArchetype.Model, SceneArchetype.Model];
-      const { plan, prepared } = playgroundLeggedMove.prepare(horse, law.params.trajectory);
+      const { plan, prepared } = playgroundLeggedMove.prepare(SceneArchetype.physical(horse), law.params.trajectory);
       const cart = towed as ReturnType<typeof AutoMovieArchetypeCart.create>;
       const result = AutoMovieMotionVehicle.tow({
         entity: AutoMovieEngineEntity.fromModel(cart),

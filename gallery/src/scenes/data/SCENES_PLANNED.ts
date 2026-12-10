@@ -276,30 +276,14 @@ const CASE_STANCE: number = 0.7;
 const REAR_DOOR_SWING: number = 60;
 
 /**
- * Face the chord between the actual closed and open handle positions. Stand
- * behind the rear surface and on the center side of the moving leaf so both
- * ends of the reach are in front of the shoulder.
+ * The stance stays outside the moving leaf. Keep the opener facing into the
+ * cargo bay with the working shoulder near the closed handle and room for
+ * the other half of the swing.
  */
-function rearDoorStance(side: "left" | "right"): { x: number; z: number; yaw: number } {
-  const prefix = side === "left" ? "cargoLeftDoor" : "cargoRightDoor";
-  const opened: IAutoMovieVector3 = parked(
-    VAN.articulate({ [prefix]: REAR_DOOR_SWING }),
-    PARKED.van,
-    `${prefix}Handle`,
-  );
-  const closed: IAutoMovieVector3 = VAN_HANDLE[side];
-  const dx: number = opened.x - closed.x;
-  const dz: number = opened.z - closed.z;
-  const width: number = Math.hypot(dx, dz);
-  const rear: number = (dx > 0 ? -1 : 1) * 0.36 / width;
-  return {
-    x: (closed.x + opened.x) / 2 - rear * dz,
-    z: (closed.z + opened.z) / 2 + rear * dx,
-    yaw: Math.atan2(rear * dz, -rear * dx) * (180 / Math.PI),
-  };
-}
-
-const VAN_STANCE = { left: rearDoorStance("left"), right: rearDoorStance("right") };
+const VAN_STANCE = {
+  left: { x: PARKED.van - 0.25, z: VAN_REAR - 0.27, yaw: 0 },
+  right: { x: PARKED.van + 0.25, z: VAN_REAR - 0.27, yaw: 0 },
+};
 
 /**
  * A bag on the floor where a standing hand picks it up: beside the right foot
@@ -346,7 +330,7 @@ const TAILGATE_TOP: number =
  * the scene's choice, a body's half-depth and a little room, so the tailgate
  * comes down clear of the opener.
  */
-const TAILGATE_CLEAR: number = 0.15;
+const TAILGATE_CLEAR: number = 0.125;
 
 /** The tailgate opener's stance behind the pickup, world metres along Z. */
 const TAILGATE_STANCE: number =

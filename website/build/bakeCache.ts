@@ -29,7 +29,7 @@ const SOURCES: readonly string[] = [
 ];
 
 /** Bump to recompute every take when what is stored changes. */
-const VERSION: string = "2";
+const VERSION: string = "3";
 
 /**
  * The entry modules of what a worker computes and stores. Their loaded closure

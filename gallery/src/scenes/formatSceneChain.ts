@@ -22,6 +22,7 @@ export function formatSceneChain(
   const body: string[] = [];
   const templates: Map<string, string> = new Map();
   const requiredParts: string[] = [];
+  const aidTracks: Set<string> = new Set();
   function indent(text: string, by: string): string {
     return text.split("\n").join(`\n${by}`);
   }
@@ -97,6 +98,7 @@ export function formatSceneChain(
     "",
   );
   for (const o of objects) {
+    const name: string = identifier(o.subject);
     const producer: string =
       ArchetypeRegistry.get(o.producer)?.expression ??
       `archetypes.${o.producer}`;
@@ -116,6 +118,13 @@ export function formatSceneChain(
         ? `const ${identifier(o.subject)}At = { at: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, yaw: ${o.yaw}${o.fixed === true ? ", fixed: true" : ""} };`
         : `const ${identifier(o.subject)}At = { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(o.rotation, imports)}${o.fixed === true ? ", fixed: true" : ""} };`,
     );
+    const aid = playgroundAidWalkAction(o, composition.performers);
+    if (aid !== undefined) {
+      aidTracks.add(o.subject);
+      body.push(
+        `const ${name}AidTrack = ${use("AutoMovieMotionHumanLocomotion.prepareAidTrack")}(${use("AutoMovieMotionHumanObject.prepareFrame")}()(${name}At), ${value(aid)});`,
+      );
+    }
   }
   // Each wearer's fitted pieces are bound together, one a slot, as the
   // playground binds them.
@@ -258,7 +267,6 @@ ${parts.map(({ subject, act }) =>
       "const props = [",
       ...objects.map((o: IPlaygroundComposition.IObject): string => {
         const name: string = identifier(o.subject);
-        const aid = playgroundAidWalkAction(o, composition.performers);
         const state =
           o.joints === undefined
             ? `${name}Ride.at(seconds).archetype.state`
@@ -270,7 +278,7 @@ ${parts.map(({ subject, act }) =>
         // The performance's articulation state composes on the ride's own.
         const read = `archetypes.AutoMovieArchetypeFrame.compose(${name}Ride.at(seconds).placement, ${name}Ride.at(seconds).archetype.articulate({ ...${state}, ...state }).affordance(id as Parameters<typeof ${name}.affordance>[0]).frame)`;
         const travel: string =
-          aid !== undefined
+          aidTracks.has(o.subject)
             ? `, ${name}AidTrack`
             : o.trajectory === undefined
               ? ""
@@ -280,11 +288,6 @@ ${parts.map(({ subject, act }) =>
   }, (id) => (seconds, state) => ${read}, Object.keys(${homeState}).map((articulation) => ({
     articulation, start: 0, travel: (seconds) => Reflect.get(${state}, articulation) ?? 0,
   }))`;
-        if (aid !== undefined)
-          requiredParts.push(
-            `// Prepare the route for ${JSON.stringify(o.subject)} with ${value(aid)}.`,
-            `declare const ${name}AidTrack: (seconds: number) => IAutoMovieMotionHumanObject.IPlacement;`,
-          );
         const made: string = `AutoMovieMotionHumanObject.prop(${JSON.stringify(o.subject)}, ${name}, ${name}At${travel})`;
         if (o.worn === undefined) return `  ${made},`;
         // A fitted piece is worn where its wearer's fitting binds it.
@@ -343,7 +346,7 @@ ${parts.map(({ subject, act }) =>
   );
 
   const header: string[] = [
-    `import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.length === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieTransform"}${objects.some((object) => object.aidWalk !== undefined) ? ", IAutoMovieMotionHumanObject" : ""} } from "@automovie/interface";`,
+    `import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.length === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieTransform"} } from "@automovie/interface";`,
     `import { ${[...imports].sort().join(", ")} } from "@automovie/motions";`,
     ...(objects.length === 0
       ? []

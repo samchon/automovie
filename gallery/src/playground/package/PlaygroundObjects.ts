@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
 import * as motions from "@automovie/motions";
-import { MotionInventory } from "../../motions/package/MotionInventory";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
@@ -91,7 +90,9 @@ export namespace PlaygroundObjects {
           object.subject,
           rest,
           placed,
-          aid === undefined ? travel?.placement : MotionInventory.aidTrack(placed, aid),
+          aid === undefined
+            ? travel?.placement
+            : motions.AutoMovieMotionHumanLocomotion.prepareAidTrack(human.prepareFrame()(placed), aid),
           travel?.contact,
           travel?.tracks,
           travel?.model,

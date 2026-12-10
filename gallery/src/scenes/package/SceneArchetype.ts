@@ -1,3 +1,4 @@
+import type { AutoMovieArchetype } from "@automovie/archetypes";
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
@@ -11,6 +12,16 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 export namespace SceneArchetype {
   /** A scene prop, including the native articulation of its generated model. */
   export type Model = ArchetypeRegistry.Model;
+
+  /** Require the mass and contact properties consumed by a physical law. */
+  export function physical(model: Model): AutoMovieArchetype<string, string> {
+    if (hasBody(model)) return model;
+    throw new Error(`${model.id} needs a physical archetype with mass and contacts`);
+  }
+
+  function hasBody(model: Model): model is AutoMovieArchetype<string, string> {
+    return model.body !== null && model.properties !== null;
+  }
 
   /**
    * The archetype of a placed object.

@@ -81,8 +81,6 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
         setting: "everyday",
         roles: { walker: "walker" },
         needs: [],
-        // The aid walk's braced aid step has no public command until #4966.
-        refusedUntil: 4966,
         view: "three-quarter",
         bodySwap: false,
       },

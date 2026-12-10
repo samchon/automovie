@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import * as entity from "../../../../packages/motions/src/entity";
-import * as legged from "../../../../packages/motions/src/legged";
+import * as motions from "@automovie/motions";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { BakedTake } from "../../baked/BakedTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
@@ -26,11 +25,17 @@ test("each public entity and legged law has a composition or a reason", (): void
         staged.add("AutoMovieMotionProp.hang");
     }
   }
-  const publicLaws: Set<string> = new Set(Object.entries({ ...entity, ...legged }).flatMap(
+  const entityOwners = Object.entries(motions).filter(([name]) =>
+    name.startsWith("AutoMovieMotion") &&
+    !name.startsWith("AutoMovieMotionHuman") &&
+    name !== "AutoMovieMotionEntityVerdicts",
+  );
+  const publicLaws: Set<string> = new Set(entityOwners.flatMap(
     ([owner, namespace]) => Object.entries(namespace).flatMap(([member, value]) =>
       typeof value === "function" ? [`${owner}.${member}`] : [],
     ),
   ));
+  assert.ok(publicLaws.size > 0, "the SDK exported no entity law");
   const declared: Set<string> = new Set([...staged].filter((name) => name.startsWith("AutoMovieMotion")));
   for (const [name, reason] of Object.entries(UNSTAGED_ENTITY_LAWS)) {
     assert.ok(reason.trim().length > 0, name);

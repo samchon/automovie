@@ -291,33 +291,54 @@ async function main(): Promise<void> {
     `${jobs.length} takes, ${verified.size} cached results, ${missing.size} to compute on ${Math.min(parallel, missing.size)} workers`,
   );
 
-  if (missing.size !== 0) {
-    const staged: string = fs.mkdtempSync(path.join(CACHE, "working-"));
-    let baked: number = 0;
-    const failures = await runBakeWorkers({
-      args: [__filename, "--child", staged, String(takeTimeout)],
-      jobs: [...missing.values()],
-      parallel,
-      startupTimeout: 5 * 60_000,
-      takeTimeout,
-      totalTimeout,
-      report: (line: string): void => console.log(line),
-      accept: ({ key, check }: IChildJob): "baked" | "refused" => {
-        const file: string = bakeCache.resultPath(staged, key);
-        const result = readBakeResult(file, key);
-        if (result === null)
-          throw new Error("missing or corrupt worker result");
-        if (check !== null) {
-          const verdict: string = bakeCache.checkPath(staged, check.key);
-          if (readBakeCheck(verdict, check.key) === null)
-            throw new Error("missing or corrupt worker verdict");
-          fs.renameSync(verdict, bakeCache.checkPath(RESULTS, check.key));
-        }
-        fs.renameSync(file, bakeCache.resultPath(RESULTS, key));
-        if (result.type === "take") ++baked;
-        return result.type === "take" ? "baked" : "refused";
-      },
-    }).finally(() => fs.rmSync(staged, { recursive: true, force: true }));
+  const staged: string | null = missing.size === 0
+    ? null
+    : fs.mkdtempSync(path.join(CACHE, "working-"));
+  const accepted: IChildJob[] = [];
+  let baked: number = 0;
+  try {
+    const failures = staged === null
+      ? []
+      : await runBakeWorkers({
+          args: [__filename, "--child", staged, String(takeTimeout)],
+          jobs: [...missing.values()],
+          parallel,
+          startupTimeout: 5 * 60_000,
+          takeTimeout,
+          totalTimeout,
+          report: (line: string): void => console.log(line),
+          accept: (job: IChildJob): "baked" | "refused" => {
+            const { key, check } = job;
+            const result = readBakeResult(bakeCache.resultPath(staged, key), key);
+            if (result === null)
+              throw new Error("missing or corrupt worker result");
+            if (
+              check !== null &&
+              readBakeCheck(bakeCache.checkPath(staged, check.key), check.key) === null
+            )
+              throw new Error("missing or corrupt worker verdict");
+            accepted.push(job);
+            if (result.type === "take") ++baked;
+            return result.type === "take" ? "baked" : "refused";
+          },
+        });
+
+    // A resident child may load modules after the parent selects a key.
+    // Retain and publish results only while the key still matches the sources.
+    if (sources !== bakeCache.fingerprint() || checks !== bakeCache.checks())
+      throw new Error("Gallery sources changed after the bake selected its inputs");
+    if (staged !== null)
+      for (const { key, check } of accepted) {
+        if (check !== null)
+          fs.renameSync(
+            bakeCache.checkPath(staged, check.key),
+            bakeCache.checkPath(RESULTS, check.key),
+          );
+        fs.renameSync(
+          bakeCache.resultPath(staged, key),
+          bakeCache.resultPath(RESULTS, key),
+        );
+      }
     if (failures.length !== 0) {
       // The refusals the finished takes gave still print, so one run names
       // every take the gallery cannot publish.
@@ -329,8 +350,10 @@ async function main(): Promise<void> {
         `Gallery unchanged: ${baked} new takes, ${describeRefusals(refusals)}, ${failures.length - timedOut} worker failures, ${timedOut} timeouts, ${verified.size} reused results.`,
       );
     }
+    publish(keyed, catalog, only !== null);
+  } finally {
+    if (staged !== null) fs.rmSync(staged, { recursive: true, force: true });
   }
-  publish(keyed, catalog, only !== null);
   console.log(
     `completed gallery bake in ${Math.round((Date.now() - started) / 1_000)} s`,
   );

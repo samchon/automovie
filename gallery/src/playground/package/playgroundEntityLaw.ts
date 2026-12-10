@@ -38,7 +38,7 @@ import {
   AutoMovieMotionSpacecraft,
   AutoMovieMotionVehicle,
 } from "@automovie/motions";
-import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
 import { playgroundSail } from "./playgroundSail";
@@ -116,12 +116,13 @@ export function playgroundEntityLaw(
     case "AutoMovieMotionProp.slide":
       return draw(model, unwrap(AutoMovieMotionProp.slide({ ...law.params, entity: shape() })));
     case "AutoMovieMotionProp.spinDown": {
-      const { diameter, thickness } = model.dimensions;
+      const disc = SceneArchetype.physical(model);
+      const { diameter, thickness } = disc.dimensions;
       if (diameter === undefined || thickness === undefined)
         throw new Error("Spin-down needs the disc's measured diameter and thickness");
       return draw(model, unwrap(AutoMovieMotionProp.spinDown({
         entity: shape(), motion: {
-          ...law.params.motion, radius: diameter / 2, thickness, mass: model.properties.mass,
+          ...law.params.motion, radius: diameter / 2, thickness, mass: disc.properties.mass,
         },
       })));
     }
@@ -311,15 +312,16 @@ function chain(model: SceneArchetype.Model, prepared: IAutoMovieEntity.IPrepared
 }
 
 function quadruped(model: SceneArchetype.Model) {
-  const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = AutoMovieArchetypeQuadrupedEntity.of(model, { pelvis: true });
+  const animal = SceneArchetype.physical(model);
+  const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = AutoMovieArchetypeQuadrupedEntity.of(animal, { pelvis: true });
   const rest = AutoMovieEngineEntity.prepare(entity).pose({ root: ORIGIN, links: {}, travels: {} });
   return {
     entity,
-    table: AutoMovieArchetypeQuadruped.species(model).table,
+    table: AutoMovieArchetypeQuadruped.species(animal).table,
     body: {
-      withers: model.dimensions.withersHeight!,
+      withers: animal.dimensions.withersHeight!,
       hip: rest.links.leftHindFemur.position.y,
-      mass: model.properties.mass,
+      mass: animal.properties.mass,
     },
   };
 }

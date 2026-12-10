@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionSail } from "@automovie/motions";
 
-import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
 
 type Sailing = Extract<IPlaygroundEntityLaw, {
@@ -26,10 +26,12 @@ export function playgroundSail(
   placement: IAutoMovieRigidTransform,
   displayEnd: number,
 ): IAutoMovieMotionEntityPlan {
-  const { beam, length } = model.dimensions;
+  const hull = SceneArchetype.physical(model);
+  const { beam, length } = hull.dimensions;
   if (beam === undefined || length === undefined)
     throw new Error(`${law.name} needs the stock sailing hull's beam and length`);
-  const entity = AutoMovieEngineEntity.fromModel(model);
+  const entity = AutoMovieEngineEntity.fromModel(hull);
+  const mass: number = hull.properties.mass;
   const place = AutoMovieEngineRigidTransform.prepareCompose(placement);
   const attitude = AutoMovieEngineQuaternion.prepareFromEuler();
   const rad: number = AutoMovieEngineQuaternion.DEG2RAD;
@@ -61,7 +63,7 @@ export function playgroundSail(
     props: Extract<Sailing, { name: "AutoMovieMotionSail.turn" }>["params"]["before"],
   ): AutoMovieEngineMotionSail.ISail {
     const { hull, payload, ...input } = props;
-    return { ...input, hull: { ...hull, beam: beam!, length: length!, mass: model.properties.mass + payload } };
+    return { ...input, hull: { ...hull, beam: beam!, length: length!, mass: mass + payload } };
   }
   function velocity(
     state: AutoMovieEngineMotionSail.ISteady,
@@ -86,7 +88,7 @@ export function playgroundSail(
     }
     case "AutoMovieMotionSail.plane": {
       const { end, payload, ...input } = law.params;
-      const result = AutoMovieMotionSail.plane({ ...input, beam, mass: model.properties.mass + payload });
+      const result = AutoMovieMotionSail.plane({ ...input, beam, mass: mass + payload });
       if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
       const { rise, trim } = result.value;
       return plan(end, (seconds) =>

@@ -100,15 +100,17 @@ export namespace checkSceneTakes {
    *   scene marked refused.
    */
   export function list(ids: readonly string[]): ITakeJob[] {
-    return ids.flatMap((id: string): ITakeJob[] =>
-      scene(id).takes.map(
+    return ids.flatMap((id: string): ITakeJob[] => {
+      const takes: IScene["takes"] = scene(id).takes;
+      assert.ok(takes.length > 0, `${id} has no published take`);
+      return takes.map(
         ({ label }: IScene["takes"][number], index: number): ITakeJob => ({
           id,
           index,
           label,
         }),
-      ),
-    );
+      );
+    });
   }
 
   /**

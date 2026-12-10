@@ -21,14 +21,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanFoot,
   type AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { preparePose as prepareTangle } from "../../../packages/motions/src/internal/collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
-import { HUMAN_FOOT_BEARING } from "../../../packages/motions/src/internal/foot-support/HUMAN_FOOT_BEARING";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneTake } from "../scenes/SceneTake";
@@ -37,7 +37,6 @@ import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import type { IScene } from "../scenes/structures/IScene";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
-import { point as seatedPoint } from "../../../packages/motions/src/internal/seated-placement/seated/point";
 
 /** The ride's sampled shares, through its start, cruise and stop. */
 const RIDE_SHARES: readonly number[] = [0.2, 0.43, 0.67, 0.88];
@@ -177,7 +176,7 @@ function checkBicycleClearance(
   const arm = /UpperArm$|LowerArm$|Hand$/;
   const leg = /UpperLeg$|LowerLeg$|Foot$/;
   const bonesAt = performance.bones(actor.subject);
-  const tangle = prepareTangle(actor.body);
+  const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(actor.body);
   const read = (at: number): IAutoMovieMotionHumanAuditTangle.IPair[] =>
     tangle(bonesAt(at)).filter(
       ({ a, b }) =>
@@ -249,13 +248,13 @@ function checkRide(
       AutoMovieEngineQuaternion.inverse(support.pose.rotation),
       AutoMovieEngineVector3.subtract(seatPoint, support.pose.translation),
     );
-    const lift: number = seatedPoint(actor.body, {
+    const lift: number = AutoMovieMotionHumanBase.seatPoint(actor.body, {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
       depth: support.site.depth,
     }).y;
     assert(
-      Math.abs(onSeat.y - lift) <= HUMAN_FOOT_BEARING,
+      Math.abs(onSeat.y - lift) <= AutoMovieMotionHumanFoot.BEARING,
       label + " seat height",
     );
     assert(
@@ -276,7 +275,7 @@ function checkRide(
           at,
         ).pose.translation;
         assert(
-          AutoMovieEngineVector3.distance(ball, anchor) <= HUMAN_FOOT_BEARING,
+          AutoMovieEngineVector3.distance(ball, anchor) <= AutoMovieMotionHumanFoot.BEARING,
           label + " " + foot.rest,
         );
       }

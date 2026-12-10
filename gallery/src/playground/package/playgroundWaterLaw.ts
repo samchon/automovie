@@ -94,12 +94,15 @@ export function playgroundWaterLaw(
         const depths: number[] = initial.depth.map((base, index): number => {
           const x: number = positions[3 * index]! - root.x;
           const z: number = positions[3 * index + 2]! - root.z;
-          return base + stamp({ x: x * cos - z * sin, y: 0, z: x * sin + z * cos });
+          const waterDepth: number = base + stamp({ x: x * cos - z * sin, y: 0, z: x * sin + z * cos });
+          if (!(waterDepth > 0 && Number.isFinite(waterDepth)))
+            throw new Error("The wake must leave the entire stock surface wet");
+          return waterDepth;
         });
         const { mesh, ...surface } = AutoMovieEngineFluid.fluidSurfaceGeometry({
           domain, state: { ...initial, step, time, depth: depths },
         });
-        return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals.map(jsonZero) } };
+        return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals?.map(jsonZero) ?? null } };
       }),
     });
   }

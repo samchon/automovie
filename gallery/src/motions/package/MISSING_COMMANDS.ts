@@ -21,7 +21,6 @@ export const MISSING_COMMANDS = {
   fanSelf: 4913,
   tiptoe: 4914,
   mopTwoHanded: 4918,
-  aidWalk: 4966,
   jacketOn: 4974,
   approachCart: 4975,
 

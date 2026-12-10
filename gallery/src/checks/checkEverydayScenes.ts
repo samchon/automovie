@@ -20,7 +20,6 @@ import {
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
-import { HUMAN_FOOT_BEARING } from "../../../packages/motions/src/internal/foot-support/HUMAN_FOOT_BEARING";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../scenes/SCENES";
@@ -241,7 +240,7 @@ function checkRecovery(
       assert(
         read(bones).some(
           (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-            Math.abs(socket.point.y) <= HUMAN_FOOT_BEARING,
+            Math.abs(socket.point.y) <= AutoMovieMotionHumanFoot.BEARING,
         ),
         `${label}: Dee's ${side} sole bears on the floor when ${beat}`,
       );

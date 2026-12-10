@@ -30,6 +30,9 @@ export namespace BakeWorkerMessage {
      * memory one take leaves to the next.
      */
     heap: number;
+
+    /** An explicit verdict from a worker that judges rather than stages a take. */
+    verdict?: string | null;
   }
 
   /** The computation threw instead of returning a take or a refusal. */
@@ -51,12 +54,14 @@ export interface IBakeWorkerFailure {
 
 interface IBakeWorkerOptions<Job extends IBakeWorkerJob> {
   args: readonly string[];
+  /** Worker environment; when absent, workers inherit the launcher environment. */
+  env?: NodeJS.ProcessEnv;
   jobs: readonly Job[];
   parallel: number;
   startupTimeout: number;
   takeTimeout: number;
   totalTimeout: number;
-  accept: (job: Job) => "baked" | "refused";
+  accept: (job: Job, result: BakeWorkerMessage.IComplete) => "baked" | "refused";
   report: (line: string) => void;
 }
 
@@ -121,7 +126,7 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
       while (next < options.jobs.length && performance.now() < deadline) {
         const job: Job = options.jobs[next++]!;
         for (;;) {
-          worker ??= start(args);
+          worker ??= start(args, options.env);
           const failure: IBakeWorkerFailure | null = await dispatch(
             worker.child,
             job,
@@ -197,9 +202,10 @@ function oldSpace(free: number, lanes: number): number | null {
     : null;
 }
 
-function start(args: readonly string[]): IWorker {
+function start(args: readonly string[], env: NodeJS.ProcessEnv | undefined): IWorker {
   const child: ChildProcess = spawn(process.execPath, args, {
     stdio: ["ignore", "inherit", "inherit", "ipc"],
+    env,
   });
   // An idle worker can fail before its next take installs the error listener.
   child.on("error", () => {});
@@ -309,7 +315,7 @@ function dispatch<Job extends IBakeWorkerJob>(
       } else if (message.type === "complete" && stage === "encoding") {
         try {
           options.report(
-            `  ${options.accept(job)} ${job.id} (${elapsed()} ms, heap ${Math.round(message.heap / 1_048_576)} MB)`,
+            `  ${options.accept(job, message)} ${job.id} (${elapsed()} ms, heap ${Math.round(message.heap / 1_048_576)} MB)`,
           );
           settle(null);
         } catch (error) {

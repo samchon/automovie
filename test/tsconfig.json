@@ -7,7 +7,7 @@
     "resolveJsonModule": false,
     "jsx": "react-jsx",
     "paths": {
-      "typescript/unstable/sync": ["./node_modules/typescript/dist/api/sync/api.js"]
+      "typescript/unstable/sync": ["./node_modules/typescript/dist/api/sync/api"]
     },
     "types": ["*"]
   },

@@ -40,6 +40,7 @@ process.on("message", ({ key }) => {
         type: "complete",
         key: key === "foreign" ? "valid" : key,
         heap: process.memoryUsage().heapUsed,
+        ...(key === "no-verdict" ? {} : { verdict: key === "refused" ? "scene declined" : null }),
       });
       if (key === "leave") left = true;
     };
@@ -66,15 +67,20 @@ process.on("message", ({ key }) => {
  *    would already have passed.
  */
 async function checkBakeWorkers(): Promise<void> {
+  // The fixture is JavaScript. Loading the launcher's TypeScript hooks in
+  // each new process spends the queue budget before that fixture starts.
+  const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: undefined };
   const output: string[] = [];
   const accepted: string[] = [];
   const failures: IBakeWorkerFailure[] = await runBakeWorkers({
     args: ["-e", FIXTURE],
+    env,
     jobs: [
       "stalled",
       "slow",
       "foreign",
       "crash",
+      "no-verdict",
       "leave",
       "refused",
       "valid",
@@ -86,9 +92,11 @@ async function checkBakeWorkers(): Promise<void> {
     startupTimeout: 6_000,
     takeTimeout: 2_000,
     totalTimeout: 18_000,
-    accept: ({ key }): "baked" | "refused" => {
+    accept: ({ key }, { verdict }): "baked" | "refused" => {
+      if (verdict === undefined)
+        throw new Error("The worker supplied no verdict");
       accepted.push(key);
-      return key === "refused" ? "refused" : "baked";
+      return verdict === null ? "baked" : "refused";
     },
     report: (line: string): void => {
       output.push(line);
@@ -105,10 +113,12 @@ async function checkBakeWorkers(): Promise<void> {
       ["stalled", "timeout", "computing"],
       ["foreign completion", "worker-failure", "encoding"],
       ["crash", "worker-failure", "computing"],
+      ["no-verdict", "worker-failure", "encoding"],
     ],
   );
   assert.equal(failures[1]?.job.key, "foreign");
   assert.equal(failures[1]?.message, "unexpected result identity");
+  assert.equal(failures[3]?.message, "The worker supplied no verdict");
   assert.ok(
     output.some((line: string): boolean => line.includes("refused refused")),
   );
@@ -116,12 +126,13 @@ async function checkBakeWorkers(): Promise<void> {
     const match: RegExpMatchArray | null = line.match(/to worker (\d+)/);
     return match === null ? [] : [Number(match[1])];
   });
-  assert.equal(new Set(pids).size, 5);
+  assert.equal(new Set(pids).size, 6);
   for (const pid of new Set(pids))
     assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 
   const budget: IBakeWorkerFailure[] = await runBakeWorkers({
     args: ["-e", FIXTURE],
+    env,
     jobs: ["budget", "queued"].map((key: string) => ({ key, id: key })),
     parallel: 1,
     startupTimeout: 7_000,
@@ -141,6 +152,7 @@ async function checkBakeWorkers(): Promise<void> {
   const parallelAccepted: string[] = [];
   const parallel: IBakeWorkerFailure[] = await runBakeWorkers({
     args: ["-e", FIXTURE],
+    env,
     jobs: ["startup", "refused", "valid"].map((key: string) => ({
       key,
       id: key,

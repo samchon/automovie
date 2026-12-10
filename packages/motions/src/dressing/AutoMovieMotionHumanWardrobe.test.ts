@@ -62,7 +62,6 @@ import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import {
   syntheticHumanPlan,
 } from "../internal/test/motions/synthetic/syntheticHumanPlan";
-import { testAffordance } from "../internal/test/motions/testAffordance";
 
 /**
  * Buttoning and zipping place the pinch, drive and release on one clock.
@@ -94,12 +93,20 @@ describe("dressing fasten plan", () => {
     const approach: IAutoMoviePose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
     for (const row of rows) {
       const params: IAutoMovieMotionHumanFasten = parameters(row);
-      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanDressing.fasten(
-        motionActionContext(body, params, {
-          subject: "actor", posture, pose: approach, offset: setup.end,
-          props: [fixture(body, approach, row)],
-        }),
-      );
+      const context = motionActionContext(body, params, {
+        subject: "actor", posture, pose: approach, offset: setup.end,
+        props: [fixture(body, approach, row)],
+      });
+      const initial = { slider: row.from };
+      const hardware: IAutoMovieMotionHumanPropReader = {
+        ...context.prop(FIXTURE),
+        state: () => initial,
+      };
+      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanDressing.fasten({
+        ...context,
+        prop: (subject: string): IAutoMovieMotionHumanPropReader =>
+          subject === FIXTURE ? hardware : context.prop(subject),
+      });
       const label: string = `${row.name} ${row.direction ?? "close"} to ${row.to}`;
       const stroke: number = eventTime(motion, "stroke");
       const release: number = eventTime(motion, "relax");

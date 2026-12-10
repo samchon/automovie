@@ -6,6 +6,7 @@ import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanImpulse,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IPlaygroundEntityGroupLaw } from "./IPlaygroundEntityGroupLaw";
 import type { IPlaygroundEntityLaw } from "./IPlaygroundEntityLaw";
