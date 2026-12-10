@@ -487,7 +487,7 @@ export function act(
   return {
     phases,
     // A hand holding a prop stays with its hold unless the touch moves it.
-    base: AutoMovieMotionHumanBase.entered(context, { phases, heldHands: "custody" }),
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "strokeStart",
     parts,
   };

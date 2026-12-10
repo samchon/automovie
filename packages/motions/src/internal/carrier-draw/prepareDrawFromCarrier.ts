@@ -62,10 +62,7 @@ export function prepareDrawFromCarrier(
     });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, {
-      phases,
-      heldHands: "custody",
-    }),
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       AutoMovieMotionHumanCustody.move(context, {
         phases,
