@@ -73,9 +73,10 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
    *
    * Scenarios:
    *
-   * 1. A round kick with no leg strikes with the rear leg's lower shin, a push
-   *    kick with no leg with the lead foot: at `impact` that segment is the
-   *    leg segment nearest the mark. A kick landing on a bag offers no weapon
+   * 1. A round kick with no leg strikes a bag 0.8 m ahead with the rear leg's
+   *    lower shin, a push kick with no leg one at the leg's length ahead of the
+   *    hips, where it extends, with the lead foot: at `impact` that segment is
+   *    the leg segment nearest the mark. A kick landing on a bag offers no weapon
    *    to the performance, which `AutoMovieMotionHumanWeapon.strike` offers
    *    for a `stop` alone. The round kick's support foot turns on its ball,
    *    its ankle raised above its plant by more than the film's site
@@ -96,32 +97,42 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
    */
   test("plans the round and push kicks on their striking legs, honours the accuracy and refuses a late feint", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    // A bag standing ahead with a mark at waist height (0.55 of stature).
-    const bag: IAutoMovieMotionHumanProp = {
+    // A bag standing `z` ahead with a mark at waist height (0.55 of stature).
+    const bag = (z: number): IAutoMovieMotionHumanProp => ({
       subject: "bag",
-      frame: { position: { x: 0, y: 0, z: 0.8 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      frame: { position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       points: {
         mark: {
           point: { x: 0, y: 0.55 * body.measure.stature, z: 0 },
           normal: { x: 0, y: 0, z: -1 },
         },
       },
-    };
-    // The mark in the world: the bag's place plus the mark's height.
-    const mark: IAutoMovieVector3 = { x: 0, y: 0.55 * body.measure.stature, z: 0.8 };
+    });
     const at: IAutoMovieMotionHumanKick.IParams["at"] = { kind: "prop", subject: "bag", point: "mark" };
     const round: IAutoMovieMotionHumanKick.IParams = { technique: "round", at };
-    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams> =
-      motionActionContext(body, round, { props: [bag] });
+    const kicking = (z: number): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams> =>
+      motionActionContext(body, round, { props: [bag(z)] });
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams> = kicking(0.8);
     const stance: IAutoMovieMotionHumanGuard.IStance =
       AutoMovieMotionHumanGuard.stance(context);
+    // The hips' depth ahead of the standing root, read off the displayed entry.
+    const hips: number = joint(
+      motionActionContext.prepareDisplay(body)(context.entry.posture).bones,
+      `${stance.lead}UpperLeg`,
+    ).z;
     const chamber: number = (0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02);
-    for (const [technique, bone] of [
-      ["round", `${stance.rear}LowerLeg`],
-      ["push", `${stance.lead}Foot`],
+    // The round kick's shin meets a bag 0.8 m ahead; the push kick's ball of
+    // the foot meets one where the leg extends, its length (thigh and shank)
+    // ahead of the hips.
+    for (const [technique, bone, z] of [
+      ["round", `${stance.rear}LowerLeg`, 0.8],
+      ["push", `${stance.lead}Foot`, hips + body.measure.thigh + body.measure.shank],
     ] as const) {
+      const kicked: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams> = kicking(z);
+      // The mark in the world: the bag's place plus the mark's height.
+      const mark: IAutoMovieVector3 = { x: 0, y: 0.55 * body.measure.stature, z };
       const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanStrike.kick({
-        ...context,
+        ...kicked,
         params: { technique, at },
       });
       const time = (name: string): number =>
@@ -136,10 +147,10 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
       const share: number =
         (time("chamber") - time("launch")) / (time("impact") - time("launch"));
       assert.ok(Math.abs(share - chamber) < 1e-6, `${technique}: chamber at ${share} of the delivery`);
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
-      const display = motionActionContext.prepareDisplay(context.body);
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(kicked.body, motion);
+      const display = motionActionContext.prepareDisplay(kicked.body);
       const bones: IAutoMovieResolvedBones = display(
-        read(time("impact"), [], undefined, context.entry.posture),
+        read(time("impact"), [], undefined, kicked.entry.posture),
       ).bones;
       assert.equal(nearest(bones, mark), bone, `${technique} strikes with ${bone}`);
       assert.deepStrictEqual(motion.weapons, [], `${technique} lands on the bag and offers no weapon`);
@@ -148,7 +159,7 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
         // delivery, and sets the heel down again by the end.
         const support = `${stance.lead}Foot` as const;
         const ankle = (t: number): number =>
-          joint(display(read(t, [], undefined, context.entry.posture)).bones, support).y;
+          joint(display(read(t, [], undefined, kicked.entry.posture)).bones, support).y;
         const planted: number = ankle(0);
         assert.ok(
           joint(bones, support).y - planted > AutoMovieEngineFilmTolerance.SITE,

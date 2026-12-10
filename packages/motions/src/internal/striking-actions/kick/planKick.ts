@@ -197,7 +197,8 @@ export function planKick(
         ? { aim: { x: p.accuracy.x, z: p.accuracy.z } }
         : {}),
       // The chamber: the knee raised toward a point a thigh's length before
-      // the hips, at their height.
+      // its own hip, at the hips' height, so the knee rises over the kicking
+      // leg's line instead of the body's middle.
       windup: {
         bend: {
           type: "pole",
@@ -205,7 +206,11 @@ export function planKick(
             type: "offset",
             of: { type: "root" },
             transform: {
-              position: { x: 0, y: 0, z: m.thigh },
+              position: {
+                x: side === "left" ? m.hipHalfWidth : -m.hipHalfWidth,
+                y: 0,
+                z: m.thigh,
+              },
               rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
           },
