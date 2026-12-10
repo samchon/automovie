@@ -170,12 +170,12 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       body.massModel,
     );
     const rise: number = Math.sqrt(2 * g * 0.7);
-    const left: number = centre(across(leaves)).y;
+    const released: number = centre(across(leaves)).y;
     for (const t of [(leaves + lands) / 2, lands]) {
       const flown: number = t - leaves;
       const height: number = centre(across(t)).y;
       assert.ok(
-        nclose(height, left + rise * flown - (g / 2) * flown ** 2, 0.002),
+        nclose(height, released + rise * flown - (g / 2) * flown ** 2, 0.002),
         `the centre of mass ${height} m at ${flown} s follows its ballistic rise from the release`,
       );
     }
