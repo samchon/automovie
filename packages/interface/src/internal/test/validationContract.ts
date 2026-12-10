@@ -43,6 +43,7 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<WithFallback, { success: false }>["errors"], readonly IAutoMovieMotionError[]>>,
   Assert<Equal<Extract<Result, { success: false }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
   Assert<Equal<Extract<IAutoMovieCut, { success: true }>["data"], IAutoMovieCut.IData>>,
+  Assert<Equal<Extract<IAutoMovieConstraintValidation, { success: true }>["data"], undefined>>,
   Assert<Equal<Extract<IAutoMovieConstraintValidation, { success: false }>["errors"], readonly IAutoMovieConstraintError[]>>,
   Assert<Equal<Extract<Finding, { domain: "motion" }>, IAutoMovieMotionError>>,
   Assert<Equal<Extract<Finding, { domain: "archetype" }>, IAutoMovieArchetypeError>>,

@@ -10,4 +10,4 @@ The success discriminator separates realized values from errors. The tuple check
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The CLI preserves this result through a validation receipt. Engine constraints, named shot and editorial results, motion preparation and render inspection use the same discriminant with their own payload types. A validator with no realized artifact returns a void payload on success.
+The CLI preserves this result through a validation receipt. Engine constraints, named shot and editorial results, motion preparation and render inspection use the same discriminant with their own payload types. A validator with no realized artifact returns `undefined` as its success data.

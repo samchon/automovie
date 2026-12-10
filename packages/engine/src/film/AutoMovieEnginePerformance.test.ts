@@ -152,10 +152,13 @@ describe("reference actor synthesis", () => {
       previous,
     });
     assert.ok(result.success);
-    assert.equal(result.motions.performer?.duration, 3);
-    assert.deepEqual(result.motions.performer?.keyframes.map((key) => key.pose), [
-      carried, carried, carried, carried,
-    ]);
+    assert.equal(result.data.motions.performer?.duration, 3);
+    assert.deepEqual(
+      result.data.motions.performer?.keyframes.map(
+        (key: IAutoMovieKeyframe): IAutoMoviePose => key.pose,
+      ),
+      [carried, carried, carried, carried],
+    );
     // The stance pass independently checks the performer's first prior row.
     assert.equal(priorReads, actors.length + 1);
   });

@@ -166,6 +166,6 @@ export class AutoMovieEngineViolationCollector
    * Return separate errors and warnings in their collection order.
    */
   public toValidation(): IAutoMovieConstraintValidation {
-    return toValidation(this.items, (): void => undefined);
+    return toValidation(this.items, (): undefined => undefined);
   }
 }

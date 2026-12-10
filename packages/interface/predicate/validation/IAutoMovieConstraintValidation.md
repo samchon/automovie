@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Engine check output records only the constraints actually checked. A successful check has a void payload and may carry advisory reports.
+Engine check output records only the constraints actually checked. A successful check carries `undefined` as its success data and may carry advisory reports.
 
 ## @evidence contracts/development/design.md#principled-representation
 
