@@ -2,21 +2,23 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieMorphTargetDriver,
 } from "@automovie/interface";
 
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
-import type { IHumanSkinCorrective } from "./IHumanSkinCorrective";
 
 /**
  * Build compact, shape-scaled, bilaterally symmetric joint-driven corrective
- * morph targets in rest space, each holding only the vertices it moves.
+ * morph targets in rest space, each in the sparse form over only the vertices
+ * it moves.
  *
  * Deltas are evaluated purely from rest position and derived joint proportions
  * (never vertex index or specimen constants), so seam duplicates receive
  * identical displacements and every corrective scales automatically with body
  * size. One pass over the vertices evaluates every target's support, and each
- * target lists its moved vertices in increasing index order.
+ * target lists, in increasing index order, the vertices whose position delta
+ * exceeds {@link SIGNIFICANT_SHIFT_METRES}.
  */
 export function buildHumanSkinCorrectives(
   positions: readonly number[],
@@ -28,7 +30,7 @@ export function buildHumanSkinCorrectives(
     boneIndices: readonly number[];
     weights: readonly number[];
   },
-): IHumanSkinCorrective[] {
+): IAutoMovieMeshMorphTarget[] {
   const pos = (b: AutoMovieHumanoidBone): AutoMovieVector3Tuple =>
     rig.jointPositions.get(b)!;
   const vertCount: number = positions.length / 3;
@@ -372,14 +374,18 @@ export function buildHumanSkinCorrectives(
           moved = true;
         }
       }
-      if (!moved) continue;
+      if (
+        !moved ||
+        Math.hypot(sum[0]!, sum[1]!, sum[2]!) <= SIGNIFICANT_SHIFT_METRES
+      )
+        continue;
       indices[t]!.push(v);
       deltas[t]!.push(sum[0]!, sum[1]!, sum[2]!);
       normalDeltas[t]?.push(normal[0]!, normal[1]!, normal[2]!);
     }
   }
   return rules.map(
-    (rule: ICorrectiveRule, t: number): IHumanSkinCorrective => ({
+    (rule: ICorrectiveRule, t: number): IAutoMovieMeshMorphTarget => ({
       name: rule.name,
       indices: indices[t]!,
       positions: deltas[t]!,
@@ -388,6 +394,14 @@ export function buildHumanSkinCorrectives(
     }),
   );
 }
+
+/**
+ * The smallest stored vertex shift: MPFB2 drops shifts below
+ * `SIGNIFICANT_SHIFT_MINIMUM = 0.0001` HM08 units (decimetres) when it writes a
+ * target (mpfb2 d9648f3, `src/mpfb/services/faceservice.py` L257), which is
+ * 1e-5 m.
+ */
+const SIGNIFICANT_SHIFT_METRES: number = 1e-5;
 
 interface ICorrectiveRule {
   name: string;

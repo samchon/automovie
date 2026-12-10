@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
-import type { IHumanSkinCorrective } from "./IHumanSkinCorrective";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
@@ -315,16 +314,12 @@ export function prepareHumanSkin(
   const indices: number[] = Array.from(mesh.indices);
   const normals: number[] = computeSmoothNormals(positions, indices);
   lap("normals");
-  // The mesh contract still takes one delta triple per vertex.
   const targets: IAutoMovieMeshMorphTarget[] = includeCorrectives
     ? buildHumanSkinCorrectives(positions, normals, rig, mouthOriginMetres, {
         joints: palette,
         boneIndices,
         weights,
-      }).map(
-        (corrective: IHumanSkinCorrective): IAutoMovieMeshMorphTarget =>
-          densifyCorrective(corrective, positions.length),
-      )
+      })
     : [];
   lap("correctives");
 
@@ -540,26 +535,6 @@ const GRID_S: number = 32;
 
 const GRID_P: number = 16;
 
-function densifyCorrective(
-  corrective: IHumanSkinCorrective,
-  length: number,
-): IAutoMovieMeshMorphTarget {
-  const positions: number[] = new Array<number>(length).fill(0);
-  const normals: number[] | null =
-    corrective.normals === null ? null : new Array<number>(length).fill(0);
-  corrective.indices.forEach((v: number, k: number): void => {
-    for (let a: number = 0; a < 3; ++a) {
-      positions[3 * v + a] = corrective.positions[3 * k + a]!;
-      if (normals !== null) normals[3 * v + a] = corrective.normals![3 * k + a]!;
-    }
-  });
-  return {
-    name: corrective.name,
-    positions,
-    normals,
-    driver: corrective.driver,
-  };
-}
 function computeSmoothNormals(
   positions: readonly number[],
   indices: readonly number[],

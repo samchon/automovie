@@ -13,9 +13,10 @@ import { validateTupleBuffer } from "./validateTupleBuffer";
 
 /**
  * Require each morph target to carry a unique name, one delta triple per
- * vertex for positions and for non-null normals, and, when driven, a skeleton
- * bone, a nonempty strictly increasing curve and a name no expression
- * writes.
+ * vertex for positions and for non-null normals, or, when sparse, strictly
+ * increasing in-range integer indices with one triple per index (a glTF sparse
+ * accessor), and, when driven, a skeleton bone, a nonempty strictly increasing
+ * curve and a name no expression writes.
  *
  * Expressions write preset and ARKit names after the pose, matching ignoring
  * case, so a driven target under such a name would lose its weight every
@@ -49,21 +50,42 @@ export function validateMeshTargets(
         target.name,
       );
     names.add(target.name);
+    const indices: number[] | null = target.indices ?? null;
+    if (indices !== null)
+      indices.forEach((index: number, k: number): void => {
+        if (!Number.isInteger(index) || index < 0 || index >= vertexCount)
+          collector.push(
+            "range",
+            `${tp}.indices[${k}]`,
+            `sparse morph index must be an integer vertex reference in [0, ${vertexCount - 1}], but was ${index}`,
+            index,
+          );
+        else if (k > 0 && index <= indices[k - 1]!)
+          collector.push(
+            "range",
+            `${tp}.indices[${k}]`,
+            `sparse morph indices must strictly increase, but ${index} follows ${indices[k - 1]}`,
+            index,
+          );
+      });
+    const triples: number = indices === null ? vertexCount : indices.length;
+    const per: string =
+      indices === null ? "per position vertex" : "per sparse index";
     validateTupleBuffer(target.positions, 3, `${tp}.positions`, collector);
     validateBufferLength(
       target.positions,
-      vertexCount * 3,
+      triples * 3,
       `${tp}.positions`,
-      "morph target positions must contain one delta triple per position vertex",
+      `morph target positions must contain one delta triple ${per}`,
       collector,
     );
     if (target.normals !== null) {
       validateTupleBuffer(target.normals, 3, `${tp}.normals`, collector);
       validateBufferLength(
         target.normals,
-        vertexCount * 3,
+        triples * 3,
         `${tp}.normals`,
-        "morph target normals must contain one delta triple per position vertex",
+        `morph target normals must contain one delta triple ${per}`,
         collector,
       );
     }

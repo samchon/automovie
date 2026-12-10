@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
+  IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
 } from "@automovie/interface";
 
@@ -12,6 +13,23 @@ import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMes
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
+
+/** Read a target's position delta at a vertex from its sparse or dense form. */
+function targetDelta(
+  target: IAutoMovieMeshMorphTarget,
+  vertex: number,
+): [number, number, number] {
+  const k: number =
+    target.indices === undefined || target.indices === null
+      ? vertex
+      : target.indices.indexOf(vertex);
+  if (k === -1) return [0, 0, 0];
+  return [
+    target.positions[3 * k]!,
+    target.positions[3 * k + 1]!,
+    target.positions[3 * k + 2]!,
+  ];
+}
 
 /**
  * Build a synthetic closed-form multi-owner mesh with bilateral mirrors,
@@ -493,10 +511,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     assert.ok(axTarget !== undefined, "missing overhead axilla corrective");
     // Pure trunk vertex has 0.000 mm axilla corrective delta; blended axillary vertex lifts +Y.
-    assert.equal(axTarget.positions[3 * trunkVert + 1], 0);
+    assert.equal(targetDelta(axTarget, trunkVert)[1], 0);
     assert.ok(
-      axTarget.positions[3 * axVert + 1]! > 0.005,
-      `expected superior axilla lift, got ${axTarget.positions[3 * axVert + 1]}`,
+      targetDelta(axTarget, axVert)[1] > 0.005,
+      `expected superior axilla lift, got ${targetDelta(axTarget, axVert)[1]}`,
     );
 
     const jawTarget = prepared.bodyMesh.targets!.find(
@@ -506,17 +524,18 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.ok(jawTarget.normals !== null, "jaw oral recess must carry normal deltas");
     // Stomion recedes inward (-X) while outer upper lip (vertex 28, y=1.515) stays untouched.
     assert.ok(
-      jawTarget.positions[3 * stomionVert]! < -0.01,
-      `expected inward stomion recess, got ${jawTarget.positions[3 * stomionVert]}`,
+      targetDelta(jawTarget, stomionVert)[0] < -0.01,
+      `expected inward stomion recess, got ${targetDelta(jawTarget, stomionVert)[0]}`,
     );
-    assert.equal(jawTarget.positions[3 * 28], 0);
+    assert.equal(targetDelta(jawTarget, 28)[0], 0);
   });
 
   test("dense tube preparation reproduces the outputs pinned at a784225a94", (): void => {
     // Digests recorded by running this preparation at a784225a94, before #5085
     // replaced its object code with typed arrays. Integers and copied positions
     // hash exactly; computed floats hash after rounding to 1e-9 (1e-7 for
-    // weights), inside the 1e-6 equality #5085 admits.
+    // weights), inside the 1e-6 equality #5085 admits. The target digest was
+    // taken from the dense form of those outputs with the filter below.
     const prepared = prepareHumanSkin(
       createHumanSkinTubeMesh(),
       createHumanSkinTubeFrames(),
@@ -528,15 +547,14 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       createHash("sha256")
         .update(Buffer.from(Float64Array.from(values).buffer))
         .digest("hex");
+    // Targets keep the vertices whose delta exceeds 1e-5 m (#5086), in either
+    // the sparse or the dense form.
     const targets: number[] = [];
     for (const target of mesh.targets ?? []) {
       const delta: number[] = [];
       for (let v: number = 0; v < mesh.positions.length / 3; ++v) {
-        const at: number = 3 * v;
-        const x: number = target.positions[at]!;
-        const y: number = target.positions[at + 1]!;
-        const z: number = target.positions[at + 2]!;
-        if (x !== 0 || y !== 0 || z !== 0) delta.push(v, x, y, z);
+        const [x, y, z] = targetDelta(target, v);
+        if (Math.hypot(x, y, z) > 1e-5) delta.push(v, x, y, z);
       }
       targets.push(...rounded(delta, 1e-9));
     }
@@ -566,7 +584,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "712051fda90cd0fb917feab8c1cb1e23c1aae32fa1685cc6f07fb735b00142ac",
+          "2f9f5db104858cd168bafe30abf8e58dc201ac34713dd4666ed75c3d400f87b1",
       },
     );
   });

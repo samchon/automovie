@@ -1,8 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
+  IAutoMovieGeometry,
   IAutoMovieJointAxes,
   IAutoMovieMaterial,
+  IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
   IAutoMovieModel,
@@ -27,8 +29,11 @@ import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternio
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
-import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { buildGeometry } from "./buildGeometry";
+import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
+import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
  * Prepare an immutable render model template whose geometries, bind buffers,
@@ -52,14 +57,32 @@ export function prepareSceneModel(
   const templates: IPreparedPartTemplate[] = [];
   try {
     for (const part of model.parts) {
-      const geo: THREE.BufferGeometry = buildGeometry(part.geometry);
-      sharedGeometries.push(geo);
-      const colored: boolean = geo.hasAttribute("color");
-      const weighted: boolean = geo.hasAttribute("reliefWeight");
       const skin: IAutoMovieMeshSkin | null =
         part.attachedBone === null && part.geometry.type === "mesh"
           ? part.geometry.mesh.skin
           : null;
+      // A skin draws its morph targets on regional pieces, the first of which
+      // is the part's own mesh, as buildSceneModel does.
+      const pieces: IAutoMovieMesh[] =
+        skin !== null && part.geometry.type === "mesh"
+          ? splitMeshMorphRegions(part.geometry.mesh)
+          : [];
+      const drawnGeometry: IAutoMovieGeometry =
+        pieces.length > 1 ? { type: "mesh", mesh: pieces[0]! } : part.geometry;
+      const geo: THREE.BufferGeometry = buildGeometry(drawnGeometry);
+      sharedGeometries.push(geo);
+      const regions: IPreparedRegionTemplate[] = pieces
+        .slice(1)
+        .map((piece: IAutoMovieMesh): IPreparedRegionTemplate => {
+          const geometry: THREE.BufferGeometry = buildGeometry({
+            type: "mesh",
+            mesh: piece,
+          });
+          sharedGeometries.push(geometry);
+          return { geometry, driven: listDrivenMorphTargets(piece.targets) };
+        });
+      const colored: boolean = geo.hasAttribute("color");
+      const weighted: boolean = geo.hasAttribute("reliefWeight");
       const dualQuaternion: boolean = skin?.method === "dual-quaternion";
       const definition: IAutoMovieMaterial | undefined =
         part.material === null ? undefined : definitions.get(part.material);
@@ -80,25 +103,16 @@ export function prepareSceneModel(
         materialCache.set(cacheKey, mat);
         sharedMaterials.push(mat);
       }
-      const driven: Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[] =
-        part.geometry.type === "mesh"
-          ? (part.geometry.mesh.targets ?? [])
-              .filter(
-                (t: IAutoMovieMeshMorphTarget): boolean =>
-                  t.driver !== undefined && t.driver !== null,
-              )
-              .map((t: IAutoMovieMeshMorphTarget) => ({
-                name: t.name,
-                driver: t.driver,
-              }))
-          : [];
       templates.push({
         part,
         geometry: geo,
         material: mat,
         skin,
         dualQuaternion,
-        driven,
+        driven: listDrivenMorphTargets(
+          drawnGeometry.type === "mesh" ? drawnGeometry.mesh.targets : undefined,
+        ),
+        regions,
       });
     }
   } catch (error: unknown) {
@@ -219,7 +233,7 @@ export function prepareSceneModel(
           if (tpl.part.transform !== null)
             applySceneObjectTransform(mesh, tpl.part.transform);
 
-          if (isSkinnedMesh(mesh) && tpl.skin !== null) {
+          if (isAutoMovieSkinnedMesh(mesh) && tpl.skin !== null) {
             const palette: string = JSON.stringify(tpl.skin.joints);
             let skeleton: THREE.Skeleton | undefined = skeletons.get(palette);
             if (skeleton === undefined) {
@@ -242,7 +256,15 @@ export function prepareSceneModel(
             group.add(mesh);
             mesh.updateMatrixWorld(true);
             mesh.bind(skeleton, mesh.matrixWorld);
-            if (tpl.dualQuaternion) {
+            const skinned: PosedSkinnedMesh[] = [
+              mesh,
+              ...tpl.regions.map(
+                (region: IPreparedRegionTemplate): PosedSkinnedMesh =>
+                  attachMorphRegionMesh(mesh, region.geometry, region.driven),
+              ),
+            ];
+            for (const drawn of skinned) {
+              if (!tpl.dualQuaternion) continue;
               const depth: THREE.MeshDepthMaterial =
                 new THREE.MeshDepthMaterial();
               const distance: THREE.MeshDistanceMaterial =
@@ -250,9 +272,9 @@ export function prepareSceneModel(
               applyDualQuaternionSkinning(depth);
               applyDualQuaternionSkinning(distance);
               ownedShadowMaterials.push(depth, distance);
-              mesh.customDepthMaterial = depth;
-              mesh.customDistanceMaterial = distance;
-              mesh.userData.automovieDualQuaternionSkinning = true;
+              drawn.customDepthMaterial = depth;
+              drawn.customDistanceMaterial = distance;
+              drawn.userData.automovieDualQuaternionSkinning = true;
             }
           } else if (tpl.part.attachedBone !== null) {
             const parentBone: THREE.Bone | undefined = bones.get(
@@ -341,5 +363,11 @@ interface IPreparedPartTemplate {
   readonly material: THREE.MeshStandardMaterial;
   readonly skin: IAutoMovieMeshSkin | null;
   readonly dualQuaternion: boolean;
+  readonly driven: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[];
+  readonly regions: readonly IPreparedRegionTemplate[];
+}
+
+interface IPreparedRegionTemplate {
+  readonly geometry: THREE.BufferGeometry;
   readonly driven: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[];
 }
