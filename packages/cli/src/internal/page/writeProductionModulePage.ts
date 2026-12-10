@@ -30,15 +30,16 @@ export function writeProductionModulePage(
   fs.mkdirSync(folder, { recursive: true });
   const name: string = `${props.kind}-${process.pid}-${Date.now()}`;
   const entry: string = `${name}.html`;
+  const entryScript: string = `${name}.js`;
   const html: string = path.join(folder, entry);
-  const script: string = path.join(folder, `${name}.js`);
+  const script: string = path.join(folder, entryScript);
   const relative: string = path
     .relative(folder, module)
     .split(path.sep)
     .join("/");
   fs.writeFileSync(
     html,
-    `<!doctype html>\n<html><head><meta charset="utf-8" /><title>${props.title}</title></head><body>${props.body}<script type="module" src="./${name}.js"></script></body></html>\n`,
+    `<!doctype html>\n<html><head><meta charset="utf-8" /><title>${props.title}</title></head><body>${props.body}<script type="module" src="./${entryScript}"></script></body></html>\n`,
   );
   fs.writeFileSync(
     script,
@@ -52,6 +53,7 @@ export function writeProductionModulePage(
   return {
     folder,
     entry,
+    entryScript,
     configFile: config ?? false,
     publicDir: fs.existsSync(publicDir) ? publicDir : false,
     remove: (): void => {

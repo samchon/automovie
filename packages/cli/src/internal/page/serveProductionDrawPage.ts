@@ -5,6 +5,7 @@ import type { IFrameTransport } from "./IFrameTransport";
 import { createFrameTransport } from "./createFrameTransport";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
+import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
 import { writeProductionModulePage } from "./writeProductionModulePage";
 
 /**
@@ -17,7 +18,9 @@ import { writeProductionModulePage } from "./writeProductionModulePage";
  * as they are requested. A production build of the same graph costs tens of
  * seconds on every capture and render. Hot module replacement and file
  * watching are off, so an edit made while a render draws never reloads its
- * page.
+ * page. Since the page cannot reload, the address is returned only after the
+ * server has transformed the page's static graph and committed its
+ * dependency bundles (`settleProductionPageDependencies`).
  */
 export async function serveProductionDrawPage(
   props: AutoMovieCliPage.IServeDrawPageInput,
@@ -61,6 +64,10 @@ export async function serveProductionDrawPage(
     });
     try {
       await server.listen();
+      await settleProductionPageDependencies(
+        server.environments.client,
+        `/${page.entryScript}`,
+      );
     } catch (error) {
       await server.close();
       throw error;
@@ -89,6 +96,11 @@ interface IVite {
 interface IViteDevServer {
   listen(): Promise<unknown>;
   close(): Promise<void>;
+  environments: IViteDevServerEnvironments;
+}
+
+interface IViteDevServerEnvironments {
+  client: Parameters<typeof settleProductionPageDependencies>[0];
 }
 
 interface IViteServerMiddlewareHost {

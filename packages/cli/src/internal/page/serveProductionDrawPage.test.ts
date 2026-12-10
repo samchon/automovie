@@ -48,6 +48,16 @@ describe("serveProductionDrawPage", () => {
           close: async (): Promise<void> => {
             calls.push("close");
           },
+          environments: {
+            client: {
+              warmupRequest: async (url: string): Promise<void> => {
+                calls.push(`warm ${url}`);
+              },
+              moduleGraph: {
+                getModuleByUrl: async (url: string) => ({ url, importedModules: new Set() }),
+              },
+            },
+          },
         };
       },
     };
@@ -61,7 +71,7 @@ describe("serveProductionDrawPage", () => {
     return run(root).finally(() => fs.rmSync(root, { recursive: true }));
   }
 
-  test("serves this run's entry from the kind's folder without reloading, and removes the entry on close", async () => {
+  test("serves this run's entry from the kind's folder without reloading once its graph is transformed, and removes the entry on close", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, calls, configs, routes } = recording();
       const stages: string[] = [];
@@ -98,7 +108,7 @@ describe("serveProductionDrawPage", () => {
       assert.deepEqual(stages, ["requested vite-serve", "acknowledged vite-serve"]);
 
       await page.close();
-      assert.deepEqual(calls, ["create", "listen", "close"]);
+      assert.deepEqual(calls, ["create", "listen", `warm /${entry.replace(/\.html$/u, ".js")}`, "close"]);
       assert.equal(fs.existsSync(path.join(folder, entry)), false);
       assert.equal(fs.existsSync(folder), true);
     });

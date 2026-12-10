@@ -44,6 +44,9 @@ export namespace AutoMovieCliProductionPageTypes {
 
   /** A written production page and its cleanup operation. */
   export interface WrittenPage extends PageConfig {
+    /** This run's module script that the entry loads, a file name inside `folder`. */
+    entryScript: string;
+
     /** Delete this run's entry files, keeping the folder and its cache. */
     remove: () => void;
   }

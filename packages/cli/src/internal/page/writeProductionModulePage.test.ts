@@ -41,12 +41,13 @@ describe("writeProductionModulePage", () => {
       );
       const name: string = page.entry.replace(/\.html$/u, "");
       assert.match(name, /^draw-\d+-\d+$/u);
+      assert.equal(page.entryScript, `${name}.js`);
       assert.equal(
         fs.readFileSync(path.join(page.folder, page.entry), "utf8"),
         `<!doctype html>\n<html><head><meta charset="utf-8" /><title>draw</title></head><body><main></main><script type="module" src="./${name}.js"></script></body></html>\n`,
       );
       assert.equal(
-        fs.readFileSync(path.join(page.folder, `${name}.js`), "utf8"),
+        fs.readFileSync(path.join(page.folder, page.entryScript), "utf8"),
         'import "../../../../src/index.ts";\n',
       );
       assert.equal(page.configFile, false);
