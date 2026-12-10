@@ -1,12 +1,30 @@
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltRoute,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { builtRouteSimplify } from "../internal/built-route/builtRouteSimplify";
 import { planBuiltRoute } from "../internal/built-route/planBuiltRoute";
 
 /** Plan walking routes through a built environment. */
 export namespace AutoMovieEngineBuiltRoute {
+  /**
+   * Simplify a route with Ramer–Douglas–Peucker, preserving its endpoints.
+   *
+   * @param points The route's ordered world positions.
+   * @param tolerance The maximum discarded deviation, in metres.
+   * @param shortcut Whether the chord between two kept positions is clear.
+   * @returns The retained positions, in route order.
+   */
+  export function simplify(
+    points: readonly IAutoMovieVector3[],
+    tolerance: number,
+    shortcut: (from: IAutoMovieVector3, to: IAutoMovieVector3) => boolean,
+  ): IAutoMovieVector3[] {
+    return builtRouteSimplify(points, tolerance, shortcut);
+  }
+
   /**
    * Plan the shortest clear walking route between two points of a built
    * environment, or refuse with the cause and a fix.
