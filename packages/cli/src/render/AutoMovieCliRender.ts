@@ -104,6 +104,10 @@ export namespace AutoMovieCliRender {
     /**
      * Draw one frame through the subject's camera, once per pass in order.
      *
+     * Calls overlap: the renderer asks for the next frames, in clock order,
+     * before an earlier one settles, and a wrapping session passes them on in
+     * the order asked.
+     *
      * @param seconds The film second drawn.
      * @param passes The passes, in draw order.
      * @param inspectionDiagnostics `delivery` for an ordered delivery sample,
