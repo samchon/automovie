@@ -8,6 +8,7 @@ export type ICameraThreeRuntime = Pick<
   | "BufferAttribute"
   | "MeshBasicMaterial"
   | "MeshStandardMaterial"
+  | "MeshPhysicalMaterial"
   | "MeshLambertMaterial"
   | "MeshPhongMaterial"
 >;

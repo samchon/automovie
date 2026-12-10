@@ -3,10 +3,12 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "vitest";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, SphereGeometry, Sprite } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PerspectiveCamera, Scene, SphereGeometry, Sprite } from "three";
 
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { AutoMovieRenderPreparedModel } from "../../scene/AutoMovieRenderPreparedModel";
 import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
+import { createModel } from "../test/engine/createModel";
 
 test("measures stock actors and blockers across independently loaded copies of Three", async (): Promise<void> => {
   const requirePeer: NodeJS.Require = createRequire(import.meta.url);
@@ -18,7 +20,7 @@ test("measures stock actors and blockers across independently loaded copies of T
   const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
   const box: BoxGeometry = new BoxGeometry();
   const material: MeshBasicMaterial = new MeshBasicMaterial();
-  const peerMaterial: MeshBasicMaterial = new peer.MeshBasicMaterial();
+  const peerMaterial: MeshPhysicalMaterial = new peer.MeshPhysicalMaterial();
   const actor: Mesh = new Mesh(box, material);
   const head: Mesh = new peer.Mesh(box, peerMaterial);
   const post: Mesh = new peer.Mesh(box, peerMaterial);
@@ -51,6 +53,59 @@ test("measures stock actors and blockers across independently loaded copies of T
     material.dispose();
     peerMaterial.dispose();
     box.dispose();
+  }
+});
+
+test("measures a prepared opaque sphere and leaves transmissive coverage uncertain", async (): Promise<void> => {
+  const model = createModel(null);
+  const part = model.parts[0];
+  assert.ok(part !== undefined);
+  const prepared = AutoMovieRenderPreparedModel.prepare({
+    ...model,
+    parts: [{
+      ...part,
+      geometry: { type: "primitive", shape: { type: "sphere", radius: 0.12 } },
+    }],
+  });
+  const instance = prepared.instantiate();
+  const ball = instance.model.object;
+  ball.name = "prop.ball";
+  ball.position.z = -5;
+  const geometry = new BoxGeometry();
+  const material = new MeshPhysicalMaterial();
+  const post = new Mesh(geometry, material);
+  post.name = "post";
+  post.position.z = -3;
+  post.visible = false;
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(90, 1, 0.1, 100);
+  scene.add(ball, post);
+  try {
+    const check = () => AutoMovieRenderInspectionCamera.precheck({
+      shots: [{ id: "flight", from: 0, to: 0.5,
+        sample: () => ({ scene, camera, targets: [{ path: "prop.ball", target: ball }] }),
+      }],
+    });
+    const clear = await check();
+    assert.equal(clear.success, true);
+    const coverage = clear.data.observations[0]?.result.occlusion;
+    assert.ok(coverage?.status === "witnesses");
+    assert.ok(coverage.samples.clear > 0);
+    assert.equal(coverage.samples.blocked, 0);
+    post.visible = true;
+    const blocked = await check();
+    assert.equal(blocked.success, false);
+    assert.deepEqual(blocked.errors.map(({ blocker, occludedShare }) => [blocker, occludedShare]), [["post", 1]]);
+    material.transmission = 0.4;
+    const uncertain = await check();
+    assert.equal(uncertain.success, false);
+    assert.equal(uncertain.data.observations[0]?.result.occlusion.status, "unmeasured");
+    assert.ok(uncertain.errors[0]?.reason.includes("No camera sample"));
+  } finally {
+    instance.dispose();
+    prepared.dispose();
+    geometry.dispose();
+    material.dispose();
   }
 });
 
