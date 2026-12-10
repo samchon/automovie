@@ -60,8 +60,9 @@ export namespace TakeCompute {
   ) => void;
 
   /**
-   * The performance built last, which a verdict request on the same composition
-   * reads without building it again.
+   * The browser worker's last performance, held for a verdict request on the
+   * same composition. Build-time callers already receive a performance through
+   * their observer and do not retain it between takes.
    */
   let last: {
     key: string;
@@ -88,9 +89,14 @@ export namespace TakeCompute {
           },
           transfer: [],
         };
+      last = null;
       const made: ITake | IPlaygroundRefusal = take(
         request.composition,
         request.fps,
+        undefined,
+        (performance): void => {
+          last = { key: JSON.stringify(request.composition), performance };
+        },
       );
       return "track" in made
         ? {
@@ -124,6 +130,8 @@ export namespace TakeCompute {
    * @param fps Frames a second of the track.
    * @param observe An optional local measurement of the built performance and
    *   of the stages that produced and packed its frame samples.
+   * @param retain An optional consumer that will read the completed human
+   *   performance again, such as a subsequent browser verdict request.
    * @returns The take, or the refusal the packages gave while planning it or
    *   posing a frame.
    */
@@ -131,6 +139,7 @@ export namespace TakeCompute {
     composition: IPlaygroundComposition,
     fps: number,
     observe?: Observe,
+    retain?: (performance: AutoMovieMotionHumanPerformance) => void,
   ): ITake | IPlaygroundRefusal {
     if (composition.entityMotion !== undefined) {
       try {
@@ -170,10 +179,6 @@ export namespace TakeCompute {
       }
       built = result.data;
       if (observe !== undefined) prepared = performance.now();
-      last = {
-        key: JSON.stringify(composition),
-        performance: built.performance,
-      };
       const duration: number = built.performance.end;
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
         objects.map(propReader(built.performance, composition.performers));
@@ -247,7 +252,7 @@ export namespace TakeCompute {
       sampled - prepared,
       performance.now() - sampled,
     );
-    return {
+    const take: ITake = {
       duration: built.performance.end,
       track: {
         fps,
@@ -261,6 +266,8 @@ export namespace TakeCompute {
       props,
       timeline: timeline(built.performance, composition),
     };
+    retain?.(built.performance);
+    return take;
   }
 
   /**
@@ -356,7 +363,8 @@ export namespace TakeCompute {
    * Read every physical bound on a composition's performance. This samples the
    * whole film and can take from seconds to minutes.
    *
-   * @param composition The composition, built again unless it was built last.
+   * @param composition The composition, built again unless the browser worker
+   *   already holds it for this request.
    * @returns The report.
    * @throws {AutoMovieMotionHumanRefusal} When the packages refuse the
    *   composition.
@@ -365,11 +373,11 @@ export namespace TakeCompute {
     composition: IPlaygroundComposition,
   ): IPlaygroundVerdicts {
     const key: string = JSON.stringify(composition);
-    const performance: AutoMovieMotionHumanPerformance =
-      last !== null && last.key === key
-        ? last.performance
-        : PlaygroundPerformance.build(composition).performance;
-    last = { key, performance };
+    if (last?.key !== key) {
+      last = null;
+      last = { key, performance: PlaygroundPerformance.build(composition).performance };
+    }
+    const { performance } = last;
     const report: IAutoMovieMotionHumanVerdicts.IReport =
       AutoMovieMotionHumanVerdicts.read(performance);
     return {
