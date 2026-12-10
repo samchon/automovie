@@ -80,7 +80,11 @@ export default [
  * @evidence contracts/development/testing.md#independent-expectations The centered metre box starts 4.5 metres from a 90-degree camera, so each projected bound has magnitude 1/9. The 2 Hz samples before the post disappears are 0 and 0.5 seconds.
  */
 export function test_sdk_camera_precheck(): void {
-  const manifest: string = createRequire(import.meta.url).resolve(
+  const root: string = process.cwd();
+  const entry: string = path.join(
+    "test", "features", "sdk", "test_sdk_camera_precheck.ts",
+  );
+  const manifest: string = createRequire(path.join(root, "package.json")).resolve(
     "automovie/package.json",
   );
   const { bin }: { bin: { automovie: string } } = JSON.parse(
@@ -92,7 +96,7 @@ export function test_sdk_camera_precheck(): void {
       path.resolve(path.dirname(manifest), bin.automovie),
       "check",
       "--module",
-      import.meta.filename,
+      entry,
       "--subject",
       "court",
       "--only",
@@ -103,10 +107,11 @@ export function test_sdk_camera_precheck(): void {
       "--json",
     ],
     {
+      cwd: root,
       env: {
         ...process.env,
         NODE_OPTIONS: undefined,
-        CHROME_PATH: path.join(import.meta.dirname, "unavailable-chromium"),
+        CHROME_PATH: path.join(root, path.dirname(entry), "unavailable-chromium"),
       },
       encoding: "utf8",
       timeout: 20_000,
