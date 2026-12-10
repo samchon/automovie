@@ -1,28 +1,35 @@
-# render-perf handover (2026-12-10 13:02 KST)
+# render-perf handover (2026-12-10 13:02 KST, commits added 13:15 KST)
 
-render-perf stopped at user order 11 (received by the lead at 12:59). This page holds what a successor needs to resume render-perf's scope from the record alone. The causes and measurements behind it are in [render-findings.md](render-findings.md), and the GPU inventory in [render-gpu-inventory.md](render-gpu-inventory.md). The scope is `packages/render/**`, `packages/viewer/**`, `packages/recovery/**`, the interface domains `render`, `color`, `material`, `scene`, `typography`, `cinematics` and `recovery`, `packages/engine/src/film/AutoMovieEngineDefaultKeypointBones*`, and the engine sound domain (`packages/engine/src/sound/**`, `packages/engine/src/internal/sound-*/**`, `packages/engine/src/internal/test/engine/audio/**`).
+render-perf stopped at user order 11 (received by the lead at 12:59). At the user's 13:03–13:07 decision, every uncommitted change below was committed as an unverified WIP commit, so the successor can resume on a 64 GB device. This page holds what a successor needs to resume render-perf's scope from the record alone. The causes and measurements behind it are in [render-findings.md](render-findings.md), and the GPU inventory in [render-gpu-inventory.md](render-gpu-inventory.md). The scope is `packages/render/**`, `packages/viewer/**`, `packages/recovery/**`, the interface domains `render`, `color`, `material`, `scene`, `typography`, `cinematics` and `recovery`, `packages/engine/src/film/AutoMovieEngineDefaultKeypointBones*`, and the engine sound domain (`packages/engine/src/sound/**`, `packages/engine/src/internal/sound-*/**`, `packages/engine/src/internal/test/engine/audio/**`).
 
 ## Finished and committed
 
-Every commit below is on `campaign/performance`. `test-run` 48465049812 on 5fc163f758, the latest completed run, passes render (516 files, 1,663 tests), viewer (48 files, 159 tests), recovery (214 files, 610 tests) and engine (3,356 files, 10,375 tests) in full. In my paths, it fails only the two cli tests that the uncommitted change A below repairs.
+Every commit below is on `campaign/performance`. `test-run` 48465049812 on 5fc163f758, the latest completed run, passes render (516 files, 1,663 tests), viewer (48 files, 159 tests), recovery (214 files, 610 tests) and engine (3,356 files, 10,375 tests) in full. In my paths, it fails only the two cli tests that WIP commit A below repairs.
 
 | Issue | Commits | State |
 | --- | --- | --- |
 | #3534 | c061e3c2bf (`Close #3534`) | Landed. Capture sheets are bounded by the reader's visual-token area as well as by their longest edge. |
 | #3542 | cec535afb5, b08276c4a0, 8f45cca2cd (`Refs`), 4aa140c656 (`Close #3542`) | Landed. Its pose-pass tests pass in `test-run` 48447809999 (066af25daa). |
 | #4981 part 1 | c4c324048f, 0358d282ff; 9e5c91b744 (`Refs #4981`) | Landed. Clones keep their collision exclusions, and broadphase pairs are found by proxy index. |
-| #4982 | e82a6668f1 (`Refs #4982`) | Landed. It overlaps each frame's readback, encoding and upload with the next frame's draw. `campaign-cli-startup` 48447809859 drew 450 frames in 83.6 s, against 121.4 s in 48434399042 without the overlap (−31 %, one run each). It broke two cli tests; uncommitted change A repairs them. |
+| #4982 | e82a6668f1 (`Refs #4982`) | Landed. It overlaps each frame's readback, encoding and upload with the next frame's draw. `campaign-cli-startup` 48447809859 drew 450 frames in 83.6 s, against 121.4 s in 48434399042 without the overlap (−31 %, one run each). It broke two cli tests; WIP commit A (b789b4ac23) repairs them. |
 | #5027 | b861043771, 375c3404a1 (`Refs #5027`) | Landed. The acceptance test passes in `test-run` 48447809999. No `Close` line. |
 | #5030 | 813fd80b0a, 006b88142e (`Refs`), f8f2bf1805 (`Close #5030`) | Landed. |
 | #5036 step 3, render half | cf31c668d1 (committed by scaffold-cli under render-perf's grant) | Landed. |
-| #5042 | c74da51315, 430f955c22 (`Refs #5042`) | Landed. They mix the events a draw subject lowers and remove render's timeline-only production entry points. Step 1 is uncommitted (change B). |
+| #5042 | c74da51315, 430f955c22 (`Refs #5042`) | Landed. They mix the events a draw subject lowers and remove render's timeline-only production entry points. Step 1 is WIP commit B (d7568210fa), unverified. |
 | #5067 | 9e5c91b744 (`Close #5067`) | Landed. Its test passes in `test-run` 48447809999. |
 
-## Uncommitted changes
+## WIP commits, all unverified
 
-Nothing below is committed. On every path the command named under Verified is the only check that ran; every other path is unverified. Commit each group with `git commit --only -- <paths>` after `git add` of its new files, and only after the verification round under [Next steps](#next-steps).
+Each group below is one WIP commit on `campaign/performance`, made between 13:14:40 and 13:15:13 and pushed by the lead. Every one is **unverified**: on every path the command named under Verified is the only check that ran. Each commit body opens with that statement.
 
-### A. Draw loop (`Refs #4982`, `Refs #5042`)
+| Group | Commit | State |
+| --- | --- | --- |
+| A. Draw loop | b789b4ac23 | Unverified |
+| B. #5042 step 1 | d7568210fa | Unverified |
+| C. #4981 part 2 | 5da6fb72dd | Unverified |
+| D. Wiki | 007fe5d346, then this page's 13:15 update | Records only |
+
+### A. Draw loop (`Refs #4982`, `Refs #5042`), b789b4ac23, unverified
 
 | Path | Change and reason |
 | --- | --- |
@@ -32,14 +39,14 @@ Nothing below is committed. On every path the command named under Verified is th
 | `packages/render/src/draw/IAutoMovieRenderDrawScene.ts` | JSDoc: `soundEvents` mixes with `sound`, or alone. |
 
 Verified:
-- The `repair.md` run, 12:27:46–12:35:10. With the guard reverted, `pnpm exec vitest run src/internal/video-rendering/renderDrawnVideo.test.ts -t "asks for no frame after one it already knows is refused"` (in `packages/render`) failed: it received an extra `frame 0.75` request. Record this in commit A's body. The guard is restored at `renderDrawnVideo.ts:259` (checked at 13:01).
+- The `repair.md` run, 12:27:46–12:35:10. With the guard reverted, `pnpm exec vitest run src/internal/video-rendering/renderDrawnVideo.test.ts -t "asks for no frame after one it already knows is refused"` (in `packages/render`) failed: it received an extra `frame 0.75` request. Commit A's body records this. The guard is restored at `renderDrawnVideo.ts:259` (checked at 13:01).
 - With the guard and scaffold-cli's uncommitted progress fix, `pnpm exec vitest run src/internal/render/renderVideoImplementation.test.ts` (in `packages/cli`) passed 22 of 22, 12:35:46–12:55:04.
 
 Unverified: `renderDrawnVideo.test.ts` as a whole on the guarded loop.
 
 The two cli tests pass in CI only once both commit A and scaffold-cli's progress fix land (triage-wiki's 11:03 line in the dossier).
 
-### B. #5042 step 1: the engine's event lowering on the film clock (`Refs #5042`)
+### B. #5042 step 1: the engine's event lowering on the film clock (`Refs #5042`), d7568210fa, unverified
 
 | Path | Change and reason |
 | --- | --- |
@@ -57,7 +64,9 @@ Verified: none of B ran locally.
 
 The staged deletion of `packages/interface/src/production/IAutoMovieDeriveProductionSoundPlan.ts` and its barrel line in `production/index.ts` is not render-perf's path: it is the `production` contract removal on the #5042 line, scaffold-cli's step. B no longer reads that contract.
 
-### C. #4981 part 2: dirty-proxy sync cost (`Refs #4981`; `Close #4981` once the after-profile confirms it)
+### C. #4981 part 2: dirty-proxy sync cost (`Refs #4981`), 5da6fb72dd, unverified
+
+`Close #4981` goes on a follow-up commit once the after-profile confirms the cut.
 
 From render-perf's predecessors (in the tree since before 12:16):
 - `matchesTopologyInput.ts` (new) replaces `sameTopologyInput.ts` (staged deletion). `readRigid` and the bound topology reader compare their latest record with the geometry in place and build a record only on a miss. This touches `createVersionedGeometryReadings.ts`, `bindCollisionGeometry.ts`, `readCollisionTopology.ts`, `IPreparedTopology.ts` and `IReadTopology.ts`.
@@ -79,17 +88,13 @@ Unverified: every unit test of C, and the after-profile.
 
 ### D. Wiki
 
-These pages are committed with this handover: `render-findings.md`, `render-gpu-inventory.md`, this page and `architecture/render.md`.
+007fe5d346 committed `render-findings.md`, `render-gpu-inventory.md`, this page and `architecture/render.md`. This page's 13:15 update, with the SHAs above, is committed after A–C.
 
-Written but not committed:
-- render-perf's rows and lines in `issues/dossier.md`: the #4981, #4982 and #5042 rows and the three 12:54 Cross-owner request lines;
-- `README.md`'s render-perf row, which links this page.
-
-Both files also hold other owners' uncommitted hunks. The dossier has triage-wiki's handover section and tracker rows, and tests-ci's, motion-combat's and motion-everyday's lines; README has tests-ci's `ci/handover.md` row. `git commit --only` cannot take part of a file, so each file's owner commits it with every owner's lines.
+render-perf's rows and lines in `issues/dossier.md` (the #4981, #4982 and #5042 rows and the three 12:54 Cross-owner request lines) and `README.md`'s render-perf row are left to triage-wiki, which commits both files last. Both files also hold other owners' hunks, and `git commit --only` cannot take part of a file.
 
 ## Self-review round (12:57–13:01), findings left open
 
-The round covered the whole uncommitted diff above. User order 11 arrived before fixes, so only W1 is fixed.
+The round covered the whole diff of A–C, then uncommitted. User order 11 arrived before fixes, so only W1 is fixed; S1 and T1 are in commit B as found.
 
 - **W1 (fixed):** `prepareRigidCollisionSurface`'s JSDoc and F2 said a surface no pair reads "allocates none", which reads as allocating nothing. It still allocates its reader closures, the surface and its snapshot record; what it skips is the vertex reader. Reworded in both places.
 - **S1 (open):** `selectFilmSubject.ts:117` asserts `production.eventSound!` inside the `soundEvents` closure. Capture the narrowed value in a `const` before the subject literal.
@@ -124,7 +129,7 @@ The evidence is in [render-findings.md](render-findings.md) F2 and F3.
    - then `test/src/benchmarks/motion/run.cts --workload collision-sync --actors 10,20 --profile` as the after-profile. Compare its self-time shares with the 12:16 profile.
 
    Collect every finding, then fix S1, T1 and any new one by cause.
-2. **Commits** A, B, C and D, in that order. Before A, check the guard at `renderDrawnVideo.ts:259`.
+2. **Follow-up commits** on top of A–C: one per finding's topic, and `Close #4981` once the after-profile confirms C.
 3. **Dossier:**
    - put the SHAs in the #4981, #4982 and #5042 rows;
    - delete triage-wiki's 11:03 #4982 line after A;
@@ -136,10 +141,10 @@ The evidence is in [render-findings.md](render-findings.md) F2 and F3.
 | Issue | State | Next step | Blockers and cross-owner requests |
 | --- | --- | --- | --- |
 | #3534, #3542, #5030, #5067 | Closed by their `Close` commits, awaiting merge | None | None |
-| #4981 | Part 1 landed; part 2 uncommitted (C) | Verification round, after-profile, then commit C with `Close #4981` | A machine slot |
-| #4982 | e82a6668f1 landed; the guard is uncommitted (A) | Commit A; CI then passes the two cli tests together with scaffold-cli's progress fix | scaffold-cli's commit. The issue's production-film E2E benchmarks and transparent `film.mov` are production work outside this repository (dossier Scope rule); the lead decides whether #4982 closes without them. |
+| #4981 | Part 1 landed; part 2 is WIP commit C (5da6fb72dd), unverified | Verification round and after-profile, then a follow-up commit with `Close #4981` | A machine slot |
+| #4982 | e82a6668f1 landed; the guard is WIP commit A (b789b4ac23), unverified | Verify A; CI then passes the two cli tests together with scaffold-cli's progress fix | scaffold-cli's commit. The issue's production-film E2E benchmarks and transparent `film.mov` are production work outside this repository (dossier Scope rule); the lead decides whether #4982 closes without them. |
 | #5027 | Landed, no `Close` line | None in render | Closure is the lead's or triage-wiki's call |
-| #5042 | c74da51315 and 430f955c22 landed; step 1 uncommitted (B) | Commit B; reply on the #5042 line | motion-core removes the engine's other timeline readers and, after B, `productionSoundTimeline.ts` and `productionSoundDigest.ts` (render-perf's 12:54 line). scaffold-cli removes the `production` contracts and returns the shipped `audio/soundtrack.md` to synthesized events. |
+| #5042 | c74da51315 and 430f955c22 landed; step 1 is WIP commit B (d7568210fa), unverified | Verify B; reply on the #5042 line with d7568210fa | motion-core removes the engine's other timeline readers and, after B, `productionSoundTimeline.ts` and `productionSoundDigest.ts` (render-perf's 12:54 line). scaffold-cli removes the `production` contracts and returns the shipped `audio/soundtrack.md` to synthesized events. |
 | #5050 | Blocked; nothing in render changes yet | Render's half, once motion-core's interface lands: `buildSceneModel.ts` binds a skin whose joints name part ids to a `THREE.Skeleton` over those sibling part objects, with the interface's inverse bind matrices, so the GPU deforms it by the parts' world matrices. | `IAutoMovieMeshSkin.joints` (`packages/interface/src/model/IAutoMovieMeshSkin.ts:20`) is still `AutoMovieSkinJoint[]`, humanoid bones plus roll helpers. motion-visual's 08:34 line in the dossier asks motion-core for part-id joints in interface `model` and engine skinning. The lead's 12:56 step, researching a more concrete request, did not start before order 11. |
 
 Other open render-perf lines in the dossier's Cross-owner requests:
@@ -155,3 +160,5 @@ Other open render-perf lines in the dossier's Cross-owner requests:
 - **Self-disclosed:**
   - Repository output was piped through shell programs: `git log -L … | grep | head` and `git show 960baee82e … | head` (between the resume and 12:26:29), `git diff … dossier.md | grep -c` (12:54–12:55), and `git show HEAD:…deriveProductionSoundPlan.ts | grep` and `| sed -n` (12:58–12:59:33). Plain `git show` replaces them.
   - Three dossier lines were first stamped 12:56 without a clock read just before writing. The clock read 12:55:00 right after, so they were corrected to 12:54.
+  - At 13:08:35, while separating its paths for the WIP commits, render-perf piped `git status --short` through `grep -v`. Plain `git status --short` replaces it.
+  - The WIP commits hit `.git/index.lock` at 13:10:40, 13:11:07, 13:11:37 and 13:14:16 while other workers committed. The 13:11:37 attempt was a second retry under the lead's one-retry rule; the lead's 13:12 rule (read `git log -3` between attempts) counts it as no breach.
