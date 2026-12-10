@@ -42,6 +42,20 @@ test("keeps the breech a barrel's length behind the muzzle, the gun's length fro
   }
 });
 
+test("lays each kind's sight line from over the breech to over the muzzle, parallel to the bore", (): void => {
+  for (const kind of ["musket", "rifle", "leverAction", "carbine", "shotgun"] as const) {
+    const gun = createLongGunArchetype({ kind }, 3);
+    const { length, barrel, sightHeight } = gun.dimensions;
+    assert.ok(length !== undefined && barrel !== undefined && sightHeight !== undefined, kind);
+    const rear = gun.affordance("sight").frame.translation;
+    const front = gun.affordance("frontSight").frame.translation;
+    assert.ok(Math.abs(front.z - gun.affordance("muzzle").frame.translation.z) <= 1e-12, `${kind} front over the muzzle`);
+    assert.ok(front.z - rear.z > 0.5 * barrel, `${kind} front ahead of the rear`);
+    assert.ok(Math.abs(front.y - sightHeight) <= 1e-12 && Math.abs(rear.y - sightHeight) <= 1e-12, `${kind} line at the sight height`);
+    assert.equal(front.x, 0, kind);
+  }
+});
+
 test("draws the same gun for the same seed", (): void => {
   assert.deepEqual(createLongGunArchetype({ kind: "shotgun" }, 9).parts, createLongGunArchetype({ kind: "shotgun" }, 9).parts);
 });

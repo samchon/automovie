@@ -77,7 +77,10 @@ export namespace AutoMovieArchetypeLongGun {
    * - `butt`: the butt plate, which goes to the shoulder; on a carbine it rides
    *   the stock.
    * - `muzzle`: the end of the barrel, facing forward.
-   * - `sight`: the rear of the sight line, above the barrel's line.
+   * - `sight`, `frontSight`: the rear and the front of the sight line, at the
+   *   sight height above the barrel's line, over the breech and over the
+   *   muzzle, so a long gun's line of aim runs from `sight` to `frontSight` as
+   *   a handgun's does.
    * - `stock`: a carbine's stock, a slider drawn back to lengthen the pull.
    * - `pump`: a shotgun's fore-end slide, drawn back.
    * - `cock`, `spur`, `frizzen`, `pan`, `ramrod`, `pipe`, `bayonet`: a musket's
@@ -96,6 +99,7 @@ export namespace AutoMovieArchetypeLongGun {
     | "butt"
     | "muzzle"
     | "sight"
+    | "frontSight"
     | "stock"
     | "pump"
     | "cock"

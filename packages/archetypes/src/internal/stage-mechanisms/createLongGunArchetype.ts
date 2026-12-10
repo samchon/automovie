@@ -200,11 +200,20 @@ export function createLongGunArchetype(
     ),
     extent: null,
   });
+  // The sight line runs at the sight height over the bore, from the breech to above the muzzle.
   builder.affordance({
     id: "sight",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
       AutoMovieEngineVector3.create(0, d.sightHeight!, breech),
+    ),
+    extent: null,
+  });
+  builder.affordance({
+    id: "frontSight",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, d.sightHeight!, d.length!),
     ),
     extent: null,
   });
