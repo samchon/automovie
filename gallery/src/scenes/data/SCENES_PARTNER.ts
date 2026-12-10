@@ -178,6 +178,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("handshake", { partner: "b" }, { sync: { of: "greet-shake" } }),
         act("gesture", { kind: "palmsUp" }),
         act("gesture", { kind: "nod" }),
+        // Leave the handshake at arm's length, then close for the clasp.
+        act("walk", { to: to(0, -0.3), face: 0 }),
       ]),
       // Their reciprocal right-to-left grips stay on opposite sides of one
       // shared centreline when the two bodies face each other.
