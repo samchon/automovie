@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes, IAutoMovieQuaternion } from "@automovie/interface";
 
+import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
 import { prepareAdmitArticulatedRotation } from "./prepareAdmitArticulatedRotation";
 
 // The twist axis is +z.
@@ -65,6 +66,24 @@ describe("prepareAdmitArticulatedRotation", () => {
     admit(REST, turn("z", 9));
     assert.throws(() => admit(REST, turn("x", 31)), violates("swing", 31, 0, 30));
     assert.throws(() => admit(REST, turn("z", -11)), violates("twist", -11, -10, 10));
+  });
+
+  test("admits a pose laid on a bound and read back a rounding past it, and refuses one past the range tolerance", () => {
+    // A legged pose laid on its limit reads these values back from its turns.
+    const clinical = prepareAdmitArticulatedRotation(
+      "ball",
+      { type: "clinical", constraint: { flexion: { min: -40, max: 60 }, abduction: null, twist: null, swingDeg: 70 } },
+      AXES,
+    );
+    clinical({ flexion: -40.00000000000001, abduction: 1e-14, twist: -1e-14 }, IDENTITY);
+    clinical({ flexion: 60 + ROM_TOLERANCE / 2, abduction: null, twist: null }, IDENTITY);
+    assert.throws(() => clinical({ flexion: -40 - 2 * ROM_TOLERANCE, abduction: null, twist: null }, IDENTITY), violates("flexion", -40 - 2 * ROM_TOLERANCE, -40, 60));
+    assert.throws(() => clinical({ flexion: 0, abduction: 2 * ROM_TOLERANCE, twist: null }, IDENTITY), violates("abduction", 2 * ROM_TOLERANCE, 0, 0));
+    const cone = prepareAdmitArticulatedRotation("ball", { type: "cone", swing: 30, twist: { min: -10, max: 10 } }, AXES);
+    cone(REST, turn("x", 30 + ROM_TOLERANCE / 2));
+    cone(REST, turn("z", -10 - ROM_TOLERANCE / 2));
+    assert.throws(() => cone(REST, turn("x", 30 + 2 * ROM_TOLERANCE)), violates("swing", 30 + 2 * ROM_TOLERANCE, 0, 30));
+    assert.throws(() => cone(REST, turn("z", 10 + 2 * ROM_TOLERANCE)), violates("twist", 10 + 2 * ROM_TOLERANCE, -10, 10));
   });
 
   test("reads a swing-twist limit's reach, a half turn when absent", () => {
