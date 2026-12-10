@@ -23,6 +23,7 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGuardHold } from "../guard-pose/prepareHumanGuardHold";
+import { readHumanGuardForm } from "../guard-pose/readHumanGuardForm";
 import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
 import { LONGEST } from "../walk-footprints/plan-human-walk/LONGEST";
 
@@ -58,7 +59,18 @@ export function prepareHumanGuardStep(
     context,
     { key: "step.stanceShare" },
   );
-  const length: number = p.length ?? (transition ? 0 : share.value * stood.length);
+  // A stance one foot stands (the other lifted by a flinch or a kick) spans
+  // nothing, so a step from it re-forms the performer's own fighting stance
+  // (`AutoMovieMotionHumanGuard.take`) and covers its share of that length.
+  const formed: ReturnType<typeof readHumanGuardForm> | undefined =
+    p.length === undefined && !transition && stood.length === 0
+      ? readHumanGuardForm(context)
+      : undefined;
+  const span: number =
+    formed === undefined
+      ? stood.length
+      : 2 * formed.form.length * context.body.measure.shoulderHalfWidth;
+  const length: number = p.length ?? (transition ? 0 : share.value * span);
   // The foot that leads the step moves first, so the stance opens by the
   // step's length before the other foot follows; the open stance stays
   // within the legs' longest step (Perry and Burnfield).
@@ -125,7 +137,10 @@ export function prepareHumanGuardStep(
           ...(p.guard === undefined ? {} : { style: p.guard }),
         },
       ),
-      prepareHumanPart({ defaults: [share.use, period.use] }),
+      prepareHumanPart({
+        defaults: [share.use, period.use],
+        ...(formed === undefined ? {} : { variations: formed.variations }),
+      }),
     ],
   };
 }

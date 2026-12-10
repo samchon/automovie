@@ -248,9 +248,16 @@ export namespace AutoMovieMotionHumanGuard {
   }
 
   /**
-   * Read how far the stance steps in for a hand to reach a target: along the
-   * floor toward it by what the arm lacks, at most the stance's length, and
-   * nothing where the hand reaches it already.
+   * Read how far the stance steps for a striking limb to meet its target as
+   * `AutoMovieMotionHumanWeapon.strike` lays it, the striking surface on the
+   * target: along the floor toward it, the least level travel that brings the
+   * end joint that goal lays within the limb's reach (bent by a stated
+   * flexion), or that sets an elbow or a knee exactly its upper segment from
+   * its root, closing on a far target and backing off a near one. A hand or a
+   * foot that reaches already travels nothing. Where no level travel sets the
+   * limb (a target above or below its reach), the travel is the nearest level
+   * approach, and the strike refuses what is left. At most the stance's length
+   * either way.
    *
    * Use it as the travel of `AutoMovieMotionHumanStep.shuffle`, which lands a
    * foot the entry left in the air even for no travel. No refusal. Skill and

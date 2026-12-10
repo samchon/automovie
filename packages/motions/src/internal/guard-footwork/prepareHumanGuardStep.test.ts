@@ -21,6 +21,9 @@ import { prepareHumanGuardStep } from "./prepareHumanGuardStep";
  * 2. A step 1 cm past the legs' longest step (the trailing hip extended 28
  *    degrees and the leading one flexed 20, in hip heights) less the stance
  *    is refused on `length`, naming that difference as its greatest length.
+ * 3. From one planted foot, the other lifted, a step with no length covers
+ *    its share of the performer's own fighting stance, read through
+ *    `guard.stance.length`, since a lone foot stands no length.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Plans the steps through the guard step's owner on a real body's standing entry.
  * @evidence contracts/development/testing.md#independent-expectations Computes the longest step from Perry and Burnfield's hip angles and the body's hip height.
@@ -53,5 +56,31 @@ describe("prepareHumanGuardStep", () => {
         Math.abs(error.feasible.maximum - longest) < 1e-12,
       "a step past the longest step less the stance is refused on its length",
     );
+  });
+
+  test("re-forms the performer's own stance for a default step from one foot", async () => {
+    const body = await humanFixtureBody("m-average");
+    const standing = motionActionContext<IAutoMovieMotionHumanStep.IParams>(body, {
+      direction: "forward",
+    });
+    const lifted: typeof standing = {
+      ...standing,
+      entry: {
+        ...standing.entry,
+        feet: {
+          ...standing.entry.feet,
+          right: { ...standing.entry.feet.right, planted: false },
+        },
+        supports: standing.entry.supports.filter(
+          (support) => support.part !== "rightFoot",
+        ),
+      },
+    };
+    assert.equal(readHumanGuardStance(lifted).length, 0, "a lone foot stands no length");
+    const planned = prepareHumanGuardStep(lifted);
+    const read = planned.parts
+      .flatMap((part) => part.variations)
+      .find((use) => use.key === "guard.stance.length");
+    assert.ok(read !== undefined && read.value > 0, "the step covers its share of the performer's own stance length");
   });
 });
