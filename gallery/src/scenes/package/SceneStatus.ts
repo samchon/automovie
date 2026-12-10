@@ -68,6 +68,7 @@ export namespace SceneStatus {
       const found: string[] = [];
       if (scene.takes.length !== 0) found.push("a planned scene cannot publish a take");
       if (scene.refusedUntil !== undefined) found.push("a planned scene cannot carry a refusal mark");
+      if (scene.needs.length === 0) found.push("a planned scene needs a tracked limit");
       return found;
     }
     const names: string[] = unbound(scene.composition);

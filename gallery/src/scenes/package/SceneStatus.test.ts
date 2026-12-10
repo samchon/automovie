@@ -69,7 +69,7 @@ describe("SceneStatus.flaws", () => {
     assert.deepEqual(offenders, []);
   });
 
-  test("a composed scene owns a take and a planned scene has neither take nor refusal mark", () => {
+  test("a composed scene owns a take and a planned scene names a tracked limit", () => {
     const record: IScene = scene(composition(BOUND), undefined);
     assert.deepEqual(SceneStatus.flaws({ ...record, takes: [] }, {}), [
       "a composed scene must publish at least one take",
@@ -77,7 +77,9 @@ describe("SceneStatus.flaws", () => {
     assert.deepEqual(SceneStatus.flaws({ ...record, composition: null, refusedUntil: 9001 }, {}), [
       "a planned scene cannot publish a take",
       "a planned scene cannot carry a refusal mark",
+      "a planned scene needs a tracked limit",
     ]);
+    assert.deepEqual(SceneStatus.flaws({ ...record, composition: null, takes: [], needs: [9001] }, {}), []);
   });
 
   /**

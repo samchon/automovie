@@ -28,6 +28,7 @@
 // named check's reading of it waits with it. Its mark must still name an open
 // issue of the repository: a closed issue or a pull request files nothing, so
 // it sets nothing aside, and lifting it plays the scene and its readings again.
+// The issues named by a planned scene must also stay open while it waits.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -115,23 +116,19 @@ function child(takeTimeout: number): void {
   });
 }
 
-/* A listed scene's record. */
-function record(id: string): IScene {
-  return SCENES.find((scene: IScene): boolean => scene.id === id)!;
-}
-
 /**
- * Why a `refusedUntil` mark tracks no limit, or null when it names an open
+ * Why a scene's declared dependency tracks no limit, or null when it names an open
  * issue of the repository. The request carries `GITHUB_TOKEN` when CI gives
  * it, since an anonymous runner shares 60 requests an hour per address.
  *
- * @param issue The mark's issue number.
+ * @param repo The repository that owns the dependency.
+ * @param issue The declared issue number.
+ * @param token An optional runner credential for reading issues.
  * @returns The reason, or null for an open issue.
  */
-async function untrackedMark(issue: number): Promise<string | null> {
-  const token: string | undefined = process.env.GITHUB_TOKEN;
+async function untrackedIssue(repo: string, issue: number, token: string | undefined): Promise<string | null> {
   const response: Response = await fetch(
-    `https://api.github.com/repos/${repository()}/issues/${issue}`,
+    `https://api.github.com/repos/${repo}/issues/${issue}`,
     {
       headers: {
         accept: "application/vnd.github+json",
@@ -230,7 +227,6 @@ async function main(): Promise<void> {
     if (verdict.failure !== null)
       failed.push(`FAIL ${job.id}: ${verdict.failure}`);
   }
-  const scenes: readonly string[] = sceneChecks.MARKED;
   const jobs: ISceneJob[] = [
     ...sceneChecks.CHECKS.flatMap(
       (
@@ -244,7 +240,7 @@ async function main(): Promise<void> {
     ...remaining,
   ];
   console.log(
-    `${takes.length} takes: ${judged} judged by the bake, ${remaining.length} to play; ${scenes.length} marked scenes and ${waiting} readings of them set aside`,
+    `${takes.length} takes: ${judged} judged by the bake, ${remaining.length} to play; ${marked.size} marked scenes and ${waiting} readings of them set aside`,
   );
   // The slowest job played locally, one take of Victory Lap with a low five
   // and its readings, took about 90 s; five minutes leave room for a slower
@@ -266,25 +262,36 @@ async function main(): Promise<void> {
     },
     report: (line: string): void => console.log(line),
   });
-  // One request per issue, however many scenes it marks.
-  const verdicts: Map<number, Promise<string | null>> = new Map();
-  for (const scene of scenes) {
-    const issue: number = record(scene).refusedUntil!;
-    if (verdicts.has(issue) === false)
-      verdicts.set(issue, untrackedMark(issue));
-    const untracked: string | null = await verdicts.get(issue)!;
-    if (untracked !== null)
-      failed.push(
-        `FAIL ${scene}: its refusedUntil mark sets nothing aside, since ${untracked}`,
-      );
+  const references = SCENES.flatMap((scene: IScene) => {
+    if (scene.composition === null)
+      return scene.needs.map((issue) => ({ scene: scene.id, field: "planned dependency", issue }));
+    return scene.refusedUntil === undefined ? [] : [{
+      scene: scene.id, field: "refusedUntil mark", issue: scene.refusedUntil,
+    }];
+  });
+  // One request per issue, however many scenes name it.
+  const issues: Set<number> = new Set(references.map(({ issue }) => issue));
+  const repo: string = repository();
+  const token: string | undefined = process.env.GITHUB_TOKEN;
+  const verdicts: Map<number, string | null> = new Map(await Promise.all(
+    [...issues].map(async (issue): Promise<[number, string | null]> => {
+      try {
+        return [issue, await untrackedIssue(repo, issue, token)];
+      } catch (error: unknown) {
+        return [issue, sceneChecks.reason(error)];
+      }
+    }),
+  ));
+  for (const { scene, field, issue } of references) {
+    const cause: string | null = verdicts.get(issue)!;
+    if (cause !== null) failed.push(`FAIL ${scene} ${field} #${issue}: ${cause}`);
   }
   for (const line of failed) console.error(line);
   for (const { job, type, stage, message } of failures)
     console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
   bakeCache.assertCurrent(sources, checks);
   checkLoadedBakeInputs!();
-  // Each marked scene is checked once, by its mark's issue.
-  const total: number = jobs.length + judged + scenes.length;
+  const total: number = jobs.length + judged + references.length;
   const passed: number = total - failed.length - failures.length;
   console.log(
     `${passed} of ${total} jobs passed in ${Math.round((performance.now() - started) / 1000)} s`,
@@ -292,7 +299,7 @@ async function main(): Promise<void> {
   if (passed !== total) process.exitCode = 1;
   else
     console.log(
-      `${sceneChecks.PLAYED.length} scenes played every take. ${scenes.length} marked scenes name open issues.`,
+      `${sceneChecks.PLAYED.length} scenes played every take. ${references.length} scene dependencies name open issues.`,
     );
 }
 
