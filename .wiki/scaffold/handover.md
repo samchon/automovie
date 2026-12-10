@@ -4,7 +4,7 @@ The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST
 
 ## State at 16:38
 
-- The pushed head is 8f263bb624 (15:11:30). On it, `build` 48485366812, `e2e` 48485366754, `campaign-cli-startup` 48485366728 and `test-run` 48485366953 all stop on one lint error in 0137712496 (audit round 8).
+- The pushed head is 8f263bb624 (15:11:30). On it, `build` 48485366812, `e2e` 48485366754, `campaign-cli-startup` 48485366728 and `test-run` 48485366953 all stop on one lint error in 0137712496 (audit round 8). `test-build` 48485366750 stops on that lint error and on peers' type errors in motions, archetypes and gallery test files. `website` 48485366680 stops only on the peers' motions errors (`AutoMovieMotionHumanWorkout.ts:241`, `prepareSupportWalk.ts:92`, `HUMAN_STYLE_MANNER.ts:112`). No other error falls in a scaffold-cli path (read at 16:40).
 - This round's commits, unpushed and all `Refs` (unverified until a pushed head passes):
   - af347300b9, the lint fix (#4982);
   - 1740c5bfef, #5081's annotations;
