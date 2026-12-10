@@ -955,7 +955,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("frontStance", { hold: 0.5 }),
         act("workout", { kind: "lowBlock", count: 2 }),
         act("workout", { kind: "risingBlock", count: 2 }),
-        act("gesture", { kind: "bow" }, { anchor: "mf-bow" }),
+        act("gesture", { kind: "bow" }, { sync: { of: "mf-ready", event: "end" } }),
       ]),
       person("k2", "f1", 0, 0, 0, [
         act("frontStance", { hold: 0.5 }),
@@ -963,8 +963,9 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("workout", { kind: "risingBlock", count: 2 }),
         act("martialArt", { kind: "horseStance", hold: 1 }),
         act("karatePunches", { count: 4 }),
-        act("stand", { hold: 0.5 }),
-        act("gesture", { kind: "bow" }, { sync: { of: "mf-bow" } }),
+        // The group bows after the last student finishes resetting to stand.
+        act("stand", { hold: 0.5 }, { anchor: "mf-ready" }),
+        act("gesture", { kind: "bow" }),
       ]),
       person("k3", "m2", 1.2, 0, 0, [
         act("martialArt", { kind: "taiChiTransfer" }, { anchor: "mf-tai" }),
@@ -974,7 +975,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { sync: { of: "mf-tai", event: "relax" } },
         ),
         act("stand", { hold: 3 }),
-        act("gesture", { kind: "bow" }, { sync: { of: "mf-bow" } }),
+        act("gesture", { kind: "bow" }, { sync: { of: "mf-ready", event: "end" } }),
       ]),
     ],
   ),

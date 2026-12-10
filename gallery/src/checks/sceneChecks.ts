@@ -4,6 +4,7 @@ import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
 import { checkLowTableScramble } from "./checkLowTableScramble";
+import { checkMartialForms } from "./checkMartialForms";
 import { checkPlaygroundCues } from "./checkPlaygroundCues";
 import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -61,6 +62,7 @@ export namespace sceneChecks {
       probe: checkFarewellScene.probe,
     },
     { name: "Tourists", readers: checkTourists.READERS, probe: null },
+    { name: "Martial forms", readers: [checkMartialForms], probe: null },
     {
       name: "Driving a Screw",
       readers: checkDrivingScrew.READERS,
