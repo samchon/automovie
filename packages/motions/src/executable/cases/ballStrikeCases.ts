@@ -5,26 +5,22 @@ import {
 import type {
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
+import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
-// This case waits for its action's prepared entry.
-const TEMPLATE:
-  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanKickBall.IParams>
-  | undefined = undefined;
-
 /*
  * Capture cases of the ball-strike family: `ball-kick`, a standing instep kick
- * of a 0.11 m ball lying before the right foot, 0.15 m ahead of the toes.
+ * of a football lying before the right foot, 0.15 m ahead of the toes, launched
+ * at 20 m/s along the heading.
  *
  * It reports the support foot's slip at most 5 mm and no range-of-motion
  * overshoot; at `stroke` the kicking foot's toes' joint (the instep's middle)
@@ -40,34 +36,36 @@ export function* ballStrikeCases(
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const name: string = `ball-kick${bodies.length === 1 ? "" : `-${id}`}`;
-    if (TEMPLATE === undefined) {
-      out.push(
-        FamilyCaseKit.refused(name, "kickBall has no prepared template"),
-      );
-      continue;
-    }
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    const radius: number = 0.11;
     const foot: IAutoMovieVector3 =
       who.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
     const toe: number =
       foot.z + prepareHumanFootOffset(who.body, "right", "toe")().z;
-    const centre: IAutoMovieVector3 = {
-      x: foot.x,
-      y: radius,
-      z: toe + 0.15 + radius,
+    const ball: ReturnType<typeof ballStrikeCaseBall> = ballStrikeCaseBall(
+      (radius: number): IAutoMovieVector3 => ({
+        x: foot.x,
+        y: radius,
+        z: toe + 0.15 + radius,
+      }),
+    );
+    const { centre, radius } = ball;
+    const params: IAutoMovieMotionHumanKickBall.IParams = {
+      ball: "ball",
+      backswing: 0.35,
+      followThrough: 0.15,
+      recovery: 0.45,
+      speed: 20,
     };
-    const params: IAutoMovieMotionHumanKickBall.IParams = { ball: "ball" };
     const performance: IAutoMovieMotionHumanPerformance.IView =
       FamilyCaseKit.perform(
         "ball",
         [{ subject: "a", body: who.body }],
         AutoMovieMotionHumanChain.subject("a").play({
           name: "kickBall",
-          template: TEMPLATE,
+          template: AutoMovieMotionHumanSport.kickBall,
           params,
         }).node,
-        [ballStrikeCaseBall(centre, radius)],
+        [ball.prop],
       );
     const contact: number = FamilyCaseKit.event(performance, "stroke");
     const bonesOf: ReturnType<typeof performance.bones> =

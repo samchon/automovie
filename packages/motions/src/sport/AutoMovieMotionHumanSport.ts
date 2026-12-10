@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRacket,
@@ -17,6 +18,7 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { planBallSport } from "../internal/ball-sport/planBallSport";
+import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -86,6 +88,42 @@ export namespace AutoMovieMotionHumanSport {
     return "interrupts" in planned
       ? planned
       : preparePlanned(context, planned, ["stand", "walk", "ballSport"]);
+  }
+
+  /**
+   * A standing instep kick of a lying ball
+   * (`IAutoMovieMotionHumanKickBall.IParams`): the kicking leg draws back over
+   * the authored backswing, swings through the back of the ball along the
+   * level line toward the target in 0.1 s (Wesson 2002), runs on over the
+   * follow-through and returns to the stance.
+   *
+   * The instep meets the ball's sphere at its centre's height and drives
+   * along the line at the foot's peak speed, read at the performer's skill
+   * from 13.60 m/s (youth, Kapidžić et al. 2014) to 20.3 m/s (skilled,
+   * Levanon and Dapena 1998). With `speed` the ball leaves its displayed
+   * place at the contact with the authored velocity; without, the foot only
+   * meets it. The support foot stays planted and the arms keep their entry
+   * pose. The manner's tempo scales every phase.
+   *
+   * Events: `ready`, `strokeStart`, `stroke` (contact), `strokeEnd` and
+   * `relax`.
+   *
+   * @param context The occurrence, with the ball, foot, target, phase lengths
+   *   and launch bound.
+   * @returns The prepared kick with `stroke` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `backswing`,
+   *   `followThrough` or `recovery` that is not positive, on `speed` that is
+   *   not positive, on `lift` that is negative or given without `speed`, and
+   *   on `target` over the ball; `affordance` on `ball` for a prop without a
+   *   spherical collider; and whatever the strike refuses for a ball beyond
+   *   the kicking leg's reach.
+   * @mechanics local the contact point behind the ball on the kick's level
+   *   line (`planKickBall`)
+   */
+  export function kickBall(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, planKickBall(context));
   }
 
   /**

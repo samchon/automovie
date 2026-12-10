@@ -1,13 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanRacket,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal, AutoMovieMotionHumanSport } from "../index";
+import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 
@@ -33,6 +42,112 @@ describe("AutoMovieMotionHumanSport", () => {
           error.kind === "parameter" &&
           error.axis === "kind",
       );
+  });
+
+  test("kicks a lying ball on the authored phases around the cited swing and refuses each documented input", async () => {
+    const performer: IAutoMovieMotionHumanBody = await fixture();
+    const model = AutoMovieArchetypeSphericalBall.create({
+      id: "ball",
+      kind: "football",
+    });
+    const [shape] = model.shapes();
+    if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
+    const foot: IAutoMovieVector3 =
+      performer.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+    const toe: number =
+      foot.z + prepareHumanFootOffset(performer, "right", "toe")().z;
+    const centre: IAutoMovieVector3 = {
+      x: foot.x,
+      y: shape.radius,
+      z: toe + 0.15 + shape.radius,
+    };
+    const ball: IAutoMovieMotionHumanProp = {
+      subject: "ball",
+      frame: {
+        position: AutoMovieEngineVector3.subtract(
+          centre,
+          shape.transform.position,
+        ),
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      points: {},
+      affordances: model.affordances,
+      shapes: model.shapes(),
+      body: model.body,
+    };
+    const kick = (
+      params: Partial<IAutoMovieMotionHumanKickBall.IParams>,
+      props: readonly IAutoMovieMotionHumanProp[] = [ball],
+    ): IAutoMovieMotionHumanPrepared =>
+      AutoMovieMotionHumanSport.kickBall(
+        motionActionContext<IAutoMovieMotionHumanKickBall.IParams>(
+          performer,
+          {
+            ball: "ball",
+            backswing: 0.3,
+            followThrough: 0.15,
+            recovery: 0.45,
+            ...params,
+          },
+          { props },
+        ),
+      );
+    // Timing: the authored backswing, the cited 0.1 s swing (Wesson 2002),
+    // the authored follow-through and return.
+    const prepared: IAutoMovieMotionHumanPrepared = kick({ speed: 20 });
+    const beats: [string, number][] = [
+      ["ready", 0],
+      ["strokeStart", 0.3],
+      ["stroke", 0.4],
+      ["strokeEnd", 0.55],
+      ["relax", 1],
+    ];
+    for (const [name, time] of beats) {
+      const event = prepared.events.find(
+        (candidate) => candidate.name === name,
+      );
+      assert.ok(event !== undefined, `event ${name}`);
+      assert.ok(Math.abs(event.time - time) < 1e-9, `${name} at ${time} s`);
+    }
+    assert.ok(Math.abs(prepared.end - 1) < 1e-9);
+    assert.equal(prepared.decisive, "stroke");
+
+    const refused = (
+      params: Partial<IAutoMovieMotionHumanKickBall.IParams>,
+      kind: string,
+      axis: string,
+      props?: readonly IAutoMovieMotionHumanProp[],
+    ): void =>
+      assert.throws(
+        () => kick(params, props),
+        (error: unknown) =>
+          error instanceof AutoMovieMotionHumanRefusal &&
+          error.kind === kind &&
+          error.axis === axis,
+        `${kind} on ${axis}`,
+      );
+    // Each refusal beside an admitted neighbour.
+    for (const axis of ["backswing", "followThrough", "recovery"] as const) {
+      refused({ [axis]: 0 }, "parameter", axis);
+      assert.ok(kick({ [axis]: 0.05 }).end > 0, `${axis} admitted`);
+    }
+    refused({ speed: 0 }, "parameter", "speed");
+    assert.ok(kick({ speed: 0.5 }).end > 0, "a slow launch admitted");
+    refused({ lift: 1 }, "parameter", "lift");
+    refused({ speed: 10, lift: -0.1 }, "parameter", "lift");
+    assert.ok(kick({ speed: 10, lift: 0 }).end > 0, "a level launch admitted");
+    refused({}, "affordance", "ball", [{ ...ball, shapes: [] }]);
+    refused(
+      {
+        target: {
+          kind: "point",
+          frame: "world",
+          at: { x: centre.x, y: 0, z: centre.z },
+        },
+      },
+      "parameter",
+      "target",
+    );
   });
 
   test("swings a stroke in the racket hand and cuts from relax", async () => {
