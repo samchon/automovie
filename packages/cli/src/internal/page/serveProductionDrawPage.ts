@@ -63,11 +63,14 @@ export async function serveProductionDrawPage(
       },
     });
     try {
+      const client: IViteDevServerEnvironments["client"] | undefined =
+        server.environments?.client;
+      if (client === undefined)
+        throw new Error(
+          `The Vite server in ${props.root} has no client environment. Install the Vite version required by automovie's peer dependencies.`,
+        );
       await server.listen();
-      await settleProductionPageDependencies(
-        server.environments.client,
-        `/${page.entryScript}`,
-      );
+      await settleProductionPageDependencies(client, `/${page.entryScript}`);
     } catch (error) {
       await server.close();
       throw error;
@@ -96,7 +99,7 @@ interface IVite {
 interface IViteDevServer {
   listen(): Promise<unknown>;
   close(): Promise<void>;
-  environments: IViteDevServerEnvironments;
+  environments?: IViteDevServerEnvironments;
 }
 
 interface IViteDevServerEnvironments {

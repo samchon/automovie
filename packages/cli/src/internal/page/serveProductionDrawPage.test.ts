@@ -28,7 +28,7 @@ describe("serveProductionDrawPage", () => {
   }
 
   /** A recording Vite whose server starts unless told to fail. */
-  function recording(failure: Error | null = null) {
+  function recording(failure: Error | null = null, clientEnvironment = true) {
     const calls: string[] = [];
     const configs: IServerConfig[] = [];
     const routes: string[] = [];
@@ -48,16 +48,20 @@ describe("serveProductionDrawPage", () => {
           close: async (): Promise<void> => {
             calls.push("close");
           },
-          environments: {
-            client: {
-              warmupRequest: async (url: string): Promise<void> => {
-                calls.push(`warm ${url}`);
-              },
-              moduleGraph: {
-                getModuleByUrl: async (url: string) => ({ url, importedModules: new Set() }),
-              },
-            },
-          },
+          ...(clientEnvironment
+            ? {
+                environments: {
+                  client: {
+                    warmupRequest: async (url: string): Promise<void> => {
+                      calls.push(`warm ${url}`);
+                    },
+                    moduleGraph: {
+                      getModuleByUrl: async (url: string) => ({ url, importedModules: new Set() }),
+                    },
+                  },
+                },
+              }
+            : {}),
         };
       },
     };
@@ -158,6 +162,21 @@ describe("serveProductionDrawPage", () => {
       );
       assert.deepEqual(calls, ["create", "listen", "close"]);
       assert.deepEqual(stages, ["requested vite-serve"]);
+      const [config] = configs;
+      assert.equal(fs.existsSync(path.join(config!.root, config!.optimizeDeps.entries[0]!)), false);
+    });
+  });
+
+  test("explains the Vite peer requirement and closes a server without a client environment", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const { vite, calls, configs } = recording(null, false);
+      await assert.rejects(
+        serveProductionDrawPage({ root, module: "src/index.ts", vite }),
+        {
+          message: `The Vite server in ${root} has no client environment. Install the Vite version required by automovie's peer dependencies.`,
+        },
+      );
+      assert.deepEqual(calls, ["create", "close"]);
       const [config] = configs;
       assert.equal(fs.existsSync(path.join(config!.root, config!.optimizeDeps.entries[0]!)), false);
     });
