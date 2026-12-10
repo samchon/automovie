@@ -100,16 +100,8 @@ export function buildInstancedInstanceSet(
       >();
       root.name = `${INSTANCE_SET_PREFIX}${input.instanceSet.id}`;
       root.position.copy(toThreeVector(input.instanceSet.anchor));
-      const prototypes: IAutoMovieCompiledInstancePrototype[] = input
-        .instanceSet.prototypes ?? [
-        {
-          id: "default",
-          model: input.instanceSet.model,
-          weight: 1,
-          lod: input.instanceSet.lod,
-          projectionRadius: input.instanceSet.projectionRadius,
-        },
-      ];
+      const prototypes: IAutoMovieCompiledInstancePrototype[] =
+        input.instanceSet.prototypes;
       // Keyed by prototype and then by tier rather than by one joined string: a
       // prototype id is author-owned text, so `"panel:near"` and a `"panel"` tier
       // named `"near"` would otherwise be the same entry and one prototype would
@@ -198,7 +190,7 @@ export function buildInstancedInstanceSet(
               slotOf(chunk.start + index),
           );
           const visibleSlots: IAutoMovieInstanceSlot[] = slots.filter(
-            (slot: IAutoMovieInstanceSlot): boolean => slot.visible !== false,
+            (slot: IAutoMovieInstanceSlot): boolean => slot.visible,
           );
           const prototypeObjects: IInstancePrototypeChunkObject[] =
             prototypes.flatMap(
@@ -208,7 +200,7 @@ export function buildInstancedInstanceSet(
                 const selectedSlots: IAutoMovieInstanceSlot[] =
                   visibleSlots.filter(
                     (slot: IAutoMovieInstanceSlot): boolean =>
-                      (slot.prototype ?? "default") === prototype.id,
+                      slot.prototype === prototype.id,
                   );
                 if (selectedSlots.length === 0) return [];
                 const tiers: Map<

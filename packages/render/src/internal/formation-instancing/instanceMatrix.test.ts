@@ -37,7 +37,7 @@ test("places a slot relative to the anchor, turned by its heading and uniformly 
   scale.toArray().forEach((value: number): void => assert.ok(Math.abs(value - 2) < 1e-12));
 });
 
-test("prefers the slot's own rotation and per-axis scale", () => {
+test("turns and scales a slot by its own rotation and per-axis scale", () => {
   const turned: IAutoMovieInstanceSlot = { ...slot, rotation: { x: 1, y: 0, z: 0, w: 0 }, scale3: { x: 1, y: 2, z: 3 } };
   const [, rotation, scale]: [THREE.Vector3, THREE.Quaternion, THREE.Vector3] = parts(instanceMatrix(turned, { x: 0, y: 0, z: 0 }));
   assert.ok(rotation.angleTo(new THREE.Quaternion(1, 0, 0, 0)) < 1e-12);
