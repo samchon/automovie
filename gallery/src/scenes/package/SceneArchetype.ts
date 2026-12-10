@@ -52,7 +52,8 @@ export namespace SceneArchetype {
 
     // Saved compositions store the selector under `kind`.
     const key: string = producer.variant.key || "kind";
-    return producer.call(
+    return ArchetypeRegistry.construct(
+      producer,
       {
         ...(object.params ?? {}),
         ...(object.kind === undefined ? {} : { [key]: object.kind }),

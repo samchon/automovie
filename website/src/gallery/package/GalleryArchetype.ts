@@ -5,6 +5,7 @@ import {
   type IAutoMovieArchetypeBand,
 } from "@automovie/archetypes";
 import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
+import { ArchetypeRegistry } from "@automovie/gallery";
 import type { IAutoMovieMark } from "@automovie/interface";
 
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
@@ -42,8 +43,8 @@ export namespace GalleryArchetype {
    * @param request The subject, its variant, the seed and the articulations'
    *   state.
    * @returns The archetype and its listing.
-   * @throws {Error} When no producer has the subject's id; the package's
-   *   `AutoMovieArchetypeRefusal` when it refuses the variant or a travel.
+   * @throws {Error} When no producer has the subject's id or the package
+   *   refuses construction or an articulation travel.
    */
   export function build(request: IGalleryRequest): IBuilt {
     const producer: GalleryCatalogue.IProducer | undefined =
@@ -59,7 +60,8 @@ export namespace GalleryArchetype {
       ...referenceOf(producer.producers[request.variant]),
       ...(key === "" ? {} : { [key]: request.variant }),
     };
-    const rest: GalleryCatalogue.Model = producer.call(
+    const rest: GalleryCatalogue.Model = ArchetypeRegistry.construct(
+      producer,
       params,
       request.seed ?? undefined,
     );

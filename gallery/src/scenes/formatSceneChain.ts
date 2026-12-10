@@ -43,9 +43,9 @@ export function formatSceneChain(
   );
   for (const o of objects) {
     const name: string = identifier(o.subject);
+    const factory: ArchetypeRegistry.IFactory | undefined = ArchetypeRegistry.get(o.producer);
     const producer: string =
-      ArchetypeRegistry.get(o.producer)?.expression ??
-      `archetypes.${o.producer}`;
+      factory?.expression ?? `archetypes.${o.producer}`;
     const key: string = names.frames.includes(o.producer)
       ? "frame"
       : names.formats.includes(o.producer)
@@ -56,8 +56,17 @@ export function formatSceneChain(
     const fitted: string = SceneArchetype.fits(o)
       ? `${made === "{}" ? "{ " : `${made.slice(0, -2)}, `}measure: ${wearer(o.worn.subject)}.measure, id: ${JSON.stringify(o.subject)} }`
       : made;
+    const call: string = `${producer}(${fitted}${o.seed === undefined ? "" : `, ${JSON.stringify(o.seed)}`})`;
+    if (factory?.validates === true)
+      body.push(
+        `const ${name} = (() => {`,
+        `  const result = ${call};`,
+        `  if (!result.success) throw new AggregateError(result.errors, ${JSON.stringify(`Unable to construct ${o.subject}`)});`,
+        "  return result.data;",
+        "})();",
+      );
+    else body.push(`const ${name} = ${call};`);
     body.push(
-      `const ${identifier(o.subject)} = ${producer}(${fitted}${o.seed === undefined ? "" : `, ${JSON.stringify(o.seed)}`});`,
       o.rotation === undefined
         ? `const ${identifier(o.subject)}At = { at: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, yaw: ${o.yaw}${o.fixed === true ? ", fixed: true" : ""} };`
         : `const ${identifier(o.subject)}At = { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(o.rotation, imports)}${o.fixed === true ? ", fixed: true" : ""} };`,

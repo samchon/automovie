@@ -21,7 +21,7 @@ export type ITakeResponse =
       /** The request's id. */
       id: number;
 
-      /** Why, a `AutoMovieMotionHumanRefusal` field for field, or any other failure as `kind: "error"`. */
+      /** The refusal with any structured findings from the packages. */
       refusal: IPlaygroundRefusal;
     }
   | {

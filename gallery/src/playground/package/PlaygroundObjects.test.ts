@@ -6,8 +6,11 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { MotionInventory } from "../../motions/package/MotionInventory";
 import { SceneBuild } from "../../scenes/data/SceneBuild";
+import { formatSceneChain } from "../../scenes/formatSceneChain";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import { TakeCompute } from "../../takes/package/TakeCompute";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundObjects } from "./PlaygroundObjects";
@@ -120,5 +123,60 @@ describe("PlaygroundObjects", (): void => {
       (): unknown => SceneArchetype.drawn(helmet, [{ subject: "ser" }]),
       /whose body measure was not given/,
     );
+  });
+
+  test("keeps each fitted armour refusal and shows public construction admission", (): void => {
+    const cuirass: IPlaygroundComposition.IObject = SceneBuild.fitted(
+      "cuirass",
+      "cuirass",
+      "ser",
+      "chest",
+    );
+    const composition: IPlaygroundComposition = {
+      version: 2,
+      seed: "armour-admission",
+      performers: [
+        SceneBuild.person("ser", "m1", 0, 0, 0, [SceneBuild.act("stand", { hold: 0.5 })]),
+      ],
+      mutuals: [],
+      objects: [cuirass],
+    };
+    const response = structuredClone(TakeCompute.answer({
+      kind: "take",
+      id: 1,
+      fps: 24,
+      composition: {
+        ...composition,
+        objects: [{ ...cuirass, params: { mass: 2, thickness: 0.1, pad: 0.02 } }],
+      },
+    }).response);
+    assert.ok(response.kind === "refusal", "a refused fitted piece cannot enter the take");
+    assert.deepEqual(response.refusal.errors?.map((error) => [error.domain, error.path]), [
+      ["archetype", "mass"],
+      ["archetype", "pad"],
+      ["archetype", "thickness"],
+    ]);
+
+    const unknown = structuredClone(TakeCompute.answer({
+      kind: "take",
+      id: 2,
+      fps: 24,
+      composition: { ...composition, objects: [{ ...cuirass, kind: "retiredCuirass" }] },
+    }).response);
+    assert.ok(unknown.kind === "refusal");
+    assert.equal(unknown.refusal.axis, "kind");
+    assert.equal(unknown.refusal.value, "retiredCuirass");
+    assert.ok(unknown.refusal.alternatives.includes("cuirass"));
+
+    const code: string = formatSceneChain(composition, {
+      rows: { stand: MotionInventory.templates.get("stand")!.source },
+      mutuals: [],
+      frames: [],
+      formats: [],
+    });
+    assert.match(code, /const result = archetypes\.AutoMovieArchetypeArmour\.create\(/);
+    assert.match(code, /if \(!result\.success\) throw new AggregateError\(result\.errors,/);
+    assert.match(code, /return result\.data;/);
+    assert.match(code, /pieces: \{ chest: cuirass \}/);
   });
 });

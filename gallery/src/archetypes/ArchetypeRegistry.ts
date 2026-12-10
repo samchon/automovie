@@ -1,5 +1,9 @@
 import * as archetypes from "@automovie/archetypes";
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieTransform,
+  IAutoMovieValidation,
+} from "@automovie/interface";
 
 import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
 
@@ -446,7 +450,12 @@ export namespace ArchetypeRegistry {
     /** Source expression used in generated scene code. */
     expression: string;
     /** The actual package function. */
-    call: (params: Record<string, unknown>, seed?: number) => Model;
+    call: (
+      params: Record<string, unknown>,
+      seed?: number,
+    ) => Model | IAutoMovieValidation<Model, IAutoMovieArchetypeError>;
+    /** Whether the public function exposes a validation result. */
+    validates: boolean;
     /** The selector parameter and supported variant IDs. */
     variant: IVariant;
     /** Parameters stated by the package for a gallery reference. */
@@ -588,7 +597,48 @@ export namespace ArchetypeRegistry {
       throw new Error(
         `The installed @automovie/archetypes has no producer named ${id}`,
       );
-    return found.call(params, seed);
+    return construct(found, params, seed);
+  }
+
+  /** The SDK findings when a placed object's construction was refused. */
+  export class ConstructionRefusal extends Error {
+    public readonly errors: readonly IAutoMovieArchetypeError[];
+
+    public constructor(errors: readonly IAutoMovieArchetypeError[]) {
+      super(errors.map((error) => new archetypes.AutoMovieArchetypeRefusal(error).message).join("\n"));
+      this.name = "ArchetypeConstructionRefusal";
+      this.errors = errors;
+    }
+  }
+
+  /** Read the model from its installed producer, retaining any refusal details. */
+  export function construct(
+    producer: IFactory,
+    params: Record<string, unknown>,
+    seed?: number,
+  ): Model {
+    const { key, values } = producer.variant;
+    if (producer.validates && key !== "") {
+      const variant: unknown = params[key];
+      if (typeof variant !== "string" || !values.includes(variant))
+        throw new ConstructionRefusal([{
+          domain: "archetype",
+          kind: "parameter",
+          severity: "error",
+          archetype: producer.id,
+          axis: key,
+          path: key,
+          value: variant,
+          feasible: { kind: "alternatives", values },
+          expected: `a published ${key}`,
+          reason: `the ${key} does not name one of this producer's forms`,
+          fix: `choose a published ${key}`,
+        }]);
+    }
+    const result = producer.call(params, seed);
+    if (!("success" in result)) return result;
+    if (result.success) return result.data;
+    throw new ConstructionRefusal(result.errors);
   }
 
   /**
@@ -663,6 +713,11 @@ export namespace ArchetypeRegistry {
     ),
   );
 
+  /** Installed factories that expose typed admission instead of a bare model. */
+  const VALIDATING: ReadonlySet<unknown> = new Set([
+    archetypes.AutoMovieArchetypeArmour.create,
+  ]);
+
   /** Reads exact producer metadata and child factory references. */
   function record(
     id: string,
@@ -697,6 +752,7 @@ export namespace ArchetypeRegistry {
       id,
       expression: owner === undefined ? expression : `${table}.create`,
       call: factory,
+      validates: VALIDATING.has(factory),
       variant,
       ...(metadata.REFERENCE === undefined
         ? {}

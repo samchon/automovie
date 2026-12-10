@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeRefusal } from "@automovie/archetypes";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieAffordance,
@@ -16,6 +17,7 @@ import {
 } from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
 import { PlaygroundObjects } from "../../playground/package/PlaygroundObjects";
@@ -420,6 +422,22 @@ export namespace TakeCompute {
   function refusal(error: unknown): IPlaygroundRefusal {
     if (error instanceof AutoMovieMotionHumanRefusal)
       return motionRefusal(error);
+    if (error instanceof ArchetypeRegistry.ConstructionRefusal) {
+      const first = error.errors[0]!;
+      return {
+        kind: first.kind,
+        message: error.message,
+        performer: "",
+        act: "",
+        instance: 0,
+        axis: first.axis,
+        value: first.value,
+        feasible: first.feasible === null ? null : AutoMovieArchetypeRefusal.describe(first.feasible),
+        alternatives: first.feasible?.kind === "alternatives" ? [...first.feasible.values] : [],
+        fix: first.fix,
+        errors: error.errors,
+      };
+    }
     const missing = error instanceof PlaygroundChain.MissingAction;
     return {
       kind: missing ? "dependency" : "error",
