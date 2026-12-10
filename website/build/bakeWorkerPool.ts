@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { getHeapStatistics } from "node:v8";
 
 /** One take a worker computes: its result key and its id for reports. */
 export interface IBakeWorkerJob {
@@ -73,6 +74,11 @@ interface IWorker {
  * queue budget. A failed worker is killed and replaced. A take whose resident
  * worker fails before acknowledging it is retried once on a fresh worker.
  *
+ * Each worker's old space is bounded by its lane's share of the memory free
+ * when the queue starts, when that share is below V8's own heap limit, so the
+ * lanes' heaps together fit the machine: a take that outgrows its share fails
+ * in its own worker, and the system kills no worker of another lane.
+ *
  * @returns Per-take timeouts and process failures, including queued work when
  *   the queue's budget expires.
  * @throws If a worker cannot be retired.
@@ -83,6 +89,14 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
   const started: number = performance.now();
   const deadline: number = started + options.totalTimeout;
   const failures: IBakeWorkerFailure[] = [];
+  const parallel: number = Math.min(options.parallel, options.jobs.length);
+  const space: number | null = oldSpace(parallel);
+  const args: readonly string[] =
+    space === null
+      ? options.args
+      : [`--max-old-space-size=${space}`, ...options.args];
+  if (space !== null)
+    options.report(`  each worker's old space is bounded at ${space} MB`);
   let next: number = 0;
 
   async function drain(): Promise<void> {
@@ -95,7 +109,7 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
       while (next < options.jobs.length && performance.now() < deadline) {
         const job: Job = options.jobs[next++]!;
         for (;;) {
-          worker ??= start(options.args);
+          worker ??= start(args);
           const failure: IBakeWorkerFailure | null = await dispatch(
             worker.child,
             job,
@@ -129,10 +143,7 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
   }
 
   const lanes: PromiseSettledResult<void>[] = await Promise.allSettled(
-    Array.from(
-      { length: Math.min(options.parallel, options.jobs.length) },
-      drain,
-    ),
+    Array.from({ length: parallel }, drain),
   );
   for (const lane of lanes) if (lane.status === "rejected") throw lane.reason;
   for (const job of options.jobs.slice(next)) {
@@ -147,6 +158,23 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
     options.report(formatFailure(failure));
   }
   return failures;
+}
+
+/**
+ * A worker's old-space bound: its lane's share of the free memory, or none
+ * when V8's own heap limit, which the workers share with this process through
+ * the environment, already lies within the share.
+ *
+ * @param lanes The workers running at once.
+ * @returns The bound in MiB, or `null` for V8's own limit.
+ */
+function oldSpace(lanes: number): number | null {
+  const share: number = Math.floor(
+    process.availableMemory() / Math.max(lanes, 1) / 1_048_576,
+  );
+  return share * 1_048_576 < getHeapStatistics().heap_size_limit
+    ? share
+    : null;
 }
 
 function start(args: readonly string[]): IWorker {
