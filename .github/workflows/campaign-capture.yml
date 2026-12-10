@@ -19,7 +19,7 @@ jobs:
   capture:
     if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'campaign/performance' }}
     runs-on: ubuntu-latest
-    # The step backstops below sum to 285 minutes; the margin covers setup.
+    # The step backstops below sum to 330 minutes. Setup uses the remaining time.
     timeout-minutes: 360
     defaults:
       run:
@@ -71,8 +71,16 @@ jobs:
           done
           exit "$status"
 
-      # #4861 measures the complete catalog in one process on the default
-      # heap. #4991 needs each stairs flight's own verdict or refusal.
+      # #4991 needs each flight's own result even if another family stalls.
+      - name: Verdicts of the stairs and each flight
+        id: stairs
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        timeout-minutes: 45
+        run: |
+          set -o pipefail
+          pnpm --dir packages/motions node:capture -- --case stairs-sweep,stairs --verdicts 2>&1 | tee "$LOGS/stairs.log"
+
+      # #4861 measures the complete catalog in one process on the default heap.
       - name: List capture cases
         id: cases
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
@@ -106,6 +114,7 @@ jobs:
             echo "| gallery, bodies | ${{ steps.gallery.outcome }} |"
             echo "| walk, run, crouch, seat, floor, kicks, exercise, dance, mat | ${{ steps.batch.outcome }} |"
             echo "| rest animals, seats, vehicles, tableware, fracture and entity models | ${{ steps.archetypes.outcome }} |"
+            echo "| stairs and individual flights | ${{ steps.stairs.outcome }} |"
             echo "| list capture cases | ${{ steps.cases.outcome }} |"
             echo "| verdicts, all cases | ${{ steps.verdicts.outcome }} |"
             echo
