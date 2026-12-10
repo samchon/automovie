@@ -62,7 +62,6 @@ Each is tests-ci's, taken in this round.
 | --- | --- | --- | --- | --- |
 | b597104ece | #5057 | `PlaygroundBodies.get` builds each body with its person's sex and anthropometry; `playgroundActionParams` and the `bodySex` tables go | c8dbf8edfe (motion-core), 550718979a (motion-combat), both landed | not yet: the gallery's `test-build` and `test-run` on a head that carries all three; 48471870058 stopped on other type errors |
 | d53204737e | #4882 | binds the Social facade's twelve templates and the three Touch emblems; 25 internal imports go | e3389bffd0 (motion-everyday), landed | not yet, as above |
-| d72bf1e541 | #5069 | drops `tinyglobby` from `config/package.json`, the `utils` catalog and the lockfile; the catalog's `@types/node` lock entry moves to 22.20.5 | scaffold-cli's 0568a08d13, landed | not yet: the next pushed head's install and build |
 | 593292dc25 | #5008, #5017 | bounds each scene-check worker's old space at its lane's share of the free memory (Decisions) | none | not yet: the next complete `website` run |
 | 038f45a667 | #4982, #5019, #5069 | `campaign-cli-startup.yml`'s three job-failing checks: the films' publication, no engine module for `--version`, `--help` and `create`, and each ES entry's export names against its CommonJS build | none | not yet: the next pushed head's `campaign-cli-startup` |
 
@@ -70,6 +69,7 @@ Each is tests-ci's, taken in this round.
 
 | Commit | Issue | Change | Verified by |
 | --- | --- | --- | --- |
+| d72bf1e541 | #5069 | drops `tinyglobby` from `config/package.json`, the `utils` catalog and the lockfile; the catalog's `@types/node` lock entry moves to 22.20.5 | `build` 48502173667 (746af2276d): "Run pnpm install" passed, frozen by default under CI; `campaign-cli-startup` 48502173549 bundled the engine through `config/rolldown.config.ts` before the motions build stopped |
 | 6c2901ad8e | #5068 | The native-module production-check scenario starts each check process with `NODE_OPTIONS` unset | `test-run` 48465049812 (5fc163f758): all four scenarios passed |
 | 2c8cb6aca6 | #5068 | `test-run` runs every scenario under `test/src/integration/` | `test-run` 48459748144 ran all four |
 | 3f152a1e28 | #4882 | A fixed variant's literal stays `const` | `test-build` 48459748011 and 48465049730 passed |

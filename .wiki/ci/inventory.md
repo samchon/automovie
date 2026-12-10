@@ -22,13 +22,13 @@ Type and `@ttsc/lint` errors: CI `build` compiles every package, and `test-build
 
 ## Round 14 (2026-12-10 17:21 KST, head 746af2276d)
 
-746af2276d (17:09, pushed before 17:20) carries tests-ci's b597104ece, d53204737e, d72bf1e541, 593292dc25 and 038f45a667, and motion-core's 71cc0b453f and 8fc0d81bf0. At 17:23 `e2e` 48502173469 and `test-run` 48502173603 were running, and `campaign-capture` 48502173580 was pending.
+746af2276d (17:09, pushed before 17:20) carries tests-ci's b597104ece, d53204737e, d72bf1e541, 593292dc25 and 038f45a667, and motion-core's 71cc0b453f and 8fc0d81bf0. At 17:26 `test-run` 48502173603 was running, and `campaign-capture` 48502173580 was pending.
 
 | Check | Run | Failure | Cause | Owner | State |
 | --- | --- | --- | --- | --- | --- |
 | `test-build` "Type-check the test program" | 48502173517 | `gallery/src/motions/package/MotionInventory.test.ts:13` TS2739: `IPublicNamesComplete` misses `AutoMovieMotionHumanGymnastics` and `AutoMovieMotionHumanRitual` | the two public namespaces landed (9e0173e49a among them) before the gallery binds them | tests-ci | bound in tests-ci's uncommitted gallery work (Gymnastics `handstand`, Ritual `signOfCross` and `genuflect`), which goes in the next push with its peers' landing commits |
 | `test-build`, as above | 48502173517 | `packages/archetypes/src/internal/quadruped-placement/emitApplyQuadrupedCarrierPose.test.ts:38`, `:60` TS2322 and `:40`, `:61` TS18048 (`frame` possibly undefined) | a committed quadruped-placement type change the test does not follow | motion-visual | 512ae0ebec (17:23, unpushed, unverified) maps the optional rest frames |
-| `test-build`; `website` "Type check" and "Scene checks"; `build` "Run pnpm run build"; `campaign-cli-startup` "Build head" | 48502173517, 48502173502, 48502173667, 48502173549 | `exercise/AutoMovieMotionHumanWorkout.ts:241` TS2322, `internal/coupled-choreography/prepareSupportWalk.ts:92` TS2339 and `:48` TS12028 | as in rounds 12 and 13 | motion-everyday | both files are modified in motion-everyday's uncommitted tree; none of the three errors is in the shared watch's passes. `campaign-cli-startup` stopped at "Build head", so 038f45a667's three checks did not run |
+| `test-build`; `website` "Type check" and "Scene checks"; `build` "Run pnpm run build"; `campaign-cli-startup` "Build head"; `e2e` "Install and build a production" | 48502173517, 48502173502, 48502173667, 48502173549, 48502173469 | `exercise/AutoMovieMotionHumanWorkout.ts:241` TS2322, `internal/coupled-choreography/prepareSupportWalk.ts:92` TS2339 and `:48` TS12028 | as in rounds 12 and 13 | motion-everyday | both files are modified in motion-everyday's uncommitted tree; none of the three errors is in the shared watch's passes. `campaign-cli-startup` stopped at "Build head", so 038f45a667's three checks did not run |
 
 ## Round 13 (2026-12-10 16:45 KST, head 8f263bb624)
 
