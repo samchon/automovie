@@ -95,7 +95,6 @@ import type {
 import { humanFixture } from "../internal/test/human/fixtures/humanFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionHumanBody } from "../internal/test/human/motionHumanBody";
-import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   indexHumanPerformanceView,
 } from "../internal/test/motions/indexHumanPerformanceView";
