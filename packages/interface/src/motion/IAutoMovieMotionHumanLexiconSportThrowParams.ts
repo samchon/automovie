@@ -102,10 +102,10 @@ export interface IAutoMovieMotionHumanLexiconSportThrowParams {
    * A forward salto to the place the composition gives: one turn in the flight,
    * the body not tucked.
    */
-  frontSalto: Omit<IAutoMovieMotionHumanSalto.IParams, "way">;
+  frontSalto: Omit<IAutoMovieMotionHumanSalto.IParams, "somersaults">;
 
   /** A backward salto to the place the composition gives. */
-  backSalto: Omit<IAutoMovieMotionHumanSalto.IParams, "way">;
+  backSalto: Omit<IAutoMovieMotionHumanSalto.IParams, "somersaults">;
 
   /**
    * A cartwheel to the performer's left: one sideways turn over a foot, the two

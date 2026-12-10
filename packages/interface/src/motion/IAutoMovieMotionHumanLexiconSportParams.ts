@@ -9,6 +9,7 @@ import type { IAutoMovieMotionHumanDance } from "./IAutoMovieMotionHumanDance";
 import type { IAutoMovieMotionHumanExercise } from "./IAutoMovieMotionHumanExercise";
 import type { IAutoMovieMotionHumanGroupDance } from "./IAutoMovieMotionHumanGroupDance";
 import type { IAutoMovieMotionHumanGymnastics } from "./IAutoMovieMotionHumanGymnastics";
+import type { IAutoMovieMotionHumanHeader } from "./IAutoMovieMotionHumanHeader";
 import type { IAutoMovieMotionHumanKneel } from "./IAutoMovieMotionHumanKneel";
 import type { IAutoMovieMotionHumanLexiconSurfaceParams } from "./IAutoMovieMotionHumanLexiconSurfaceParams";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
@@ -97,14 +98,18 @@ export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotio
   /** A football throw-in. */
   throwIn: Omit<IAutoMovieMotionHumanBallSport.IParams, "kind">;
 
-  /** A catcher's crouch behind the plate. */
-  catcherCrouch: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind">;
+  /** A football header, the ball driven off the forehead. */
+  header: IAutoMovieMotionHumanHeader.IParams;
+
+  /** A catcher's crouch behind the plate, the glove presented where given. */
+  catcherCrouch: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind" | "glove"> &
+    Required<Pick<IAutoMovieMotionHumanBaseball.IParams, "glove">>;
 
   /** Fielding a ground ball. */
-  fieldGrounder: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind">;
+  fieldGrounder: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind" | "glove">;
 
   /** A batter's stance. */
-  battingStance: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind">;
+  battingStance: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind" | "glove">;
 
   /** The ready position of tennis and badminton. */
   readyPosition: Omit<IAutoMovieMotionHumanRacket.IParams, "kind">;
