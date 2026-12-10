@@ -18,17 +18,20 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
  * Capture cases of the mat exercises from quiet standing: two push-ups in
- * each variant and a two-second side plank on each arm.
+ * each variant, a two-second side plank on each arm and a round of the sun
+ * salutation.
  *
  * - `mat-pushUp-<variant>`: `standard`, `wide` and `pike` on the floor;
  *   `incline` with the palms on a backless bench's front edge 0.9 m ahead,
  *   facing the performer; `decline` with the toes on its front edge 1 m
  *   behind. Those spacings are the template's own plan test's.
  * - `mat-sidePlank-<side>`: the plank turned onto the `side` hand.
+ * - `mat-sunSalutation`: one round, the downward dog held a second.
  *
  * Every case reports foot slip at most 5 mm within each plant and no
  * range-of-motion overshoot, and draws each repetition's `bottom` and `top`,
- * or the plank's `sided` and `held`, as its own cells.
+ * the plank's `sided` and `held`, or the round's `raised`, `lowered`,
+ * `upward`, `downward` and `reached`, as its own cells.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -73,6 +76,17 @@ export function* matCases(
         [],
         ["sided", "held"],
       );
+    yield take(
+      who,
+      `mat-sunSalutation${suffix}`,
+      AutoMovieMotionHumanChain.subject("a").play({
+        name: "sunSalutation",
+        template: AutoMovieMotionHumanMat.sunSalutation,
+        params: { hold: 1 },
+      }).node,
+      [],
+      ["raised", "lowered", "upward", "downward", "reached"],
+    );
   }
 }
 

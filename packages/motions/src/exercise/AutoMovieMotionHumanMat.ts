@@ -23,7 +23,8 @@ import { AutoMovieMotionHumanTerrain } from "../terrain/AutoMovieMotionHumanTerr
  * hands and knees. From standing the body crouches with the palms on the
  * floor ahead (`palms`) or behind, then steps the feet back into the front
  * support (`stepBack`, `plank`), sits (`seated`) and lies back (`lying`) or
- * leans with the hands free (`sat`), or kneels (`kneeled`). Entered resting
+ * leans with the hands free, the feet set again (`sat`), or kneels
+ * (`kneeled`). Entered resting
  * in the exercise's own support, as after a set that stayed down, it starts
  * there; entered lying or sitting for the other, it props on the hands
  * (`propped`) and lies or sits. Unless `stay` is set it comes up to the
@@ -87,6 +88,15 @@ export namespace AutoMovieMotionHumanMat {
     stay?: boolean;
   }
 
+  /** One round of the sun salutation. */
+  export interface ISunSalutation {
+    /** Seconds the downward dog is held still, at least zero; none when absent. */
+    hold?: number;
+
+    /** Stay in the downward dog at the end; step in and stand when absent. */
+    stay?: boolean;
+  }
+
   /** A held straight-arm plank. */
   export interface IPlank {
     /** Seconds held still, greater than zero. */
@@ -110,10 +120,8 @@ export namespace AutoMovieMotionHumanMat {
    * (`upright`) and standing. A `decline` set crouches, steps back into the
    * front support on the floor (`floorPlank`), lifts the feet one by one
    * onto `on` at the toes (`footUp`, `plank`) and ends stepping them down to
-   * the floor by the palms. After the step back each foot of the front
-   * support is set down anew in turn (`footSet`, then `plank`) and settled
-   * together (`settled`), where the
-   * straight body reaches from the palms. The support
+   * the floor by the palms. The front support's second step sets both feet
+   * down anew, where the straight body reaches from the palms. The support
    * planner fits every key to the surfaces, so the body's line follows the
    * surface's height; the keyed angles are provisional, after ACSM's
    * Guidelines, 11th ed.
@@ -390,6 +398,48 @@ export namespace AutoMovieMotionHumanMat {
     context: IAutoMovieMotionHumanActionContext<ISet>,
   ): IAutoMovieMotionHumanPrepared {
     return set(context, MAT_ROWS.birdDog, context.params);
+  }
+
+  /**
+   * Flow through one round of the sun salutation (K. Pattabhi Jois, Yoga
+   * Mala, 1999, Surya Namaskara A).
+   *
+   * From standing the arms rise overhead at `raised`; the body folds onto the
+   * palms at `palms` and steps back into the front support (`stepBack`,
+   * `plank`), lowers into the push-up's bottom at `lowered`, lifts the chest
+   * over straight arms with the hips low at `upward`, and raises the hips to
+   * a right angle, the head between the arms, into the downward dog at
+   * `downward`, held still to `downwardHeld` when `hold` is above zero.
+   * Unless `stay` is set, the feet step in under the palms (`stepIn`,
+   * `crouched`), the body rises with the arms overhead at `reached`, and they
+   * lower at `stood`. Entered in the front support, as after a set that
+   * stayed down, it starts lowering. Moves take the mat's provisional second;
+   * the upward dog's spine extends by 0.9 of its range.
+   *
+   * Scenarios:
+   * 1. A class flows through a round of the sun salutation between standing
+   *    poses.
+   *
+   * @param context The standing or floor entry and the round.
+   * @returns The prepared round on the support planner's clock.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative `hold`,
+   *   and as {@link AutoMovieMotionHumanTerrain.support} when a stance cannot
+   *   be reached.
+   * @mechanics delegated
+   */
+  export function sunSalutation(
+    context: IAutoMovieMotionHumanActionContext<ISunSalutation>,
+  ): IAutoMovieMotionHumanPrepared {
+    const hold: number =
+      context.params.hold === undefined
+        ? 0
+        : AutoMovieMotionHumanRefusal.Bound.least("hold", context.params.hold, 0, "s");
+    return AutoMovieMotionHumanTerrain.support({
+      ...context,
+      params: {
+        stances: matStances.salute(context.entry, hold, context.params.stay === true),
+      },
+    });
   }
 
   /** Bound the set and plan the row's repetitions. */

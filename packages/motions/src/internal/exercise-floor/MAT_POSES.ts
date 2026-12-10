@@ -245,6 +245,43 @@ const LEAN: IAutoMovieMotionHumanLieDown.IPose = {
 };
 
 /**
+ * The upward-facing dog (Urdhva Mukha Svanasana; K. Pattabhi Jois, Yoga Mala,
+ * 1999, the sun salutation's sixth posture): on the palms and toes, the legs
+ * straight with the hips low and the thighs off the floor, the lumbar and
+ * thoracic spine extended by 0.9 of their ranges (27° and 18°) so the chest
+ * rises 45° from the legs' line, and the straight arms plumb under the
+ * shoulders.
+ */
+const UPWARD_DOG: IAutoMovieMotionHumanLieDown.IPose = {
+  pitch: 78,
+  roll: 0,
+  joints: {
+    ...PLANK.joints,
+    spine: [-27, 0, 0],
+    chest: [-18, 0, 0],
+    neck: [-10, 0, 0],
+    leftUpperArm: [33, 5, 0],
+    rightUpperArm: [33, 5, 0],
+  },
+};
+
+/**
+ * Standing with both arms raised overhead, the palms facing (Urdhva
+ * Hastasana, the sun salutation's first and last raise; the overhead side
+ * bend's 170° shoulders and 15° elbows).
+ */
+const RAISED: IAutoMovieMotionHumanLieDown.IPose = {
+  ...GET_UP_POSES.stood,
+  joints: {
+    ...GET_UP_POSES.stood.joints,
+    leftUpperArm: [170, 0, 0],
+    rightUpperArm: [170, 0, 0],
+    leftLowerArm: [15, 0, 0],
+    rightLowerArm: [15, 0, 0],
+  },
+};
+
+/**
  * The straight-arm side plank on the `side` hand: the plank's straight body
  * rolled onto that side until its line rises at the plank's 22° from the
  * floor, the bearing arm abducted plumb under its shoulder, the other arm
@@ -289,7 +326,9 @@ function sidePlank(side: AutoMovieHumanSide): IAutoMovieMotionHumanLieDown.IPose
  *   on a raised surface ahead; `declinePlank`/`declineBottom`, pitched 95°
  *   and 100° for toes on a raised surface behind; `lean`, standing bent
  *   onto the palms on a surface near hip height; `sidePlankLeft`/
- *   `sidePlankRight`, the straight-arm side plank by the bearing hand.
+ *   `sidePlankRight`, the straight-arm side plank by the bearing hand;
+ *   `upwardDog`, the sun salutation's chest lifted over straight arms with
+ *   the hips low, whose downward dog is `pike`.
  * - `crouch`, the get-up route's deep squat with the trunk pitched further
  *   forward and the straight arms reaching down 20° ahead of plumb, the
  *   palms flat on the floor ahead (the get-up squat's arms reach level
@@ -308,7 +347,7 @@ function sidePlank(side: AutoMovieHumanSide): IAutoMovieMotionHumanLieDown.IPose
  * - `quadruped`, on hands and knees; `birdDogLeft`/`birdDogRight`, the bird
  *   dog by the arm reached ahead; `climbLeft`/`climbRight`, a mountain
  *   climber's keys by the knee driven in.
- * - `stood`, standing.
+ * - `stood`, standing; `raised`, standing with the arms overhead.
  */
 export const MAT_POSES = {
   plank: PLANK,
@@ -346,6 +385,7 @@ export const MAT_POSES = {
   lean: LEAN,
   sidePlankLeft: sidePlank("left"),
   sidePlankRight: sidePlank("right"),
+  upwardDog: UPWARD_DOG,
   crouch: CROUCH,
   halfPlankLeft: halfPlank("left"),
   halfPlankRight: halfPlank("right"),
@@ -429,4 +469,5 @@ export const MAT_POSES = {
   climbLeft: climber("left"),
   climbRight: climber("right"),
   stood: GET_UP_POSES.stood,
+  raised: RAISED,
 } satisfies Readonly<Record<string, IAutoMovieMotionHumanLieDown.IPose>>;
