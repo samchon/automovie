@@ -2,6 +2,43 @@
 
 Owner: triage-wiki. Written from 13:04 KST on 2026-12-10 on user order 11 on the first machine, kept from 14:09 KST by the triage-wiki of the 64 GB machine, from 15:34 by its replacement `3b7e9d1f`, from 16:23:59 by that one's successor `5a9c3e7b`, and from 19:21:31 by its successor `e2fe63a8` (README § Resumed on the 64 GB machine). Every time below is KST on 2026-12-10 unless a date is given. The issue-by-issue record is [dossier.md](dossier.md); this page holds what a successor needs beyond it.
 
+## Wrap-up state (19:46 KST, HEAD dac0786c8d)
+
+The user ordered the session wound down at about 19:43 (README § Handover); the next session takes over from here. This section supersedes the dated sections below wherever they differ.
+
+- **Issues:** 216 open on GitHub at 19:41-19:42 (newest #5100), equal to the dossier's 189 accepted and 27 excluded rows; the 48 merged and closed rows are closed (checked over `git show HEAD:` at 556d26b6d0). The owner sections give each row's state and next step.
+- **Landed:** the issues whose commits carry `Close #n` are the PR body's first Landed list. The 23 issues of § Closing lines carry no `Close` line, and the dossier's Resolved, awaiting merge names their commits; #5080 joined at 19:27 (a3a6298199). Partly landed issues, with their commits, are the last paragraph of that section.
+- **Unverified:** everything. No head of PR #5016 has passed every workflow. The pushed head is cf983df729, and the 40 source commits after it are unpushed and unverified (`git log cf983df729..HEAD -- . ':!.wiki'`).
+- **Known defects:**
+  - cf983df729 fails `build`, `test-build`, `e2e`, `website` and `campaign-cli-startup` on five motions type errors. 160d59bbda answers three and ed9aabc53f two; both are unpushed.
+  - motion-combat's 1a85a1fb08 compiles only with motion-core's `IAutoMovieMotionHumanReach.ILeg.fold`, uncommitted at 19:46, which motion-core commits in its wrap-up. Push them together.
+  - `test-run` 48502173603 (746af2276d) failed archetypes 24, engine 1, gallery 1 and motions 69. dea02e5251 answers the engine test. #4369's two seated tests and the reach ankle cross still fail.
+  - `test-run` 48512320228 (cf983df729) failed its unit step and was cancelled at 19:44:45 in its integration step. Its logs are unread.
+  - `campaign-capture` 48502173580 (746af2276d) was on its first verdict half from 18:27:17, and 48512320436 is pending behind it.
+- **Merge hazards:** 74d074e70a and three record commits put a closing keyword before #4991, and 281f2cdbd3 writes the past tense of "fix" right before "(#4921)". Cut both phrases from the squash message, or verify the issues first (§ Closing lines).
+- **Next steps:**
+  1. Push HEAD once motion-core's fold is committed. Read every run of the new head once, and write each result into the dossier rows and the PR body.
+  2. Each owner verifies its unverified commits.
+  3. Close the trackers once their sub-issues close (Steps left 5).
+  4. Run the pre-merge gate (Steps left 6): tests-ci's #5033, a head where every workflow passes, every landed issue verified on it, the 23 closing lines in the PR body, the two phrases cut, and `git rm -r .wiki` as the last commit.
+- **Open requests from triage-wiki:**
+  - #4369's tests, to motion-core.
+  - Three 14:32 lines: the Close-line acceptance checks (motion-combat, motion-everyday and motion-visual; motion-everyday's 19:32 reply plans its bakes), #5019's `NODE_DEBUG=module` step (scaffold-cli and tests-ci), and #5048's knights' armour (tests-ci `619e9bbb`).
+- **Open requests to triage-wiki:** none. tests-ci's 19:37 gap is #5100, and scaffold-cli's 19:33 quote fix is in 08a2f7091f.
+- **User decisions, reported to the lead:**
+  - #5068's `running.md` row;
+  - the `sustained-runs.md:15` `--resume` wording (Steps left 4);
+  - tests-ci's watch-hang choice (`ci/handover.md`);
+  - `human`'s build on the critical path (scaffold-cli);
+  - #4982's item 1;
+  - #5031's F4 and F6 (user order 3);
+  - #5069's `config/AGENTS.md:11` change;
+  - the merge itself;
+  - deleting `backup/performance-local-0436` and `stash@{0}`.
+
+  Each issue's row says more.
+- **PR #5016 body:** last published at 19:47:04 after the pre-check. It adds the commits of 19:40 to 19:43 and `test-run` 48512320228's cancel. Read back: 41,215 characters, 0 keyword matches, 0 closing references. It matches the dossier's owner sections (189 items).
+
 ## Scope
 
 The brief of `5a9c3e7b` (r1 from the lead at 16:23:59; the lead announced r2 at 16:35) assigns the list below. The brief of `e2fe63a8` (r1 from the lead at about 19:21) keeps it whole and adds the README's record of the replacements of 15:31 to 19:21 and two checks: #5099 linked to the thread once, and the 19:15:29 #5048 resend to `619e9bbb` gone out.
@@ -45,7 +82,7 @@ Branch `backup/performance-local-0436` (a808b08c21, 34 commits on 6cbf03ce90; ch
 
 ## Steps left
 
-1. **Record each run once it ends,** with one `gh run view` between work steps and no waiting. Every run of 746af2276d is recorded but `campaign-capture` 48502173580 (on "Verdicts of the first half of the cases" from 18:27:17, still at 19:33:48). Of cf983df729's, `website`, `test-build`, `build`, `e2e` and `campaign-cli-startup` are recorded failures, `test-run` 48512320228's unit step failed at 18:58:57 (its integration step in progress since; read its logs once the run ends), and `campaign-capture` 48512320436 is pending. Then each later head's runs. Write each into the dossier's CI list, the rows it confirms or contradicts, and the PR body.
+1. **Record each run once it ends,** with one `gh run view` between work steps and no waiting. Every run of 746af2276d is recorded but `campaign-capture` 48502173580 (on "Verdicts of the first half of the cases" from 18:27:17, still at 19:33:48). Of cf983df729's, `website`, `test-build`, `build`, `e2e` and `campaign-cli-startup` are recorded failures, `test-run` 48512320228 failed its unit step at 18:58:57 and was cancelled at 19:44:45 in its integration step (its logs and the cancel's cause unread), and `campaign-capture` 48512320436 is pending. Then each later head's runs. Write each into the dossier's CI list, the rows it confirms or contradicts, and the PR body.
 2. **Re-run the audit** (Audit method below) after every filing and every commit. Keep the dossier header's counts and GitHub's open list equal.
 3. **Close triage-wiki's open request lines** under Cross-owner requests, each only when its proving commit and run exist:
    - **#4369, to motion-core (the dated line without a time):** three leg tests red since 48368579387 (006b88142e). motion-core's 890c37943f (16:22, pushed in 746af2276d) is the fix by cause, but in `test-run` 48502173603 only `prepareFitHumanLimb.test.ts` passes; the two seated tests still throw at `prepareHumanReachAnkleCross.ts:91` (sent to `ef510e83` at about 18:10). The line goes when all three pass on a pushed head.
