@@ -28,7 +28,8 @@
 // named check's reading of it waits with it. Its mark must still name an open
 // issue of the repository: a closed issue or a pull request files nothing, so
 // it sets nothing aside, and lifting it plays the scene and its readings again.
-// The issues named by a planned scene must also stay open while it waits.
+// The issues named by a planned scene and every missing command must also
+// stay open while a scene still depends on them.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -45,7 +46,7 @@ import {
 } from "./bakeWorkerPool";
 import { SCENE_FPS, SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
-import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
+import { MISSING_COMMANDS, checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { SceneStatus } from "@automovie/gallery/compute";
 
 /** One job: a take of a played scene or a named check. */
@@ -262,13 +263,18 @@ async function main(): Promise<void> {
     },
     report: (line: string): void => console.log(line),
   });
-  const references = SCENES.flatMap((scene: IScene) => {
-    if (scene.composition === null)
-      return scene.needs.map((issue) => ({ scene: scene.id, field: "planned dependency", issue }));
-    return scene.refusedUntil === undefined ? [] : [{
-      scene: scene.id, field: "refusedUntil mark", issue: scene.refusedUntil,
-    }];
-  });
+  const references = [
+    ...SCENES.flatMap((scene: IScene) => {
+      if (scene.composition === null)
+        return scene.needs.map((issue) => ({ subject: scene.id, field: "planned dependency", issue }));
+      return scene.refusedUntil === undefined ? [] : [{
+        subject: scene.id, field: "refusedUntil mark", issue: scene.refusedUntil,
+      }];
+    }),
+    ...Object.entries(MISSING_COMMANDS).map(([subject, issue]) => ({
+      subject, field: "missing command", issue,
+    })),
+  ];
   // One request per issue, however many scenes name it.
   const issues: Set<number> = new Set(references.map(({ issue }) => issue));
   const repo: string = repository();
@@ -282,9 +288,9 @@ async function main(): Promise<void> {
       }
     }),
   ));
-  for (const { scene, field, issue } of references) {
+  for (const { subject, field, issue } of references) {
     const cause: string | null = verdicts.get(issue)!;
-    if (cause !== null) failed.push(`FAIL ${scene} ${field} #${issue}: ${cause}`);
+    if (cause !== null) failed.push(`FAIL ${subject} ${field} #${issue}: ${cause}`);
   }
   for (const line of failed) console.error(line);
   for (const { job, type, stage, message } of failures)
@@ -299,7 +305,7 @@ async function main(): Promise<void> {
   if (passed !== total) process.exitCode = 1;
   else
     console.log(
-      `${sceneChecks.PLAYED.length} scenes played every take. ${references.length} scene dependencies name open issues.`,
+      `${sceneChecks.PLAYED.length} scenes played every take. ${references.length} scene and command dependencies name open issues.`,
     );
 }
 

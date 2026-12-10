@@ -4,3 +4,4 @@
  */
 export * from "./checks/checkSceneTakes";
 export * from "./checks/sceneChecks";
+export { MISSING_COMMANDS } from "./motions/package/MISSING_COMMANDS";

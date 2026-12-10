@@ -8,8 +8,12 @@ import { SCENES } from "../SCENES";
 import type { IScene } from "../structures/IScene";
 import { SceneStatus } from "./SceneStatus";
 
-/** A template the inventory binds. */
-const BOUND: string = MotionInventory.templates.keys().next().value!;
+/** The public standing action used by these scene records. */
+const BOUND: string = "stand";
+assert.equal(
+  MotionInventory.templates.get(BOUND)?.source.expression,
+  "AutoMovieMotionHumanEveryday.stand",
+);
 
 /** A one-performer composition calling the named actions. */
 function composition(...names: string[]): IPlaygroundComposition {
