@@ -14,8 +14,8 @@ import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
 /**
  * A barrel as posed: its part's current frame and the section and axis its
  * producer published (`AutoMovieArchetypeQuadruped.IRecord`), which its cell
- * was generated from, each scaled by the part's frame along its own axis, as a
- * breath swells the trunk's section.
+ * was generated from, each scaled by the physical part's frame along its own
+ * axis. A breath expands the separate display ribcage.
  *
  * @param animal A quadruped, at rest or posed.
  * @param id One of the barrel's parts.

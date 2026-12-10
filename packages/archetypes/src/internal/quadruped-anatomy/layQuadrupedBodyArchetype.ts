@@ -1,12 +1,14 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
 import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
 import type { IQuadrupedScapulaBar } from "./IQuadrupedScapulaBar";
+import { EQUINE_BREATHING_RIBCAGE } from "./EQUINE_BREATHING_RIBCAGE";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { barQuadrupedScapula } from "./barQuadrupedScapula";
 import { barrelQuadrupedBodyArchetype } from "./barrelQuadrupedBodyArchetype";
@@ -26,6 +28,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
   builder: AutoMovieArchetypeBuilder<Affordance, D>,
   withers: number,
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
+  breathing: boolean = false,
 ): AutoMovieArchetypeQuadrupedBody.IBarrel {
   const h: number = withers;
   const coat: string = body.colors.coat;
@@ -71,23 +74,31 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
     to: IAutoMovieVector3,
     volume: number,
   ): void {
-    builder.convex(
-      id,
+    const solid: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(
       pointsQuadrupedBarrel(generated[id].section, generated[id].length),
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
-      {
+    );
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(from, to), 0.5,
+    );
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
+      { x: 0, y: 1, z: 0 },
+      AutoMovieEngineVector3.subtract(to, from),
+    );
+    builder.convex(id, solid, centre, {
+      color: coat,
+      opacity: 0,
+      rotation,
+      share:
+        share === undefined
+          ? undefined
+          : (scale * share.trunk * volume) / (trunkVolume + quartersVolume),
+    });
+    if (id === "trunk" && breathing)
+      builder.visualMesh(EQUINE_BREATHING_RIBCAGE, solid.geometry.mesh, centre, {
         color: coat,
         opacity: 0,
-        rotation: AutoMovieEngineMath.rotationBetween(
-          { x: 0, y: 1, z: 0 },
-          AutoMovieEngineVector3.subtract(to, from),
-        ),
-        share:
-          share === undefined
-            ? undefined
-            : (scale * share.trunk * volume) / (trunkVolume + quartersVolume),
-      },
-    );
+        rotation,
+      });
   }
   cell("trunk", rear, parents.trunk.to, trunkVolume);
   cell("hindquarters", rear, quarters, quartersVolume);
@@ -177,6 +188,6 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
       });
     });
   }
-  layQuadrupedSkin(builder, body, rig, h);
+  layQuadrupedSkin(builder, body, rig, h, breathing ? EQUINE_BREATHING_RIBCAGE : "trunk");
   return generated;
 }

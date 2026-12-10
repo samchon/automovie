@@ -17,10 +17,10 @@ import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadru
  * rate and the depth start at the effort's peak and fall monotonically on a
  * minimum-jerk curve to the rest values over the effort's recovery time, the
  * clock being the closed-form integral of that rate. The girth swing grows both
- * semi-axes of the barrel's oval by the same length through the trunk's scale
- * across its axis, as a breathing joint's; every part and contact the barrel
- * carries (saddle, girth, harness, rider contacts) moves out with its surface
- * by the same growth, so none separates from it or sinks into it. The
+ * semi-axes of the coat's oval by the same length through its dedicated
+ * ribcage joint, preserving the trunk's collision frame. The barrel's
+ * fittings and contacts (saddle, girth, harness, rider contacts) follow
+ * that joint's axes and keep their own shape. The
  * nostrils, where the head has them, widen through their scale on each breath
  * in proportion to the rate. Every part keeps its rest geometry, and the
  * animal its rest record, convex cells and mass. The depths and the flare are

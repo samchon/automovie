@@ -88,7 +88,7 @@ export function equidEquineArchetype(
       quartered: EquineQuartered,
       noddingContacts: [],
     },
-    barrel: layQuadrupedBodyArchetype(profile.body, builder, h, at),
+    barrel: layQuadrupedBodyArchetype(profile.body, builder, h, at, true),
   });
 
   // The tack's read weight is its own, beside the equid's (`layEquineTack`).

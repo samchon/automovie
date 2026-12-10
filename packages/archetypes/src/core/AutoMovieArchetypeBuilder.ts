@@ -189,13 +189,14 @@ export class AutoMovieArchetypeBuilder<
 
   /**
    * Place a visual mesh in model metres with an optional flat colour and
-   * rotation. The builder takes the mesh buffers as supplied.
+   * rotation. The builder takes the mesh buffers as supplied. An invisible
+   * mesh can carry a part skin without contributing a mass or convex cell.
    */
   public visualMesh(
     id: string,
     mesh: IAutoMovieMesh,
     at: IAutoMovieVector3,
-    options?: Pick<AutoMovieArchetypeBuilder.IOptions, "color" | "rotation">,
+    options?: Pick<AutoMovieArchetypeBuilder.IOptions, "color" | "rotation" | "opacity">,
   ): this {
     const geometry: IAutoMovieGeometry = { type: "mesh", mesh };
     addArchetypeBuilderPart(

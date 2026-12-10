@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieModelPart } from "@automovie/interface";
+import type { IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieTransform } from "@automovie/interface";
+import {
+  AutoMovieRenderSceneLayout,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderModelObject,
+} from "@automovie/render";
+import * as THREE from "three";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
@@ -11,6 +17,8 @@ import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage"
 import { EQUINE_BREATHING_FLARE } from "./EQUINE_BREATHING_FLARE";
 import { EQUINE_BREATHING_NOSTRILS } from "./EQUINE_BREATHING_NOSTRILS";
 import { EQUINE_BREATHING_REST_DEPTH } from "./EQUINE_BREATHING_REST_DEPTH";
+import { EQUINE_BREATHING_RIBCAGE } from "./EQUINE_BREATHING_RIBCAGE";
+import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
 import { layerEquineBreathingArchetype } from "./layerEquineBreathingArchetype";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
 import { prepareClockEquineBreathing } from "./prepareClockEquineBreathing";
@@ -28,7 +36,6 @@ describe("layerEquineBreathingArchetype", (): void => {
     legs: [{ kind: "straight", length: 4 }],
   });
   const breathing = layerEquineBreathingArchetype(horse, ride, { gait: "walk" });
-  const carriers = ofQuadrupedCarriage(horse, speciesQuadrupedArchetype(horse));
 
   test("keeps the ride's plan, duration and instants", (): void => {
     assert.equal(breathing.plan, ride.plan);
@@ -41,37 +48,93 @@ describe("layerEquineBreathingArchetype", (): void => {
     for (const t of [0, 0.7, 1.9, 2.5]) assert.deepEqual(breathing.breath(t), clock(t), `t = ${t}`);
   });
 
-  test("swells the trunk's section and the trunk-carried parts outward by the full breath's depth", (): void => {
-    // At t = 0 the breath is full: phase 0.
+  test("holds the physical barrel and withers through ribcage expansion", (): void => {
     const base = ride.at(0).archetype;
     const swollen = breathing.at(0).archetype;
-    const trunk = swollen.parts.find((part: IAutoMovieModelPart): boolean => part.id === "trunk");
-    const rest = base.parts.find((part: IAutoMovieModelPart): boolean => part.id === "trunk");
-    assert.ok(trunk !== undefined && rest !== undefined && trunk.transform !== null && rest.transform !== null);
-    // The trunk keeps its rest geometry and frame, scaled across its axis.
-    assert.equal(trunk.geometry, rest.geometry);
-    assert.deepEqual(trunk.transform.translation, rest.transform.translation);
-    assert.deepEqual(trunk.transform.rotation, rest.transform.rotation);
+    const fixed: Set<string> = new Set(["trunk", "hindquarters", "withers"]);
+    assert.deepEqual(
+      swollen.shapes().filter((shape: IAutoMoviePhysicalShape): boolean => fixed.has(shape.id)),
+      base.shapes().filter((shape: IAutoMoviePhysicalShape): boolean => fixed.has(shape.id)),
+    );
+    assert.deepEqual(posedQuadrupedBarrel(swollen, "trunk"), posedQuadrupedBarrel(base, "trunk"));
+  });
+
+  test("swells the displayed coat and moves the rigid fittings with its ribcage", (): void => {
+    const fitted = AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29);
+    const fittedRide = AutoMovieArchetypeRide.along(fitted, ride.plan);
+    const carriers = ofQuadrupedCarriage(fitted, speciesQuadrupedArchetype(fitted));
+    // At t = 0 the breath is full: phase 0.
+    const base = fittedRide.at(0).archetype;
+    const swollen = layerEquineBreathingArchetype(fitted, fittedRide, { gait: "walk" }).at(0).archetype;
+    const ribcage: IAutoMovieModelPart | undefined =
+      swollen.parts.find((part: IAutoMovieModelPart): boolean => part.id === EQUINE_BREATHING_RIBCAGE);
+    const rest: IAutoMovieModelPart | undefined =
+      base.parts.find((part: IAutoMovieModelPart): boolean => part.id === EQUINE_BREATHING_RIBCAGE);
+    assert.ok(ribcage !== undefined && rest !== undefined && ribcage.transform !== null && rest.transform !== null);
+    assert.equal(ribcage.geometry, rest.geometry);
+    assert.deepEqual(ribcage.transform.translation, rest.transform.translation);
+    assert.deepEqual(ribcage.transform.rotation, rest.transform.rotation);
     const section = AutoMovieArchetypeQuadruped.record(horse).barrel.trunk.section;
-    const grown = posedQuadrupedBarrel(swollen, "trunk").section;
+    const grown: IQuadrupedBarrelSection = {
+      halfWidth: section.halfWidth * ribcage.transform.scale.x,
+      halfDepth: section.halfDepth * ribcage.transform.scale.z,
+    };
     assert.ok(Math.abs(grown.halfWidth - section.halfWidth - EQUINE_BREATHING_REST_DEPTH) <= 1e-12);
     assert.ok(Math.abs(grown.halfDepth - section.halfDepth - EQUINE_BREATHING_REST_DEPTH) <= 1e-12);
-    assert.equal(trunk.transform.scale.y, 1);
+    assert.equal(ribcage.transform.scale.y, 1);
+    const whole: THREE.Matrix4 = matrix(rest.transform);
+    const fit: THREE.Matrix4 = matrix(ribcage.transform).multiply(whole.invert());
     let moved: number = 0;
     for (const [place, part] of base.parts.entries()) {
       const after: IAutoMovieModelPart | undefined = swollen.parts[place];
       assert.ok(after !== undefined);
-      if (part.transform === null || after.transform === null || part.id === "trunk") continue;
+      if (part.transform === null || after.transform === null || part.id === EQUINE_BREATHING_RIBCAGE) continue;
       const shift: number = AutoMovieEngineVector3.distance(after.transform.translation, part.transform.translation);
-      if (carriers.parts[place] === "trunk") {
-        assert.ok(shift <= EQUINE_BREATHING_REST_DEPTH + 1e-12, part.id);
-        if (shift > 0) {
-          assert.ok(Math.abs(shift - EQUINE_BREATHING_REST_DEPTH) <= 1e-12, part.id);
-          ++moved;
-        }
+      if (carriers.parts[place] === "trunk" && part.id !== "withers") {
+        const { x, y, z } = part.transform.translation;
+        assert.ok(AutoMovieEngineVector3.distance(
+          after.transform.translation, new THREE.Vector3(x, y, z).applyMatrix4(fit),
+        ) <= 1e-12, part.id);
+        assert.deepEqual(after.transform.rotation, part.transform.rotation);
+        assert.deepEqual(after.transform.scale, part.transform.scale);
+        if (shift > 0) ++moved;
       } else assert.equal(shift, 0, part.id);
     }
     assert.ok(moved > 0);
+
+    const coat: IAutoMovieModelPart | undefined =
+      base.parts.find((part: IAutoMovieModelPart): boolean => part.id === "skin");
+    assert.ok(coat?.geometry.type === "mesh");
+    const { positions, partSkin } = coat.geometry.mesh;
+    assert.ok(partSkin !== undefined);
+    const joint: number = partSkin.joints.indexOf(EQUINE_BREATHING_RIBCAGE);
+    assert.ok(joint >= 0);
+    let outer: number = -1;
+    for (let vertex: number = 0; vertex < positions.length / 3; ++vertex)
+      if (partSkin.boneIndices[4 * vertex] === joint && partSkin.weights[4 * vertex] === 1 &&
+          (outer === -1 || positions[3 * vertex]! > positions[3 * outer]!))
+        outer = vertex;
+    assert.ok(outer !== -1);
+    const before: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(base);
+    const after: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(swollen);
+    const original: THREE.Object3D = before.parts.get("skin")!;
+    const breathingCoat: THREE.Object3D = after.parts.get("skin")!;
+    assert.ok(AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(original));
+    assert.ok(AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(breathingCoat));
+    const grownVertex: THREE.Vector3 = breathingCoat.getVertexPosition(outer, new THREE.Vector3());
+    const restVertex: THREE.Vector3 = original.getVertexPosition(outer, new THREE.Vector3());
+    const growth: number = grownVertex.x - restVertex.x;
+    // The displayed rest buffers use float32 positions.
+    assert.ok(Math.abs(growth - EQUINE_BREATHING_REST_DEPTH) < 1e-6);
+
+    /** Direct Three transform of the observed parent frame. */
+    function matrix(frame: IAutoMovieTransform): THREE.Matrix4 {
+      return new THREE.Matrix4().compose(
+        new THREE.Vector3(frame.translation.x, frame.translation.y, frame.translation.z),
+        new THREE.Quaternion(frame.rotation.x, frame.rotation.y, frame.rotation.z, frame.rotation.w),
+        new THREE.Vector3(frame.scale.x, frame.scale.y, frame.scale.z),
+      );
+    }
   });
 
   test("keeps every rest geometry, cell, mass and record through a stride and a recovery", (): void => {

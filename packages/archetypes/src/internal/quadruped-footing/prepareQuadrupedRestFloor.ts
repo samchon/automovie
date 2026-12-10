@@ -14,14 +14,15 @@ import type {
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
+import { EQUINE_BREATHING_RIBCAGE } from "../quadruped-anatomy/EQUINE_BREATHING_RIBCAGE";
 
 /**
  * Prepare the exact lowest world Y of one rigid solid used by a rest cycle.
  * @param part The part, whose geometry and identity are fixed.
  * @param cells The producer-owned convex cells, when the model supplies them.
  * @returns The reader of the part's finite unit-scale transform: the lowest
- * surface height, metres; a drawing plane has no solid and gives Infinity,
- * as does a part skin, whose joint parts are the solids.
+ * surface height, metres. Drawing planes, part skins and the equid's display
+ * ribcage have no physical surface here and give Infinity.
  * @throws {RangeError} For an unregistered solid or malformed
  * dimensions/transforms.
  */
@@ -29,13 +30,15 @@ export function prepareQuadrupedRestFloor(
   part: IAutoMovieModelPart,
   cells?: AutoMovieArchetypeConvexCell.Table,
 ): (transform: IAutoMovieTransform | null) => number {
-  const skinned: boolean = skinnedArchetypePart(part);
   const shape: IAutoMoviePrimitiveShape | undefined =
     part.geometry.type === "primitive" ? part.geometry.shape : undefined;
   const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
     shape === undefined ? cells?.get(part.id) : undefined;
+  const display: boolean =
+    skinnedArchetypePart(part) ||
+    (part.id === EQUINE_BREATHING_RIBCAGE && shape === undefined && cell === undefined);
   if (shape === undefined) {
-    if (!skinned && (cell === undefined || cell.geometry !== part.geometry))
+    if (!display && (cell === undefined || cell.geometry !== part.geometry))
       throw new RangeError(`Rest requires matching convex material: ${part.id}`);
   } else if (shape.type !== "plane") {
     const dimensions: readonly number[] =
@@ -88,7 +91,7 @@ export function prepareQuadrupedRestFloor(
       throw new RangeError(
         `Rest requires transformed rigid geometry: ${part.id}`,
       );
-    if (skinned || shape?.type === "plane") return Infinity;
+    if (display || shape?.type === "plane") return Infinity;
     for (const axis of ["x", "y", "z"] as const)
       if (transform.scale[axis] !== 1)
         throw new RangeError(`Rest requires a rigid part: ${part.id}`);

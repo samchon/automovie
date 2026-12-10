@@ -35,12 +35,14 @@ import { tubeQuadrupedSkin } from "./tubeQuadrupedSkin";
  * @param body The species' body.
  * @param rig The rest rig the bars were laid from.
  * @param h The withers height, metres.
+ * @param ribcage The joint part driving the trunk's displayed skin.
  */
 export function layQuadrupedSkin<Affordance extends string, D extends string>(
   builder: AutoMovieArchetypeBuilder<Affordance, D>,
   body: AutoMovieArchetypeQuadrupedBody.IBody,
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
   h: number,
+  ribcage: string,
 ): void {
   const joints: string[] = [];
   function place(id: string): number {
@@ -65,7 +67,7 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
       [parents.hindquarters.to, parents.trunk.from, parents.trunk.to],
       [
         { joint: place("hindquarters"), across: halfWidth, along: halfDepth },
-        { joint: place("trunk"), across: halfWidth, along: halfDepth },
+        { joint: place(ribcage), across: halfWidth, along: halfDepth },
       ],
     ),
     sides: QUADRUPED_BARREL_SIDES,
@@ -76,7 +78,7 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
     stations: stationsQuadrupedSkin(
       [rig.neck, rig.poll],
       [{ joint: place("neck"), across: rig.neckRadius, along: rig.neckRadius }],
-      place("trunk"),
+      place(ribcage),
       place("head"),
     ),
     sides: QUADRUPED_SKIN_SIDES,
@@ -128,7 +130,7 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
         ),
         across: proximalRadius,
         along: proximalRadius,
-        influences: [[place(parent), 1]],
+        influences: [[place(parent === "trunk" ? ribcage : parent), 1]],
       });
     }
     tubeQuadrupedSkin(mesh, {
