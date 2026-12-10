@@ -2,12 +2,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanThrowObjectParams,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IStrideSportBallThrow } from "../internal/ball-delivery/IStrideSportBallThrow";
 import type { IStyledSportBallThrow } from "../internal/ball-delivery/IStyledSportBallThrow";
+import { prepareObjectThrow } from "../internal/ball-delivery/prepareObjectThrow";
 import { prepareStrideSportBallThrow } from "../internal/ball-delivery/prepareStrideSportBallThrow";
 import { prepareStyledSportBallThrow } from "../internal/ball-delivery/prepareStyledSportBallThrow";
 import { throwingCatchObject } from "../internal/throwing/throwingCatchObject";
@@ -40,7 +42,8 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   /**
-   * Deliver a sports ball one-handed from planted feet.
+   * Deliver a sports ball one-handed from planted feet, at an authored
+   * release frame, velocity and clock.
    *
    * The hand winds up, passes through the release frame at its peak speed,
    * follows through and returns to its entry arm pose. The reach command
@@ -58,10 +61,42 @@ export namespace AutoMovieMotionHumanThrowing {
    * @see https://doi.org/10.1080/02640410050074304
    * @mechanics delegated
    */
-  export function throwObject(
+  export function pass(
     context: IAutoMovieMotionHumanActionContext<IThrow>,
   ): IAutoMovieMotionHumanPrepared {
     return throwingThrowObject(context);
+  }
+
+  /**
+   * Throw what the hand holds at a target, from planted feet.
+   *
+   * The thrown prop is the one named, held in the throwing hand (the hand
+   * that holds it when no hand is named), or, with none named, whatever the
+   * dominant or named hand holds. The style places the releasing hand
+   * relative to the entered shoulder and sets the release angle and the time
+   * to release, as `throwBall`'s do, each varied by the thrower's skill and the
+   * take; `angle` replaces the style's angle. The prop's origin flies through
+   * the target's place at the release second on the drag-free path at that
+   * angle, so a farther target is a faster throw; a person's region, a prop's
+   * point and a world point all aim it. The delivery keeps both feet planted.
+   * It takes no manner: the clock is the style's, drawn by skill and seed.
+   *
+   * @param context The thrower, the target and the throw's options.
+   * @returns The prepared delivery with its physical launch, `release`
+   *   decisive.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `style` for a style
+   *   with no planted release (only `overarm`, `underarm` and `toss` have
+   *   one), and on `implement` or `attitude` when given (#4955: a lever and a
+   *   set flight attitude are not composed);
+   *   `affordance` on `prop` when the hand holds nothing or the named hand
+   *   does not hold the named prop; `reach` on `target` when the style's
+   *   angles cannot reach it; and `pass`'s refusals.
+   * @mechanics delegated
+   */
+  export function throwObject(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrowObjectParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareObjectThrow(context);
   }
 
   /**

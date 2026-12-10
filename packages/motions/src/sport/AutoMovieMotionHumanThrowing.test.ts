@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieMotionTarget,
   IAutoMovieProficiency,
   IAutoMovieVector3,
   AutoMovieHumanSide,
@@ -912,11 +913,11 @@ describe("sport throwing template plan", () => {
       ...implied,
       ball: "ball",
     };
-    const { throwObject } = AutoMovieMotionHumanThrowing;
-    const plan: IAutoMovieMotionHumanPrepared = throwObject(
+    const { pass } = AutoMovieMotionHumanThrowing;
+    const plan: IAutoMovieMotionHumanPrepared = pass(
       motionActionContext(body, actual, held),
     );
-    const rehearsal: IAutoMovieMotionHumanPrepared = throwObject(
+    const rehearsal: IAutoMovieMotionHumanPrepared = pass(
       motionActionContext(body, implied, options),
     );
     for (const delivery of [plan, rehearsal]) {
@@ -980,14 +981,14 @@ describe("sport throwing template plan", () => {
     for (const { params, fixture, kind, axis } of cases) {
       const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
         AutoMovieMotionHumanRefusal,
-        () => throwObject(motionActionContext(body, params, fixture)),
+        () => pass(motionActionContext(body, params, fixture)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], axis);
     }
     const overlay: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
       () =>
-        throwObject({
+        pass({
           ...motionActionContext(body, implied, options),
           carrier: {
             name: "walk",
@@ -1002,7 +1003,7 @@ describe("sport throwing template plan", () => {
     );
     assert.deepStrictEqual([overlay?.kind, overlay?.axis], ["base", "over"], "carrier");
 
-    const replay = throwObject(motionActionContext(body, actual, held));
+    const replay = pass(motionActionContext(body, actual, held));
     assert.ok(vclose(replay.launches[0]!.point, launch.point), "seeded release repeats");
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
     const first = read(0.4, [], ["rightArm"]).joints.rightUpperArm!;
@@ -1010,5 +1011,84 @@ describe("sport throwing template plan", () => {
     read(0.15, [], ["rightArm"]);
     const last = read(0.4, [], ["rightArm"]).joints.rightUpperArm!;
     assert.ok(first.every((angle, i) => nclose(angle, last[i]!, 1e-9)), "release pose is order independent");
+  });
+});
+
+describe("sport throwing a held prop", () => {
+  /**
+   * Throw what the hand holds at a screenplay target.
+   *
+   * Scenarios:
+   *
+   * 1. A held bottle, a capsule and no sphere, thrown overarm at a world point
+   *    4 m ahead at chest height, launches once at `release`, rising within
+   *    the overarm delivery's angles (20 degrees, 10 either side) and heading
+   *    from its launch point toward the point.
+   * 2. With no prop named, the dominant right hand's bottle flies the same way.
+   * 3. An empty throwing hand refuses `affordance` on `prop`; a rugby pass, an
+   *    implement and a flight attitude refuse `parameter` on `style`,
+   *    `implement` and `attitude`.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the thrown prop, the launch, its angle range and heading, and each refusal's axis.
+   * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry holding the bottle and its plan's launch is read.
+   * @evidence contracts/development/testing.md#independent-expectations The angle range is the documented overarm style's, and the heading is computed in the test from the launch point and the target.
+   */
+  test("Throw a held bottle overarm at a point, and refuse what no planted delivery composes", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const identity = { x: 0, y: 0, z: 0, w: 1 };
+    const bottle: IAutoMovieMotionHumanProp = {
+      subject: "bottle",
+      frame: { position: { x: -0.2, y: 0.8, z: 0.1 }, rotation: identity },
+      points: {},
+      shapes: [
+        {
+          id: "bottle",
+          kind: "capsule",
+          material: "glass",
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+          radius: 0.035,
+          halfLength: 0.09,
+        },
+      ],
+      body: { mass: 0.45, centerOfMass: null, restitution: 0.3 },
+    };
+    const held: motionActionContext.IOptions = {
+      seed: "held-throw",
+      holds: { right: "bottle" },
+      carried: { right: { position: { x: 0, y: 0, z: 0.04 }, rotation: identity } },
+      props: [bottle],
+    };
+    const point: IAutoMovieVector3 = { x: 0, y: body.measure.chestHeight, z: 4 };
+    const target: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: point };
+    for (const params of [
+      { target, prop: "bottle", style: "overarm" },
+      { target },
+    ] as const) {
+      const plan: IAutoMovieMotionHumanPrepared = Throwing.throwObject(
+        motionActionContext(body, params, held),
+      );
+      assert.deepStrictEqual(plan.launches.map(({ prop }) => prop), ["bottle"], "the bottle is launched");
+      const launch: IAutoMovieMotionPropLaunch = plan.launches[0]!;
+      const release: number = plan.events.find(({ name }) => name === "release")!.time;
+      assert.ok(nclose(launch.time, release, 1e-9), "it leaves the hand at release");
+      const { x, y, z } = launch.velocity;
+      const elevation: number = (Math.atan2(y, Math.hypot(x, z)) * 180) / Math.PI;
+      assert.ok(elevation >= 10 && elevation <= 30, `it rises at ${elevation.toFixed(1)} degrees`);
+      const heading: number = Math.atan2(point.x - launch.point.x, point.z - launch.point.z);
+      assert.ok(Math.abs(Math.atan2(x, z) - heading) < 0.05, "it heads for the point");
+    }
+    const refusals = [
+      [{ target }, { ...held, holds: {}, carried: {} }, "affordance", "prop"],
+      [{ target, style: "rugby" }, held, "parameter", "style"],
+      [{ target, implement: { prop: "sling", point: "pouch" } }, held, "parameter", "implement"],
+      [{ target, attitude: { kind: "turns" } }, held, "parameter", "attitude"],
+    ] as const;
+    for (const [params, options, kind, axis] of refusals) {
+      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+        AutoMovieMotionHumanRefusal,
+        () => Throwing.throwObject(motionActionContext(body, params, options)),
+      );
+      assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], axis);
+    }
   });
 });
