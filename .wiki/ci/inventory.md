@@ -303,6 +303,8 @@ On `60c82b74a158463693a484614d5f5064b1c3a2a7`, the website unit step passed 37 t
 
 The package build, installed E2E and CLI startup on the same commit stopped on the data-free constraint validation type's default argument. That batch supplies no new installed-production evidence. [Build](https://github.com/samchon/automovie/actions/runs/48608669370/job/149374640266) [Installed E2E](https://github.com/samchon/automovie/actions/runs/48608668652/job/149374637542) [CLI startup](https://github.com/samchon/automovie/actions/runs/48608668477/job/149374638291)
 
+The `test-run` job on `60c82b74a1` finished at 2026-12-11 03:30:16 KST. Gallery passed 29 of 30 tests. The entity aggregate passed its pigeon, cloth, wave, spray and wake cases and still refused the horse-cart scapula and the dog's seated fore-pastern in both directions. Engine passed 10,347 with six failures, Motions passed 6,641 with 100 failures and five skips, Archetypes passed 3,437 with 34 failures, and Render passed all 1,697. The separate integration step stopped before its scenarios when the CLI loader reported the same Interface type error. [Test job](https://github.com/samchon/automovie/actions/runs/48608668762/job/149374638983)
+
 The 17 planned scene records referred to 15 open tracker issues when checked on 2026-12-11. `17916009c3` applies the live issue check to planned records as well as refused scenes. `ada1cf4e64` generates both landing code excerpts from the authored kickboxing chains. Its static span check covered all 19 and 14 actions of the two performers, including each timed defence. The latest normal website bake, static export and browser playback remain pending.
 
 ## Open items from the hardcoding audit
