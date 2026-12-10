@@ -89,9 +89,11 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: website/.bake-cache/results
-          key: website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          # Prefer the prior cache from these production sources. The baker
+          # still verifies the loaded inputs and key of each restored record.
+          key: website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml', '!**/*.test.ts', '!**/*.test.tsx', '!**/internal/test/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-
+            website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml', '!**/*.test.ts', '!**/*.test.tsx', '!**/internal/test/**') }}-
             website-bake-v2-
 
       # The queue stops inside this backstop so the save step still runs after
@@ -132,9 +134,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: website/.bake-cache/scene-checks
-          key: website-scene-check-v1-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/build/**', 'pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: website-scene-check-v1-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/build/**', 'pnpm-lock.yaml', '!**/*.test.ts', '!**/*.test.tsx', '!**/internal/test/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            website-scene-check-v1-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/build/**', 'pnpm-lock.yaml') }}-
+            website-scene-check-v1-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/build/**', 'pnpm-lock.yaml', '!**/*.test.ts', '!**/*.test.tsx', '!**/internal/test/**') }}-
             website-scene-check-v1-
 
       # Plays every take of every composed scene not set aside in Node and
