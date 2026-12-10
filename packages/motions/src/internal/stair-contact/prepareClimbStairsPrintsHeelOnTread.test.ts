@@ -21,17 +21,21 @@ describe("prepareClimbStairsPrintsHeelOnTread", () => {
     }
   });
 
-  test("keeps an overhanging heel a margin behind the tread's near edge going up", () => {
+  test("keeps a long sole's toe a margin short of the riser ahead going up", () => {
+    // Treads 1 and 2 end at the risers at 0.75 and 1 m.
     const heel = prepareClimbStairsPrintsHeelOnTread(FLIGHT, 0.5, MARGIN, UP);
-    assert.deepEqual([1, 2].map(heel), [0.4375, 0.6875]);
-    // One rounding unit past the fit already overhangs.
+    assert.deepEqual([1, 2].map((level: number): number => heel(level) + 0.5), [0.6875, 0.9375]);
+    // One rounding unit past the fit moves the heel by that unit alone.
     const over = prepareClimbStairsPrintsHeelOnTread(FLIGHT, 0.125 + 2 ** -20, MARGIN, UP);
-    assert.equal(over(2), 0.6875);
+    assert.equal(over(2), 0.8125 - 2 ** -20);
   });
 
-  test("puts an overhanging toe a margin past the tread's far edge going down", () => {
+  test("keeps a long sole's heel a margin onto the tread from the riser behind going down", () => {
     const heel = prepareClimbStairsPrintsHeelOnTread(FLIGHT, 0.5, MARGIN, DOWN);
-    assert.deepEqual([1, 2].map(heel), [0.3125, 0.5625]);
+    assert.deepEqual([1, 2].map(heel), [0.5625, 0.8125]);
+    // One rounding unit past the fit leaves the heel where the fit had it.
+    const over = prepareClimbStairsPrintsHeelOnTread(FLIGHT, 0.125 + 2 ** -20, MARGIN, DOWN);
+    assert.equal(over(2), 0.8125);
   });
 
   test("stands an overhanging sole a margin onto the last landing either way", () => {
