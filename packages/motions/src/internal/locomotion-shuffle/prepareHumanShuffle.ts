@@ -11,6 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
@@ -30,7 +32,8 @@ import { prepareWindowHumanShuffle } from "./prepareWindowHumanShuffle";
  * Prepare rigid fighting-stance steps as root and foot tracks.
  *
  * Key each moving foot on its swing, let the root follow the feet, and hold
- * each foot's final place to the end of the action.
+ * each foot's final place to the end of the action. A pivot foot turns on its
+ * ball with the heel up, its toes extended onto the floor.
  */
 export function prepareHumanShuffle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -115,11 +118,32 @@ export function prepareHumanShuffle<Instant extends string>(
   const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] = changed
     ? ranged.flatMap((leg, index): IAutoMovieMotionHumanPreparedTrack[] => [
         placeRangedShuffleLeg(context, root, leg),
-        ...(leg === legs[index] ? [] : [prepareRangedShuffleToes(context, legs[index]!, leg)]),
+        ...(leg === legs[index]
+          ? []
+          : [prepareRangedShuffleToes(context, pitchOf(legs[index]!), leg)]),
       ])
     : legs;
+  // The pivot's toes lie on the floor while its heel is up on the ball: they
+  // extend by the heel's rise from the foot's flat entry pitch.
+  const pivoted: IAutoMovieMotionHumanPreparedLimb | undefined =
+    shuffle.pivot === undefined
+      ? undefined
+      : legs.find(
+          (leg: IAutoMovieMotionHumanPreparedLimb): boolean =>
+            leg.limb === (shuffle.pivot === "left" ? "leftLeg" : "rightLeg"),
+        );
+  const flat: number | undefined =
+    shuffle.pivot === undefined
+      ? undefined
+      : humanFootPitch(shuffle.entry[shuffle.pivot].rotation);
   return prepareHumanPart({
-    tracks: [root, ...tracks],
+    tracks: [
+      root,
+      ...tracks,
+      ...(pivoted === undefined || flat === undefined
+        ? []
+        : [prepareRangedShuffleToes(context, (): number => flat, pivoted)]),
+    ],
     contacts: feetWindows.flatMap(
       ({ side, windows }: IHumanShuffleFootWindows): IAutoMovieMotionHumanPreparedContact[] =>
         plantHumanShuffleFoot(shuffle, side, windows),
@@ -132,4 +156,13 @@ export function prepareHumanShuffle<Instant extends string>(
       }),
     ),
   });
+}
+
+/** A leg track's foot pitch by second, degrees, positive toes up. */
+function pitchOf(
+  leg: IAutoMovieMotionHumanPreparedLimb,
+): (time: number) => number {
+  const read: ReturnType<typeof prepareReadPreparedRotation> =
+    prepareReadPreparedRotation(leg.rotation);
+  return (time: number): number => humanFootPitch(read(time));
 }

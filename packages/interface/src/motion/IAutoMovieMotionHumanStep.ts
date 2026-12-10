@@ -157,7 +157,10 @@ export namespace IAutoMovieMotionHumanStep {
     /**
      * The foot whose ball stays on the floor while the stance turns about it
      * (a stationary turn on the lead foot); that foot turns in place and does
-     * not swing. None when absent.
+     * not swing. It rises onto its ball as the turn starts, its heel the
+     * step's clearance up and its toes flat on the floor, bears on the ball
+     * through every landing of the turn, and sets the heel down as the turn
+     * ends. None when absent.
      */
     pivot?: "left" | "right";
 
@@ -285,7 +288,10 @@ export namespace IAutoMovieMotionHumanStep {
      * Burnfield), less the stance the performer stands in. A turning or
      * lead-changing phrase may be in place (zero). When absent, turns and
      * lead changes stay in place and straight steps travel
-     * `step.stanceShare` (a half) of that stance's length.
+     * `step.stanceShare` (a half) of that stance's length; from one planted
+     * foot, the other lifted, which stands no length, of the performer's own
+     * fighting stance (`AutoMovieMotionHumanGuard.take`, the key
+     * `guard.stance.length`).
      */
     length?: number;
 
