@@ -1,12 +1,9 @@
-import type { AutoMovieHumanSex, IAutoMovieMotionHumanMutual } from "@automovie/interface";
+import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
 
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 
 /** The action and archetype names used to display a scene's source. */
 export interface ISceneChainNames {
-  /** The reference anatomy each site body declares. */
-  bodySex: Record<string, AutoMovieHumanSex | undefined>;
-
   /** The prepared template and any fixed parameters for each action. */
   rows: Record<string, MotionInventory.ISource>;
 

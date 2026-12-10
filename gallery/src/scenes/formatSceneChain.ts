@@ -1,7 +1,6 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
-import { playgroundActionParams } from "../playground/data/playgroundActionParams";
 import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalkAction";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { sceneTrajectoryBuilder } from "./sceneTrajectoryBuilder";
@@ -54,17 +53,12 @@ export function formatSceneChain(
 
   function calls(
     actions: IPlaygroundComposition.IAction[],
-    bodyId: string,
     by: string,
   ): string[] {
     return actions.flatMap(
       (action: IPlaygroundComposition.IAction): string[] => {
-        const params: Record<string, unknown> = playgroundActionParams(
-          action,
-          names.bodySex[bodyId],
-        );
         const out: string[] = [
-          `${by}.play(${indent(playing(action.name, params, action.anchor), by)})`,
+          `${by}.play(${indent(playing(action.name, action.params, action.anchor), by)})`,
         ];
         if (action.until !== undefined)
           out.push(
@@ -77,7 +71,7 @@ export function formatSceneChain(
           out.push(
             `${by}.over((overlay) =>`,
             `${by}  overlay`,
-            ...calls(action.over, bodyId, `${by}    `),
+            ...calls(action.over, `${by}    `),
             `${by})`,
           );
         if (action.sync !== undefined)
@@ -177,7 +171,7 @@ export function formatSceneChain(
     body.push(
       `// ${performer.subject}: body ${performer.body}, at (${performer.x}, ${performer.z}) m${performer.y === undefined ? "" : `, ${performer.y} m up`}, facing ${performer.yaw}°, ${performer.proficiency}`,
       `const ${identifier(performer.subject)} = AutoMovieMotionHumanChain.subject(${JSON.stringify(performer.subject)})`,
-      ...calls(performer.actions, performer.body, "  "),
+      ...calls(performer.actions, "  "),
     );
     body[body.length - 1] += ";";
     body.push("");

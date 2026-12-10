@@ -1,10 +1,6 @@
 import { ArchetypeRegistry } from "@automovie/gallery";
 import type { IPlaygroundComposition, ISceneChainNames } from "@automovie/gallery";
-import {
-  MotionInventory,
-  PLAYGROUND_BODIES,
-  PlaygroundChain,
-} from "@automovie/gallery/compute";
+import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
 
 /** Read the template names and cast for the scene's displayed program. */
 export namespace SceneChainNames {
@@ -36,12 +32,6 @@ export namespace SceneChainNames {
       if (producer?.variant.key === "frame") frames.push(name);
       else if (producer?.variant.key === "format") formats.push(name);
     }
-    const bodySex: ISceneChainNames["bodySex"] = Object.fromEntries(
-      Object.entries(PLAYGROUND_BODIES).map(([id, body]) => [
-        id,
-        body.parameters.body.anatomy.sex,
-      ]),
-    );
-    return { bodySex, rows: { ...rows }, mutuals, frames, formats };
+    return { rows: { ...rows }, mutuals, frames, formats };
   }
 }

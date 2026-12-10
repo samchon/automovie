@@ -1,6 +1,5 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
 import type {
-  AutoMovieHumanSex,
   IAutoMovieChain,
   IAutoMovieComposition,
   IAutoMovieMotionHumanMutual,
@@ -9,8 +8,6 @@ import type {
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
 
 import { MotionInventory } from "../../motions/package/MotionInventory";
-import { PLAYGROUND_BODIES } from "../data/PLAYGROUND_BODIES";
-import { playgroundActionParams } from "../data/playgroundActionParams";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 
@@ -28,12 +25,8 @@ export namespace PlaygroundChain {
     function append(
       chain: AutoMovieMotionHumanChain,
       action: IPlaygroundComposition.IAction,
-      sex: AutoMovieHumanSex | undefined,
     ): AutoMovieMotionHumanChain {
-      const params = PlaygroundObjects.resolve(
-        playgroundActionParams(action, sex),
-        objects,
-      );
+      const params = PlaygroundObjects.resolve(action.params, objects);
       let next: AutoMovieMotionHumanChain = chain.play(
         playing(action.name, params, action.anchor),
       );
@@ -42,7 +35,7 @@ export namespace PlaygroundChain {
       const over = action.over;
       if (over !== undefined && over.length !== 0)
         next = next.over((overlay) =>
-          over.reduce((part, other) => append(part, other, sex), overlay),
+          over.reduce((part, other) => append(part, other), overlay),
         );
       if (action.sync !== undefined) next = next.sync(action.sync);
       return next;
@@ -50,14 +43,12 @@ export namespace PlaygroundChain {
 
     const chains: AutoMovieMotionHumanChain[] = data.performers
       .filter((performer) => performer.actions.length !== 0)
-      .map((performer) => {
-        const sex: AutoMovieHumanSex | undefined =
-          PLAYGROUND_BODIES[performer.body]?.parameters?.body.anatomy.sex;
-        return performer.actions.reduce(
-          (chain, action) => append(chain, action, sex),
+      .map((performer) =>
+        performer.actions.reduce(
+          (chain, action) => append(chain, action),
           AutoMovieMotionHumanChain.subject(performer.subject),
-        );
-      });
+        ),
+      );
 
     const joined: IAutoMovieChain[] = data.mutuals.map((mutual) => {
       const roles: readonly IPart[] = parts(mutual, objects);

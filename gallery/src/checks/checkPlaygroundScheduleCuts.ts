@@ -82,7 +82,6 @@ export function checkPlaygroundScheduleCuts(): void {
   const composition: IPlaygroundComposition =
     PlaygroundAddress.decode(hash(saved(3, LEGACY[0])))!;
   const code = formatSceneChain(composition, {
-    bodySex: {},
     rows: {},
     mutuals: [],
     frames: [],
