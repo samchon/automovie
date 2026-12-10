@@ -10,7 +10,6 @@
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@wrtnlabs/evidence": "catalog:samchon",
-    "tinyglobby": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "vitest": "catalog:vite"
