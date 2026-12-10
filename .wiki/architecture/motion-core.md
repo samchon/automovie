@@ -1,6 +1,6 @@
 # motion-core map
 
-Shared motion machinery `motion-core` owns, and the causes found across it. Verified 2026-12-10 on `campaign/performance` at `481696a63f`. The uncommitted work, findings and designs at the 12:59 stop (user order 11) are in [`motion-core-handover.md`](motion-core-handover.md).
+Shared motion machinery `motion-core` owns, and the causes found across it. Verified 2026-12-10 on `campaign/performance` at `481696a63f`. The unverified WIP commits, findings and designs from the 12:59 stop (user order 11) are in [`motion-core-handover.md`](motion-core-handover.md).
 
 ## Owned paths
 
