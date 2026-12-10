@@ -281,8 +281,8 @@ const REAR_DOOR_SWING: number = 60;
  * the other half of the swing.
  */
 const VAN_STANCE = {
-  left: { x: PARKED.van - 0.25, z: VAN_REAR - 0.27, yaw: 0 },
-  right: { x: PARKED.van + 0.25, z: VAN_REAR - 0.27, yaw: 0 },
+  left: { x: PARKED.van - 0.25, z: VAN_REAR - 0.27, yaw: -10 },
+  right: { x: PARKED.van + 0.25, z: VAN_REAR - 0.27, yaw: 10 },
 };
 
 /**
@@ -335,6 +335,9 @@ const TAILGATE_CLEAR: number = 0.125;
 /** The tailgate opener's stance behind the pickup, world metres along Z. */
 const TAILGATE_STANCE: number =
   TAILGATE_GRIP.z - TAILGATE_LENGTH - TAILGATE_CLEAR;
+
+/** Turn the free left shoulder toward the closed grip from the stance. */
+const TAILGATE_HEADING: number = -10;
 
 /**
  * The walk the tailgate opener carries the toolbox to the pickup over,
@@ -849,7 +852,10 @@ export const SCENES_PLANNED: readonly IScene[] = [
         0,
         [
           act("pickUp", { prop: "toolbox", handle: "handle", hand: "right" }),
-          act("walk", { to: to(TAILGATE_GRIP.x, TAILGATE_STANCE), face: 0 }),
+        act("walk", {
+          to: to(TAILGATE_GRIP.x, TAILGATE_STANCE),
+          face: TAILGATE_HEADING,
+        }),
           act("operate", {
             hand: "left",
             kind: {
