@@ -1,10 +1,14 @@
 import type {
+  IAutoMovieHelperBone,
+  IAutoMovieHelperPose,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { prepareHelperLocals } from "../helper-joints/prepareHelperLocals";
 import type { IJointTransform } from "./IJointTransform";
 import { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
@@ -14,26 +18,39 @@ import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
  * positions `[x, y, z, ...]` directly into a caller-provided `Float64Array`.
  *
  * Supports linear and dual-quaternion skinning, VRM-style roll-constrained
- * twist helper joints (`skin.rollHelpers`) and pre-skinning morph targets.
+ * twist helper joints (`skin.rollHelpers`), the skeleton's helpers posed by
+ * the pose's `helpers`, and pre-skinning morph targets.
  */
 export function prepareSkinMeshInto(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
+  helpers?: readonly IAutoMovieHelperBone[],
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   out: Float64Array,
   morphWeights?: readonly (number | undefined)[],
+  helperPoses?: readonly IAutoMovieHelperPose[],
 ) => Float64Array {
   const skin: IAutoMovieMeshSkin | null = mesh.skin;
   if (skin === null)
     throw new Error("skinAutoMovieMesh needs a mesh with a skin");
   const transforms: (
     posed: readonly IAutoMovieResolvedBone[],
+    helperLocals?: readonly Pick<
+      IAutoMovieTransform,
+      "translation" | "rotation"
+    >[],
   ) => readonly IJointTransform[] = prepareJointTransforms(
     skin.joints,
     rest,
     skin.rollHelpers,
+    helpers,
   );
+  const locals: (pose: {
+    helpers?: IAutoMovieHelperPose[];
+  }) => readonly Pick<IAutoMovieTransform, "translation" | "rotation">[] =
+    prepareHelperLocals(helpers ?? []);
+  const helperPose: { helpers?: IAutoMovieHelperPose[] } = {};
   const morphed: (
     morphWeights: readonly (number | undefined)[] | undefined,
   ) => Float64Array = prepareMorphedPositionsBuffer(mesh);
@@ -62,12 +79,17 @@ export function prepareSkinMeshInto(
     posed: readonly IAutoMovieResolvedBone[],
     out: Float64Array,
     morphWeights?: readonly (number | undefined)[],
+    helperPoses?: readonly IAutoMovieHelperPose[],
   ): Float64Array => {
     if (out.length < vertexCount * 3)
       throw new RangeError(
         `prepareSkinMeshInto output buffer needs ${vertexCount * 3} entries, got ${out.length}`,
       );
-    const joints: readonly IJointTransform[] = transforms(posed);
+    helperPose.helpers = helperPoses as IAutoMovieHelperPose[] | undefined;
+    const joints: readonly IJointTransform[] = transforms(
+      posed,
+      locals(helperPose),
+    );
     const positions: Float64Array = morphed(morphWeights);
     if (!dualQuaternion) {
       for (let v: number = 0; v < vertexCount; ++v) {

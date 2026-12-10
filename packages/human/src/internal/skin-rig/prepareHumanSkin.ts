@@ -516,6 +516,7 @@ export function prepareHumanSkin(
     eyeMeshes,
     coordinates,
     owners: mesh.owners,
+    tongueMotions: [],
     discardedWeightStats,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
       return {

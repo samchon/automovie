@@ -1,17 +1,19 @@
-import { AutoMovieEngineGazePresetChannels } from "@automovie/engine";
 import type {
   AutoMovieArkitChannel,
   AutoMovieExpressionPreset,
 } from "@automovie/interface";
 
+import { GAZE_PRESET_CHANNELS } from "../gaze-aim/GAZE_PRESET_CHANNELS";
+
 /**
- * The ARKit channels each expression preset drives on a VRM or imported model,
- * with the factor its intensity is multiplied by.
+ * The ARKit channels each expression preset drives, with the factor its
+ * intensity is multiplied by.
  *
- * `applyExpression` writes a preset's channels at its intensity, and
- * `visemeChannelWeights` sums the five mouth presets' channels by
- * viseme weight, so both read one table. The gaze rows are the engine's, shared
- * with its eye-bone gaze.
+ * `expressionChannelWeights` writes a preset's channels at its intensity, for
+ * morph targets and for the joints a model binds to channels, and the viewer's
+ * `visemeChannelWeights` sums the five mouth presets' channels by viseme
+ * weight, so all read one table. The gaze rows are shared with the eye-bone
+ * gaze.
  */
 export const EXPRESSION_PRESET_CHANNELS: Readonly<
   Partial<
@@ -74,6 +76,6 @@ export const EXPRESSION_PRESET_CHANNELS: Readonly<
   ],
   blinkLeft: [["eyeBlinkLeft", 1]],
   blinkRight: [["eyeBlinkRight", 1]],
-  // The gaze rows are shared with the engine's eye-bone gaze.
-  ...AutoMovieEngineGazePresetChannels,
+  // The gaze rows are shared with the eye-bone gaze.
+  ...GAZE_PRESET_CHANNELS,
 };

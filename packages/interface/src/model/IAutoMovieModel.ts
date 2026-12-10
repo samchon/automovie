@@ -7,6 +7,7 @@ import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { AutoMovieAssetOrigin } from "./AutoMovieAssetOrigin";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
+import type { IAutoMovieExpressionJoint } from "./IAutoMovieExpressionJoint";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
 import type { IAutoMovieLookAt } from "./IAutoMovieLookAt";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
@@ -128,4 +129,13 @@ export interface IAutoMovieModel {
    * the ranges it declares.
    */
   lookAt?: IAutoMovieLookAt;
+
+  /**
+   * ARKit channels that move the skeleton's joints, each a channel, a joint
+   * and its motion at weight 1, resolved before `lookAt`. A channel may move
+   * several joints and a joint may take several channels; their motions add.
+   * A gaze channel `lookAt` type `"bone"` owns is refused. Omitted, no channel
+   * moves a joint.
+   */
+  expressionJoints?: IAutoMovieExpressionJoint[];
 }

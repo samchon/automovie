@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
 
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 import { prepareSkinMesh } from "./prepareSkinMesh";
 import { prepareSkinMeshInto } from "./prepareSkinMeshInto";
 
@@ -87,5 +89,55 @@ describe("prepareSkinMesh", () => {
     skinInto([twistedBone], out);
     // weight -1 cancels 100% of pure Y twist on the helper, keeping the vertex at (1, 1, 0).
     close(Array.from(out), [1, 1, 0]);
+  });
+});
+
+describe("prepareSkinMeshInto with skeleton helpers", () => {
+  const resolve = prepareResolvePose(HELPER_TEST_SKELETON);
+  const rest: IAutoMovieResolvedBone[] = resolve({ skeleton: HELPER_TEST_SKELETON.id, root: null, joints: [] });
+  // The tongue root rests at (0, 1.58, 0.03) on the jaw and its tip 0.05 ahead.
+  // One vertex on the root, one on the tip and one 0.01 past the tip.
+  const tongue: IAutoMovieMesh = {
+    positions: [0, 1.58, 0.03, 0, 1.58, 0.08, 0, 1.58, 0.09],
+    normals: null,
+    uvs: null,
+    indices: null,
+    skin: {
+      joints: ["tongueRoot", "tongueTip"],
+      boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    },
+  };
+  const skin = prepareSkinMeshInto(tongue, rest, HELPER_TEST_SKELETON.helpers);
+  const out: Float64Array = new Float64Array(9);
+
+  test("rests without helper poses", () => {
+    close([...skin(rest, out)], tongue.positions);
+  });
+
+  test("slides a helper in its parent's frame and carries its child helper with it", () => {
+    close([...skin(rest, out, undefined, [{ bone: "tongueRoot", flexion: null, abduction: null, twist: null, translation: { x: 0, y: 0, z: 0.004 } }])], [0, 1.58, 0.034, 0, 1.58, 0.084, 0, 1.58, 0.094]);
+  });
+
+  test("turns a helper's vertices about its origin", () => {
+    const turned: number[] = [...skin(rest, out, undefined, [{ bone: "tongueTip", flexion: 30, abduction: null, twist: null }])];
+    close(turned.slice(0, 6), tongue.positions.slice(0, 6));
+    // Flexion turns about the tip's X axis: the 0.01 offset keeps its length
+    // and leaves the sagittal plane's Z axis by 30 degrees.
+    assert.ok(Math.abs(turned[6]!) <= 1e-12);
+    assert.ok(Math.abs(Math.abs(turned[7]! - 1.58) - 0.01 * Math.sin(Math.PI / 6)) <= 1e-12);
+    assert.ok(Math.abs(turned[8]! - 0.08 - 0.01 * Math.cos(Math.PI / 6)) <= 1e-12);
+  });
+
+  test("carries a helper with its parent bone", () => {
+    const opened: IAutoMovieResolvedBone[] = resolve({ skeleton: HELPER_TEST_SKELETON.id, root: null, joints: [{ bone: "jaw", flexion: 20, abduction: null, twist: null }] });
+    const moved: number[] = [...skin(opened, out)];
+    // Every tongue vertex keeps its distance from the jaw origin at (0, 1.58, 0.01).
+    for (let v: number = 0; v < 3; ++v) {
+      const restDistance: number = Math.hypot(tongue.positions[3 * v + 1]! - 1.58, tongue.positions[3 * v + 2]! - 0.01);
+      const movedDistance: number = Math.hypot(moved[3 * v]!, moved[3 * v + 1]! - 1.58, moved[3 * v + 2]! - 0.01);
+      assert.ok(Math.abs(movedDistance - restDistance) <= 1e-12);
+    }
+    assert.ok(Math.abs(moved[4]! - 1.58) > 0.01);
   });
 });

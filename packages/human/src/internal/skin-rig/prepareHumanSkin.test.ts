@@ -337,6 +337,16 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(badPatch.success, false);
     assert.equal(a.poseRevision, revBefore);
 
+    // A weight names an ARKit channel or a morph target; a helper is declared.
+    const unknownWeight = a.patch({ expressionWeights: { blink: 1 } });
+    assert.equal(unknownWeight.success, false);
+    assert.equal(a.poseRevision, revBefore);
+    const undeclaredHelper = a.patch({
+      helpers: [{ bone: "tongueTip", flexion: 10, abduction: null, twist: null }],
+    });
+    assert.equal(undeclaredHelper.success, false);
+    assert.equal(a.poseRevision, revBefore);
+
     // Zero warm anatomy generations or bind preparations across all updates.
     assert.equal(a.stats.anatomyGenerations, 0);
     assert.equal(a.stats.bindPreparations, 0);

@@ -11,6 +11,7 @@ import type { IAutoMovieHumanSkinDiscardSummary } from "./IAutoMovieHumanSkinDis
 import type { IAutoMovieHumanSkinInstance } from "./IAutoMovieHumanSkinInstance";
 import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinPreparationStage";
 import type { IAutoMovieHumanSkinWeightBinding } from "./IAutoMovieHumanSkinWeightBinding";
+import type { IAutoMovieHumanTongueMotion } from "./IAutoMovieHumanTongueMotion";
 
 /**
  * Immutable prepared realistic Human shape ready for zero-regeneration posing
@@ -63,6 +64,13 @@ export interface IAutoMovieHumanPreparedSkin {
 
   /** Surface owner names by owner index, as the realization emits them. */
   readonly owners: readonly string[];
+
+  /**
+   * Each tongue pose field's motions on the skeleton's tongue helpers, as the
+   * MetaHuman tongue controls move its tongue joints; empty while the skin
+   * has no tongue.
+   */
+  readonly tongueMotions: readonly IAutoMovieHumanTongueMotion[];
 
   /** Wall-clock time of each preparation stage, in the order they ran. */
   readonly stages: readonly IAutoMovieHumanSkinPreparationStage[];

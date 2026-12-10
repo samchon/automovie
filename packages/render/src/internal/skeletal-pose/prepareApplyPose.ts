@@ -5,6 +5,7 @@ import {
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
+  IAutoMovieHelperBone,
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -40,9 +41,15 @@ import { morphTargetDriversOf } from "./morphTargetDriversOf";
  * raises either arm overhead regardless of side); omit it to treat the pose's
  * angles as raw rig-space, the historical behaviour.
  *
+ * The skeleton's helpers first add the shares of the humanoid bones' angles
+ * they follow, as an eyelid follows its eye, then take the local frames
+ * `AutoMovieEngineSkinning.prepareHelperLocals` composes from the pose's
+ * `helpers`, the same frames the engine skins with.
+ *
  * Morph targets that `buildModel` recorded as pose-driven take the weights
- * `resolveMorphTargetWeights` computes from the same pose, so a corrective
- * follows every applied pose; expression-written targets are left alone. Every
+ * `resolveMorphTargetWeights` computes from the same followed pose, so a
+ * corrective follows every applied pose; expression-written targets are left
+ * alone. Every
  * skinned mesh then starts a new pose revision
  * (invalidateSkinnedPose), so its bounds and vertex queries
  * follow the pose the shader draws.
@@ -104,6 +111,18 @@ export function prepareApplyPose(
     if (sourceIndex === undefined || sourceRestLocal === undefined) return [];
     return [{ bone, helper, sourceIndex, sourceRestLocal }];
   });
+  const follow: (pose: IAutoMoviePose) => IAutoMoviePose =
+    AutoMovieEngineKinematics.prepareResolveHelperFollow(skeleton);
+  const helperLocals: (
+    pose: Pick<IAutoMoviePose, "helpers">,
+  ) => readonly Pick<IAutoMovieTransform, "translation" | "rotation">[] =
+    AutoMovieEngineSkinning.prepareHelperLocals(skeleton.helpers ?? []);
+  const helperObjects: readonly (THREE.Object3D | undefined)[] = (
+    skeleton.helpers ?? []
+  ).map(
+    (helper: IAutoMovieHelperBone): THREE.Object3D | undefined =>
+      target.helpers?.get(helper.bone),
+  );
   const morphs: IPreparedPoseMorph[] = [];
 
   target.object.traverse((object: THREE.Object3D): void => {
@@ -125,7 +144,8 @@ export function prepareApplyPose(
     });
   });
 
-  return (pose): AutoMovieHumanoidBone[] => {
+  return (applied): AutoMovieHumanoidBone[] => {
+    const pose: IAutoMoviePose = follow(applied);
     const resolved = resolve(pose);
     for (const [index, r] of resolved.entries()) {
       const bone = bones[index]!.object;
@@ -147,6 +167,27 @@ export function prepareApplyPose(
           helper,
         );
       bone.quaternion.set(local.x, local.y, local.z, local.w);
+    }
+    if (helperObjects.length !== 0) {
+      const locals: readonly Pick<
+        IAutoMovieTransform,
+        "translation" | "rotation"
+      >[] = helperLocals(pose);
+      for (const [index, object] of helperObjects.entries()) {
+        const local = locals[index];
+        if (object === undefined || local === undefined) continue;
+        object.position.set(
+          local.translation.x,
+          local.translation.y,
+          local.translation.z,
+        );
+        object.quaternion.set(
+          local.rotation.x,
+          local.rotation.y,
+          local.rotation.z,
+          local.rotation.w,
+        );
+      }
     }
     for (const { mesh, indices, read } of morphs) {
       const influences = mesh.morphTargetInfluences;

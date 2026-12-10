@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
   IAutoMovieGeometry,
   IAutoMovieJointAxes,
@@ -32,6 +33,7 @@ import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightSh
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { buildGeometry } from "./buildGeometry";
+import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
@@ -175,6 +177,8 @@ export function prepareSceneModel(
           (parent ?? group).add(bone);
         }
       }
+      const skeletonHelpers: Map<AutoMovieSkinHelperBone, THREE.Bone> =
+        buildSkeletonHelperBones(model.skeleton?.helpers ?? [], bones);
 
       const helperBones: Map<
         string,
@@ -241,6 +245,7 @@ export function prepareSceneModel(
                 (joint: AutoMovieSkinJoint): THREE.Bone => {
                   const bone: THREE.Bone | undefined =
                     bones.get(joint as AutoMovieHumanoidBone) ??
+                    skeletonHelpers.get(joint as AutoMovieSkinHelperBone) ??
                     helperBones.get(joint)?.bone;
                   if (bone === undefined)
                     throw new Error(
@@ -301,8 +306,12 @@ export function prepareSceneModel(
         object: group,
         bones,
         parts,
+        ...(skeletonHelpers.size === 0 ? {} : { helpers: skeletonHelpers }),
         ...(rollHelpers.length === 0 ? {} : { rollHelpers }),
         ...(model.lookAt === undefined ? {} : { lookAt: model.lookAt }),
+        ...((model.expressionJoints?.length ?? 0) === 0
+          ? {}
+          : { expressionJoints: model.expressionJoints }),
       };
 
       const applyFn:

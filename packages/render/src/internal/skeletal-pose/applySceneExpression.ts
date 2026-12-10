@@ -1,3 +1,4 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
@@ -6,7 +7,6 @@ import type {
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { EXPRESSION_SINK_CHANNELS } from "./EXPRESSION_SINK_CHANNELS";
 import { applyExpressionMorphTargets } from "./applyExpressionMorphTargets";
-import { expressionChannelWeights } from "./expressionChannelWeights";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { layerVisemeWeights } from "./layerVisemeWeights";
 
@@ -30,7 +30,8 @@ export function applySceneExpression(
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
 ): void {
-  const weights: Map<string, number> = expressionChannelWeights(expression);
+  const weights: Map<string, number> =
+    AutoMovieEngineKinematics.expressionChannelWeights(expression);
   if (visemes !== undefined) layerVisemeWeights(weights, visemes);
   applyExpressionMorphTargets(target.object, weights);
 

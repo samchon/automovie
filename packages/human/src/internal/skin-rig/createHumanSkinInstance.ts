@@ -1,11 +1,18 @@
 import {
+  AutoMovieEngineArkitChannels,
   AutoMovieEngineKinematics,
   AutoMovieEngineSkinning,
+  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
+  AutoMovieArkitChannel,
   AutoMovieHumanoidBone,
+  AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
   IAutoMovieBone,
+  IAutoMovieExpressionJoint,
+  IAutoMovieHelperBone,
+  IAutoMovieHelperPose,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
@@ -20,12 +27,26 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSkinRollHelper,
+  IAutoMovieTransform,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+/** A joint's world frame. */
+interface IFrame {
+  rotation: IAutoMovieQuaternion;
+  position: IAutoMovieVector3;
+}
 
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
  * realistic Human shape.
+ *
+ * The instance places its pose as `AutoMovieRenderPlayer` does: each ARKit
+ * channel of `expressionWeights` moves the joints the model binds to it by its
+ * weight clamped to `[0, 1]`, the skeleton's helpers add the shares of the
+ * bones they follow, and the placed pose drives the skin, its correctives and
+ * the helper frames. A channel also drives the morph target of its name.
  */
 export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
@@ -43,10 +64,24 @@ export function createHumanSkinInstance(
     prepared.jointAxes,
     prepared.restFrames,
   );
+  const helpers: readonly IAutoMovieHelperBone[] =
+    prepared.skeleton.helpers ?? [];
   const skinInto = AutoMovieEngineSkinning.prepareSkinMeshInto(
     prepared.bodyMesh,
     prepared.restBones,
+    helpers,
   );
+  const bindings: readonly IAutoMovieExpressionJoint[] =
+    prepared.model.expressionJoints ?? [];
+  const addChannels = AutoMovieEngineKinematics.prepareAddJointMotions(
+    prepared.skeleton,
+    bindings,
+  );
+  const channelWeights: number[] = new Array<number>(bindings.length).fill(0);
+  const follow = AutoMovieEngineKinematics.prepareResolveHelperFollow(
+    prepared.skeleton,
+  );
+  const helperLocals = AutoMovieEngineSkinning.prepareHelperLocals(helpers);
   const targets: readonly IAutoMovieMeshMorphTarget[] =
     prepared.bodyMesh.targets ?? [];
   const readDrivenMorphs =
@@ -72,6 +107,12 @@ export function createHumanSkinInstance(
       ] => [b.bone, b],
     ),
   );
+  const restHelperFrames: ReadonlyMap<AutoMovieSkinHelperBone, IFrame> =
+    chainHelperFrames(
+      helpers,
+      helperLocals({}),
+      (bone: AutoMovieHumanoidBone): IFrame => frameOf(restByBone.get(bone)!),
+    );
   const helpersByName: Map<string, IAutoMovieSkinRollHelper> = new Map(
     (prepared.bodyMesh.skin?.rollHelpers ?? []).map(
       (h: IAutoMovieSkinRollHelper): [string, IAutoMovieSkinRollHelper] => [
@@ -93,6 +134,9 @@ export function createHumanSkinInstance(
 
   // Cached per poseRevision; allocated once per instance, released on dispose.
   let cachedRevision: number = -1;
+  let cachedPlaced: IAutoMoviePose = currentPose;
+  let cachedHelperFrames: ReadonlyMap<AutoMovieSkinHelperBone, IFrame> | null =
+    null;
   let cachedBones: readonly IAutoMovieResolvedBone[] = prepared.restBones;
   let cachedMorphs: (number | undefined)[] = readDrivenMorphs(currentPose);
   let positionBuffer: Float64Array | null = new Float64Array(
@@ -107,15 +151,34 @@ export function createHumanSkinInstance(
   function ensureEvaluated(): void {
     assertAlive();
     if (cachedRevision === poseRevision) return;
-    cachedBones = resolvePose(currentPose);
-    const driven: (number | undefined)[] = readDrivenMorphs(currentPose);
+    for (let i: number = 0; i < bindings.length; ++i)
+      channelWeights[i] = AutoMovieEngineKinematics.clampExpressionWeight(
+        expressionWeights[bindings[i]!.channel] ?? 0,
+      );
+    cachedPlaced = follow(addChannels(currentPose, channelWeights));
+    cachedHelperFrames = null;
+    cachedBones = resolvePose(cachedPlaced);
+    const driven: (number | undefined)[] = readDrivenMorphs(cachedPlaced);
     for (const [name, value] of Object.entries(expressionWeights)) {
       const idx: number | undefined = targetIndexByName.get(name);
-      if (idx !== undefined) driven[idx] = value;
+      if (idx !== undefined)
+        driven[idx] = AutoMovieEngineKinematics.clampExpressionWeight(value);
     }
     cachedMorphs = driven;
-    skinInto(cachedBones, positionBuffer!, cachedMorphs);
+    skinInto(cachedBones, positionBuffer!, cachedMorphs, cachedPlaced.helpers);
     cachedRevision = poseRevision;
+  }
+
+  /** The posed helper frames of the evaluated pose, chained once per revision. */
+  function posedHelperFrames(
+    posedByBone: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ): ReadonlyMap<AutoMovieSkinHelperBone, IFrame> {
+    cachedHelperFrames ??= chainHelperFrames(
+      helpers,
+      helperLocals(cachedPlaced),
+      (bone: AutoMovieHumanoidBone): IFrame => frameOf(posedByBone.get(bone)!),
+    );
+    return cachedHelperFrames;
   }
 
   function validateExpressions(
@@ -124,6 +187,11 @@ export function createHumanSkinInstance(
     for (const [name, value] of Object.entries(weights)) {
       if (!Number.isFinite(value))
         return `expression weight "${name}" is not finite`;
+      if (
+        !AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel) &&
+        !targetIndexByName.has(name)
+      )
+        return `expression weight "${name}" names neither an ARKit channel nor a morph target`;
       if (drivenTargetNames.has(name))
         return `target "${name}" is pose-driven and cannot be overridden as an expression`;
     }
@@ -147,6 +215,9 @@ export function createHumanSkinInstance(
     );
     if (poseError !== null)
       return { success: false, reason: poseError, revision: poseRevision };
+    const helperError: string | null = validateHelperAdmission(nextPose);
+    if (helperError !== null)
+      return { success: false, reason: helperError, revision: poseRevision };
     const exprError: string | null = validateExpressions(nextExpressions);
     if (exprError !== null)
       return { success: false, reason: exprError, revision: poseRevision };
@@ -157,10 +228,36 @@ export function createHumanSkinInstance(
     return { success: true, revision: poseRevision };
   }
 
+  /** The helper articulation's admission, through the engine's pose check. */
+  function validateHelperAdmission(pose: IAutoMoviePose): string | null {
+    if ((pose.helpers?.length ?? 0) === 0) return null;
+    const result: IAutoMovieValidation =
+      AutoMovieEngineValidation.validatePoseResult(
+        {
+          skeleton: pose.skeleton,
+          root: null,
+          joints: [],
+          helpers: pose.helpers!,
+        },
+        prepared.skeleton,
+      );
+    if (result.success) return null;
+    const first = result.violations[0]!;
+    return `${first.path}: expected ${first.expected}`;
+  }
+
   function resolveJointRigidTransform(
     joint: AutoMovieSkinJoint,
     posedByBone: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): { rotation: IAutoMovieQuaternion; translation: IAutoMovieVector3 } {
+    const restHelper: IFrame | undefined = restHelperFrames.get(
+      joint as AutoMovieSkinHelperBone,
+    );
+    if (restHelper !== undefined)
+      return rigidMotion(
+        restHelper,
+        posedHelperFrames(posedByBone).get(joint as AutoMovieSkinHelperBone)!,
+      );
     const helper: IAutoMovieSkinRollHelper | undefined =
       helpersByName.get(joint);
     if (helper !== undefined) {
@@ -202,18 +299,10 @@ export function createHumanSkinInstance(
       };
     }
     const bone = joint as AutoMovieHumanoidBone;
-    const r = restByBone.get(bone)!;
-    const p = posedByBone.get(bone)!;
-    const rotation = mulQuat(p.worldRotation, invQuat(r.worldRotation));
-    const turned = rotatePoint(rotation, r.worldPosition);
-    return {
-      rotation,
-      translation: {
-        x: p.worldPosition.x - turned.x,
-        y: p.worldPosition.y - turned.y,
-        z: p.worldPosition.z - turned.z,
-      },
-    };
+    return rigidMotion(
+      frameOf(restByBone.get(bone)!),
+      frameOf(posedByBone.get(bone)!),
+    );
   }
 
   return {
@@ -257,6 +346,29 @@ export function createHumanSkinInstance(
       if (patch.root !== undefined) nextPose.root = patch.root;
       if (patch.compression !== undefined)
         nextPose.compression = patch.compression;
+      if (patch.helpers !== undefined) {
+        const merged: Map<AutoMovieSkinHelperBone, IAutoMovieHelperPose> =
+          new Map(
+            (nextPose.helpers ?? []).map(
+              (h: IAutoMovieHelperPose): [
+                AutoMovieSkinHelperBone,
+                IAutoMovieHelperPose,
+              ] => [h.bone, h],
+            ),
+          );
+        const patchSeen: Set<AutoMovieSkinHelperBone> = new Set();
+        for (const h of patch.helpers) {
+          if (patchSeen.has(h.bone))
+            return {
+              success: false,
+              reason: `patch duplicates helper "${h.bone}"`,
+              revision: poseRevision,
+            };
+          patchSeen.add(h.bone);
+          merged.set(h.bone, cloneHelperPose(h));
+        }
+        nextPose.helpers = [...merged.values()];
+      }
       if (patch.joints !== undefined) {
         const merged: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
           nextPose.joints.map(
@@ -365,6 +477,79 @@ function clonePose(pose: IAutoMoviePose): IAutoMoviePose {
       }),
     ),
     ...(pose.compression === undefined ? {} : { compression: pose.compression }),
+    ...(pose.helpers === undefined
+      ? {}
+      : { helpers: pose.helpers.map(cloneHelperPose) }),
+  };
+}
+
+function cloneHelperPose(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
+  return {
+    bone: pose.bone,
+    flexion: pose.flexion,
+    abduction: pose.abduction,
+    twist: pose.twist,
+    ...(pose.translation === undefined
+      ? {}
+      : {
+          translation:
+            pose.translation === null ? null : { ...pose.translation },
+        }),
+  };
+}
+
+function frameOf(bone: IAutoMovieResolvedBone): IFrame {
+  return { rotation: bone.worldRotation, position: bone.worldPosition };
+}
+
+/**
+ * Chain the helpers' world frames from their local frames, each under its
+ * parent bone's frame or an earlier helper's.
+ */
+function chainHelperFrames(
+  helpers: readonly IAutoMovieHelperBone[],
+  locals: readonly Pick<IAutoMovieTransform, "translation" | "rotation">[],
+  boneFrame: (bone: AutoMovieHumanoidBone) => IFrame,
+): Map<AutoMovieSkinHelperBone, IFrame> {
+  const frames: Map<AutoMovieSkinHelperBone, IFrame> = new Map();
+  helpers.forEach((helper: IAutoMovieHelperBone, index: number): void => {
+    const parent: IFrame =
+      frames.get(helper.parent as AutoMovieSkinHelperBone) ??
+      boneFrame(helper.parent as AutoMovieHumanoidBone);
+    const local = locals[index]!;
+    const offset: IAutoMovieVector3 = rotatePoint(
+      parent.rotation,
+      local.translation,
+    );
+    frames.set(helper.bone, {
+      rotation: mulQuat(parent.rotation, local.rotation),
+      position: {
+        x: parent.position.x + offset.x,
+        y: parent.position.y + offset.y,
+        z: parent.position.z + offset.z,
+      },
+    });
+  });
+  return frames;
+}
+
+/** The rigid motion carrying a joint's rest frame onto its posed frame. */
+function rigidMotion(
+  rest: IFrame,
+  posed: IFrame,
+): { rotation: IAutoMovieQuaternion; translation: IAutoMovieVector3 } {
+  const rotation: IAutoMovieQuaternion = mulQuat(
+    posed.rotation,
+    invQuat(rest.rotation),
+  );
+  const turned: IAutoMovieVector3 = rotatePoint(rotation, rest.position);
+  return {
+    rotation,
+    translation: {
+      x: posed.position.x - turned.x,
+      y: posed.position.y - turned.y,
+      z: posed.position.z - turned.z,
+    },
   };
 }
 

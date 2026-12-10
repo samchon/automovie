@@ -1,4 +1,5 @@
 import type { IAutoMovieBone } from "./IAutoMovieBone";
+import type { IAutoMovieHelperBone } from "./IAutoMovieHelperBone";
 
 /**
  * A normalized humanoid skeleton: the rig a pose or motion targets.
@@ -21,4 +22,10 @@ export interface IAutoMovieSkeleton {
    * gate does not require hips specifically.
    */
   bones: IAutoMovieBone[];
+
+  /**
+   * Helper joints a pose moves beyond the humanoid bones, such as tongue
+   * segments and eyelids, each after the helper it rides. Omitted, none.
+   */
+  helpers?: IAutoMovieHelperBone[];
 }

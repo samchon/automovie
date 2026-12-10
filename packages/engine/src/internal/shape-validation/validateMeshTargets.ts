@@ -33,6 +33,7 @@ export function validateMeshTargets(
   path: string,
   boneNames: ReadonlySet<string>,
   collector: IAutoMovieViolationAppendSink,
+  helperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
   const names: Set<string> = new Set<string>();
   const expressionNames: Set<string> = new Set<string>(
@@ -98,11 +99,11 @@ export function validateMeshTargets(
         `driven morph target "${target.name}" shares its name with an expression preset or ARKit channel, which expressions overwrite`,
         target.name,
       );
-    if (!boneNames.has(driver.bone))
+    if (!boneNames.has(driver.bone) && !helperNames.has(driver.bone))
       collector.push(
         "type",
         `${tp}.driver.bone`,
-        `driver bone "${driver.bone}" is not a bone of this model's skeleton`,
+        `driver bone "${driver.bone}" is neither a bone nor a helper of this model's skeleton`,
         driver.bone,
       );
     const points: IAutoMovieDrivenCurvePoint[] = driver.curve.points;
@@ -128,11 +129,11 @@ export function validateMeshTargets(
     factors.forEach(
       (factor: IAutoMovieMorphTargetDriverFactor, f: number): void => {
         const fp: string = `${tp}.driver.factors[${f}]`;
-        if (!boneNames.has(factor.bone))
+        if (!boneNames.has(factor.bone) && !helperNames.has(factor.bone))
           collector.push(
             "type",
             `${fp}.bone`,
-            `driver factor bone "${factor.bone}" is not a bone of this model's skeleton`,
+            `driver factor bone "${factor.bone}" is neither a bone nor a helper of this model's skeleton`,
             factor.bone,
           );
         const fPoints: IAutoMovieDrivenCurvePoint[] = factor.curve.points;

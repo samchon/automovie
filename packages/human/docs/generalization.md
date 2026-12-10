@@ -192,7 +192,7 @@ Sample the ear's sections at uniform indices, and fade a join's correction with 
 - End the lid's conjunctival tuck straight behind the margin, never outside its projection, so the skin's opening runs canthus to canthus. A tuck pulled onto the globe's 24 mm silhouette cut every 28 to 33 mm fissure to 23.28 mm whatever the input, and one reaching under the lid widened its height by twice its reach.
 - Solve the margin's lateral harmonic so its canthi stand the fissure length apart in 3D, and centre it so the medial canthus is half the intercanthal width off the midline.
 - Stand the teeth on a standard arch placed from the head, and check that they lie under the skin.
-- Map each viseme to FACS units, tongue controls and a jaw opening by place of articulation; the jaw opening belongs to the pose.
+- Map each viseme to ARKit channels and tongue pose fields by place of articulation. A channel moves the face joints the model binds to it, as a MetaHuman control moves its joints, and drives the morph target of its name.
 
 ## Publication
 
