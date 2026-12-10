@@ -173,7 +173,7 @@ CI state of PR #5016's heads is `tests-ci`'s record, `.wiki/ci/inventory.md`; ma
 | #4913 | feat(motions): bring a held prop or hand to the face (smoke, lightCigarette, applyLipstick, applyCream, blowNose, fanSelf) | none | smoke, lightCigarette, applyLipstick, applyCream, blowNose, fanSelf |
 | #4914 | feat(motions): travel on tiptoe (tiptoe) | none | tiptoe |
 | #4916 | feat(motions): toss a held non-ball prop, or mime a toss with a named facing | none | toss a held prop; aimed throw |
-| #4917 | feat(motions): carry a load with no named prop (carry oneHand and twoHands) | none | carry a load with no named prop |
+| #4917 | feat(motions): carry a load with no named prop (carry oneHand and twoHands) | none | motion-everyday decided as the owner (its 14:28 line): a carry plays a real prop, never an implied load. `AutoMovieMotionHumanCarrying.carryHang` is public in motion-everyday's tree (uncommitted at 14:53; not at HEAD). Open: tests-ci rewrites kitchen-and-yard's `mak` with bags and drops `carryLoad` (HEAD: `SCENES_LABOUR.ts:73-83` calls it, `MISSING_COMMANDS.ts:26` marks it #4917); the issue's acceptance is that scene restored and baked |
 | #4918 | fix(motions): let a held prop's second hand take custody for a two-handed mop | none | two-handed mop custody |
 | #4920 | feat(motions): play the overhead side stretch (stretch overheadSide) | none | master's `stretch` template plays `overheadSide`; 43551394e2 dropped its `MISSING_COMMANDS` entry and the morning-routine mark; see Resolved, awaiting merge |
 | #4922 | feat(motions): turn a dance partner (spin, underarmTurn) | none | **Unverified at the stop:** 94f1df480a. spin and underarmTurn; absorbs #3879 |
