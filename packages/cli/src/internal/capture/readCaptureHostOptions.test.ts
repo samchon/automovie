@@ -106,7 +106,7 @@ describe("readCaptureHostOptions", () => {
     for (const [options, reason] of cases)
       assert.throws(
         () => readCaptureHostOptions(new Map(options)),
-        reason,
+        { message: reason },
       );
   });
 
@@ -171,7 +171,10 @@ describe("readCaptureHostOptions", () => {
       [["--review-rate", "24", "--review-frames", "2:5", "--resume"], /^Capture --resume applies only to a drawn subject's --module$/u],
     ];
     for (const [args, reason] of cases)
-      assert.throws(() => readCaptureHostOptions(AutoMovieRenderCapture.readArguments(args)), reason);
+      assert.throws(
+        () => readCaptureHostOptions(AutoMovieRenderCapture.readArguments(args)),
+        { message: reason },
+      );
   });
 
   test("refuses every option a video file or read mode would leave unread", () => {

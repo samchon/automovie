@@ -14,15 +14,17 @@ describe("createFrameTransport", (): void => {
     const address = server.address();
     assert.ok(address !== null && typeof address === "object");
     const transport: IFrameTransport = createFrameTransport(address.port);
+    let uploadStarted: (() => void) | undefined;
     server.on(
       "request",
       (req: http.IncomingMessage, res: http.ServerResponse): void => {
-        if ((req.url ?? "").startsWith("/__automovie/frame"))
+        if ((req.url ?? "").startsWith("/__automovie/frame")) {
           transport.middleware(req, res, (): void => {
             res.statusCode = 404;
             res.end();
           });
-        else {
+          if (uploadStarted !== undefined) req.once("data", uploadStarted);
+        } else {
           res.statusCode = 404;
           res.end();
         }
@@ -50,6 +52,40 @@ describe("createFrameTransport", (): void => {
       assert.equal(second.status, 204);
       transport.handle.discard("frame-2");
       assert.equal(transport.handle.take("frame-2"), undefined);
+
+      const late: string = transport.handle.url("frame-3");
+      transport.handle.discard("frame-3");
+      const cancelled: Response = await fetch(late, {
+        method: "POST",
+        body: payload,
+      });
+      assert.equal(transport.handle.take("frame-3"), undefined);
+      assert.equal(cancelled.status, 404);
+
+      const started: Promise<void> = new Promise<void>(
+        (resolve: () => void): void => {
+          uploadStarted = resolve;
+        },
+      );
+      const request: http.ClientRequest = http.request(
+        transport.handle.url("frame-4"),
+        { method: "POST", headers: { "Content-Length": payload.length } },
+      );
+      const ended: Promise<number | undefined> = new Promise(
+        (resolve, reject): void => {
+          request.once("error", reject);
+          request.once("response", (received: http.IncomingMessage): void => {
+            received.resume();
+            resolve(received.statusCode);
+          });
+        },
+      );
+      request.write(payload.subarray(0, 1));
+      await started;
+      transport.handle.discard("frame-4");
+      request.end(payload.subarray(1));
+      assert.equal(await ended, 404);
+      assert.equal(transport.handle.take("frame-4"), undefined);
 
       const bad: Response = await fetch(
         `http://127.0.0.1:${address.port}/__automovie/frame`,

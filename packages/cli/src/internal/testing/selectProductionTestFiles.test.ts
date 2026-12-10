@@ -44,7 +44,9 @@ describe("selectProductionTestFiles", () => {
       [["--include=walk", "--exclude=walk"], /selection matched nothing/u],
     ];
     for (const [args, reason] of cases)
-      assert.throws(() => selectProductionTestFiles(args, names), reason);
+      assert.throws(() => selectProductionTestFiles(args, names), {
+        message: reason,
+      });
     assert.throws(
       () => selectProductionTestFiles([], []),
       /selection matched nothing/u,

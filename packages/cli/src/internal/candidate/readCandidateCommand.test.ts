@@ -55,10 +55,12 @@ test("candidate presentation refuses ambiguous source and incomplete cost input"
 test("candidate run alone names its operations before its usage", () => {
   assert.throws(
     () => readCandidateCommand([], NOW),
-    /^candidate needs one of open, present, request, complete or rate\.\nUsage:\ncandidate open /u,
+    {
+      message: /^candidate needs one of open, present, request, complete or rate\.\nUsage:\ncandidate open /u,
+    },
   );
   assert.throws(
     () => readCandidateCommand(["publish"], NOW),
-    /^Unknown command: publish\nUsage:\n/u,
+    { message: /^Unknown command: publish\nUsage:\n/u },
   );
 });

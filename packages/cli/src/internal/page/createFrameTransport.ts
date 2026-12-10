@@ -5,11 +5,18 @@ import type { IFrameTransport } from "./IFrameTransport";
 /**
  * Create a same-origin binary HTTP frame transport bound to `127.0.0.1:<port>`.
  *
- * Pre-allocates a single `Buffer` when `Content-Length` is known so each frame
- * transfers over loopback TCP without intermediate copies or Base64 encoding.
+ * Each issued URL reserves one transfer. Consume or discard it on completion
+ * or timeout. An unreserved or already used URL cannot retain bytes. Known
+ * lengths use a single buffer rather than intermediate copies or Base64.
  */
 export function createFrameTransport(port: number): IFrameTransport {
-  const frames: Map<string, Uint8Array> = new Map();
+  const transfers: Map<string, IFrameTransfer> = new Map();
+
+  function discard(id: string): void {
+    const transfer: IFrameTransfer | undefined = transfers.get(id);
+    transfers.delete(id);
+    transfer?.cancel?.();
+  }
 
   function middleware(
     req: IncomingMessage,
@@ -23,8 +30,20 @@ export function createFrameTransport(port: number): IFrameTransport {
     const parsed: URL = new URL(req.url ?? "", `http://127.0.0.1:${port}`);
     const id: string | null = parsed.searchParams.get("id");
     if (id === null || id === "") {
+      req.resume();
       res.statusCode = 400;
       res.end("Missing frame transfer id");
+      return;
+    }
+    const transfer: IFrameTransfer | undefined = transfers.get(id);
+    if (
+      transfer === undefined ||
+      transfer.cancel !== undefined ||
+      transfer.bytes !== undefined
+    ) {
+      req.resume();
+      res.statusCode = 404;
+      res.end();
       return;
     }
     const headerLength: string | undefined = req.headers["content-length"];
@@ -39,6 +58,17 @@ export function createFrameTransport(port: number): IFrameTransport {
         : undefined;
     let offset: number = 0;
     const chunks: Buffer[] = [];
+    function release(): void {
+      settled = true;
+      fixed = undefined;
+      chunks.length = 0;
+    }
+
+    transfer.cancel = (): void => {
+      release();
+      res.statusCode = 404;
+      res.end();
+    };
 
     req.on("data", (chunk: Buffer): void => {
       if (settled) return;
@@ -56,20 +86,21 @@ export function createFrameTransport(port: number): IFrameTransport {
     });
 
     req.on("error", (): void => {
-      settled = true;
-      frames.delete(id);
+      if (settled) return;
+      release();
+      transfers.delete(id);
     });
 
     req.on("end", (): void => {
       if (settled) return;
-      settled = true;
-      const bytes: Buffer =
+      transfer.bytes =
         fixed !== undefined
           ? offset === fixed.length
             ? fixed
             : fixed.subarray(0, offset)
           : Buffer.concat(chunks);
-      frames.set(id, bytes);
+      release();
+      delete transfer.cancel;
       res.statusCode = 204;
       res.end();
     });
@@ -77,22 +108,30 @@ export function createFrameTransport(port: number): IFrameTransport {
 
   return {
     handle: {
-      url: (id: string): string =>
-        `http://127.0.0.1:${port}${FRAME_ENDPOINT_PATH}?id=${encodeURIComponent(id)}`,
+      url: (id: string): string => {
+        if (transfers.has(id))
+          throw new Error(`Frame transfer ${id} is already reserved`);
+        transfers.set(id, {});
+        return `http://127.0.0.1:${port}${FRAME_ENDPOINT_PATH}?id=${encodeURIComponent(id)}`;
+      },
       take: (id: string): Uint8Array | undefined => {
-        const bytes: Uint8Array | undefined = frames.get(id);
-        frames.delete(id);
+        const bytes: Uint8Array | undefined = transfers.get(id)?.bytes;
+        discard(id);
         return bytes;
       },
-      discard: (id: string): void => {
-        frames.delete(id);
-      },
+      discard,
     },
     middleware,
     clear: (): void => {
-      frames.clear();
+      for (const id of transfers.keys()) discard(id);
     },
   };
+}
+
+/** One requested frame and either its live upload or its completed bytes. */
+interface IFrameTransfer {
+  cancel?: () => void;
+  bytes?: Uint8Array;
 }
 
 /** Path mounted on the draw page's server for raw RGBA uploads. */
