@@ -277,6 +277,18 @@ Goal 3 while the slot was busy (motion-everyday's line of 16:56 still active at 
 
 Brief r4 (18:11): the replaced motion-core threads `4e8b1d3a` and `8a4d6b2c` acted on #5050 (`f80ae2ab84`, `c509ad904a`, `ca164c8476`), #5051 and #5052 (`902438c6c2`, `18786380ec`). No #4964 commit landed, so the Cloth and Cord contracts went again to `ef510e83` at 18:11.
 
+tests-ci's 18:14 and 18:16 messages, on `test-run` 48502173603 (746af2276d) and the shared watch:
+- The motions reds in that run belong to motion-core. They went to `ef510e83` at 18:17 (dossier 18:17):
+  - roundoff at a declared bound, which `prepareAdmitArticulatedRotation`'s strict check refuses;
+  - pastern and cannon overshoot in the legged planner.
+  tests-ci had named 902438c6c2 as this thread's. It is motion-core's.
+- The gallery's `playgroundVehicleTrajectory.test.ts` (horse ride) passed in tests-ci's 18:10:06 to 18:12:16 round on this thread's uncommitted tree. That is evidence for the cause-4 ride fix; the commit cites it.
+- The watch's first pass (17:49:24) flagged TS17113 twice at `tubeQuadrupedSkin.ts:95-96`. Fixed in the tree at 18:17:
+  - a tube of fewer than two sections is refused up front;
+  - the sum narrows with no assertion.
+  `stationsQuadrupedSkin` had the same gap: a chain with no bar spread an undefined bar. It now refuses a chain of no bar, or one whose nodes are not one more than its bars.
+- The Handcuffs `wear` frame was reviewed against its doc: `+Y` toward the ring's centre, `+X` round toward the box, `Z` the ring's axis. No change.
+
 Lost-work re-check under brief r2: the 28 files of #5045 quadruped design in `a808b08c21..0a5ed23e60` were read again. The decision above (§ Lost tree) stands: W4 supersedes them, and only the capture's carriers were ported.
 
 CI on 746af2276d: build 48502173667, website 48502173502, e2e 48502173469 and campaign-cli-startup 48502173549 all fail on the same motions errors (`AutoMovieMotionHumanWorkout.ts:241` TS2322, `prepareSupportWalk.ts` TS12028 and TS2339), not in this scope. In each run, archetypes built.
