@@ -20,7 +20,7 @@ GitHub keeps one pending run per concurrency group, so a newer push replaces the
 
 Type and `@ttsc/lint` errors come only from CI (user order 6): `build` compiles every package, and `test-build`'s step `Type-check the test program` checks the test program, which spans the packages' tests, `gallery/` and `test/`. Read them with `gh run view <run> --repo samchon/automovie --log-failed | grep "error"`.
 
-## Round 11 (2026-12-10 13:02 KST, heads ae1f44c458, 4b6594ed8b, 5fc163f758 and 2997f68d93)
+## Round 11 (2026-12-10 12:56 KST, heads ae1f44c458, 4b6594ed8b, 5fc163f758 and 2997f68d93)
 
 ae1f44c458 (281f2cdbd3; `test-run` created 11:18 KST): `build` 48455450454 and `campaign-cli-startup` 48455450336 passed; `test-build` 48455450421 failed only TS2554 (fixed in 3f152a1e28); `e2e` 48455450256 failed only #5018; `test-run` 48455450282 failed the motions and cli unit tests, Reach's exercise test included (142.4 s), and its #5064 scenario passed 1/1 in 29.4 s inside a 2 min 24 s step with the plugin cache; `website` 48455450418 lost its runner in the scene checks (below).
 
