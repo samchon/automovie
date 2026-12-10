@@ -18,6 +18,12 @@ Use a `kind: "validate"` check to sample the delivery camera before opening the 
 
 Give the check an ID such as `camera` and run `pnpm run check --subject <id> --only camera --run`. Add `--json` to inspect the whole report, including warnings and each sampled finding. Add the ID to a required stage only when that stage requires the sampled criterion to pass. Inspect the named problem interval in a draft preview, then verify the final view on the delivery pixels.
 
+## Acting rhythm checks
+
+<!-- @reference `AutoMovieMotionHumanVerdicts.readActingRhythm` in `@automovie/motions`. -->
+
+Use another `kind: "validate"` check to call `AutoMovieMotionHumanVerdicts.readActingRhythm` on the prepared performance. Supply `holds` for stationary beats the scene calls for and `focus` for the partner or prop and interval each interaction requires. Inspect each warning's performer and film span in a draft preview, then check the intended pace and attention at 1×.
+
 ## Handoff
 
 At handoff, run `pnpm run check --subject <id> --require <stage>`. Add `--run` to execute a needed measurement or validation, or refresh a configured capture. Record the result and keep the stage open until all required checks pass.
