@@ -1,12 +1,14 @@
 import type {
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannelClaim,
+  AutoMovieHumanLimb,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanChannelClaims } from "../../action-channels/humanChannelClaims";
+import { findHumanContactLimb } from "../../action-preparation/findHumanContactLimb";
 
 /**
  * Refuses a claimed channel that the carrier keeps or needs for a bearing
@@ -26,18 +28,10 @@ export function requireYielded(
       (contact.end < 1 && carrier.offset + contact.end * carrier.motion.end <= span.start + 1e-9)
     )
       continue;
-    switch (contact.part) {
-      case "leftHand":
-      case "leftLowerArm":
-      case "leftUpperArm":
-        support.push("leftHand", "leftArm");
-        break;
-      case "rightHand":
-      case "rightLowerArm":
-      case "rightUpperArm":
-        support.push("rightHand", "rightArm");
-        break;
-    }
+    const limb: AutoMovieHumanLimb | undefined =
+      findHumanContactLimb(contact.part);
+    if (limb === "leftArm") support.push("leftHand", limb);
+    else if (limb === "rightArm") support.push("rightHand", limb);
   }
   const yielded: readonly AutoMovieMotionHumanChannelClaim[] =
     (carrier.motion.yields ?? []).filter(

@@ -22,7 +22,7 @@ import { hold as humanPerformanceContactsHold } from "../human-contact-windows/h
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
 import { prepareHumanContext } from "../human-performance-aim/prepareHumanContext";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
-import { requireUnclaimed } from "../human-performance-reading/human-performance-overlays/finish";
+import { requireUnclaimed } from "../human-performance-reading/human-performance-overlays/requireUnclaimed";
 import { place as humanPerformanceOverlaysPlace } from "../human-performance-reading/human-performance-overlays/place";
 import { requireYielded } from "../human-performance-reading/human-performance-overlays/requireYielded";
 import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
