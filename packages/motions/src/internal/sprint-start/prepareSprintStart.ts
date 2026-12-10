@@ -85,6 +85,14 @@ export function prepareSprintStart(
         ...(planned.drives ? { end: "release" as const } : {}),
         shape: "bridge",
         align: "frame",
+        // A set arm bears the body near straight, past the elbow flexion of
+        // daily reaches (`reach.margin`): the fit leaves its extension free
+        // within the arm's length.
+        margin: { type: "share", share: 1 },
+        elbow: { type: "preset", preset: "front" },
+        // The set's fit already stands the shoulders within the arms' reach,
+        // so no lean or step is recruited over the legs the plan places.
+        recourse: [],
       });
     },
   );
