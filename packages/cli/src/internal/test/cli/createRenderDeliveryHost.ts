@@ -31,6 +31,7 @@ export function createRenderDeliveryHost(root: string) {
     intent: undefined,
     cut: undefined,
     sceneError: false,
+    sceneFindings: undefined,
     includeAudio: false,
     refuseEncode: false,
     encoded: silent(),
@@ -64,7 +65,9 @@ export function createRenderDeliveryHost(root: string) {
           {
             pass: "beauty",
             picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16).fill(255) },
-            ...(state.sceneError ? { diagnostics: diagnostics(seconds) } : {}),
+            ...(state.sceneError || state.sceneFindings !== undefined
+              ? { diagnostics: diagnostics(seconds, state.sceneFindings) }
+              : {}),
           },
         ],
         // No sound list, so no dialogue mouth is handed.
@@ -169,26 +172,26 @@ function soundtrack(segment: number): Buffer {
   });
 }
 
-/* Scene diagnostics with a confirmed fault on the second frame. */
-function diagnostics(seconds: number): IAutoMovieInspectionDiagnostics {
+/* Scene diagnostics with findings on the second frame. */
+function diagnostics(
+  seconds: number,
+  findings: readonly IAutoMovieInspectionDiagnostics.IFinding[] = [
+    {
+      check: "fixture",
+      key: "collision",
+      code: "SCENE_FIXTURE",
+      paths: ["bed", "person"],
+      category: "error",
+      confidence: "confirmed",
+      message: "Confirmed penetration",
+      witness: {},
+    },
+  ],
+): IAutoMovieInspectionDiagnostics {
   return {
     scope: "film/shot",
     time: { filmTime: seconds },
-    findings:
-      seconds === 0.25
-        ? [
-            {
-              check: "fixture",
-              key: "collision",
-              code: "SCENE_FIXTURE",
-              paths: ["bed", "person"],
-              category: "error",
-              confidence: "confirmed",
-              message: "Confirmed penetration",
-              witness: {},
-            },
-          ]
-        : [],
+    findings: seconds === 0.25 ? findings : [],
     coverage: [{ check: "fixture", key: "collision", required: true, success: true }],
   };
 }
@@ -218,6 +221,8 @@ interface IRenderDeliveryHostState {
   cut: IAutoMoviePlaybackTimeline | undefined;
   /** Whether each frame carries a confirmed scene fault at 0.25 s. */
   sceneError: boolean;
+  /** Explicit measured findings at 0.25 s for this attempt. */
+  sceneFindings: readonly IAutoMovieInspectionDiagnostics.IFinding[] | undefined;
   /** Whether the decoder's video log lists an audio stream. */
   includeAudio: boolean;
   /** Whether the encoder refuses its input. */

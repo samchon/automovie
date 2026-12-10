@@ -7,6 +7,7 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
+  IAutoMovieInspectionDiagnostics,
   IAutoMoviePlaybackTimeline,
 } from "@automovie/interface";
 import {
@@ -389,6 +390,71 @@ describe("render delivery", () => {
       await host.render();
       assert.equal((await host.readReport()).candidate, null);
       assert.deepEqual(await published(host), ["film.mp4", "render-report.json"]);
+    });
+  });
+
+  test("publishes permitted thigh and hand contact but preserves that film after a confirmed torso penetration", async (): Promise<void> => {
+    await withHost(async (host: Host): Promise<void> => {
+      const contacts = [
+        ["thigh-bench", ["actor/thigh", "bench/seat"], -0.01, -0.015],
+        ["hand-carton", ["actor/hand", "carton/handle"], -0.005, -0.01],
+      ] as const;
+      host.state.sceneFindings = contacts.map(
+        ([key, paths, value, limit]): IAutoMovieInspectionDiagnostics.IFinding => ({
+          check: "collision",
+          key,
+          paths,
+          code: "permitted-contact",
+          category: "warning",
+          confidence: "confirmed",
+          message: "Contact within its measured allowance.",
+          witness: {
+            measurements: [{ name: "separation", value, unit: "m", limit }],
+          },
+        }),
+      );
+      await host.render();
+      const accepted = await host.readReport();
+      assert.equal(accepted.status, "published");
+      assert.equal(accepted.diagnostics.hasBlockingFinding, false);
+      const observations: readonly IAutoMovieInspectionDiagnostics.IEpisode[] =
+        accepted.diagnostics.episodes;
+      assert.deepEqual(
+        observations.map(({ worst: { finding } }) => [
+          finding.key, finding.category, finding.confidence,
+        ]).sort(),
+        [
+          ["hand-carton", "warning", "confirmed"],
+          ["thigh-bench", "warning", "confirmed"],
+        ],
+      );
+      assert.deepEqual(await published(host), ["film.mp4", "render-report.json"]);
+      const kept: Buffer = await fs.readFile(host.video);
+      assert.equal(accepted.source.sha256, host.sha256(kept));
+
+      host.state.sceneFindings = [{
+        check: "collision",
+        key: "torso-torso",
+        paths: ["actor/torso", "partner/torso"],
+        code: "scene-penetration",
+        category: "error",
+        confidence: "confirmed",
+        message: "Measured torso penetration exceeds the allowed depth.",
+        witness: {
+          measurements: [{ name: "separation", value: -0.06, unit: "m", limit: -0.001 }],
+        },
+      }];
+      host.state.encoded = host.silent(true, [1, 1]);
+      assert.match(await host.rejected(), /scene-penetration at frame 1 \(0\.25 s\)/u);
+      const blocked = await host.readReport();
+      assert.equal(blocked.status, "blocked");
+      assert.equal(blocked.candidate, "film.blocked.mp4");
+      assert.equal(blocked.diagnostics.hasBlockingFinding, true);
+      assert.deepEqual(await fs.readFile(host.video), kept);
+      assert.deepEqual(
+        await fs.readFile(path.join(path.dirname(host.video), blocked.candidate)),
+        host.state.encoded,
+      );
     });
   });
 
