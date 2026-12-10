@@ -2250,7 +2250,7 @@ describe("flight one foot transitions", () => {
           velocity: { ...running.entry.velocity, angular: { x: 0, y: 1, z: 0 } },
         },
       }, push),
-    )?.axis, "base", "a turning stance refuses the push");
+    )?.axis, "entry.velocity.angular", "a turning stance refuses the push, naming its turn");
 
     const incoming: IAutoMovieVector3 = { x: 0, y: -1.1, z: 0.08 };
     const falling: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -2727,6 +2727,10 @@ describe("flight transitions", () => {
    * 2. Early, middle and late samples keep the centre on its drag-free
    *    parabola and conserve the displayed angular momentum.
    * 3. Shortening the authored flight clock is refused before shooting.
+   * 4. Over a take-off part, landing level with the floor it leaves: the push
+   *    raises the heels, so the flight from its release falls further than
+   *    one from the still stance at second zero. `rotate` refuses the window
+   *    measured at second zero, and admits the one measured at the release.
    */
   async function checkRotation(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -2813,6 +2817,59 @@ describe("flight transitions", () => {
       }),
     );
     assert.deepEqual(refusal?.axis, "end", "rotation requires the measured arrival second");
+
+    const root: IAutoMovieVector3 = context.entry.posture.root;
+    const turning: IAutoMovieMotionHumanFlight.IMeasureRotate = {
+      shape: "tuck",
+      somersaults: -1,
+      velocity: { x: 0, y: Math.sqrt(2 * g * 0.7), z: 0 },
+      land: world({ x: root.x, y: 0, z: root.z }),
+    };
+    const clock = (flight: number) =>
+      AutoMovieMotionHumanPhases.sequence<"push" | "flight">(context, {
+        phases: [
+          { name: "push", length: 0.5, event: false },
+          { name: "flight", length: flight, fixed: true, event: false },
+        ],
+      });
+    const launch = (flight: number): IAutoMovieMotionHumanPreparedPart =>
+      AutoMovieMotionHumanFlight.takeoff(context, {
+        phases: clock(flight),
+        start: "start",
+        time: "flight",
+        feet: "both",
+        velocity: turning.velocity,
+        depth: 90,
+      });
+    const still: IAutoMovieMotionHumanFlightRotated = AutoMovieMotionHumanRefusal.unwrap(
+      AutoMovieMotionHumanFlight.measureRotate(context, turning),
+    );
+    const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanFlight.rotate(
+        AutoMovieMotionHumanAuthoring.over(context, [launch(still.duration)]),
+        { ...turning, phases: clock(still.duration), start: "flight", end: "end" },
+      ),
+    );
+    assert.deepEqual(early?.axis, "end", "the still stance's flight is not the one the push releases");
+    const released: IAutoMovieMotionHumanFlightRotated = AutoMovieMotionHumanRefusal.unwrap(
+      AutoMovieMotionHumanFlight.measureRotate(
+        AutoMovieMotionHumanAuthoring.over(context, [launch(still.duration)]),
+        { ...turning, release: clock(still.duration).time("flight") },
+      ),
+    );
+    assert.ok(
+      released.duration > still.duration,
+      `the raised heels lengthen the flight to the floor: ${released.duration} s against ${still.duration} s`,
+    );
+    const flown: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.rotate(
+      AutoMovieMotionHumanAuthoring.over(context, [launch(released.duration)]),
+      { ...turning, phases: clock(released.duration), start: "flight", end: "end" },
+    );
+    assert.deepEqual(
+      flown.events.map((event) => event.name),
+      ["closed", "apex", "opened"],
+      "the window measured at the release flies",
+    );
   }
 
   function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {

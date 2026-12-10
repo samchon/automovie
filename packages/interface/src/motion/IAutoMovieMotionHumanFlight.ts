@@ -678,6 +678,14 @@ export namespace IAutoMovieMotionHumanFlight {
 
     /** Where the feet land; the take-off's own level when absent. */
     land?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * When the feet leave, seconds from the action's start: the flight leaves
+     * from the displayed posture of the parts beneath at that second, as
+     * `rotate` reads it at its `start`, such as a take-off's release. Action
+     * second zero when absent.
+     */
+    release?: number;
   }
 
   /** `measureRotate`'s result. */
@@ -692,7 +700,7 @@ export namespace IAutoMovieMotionHumanFlight {
    */
   export interface IRotate<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IMeasureRotate {
+  > extends Omit<IMeasureRotate, "release"> {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 

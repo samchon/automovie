@@ -43,6 +43,10 @@ import type { IFlightRotationWindow } from "./IFlightRotationWindow";
  * Shoot the joint-dependent take-off with the existing Yeadon, Atha and Hales
  * (1990), doi:10.1016/0021-9290(90)90372-A, Engine solvers. Playback shares
  * the judged angular trajectory and the prepared centre-of-mass curve.
+ *
+ * The flight leaves from the posture beneath its window's start, or, measured
+ * without a window, beneath the stated release, so a measure over the same
+ * take-off part reads the geometry `rotate` flies from.
  */
 export function prepareHumanFlightRotation(
   context: IAutoMovieMotionHumanActionContext,
@@ -50,7 +54,11 @@ export function prepareHumanFlightRotation(
   window?: IFlightRotationWindow,
 ): IFlightRotationTurn {
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const start: number = window?.start ?? 0;
+  const start: number =
+    window?.start ??
+    (props.release === undefined
+      ? 0
+      : AutoMovieMotionHumanRefusal.Bound.within("release", props.release, 0, Infinity, "s"));
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
     start,
   );

@@ -349,7 +349,10 @@ export namespace AutoMovieMotionHumanFlight {
 
   /**
    * Crouch and push off the displayed ground support: a still stance for
-   * both feet, or a still or running last step for one.
+   * both feet, or a still or running last step for one. Each bearing foot
+   * pushes off the level ground its entry support names, the floor or a
+   * raised platform alike, at that support's stated height or on its level
+   * frame.
    *
    * The push first lowers the root to the requested knee depth, then raises
    * it as the bearing foot or feet pivot on their balls and reaches the
@@ -375,8 +378,13 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, instants, feet, velocity, depth and arms.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} For a two-foot push from a moving stance,
-   *   a turning or unplanted stance, a loaded opposite foot in a one-foot push, a two-foot push
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `beneath` for a part laid
+   *   beneath the push; `base` on `entry.velocity.linear` for a two-foot push
+   *   whose entry moves the root more than the film's refinement over the push,
+   *   and on `entry.velocity.angular` for either push whose entry turns it more
+   *   than the film's angular refinement there, each with the rate and its bound;
+   *   for an unplanted stance, a foot not flat on the level ground support it
+   *   bears on, a loaded opposite foot in a one-foot push, a two-foot push
    *   whose level speed's course the legs cannot span,
    *   an unordered cue, or depth, speed or clearance outside the push's range.
    */
@@ -517,14 +525,18 @@ export namespace AutoMovieMotionHumanFlight {
   /**
    * Read a turning flight's seconds, angular momentum and apex for this body.
    *
-   * Reads the take-off at action second zero and uses the default shape
-   * instants, one fifth into the flight and one fifth before touchdown. Use
-   * its duration to time `rotate` from equivalent take-off geometry.
+   * Reads the take-off at action second zero, or at the stated `release` over
+   * the parts beneath, and uses the default shape instants, one fifth into
+   * the flight and one fifth before touchdown. Use its duration to time
+   * `rotate` from equivalent take-off geometry: over a take-off part, measure
+   * at that part's release, where `rotate` starts, since the push moves the
+   * hips the flight leaves from.
    *
    * @param context The occurrence's context.
-   * @param props The turns, shape, velocity and landing.
+   * @param props The turns, shape, velocity, landing and release.
    * @returns The measure, or why it cannot be taken: `parameter` on `somersaults`
-   *   or `twists` beyond the flight's time, or `reach` on `land` off its path.
+   *   or `twists` beyond the flight's time or on a `release` before the
+   *   action, or `reach` on `land` off its path.
    */
   export function measureRotate(
     context: IAutoMovieMotionHumanActionContext,
