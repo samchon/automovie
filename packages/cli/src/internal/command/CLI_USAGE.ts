@@ -58,7 +58,8 @@ Commands:
                   Playwright's ffmpeg (npx playwright-core install ffmpeg).
                   With --file or --mark, mark an instant or span of a rendered
                   film in review.json, or reopen a mark; reopening needs
-                  FFmpeg.
+                  @automovie/render and FFmpeg, and a pick what a drawn
+                  capture needs.
   physics         Precompute a playback archive from a production input module.
   motion-take     Save, open or branch a source-bound motion take.
   candidate       Record or summarize a production's first delivery candidates.
