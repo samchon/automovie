@@ -11,14 +11,13 @@ import type { IAutoMovieConstraintViolation } from "../validation/IAutoMovieCons
  */
 export interface IAutoMovieAuthoringDiagnostic {
   /**
-   * Stable machine-readable category: `registration-invalid` in registration,
-   * `builder-failed` in build, `contract-mismatch` in build or performance,
-   * `contract-realization-failed` in contract, `stage-invalid`,
-   * `blocking-invalid` and `performance-invalid` in their own phases, and
-   * `pipeline-failed` for an unexpected exception in any phase.
+   * Stable machine-readable category: `builder-failed` in build,
+   * `contract-mismatch` in build or performance, `contract-realization-failed`
+   * in contract, `stage-invalid`, `blocking-invalid` and `performance-invalid`
+   * in their own phases, and `pipeline-failed` for an unexpected exception in
+   * any phase.
    */
   code:
-    | "registration-invalid"
     | "builder-failed"
     | "contract-mismatch"
     | "contract-realization-failed"
@@ -29,7 +28,6 @@ export interface IAutoMovieAuthoringDiagnostic {
 
   /** Pipeline phase that owns the correction. */
   phase:
-    | "registration"
     | "build"
     | "stage"
     | "blocking"

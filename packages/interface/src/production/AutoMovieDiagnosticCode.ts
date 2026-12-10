@@ -17,5 +17,4 @@ export type AutoMovieDiagnosticCode =
   | "grammar-shot-size"
   | "performance-invalid"
   | "pipeline-failed"
-  | "registration-invalid"
   | "stage-invalid";
