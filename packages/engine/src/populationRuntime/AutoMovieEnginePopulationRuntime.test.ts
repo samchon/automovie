@@ -2504,15 +2504,19 @@ describe("AutoMovieEnginePopulationRuntime.prepareInstanceSlot range seeds", ():
 });
 
 describe("AutoMovieEnginePopulationRuntime.prepareInstanceSlot variation", (): void => {
-  const LEGACY_KEYS: readonly string[] = [
+  const KEYS: readonly string[] = [
     "facingDeg",
     "model",
     "node",
     "palette",
     "position",
+    "prototype",
+    "rotation",
     "scale",
+    "scale3",
     "slot",
     "traits",
+    "visible",
   ];
 
   function keysOf(value: object): string[] {
@@ -2522,22 +2526,25 @@ describe("AutoMovieEnginePopulationRuntime.prepareInstanceSlot variation", (): v
   }
 
   /**
-   * Legacy omission and each enhanced feature preserve their admitted output
-   * shape; explicit members select the declared prototype and refuse an
-   * unavailable identity.
+   * Every slot of every set carries its prototype, rotation, scale3 and
+   * visibility; a set declaring none of them reads the defaults; explicit
+   * members select the declared prototype and refuse an unavailable identity.
    *
    * Scenarios:
    *
-   * 1. Each enhanced declaration adds the four contract fields beside the legacy
-   *    eight.
-   * 2. An explicit prototype resolves the named model; its adjacent missing name
+   * 1. Every slot of an undeclared set and of each enhanced declaration carries
+   *    the twelve contract fields.
+   * 2. Every slot of an undeclared set turned a half turn reads prototype
+   *    `default`, the heading rotation, its scalar scale on each axis and
+   *    `visible: true`.
+   * 3. An explicit prototype resolves the named model; its adjacent missing name
    *    refuses.
    *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual member regenerator and compares its complete own-key population for legacy omission and each enhanced declaration, then observes explicit prototype model selection and the missing-id refusal.
-   * @evidence contracts/development/testing.md#independent-expectations Literal legacy eight keys and four extended keys supply the exact shape oracle independently; literal short-body and missing-name error define prototype outcomes. Key-set checks do not establish all extended field values, which their transform/visibility/distribution units own.
-   * @evidence contracts/development/common.md#meaningful-documentation Legacy and enhanced records expose the expected fields. An explicit prototype resolves its cited model, while the neighbouring missing name refuses.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual member regenerator over every slot of the undeclared set and of each enhanced declaration, compares each slot's complete own-key population, reads the undeclared set's four defaults slot by slot, then observes explicit prototype model selection and the missing-id refusal.
+   * @evidence contracts/development/testing.md#independent-expectations The literal twelve keys supply the shape oracle; the half turn about +Y is the quaternion (0, 1, 0, 0) up to sign, and the scalar scale repeated on three axes, `visible: true` and prototype `default` are the contract's stated defaults. A literal short body and missing-name error define prototype outcomes. Key-set checks do not establish the declared fields' values, which their transform, visibility and distribution units own.
+   * @evidence contracts/development/common.md#meaningful-documentation Each record exposes the four fields whether or not its set declares them. An explicit prototype resolves its cited model, while the neighbouring missing name refuses.
    */
-  test("legacy omission and each enhanced feature preserve their admitted output shape; explicit members select the declared prototype and refuse an unavailable identity", (): void => {
+  test("every slot of every set carries its prototype, rotation, scale3 and visibility; explicit members select the declared prototype and refuse an unavailable identity", (): void => {
     const table: ReturnType<typeof crowd> = crowd({
       prototypes: [
         { id: "default", model: "body", weight: 1 },
@@ -2545,10 +2552,9 @@ describe("AutoMovieEnginePopulationRuntime.prepareInstanceSlot variation", (): v
         { id: "short", model: "short-body", weight: 1 },
       ],
     });
-    // 1. Legacy and enhanced shapes.
-    const legacy: IAutoMovieInstanceSlot =
-      AutoMovieEnginePopulationRuntime.prepareInstanceSlot(crowd())(0);
-    const enhanced: Array<[string, IAutoMovieInstanceSetPlacement]> = [
+    // 1. Every slot of every set carries the twelve fields.
+    const sets: Array<[string, IAutoMovieInstanceSetPlacement]> = [
+      ["undeclared", crowd()],
       [
         "prototypes",
         crowd({
@@ -2612,42 +2618,86 @@ describe("AutoMovieEnginePopulationRuntime.prepareInstanceSlot variation", (): v
         crowd({ variation: { ...crowd().variation, visibleProbability: 0.5 } }),
       ],
     ];
-    assert.deepEqual(namedFacts([
-        [
-          "legacyKeys",
-          (): boolean => keysOf(legacy).join(",") === LEGACY_KEYS.join(","),
-        ],
-        ...enhanced.map(
-          ([name, placement]: [
-            string,
-            IAutoMovieInstanceSetPlacement,
-          ]): readonly [string, () => boolean] =>
-            [
-              name,
-              (): boolean =>
-                keysOf(
-                  AutoMovieEnginePopulationRuntime.prepareInstanceSlot(placement)(
-                    0,
-                  ),
-                ).join(",") ===
-                [...LEGACY_KEYS, "prototype", "rotation", "scale3", "visible"]
-                  .sort((left: string, right: string): number =>
-                    left < right ? -1 : left > right ? 1 : 0,
-                  )
-                  .join(","),
-            ] as const,
-        ),
-      ]), {
-        legacyKeys: true,
+    function members(
+      placement: IAutoMovieInstanceSetPlacement,
+    ): IAutoMovieInstanceSlot[] {
+      const read: (slot: number) => IAutoMovieInstanceSlot =
+        AutoMovieEnginePopulationRuntime.prepareInstanceSlot(placement);
+      return Array.from(
+        { length: placement.count },
+        (_: unknown, slot: number): IAutoMovieInstanceSlot => read(slot),
+      );
+    }
+    assert.deepEqual(namedFacts(
+      sets.map(
+        ([name, placement]: [
+          string,
+          IAutoMovieInstanceSetPlacement,
+        ]): readonly [string, () => boolean] =>
+          [
+            name,
+            (): boolean =>
+              members(placement).every(
+                (member: IAutoMovieInstanceSlot): boolean =>
+                  keysOf(member).join(",") === KEYS.join(","),
+              ),
+          ] as const,
+      ),
+    ), {
+        undeclared: true,
         prototypes: true,
         lattice: true,
         explicit: true,
         scale3: true,
         rotationDeg: true,
         visibleProbability: true,
-      }, "only a set declaring an enhanced feature carries the enhanced fields");
+      }, "every slot of every set carries the four fields beside the eight placement fields");
 
-    // 2. Explicit prototype selection.
+    // 2. The undeclared defaults.
+    const turned: IAutoMovieInstanceSlot[] = members(crowd({ facingDeg: 180 }));
+    const halfTurn: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
+    assert.deepEqual(namedFacts([
+        [
+          "prototype",
+          (): boolean =>
+            turned.every(
+              (member: IAutoMovieInstanceSlot): boolean =>
+                member.prototype === "default",
+            ),
+        ],
+        [
+          "rotation",
+          (): boolean =>
+            turned.every((member: IAutoMovieInstanceSlot): boolean =>
+              qclose(member.rotation!, halfTurn, 1e-12),
+            ),
+        ],
+        [
+          "scale3",
+          (): boolean =>
+            turned.every(
+              (member: IAutoMovieInstanceSlot): boolean =>
+                member.scale3!.x === member.scale &&
+                member.scale3!.y === member.scale &&
+                member.scale3!.z === member.scale,
+            ),
+        ],
+        [
+          "visible",
+          (): boolean =>
+            turned.every(
+              (member: IAutoMovieInstanceSlot): boolean =>
+                member.visible === true,
+            ),
+        ],
+      ]), {
+        prototype: true,
+        rotation: true,
+        scale3: true,
+        visible: true,
+      }, "a set declaring no variation reads prototype default, its heading, its scalar scale and visibility");
+
+    // 3. Explicit prototype selection.
     function named(prototype: string): ReturnType<typeof crowd> {
       return crowd({
         count: 1,

@@ -87,19 +87,6 @@ export function readInstanceSlot(
     IAutoMovieCompiledInstancePrototype,
     "id" | "model" | "weight"
   > = prototype(slot, explicit?.prototype);
-  const base: IAutoMovieInstanceSlot = {
-    slot,
-    node:
-      explicit === undefined
-        ? `instance:${instanceSet.id}:slot:${String(slot).padStart(6, "0")}`
-        : `instance:${instanceSet.id}:${explicit.id}`,
-    model: selected.model,
-    position,
-    facingDeg: instanceSet.facingDeg,
-    scale,
-    palette,
-    traits: { ...traits, ...explicit?.traits },
-  };
   const scale3: IAutoMovieVector3 =
     explicit?.scale ??
     (instanceSet.variation.scale3 === undefined
@@ -125,7 +112,17 @@ export function readInstanceSlot(
     multiply(facing, explicit?.rotation ?? seeded(slot)),
   );
   return {
-    ...base,
+    slot,
+    node:
+      explicit === undefined
+        ? `instance:${instanceSet.id}:slot:${String(slot).padStart(6, "0")}`
+        : `instance:${instanceSet.id}:${explicit.id}`,
+    model: selected.model,
+    position,
+    facingDeg: instanceSet.facingDeg,
+    scale,
+    palette,
+    traits: { ...traits, ...explicit?.traits },
     prototype: selected.id,
     rotation,
     scale3,
