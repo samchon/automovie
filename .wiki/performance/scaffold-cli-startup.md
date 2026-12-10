@@ -47,6 +47,22 @@ After ec56e95302 and tests-ci's e282a8d1f0 (which removed `@ttsc/unplugin` and a
 
 `build` 48471870056 on 9088fc796e is the first CI build of the per-entry layout (#5069, 0568a08d13). Its Rolldown steps, one sample each: interface 2.81 ms, engine 766.22 ms, recovery 71.89 ms, ingest 13.41 ms, render 122.74 ms, viewer 16.22 ms and archetypes 319.48 ms, each below its per-file time above. `motions` failed its TypeScript build before Rolldown ran, on motion owners' type errors (`AutoMovieMotionHumanWorkout.ts:241`, `prepareSupportWalk.ts:92`, `HUMAN_STYLE_MANNER.ts:112`), so it has no bundle time yet.
 
+## Downstream re-check (goal 2)
+
+Each workspace package's `main` is `src/index.ts`. A downstream package's `ttsc` therefore resolves `@automovie/engine` and its other workspace dependencies to their TypeScript sources. It checks them again inside its own program, and `@ttsc/lint` lints them too: it lints the project's roots and every imported TypeScript source that is not a declaration file (`@ttsc/lint` 0.39.5, `linthost/host.go` lines 782-791 and 968-973). In `build` 48485366812 (8f263bb624), the per-package spans of `pnpm run build`, from its log's step timestamps (UTC), one sample each:
+
+| Package | Dependencies it re-checks | Span |
+| --- | --- | ---: |
+| interface | none | 06:12:23-06:12:56, 33 s |
+| engine | interface | to 06:13:58, 62 s |
+| ingest | engine, interface | 06:13:58-06:15:37, 99 s |
+| render | engine, ingest, interface | to 06:17:00, 83 s |
+| cli | engine, ingest, interface, render, template | 06:17:00-06:19:26, 146 s (ended on #4982's lint error) |
+
+Since dd76f64010, the cli and ingest builds run `ttsc -p tsconfig.build.json`. That file extends the package's `tsconfig.json` and maps each workspace dependency to its built `lib/index.d.ts` through `paths`. `pnpm -r build` builds dependencies first, so the declarations exist. `paths` changes only resolution, never the emitted specifiers. A declaration file is neither linted nor, under `skipLibCheck`, checked, and `rootDir` ignores it since it emits nothing. No lint coverage is lost: each dependency's own build lints its source with its own `lint.config.ts`. The shared watch (`test/tsconfig.json`), Vitest and `ttsx` still read the sources, so a source edit is still checked across packages. No source under `engine`, `interface`, `render`, `ingest` or `template` carries `@internal`, so `stripInternal` removes nothing either package reads. A lone `pnpm --filter automovie build` now needs its dependencies built first (`pnpm --filter automovie... build`). No workflow or script runs one: the root `build` is `pnpm --filter=./packages/** -r build`.
+
+scaffold-cli's other two builds carry no such cost. interface has no workspace dependency. template's source imports no workspace package: its one `@automovie/evidence` mention, `createScaffold.ts:102`, is text it writes into a production. Its build, `prepare` included, took 14 s in the same run (06:12:46.5-06:13:00.8), beside interface's and off the cli's critical path. The next CI `build` gives the after-spans; they belong in this table when read. engine and render, whose packages motion-core and render-perf own, carry the same cost: engine re-checks interface and render re-checks three packages.
+
 ## ES layout (#5069)
 
 The shared config emitted one `.mjs` per source module (`preserveModules`), though each package's `exports` name only its entries: `.` for seven packages, and `.` with eleven subpaths for `archetypes`. A production's Vite build, its dev server's pre-bundle and Node's `require(esm)` then resolve every module the entries reach as a file of its own. Both layouts built locally with Rolldown 1.3.1 from a `git archive` of b9fd77393c, outside the checkout, between the 10:54 and 11:02 clock readings; one build each on the shared machine, so the times are single samples:
