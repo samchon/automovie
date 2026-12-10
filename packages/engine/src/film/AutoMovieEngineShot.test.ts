@@ -93,7 +93,6 @@ describe("AutoMovieEngineShot.performShot", (): void => {
           ],
         },
         staged: {
-          success: true,
           mounts: [],
           scene: {
             id: "studio",
@@ -311,7 +310,6 @@ describe("AutoMovieEngineShot.performShot", (): void => {
         ],
       },
       staged: {
-        success: true,
         mounts: [],
         scene: {
           id: "studio",

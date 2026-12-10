@@ -186,7 +186,6 @@ function fixture(): IFixture {
   const props: IAutoMoviePerformShotProps = {
     script: { logline: "", theme: "", cast: [], beats: [] },
     staged: {
-      success: true,
       mounts: [],
       scene: {
         id: "studio",

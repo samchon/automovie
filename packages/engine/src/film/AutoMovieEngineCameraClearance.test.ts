@@ -14,7 +14,7 @@ import {
   type IAutoMoviePerformedShotSuccess,
   IAutoMovieScene,
   IAutoMovieSceneNode,
-  type IAutoMovieStagedSetSuccess,
+  type IAutoMovieStagedSet,
   IAutoMovieSubjectBox,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -399,8 +399,7 @@ describe("AutoMovieEngineCameraClearance.evaluateCameraClearance", (): void => {
       depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 1 },
       clearance: envelope({ center: { x: 0, y: 0, z: 0 }, radius: 0.01 }),
     };
-    const clearStage: IAutoMovieStagedSetSuccess = {
-      success: true,
+    const clearStage: IAutoMovieStagedSet = {
       mounts: [],
       scene: {
         id: "studio",

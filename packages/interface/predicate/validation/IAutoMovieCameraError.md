@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The finding addresses a film shot. When known it records a blocker path, the fraction of blocked witnesses and screen-space bounds in normalized device coordinates.
+The finding addresses a film shot. When known it records a blocker path, the fraction of blocked witnesses, the first and last affected sample seconds and screen-space bounds in normalized device coordinates.
 
 ## @evidence contracts/development/design.md#principled-representation
 

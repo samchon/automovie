@@ -4,7 +4,7 @@ import type {
   IAutoMovieBeatEndState,
   IAutoMovieBlocking,
   IAutoMovieScript,
-  IAutoMovieStagedSetSuccess,
+  IAutoMovieStagedSet,
 } from "@automovie/interface";
 
 import { blockBeat } from "./blockBeat";
@@ -12,7 +12,7 @@ import { blockBeat } from "./blockBeat";
 const script = { beats: [{ id: "hold" }] } as unknown as IAutoMovieScript;
 const staged = {
   scene: { nodes: [{ id: "ada" }, { id: "table" }], cameras: [{ id: "a" }, { id: "b" }] },
-} as unknown as IAutoMovieStagedSetSuccess;
+} as unknown as IAutoMovieStagedSet;
 
 function blocking(over: object = {}): IAutoMovieBlocking {
   return {

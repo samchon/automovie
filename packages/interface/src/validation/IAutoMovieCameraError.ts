@@ -12,6 +12,9 @@ export interface IAutoMovieCameraError
   /** Fraction of visibility witnesses blocked, in [0, 1]. */
   readonly occludedShare?: number;
 
+  /** First and last affected sample seconds on the film clock. */
+  readonly span?: readonly [number, number];
+
   /** Projected bounds in normalized device coordinates. */
   readonly screenBox?: IAutoMovieCameraError.IScreenBox;
 }

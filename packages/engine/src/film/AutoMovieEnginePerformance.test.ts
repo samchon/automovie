@@ -116,7 +116,6 @@ describe("reference actor synthesis", () => {
         cast: [{ node: "performer", character: "Performer", modelRef: null }],
       },
       staged: {
-        success: true,
         mounts: [],
         scene: {
           id: "stage",

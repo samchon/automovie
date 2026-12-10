@@ -8,7 +8,7 @@ import {
   IAutoMovieScript,
   type IAutoMovieBlockedBeat,
   type IAutoMovieBlocking,
-  type IAutoMovieStagedSetSuccess,
+  type IAutoMovieStagedSet,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -45,7 +45,7 @@ import { validateBlockingClock } from "./validateBlockingClock";
  */
 export function blockBeat(
   script: IAutoMovieScript,
-  staged: IAutoMovieStagedSetSuccess,
+  staged: IAutoMovieStagedSet,
   blocking: IAutoMovieBlocking,
   previous?: IAutoMovieBeatEndState,
 ): IAutoMovieBlockedBeat {

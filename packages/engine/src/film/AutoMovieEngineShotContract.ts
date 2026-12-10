@@ -23,7 +23,6 @@ import {
   type IAutoMovieResolveBeatProps,
   type IAutoMovieShotContractSubjectReader,
   type IAutoMovieStagedSet,
-  type IAutoMovieStagedSetSuccess,
 } from "@automovie/interface";
 
 import type { ICameraOutcome } from "../internal/shot-contract/ICameraOutcome";
@@ -86,7 +85,7 @@ export namespace AutoMovieEngineShotContract {
       );
       if (advice.length !== 0) return { success: false, diagnostics: advice };
 
-      const authoredStage: IAutoMovieStagedSet = AutoMovieEngineStage.stageScene(
+      const authoredStage: IAutoMovieStagedSet.IResult = AutoMovieEngineStage.stageScene(
         program.script,
         program.stage,
       );
@@ -96,14 +95,14 @@ export namespace AutoMovieEngineShotContract {
           diagnostics: fromViolations(
             "stage",
             "stage-invalid",
-            authoredStage.violations,
+            authoredStage.errors,
           ),
         };
 
       phase = "blocking";
       const blocked: IAutoMovieBlockedBeat = blockBeat(
         program.script,
-        authoredStage,
+        authoredStage.data,
         program.blocking,
         props.runtime.previous,
       );
@@ -128,7 +127,7 @@ export namespace AutoMovieEngineShotContract {
                 ): [string, IAutoMovieBeatEndActorState] => [actor.node, actor],
               ),
             );
-      const resumedStage: IAutoMovieStagedSet =
+      const resumedStage: IAutoMovieStagedSet.IResult =
         prior === null
           ? authoredStage
           : AutoMovieEngineStage.stageScene(
@@ -141,11 +140,11 @@ export namespace AutoMovieEngineShotContract {
           diagnostics: fromViolations(
             "stage",
             "stage-invalid",
-            resumedStage.violations,
+            resumedStage.errors,
           ),
         };
-      const staged: IAutoMovieStagedSetSuccess = resumePoses(
-        resumedStage,
+      const staged: IAutoMovieStagedSet = resumePoses(
+        resumedStage.data,
         prior,
       );
 

@@ -1,6 +1,6 @@
 import type {
   IAutoMoviePerformedShotSuccess,
-  IAutoMovieStagedSetSuccess,
+  IAutoMovieStagedSet,
 } from "@automovie/interface";
 
 
@@ -10,5 +10,5 @@ export interface IFilmCameraClearanceArtifactInputs {
   performed: IAutoMoviePerformedShotSuccess;
 
   /** The same original resolved set. */
-  clearStage: IAutoMovieStagedSetSuccess;
+  clearStage: IAutoMovieStagedSet;
 }

@@ -5,7 +5,7 @@ import type {
   IAutoMovieModel,
   IAutoMoviePerformedShotSuccess,
   IAutoMovieSceneNode,
-  IAutoMovieStagedSetSuccess,
+  IAutoMovieStagedSet,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -23,7 +23,7 @@ export interface IFilmCameraClearanceDeformationInputs {
   performed: IAutoMoviePerformedShotSuccess;
 
   /** Original staged scene. */
-  clearStage: IAutoMovieStagedSetSuccess;
+  clearStage: IAutoMovieStagedSet;
 
   /** Original delivery camera. */
   heroCamera: IAutoMovieCamera;

@@ -13,7 +13,7 @@ import {
   type IAutoMoviePlantPerformShotStanceFeet,
   type IAutoMoviePlantedFeet,
   type IAutoMovieRestFrame,
-  type IAutoMovieStagedSetSuccess,
+  type IAutoMovieStagedSet,
   type IAutoMovieTimedGround,
 } from "@automovie/interface";
 
@@ -75,7 +75,7 @@ export function plantPerformShotStanceFeet(
   admission?: IStanceAdmission,
 ): IAutoMoviePerformedShotSuccess["plants"] {
   const plants: IAutoMoviePerformedShotSuccess["plants"] = [];
-  const space: IAutoMovieStagedSetSuccess["scene"]["space"] | null =
+  const space: IAutoMovieStagedSet["scene"]["space"] | null =
     props.staged.scene.space ?? null;
   const worldGround: ((x: number, z: number) => number) | undefined =
     space === null ? undefined : AutoMovieEngineSpace.spaceGround(space);

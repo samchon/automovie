@@ -28,7 +28,7 @@ export interface IAutoMovieResolveBeatProps {
   motions: IAutoMovieMotion[];
 
   /**
-   * Persistent mount couplings from staging (`IAutoMovieStagedSetSuccess`
+   * Persistent mount couplings from staging (`IAutoMovieStagedSet`
    * `mounts`), carried to each rider's snapshot so the next beat re-couples
    * without re-declaring. Omit when nothing is mounted.
    */

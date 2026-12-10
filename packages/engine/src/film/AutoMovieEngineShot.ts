@@ -32,7 +32,7 @@ import {
   type IAutoMovieResolvePerformShotTarget,
   type IAutoMovieResumeActorSynthesisRuntime,
   type IAutoMovieShotDefinition,
-  type IAutoMovieStagedSetSuccess,
+  type IAutoMovieStagedSet,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -152,7 +152,7 @@ export namespace AutoMovieEngineShot {
   export function performShot(
     props: IAutoMoviePerformShotProps,
   ): IAutoMoviePerformedShot {
-    const staged: IAutoMovieStagedSetSuccess = props.staged;
+    const staged: IAutoMovieStagedSet = props.staged;
     const performance: IAutoMoviePerformance = props.performance;
     const skeleton: (node: string) => IAutoMovieSkeleton | null = props.skeleton;
     const out: IAutoMovieViolationCollector =

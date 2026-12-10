@@ -324,8 +324,6 @@ export type * from "./IAutoMovieShotStoryTime";
 export type * from "./IAutoMovieSoundPropagationProfile";
 export type * from "./IAutoMovieSourceOracle";
 export type * from "./IAutoMovieStagedSet";
-export type * from "./IAutoMovieStagedSetFailure";
-export type * from "./IAutoMovieStagedSetSuccess";
 export type * from "./IAutoMovieStoryInterval";
 export type * from "./IAutoMovieStorySyncOutcome";
 export type * from "./IAutoMovieStorySyncPoint";
