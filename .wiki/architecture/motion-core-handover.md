@@ -54,7 +54,8 @@ To motion-core, each with its dossier line:
 - From the 19:00 line: N3 and N5 are open. N1, N2, N4, N6, R1, R5 and R6 are committed. R2 is committed with no test. R3 is `e21ba88788` (the predecessor's).
 - motion-everyday's #4914 tiptoe, #4975 `at: "reach"`, 517, 518, 519 and the regrasp deletion.
 - motion-combat's 30 to 38: 30, 31, 33, 35, 36, 37 and 38 are committed. 34 (Hostage) is open.
-- motion-visual's 18:04 and 18:45 lines (the self-stretch).
+- motion-visual's 18:04 line (dossier, under Cross-owner requests: the household and self-touch stills, items 1 to 6, including the lateral-abduction arm route of #4978) and its 18:45 line (the self-stretch).
+- #4964, the held-soft-prop law, owned by motion-core since `2466f87450`; no motion-core commit has landed for it. motion-visual resent the producer contracts at 19:54 (dossier line of 12:59, motion-visual's 15:23 answer). `AutoMovieArchetypeCloth` (towel, sheet, flag) gives corner handles and a `record` with the rest `panel` frame and the flag's `hoist`. `AutoMovieArchetypeCord` (rope, lace) gives end handles and a `record` with `ends`, `diameter` and `linearMass`. They are uncommitted in motion-visual's tree until its round, and the SHA goes on that line. The law owns the discretization and solver numerics. Next: build the law on those records, and reply only if it needs a different producer contract.
 - The lost requests under "State you inherit" in brief r5.
 
 From motion-core: motion-everyday is to pass `[base]` to `stroke.bind` in `prepareDanceTurn` (R6). The dossier answers for R1 to R6, N1 to N6 and 30 to 38 are not yet written on their lines; this section is that answer until they are.
