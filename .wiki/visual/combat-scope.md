@@ -17,8 +17,51 @@ Not mine, composed only: `internal/human-reaction` (give, flinch, stagger, knock
 | 9e9668fa00 | grappling rows test split into one test per row | none |
 | 6e217cc444 | the strike lexicon's 34 names as rows of punch, closeStrike, footStrike, kick and knee; the kick test reads the striking segment and the support heel instead of a weapon a landed kick never offers | Refs #4882, #4872, #4994 |
 | 0c919ed04c | `stageSlap`, `stagePalmStrike`, `stageHeadbutt`, `duck`, `diveForCover`, `perturb`, `restrain`, `Firearm.draw`/`holster`; the nine skipped tests and the 0.3 m dodge restored | Refs #4936, #4940, #4941, #4960, #4862, #4882, #4994 |
+| 30ac0a64a5 | `Kind2` excludes `frontStance`, which the martial-art plan stages itself, so `FORM` keys only the stance phrases (TS2741 on 6cbf03ce90 stopped every CI check) | Refs #4947 |
 
-Every commit from 6ee83dbbd5 on is unverified until the test-run after its push: the shared type watch died at its 03:21 pass (`fatal error: runtime: cannot allocate memory` in `type.watch.log`), and free RAM stayed near 0 GB, so no local run.
+`test-run` 48380464973 (6cbf03ce90) ran every commit through 0c919ed04c. Red in my paths: StageFight rows, aim and stopped strikes (3), Fencing (3), Melee (2), Firearm shot, StrikeKick, Reaction rows, Court defender and both `prepareSprintStart` tests; the grappling rows pass. The shared type watch ran again from the lead's restart at 07:36:43 until the lead stopped it at 09:43 under user order 6, after which types are checked only in CI; its first pass (to 08:04) predated 30ac0a64a5. No CI had run after 6cbf03ce90 at that time: PR #5016 conflicts with master (tests-ci's #5005).
+
+## Batch written 2026-12-10 08:40 (working tree, not yet committed)
+
+| Change | Cause it fixes | Evidence |
+| --- | --- | --- |
+| Each strike template declares its family (`step`, `guard`, `defend`, `knee`, `punch`, `closeStrike`, `kick`, `footStrike`) | a row is placed under its own name (`jab`), so a cut table naming `punch` and the defence's telegraph table missed it | website 48370041768: kickboxing-round "step cannot be cut into jab"; boxing-counters "a jab is not a strike a defence reads" |
+| `Strike.step` and `Strike.guard` accept `knee`, `closeStrike` and `footStrike` cuts | their tables named only step, guard, punch, kick and defend | the tables |
+| `STRIKE_ROWS` is the one record of each row's fixed parameters; the rows spread it, and `readStrikeParams` gives the defence's telegraph and the punch's combination hand a row's technique and hand | a placed action records its author's parameters only, so a placed jab read as a punch with no technique (telegraph 0.6, not 0.4) | `IAutoMovieMotionHumanPlacedAction.params` |
+| `prepareReachableStrikingRoll` refuses without the leftover `DIAG` dump | debugging text in a product refusal | the reason string |
+
+Routed this round (dossier, 08:34): `Weapon.defend` earliest start (sparring), a two-foot level push (low-table-scramble, the aerialJump trial), a `Bearing.bear` hand shape for the sprint set's bridge hands (the two `prepareSprintStart` tests, my 6ee83dbbd5 regression), and an aim goal that slides along its line (firing-range, range-counter).
+
+Open in my paths, not yet diagnosed by a run: boxing-class `m2.leadHook` (wrist 0.613 m from a 0.597 m arm; `Guard.advance` reads the entry, before the hook's trunk turn, and is capped at the stance length) and dojo `sensei.martialArt#2` (the choku-zuki hand 1.1 mm into the thigh at 2.403 s).
+
+Type check of this batch, recorded 2026-12-10 09:09: the shared watch pass that started at 08:42:56, after every edit above and after 30ac0a64a5, finished at about 09:08 with no error in `striking`, `internal/striking-*` or `internal/martial-forms`. Its 15 errors are in the archetypes quadruped placement, the kneeling plan test, the benchmarks, the scaffold, the workout planning and the render draw session. The `Kind2` fix is therefore type-verified; the tests of the batch have not run yet (free RAM 0.3 to 0.9 GB since 08:50).
+
+Capture findings, read 2026-12-10 08:49 to 09:09 from `campaign-capture` 48370042192 (983fa57fc1) against 48347133452 (510533188f, before e6dc51b9db). Each one below has the same verdict text in both runs, so none is a regression of today's commits:
+
+| Family | Verdict | Cause as read from the code, before the diagnosis run | Owner |
+| --- | --- | --- | --- |
+| `striking-knee`, 25 of 26 bodies | `keys[1].goal`: no knee placement lays the ankle on its goal | `prepareFoldHumanReach` folds a knee strike's shank at the knee's flexion limit, so the ankle goal is reachable only when the hip lies exactly one thigh length from the knee goal. The knee plan drives the hips in by the lack plus `contact.point` when the goal is too far, which puts the hip inside that length, and never backs off when it is too near | the knee plan's thrust: mine; the fold's zero tolerance: motion-core |
+| `striking-redirect`, 20 bodies | middle kick `keys[1].goal` as above; or `side`: a foot "does not enter planted" | the redirect kick reads its stance from the entry ankles while the kicking foot is already chambered, so the lead and rear can swap; the support foot enters on its ball, heel raised, where `Foot.pivot` refuses | `planKick`: mine |
+| `striking-crosses` and `striking-fooled`, small against tall | `b.punch#1 keys[1].goal` 48 to 168 mm past the arm; the feint's lean 0.095 m short | `Guard.advance` closes the arm's lack along the floor only; the feint keeps no advance and `weaponStrike` places its shown point at a share of a travel the arm cannot reach | to confirm: `guard-footwork` and `weapon` are motion-core's |
+| `striking-crosses` f-tall, `striking-kicks` f-tall and f-minus-one | contact committed 17 to 37 mm before the displayed surfaces touch; 73 to 78 mm penetration after two rear straights arrest on each other | the arrest of `human-hit-resolution` sweeps girth capsules, not the displayed colliders, and holds both arrested arms while the trunks keep turning | motion-core, to confirm |
+| `striking-kicks` f-small | the ankle 915 and 445 mm from its authored goal just before the stop | not read yet | to diagnose |
+| `grapple-plum` 11 mm, `grapple-collarSleeve` 51 mm | grip held within 10 mm | not read yet | `clinch`: mine; `Grip.on`: motion-core |
+
+The diagnosis files (`scenario`, `kick` and `grapple` probes) wait outside the checkout for a slot with enough memory.
+
+Bake refusals of `website` 48370041768 in my paths, triaged 2026-12-10 09:13 from the run's log:
+
+| Scene or trial | Refusal | Cause | Next |
+| --- | --- | --- | --- |
+| collect-and-shoot `nia.throwBall#1` | a ball released at 10 to 30 degrees cannot reach the ring | the scene asks `style: "overarm"` (20 ± 10 degrees) for a basketball set shot; the ring lies 19.6 degrees above the release line, 0.95 m up over 2.67 m, so the refusal is right. No style plays the shot | #4915's `setShot` (mine, feature round), and the scene then calls it |
+| swimming `ula.floating#1` | starts immersed, entered standing | `prepareSurfaceSwim`'s breaststroke (motion-core) ends standing, and `floating` (`internal/aquatic`, mine) admits only an immersed entry | a sourced lie-back entry from standing in water for `floating` and `treadWater` (feature round) |
+| knife-drill `cal.fencingCut#1` | the hand 28.0 mm outside the arm's region at 0.356 s | `Fencing.cut` is `Weapon.stageBlade` (motion-core), the stageBlade wrist already routed | motion-core |
+| boxing-class `m2.leadHook#1` | wrist 0.613 m from a 0.597 m arm | `Guard.advance` (`guard-footwork`, motion-core) measures the lack at the launch against a moving jaw and closes it along the floor only | confirm with the crosses probe, then route |
+| dojo `sensei.martialArt#2`, trial `karatePunches` | a ring finger 1.1 and 32.4 mm inside the thigh | the bake predates 9e9ce546fc's keyed arms | rerun in the next bake |
+| trial `racket` | `readyPosition` has no law | #4862 (mine, feature round) | |
+| trial `aerialJump`, low-table-scramble, sparring | vertical push; defend 10 ms early | routed 08:34 | motion-core |
+
+#4875 (seed and skill), status read 2026-12-10 09:20 from `AutoMovieMotionHumanVariation` calls per folder: the guard and the martial-art forms (a147169ac4), the knee's delivery (`knee variation` test), the sprint start's reaction to the gun and `throwBall`'s release angle draw by seed and skill. Still uniform in my paths: `catchObject` (`internal/court-ball`) and `floating` and `treadWater` (`internal/aquatic`). `climbLadder` lives in `internal/action-preparation/climb-ladder`, a motion-core folder by the routing rule, though #4875's table names it mine.
 
 ## Stage-fight rows
 
