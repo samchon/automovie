@@ -18,14 +18,12 @@ Resolve paths and run commands from `PROJECT.md`'s directory.
 
 For commissioned performance, stage the screenplay in code with simple forms.
 
-- Stage people with the polygon man from `@automovie/human`.
-- Stage objects with `@automovie/archetypes` or a coarse form.
-- Compose installed actions from `@automovie/motions` first.
-  - Read JSDoc for what each input and default performs.
 - Develop [staging](.agents/skills/motion/staging.md#reading-the-scene) from screenplay decisions.
-- [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
+- Stage people as [polygon men](.agents/skills/development/entities.md#people).
+- Use [archetypes](.agents/skills/development/entities.md#objects) and [installed motions](.agents/skills/motion/compose/composition.md#selecting-an-implementation). Author a custom form or action only when none fits.
 - [Prepare motion once](.agents/skills/motion/frame-evaluation.md#sampling) and sample it by time.
 - Compute physics only for the response, parts and time the scene needs.
+- [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
 
 Work from evidence and verify the result.
 
