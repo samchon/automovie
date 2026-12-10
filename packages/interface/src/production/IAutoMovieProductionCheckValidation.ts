@@ -2,7 +2,7 @@ import type { IAutoMovieError } from "../validation/IAutoMovieError";
 import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieProductionCheck } from "./IAutoMovieProductionCheck";
 
-/** An authored check that retains a headless SDK report and its findings. */
+/** An authored check that retains a headless SDK validation outcome. */
 export interface IAutoMovieProductionCheckValidation
   extends IAutoMovieProductionCheck.IBase {
   /** Select the input-bound validation receipt. */
@@ -14,14 +14,16 @@ export interface IAutoMovieProductionCheckValidation
   /** Project-relative dependencies outside the loaded module graph. */
   readonly inputs: readonly string[];
 
-  /** Evaluate the current inputs and supply a JSON-serializable report. */
+  /** Evaluate the current inputs and supply a JSON-serializable validation. */
   readonly validate: (
     root: string,
   ) => IAutoMovieProductionCheckValidation.IResult | Promise<IAutoMovieProductionCheckValidation.IResult>;
 }
 
-/** The report kept in a validation check receipt on success or failure. */
+/** Result shapes retained in a validation check receipt. */
 export namespace IAutoMovieProductionCheckValidation {
-  /** The SDK's findings and report, both serializable to JSON. */
-  export type IResult = IAutoMovieValidation<unknown, IAutoMovieError, unknown>;
+  /** SDK findings and available success or fallback data, serializable to JSON. */
+  export type IResult =
+    | IAutoMovieValidation<unknown>
+    | IAutoMovieValidation.IFailure<IAutoMovieError, unknown>;
 }

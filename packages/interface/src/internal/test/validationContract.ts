@@ -4,6 +4,7 @@ import type {
   IAutoMovieCameraError,
   IAutoMovieConstraintError,
   IAutoMovieMotionError,
+  IAutoMovieProductionCheckValidation,
   IAutoMovieRouteError,
   IAutoMovieValidation,
 } from "../../index";
@@ -38,6 +39,8 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<Result, { success: false }>["errors"], readonly IAutoMovieMotionError[]>>,
   Assert<Equal<Extract<WithFallback, { success: false }>["data"], IRequested>>,
   Assert<Equal<Extract<WithFallback, { success: false }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
+  Assert<Result extends IAutoMovieProductionCheckValidation.IResult ? true : false>,
+  Assert<WithFallback extends IAutoMovieProductionCheckValidation.IResult ? true : false>,
   Assert<Equal<Extract<Finding, { domain: "motion" }>["performer"], string>>,
   Assert<Equal<Extract<Finding, { domain: "archetype" }>["archetype"], string>>,
   Assert<Equal<Extract<Finding, { domain: "constraint" }>["node"], string | undefined>>,
