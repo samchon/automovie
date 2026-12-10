@@ -9,8 +9,8 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | Page | Holds | Owner |
 | --- | --- | --- |
 | `issues/dossier.md` | Verdict, owner and dependencies of every issue; resolved-awaiting-merge table; cross-owner requests | triage-wiki; each request line belongs to its writer and its path owner |
-| `issues/triage-wiki-handover.md` | triage-wiki's handover at user order 11: state, steps left to the merge, the PR body's closing lines, audit method, findings, warnings | triage-wiki |
-| [`issues/audit-record.md`](issues/audit-record.md) | The auditor's record at user order 11: rules enforced, audits 1 to 17, every warning, CI per pushed head, open findings | auditor |
+| `issues/triage-wiki-handover.md` | triage-wiki's state at the stop and on the 64 GB machine, the lost-work triage, steps left to the merge, the PR body's closing lines, audit method, findings, warnings | triage-wiki |
+| [`issues/audit-record.md`](issues/audit-record.md) | The auditor's record: rules enforced, every audit and warning, CI per pushed head, open findings | auditor |
 | `architecture/machine-lock.md` | Heavy-run slots on the shared machine | shared: triage-wiki writes the protocol text (the lead's decision, 2026-12-10 09:55), and each worker edits only its own slot lines |
 | `architecture/motion-core.md` | Motion-core map, solvers, causes found | motion-core |
 | `architecture/motion-core-handover.md` | Motion-core's uncommitted work, findings, designs and open requests at the 12:59 stop | motion-core |
