@@ -223,13 +223,17 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     ) as IAutoMovieProductionCheckMeasurement;
     assert.throws(() => lift.measure("."), reason);
   }
-  // The bundle carries its own Motions copy, so the refusal is read by its fields.
-  assert.throws(
-    () => prepareIndependentSetup(body),
-    (error: unknown): boolean =>
-      (error as { kind?: unknown }).kind === "parameter" &&
-      (error as { axis?: unknown }).axis === "hold",
-  );
+  const independent = prepareIndependentSetup(body);
+  assert.ok(!independent.success, "the invalid hold must refuse the independent setup");
+  const refusal = independent.errors[0];
+  assert.ok(refusal, "the refusal identifies the invalid hold");
+  assert.deepEqual([refusal.kind, refusal.axis, refusal.severity], [
+    "parameter", "hold", "error",
+  ]);
+  assert.deepEqual([refusal.performer, refusal.act, refusal.instance, refusal.value], [
+    "extra", "stand", 1, -1,
+  ]);
+  assert.ok(refusal.fix.trim().length > 0, "the hold refusal tells the author how to correct it");
 }
 
 /**
@@ -252,7 +256,7 @@ interface IOrdinaryPropExchangeModule {
   }): AutoMovieMotionHumanPerformance;
   prepareIndependentSetup(
     body: ReturnType<typeof AutoMovieMotionHumanBody.create>,
-  ): void;
+  ): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare>;
   transferWitness(prepared: AutoMovieMotionHumanPerformance): {
     placed: number;
     released: number;
