@@ -68,4 +68,4 @@ Identify the accepted capabilities, continuous joins and custody bindings the sc
 
 Does the composition give each participant the actions and framing their part requires throughout the interval?
 
-Account for each visible participant's cues, responses and purposeful holds across the interval, including background actors and physical or facial acting for spoken beats in a silent 3D pass. Locate the study's timing and responses for skilled practice. Follow [staging](../../motion/staging.md) for action and framing.
+Account for each participant's cues, responses and purposeful holds across the interval, including visible background actors and physical or facial acting for spoken beats in a silent 3D pass. Locate the study's timing and responses for skilled practice. Follow [staging](../../motion/staging.md) for action and framing.
