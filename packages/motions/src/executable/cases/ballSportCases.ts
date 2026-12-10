@@ -366,8 +366,8 @@ function courtDribbleCase(
     count: 4,
     period: 0.6,
     contact: 0.25,
-    palm: { x: -0.3, y: 0, z: 0.3 },
-    stroke: 0.15,
+    palm: { x: -0.25, y: 0.1, z: 0.25 },
+    stroke: 0.12,
   } as const satisfies IAutoMovieMotionHumanBallSport.IDribble;
   let performance: IAutoMovieMotionHumanPerformance.IView;
 
@@ -409,10 +409,15 @@ function courtDribbleCase(
   );
 
   // The palm at each push: its facing, and its centre against the authored
-  // place in the root frame. That frame is the displayed pose's root, the
-  // posture root turned by its yaw, pitch and roll; the hips bone would add
-  // the pelvis joint's own turn.
+  // place, given from the pelvis's rest place over the rig origin along the
+  // root frame. That frame is the displayed pose's root, the posture root
+  // turned by its yaw, pitch and roll; the hips bone would add the pelvis
+  // joint's own turn.
   const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
+  const authored: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    body.rest[AutoMovieEngineBoneIndex.hips]!,
+    params.palm,
+  );
   const palm = { surface: "palm", shape: "flat" } as const;
   const pointOf: ReturnType<typeof prepareHumanTouchEffectorPoint> =
     prepareHumanTouchEffectorPoint(body, "right", palm);
@@ -433,10 +438,10 @@ function courtDribbleCase(
     const root = poseOf(t).root;
     const place: IAutoMovieVector3 =
       root === null
-        ? params.palm
+        ? authored
         : AutoMovieEngineVector3.add(
             root.translation,
-            AutoMovieEngineQuaternion.rotateVector(root.rotation, params.palm),
+            AutoMovieEngineQuaternion.rotateVector(root.rotation, authored),
           );
     off = Math.max(off, AutoMovieEngineVector3.distance(pointOf(bones), place));
   }

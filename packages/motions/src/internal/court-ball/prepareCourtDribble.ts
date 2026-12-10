@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -21,7 +23,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
- * The dribbling palm's attitude in the root frame: its outward normal (`+Y`)
+ * The dribbling palm's attitude along the root frame: its outward normal (`+Y`)
  * turned down and the fingers (`+Z`) kept ahead, a half turn about `+Z`.
  */
 const DOWN = { x: 0, y: 0, z: 1, w: 0 } as const;
@@ -108,6 +110,12 @@ export function prepareCourtDribble(
     "m",
   );
   const bounce: number = period - contact;
+  // The palm's place from the pelvis along the root frame: the rig origin's
+  // frame, its origin moved to where the pelvis stands over it at rest.
+  const place: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    context.body.rest[AutoMovieEngineBoneIndex.hips]!,
+    params.palm,
+  );
 
   // The hand gathers the ball to the palm's place over one bounce's time,
   // then pushes, lets go, and takes each rebound back as the next push.
@@ -131,7 +139,7 @@ export function prepareCourtDribble(
       type: "offset",
       of: { type: "root" },
       transform: {
-        position: { ...params.palm, y: params.palm.y - lowered },
+        position: { ...place, y: place.y - lowered },
         rotation: DOWN,
       },
     },

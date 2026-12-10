@@ -1145,8 +1145,8 @@ describe("sport court dribble", () => {
       count: 3,
       period: 0.6,
       contact: 0.25,
-      palm: { x: -0.3, y: 0, z: 0.3 },
-      stroke: 0.15,
+      palm: { x: -0.25, y: 0.1, z: 0.25 },
+      stroke: 0.12,
     } as const;
     const entry = motionActionContext(body, params).entry;
     const palm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "palm")(entry.pose);

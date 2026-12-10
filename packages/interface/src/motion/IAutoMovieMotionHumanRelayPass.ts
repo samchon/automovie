@@ -7,12 +7,12 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * upsweep), and the incoming runner's passing hand meets that palm at a film
  * second both roles state alike (`time`).
  *
- * The outgoing palm is held at an authored point in the runner's own root
- * frame (`palm`): no measured study places it, so the author does. The
- * incoming hand meets the outgoing runner's displayed palm, read live, at
- * `time`. Each arm leaves the run's swing over its reach's transport time
- * before `time` and goes back to the swing over the same time after the
- * hold, the hand-over hold (the defaults key `handover.hold`).
+ * The outgoing palm is held at an authored point from the pelvis along the
+ * runner's own root frame (`palm`): no measured study places it, so the
+ * author does. The incoming hand meets the outgoing runner's displayed palm,
+ * read live, at `time`. Each arm leaves the run's swing over its reach's
+ * transport time before `time` and goes back to the swing over the same time
+ * after the hold, the hand-over hold (the defaults key `handover.hold`).
  *
  * First pass: the free distance is the composition's (where the two runs put
  * the runners at `time`); the runners do not adjust their speed to meet. The
@@ -36,9 +36,11 @@ export namespace IAutoMovieMotionHumanRelayPass {
 
     /**
      * Where the outgoing runner holds its open palm for the pass: the palm's
-     * centre in the runner's own root frame (`+Z` ahead, `+Y` up, `+X` to the
-     * runner's left), metres. Required for the outgoing role; the incoming
-     * role ignores it.
+     * centre from the pelvis along the runner's own root frame (`+Z` ahead,
+     * `+Y` up, `+X` to the runner's left), metres. The origin is where the
+     * pelvis stands over the rig origin at rest, and it rides the root, so
+     * `{ x: -0.2, y: 0.1, z: -0.3 }` holds a right palm back beside the hip.
+     * Required for the outgoing role; the incoming role ignores it.
      */
     palm?: IAutoMovieVector3;
 

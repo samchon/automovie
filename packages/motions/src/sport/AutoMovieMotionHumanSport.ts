@@ -293,11 +293,11 @@ export namespace AutoMovieMotionHumanSport {
    * on the hand's measured travel to the pass goal), meets the goal at
    * `time`, holds the hand-over hold (the defaults key `handover.hold`,
    * Doehring et al. 2020) and returns to the swing over the same transport.
-   * The outgoing hand opens flat at the authored `palm` in the runner's root
-   * frame, palm back and fingers down (the upsweep); the incoming fist meets
-   * the outgoing runner's displayed palm, read live, exactly at `time`. Only
-   * the passing arm is claimed: the run keeps the legs, the trunk and the
-   * other arm. The pass is mimed.
+   * The outgoing hand opens flat at the authored `palm`, from the pelvis along
+   * the runner's root frame, palm back and fingers down (the upsweep); the
+   * incoming fist meets the outgoing runner's displayed palm, read live,
+   * exactly at `time`. Only the passing arm is claimed: the run keeps the
+   * legs, the trunk and the other arm. The pass is mimed.
    *
    * Events: `reach` as the arm leaves the swing, `pass` at `time`, `back` as
    * it returns, and `end` when it is back.
@@ -330,15 +330,17 @@ export namespace AutoMovieMotionHumanSport {
    *   raised heels (150 degrees of knee flexion, Escamilla 2001; the trunk
    *   inclined 32.9 degrees, Endo, Miura and Sakamoto 2020; 1.22 s down at the
    *   reference hip height, Hannan and King 2022). The glove palm opens toward
-   *   the pitch, fingers up, at the authored `glove` in the root frame as the
-   *   crouch begins; the throwing fist hangs from its shoulder clear of the
-   *   leg (the `hang` place).
+   *   the pitch, fingers up, at the authored `glove`: from the standing pelvis
+   *   along the root frame as the action begins, held there in the world while
+   *   the squat lowers the body. The throwing fist hangs from its shoulder
+   *   clear of the leg (the `hang` place).
    * - `groundBall`: the parallel squat on flat heels (100 degrees, Escamilla
    *   2001; the trunk inclined 34.7 degrees, Kasahara et al. 2024; 1.0 s down).
    *   The glove's middle fingertip, the longest, meets the floor a forearm
    *   ahead of the feet (the `floor` place), the reach recruiting the trunk as
    *   the floor needs, and the throwing palm faces the glove palm, read live,
-   *   a baseball's diameter above it (Official Baseball Rules 3.01).
+   *   a baseball's diameter above it (Official Baseball Rules 3.01), reaching
+   *   from the body that lean carries.
    *
    * The throwing hand is the performer's dominant one
    * (`AutoMovieMotionHumanDominance`); the glove is on the other.

@@ -84,9 +84,10 @@ export function* baseballCases(
                 ? {
                     kind,
                     hold: HOLD,
+                    // From the pelvis's rest place over the rig origin.
                     glove: {
                       x: m.shoulderHalfWidth / 2,
-                      y: m.shank + m.thigh / 2 - m.hipHeight,
+                      y: m.shank + m.thigh / 2 - body.rest[AutoMovieEngineBoneIndex.hips]!.y,
                       z: m.upperArm + m.forearm,
                     },
                   }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -33,10 +33,12 @@ const UPSWEEP = { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2, w: 0 } as const;
  * run's swing over its transport time to the pass goal (`Variation.transport`
  * on the hand's measured travel), meets it at `time`, holds the hand-over hold
  * (`handover.hold`) and returns to the swing over the same transport. The
- * outgoing palm is the authored `palm` in the runner's root frame, held open
- * in the upsweep attitude; the incoming fist meets the partner's displayed
- * palm, read live, exactly at `time`. Only the passing arm is claimed, so the
- * run keeps the legs, the trunk and the other arm.
+ * outgoing palm is the authored `palm` from the pelvis along the runner's root
+ * frame (the rig origin's frame, its origin moved to where the pelvis stands
+ * over it at rest), held open in the upsweep attitude; the incoming fist
+ * meets the partner's displayed palm, read live, exactly at `time`. Only the
+ * passing arm is claimed, so the run keeps the legs, the trunk and the other
+ * arm.
  *
  * @param context The overlaid occurrence, with the role, partner, second,
  *   palm, hand and zone bound.
@@ -71,13 +73,19 @@ export function prepareRelayPass(
       value: params.palm,
       reason:
         "no measured study places the outgoing runner's open palm, so the author must",
-      fix: "give the palm's centre in the runner's root frame, metres",
+      fix: "give the palm's centre from the pelvis along the runner's root frame, metres",
     });
   const target: IAutoMovieMotionFrameTarget = outgoing
     ? {
         type: "offset",
         of: { type: "root" },
-        transform: { position: params.palm!, rotation: UPSWEEP },
+        transform: {
+          position: AutoMovieEngineVector3.add(
+            context.body.rest[AutoMovieEngineBoneIndex.hips]!,
+            params.palm!,
+          ),
+          rotation: UPSWEEP,
+        },
       }
     : {
         type: "site",

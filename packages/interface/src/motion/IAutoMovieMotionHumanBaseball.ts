@@ -42,11 +42,14 @@ export namespace IAutoMovieMotionHumanBaseball {
     hold: number;
 
     /**
-     * Where the catcher presents the glove's palm: its centre in the
-     * performer's root frame as the action begins (the standing pelvis, `+Z`
-     * ahead, `+Y` up, `+X` to the performer's left), metres. No measured study
-     * places a catcher's target, so the author does. Required for
-     * `catcherCrouch`; `groundBall` ignores it.
+     * Where the catcher presents the glove's palm: its centre from the
+     * standing pelvis along the performer's root frame as the action begins
+     * (`+Z` ahead, `+Y` up, `+X` to the performer's left), metres, held there
+     * in the world while the squat lowers the body. The origin is where the
+     * pelvis stands over the rig origin at rest, so `{ x: 0.1, y: -0.3, z:
+     * 0.55 }` sets a target a little below the standing hip, ahead of the
+     * knees. No measured study places a catcher's target, so the author
+     * does. Required for `catcherCrouch`; `groundBall` ignores it.
      */
     glove?: IAutoMovieVector3;
 

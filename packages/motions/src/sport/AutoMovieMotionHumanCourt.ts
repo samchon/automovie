@@ -70,7 +70,9 @@ export namespace AutoMovieMotionHumanCourt {
    * from `held`.
    *
    * The hand that holds the ball, palm down, takes it at the authored `palm`
-   * (a place in the performer's root frame, so a carrier's run carries it). It
+   * (a place from the pelvis along the performer's root frame, the rig
+   * origin's frame lifted to where the pelvis stands over it at rest, so a
+   * carrier's run carries it). It
    * rides the ball down `stroke` metres over `contact` seconds and lets it go.
    * The floor bounces the ball back into the hand at `palm` `period` seconds
    * after the push began, and it pushes again. The first push follows a gather

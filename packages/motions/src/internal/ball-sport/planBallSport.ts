@@ -67,6 +67,7 @@ import { PLATFORM } from "./plan-ball-sport/PLATFORM";
 import { REACH } from "./plan-ball-sport/REACH";
 import { READY } from "./plan-ball-sport/READY";
 import { RELEASE } from "./plan-ball-sport/RELEASE";
+import { SET_HAND } from "./plan-ball-sport/SET_HAND";
 import { palmExtent } from "./plan-ball-sport/palmExtent";
 import { throwInRelease } from "./throwInRelease";
 
@@ -88,8 +89,10 @@ import { throwInRelease } from "./throwInRelease";
  * - Dig: in a crouch, both arms reach from the displayed shoulders, nearly
  *   straight, to a platform pointing 40 degrees below the horizontal, the palms
  *   together; the platform lifts 10 degrees at the contact.
- * - Set: in a crouch, both hands stand above the forehead, palms up and forward;
- *   at the contact the legs extend and the hands rise overhead.
+ * - Set: in a crouch, both hands stand above the forehead, palms up, forward
+ *   and in, the fingers up, back and out and the thumbs toward each other (the
+ *   hand frame provisional); at the contact the legs extend and the hands rise
+ *   overhead.
  * - Ready: volleyball's ready stance, held `hold` seconds through `strokeEnd`
  *   with no stroke: in the dribble's crouch, each open hand before the waist
  *   in front of its shoulder, the palms facing each other and the forearms
@@ -345,6 +348,16 @@ export function planBallSport(
           lateral: "inside",
           distance: "close",
         });
+        // The set's hand frame, mirrored to this side.
+        const sign: number = side === "left" ? 1 : -1;
+        const facing: IAutoMovieVector3 = {
+          ...SET_HAND.facing,
+          x: sign * SET_HAND.facing.x,
+        };
+        const fingers: IAutoMovieVector3 = {
+          ...SET_HAND.fingers,
+          x: sign * SET_HAND.fingers.x,
+        };
         primitives.push(
           ...humanPlacedArm({
             body,
@@ -360,8 +373,8 @@ export function planBallSport(
                 crown(posture),
                 overhead(posture),
               )(stroke(t)),
-              facing: { x: 0, y: 1, z: 0 },
-              forward: local(posture, { x: 0, y: 0, z: 1 }),
+              facing: local(posture, facing),
+              forward: local(posture, fingers),
             }),
             bend: "raised",
           }),

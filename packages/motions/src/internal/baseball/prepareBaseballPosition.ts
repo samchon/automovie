@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -12,6 +13,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
@@ -22,7 +24,7 @@ import { CROUCH_KNEE } from "../everyday/CROUCH_KNEE";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 
 /**
- * The glove palm's attitude in the root frame: the palm's outward normal
+ * The glove palm's attitude along the root frame: the palm's outward normal
  * (`+Y`) turned to face ahead (`+Z`) and the fingers (`+Z`) up (`+Y`), a half
  * turn about `(0, 1, 1) / sqrt 2`: a catcher's target, open toward the pitch.
  */
@@ -65,7 +67,7 @@ export function prepareBaseballPosition(
       axis: "glove",
       value: params.glove,
       reason: "no measured study places a catcher's target, so the author must",
-      fix: "give the glove palm's centre in the root frame as the crouch begins, metres",
+      fix: "give the glove palm's centre from the standing pelvis along the root frame, metres",
     });
   // The fielder throws with the dominant hand and wears the glove on the
   // other.
@@ -118,13 +120,28 @@ export function prepareBaseballPosition(
     });
   const lowered: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
+  // The catcher's target stays where it is set as the action begins: from
+  // the standing pelvis along the root frame (the rig origin's frame, its
+  // origin moved to where the pelvis stands over it at rest), fixed in the
+  // world while the squat lowers the body beneath it.
   const glove: IAutoMovieMotionHumanEffectorGoal = catcher
     ? {
         effector: { type: "hand", side: gloved, surface: "palm" },
         target: {
-          type: "offset",
-          of: { type: "root" },
-          transform: { position: params.glove!, rotation: PRESENTED },
+          type: "world",
+          transform: AutoMovieMotionHumanFrame.prepareAt(context, {
+            target: {
+              type: "offset",
+              of: { type: "root" },
+              transform: {
+                position: AutoMovieEngineVector3.add(
+                  context.body.rest[AutoMovieEngineBoneIndex.hips]!,
+                  params.glove!,
+                ),
+                rotation: PRESENTED,
+              },
+            },
+          })(0),
         },
         align: "frame",
       }
@@ -155,6 +172,27 @@ export function prepareBaseballPosition(
         align: "contact",
         track: "live",
       };
+  const gloveArm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(lowered, {
+    phases,
+    side: gloved,
+    stages: [{ type: "goal", goal: glove, start: "ready", end: "relax" }],
+    start: "set",
+    back: "end",
+    shape: "flat",
+  });
+  // The bare hand reaches from the body the glove's reach leans, so the
+  // fielder's palm meets the glove where the lean carries it.
+  const bareArm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+    AutoMovieMotionHumanAuthoring.over(lowered, [gloveArm]),
+    {
+      phases,
+      side: throwing,
+      stages: [{ type: "goal", goal: bare, start: "ready", end: "relax" }],
+      start: "set",
+      back: "end",
+      shape: catcher ? "fist" : "flat",
+    },
+  );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "baseball",
     yields: ["head"],
@@ -162,24 +200,6 @@ export function prepareBaseballPosition(
     phases,
     base,
     decisive: "ready",
-    parts: [
-      crouched,
-      AutoMovieMotionHumanReach.arm(lowered, {
-        phases,
-        side: gloved,
-        stages: [{ type: "goal", goal: glove, start: "ready", end: "relax" }],
-        start: "set",
-        back: "end",
-        shape: "flat",
-      }),
-      AutoMovieMotionHumanReach.arm(lowered, {
-        phases,
-        side: throwing,
-        stages: [{ type: "goal", goal: bare, start: "ready", end: "relax" }],
-        start: "set",
-        back: "end",
-        shape: catcher ? "fist" : "flat",
-      }),
-    ],
+    parts: [crouched, gloveArm, bareArm],
   });
 }

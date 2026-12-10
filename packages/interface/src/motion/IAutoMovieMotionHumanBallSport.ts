@@ -29,8 +29,10 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * - Dig: in a crouch, both arms reach from the displayed shoulders, nearly
  *   straight, to a platform pointing 40 degrees below the horizontal, the palms
  *   together; the platform lifts 10 degrees at the contact.
- * - Set: in a crouch, both hands stand above the forehead, palms up and forward;
- *   at the contact the legs extend and the hands rise overhead.
+ * - Set: in a crouch, both hands stand above the forehead, palms up, forward
+ *   and in, the fingers up, back and out and the thumbs toward each other (the
+ *   hand frame provisional); at the contact the legs extend and the hands rise
+ *   overhead.
  * - Ready: volleyball's ready stance, held `hold` seconds: in a crouch, the
  *   hands open and apart before the waist, each in front of its shoulder, the
  *   palms facing each other and the forearms forward. No hand grips.
@@ -152,9 +154,11 @@ export namespace IAutoMovieMotionHumanBallSport {
 
     /**
      * Where the hand takes the ball, palm down and fingers ahead: the palm's
-     * centre in the performer's root frame (the pelvis, `+Z` ahead, `+Y` up,
-     * `+X` to the performer's left), metres, read live so a carrier's run
-     * carries it.
+     * centre from the pelvis along the performer's root frame (`+Z` ahead,
+     * `+Y` up, `+X` to the performer's left), metres. The origin is where the
+     * pelvis stands over the rig origin at rest, so `{ x: -0.25, y: 0.1, z:
+     * 0.25 }` is a right-handed dribble a little above hip height. Read live
+     * on the root, so a carrier's run carries it.
      */
     palm: IAutoMovieVector3;
 

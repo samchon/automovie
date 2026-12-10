@@ -570,7 +570,7 @@ describe("AutoMovieMotionHumanSport", () => {
  */
 describe("relay pass", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const PALM: IAutoMovieVector3 = { x: -0.25, y: -0.05, z: -0.35 };
+  const PALM: IAutoMovieVector3 = { x: -0.2, y: 0.1, z: -0.3 };
   const OFFSET = 2;
   const TIME = 3.5;
   const nclose = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
@@ -635,10 +635,14 @@ describe("relay pass", async () => {
       [
         "outgoing",
         {
+          // The palm from the pelvis's rest place over the rig origin.
           type: "offset",
           of: { type: "root" },
           transform: {
-            position: PALM,
+            position: AutoMovieEngineVector3.add(
+              body.rest[AutoMovieEngineBoneIndex.hips]!,
+              PALM,
+            ),
             rotation: { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2, w: 0 },
           },
         },
