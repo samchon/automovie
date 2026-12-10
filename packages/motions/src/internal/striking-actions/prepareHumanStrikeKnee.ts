@@ -104,9 +104,11 @@ export function prepareHumanStrikeKnee(
     ],
     names: { start: "launch", end: "recovered" },
   });
-  // The knee reaches only as far as its thigh: from beyond it, the stance
+  // The knee lies a thigh's length from its hip: from beyond that the stance
   // steps in by what the thigh lacks before the knee drives, as a stepping
-  // punch does by what the arm lacks.
+  // punch does by what the arm lacks, and from nearer it steps back. The foot
+  // farther along the travel moves first: the lead stepping in, the rear
+  // stepping back.
   const travel: IAutoMovieVector3 = AutoMovieMotionHumanGuard.advance(context, {
     side,
     effector: { type: "knee", side },
@@ -122,7 +124,6 @@ export function prepareHumanStrikeKnee(
         AutoMovieMotionHumanStep.shuffle(context, {
           phases,
           travel,
-          first: stance.lead,
           start: "start",
           end: "drive",
         }),
