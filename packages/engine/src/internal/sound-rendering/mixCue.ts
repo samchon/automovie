@@ -11,10 +11,11 @@ import { noiseStream } from "./noiseStream";
 import { seededNoise } from "./seededNoise";
 
 /**
- * Mix one cue into the stereo master: its source trim read at unit sample rate
- * under the authored fades, or the bus stand-in when the asset is absent.
+ * Mix one cue into the stereo master.
  *
- * No rate reconciliation extends the trim.
+ * The cue plays its source trim read at unit sample rate under the authored
+ * fades, or the bus stand-in when the asset is absent. No rate reconciliation
+ * extends the trim.
  *
  * @param pcm The interleaved stereo mix.
  * @param plan The sound plan.

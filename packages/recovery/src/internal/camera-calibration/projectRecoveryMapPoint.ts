@@ -12,8 +12,7 @@ import { isRecoveryCameraArithmeticOverflow } from "./isRecoveryCameraArithmetic
 import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
 /**
- * Project a world point into calibrated pixels and differentiate the pixel
- * chart.
+ * Project a world point into calibrated pixels, with both Jacobians.
  *
  * Camera Jacobian columns are a left rotation increment of R alone, in
  * radians, then an additive camera-frame increment of t. Point Jacobian

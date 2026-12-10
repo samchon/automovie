@@ -12,15 +12,14 @@ import { subtract } from "../vectors/vector3/subtract";
 import type { ISoundMass } from "./ISoundMass";
 
 /**
- * Combine an event's sampled subjects into the extended incoherent source they
- * add up to: where the sound comes from, how much of it there is, and how far
- * it is spread.
+ * Combine an event's sampled subjects into one extended incoherent source.
  *
- * Each member counts as one equal, mutually uncorrelated source, so subject
- * centroids combine by member count. The parallel-axis identity combines each
- * subject's modeled variance:
+ * The source says where the sound comes from, how much of it there is, and how
+ * far it is spread. Each member counts as one equal, mutually uncorrelated
+ * source, so subject centroids combine by member count. The parallel-axis
+ * identity combines each subject's modeled variance:
  *
- *     variance = sum_i n_i * (variance_i + |centroid_i - centroid|^2) / sum_i n_i
+ *     variance = sum_i n_i (variance_i + |centroid_i - centroid|^2) / sum_i n_i
  *
  * The sampler of each subject owns a group's own uniform-box radius.
  *

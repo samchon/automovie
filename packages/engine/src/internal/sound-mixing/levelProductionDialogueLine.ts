@@ -6,8 +6,7 @@ import type { ILevelProductionDialogueLineProps } from "./ILevelProductionDialog
 import type { ILevelProductionDialogueLineResult } from "./ILevelProductionDialogueLineResult";
 
 /**
- * Measure one dialogue line as the mixer places it and return the gain that
- * moves it to the dialogue target.
+ * Measure one dialogue line as the mixer places it, with its levelling gain.
  *
  * The mixer adds a mono line equally to both channels after its edge fade, so
  * the line is measured as that dual-mono stereo pair, which reads 3.01 LU above

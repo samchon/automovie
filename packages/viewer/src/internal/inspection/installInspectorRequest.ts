@@ -8,11 +8,11 @@ import type { IInspectorLive } from "./IInspectorLive";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";
 
 /**
- * Install a request's inspection on the mount's subject with the marks of the
- * placed second.
+ * Install a request's inspection on the mount's subject.
  *
- * When the scene refuses it, the applied request is installed again, so the
- * preceding inspection stays in force, and the refusal goes to `refused`.
+ * The inspection carries the placed second's marks. When the scene refuses it,
+ * the applied request is installed again, so the preceding inspection stays in
+ * force, and the refusal goes to `refused`.
  *
  * @param props The mount's live state, the request, the placed second, its
  *   trail marks and the refusal handler.

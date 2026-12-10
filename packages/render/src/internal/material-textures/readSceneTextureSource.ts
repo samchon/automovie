@@ -16,12 +16,12 @@ import { extentOf } from "./extentOf";
 import { readTextureUploadFormat } from "./readTextureUploadFormat";
 
 /**
- * Observe a decoded texture's two-dimensional extent and its supported upload
- * declarations without changing image, sampling or GPU state.
+ * Observe a decoded texture's extent and supported upload declarations.
  *
- * Compressed, array, volume, depth, framebuffer and render-target textures
- * report an unsupported format or an unknown allocation state on this decoded
- * image path. Manual mip data cannot certify native upload history.
+ * The extent is two-dimensional, and the read changes no image, sampling or
+ * GPU state. Compressed, array, volume, depth, framebuffer and render-target
+ * textures report an unsupported format or an unknown allocation state on this
+ * decoded image path. Manual mip data cannot certify native upload history.
  *
  * The Source and Texture uuids, which Three assigns once per object, describe
  * their sharing in this host. The engine keeps the sharing relation, not the

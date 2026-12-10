@@ -1,10 +1,11 @@
 import type { IAutoMovieRecoveryImagePointsNormalization } from "@automovie/interface";
 
 /**
- * Centre a nonempty pixel-point population and scale its mean Euclidean
- * distance to sqrt(2), as Hartley's normalized eight-point algorithm does.
+ * Normalize pixel points as Hartley's eight-point algorithm does.
  *
- * The normalization changes the fitting chart, never the source pixels.
+ * A nonempty population is centred, and scaled so its mean Euclidean distance
+ * is sqrt(2). The normalization changes the fitting chart, never the source
+ * pixels.
  *
  * @param points The matched image points, in pixels.
  * @returns The normalized coordinates and the row-major similarity transform.

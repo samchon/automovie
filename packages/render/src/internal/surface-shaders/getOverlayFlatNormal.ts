@@ -1,8 +1,9 @@
 import * as THREE from "three";
 
 /**
- * Return the module's one flat normal texel, so normal overlays have a tangent
- * frame to bend.
+ * Return the module's one flat normal texel.
+ *
+ * It gives normal overlays a tangent frame to bend.
  *
  * @returns The shared texture; consumers borrow it and never dispose it.
  */

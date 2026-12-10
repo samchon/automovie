@@ -6,8 +6,7 @@ import type {
 import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshApproximation";
 
 /**
- * Balances sampled normal displacement extrema within the supplied weight
- * bracket.
+ * Balances sampled normal displacement extrema within a weight bracket.
  *
  * Initial source nodes bracket the witnessed displacement peaks.
  * Golden-section refinement locates each peak between nodes; its source

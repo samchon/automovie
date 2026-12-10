@@ -3,8 +3,9 @@ import { IAutoMovieShotEventContract } from "@automovie/interface";
 import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 
 /**
- * One audible instant of a shot before it is placed on the film: a sampled
- * contract event or a recorded footfall.
+ * One audible instant of a shot before it is placed on the film.
+ *
+ * It is a sampled contract event or a recorded footfall.
  */
 export interface ISoundOccurrence {
   /** Event-contract id or footfall id, unique within the shot. */

@@ -9,15 +9,14 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Initialize a calibrated camera from at least six nonplanar world points
- * and paired pixel observations.
+ * Initialize a calibrated camera from world points and their pixels by DLT.
  *
- * Isotropic centroid and RMS normalization in both charts conditions the
- * 2N-by-12 DLT. The proper rotation is projected from its calibrated block,
- * and the same rotation then reverses the world centring in the translation,
- * which keeps origin and unit covariance when the noisy block is not rigid.
- * This nonminimal initializer does not support planar or rank-unresolved
- * designs.
+ * The design needs at least six nonplanar points. Isotropic centroid and RMS
+ * normalization in both charts conditions the 2N-by-12 DLT. The proper
+ * rotation is projected from its calibrated block, and the same rotation then
+ * reverses the world centring in the translation, which keeps origin and unit
+ * covariance when the noisy block is not rigid. This nonminimal initializer
+ * does not support planar or rank-unresolved designs.
  *
  * @param points The world points.
  * @param pixels The pixel observation paired with each point.

@@ -3,10 +3,10 @@ import type { IAutoMovieRandom } from "@automovie/interface";
 import { AutoMovieEngineRandom } from "../../random";
 
 /**
- * Prepare a seed's pinned counter-based Philox stream, once per mixed cue or
- * event.
+ * Prepare a seed's pinned counter-based Philox stream.
  *
- * The stream is not content identity.
+ * Each mixed cue or event prepares its stream once. The stream is not content
+ * identity.
  *
  * @param seed The cue's or event's seed.
  * @returns The noise stream.

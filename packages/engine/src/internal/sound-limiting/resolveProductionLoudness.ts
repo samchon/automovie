@@ -7,13 +7,12 @@ import { AutoMovieEngineEbuR128Loudness } from "../../sound/AutoMovieEngineEbuR1
 import { TRUE_PEAK_LIMITER } from "./TRUE_PEAK_LIMITER";
 
 /**
- * Resolve the loudness targets a mix applies: the production's intent when it
- * declares one, otherwise `AutoMovieEngineEbuR128Loudness`, with the dialogue
- * target and the limiter ceiling they imply.
+ * Resolve the loudness targets a mix applies.
  *
- * The dialogue target is the intent's `dialogueLufs` when present, otherwise
- * its `integratedLufs`. The ceiling is `maximumTruePeakDbtp` less
- * `TRUE_PEAK_LIMITER.ceilingMarginDb`.
+ * The targets are the production's intent when it declares one, otherwise
+ * `AutoMovieEngineEbuR128Loudness`. The dialogue target is the intent's
+ * `dialogueLufs` when present, otherwise its `integratedLufs`. The limiter
+ * ceiling is `maximumTruePeakDbtp` less `TRUE_PEAK_LIMITER.ceilingMarginDb`.
  *
  * @param intent The production's declared loudness intent, if any.
  * @returns The applied targets, their source, the dialogue target and the

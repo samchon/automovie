@@ -27,8 +27,7 @@ import { countRecoveryCompactScalars } from "./countRecoveryCompactScalars";
 import { evaluateRecoveryCompactCurve } from "./evaluateRecoveryCompactCurve";
 
 /**
- * Fits a chart with tangent-constrained cubic through quintic Bernstein
- * pieces.
+ * Fits a chart with tangent-constrained Bernstein pieces.
  *
  * Whole smooth charts are refitted with pieces of degree three to five, chosen
  * by their stored scalar count, and with optional positive bitangent conics.

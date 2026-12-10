@@ -4,8 +4,7 @@ import { EXPRESSION_PRESET_CHANNELS } from "./EXPRESSION_PRESET_CHANNELS";
 import { VISEME_PRESETS } from "./VISEME_PRESETS";
 
 /**
- * Map MPEG-4 viseme weights to the expression channels a VRM or imported model
- * receives.
+ * Map MPEG-4 viseme weights to a VRM or imported model's expression channels.
  *
  * Each viseme adds its weight to one of the five mouth presets and to that
  * preset's ARKit channels times their factors.

@@ -5,12 +5,14 @@ import type * as THREE from "three";
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 
 /**
- * Declare the polygon man as one jointed body for the placed-scene collision
- * check (`AutoMovieRenderCollisionSource.bindJointedBody`): its parts, the pairs
- * of them its contact profile never lets collide, and the human skin's give
- * (`AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE`, the motion tangle audit's
- * limit), so the check skips the excluded pairs, grades every other pair of
- * the body within the give as a resting contact and beyond it as an error.
+ * Declare the polygon man as one jointed body for the collision check.
+ *
+ * The placed-scene check (`AutoMovieRenderCollisionSource.bindJointedBody`)
+ * receives the parts, the part pairs the contact profile never lets collide,
+ * and the human skin's give (`AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE`,
+ * the motion tangle audit's limit), so the check skips the excluded pairs,
+ * grades every other pair of the body within the give as a resting contact
+ * and beyond it as an error.
  *
  * A drawn part belongs to the profile segment carrying the collider of its
  * name (`<bone>` or `<bone>.<run>`, as the profile names the hulls of the

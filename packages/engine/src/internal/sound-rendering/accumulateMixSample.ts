@@ -1,10 +1,10 @@
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 /**
- * Add one value to the Float32 mix, refusing a sum that leaves the Float32
- * range.
+ * Add one value to the Float32 mix.
  *
- * The limiter downstream would otherwise read an infinity.
+ * A sum that leaves the Float32 range is refused, since the limiter downstream
+ * would otherwise read an infinity.
  *
  * @param pcm The interleaved mix.
  * @param at The sample index to add to.

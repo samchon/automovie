@@ -11,8 +11,7 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Project a pixel fundamental matrix onto the essential manifold of the
- * supplied pinhole charts.
+ * Project a pixel fundamental matrix onto its charts' essential manifold.
  *
  * The equal-singular-value projection and the four-pose ambiguity follow
  * Hartley and Zisserman, chapter 9. Arrays are row-major.

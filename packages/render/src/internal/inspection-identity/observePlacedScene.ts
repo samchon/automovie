@@ -19,8 +19,7 @@ import { receivedCoverage } from "./receivedCoverage";
 import { withReceivedContact } from "./withReceivedContact";
 
 /**
- * Observe displayed native placement and the source checks selected for a
- * placed sample.
+ * Observe a placed sample's native placement and its selected source checks.
  *
  * The host settles every world matrix of the scene and the camera first, as
  * `observePlacedInspection` does. The observer reads each `matrixWorld` as

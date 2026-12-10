@@ -31,10 +31,10 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  * chart whose curvature keeps its sign, when its samples advance along its
  * chord within `toleranceMm` of it: a bend below its coordinates' roundoff
  * between close inflections, which every depth would otherwise refuse. That
- * primitive's end tangents are its
- * chord's, so G1 holds there only to the tolerance's bend. Incident endpoint
- * jets request exact right and left limits, so supplied breaks keep genuine
- * source corners without finite-difference displacements.
+ * primitive's end tangents are its chord's, so G1 holds there only to the
+ * tolerance's bend. Incident endpoint jets request exact right and left
+ * limits, so supplied breaks keep genuine source corners without
+ * finite-difference displacements.
  *
  * @param curve The planar source; its callbacks are borrowed and must be
  *   deterministic.

@@ -4,11 +4,10 @@ import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
 
 /**
- * Cross-dissolve two beauty poses of one scene through a caller-owned
- * compositor, optionally wrapping each draw.
+ * Cross-dissolve two beauty poses of one scene through a caller's compositor.
  *
- * Structural guide products select their dominant layer before rendering and
- * never use this beauty compositor.
+ * An optional `renderHalf` wraps each draw. Structural guide products select
+ * their dominant layer before rendering and never use this beauty compositor.
  *
  * @param renderer The renderer both halves draw with.
  * @param compositor The caller's compositor.

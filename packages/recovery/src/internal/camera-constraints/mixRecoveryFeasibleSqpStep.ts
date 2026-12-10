@@ -9,14 +9,14 @@ import {
 } from "../camera-calibration/isRecoveryCameraArithmeticOverflow";
 
 /**
- * Blend the untilted and tilted SQP steps at the nominal physical weight, or
- * at one larger weight that every original row supports.
+ * Blend the untilted and tilted SQP steps in the caller's chart.
  *
- * The first row is the objective's descent and each later row an original
- * constraint with its offset, all in the caller's chart. When the nominal
- * blend violates a row, an operation-scaled rounding margin chooses the
- * smallest supported larger weight. The margin selects a new step and never
- * relaxes a row. This numerical branch is not the ideal cubic-rate mixture.
+ * The blend takes the nominal physical weight, or one larger weight that every
+ * original row supports. The first row is the objective's descent and each
+ * later row an original constraint with its offset. When the nominal blend
+ * violates a row, an operation-scaled rounding margin chooses the smallest
+ * supported larger weight. The margin selects a new step and never relaxes a
+ * row. This numerical branch is not the ideal cubic-rate mixture.
  *
  * @param rows The objective row, then the original constraint rows.
  * @param sqp The untilted step.

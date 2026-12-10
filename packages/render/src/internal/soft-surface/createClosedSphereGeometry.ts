@@ -1,8 +1,7 @@
 import * as THREE from "three";
 
 /**
- * Create a complete sphere with one exact positional sample at its periodic
- * seam.
+ * Create a complete sphere with one exact positional sample at its seam.
  *
  * Finite segment counts use Three's floor/minimum normalization. The two UV
  * columns still have separate indices and texture coordinates, but the last

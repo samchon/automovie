@@ -1,8 +1,7 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 
 /**
- * Whether applying an inspection changes scene state that a placed observation
- * reads.
+ * Whether applying an inspection changes what a placed observation reads.
  *
  * `applyInspection` takes unselected objects off their layers
  * (`parts`, `hide`, `surface` off), overrides materials (`shade` other than

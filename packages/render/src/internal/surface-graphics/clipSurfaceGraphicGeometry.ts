@@ -5,11 +5,11 @@ import type { ISurfaceOutlinePoint } from "./ISurfaceOutlinePoint";
 import { signedTriangleArea2 } from "./signedTriangleArea2";
 
 /**
- * Clip a surface graphic's flat geometry to its surface's outline, so no
- * triangle paints where the face has no surface.
+ * Clip a surface graphic's flat geometry to its surface's outline.
  *
- * The geometry lies in the face frame's XZ plane, as every graphic mesh does.
- * The outline, a simple polygon in the same plane, is cut into triangles by
+ * No triangle then paints where the face has no surface. The geometry lies in
+ * the face frame's XZ plane, as every graphic mesh does. The outline, a simple
+ * polygon in the same plane, is cut into triangles by
  * `THREE.ShapeUtils.triangulateShape`; each of the geometry's triangles is
  * clipped against each outline triangle by Sutherland–Hodgman (Sutherland and
  * Hodgman 1974, "Reentrant Polygon Clipping", Communications of the ACM 17(1)),

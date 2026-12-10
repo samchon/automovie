@@ -52,16 +52,16 @@ import { resolveInspectorCamera } from "./resolveInspectorCamera";
 import { writeInspectorInspection } from "./writeInspectorInspection";
 
 /**
- * Mount a subject on the inspector's canvas and draw it every animation frame
- * at the playhead's second through the request's first view.
+ * Mount a subject on the inspector's canvas and draw it every animation frame.
  *
- * The instance is created at once and arrives later. On arrival the mount
- * checks its clock and raster, seeks it to the request's first second and
- * waits until it is ready there, lists its paths and that second's marks,
- * applies the newest request's inspection, sets the playhead's duration and
- * second, reports `ready` and schedules the first frame. When the scene
- * refuses the inspection, the mount applies the inspection of the request that
- * asks for nothing and reports the refusal through `refused`.
+ * Frames draw the playhead's second through the request's first view. The
+ * instance is created at once and arrives later. On arrival the mount checks
+ * its clock and raster, seeks it to the request's first second and waits until
+ * it is ready there, lists its paths and that second's marks, applies the
+ * newest request's inspection, sets the playhead's duration and second,
+ * reports `ready` and schedules the first frame. When the scene refuses the
+ * inspection, the mount applies the inspection of the request that asks for
+ * nothing and reports the refusal through `refused`.
  *
  * Each frame advances a playing playhead by the wall time since the last
  * frame, follows the host's size, and redraws when the playhead's snapshot or

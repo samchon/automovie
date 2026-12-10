@@ -11,13 +11,13 @@ import { loneCaptureFinding } from "./loneCaptureFinding";
 import { summarizeCaptureFindings } from "./summarizeCaptureFindings";
 
 /**
- * Compare this round's inspection findings with an earlier round's and decide
- * the round outcome from its errors.
+ * Compare this round's inspection findings with an earlier round's.
  *
- * Each finding identity, its `scope`, `check`, `key`, `code` and ordered
- * `paths`, is summarized per round by its worst observation across its
- * episodes, under compareInspectionFindings, the order the reducer
- * keeps an episode's worst witness by.
+ * The round outcome follows from this round's errors. Each finding identity,
+ * its `scope`, `check`, `key`, `code` and ordered `paths`, is summarized per
+ * round by its worst observation across its episodes, under
+ * compareInspectionFindings, the order the reducer keeps an episode's worst
+ * witness by.
  *
  * An identity only one round has is `fixed` or `new` only when the other round
  * checked its episode samples. An isolated second can match a recorded sample

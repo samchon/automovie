@@ -1,8 +1,8 @@
 /**
- * Count whole frames on the encoded grid by rounding the requested duration to
- * the nearest frame.
+ * Count whole frames on the encoded grid.
  *
- * A nonpositive rate or duration produces zero frames.
+ * The requested duration rounds to the nearest frame. A nonpositive rate or
+ * duration produces zero frames.
  *
  * @param fps The frame rate in frames per second.
  * @param durationSeconds The requested running time in seconds.

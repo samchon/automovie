@@ -1,6 +1,5 @@
 /**
- * Fold UTF-16 code units through 32-bit FNV-1a arithmetic to seed the
- * procedural palette.
+ * Seed the procedural palette by 32-bit FNV-1a over UTF-16 code units.
  *
  * Collisions are allowed, so the seed certifies no plan or asset identity.
  *
