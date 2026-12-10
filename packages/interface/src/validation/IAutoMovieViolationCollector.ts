@@ -93,8 +93,7 @@ export interface IAutoMovieViolationCollector {
   ): void;
 
   /**
-   * Wrap the current findings with canonical severity folding and shared
-   * storage.
+   * Return the collected errors and warnings separately in their collection order.
    */
   toValidation(): IAutoMovieConstraintValidation;
 }

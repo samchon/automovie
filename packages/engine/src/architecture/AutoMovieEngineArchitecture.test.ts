@@ -603,7 +603,7 @@ describe("AutoMovieEngineArchitecture.validateBuiltEnvironment operating shear",
       },
     );
     assert.ok(combined.success === false &&
-        combined.violations.some(
+        combined.errors.some(
           (violation: IAutoMovieConstraintViolation): boolean =>
             violation.path === "$input.openings[1].operation.states" &&
             violation.expected.includes("combined operating states") &&
@@ -626,7 +626,7 @@ describe("AutoMovieEngineArchitecture.validateBuiltEnvironment operating shear",
       },
     );
     assert.ok(distantResult.success === false &&
-        distantResult.violations.some(
+        distantResult.errors.some(
           (violation: IAutoMovieConstraintViolation): boolean =>
             violation.path.endsWith(".transform") &&
             violation.expected.includes("contains shear"),
@@ -641,7 +641,7 @@ describe("AutoMovieEngineArchitecture.validateBuiltEnvironment operating shear",
       },
     );
     assert.ok(overflowResult.success === false &&
-        overflowResult.violations.some(
+        overflowResult.errors.some(
           (violation: IAutoMovieConstraintViolation): boolean =>
             violation.path === "$input.elements[1].transform" &&
             violation.expected.includes("contains shear"),
@@ -1634,7 +1634,7 @@ describe("AutoMovieEngineArchitecture.validateDesignReference", (): void => {
       });
     return validation.success === true
       ? []
-      : validation.violations.map(
+      : validation.errors.map(
           (violation: IAutoMovieConstraintViolation): string => violation.path,
         );
   }
@@ -1897,7 +1897,7 @@ describe("AutoMovieEngineArchitecture.validateDesignReference", (): void => {
                     // The `success` comparison is restated only to narrow the union
                     // inside this closure.
                     validation.success === false &&
-                    validation.violations.some(
+                    validation.errors.some(
                       (violation: IAutoMovieConstraintViolation): boolean =>
                         violation.path === path,
                     ),
@@ -2336,6 +2336,7 @@ describe("AutoMovieEngineArchitecture.validateMaterialAssembly", (): void => {
   test("validate layer, finish and host-dimension contradictions beside admitted neighbors", (): void => {
     assert.deepEqual(judge(twoLayer()), {
         success: true,
+        data: undefined,
       }, "the baseline stack carries no violation");
 
     assert.deepEqual(namedFacts([
@@ -2594,9 +2595,9 @@ describe("AutoMovieEngineArchitecture.validateMaterialAssembly", (): void => {
         ): boolean {
           return (
             one.success === false &&
-            one.violations.length === 1 &&
-            one.violations[0]!.path === path &&
-            one.violations[0]!.expected.includes(fragment)
+            one.errors.length === 1 &&
+            one.errors[0]!.path === path &&
+            one.errors[0]!.expected.includes(fragment)
           );
         }
         assert.deepEqual(namedFacts([
@@ -2780,8 +2781,8 @@ describe("AutoMovieEngineArchitecture.validateMaterialAssembly", (): void => {
             return (
               hasViolation(judged, "range", "$input.layers") &&
               judged.success === false &&
-              judged.violations.length === 1 &&
-              judged.violations[0]!.expected.includes(
+              judged.errors.length === 1 &&
+              judged.errors[0]!.expected.includes(
                 "host thickness must be > 0",
               )
             );

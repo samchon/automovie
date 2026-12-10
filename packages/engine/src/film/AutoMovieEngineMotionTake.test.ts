@@ -89,12 +89,12 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
     );
     if (!cut.success) throw new Error("the three-entry cut must pass");
     const layout: IAutoMoviePreparePlaybackTimeline.IResult =
-      AutoMovieEnginePlayback.preparePlaybackTimeline(cut.sequence, [
+      AutoMovieEnginePlayback.preparePlaybackTimeline(cut.data.sequence, [
         shot,
         incoming,
       ]);
     const before: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
-      cut.sequence,
+      cut.data.sequence,
       layout,
       {
         outputSeconds: 0.2,
@@ -102,7 +102,7 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
       },
     );
     const after: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
-      cut.sequence,
+      cut.data.sequence,
       layout,
       {
         outputSeconds: 0.2,
@@ -115,17 +115,17 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
 
     const overlapSeconds: number = 0.575;
     refuses("take-overlap", (): unknown =>
-      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.sequence, layout, {
+      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.data.sequence, layout, {
         outputSeconds: overlapSeconds,
       }),
     );
     const outgoingOverlap: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
-      cut.sequence,
+      cut.data.sequence,
       layout,
       { outputSeconds: overlapSeconds, entry: 1 },
     );
     const incomingOverlap: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
-      cut.sequence,
+      cut.data.sequence,
       layout,
       { outputSeconds: overlapSeconds, entry: 2 },
     );
@@ -134,27 +134,27 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
         nclose(outgoingOverlap.sourceSeconds, 1.05) &&
         nclose(incomingOverlap.sourceSeconds, 0.025), "overlap keeps both source clocks");
     refuses("take-entry", (): unknown =>
-      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.sequence, layout, {
+      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.data.sequence, layout, {
         outputSeconds: overlapSeconds,
         entry: 0,
       }),
     );
 
     const end: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
-      cut.sequence,
+      cut.data.sequence,
       layout,
-      { outputSeconds: cut.runtime, side: "before" },
+      { outputSeconds: cut.data.runtime, side: "before" },
     );
     assert.ok(end.sourceSeconds === 2, "sequence end is the exact source end");
     refuses("take-side", (): unknown =>
-      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.sequence, layout, {
+      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.data.sequence, layout, {
         outputSeconds: 0,
         side: "before",
       }),
     );
     refuses("take-side", (): unknown =>
-      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.sequence, layout, {
-        outputSeconds: cut.runtime,
+      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.data.sequence, layout, {
+        outputSeconds: cut.data.runtime,
       }),
     );
 
@@ -176,12 +176,12 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
     );
     if (!collapsed.success) throw new Error("default-rate edit must pass");
     const collapsedLayout: IAutoMoviePreparePlaybackTimeline.IResult =
-      AutoMovieEnginePlayback.preparePlaybackTimeline(collapsed.sequence, [
+      AutoMovieEnginePlayback.preparePlaybackTimeline(collapsed.data.sequence, [
         steady,
         tiny,
       ]);
     const collapsedEnd: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
-      collapsed.sequence,
+      collapsed.data.sequence,
       collapsedLayout,
       { outputSeconds: 1, side: "before" },
     );

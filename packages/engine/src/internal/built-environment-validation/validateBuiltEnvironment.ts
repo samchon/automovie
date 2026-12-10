@@ -19,7 +19,7 @@ import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/Aut
 import { appendGraphCycles } from "../validation-shared/appendGraphCycles";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 import type { IValidateBuiltEnvironmentBoundaries } from "./IValidateBuiltEnvironmentBoundaries";
-import { appendNested } from "./appendNested";
+import { appendNested } from "../validation-shared/appendNested";
 import { validateBuiltBoundaries } from "./validateBuiltBoundaries";
 import { validateBuiltBuildings } from "./validateBuiltBuildings";
 import { validateBuiltCarriageService } from "./validateBuiltCarriageService";

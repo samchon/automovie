@@ -226,5 +226,5 @@ export function validateShotArtifact(
         camera,
       );
 
-  return toValidation(violations);
+  return toValidation(violations, (): void => undefined);
 }

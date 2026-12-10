@@ -1,8 +1,20 @@
-import type { IAutoMovieCutFailure } from "./IAutoMovieCutFailure";
-import type { IAutoMovieCutSuccess } from "./IAutoMovieCutSuccess";
+import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 
-/**
- * What `cutSequence` returns for one edit plan: the {@link IAutoMovieSequence}
- * the ASSEMBLE stage edited, or every contradiction that stopped it.
- */
-export type IAutoMovieCut = IAutoMovieCutSuccess | IAutoMovieCutFailure;
+/** Editorial validation of a cut and its source-shot requirements. */
+export type IAutoMovieCut = IAutoMovieValidation<
+  IAutoMovieCut.IData,
+  IAutoMovieConstraintError
+>;
+
+export namespace IAutoMovieCut {
+  /** Edited timeline ready for playback. */
+  export interface IData {
+    /** The cut list in the authored order. */
+    sequence: IAutoMovieSequence;
+
+    /** Output seconds including trims, playback rates and transition overlaps. */
+    runtime: number;
+  }
+}

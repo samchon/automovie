@@ -16,7 +16,7 @@ export function resolveMaterialAssembly(
   const validated: IAutoMovieConstraintValidation =
     validateMaterialAssembly(props);
   if (validated.success === false) {
-    const first: IAutoMovieConstraintViolation = validated.violations[0]!;
+    const first: IAutoMovieConstraintViolation = validated.errors[0]!;
     throw new Error(
       `material assembly "${props.assembly.id}" is invalid at ${first.path}: ${first.expected}`,
     );

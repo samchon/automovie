@@ -17,7 +17,6 @@ import {
   type IAutoMovieCompileDefinedShot,
   type IAutoMovieCompiledDefinedShot,
   type IAutoMoviePerformedShot,
-  type IAutoMoviePerformedShotSuccess,
   type IAutoMovieRealizeShotContract,
   type IAutoMovieRealizeShotContractProps,
   type IAutoMovieResolveBeatProps,
@@ -56,17 +55,23 @@ export namespace AutoMovieEngineShotContract {
     try {
       program = props.shot.build(props.context);
     } catch (error) {
+      const message: string = errorText(error);
       return {
         success: false,
-        diagnostics: [
+        errors: [
           {
             code: "builder-failed",
             phase: "build",
+            domain: "constraint",
+            kind: "type",
+            severity: "error",
             path: "$shot.build",
-            fact: `The registered builder threw ${errorText(error)}.`,
+            value: message,
+            expected: "The registered builder returns a deterministic shot program",
+            reason: `The registered builder threw ${message}.`,
             impact:
               "No deterministic program exists, so stage and motion validation cannot run.",
-            recovery:
+            fix:
               "Correct the named source operation or precondition and return an IAutoMovieShotProgram synchronously.",
           },
         ],
@@ -74,29 +79,28 @@ export namespace AutoMovieEngineShotContract {
     }
 
     let phase: IAutoMovieAuthoringDiagnostic["phase"] = "build";
+    const warnings: IAutoMovieAuthoringDiagnostic[] = [];
     try {
       const contract: IAutoMovieAuthoringDiagnostic[] =
         validateShotProgramContract(props.shot, program);
-      if (contract.length !== 0) return { success: false, diagnostics: contract };
+      if (contract.length !== 0) return { success: false, errors: contract };
 
       phase = "stage";
       const advice: IAutoMovieAuthoringDiagnostic[] = validateShotPhysicsAdvice(
         props.runtime.advice ?? [],
       );
-      if (advice.length !== 0) return { success: false, diagnostics: advice };
+      if (advice.length !== 0) return { success: false, errors: advice };
 
       const authoredStage: IAutoMovieStagedSet.IResult = AutoMovieEngineStage.stageScene(
         program.script,
         program.stage,
       );
+      warnings.push(...fromViolations("stage", authoredStage.warnings ?? []));
       if (authoredStage.success === false)
         return {
           success: false,
-          diagnostics: fromViolations(
-            "stage",
-            "stage-invalid",
-            authoredStage.errors,
-          ),
+          errors: fromViolations("stage", authoredStage.errors),
+          ...(warnings.length === 0 ? {} : { warnings }),
         };
 
       phase = "blocking";
@@ -106,22 +110,20 @@ export namespace AutoMovieEngineShotContract {
         program.blocking,
         props.runtime.previous,
       );
+      warnings.push(...fromViolations("blocking", blocked.warnings ?? []));
       if (blocked.success === false)
         return {
           success: false,
-          diagnostics: fromViolations(
-            "blocking",
-            "blocking-invalid",
-            blocked.violations,
-          ),
+          errors: fromViolations("blocking", blocked.errors),
+          ...(warnings.length === 0 ? {} : { warnings }),
         };
 
       phase = "stage";
       const prior: IPriorActors | null =
-        blocked.previous === null
+        blocked.data.previous === null
           ? null
           : new Map(
-              blocked.previous.actors.map(
+              blocked.data.previous.actors.map(
                 (
                   actor: IAutoMovieBeatEndActorState,
                 ): [string, IAutoMovieBeatEndActorState] => [actor.node, actor],
@@ -134,14 +136,13 @@ export namespace AutoMovieEngineShotContract {
               program.script,
               resumeStage(program.stage, prior),
             );
+      if (resumedStage !== authoredStage)
+        warnings.push(...fromViolations("stage", resumedStage.warnings ?? []));
       if (resumedStage.success === false)
         return {
           success: false,
-          diagnostics: fromViolations(
-            "stage",
-            "stage-invalid",
-            resumedStage.errors,
-          ),
+          errors: fromViolations("stage", resumedStage.errors),
+          ...(warnings.length === 0 ? {} : { warnings }),
         };
       const staged: IAutoMovieStagedSet = resumePoses(
         resumedStage.data,
@@ -172,30 +173,28 @@ export namespace AutoMovieEngineShotContract {
           restFrames: props.runtime.restFrames,
           targetAt: props.runtime.targetAt,
           gaits: props.runtime.gaits,
-          blocking: blocked.blocking,
+          blocking: blocked.data.blocking,
           shotId: props.shot.id,
-          previous: blocked.previous,
+          previous: blocked.data.previous,
           surfaceGraphics: program.surfaceGraphics,
           flames: program.flames,
           fonts: props.runtime.fonts,
         },
       );
+      warnings.push(...fromViolations("performance", performed.warnings ?? []));
       if (performed.success === false)
         return {
           success: false,
-          diagnostics: fromViolations(
-            "performance",
-            "performance-invalid",
-            performed.violations,
-          ),
+          errors: fromViolations("performance", performed.errors),
+          ...(warnings.length === 0 ? {} : { warnings }),
         };
 
-      const motions: IAutoMovieMotion[] = Object.values(performed.motions);
+      const motions: IAutoMovieMotion[] = Object.values(performed.data.motions);
       const source: IAutoMovieShotSourceOutput = {
         eventSamples: structuredClone(program.eventSamples),
         scene: staged.scene,
         motions,
-        shot: performed.shot,
+        shot: performed.data.shot,
       };
       phase = "contract";
       const measured: IAutoMovieRealizeShotContract.IResult = realizeShotContract(
@@ -225,31 +224,37 @@ export namespace AutoMovieEngineShotContract {
       if (measured.diagnostics.length !== 0)
         return {
           success: false,
-          diagnostics: measured.diagnostics.map(
+          ...(warnings.length === 0 ? {} : { warnings }),
+          errors: measured.diagnostics.map(
             (
               diagnostic: IAutoMovieDiagnostic,
             ): IAutoMovieAuthoringDiagnostic => ({
               code: "contract-realization-failed",
               phase: "contract",
               path: diagnostic.path ?? "$shot.contract",
-              fact: diagnostic.message,
+              domain: "constraint",
+              kind: "coverage",
+              severity: "error",
+              value: diagnostic.target,
+              expected: "The compiled artifact realizes the registered shot contract",
+              reason: diagnostic.message,
               impact:
                 "Independent scene, motion, event, or camera evidence does not realize the registered shot contract.",
-              recovery:
+              fix:
                 "Correct the authored stage, performance, event sample, or camera named by the fact; do not change contract prose to echo the current output.",
             }),
           ),
         };
 
       phase = "continuity";
-      const replantedNodes: string[] = performed.plants.map(
-          (entry: IAutoMoviePerformedShotSuccess["plants"][number]): string =>
+      const replantedNodes: string[] = performed.data.plants.map(
+          (entry: IAutoMoviePerformedShot.IPlant): string =>
             entry.node,
         );
       const continuityProps: IAutoMovieResolveBeatProps = {
         beat: props.shot.contract.beat,
         scene: staged.scene,
-        shot: performed.shot,
+        shot: performed.data.shot,
         motions,
         mounts: staged.mounts,
         plants: [
@@ -258,35 +263,45 @@ export namespace AutoMovieEngineShotContract {
               entry: NonNullable<IAutoMovieResolveBeatProps["plants"]>[number],
             ): boolean => replantedNodes.includes(entry.node) === false,
           ),
-          ...performed.plants,
+          ...performed.data.plants,
         ],
       };
       return {
         success: true,
-        source,
-        continuity: {
-          opening: resumeOpeningSnapshot(
-            AutoMovieEngineBeat.resolveBeatOpening(continuityProps),
-            prior,
-            staged.supports,
-          ),
-          closing: AutoMovieEngineBeat.resolveBeatEnd(continuityProps),
+        ...(warnings.length === 0 ? {} : { warnings }),
+        data: {
+          source,
+          continuity: {
+            opening: resumeOpeningSnapshot(
+              AutoMovieEngineBeat.resolveBeatOpening(continuityProps),
+              prior,
+              staged.supports,
+            ),
+            closing: AutoMovieEngineBeat.resolveBeatEnd(continuityProps),
+          },
+          realization: measured.realization,
+          advice: structuredClone(props.runtime.advice ?? []),
         },
-        realization: measured.realization,
-        advice: structuredClone(props.runtime.advice ?? []),
       };
     } catch (error) {
+      const message: string = errorText(error);
       return {
         success: false,
-        diagnostics: [
+        ...(warnings.length === 0 ? {} : { warnings }),
+        errors: [
           {
             code: "pipeline-failed",
             phase,
+            domain: "constraint",
+            kind: "type",
+            severity: "error",
             path: `$${phase}`,
-            fact: `The ${phase} pipeline threw ${errorText(error)}.`,
+            value: message,
+            expected: `The ${phase} phase completes its registered operation`,
+            reason: `The ${phase} pipeline threw ${message}.`,
             impact:
               "The public authoring boundary cannot publish a partially measured or partially validated shot.",
-            recovery:
+            fix:
               "Correct the runtime capability, authored value, or duplicate continuity input named by the fact, then compile the same registered export again.",
           },
         ],

@@ -899,7 +899,7 @@ describe("AutoMovieEngineSupportValidation detached bones", (): void => {
           "footViolationsV",
           (): boolean =>
             foot.success === false &&
-            foot.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+            foot.errors.some((v: IAutoMovieConstraintViolation): boolean =>
               v.expected.includes("not reachable"),
             ),
         ],
@@ -924,7 +924,7 @@ describe("AutoMovieEngineSupportValidation detached bones", (): void => {
           "centerViolationsV",
           (): boolean =>
             center.success === false &&
-            center.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+            center.errors.some((v: IAutoMovieConstraintViolation): boolean =>
               v.expected.includes("not reachable"),
             ),
         ],
@@ -954,7 +954,7 @@ describe("AutoMovieEngineSupportValidation detached bones", (): void => {
           "supportViolationsV",
           (): boolean =>
             support.success === false &&
-            support.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+            support.errors.some((v: IAutoMovieConstraintViolation): boolean =>
               v.expected.includes("not reachable"),
             ),
         ],
@@ -991,7 +991,7 @@ describe("AutoMovieEngineSupportValidation detached bones", (): void => {
           "capsuleViolationsV",
           (): boolean =>
             capsule.success === false &&
-            capsule.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+            capsule.errors.some((v: IAutoMovieConstraintViolation): boolean =>
               v.expected.includes("not reachable"),
             ),
         ],
@@ -1057,7 +1057,7 @@ describe("AutoMovieEngineSupportValidation detached bones", (): void => {
           "absentViolationsV",
           (): boolean =>
             absent.success === false &&
-            absent.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+            absent.errors.some((v: IAutoMovieConstraintViolation): boolean =>
               v.expected.includes("must exist"),
             ),
         ],
@@ -1065,7 +1065,7 @@ describe("AutoMovieEngineSupportValidation detached bones", (): void => {
           "absentViolationsV2",
           (): boolean =>
             absent.success === false &&
-            !absent.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+            !absent.errors.some((v: IAutoMovieConstraintViolation): boolean =>
               v.expected.includes("not reachable"),
             ),
         ],

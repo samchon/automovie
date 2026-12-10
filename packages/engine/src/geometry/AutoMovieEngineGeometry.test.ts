@@ -1180,7 +1180,7 @@ describe("AutoMovieEngineGeometry.mergeMeshes", (): void => {
     // 1.
     const combined: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes([a, b]);
     assert.deepEqual(vertices(combined), [0, 1, 2, 1, 0, 3], "shared edge");
-    assert.deepEqual(AutoMovieEngineShapeValidation.validateMeshTopology({ mesh: combined }), { success: true }, "manifold");
+    assert.deepEqual(AutoMovieEngineShapeValidation.validateMeshTopology({ mesh: combined }), { success: true, data: undefined }, "manifold");
     const remerged: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes([
       combined,
       a,

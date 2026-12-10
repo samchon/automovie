@@ -66,13 +66,13 @@ describe("AutoMovieEngineShapeValidation.validateMeshTopology", (): void => {
     function says(result: IAutoMovieConstraintValidation, word: string): boolean {
       return (
         result.success === false &&
-        result.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+        result.errors.some((v: IAutoMovieConstraintViolation): boolean =>
           v.expected.includes(word),
         )
       );
     }
     function pass(label: string, result: IAutoMovieConstraintValidation): void {
-      return assert.deepEqual(result, { success: true }, label);
+      return assert.deepEqual(result, { success: true, data: undefined }, label);
     }
 
     // 1.

@@ -2764,7 +2764,7 @@ describe("AutoMovieEngineAnalysis run contract", (): void => {
           "at least one metric",
         ),
       }, {
-        clean: { success: true },
+        clean: { success: true, data: undefined },
         stable: true,
         forgedSeal: true,
         forgedContents: true,

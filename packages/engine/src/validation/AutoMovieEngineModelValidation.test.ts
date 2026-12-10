@@ -716,7 +716,7 @@ describe("AutoMovieEngineModelValidation overlay textures", (): void => {
         "parts[0].material.overlays[0].baseColorTexture.u",
       ) &&
         measured.success === false &&
-        measured.violations[0]!.expected.includes(
+        measured.errors[0]!.expected.includes(
           "on overlays[0].baseColorTexture;",
         ), "a normalized overlay over a larger set is refused at its slot");
     assert.deepEqual(AutoMovieEngineModelValidation.validateTextureScale({
@@ -863,7 +863,7 @@ describe("AutoMovieEngineModelValidation model images", (): void => {
           "contradiction",
           (): boolean =>
             contradictory.success === false &&
-            contradictory.violations.some(
+            contradictory.errors.some(
               (violation: IAutoMovieConstraintViolation): boolean =>
                 violation.path.endsWith(".normalTexture") &&
                 violation.expected.startsWith('image "grid" of model "model-1"'),
@@ -1009,7 +1009,7 @@ describe("AutoMovieEngineModelValidation.validateProfileCapabilities", (): void 
   function violations(
     value: IAutoMovieConstraintValidation,
   ): IAutoMovieConstraintViolation[] {
-    return value.success ? [] : value.violations;
+    return value.success ? [] : [...value.errors];
   }
 
   function failsAt(
@@ -2047,7 +2047,7 @@ describe("AutoMovieEngineModelValidation.validateModel", (): void => {
         )
       )
         misses.push(
-          `${label} at ${path}: ${JSON.stringify(result.success ? (result.warnings ?? []) : result.violations.map((v) => [v.kind, v.path]))}`,
+          `${label} at ${path}: ${JSON.stringify(result.success ? (result.warnings ?? []) : result.errors.map((v) => [v.kind, v.path]))}`,
         );
     }
     const both: AutoMovieViolationKind[] = ["type", "range"];
@@ -2150,7 +2150,7 @@ describe("AutoMovieEngineModelValidation.validateModel", (): void => {
       const result: IAutoMovieConstraintValidation = validate(model);
       if (!result.success)
         misses.push(
-          `${label} refused: ${JSON.stringify(result.violations.map((v) => [v.kind, v.path]))}`,
+          `${label} refused: ${JSON.stringify(result.errors.map((v) => [v.kind, v.path]))}`,
         );
     }
 
@@ -2508,7 +2508,7 @@ describe("AutoMovieEngineModelValidation.validateModel materials", (): void => {
         )
       )
         misses.push(
-          `${label} at ${path}: ${JSON.stringify(result.success ? [] : result.violations.map((v) => [v.kind, v.path]))}`,
+          `${label} at ${path}: ${JSON.stringify(result.success ? [] : result.errors.map((v) => [v.kind, v.path]))}`,
         );
     }
     function color(patch: Partial<IAutoMovieColor>): IAutoMovieColor {

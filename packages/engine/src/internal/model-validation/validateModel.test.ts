@@ -42,7 +42,7 @@ const VALID_MODEL: IAutoMovieModel = {
 
 describe("validateModel", (): void => {
   test("admits a valid primitive model with resolved material references", (): void => {
-    assert.deepEqual(validateModel({ model: VALID_MODEL }), { success: true });
+    assert.deepEqual(validateModel({ model: VALID_MODEL }), { success: true, data: undefined });
   });
 
   test("refuses empty parts, unresolved part materials/bones, duplicate ids, and opaque materials with opacity < 1", (): void => {
@@ -68,7 +68,7 @@ describe("validateModel", (): void => {
     assert.equal(broken.success, false);
     if (broken.success) return;
 
-    const paths = broken.violations.map((v) => v.path);
+    const paths = broken.errors.map((v) => v.path);
     assert.ok(paths.includes("$input.materials[1].id"));
     assert.ok(paths.includes("$input.parts[0].material"));
     assert.ok(paths.includes("$input.parts[0].attachedBone"));
@@ -99,7 +99,7 @@ describe("validateModel", (): void => {
         },
       },
     });
-    assert.deepEqual(validateModel({ model: { ...VALID_MODEL, parts: [bar("thigh"), bar("shin"), sheath(["thigh", "shin"])] } }), { success: true });
+    assert.deepEqual(validateModel({ model: { ...VALID_MODEL, parts: [bar("thigh"), bar("shin"), sheath(["thigh", "shin"])] } }), { success: true, data: undefined });
 
     const skinned: IAutoMovieModel["parts"][number] = { ...sheath(["thigh", "shin"]), id: "cuff" };
     const flat = { ...rest, scale: { x: 1, y: 0, z: 1 } };
@@ -112,7 +112,7 @@ describe("validateModel", (): void => {
     assert.equal(refused.success, false);
     if (refused.success) return;
     assert.deepEqual(
-      refused.violations.map((v) => v.path).filter((path) => path.startsWith("$input.parts[2]")),
+      refused.errors.map((v) => v.path).filter((path) => path.startsWith("$input.parts[2]")),
       [
         "$input.parts[2].attachedBone",
         "$input.parts[2].geometry.mesh.partSkin.binds",

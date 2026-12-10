@@ -106,7 +106,7 @@ describe("AutoMovieEngineFluid.validateWaterFeatures", () => {
     // 1 s * sqrt(8 * 2) * sqrt(1/0.25 + 1/0.25) = 4 sqrt(8), one past the limit of 1.
     assert.ok(!unstable.success);
     assert.ok(
-      unstable.violations.some(
+      unstable.errors.some(
         (item): boolean =>
           item.path === "$input.domains[0].solver.fixedStepSeconds" &&
           item.kind === "range" &&

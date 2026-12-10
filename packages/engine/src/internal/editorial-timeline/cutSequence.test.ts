@@ -25,7 +25,7 @@ function shot(id: string, duration: number): IAutoMovieShot {
 function filed(cut: IAutoMovieCut, kind: AutoMovieViolationKind, path: string): boolean {
   return (
     cut.success === false &&
-    cut.violations.some(
+    cut.errors.some(
       (violation): boolean => violation.kind === kind && violation.path === path,
     )
   );
@@ -53,14 +53,14 @@ describe("cutSequence", (): void => {
     );
     assert.equal(cut.success, true);
     if (cut.success !== true) return;
-    assert.equal(cut.sequence.id, "seq-duel");
-    assert.equal(cut.sequence.fps, 24);
+    assert.equal(cut.data.sequence.id, "seq-duel");
+    assert.equal(cut.data.sequence.fps, 24);
     assert.deepEqual(
-      cut.sequence.shots.map((entry: IAutoMovieSequenceEntry): string => entry.shot),
+      cut.data.sequence.shots.map((entry: IAutoMovieSequenceEntry): string => entry.shot),
       ["shot:beat-1", "shot:beat-2", "shot:beat-1"],
     );
     // 3 s + the 2 s trim + 3 s, less the 0.5 s dissolve overlap.
-    assert.equal(cut.runtime, 3 + 2 + 3 - 0.5);
+    assert.equal(cut.data.runtime, 3 + 2 + 3 - 0.5);
   });
 
   test("a duplicated source shot id is refused at its second declaration", (): void => {

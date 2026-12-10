@@ -774,10 +774,10 @@ describe("AutoMovieEngineKinematics.prepareResolveLookAt", (): void => {
     assert.deepEqual([
         admitted.success
           ? (admitted.warnings?.length ?? 0)
-          : admitted.violations.length,
+          : admitted.errors.length,
         rolled.success
           ? (rolled.warnings?.length ?? 0) > 0
-          : rolled.violations.length > 0,
+          : rolled.errors.length > 0,
       ], [0, true], "default ROM admits the gaze and refuses an eye roll");
   });
 });

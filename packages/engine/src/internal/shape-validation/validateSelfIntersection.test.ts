@@ -56,7 +56,7 @@ function check(rightY: number, extra: object = {}): IAutoMovieConstraintValidati
 }
 
 const findings = (result: IAutoMovieConstraintValidation): IAutoMovieConstraintViolation[] =>
-  result.success ? (result.warnings ?? []) : result.violations;
+  [...(result.success ? [] : result.errors), ...(result.warnings ?? [])];
 
 describe("validateSelfIntersection", (): void => {
   test("crossing centerlines warn at every sample by the summed radii", (): void => {
@@ -77,7 +77,7 @@ describe("validateSelfIntersection", (): void => {
   });
 
   test("a declared physics intent suppresses the near-contact warnings", (): void => {
-    assert.deepEqual(check(0, { physicsIntent: "embrace" }), { success: true });
+    assert.deepEqual(check(0, { physicsIntent: "embrace" }), { success: true, data: undefined });
   });
 
   test("a nonpositive sample rate is refused before any pose is read", (): void => {

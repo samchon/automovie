@@ -11,7 +11,7 @@ export function requireValidDesignLineage(
 ): void {
   const validated: IAutoMovieConstraintValidation = validateDesignLineage({ lineage });
   if (validated.success === false) {
-    const first: IAutoMovieConstraintViolation = validated.violations[0]!;
+    const first: IAutoMovieConstraintViolation = validated.errors[0]!;
     throw new Error(
       `design lineage "${lineage.id}" is invalid at ${first.path}: ${first.expected}`,
     );

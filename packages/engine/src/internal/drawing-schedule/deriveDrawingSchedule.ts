@@ -35,8 +35,8 @@ export function deriveDrawingSchedule(
     environment,
   });
   if (validated.success === false) {
-    const first: (typeof validated.violations)[number] =
-      validated.violations[0]!;
+    const first: (typeof validated.errors)[number] =
+      validated.errors[0]!;
     throw new Error(
       `built environment "${environment.id}" is invalid at ${first.path}: ${first.expected}`,
     );

@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineArchitecture } from "../architecture/AutoMovieEngineArchitecture";
 import { AutoMovieEngineFluid } from "../fluid/AutoMovieEngineFluid";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
+import { hasWarning } from "../internal/test/archetypes/hasWarning";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { validationHasNoWarnings } from "../internal/test/archetypes/validationHasNoWarnings";
 import { validationHasWarning } from "../internal/test/archetypes/validationHasWarning";
@@ -394,7 +395,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
           "overshoot",
           (): boolean =>
             starved.success === false &&
-            starved.violations.some(
+            starved.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 nclose(item.overshoot ?? -1, 0.0003, 1e-15),
             ),
@@ -792,14 +793,14 @@ describe("AutoMovieEngineService network defects", (): void => {
           () =>
             hasViolation(portMedium, "type", "$input.nodes[9].ports[0].medium") &&
             portMedium.success === false &&
-            portMedium.violations.length === 1,
+            portMedium.errors.length === 1,
         ],
         [
           "unit",
           () =>
             hasViolation(portUnit, "type", "$input.nodes[9].ports[0].unit") &&
             portUnit.success === false &&
-            portUnit.violations.length === 1,
+            portUnit.errors.length === 1,
         ],
       ]), { medium: true, unit: true }, "one port disagreeing with its system is caught without accusing the system");
 
@@ -823,7 +824,7 @@ describe("AutoMovieEngineService network defects", (): void => {
     );
     assert.deepEqual(namedFacts([
         ["stub", () => hasViolation(stub, "type", "$input.nodes[8].ports[2]")],
-        ["alone", () => stub.success === false && stub.violations.length === 1],
+        ["alone", () => stub.success === false && stub.errors.length === 1],
       ]), { stub: true, alone: true }, "a port no run joins is a stub, and the only finding");
 
     const overloadedNetwork: IAutoMovieServiceNetwork = withPort(
@@ -844,7 +845,7 @@ describe("AutoMovieEngineService network defects", (): void => {
           "overshoot",
           () =>
             overloaded.success === false &&
-            overloaded.violations.some(
+            overloaded.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 nclose(item.overshoot ?? -1, 0.01, 1e-12),
             ),
@@ -852,7 +853,7 @@ describe("AutoMovieEngineService network defects", (): void => {
         [
           "alone",
           () =>
-            overloaded.success === false && overloaded.violations.length === 1,
+            overloaded.success === false && overloaded.errors.length === 1,
         ],
       ]), { reported: true, overshoot: true, alone: true }, "declared demand beyond declared capacity is refused with its overshoot");
 
@@ -935,7 +936,7 @@ describe("AutoMovieEngineService network defects", (): void => {
               "overshoot",
               () =>
                 discharging.success === false &&
-                discharging.violations.some(
+                discharging.errors.some(
                   (item: IAutoMovieConstraintViolation): boolean =>
                     nclose(item.overshoot ?? -1, 0.0005, 1e-15),
                 ),
@@ -979,7 +980,7 @@ describe("AutoMovieEngineService network defects", (): void => {
               "named",
               () =>
                 strayPort.success === false &&
-                strayPort.violations.some(
+                strayPort.errors.some(
                   (item: IAutoMovieConstraintViolation): boolean =>
                     item.expected.includes(
                       'service port "bath-light-in" of node "bath-light" stands outside logical space "bath"',
@@ -990,7 +991,7 @@ describe("AutoMovieEngineService network defects", (): void => {
               "nodeUnaccused",
               () =>
                 strayPort.success === false &&
-                strayPort.violations.every(
+                strayPort.errors.every(
                   (item: IAutoMovieConstraintViolation): boolean =>
                     item.path !== "$input.nodes[13].position",
                 ),
@@ -999,7 +1000,7 @@ describe("AutoMovieEngineService network defects", (): void => {
               "onlyDefect",
               () =>
                 strayPort.success === false &&
-                strayPort.violations.filter(
+                strayPort.errors.filter(
                   (item: IAutoMovieConstraintViolation): boolean =>
                     item.severity === "error",
                 ).length === 1,
@@ -1023,7 +1024,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             ["orphan", () => hasViolation(orphan, "type", "$input.nodes[9]")],
             [
               "exactly",
-              () => orphan.success === false && orphan.violations.length === 3,
+              () => orphan.success === false && orphan.errors.length === 3,
             ],
           ]), { emitterStub: true, consumerStub: true, orphan: true, exactly: true }, "deleting one branch leaves two stubs and one orphan, and nothing else");
         const missingRoot: IAutoMovieConstraintValidation = refuse(
@@ -1117,7 +1118,7 @@ describe("AutoMovieEngineService network defects", (): void => {
             ],
             [
               "outsideAlone",
-              () => outside.success === false && outside.violations.length === 1,
+              () => outside.success === false && outside.errors.length === 1,
             ],
           ]), { space: true, element: true, outside: true, outsideAlone: true }, "a node must name a real space and element, and stand inside that space");
         const state: IAutoMovieConstraintValidation = refuse(
@@ -1511,7 +1512,7 @@ describe("AutoMovieEngineService network geometry", (): void => {
           "ownFeedExempt",
           (): boolean =>
             obstruction.success === false &&
-            obstruction.violations.every(
+            obstruction.errors.every(
               (item: IAutoMovieConstraintViolation): boolean =>
                 item.value !== "air-run",
             ),
@@ -1842,19 +1843,19 @@ describe("AutoMovieEngineService penetration seals", (): void => {
           "message",
           (): boolean =>
             bare.success === false &&
-            bare.violations.some((item: IAutoMovieConstraintViolation): boolean =>
+            bare.errors.some((item: IAutoMovieConstraintViolation): boolean =>
               item.expected.includes("crossing between logical spaces"),
             ),
         ],
         [
           "orphanedPlantSleeve",
-          (): boolean => hasViolation(bare, "coverage", "$input.penetrations[0]"),
+          (): boolean => hasWarning(bare, "coverage", "$input.penetrations[0]"),
         ],
         [
           "orphanedBathSleeve",
-          (): boolean => hasViolation(bare, "coverage", "$input.penetrations[1]"),
+          (): boolean => hasWarning(bare, "coverage", "$input.penetrations[1]"),
         ],
-        ["exactly", (): boolean => violationCount(bare) === 3],
+        ["exactly", (): boolean => violationCount(bare) === 1 && bare.warnings?.length === 2],
       ]), {
         crossing: true,
         message: true,
@@ -1915,7 +1916,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
           "overshoot",
           (): boolean =>
             tight.success === false &&
-            tight.violations.some(
+            tight.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 nclose(item.overshoot ?? -1, 0.015, 1e-12),
             ),
@@ -2114,7 +2115,7 @@ describe("AutoMovieEngineService penetration seals", (): void => {
           (): boolean =>
             hasViolation(offPlane, "range", "$input.penetrations[1].position") &&
             offPlane.success === false &&
-            offPlane.violations.some(
+            offPlane.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 nclose(item.overshoot ?? -1, 0.4, 1e-12),
             ) &&
@@ -2407,7 +2408,7 @@ describe("AutoMovieEngineService run defects", (): void => {
           "difference",
           (): boolean =>
             section.success === false &&
-            section.violations.every(
+            section.errors.every(
               (item: IAutoMovieConstraintViolation): boolean =>
                 nclose(item.overshoot ?? -1, 0.001, 1e-12),
             ),
@@ -2536,7 +2537,7 @@ describe("AutoMovieEngineService run defects", (): void => {
           "gapMeasured",
           (): boolean =>
             drifted.success === false &&
-            drifted.violations.some(
+            drifted.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 nclose(item.overshoot ?? -1, 0.25, 1e-12),
             ),
@@ -2685,7 +2686,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
           "oneZonePerSpace",
           () =>
             identity.success === false &&
-            identity.violations.some(
+            identity.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 item.path === "$input.zones[3].space" &&
                 item.expected.includes('already carries wet zone "bath-zone"'),
@@ -2714,7 +2715,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
         const at: string[] =
           invalid.success === true
             ? []
-            : invalid.violations
+            : invalid.errors
                 .filter(
                   (item: IAutoMovieConstraintViolation): boolean =>
                     item.kind === "range" &&
@@ -2818,7 +2819,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
           () =>
             hasViolation(uncovered, "coverage", "$input.zones[0].membrane") &&
             uncovered.success === false &&
-            uncovered.violations.some(
+            uncovered.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 item.expected.includes('"bath-shell" is uncovered'),
             ),
@@ -2868,7 +2869,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
           "immersedHandsOverToWet",
           () =>
             tiered.success === false &&
-            tiered.violations.some(
+            tiered.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 item.path === "$input.zones[0].thresholds" &&
                 item.expected.includes(
@@ -2880,7 +2881,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
           "theWetterSideOwesNothingThere",
           () =>
             tiered.success === false &&
-            tiered.violations.every(
+            tiered.errors.every(
               (item: IAutoMovieConstraintViolation): boolean =>
                 item.path !== "$input.zones[1].thresholds",
             ),
@@ -2943,7 +2944,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
           "elsewhere",
           () =>
             drains.success === false &&
-            drains.violations.some(
+            drains.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 item.path === "$input.zones[0].drains[1]" &&
                 item.expected.includes('stands in space "hall"'),
@@ -2953,7 +2954,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
           "noWastePort",
           () =>
             drains.success === false &&
-            drains.violations.some(
+            drains.errors.some(
               (item: IAutoMovieConstraintViolation): boolean =>
                 item.path === "$input.zones[0].drains[2]" &&
                 item.expected.includes("carries no outgoing waste-water port"),
@@ -2983,7 +2984,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
                 // The `success` comparison is restated only to narrow the union
                 // inside this closure.
                 strandedDrain.success === false &&
-                strandedDrain.violations.some(
+                strandedDrain.errors.some(
                   (item: IAutoMovieConstraintViolation): boolean =>
                     item.path === "$input.zones[0].drains[0]" &&
                     item.expected.includes("carries no outgoing waste-water port"),

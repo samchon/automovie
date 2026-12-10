@@ -13,6 +13,7 @@ import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEn
 import { softBodyRestBuffer } from "../soft-body-lattice/softBodyRestBuffer";
 import { validateSoftBodyDomain } from "../soft-body-validation/validateSoftBodyDomain";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { appendNested } from "../validation-shared/appendNested";
 import type { IValidateSoftFurnishingsPoint } from "./IValidateSoftFurnishingsPoint";
 import { validateAutoMovieSoftFurnishingDomainOwnership } from "./validateAutoMovieSoftFurnishingDomainOwnership";
 
@@ -30,7 +31,8 @@ export function validateSoftFurnishings(
   if (props.domainOwnership !== "prevalidated") {
     const ownership: IAutoMovieConstraintValidation =
       validateAutoMovieSoftFurnishingDomainOwnership(furnishings);
-    if (ownership.success === false) out.items.push(...ownership.violations);
+    if (!ownership.success) out.items.push(...ownership.errors);
+    out.items.push(...(ownership.warnings ?? []));
   }
 
   domains.forEach((domain: IAutoMovieSoftBodyDomain, index: number): void => {
@@ -51,12 +53,9 @@ export function validateSoftFurnishings(
     // its measured overshoot and its severity, so a binding report reads as the
     // same finding `validateSoftBodyDomain` would give, at the address the
     // binding knows the domain by.
-    if (validation.success === false)
-      for (const item of validation.violations)
-        out.items.push({
-          ...item,
-          path: item.path.replace("$input", `${root}.domains[${index}]`),
-        });
+    appendNested(out, validation, (path: string): string =>
+      path.replace("$input", `${root}.domains[${index}]`),
+    );
   });
 
   furnishings.forEach(

@@ -112,7 +112,7 @@ export function createFilmPropPlacementScenario(): {
     const result: IAutoMovieConstraintValidation = validate(props, set, environments);
     return (
       result.success === false &&
-      result.violations.some(
+      result.errors.some(
         (item: IAutoMovieConstraintViolation): boolean =>
           item.path === path &&
           (message === undefined || item.expected.includes(message)),

@@ -10,13 +10,13 @@ import { validateWetZones } from "./validateWetZones";
 
 const defects = (network: IAutoMovieServiceNetwork): string[][] => {
   const result: IAutoMovieConstraintValidation = validateWetZones({ network, environment: serviceEnvironment() });
-  return result.success ? [] : result.violations.map(({ path, expected }): string[] => [path, expected]);
+  return result.success ? [] : result.errors.map(({ path, expected }): string[] => [path, expected]);
 };
 const bath = (fields: Partial<IAutoMovieWetZone>): IAutoMovieServiceNetwork =>
   withZone(serviceNetwork(), "bath-zone", (zone: IAutoMovieWetZone): IAutoMovieWetZone => ({ ...zone, ...fields }));
 
 void test("admits the bathhouse zones", (): void => {
-  assert.deepEqual(validateWetZones({ network: serviceNetwork(), environment: serviceEnvironment() }), { success: true });
+  assert.deepEqual(validateWetZones({ network: serviceNetwork(), environment: serviceEnvironment() }), { success: true, data: undefined });
 });
 
 void test("requires a tanked zone to waterproof every boundary, fall and drain", (): void => {

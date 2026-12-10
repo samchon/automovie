@@ -13,8 +13,8 @@ export function foldConstraintFindings(
     const finding: IAutoMovieConstraintError = {
       ...violation,
       domain: "constraint",
-      reason: violation.expected,
-      fix: `Correct the authored value at ${violation.path} to meet the stated condition`,
+      reason: violation.reason ?? violation.expected,
+      fix: violation.fix ?? `Use a value for ${violation.path} that meets the requirement (${violation.expected})`,
     };
     (finding.severity === "error" ? errors : warnings).push(finding);
   }

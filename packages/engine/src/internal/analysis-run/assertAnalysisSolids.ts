@@ -21,7 +21,7 @@ export function assertAnalysisSolids(
     validateSolidPlanes(solid.planes, `${label}.planes`, label, out);
     const validated: IAutoMovieConstraintValidation = out.toValidation();
     if (validated.success === false) {
-      const first: IAutoMovieConstraintViolation = validated.violations[0]!;
+      const first: IAutoMovieConstraintViolation = validated.errors[0]!;
       throw new Error(
         `${label} "${solid.id}" is malformed at ${first.path}: ${first.expected}`,
       );

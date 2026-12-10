@@ -50,7 +50,7 @@ function skate(contacts: IAutoMovieFootContactWindow[], extra: { sampleRate?: nu
 }
 
 function rows(validation: IAutoMovieConstraintValidation): IAutoMovieConstraintViolation[] {
-  return validation.success ? (validation.warnings ?? []) : validation.violations;
+  return [...(validation.success ? [] : validation.errors), ...(validation.warnings ?? [])];
 }
 
 describe("validateFootSkate", (): void => {
@@ -67,8 +67,8 @@ describe("validateFootSkate", (): void => {
   });
 
   test("a generous limit or a declared physics intent is clean", (): void => {
-    assert.deepEqual(skate([{ bone: "leftFoot", start: 0, end: 1, maxHorizontalSpeed: 0.25 }]), { success: true });
-    assert.deepEqual(skate([{ bone: "leftFoot", start: 0, end: 1, maxHorizontalSpeed: 0.05 }], { physicsIntent: "moonwalk" }), { success: true });
+    assert.deepEqual(skate([{ bone: "leftFoot", start: 0, end: 1, maxHorizontalSpeed: 0.25 }]), { success: true, data: undefined });
+    assert.deepEqual(skate([{ bone: "leftFoot", start: 0, end: 1, maxHorizontalSpeed: 0.05 }], { physicsIntent: "moonwalk" }), { success: true, data: undefined });
   });
 
   test("an undeclared or detached bone and a negative limit are refused", (): void => {

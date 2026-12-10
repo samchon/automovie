@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieCut,
-  IAutoMovieCutSuccess,
   IAutoMovieEditorialMarker,
   IAutoMovieEditPlan,
   IAutoMovieInteractionEvent,
@@ -57,16 +56,16 @@ test("assembles playable shot sequences and rejects invalid entries", (): void =
   );
   assert.deepEqual(cut.success, true, "success");
   if (cut.success === true) {
-    assert.deepEqual(cut.sequence.id, "seq-duel", "sequence id");
-    assert.deepEqual(cut.sequence.fps, 24, "fps");
+    assert.deepEqual(cut.data.sequence.id, "seq-duel", "sequence id");
+    assert.deepEqual(cut.data.sequence.fps, 24, "fps");
     assert.deepEqual(
-      cut.sequence.shots.map(
+      cut.data.sequence.shots.map(
         (entry: IAutoMovieSequenceEntry): string => entry.shot,
       ),
       ["shot:beat-1", "shot:beat-2", "shot:beat-1"],
       "order",
     );
-    assert.equal(nclose(cut.runtime, 7.5, 1e-12), true, "runtime");
+    assert.equal(nclose(cut.data.runtime, 7.5, 1e-12), true, "runtime");
   }
 
   const duplicate = AutoMovieEngineEditorial.cutSequence(
@@ -216,10 +215,10 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     };
     const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [shot]);
     if (!cut.success) throw new Error("both symbolic trims must be admitted");
-    assert.ok(nclose(cut.runtime, 1.5), "retimed runtime");
+    assert.ok(nclose(cut.data.runtime, 1.5), "retimed runtime");
     // The whole entry is compared, so a symbolic `trimByEvents` left on the
     // normalized entry is a difference; every bound is an exact binary fraction.
-    const normalized: IAutoMovieSequenceEntry[] = cut.sequence.shots;
+    const normalized: IAutoMovieSequenceEntry[] = cut.data.sequence.shots;
     const expected: IAutoMovieSequenceEntry[] = [
       {
         shot: shot.id,
@@ -238,7 +237,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     ];
     assert.deepEqual(normalized, expected, "symbolic bounds become the two source spans");
     const seamPlays: IAutoMoviePlaybackEvent[] =
-      AutoMovieEngineEditorial.sequenceEventTimeline(cut.sequence, [shot]).filter(
+      AutoMovieEngineEditorial.sequenceEventTimeline(cut.data.sequence, [shot]).filter(
         (event): boolean => event.id === seam.id,
       );
     assert.ok(seamPlays.length === 1 &&
@@ -271,7 +270,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       );
       return result.success
         ? []
-        : result.violations.map(
+        : result.errors.map(
             (item: IAutoMovieConstraintViolation): string => item.path,
           );
     }
@@ -324,15 +323,15 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     );
     if (!boundary.success)
       throw new Error("the exact symbolic end must be retained");
-    const lowered: IAutoMovieTrim = boundary.sequence.shots[0]!.trim!;
+    const lowered: IAutoMovieTrim = boundary.data.sequence.shots[0]!.trim!;
     assert.ok(lowered.duration === 0.007999999999999998 &&
         lowered.start + lowered.duration < short.duration, "lowered duration is the binary64 predecessor of 0.008");
-    assert.ok(boundary.sequence.shots[0]!.exactSourceEnd === short.duration &&
-        AutoMovieEngineEditorial.sequenceEventTimeline(boundary.sequence, [
+    assert.ok(boundary.data.sequence.shots[0]!.exactSourceEnd === short.duration &&
+        AutoMovieEngineEditorial.sequenceEventTimeline(boundary.data.sequence, [
           short,
         ]).some(
           (event): boolean =>
-            event.id === end.id && event.globalTime === boundary.runtime,
+            event.id === end.id && event.globalTime === boundary.data.runtime,
         ), "the selected end maps exactly to the output end");
 
     const numeric: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
@@ -349,7 +348,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       },
       [short],
     );
-    assert.deepEqual(numeric.success ? [] : numeric.violations.map((item): string => item.path), ["$input.entries[0].trim"], "numeric overshoot keeps its existing violation path");
+    assert.deepEqual(numeric.success ? [] : numeric.errors.map((item): string => item.path), ["$input.entries[0].trim"], "numeric overshoot keeps its existing violation path");
 
     const before: IAutoMovieInteractionEvent = {
       ...start,
@@ -399,7 +398,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       );
       if (!result.success) throw new Error(label + " span must be admitted");
       const events: IAutoMoviePlaybackEvent[] =
-        AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [
+        AutoMovieEngineEditorial.sequenceEventTimeline(result.data.sequence, [
           exactShot,
         ]);
       assert.deepEqual(events.map((event): string => event.id), [start.id, seam.id, end.id], label + " keeps only the three inside events");
@@ -418,7 +417,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     );
     assert.deepEqual(excluded.success
         ? []
-        : excluded.violations.map((item): string => item.path), ["$input.requiredEvents[0].event", "$input.requiredEvents[1].event"], "each excluded event reports its requirement path");
+        : excluded.errors.map((item): string => item.path), ["$input.requiredEvents[0].event", "$input.requiredEvents[1].event"], "each excluded event reports its requirement path");
 
     const seamShot: IAutoMovieShot = {
       ...shot,
@@ -491,7 +490,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       );
       if (!result.success) throw new Error(label + " must be admitted");
       const events: IAutoMoviePlaybackEvent[] =
-        AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [
+        AutoMovieEngineEditorial.sequenceEventTimeline(result.data.sequence, [
           seamShot,
         ]);
       assert.deepEqual(events.map((event): [string, number] => [event.id, event.entry]), [
@@ -524,7 +523,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     );
     if (!decimal.success)
       throw new Error("the decimal hard cut must be admitted");
-    assert.deepEqual(AutoMovieEngineEditorial.sequenceEventTimeline(decimal.sequence, [
+    assert.deepEqual(AutoMovieEngineEditorial.sequenceEventTimeline(decimal.data.sequence, [
         decimalShot,
       ]).map((event): [string, number] => [event.id, event.entry]), [
         [before.id, 0],
@@ -592,7 +591,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     ]);
     if (!kept.success) throw new Error("the second play must retain the handoff");
     const events: IAutoMoviePlaybackEvent[] =
-      AutoMovieEngineEditorial.sequenceEventTimeline(kept.sequence, [shot]);
+      AutoMovieEngineEditorial.sequenceEventTimeline(kept.data.sequence, [shot]);
     assert.deepEqual(events.map((event: IAutoMoviePlaybackEvent): [string, number] => [
         event.id,
         event.entry,
@@ -623,7 +622,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
         candidate,
         [source],
       );
-      assert.deepEqual(result.success ? [] : result.violations.map((item): string => item.path), paths, label);
+      assert.deepEqual(result.success ? [] : result.errors.map((item): string => item.path), paths, label);
     }
   });
 
@@ -705,7 +704,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       [tiny],
     );
     if (!collapsed.success) throw new Error("the tiny source span must play");
-    assert.ok(collapsed.runtime === 1, "retimed output duration");
+    assert.ok(collapsed.data.runtime === 1, "retimed output duration");
     expectEvent("opening event in the collapsed source span", collapsed, tiny, 0);
 
     const repeatedShot: IAutoMovieShot = {
@@ -743,7 +742,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
         [repeatedShot],
       );
       if (!repeated.success) throw new Error("the repeated plays must be admitted");
-      assert.deepEqual(AutoMovieEngineEditorial.sequenceEventTimeline(repeated.sequence, [
+      assert.deepEqual(AutoMovieEngineEditorial.sequenceEventTimeline(repeated.data.sequence, [
           repeatedShot,
         ]).map((event: IAutoMoviePlaybackEvent): number => event.entry), [
           ...Array.from({ length: repeatCount - 1 }, (_, index): number => index),
@@ -757,12 +756,12 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
      */
     function expectEvent(
       label: string,
-      result: IAutoMovieCutSuccess,
+      result: Extract<IAutoMovieCut, { success: true }>,
       source: IAutoMovieShot,
       time: number,
     ): void {
       const events: IAutoMoviePlaybackEvent[] =
-        AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [source]);
+        AutoMovieEngineEditorial.sequenceEventTimeline(result.data.sequence, [source]);
       assert.ok(events.length === 1 &&
           events[0]?.id === anchor.id &&
           events[0].globalTime === time, label);
@@ -986,12 +985,12 @@ describe("AutoMovieEngineEditorial.sequenceEditorialMarkerTimeline", (): void =>
       );
       if (!cut.success) throw new Error("The marker sequence must admit the cut");
       const playback = AutoMovieEnginePlayback.preparePlaybackTimeline(
-        cut.sequence,
+        cut.data.sequence,
         [source],
       );
       return {
         markers: AutoMovieEngineEditorial.sequenceEditorialMarkerTimeline(
-          cut.sequence,
+          cut.data.sequence,
           playback,
         ),
         entries: playback.timeline.entries,

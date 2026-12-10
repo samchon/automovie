@@ -3,13 +3,13 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { appendNested } from "../validation-shared/appendNested";
+
 /** Re-path one nested validation onto the address the binding knows it by. */
 export function repath(
   out: IAutoMovieViolationCollector,
   path: string,
   validation: IAutoMovieConstraintValidation,
 ): void {
-  if (validation.success === true) return;
-  for (const item of validation.violations)
-    out.items.push({ ...item, path: item.path.replace("$input", path) });
+  appendNested(out, validation, (source: string): string => source.replace("$input", path));
 }

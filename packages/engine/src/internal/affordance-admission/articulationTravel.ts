@@ -41,7 +41,7 @@ export function articulationTravel(
       )(requested);
     if (!resolved.success) return null;
     found = true;
-    value = resolved.travel;
+    value = resolved.data.travel;
   }
   for (let k: number = path.length - 2; k >= 0; k--)
     value = affordanceFollowedTravel(path[k]!.follows!, value);

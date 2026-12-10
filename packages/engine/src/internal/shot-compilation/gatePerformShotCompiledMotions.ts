@@ -8,6 +8,8 @@ import type {
 
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
 
+import { appendNested } from "../validation-shared/appendNested";
+
 /**
  * Report what the compiled performance would lose or break: every channel a
  * region mask drops, and every clip that fails `validateMotion` against its
@@ -45,12 +47,10 @@ export function gatePerformShotCompiledMotions(
         skeleton: rig,
       },
     );
-    if (validated.success === false)
-      for (const violation of validated.violations)
-        out.items.push({
-          ...violation,
-          path: violation.path.replace("$input", `$compiled["${node}"]`),
-        });
+    const root: string = `$compiled[${JSON.stringify(node)}]`;
+    appendNested(out, validated, (path: string): string =>
+      path.replace("$input", (): string => root),
+    );
   }
 }
 

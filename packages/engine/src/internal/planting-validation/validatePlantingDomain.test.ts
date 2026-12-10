@@ -57,12 +57,12 @@ function refusals(domain: IAutoMoviePlantingDomain): [string, string][] {
   const validation: IAutoMovieConstraintValidation = validatePlantingDomain({ domain });
   return validation.success
     ? []
-    : validation.violations.map((v) => [v.path, v.expected]);
+    : validation.errors.map((v) => [v.path, v.expected]);
 }
 
 test("admits a recipe exactly at its own caps", () => {
   // Branches 1 + 1; leaves floor(4 * 1) + floor(4 * 0.5).
-  assert.deepEqual(validatePlantingDomain({ domain: recipe() }), { success: true });
+  assert.deepEqual(validatePlantingDomain({ domain: recipe() }), { success: true, data: undefined });
 });
 
 test("refuses a fractional seed and an out-of-range level count", () => {
@@ -109,12 +109,15 @@ test("refuses a zero trunk axis and each scalar outside its interval", () => {
 test("refuses a law without children", () => {
   assert.deepEqual(validatePlantingDomain({ domain: recipe(structure({ children: [] })) }), {
     success: false,
-    violations: [
+    errors: [
       {
+        domain: "constraint",
         kind: "type",
         path: "$input.structure.children",
         expected:
           "a branching law must declare at least one child, or the recursion has nothing to do",
+        reason: "a branching law must declare at least one child, or the recursion has nothing to do",
+        fix: "Use a value for $input.structure.children that meets the requirement (a branching law must declare at least one child, or the recursion has nothing to do)",
         value: 0,
         severity: "error",
       },
@@ -132,11 +135,14 @@ test("refuses seventeen children with an overshoot of one", () => {
   });
   assert.deepEqual(validation, {
     success: false,
-    violations: [
+    errors: [
       {
+        domain: "constraint",
         kind: "range",
         path: "$input.structure.children",
         expected: "a branch may bear at most 16 children, but declared 17",
+        reason: "a branch may bear at most 16 children, but declared 17",
+        fix: "Use a value for $input.structure.children that meets the requirement (a branch may bear at most 16 children, but declared 17)",
         value: 17,
         overshoot: 1,
         severity: "error",
@@ -176,12 +182,15 @@ test("refuses an onset that would keep the deepest level from emerging", () => {
   });
   assert.deepEqual(validation, {
     success: false,
-    violations: [
+    errors: [
       {
+        domain: "constraint",
         kind: "range",
         path: "$input.growth.onset",
         expected:
           "onset * (levels - 1) must stay below 1, or the deepest level could never emerge, but it is 1",
+        reason: "onset * (levels - 1) must stay below 1, or the deepest level could never emerge, but it is 1",
+        fix: "Use a value for $input.growth.onset that meets the requirement (onset * (levels - 1) must stay below 1, or the deepest level could never emerge, but it is 1)",
         value: 0.5,
         overshoot: 0,
         severity: "error",
@@ -247,21 +256,27 @@ test("refuses caps the unpruned worst case exceeds, with the excess as overshoot
   });
   assert.deepEqual(validation, {
     success: false,
-    violations: [
+    errors: [
       {
+        domain: "constraint",
         kind: "range",
         path: "$input.budget.maxBranches",
         expected:
           "the declared branching law grows 2 segments unpruned, which its own cap of 1 refuses",
+        reason: "the declared branching law grows 2 segments unpruned, which its own cap of 1 refuses",
+        fix: "Use a value for $input.budget.maxBranches that meets the requirement (the declared branching law grows 2 segments unpruned, which its own cap of 1 refuses)",
         value: 1,
         overshoot: 1,
         severity: "error",
       },
       {
+        domain: "constraint",
         kind: "range",
         path: "$input.budget.maxLeaves",
         expected:
           "the declared foliage rule bears 6 blades on an unpruned structure, which its own cap of 5 refuses",
+        reason: "the declared foliage rule bears 6 blades on an unpruned structure, which its own cap of 5 refuses",
+        fix: "Use a value for $input.budget.maxLeaves that meets the requirement (the declared foliage rule bears 6 blades on an unpruned structure, which its own cap of 5 refuses)",
         value: 5,
         overshoot: 1,
         severity: "error",
@@ -276,7 +291,7 @@ test("counts no worst case for an out-of-range depth or without foliage", () => 
   ]);
   assert.deepEqual(
     validatePlantingDomain({ domain: recipe({ foliage: null, budget: { maxBranches: 2, maxLeaves: 0 } }) }),
-    { success: true },
+    { success: true, data: undefined },
   );
 });
 

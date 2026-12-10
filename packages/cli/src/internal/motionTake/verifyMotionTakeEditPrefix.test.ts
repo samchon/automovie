@@ -60,8 +60,8 @@ function cut(entries: Entry[], shots: IAutoMovieShot[], fps: number = 24): Cut {
   );
   if (!result.success) throw new Error("the fixture edit must cut");
   return {
-    sequence: result.sequence,
-    prepared: AutoMovieEnginePlayback.preparePlaybackTimeline(result.sequence, shots),
+    sequence: result.data.sequence,
+    prepared: AutoMovieEnginePlayback.preparePlaybackTimeline(result.data.sequence, shots),
     shots,
   };
 }

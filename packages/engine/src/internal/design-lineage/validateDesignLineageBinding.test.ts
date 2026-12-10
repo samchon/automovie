@@ -11,7 +11,7 @@ const lineage = (subjects: string[], derived: string[]): IAutoMovieDesignLineage
     derived: derived.map((id: string) => ({ id })),
   }) as unknown as IAutoMovieDesignLineage;
 const paths = (result: IAutoMovieConstraintValidation): string[] =>
-  result.success ? [] : result.violations.map((violation) => violation.path);
+  result.success ? [] : result.errors.map((violation) => violation.path);
 
 void test("binds subjects to published identities and keeps derived ids apart", (): void => {
   assert.equal(validateDesignLineageBinding({ lineage: lineage(["house"], ["plan"]), known: ["house"] }).success, true);

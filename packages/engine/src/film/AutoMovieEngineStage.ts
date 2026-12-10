@@ -12,7 +12,6 @@ import {
   IAutoMovieStageSetPiece,
   IAutoMovieConstraintValidation,
   IAutoMovieVector3,
-  type IAutoMovieConstraintViolation,
   type IAutoMovieFog,
   type IAutoMovieMedium,
   type IAutoMovieStagedSet,
@@ -23,10 +22,10 @@ import { UNIT_QUATERNION_TOLERANCE } from "../internal/scene-staging/UNIT_QUATER
 import { admitStageCast } from "../internal/scene-staging/admitStageCast";
 import { admitStageSupport } from "../internal/scene-staging/admitStageSupport";
 import { prepareStageNodeClaim } from "../internal/scene-staging/prepareStageNodeClaim";
-import { reRooted } from "../internal/scene-staging/reRooted";
 import { resolveStagedFog } from "../internal/scene-staging/resolveStagedFog";
 import { resolveStagedMedium } from "../internal/scene-staging/resolveStagedMedium";
 import { validateStageCamera } from "../internal/scene-staging/validateStageCamera";
+import { appendNested } from "../internal/validation-shared/appendNested";
 import { foldConstraintFindings } from "../internal/validation-shared/foldConstraintFindings";
 import { UP } from "../internal/vectors/vector3/UP";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -162,10 +161,9 @@ export namespace AutoMovieEngineStage {
           space: staging.space,
         },
       );
-      const findings: readonly IAutoMovieConstraintViolation[] = validated.success
-        ? (validated.warnings ?? [])
-        : validated.violations;
-      for (const item of findings) out.items.push(reRooted(item, "$input.space"));
+      appendNested(out, validated, (path: string): string =>
+        path.replace("$input", "$input.space"),
+      );
       if (validated.success) supportSpace = staging.space;
     }
     const supports: NonNullable<IAutoMovieStagedSet["supports"]> =
@@ -193,15 +191,11 @@ export namespace AutoMovieEngineStage {
         ),
       });
       // Light paths already name the staged lights, which share their indexes.
-      const findings: readonly IAutoMovieConstraintViolation[] = validated.success
-        ? (validated.warnings ?? [])
-        : validated.violations;
-      for (const item of findings)
-        out.items.push(
-          item.path.startsWith("$input.lights[")
-            ? item
-            : reRooted(item, "$input.environment"),
-        );
+      appendNested(out, validated, (path: string): string =>
+        path.startsWith("$input.lights[")
+          ? path
+          : path.replace("$input", "$input.environment"),
+      );
     }
 
     const cameraDirections: (IAutoMovieVector3 | undefined)[] = [];

@@ -12,7 +12,7 @@ export function hasViolation(
 ): boolean {
   return (
     v.success === false &&
-    v.violations.some(
+    v.errors.some(
       (x: IAutoMovieConstraintViolation): boolean =>
         x.kind === kind && x.path.includes(pathIncludes),
     )

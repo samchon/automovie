@@ -242,7 +242,7 @@ describe("AutoMovieEngineSoftBody.validateSoftBodyDomain", () => {
       assert.ok(hasViolation(result, "range", "solver.fixedStepSeconds"), title);
       if (title !== "finite overshoot" && !result.success)
         assert.ok(
-          result.violations
+          result.errors
             .filter((item): boolean => item.path.includes("solver.fixedStepSeconds"))
             .every((item): boolean => item.overshoot === undefined),
           title,

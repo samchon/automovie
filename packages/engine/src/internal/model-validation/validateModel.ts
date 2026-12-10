@@ -208,11 +208,8 @@ export function validateModel(
   const profileValidation: IAutoMovieConstraintValidation = validateProfileCapabilities({
     profiles: model.profiles ?? [],
   });
-  collector.items.push(
-    ...(profileValidation.success
-      ? (profileValidation.warnings ?? [])
-      : profileValidation.violations),
-  );
+  if (!profileValidation.success) collector.items.push(...profileValidation.errors);
+  collector.items.push(...(profileValidation.warnings ?? []));
 
   const affordances: IAutoMovieAffordance[] | null = model.affordances ?? null;
   if (affordances !== null) {

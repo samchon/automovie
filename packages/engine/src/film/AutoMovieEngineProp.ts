@@ -57,6 +57,8 @@ import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { appendNested } from "../internal/validation-shared/appendNested";
+import { toValidation } from "../internal/validation-shared/toValidation";
 import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 
@@ -129,18 +131,14 @@ export namespace AutoMovieEngineProp {
         model: spec.model,
       },
     );
-    if (validated.success === false)
-      for (const violation of validated.violations)
-        out.items.push({
-          ...violation,
-          path: violation.path.replace("$input", "$input.model"),
-        });
+    appendNested(out, validated, (path: string): string =>
+      path.replace("$input", "$input.model"),
+    );
 
     if (spec.articulation !== null)
       gateArticulation(spec.articulation, spec.model, out);
 
-    if (out.items.length > 0) return { success: false, violations: out.items };
-    return { success: true, prop: spec };
+    return toValidation(out.items, (): IAutoMoviePropSpec => spec);
   }
 
   /**
@@ -665,12 +663,9 @@ export namespace AutoMovieEngineProp {
       (prop: IAutoMoviePropSpec, index: number): GeometryEntry => {
         const path: string = `$input.props[${index}]`;
         const forged: IAutoMovieForgedProp = forgeProp(prop);
-        if (forged.success === false)
-          for (const violation of forged.violations)
-            out.items.push({
-              ...violation,
-              path: violation.path.replace("$input", path),
-            });
+        appendNested(out, forged, (source: string): string =>
+          source.replace("$input", path),
+        );
         const pieces: readonly IRegistryRecord<IAutoMovieStageSetPiece>[] =
           setByNode.get(prop.node) ?? [];
         if (pieces.length === 0)

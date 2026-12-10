@@ -9,7 +9,7 @@ export function refuse(
   validation: IAutoMovieConstraintValidation,
 ): void {
   if (validation.success === true) return;
-  const first: IAutoMovieConstraintViolation = validation.violations[0]!;
+  const first: IAutoMovieConstraintViolation = validation.errors[0]!;
   throw new Error(
     `service network "${network.id}" is invalid at ${first.path}: ${first.expected}`,
   );

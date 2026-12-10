@@ -10,4 +10,4 @@ The constraint tag identifies engine findings and reuses the violation category 
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-Optional overshoot and node retain numerical and screenplay context that common error metadata does not carry.
+Optional overshoot and node retain numerical and screenplay context. A nested check keeps the author's stated correction while the parent locates it under the owning input.

@@ -28,7 +28,7 @@ export function builtConnectorTestRefusalPaths(
     });
   return validation.success === true
     ? []
-    : validation.violations.map(
+    : validation.errors.map(
         (violation: IAutoMovieConstraintViolation): string => violation.path,
       );
 }

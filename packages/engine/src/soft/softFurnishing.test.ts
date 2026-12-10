@@ -41,7 +41,7 @@ function check(props: {
 
 /** Whether no violation lands on the furnishing's containment path. */
 function notAccusedOfHanging(validation: IAutoMovieConstraintValidation): boolean {
-  return validation.success === false && validation.violations.every((item) => !item.path.includes("furnishings[0].domain"));
+  return validation.success === false && validation.errors.every((item) => !item.path.includes("furnishings[0].domain"));
 }
 
 describe("AutoMovieEngineSoftFurnishing.validateSoftFurnishings", () => {
@@ -116,7 +116,7 @@ describe("AutoMovieEngineSoftFurnishing.validateSoftFurnishings", () => {
 describe("AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership", () => {
   function facts(furnishings: IAutoMovieSoftFurnishing[]): [unknown, string][] {
     const validation = AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership(furnishings);
-    return validation.success ? [] : validation.violations.map((violation) => [violation.value, violation.expected]);
+    return validation.success ? [] : validation.errors.map((violation) => [violation.value, violation.expected]);
   }
 
   it("refuses a shared domain across environments and accepts distinct ones", () => {
