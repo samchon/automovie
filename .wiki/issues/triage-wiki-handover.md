@@ -65,7 +65,7 @@ Branch `backup/performance-local-0436` (a808b08c21, 34 commits on 6cbf03ce90; ch
 
 ## Closing lines
 
-These 22 landed issues have commits with no `Close` line. Each needs this line in the PR body once it is verified on a green head. The first 14 were open at 14:31; #5082 was filed at 15:10 for scaffold-cli's a6082a02ec; #4981 moved here at 15:41, when render-perf recorded its paired after-profile (machine-lock line 57) and said no code commit was left (its 15:29 request, relayed in the lead's brief r2); #5022 moved here at 16:18, when motion-core's 0d0b03fe02 landed its last step (its Resolved row records the acceptance grep's WAVE matches); #5036, #5042, #5079 and #5081 moved here at 16:34 and #5083 at 16:37, each when its last part was committed (the dossier's Resolved rows).
+These 22 landed issues have commits with no `Close` line. Each needs this line in the PR body once it is verified on a green head. The first 14 were open at 14:31; #5082 was filed at 15:10 for scaffold-cli's a6082a02ec; #4981 moved here at 15:41, when render-perf recorded its paired after-profile (machine-lock line 57) and said no code commit was left (its 15:29 request, relayed in the lead's brief r2); #5022 moved here at 16:18, when motion-core's 0d0b03fe02 landed its last step (its Resolved row records the acceptance grep's WAVE matches); #5036, #5042, #5079 and #5081 moved here at 16:34 and #5083 at 16:37, each when its last part was committed (the dossier's Resolved rows). At 17:45:37 (c77cb5e4b4) each of the 22 lines names an open issue with its exact GitHub title.
 
 ```
 Close #4883: test: audit every suite for vacuous passes that hide removed or broken subjects
