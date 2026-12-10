@@ -3762,9 +3762,9 @@ describe("base hang surface", () => {
  *    standard gravity to 1 nm, `g T² / 8` above its chord halfway, and its
  *    travel across the floor never leaves the take-off's and the landing's
  *    span. The feet's windows close at the take-off and open at the landing.
- * 5. A take-off from a level stance, a stop inside the flight, a contact
- *    bearing through it, a flight that lands before it leaves and an
- *    undeclared gap are refused on their exact axes.
+ * 5. A level stance admits a planted compression before take-off. A stop
+ *    inside the flight, a contact bearing through it, a flight that lands
+ *    before it leaves and an undeclared gap are refused on their exact axes.
  */
 describe("base keyed support", () => {
   function surface(
