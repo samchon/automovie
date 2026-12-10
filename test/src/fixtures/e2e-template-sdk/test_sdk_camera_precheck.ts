@@ -1,0 +1,142 @@
+import type {
+  IAutoMovieCameraError,
+  IAutoMovieProductionCheck,
+} from "@automovie/interface";
+import {
+  AutoMovieRenderInspectionCamera,
+  type IAutoMovieRenderFilm,
+} from "@automovie/render";
+import assert from "node:assert/strict";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import * as path from "node:path";
+import {
+  BoxGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+} from "three";
+
+const film: IAutoMovieRenderFilm = {
+  fps: 24,
+  durationSeconds: 1.5,
+  width: 400,
+  height: 400,
+  create: async () => {
+    const scene: Scene = new Scene();
+    const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+    const box: BoxGeometry = new BoxGeometry(1, 1, 1);
+    const material: MeshBasicMaterial = new MeshBasicMaterial();
+    const performer: Mesh = new Mesh(box, material);
+    const post: Mesh = new Mesh(box, material);
+    performer.name = "actor.hero";
+    performer.position.z = -5;
+    post.name = "hoop.post";
+    post.position.z = -3;
+    scene.add(performer, post);
+    return {
+      scene,
+      camera,
+      seek: (filmTime: number): void => {
+        post.visible = filmTime < 1;
+      },
+      inspectionCamera: () => ({
+        targets: [{ path: performer.name, target: performer }],
+      }),
+      dispose: (): void => {
+        box.dispose();
+        material.dispose();
+      },
+    };
+  },
+};
+
+export default [
+  {
+    id: "court",
+    checks: [
+      {
+        kind: "validate",
+        id: "camera",
+        title: "Keep the player visible",
+        scope: "Wide shot",
+        inputs: [],
+        validate: () =>
+          AutoMovieRenderInspectionCamera.precheckFilm("wide", film),
+      },
+    ],
+    required: { staging: ["camera"] },
+  },
+] satisfies readonly IAutoMovieProductionCheck[];
+
+/**
+ * An installed production checks a delivery camera from its authored module.
+ * The post blocks the first two samples and the third is clear. The failed
+ * stage retains the measured blocker, time window and subject projection.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification A fresh process runs the installed CLI bin with an unavailable Chromium executable.
+ * @evidence contracts/development/testing.md#independent-expectations The centered metre box starts 4.5 metres from a 90-degree camera, so each projected bound has magnitude 1/9. The 2 Hz samples before the post disappears are 0 and 0.5 seconds.
+ */
+export function test_sdk_camera_precheck(): void {
+  const manifest: string = createRequire(import.meta.url).resolve(
+    "automovie/package.json",
+  );
+  const { bin }: { bin: { automovie: string } } = JSON.parse(
+    readFileSync(manifest, "utf8"),
+  );
+  const result: SpawnSyncReturns<string> = spawnSync(
+    process.execPath,
+    [
+      path.resolve(path.dirname(manifest), bin.automovie),
+      "check",
+      "--module",
+      import.meta.filename,
+      "--subject",
+      "court",
+      "--only",
+      "camera",
+      "--run",
+      "--require",
+      "staging",
+      "--json",
+    ],
+    {
+      env: {
+        ...process.env,
+        NODE_OPTIONS: undefined,
+        CHROME_PATH: path.join(import.meta.dirname, "unavailable-chromium"),
+      },
+      encoding: "utf8",
+      timeout: 20_000,
+      windowsHide: true,
+    },
+  );
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, result.stderr);
+  const report: IAutoMovieProductionCheck.IReport = JSON.parse(result.stdout);
+  assert.equal(report.blocked, true);
+  assert.equal(report.items.length, 1);
+  const item: IAutoMovieProductionCheck.IResult = report.items[0]!;
+  assert.equal(item.state, "failed");
+  assert.match(
+    item.message,
+    /actor\.hero.*hoop\.post.*from 0 to 0\.5 s.*projected bounds/u,
+  );
+  assert.ok(item.validation?.success === false);
+  assert.equal(item.validation.errors.length, 1);
+  const error: IAutoMovieCameraError =
+    item.validation.errors[0] as IAutoMovieCameraError;
+  assert.equal(error.domain, "camera");
+  assert.equal(error.kind, "occlusion");
+  assert.equal(error.shot, "wide");
+  assert.equal(error.blocker, "hoop.post");
+  assert.equal(error.occludedShare, 1);
+  assert.deepEqual(error.span, [0, 0.5]);
+  assert.ok(error.screenBox !== undefined);
+  assert.ok(Math.abs(error.screenBox.minX + 1 / 9) < 1e-12);
+  assert.ok(Math.abs(error.screenBox.minY + 1 / 9) < 1e-12);
+  assert.ok(Math.abs(error.screenBox.maxX - 1 / 9) < 1e-12);
+  assert.ok(Math.abs(error.screenBox.maxY - 1 / 9) < 1e-12);
+}
