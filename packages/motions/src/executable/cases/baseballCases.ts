@@ -37,8 +37,8 @@ const HOLD: number = 1;
  *
  * - `baseball-catcherCrouch`: the glove palm at least half an arm ahead of the
  *   chest; the glove is given at the crouched catcher's knee-to-chest height
- *   (a shank and half a thigh above the floor), left of the midline by half a
- *   shoulder width, an arm ahead of the standing pelvis;
+ *   (a shank and half a thigh above the floor), left of the midline by a
+ *   quarter of the shoulder width, an arm ahead of the standing pelvis;
  * - `baseball-groundBall`: the glove palm within 10 cm of the floor.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
