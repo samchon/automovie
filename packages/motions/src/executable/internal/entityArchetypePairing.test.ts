@@ -7,7 +7,12 @@ import {
   AutoMovieArchetypeInsect,
   AutoMovieArchetypeSnake,
 } from "@automovie/archetypes";
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -312,47 +317,72 @@ test("the swarm carries stock honey bee archetypes on its member frames", (): vo
 });
 
 /**
- * Pin that the vegetation law bends the stock flower's stem about its hinge.
+ * Pin that the vegetation pose drives the stock flower's stem on its own hinge.
  *
- * The branch is the daisy's stem as its hinge draws it: the base at the
- * hinge, the direction its +X, the length to the bloom and the radius as
- * drawn. A wind along the
- * plant's +Z bends it about the world axis its hinge turns about, and leans
- * its tip downwind. The material is the law's own test branch's, since no
- * source read gives a daisy stem's; `vegetationPose`, which would drive the
- * hinge itself, cannot yet admit a lowered archetype (dossier, #5028).
+ * The entity is the archetype's model as the engine lowers it, with no rig of
+ * the test's own. The branch is the daisy's stem as its hinge draws it: the
+ * length to the bloom and the radius as drawn, along the hinge's +X. A wind
+ * along the plant's +Z turns the hinge by the beam law's own tip slope for that
+ * stem at its drawn base and direction: the stem's base holds and its tip
+ * leans downwind about the hinge's +Y. The material is the law's own test
+ * branch's, since no source read gives a daisy stem's.
  */
-test("the vegetation law bends the stock flower's stem about the axis its hinge turns on", (): void => {
+test("the vegetation pose bends the stock flower's stem on its own hinge", (): void => {
   const flower = AutoMovieArchetypeFlower.create();
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(flower);
   const stem = flower.affordance("stem").frame;
   const along = AutoMovieEngineQuaternion.rotateVector(stem.rotation, { x: 1, y: 0, z: 0 });
-  const hinge = AutoMovieEngineQuaternion.rotateVector(stem.rotation, { x: 0, y: 1, z: 0 });
+  const across = AutoMovieEngineVector3.cross(
+    AutoMovieEngineQuaternion.rotateVector(stem.rotation, { x: 0, y: 1, z: 0 }),
+    along,
+  );
   const bloom: number = flower.dimensions.bloom ?? Number.NaN;
   const height: number = flower.dimensions.height ?? Number.NaN;
   const drawn = flower.parts.find(({ id }) => id === "stem")!.geometry;
   const radius: number =
     drawn.type === "primitive" && drawn.shape.type === "cylinder" ? drawn.shape.radius : Number.NaN;
-  const result = AutoMovieMotionProp.vegetation({
-    branch: {
-      base: stem.translation,
-      direction: along,
-      length: height - (bloom / 2) * Math.SQRT1_2,
-      radius,
-      tip: radius,
-      stiffness: 1e7,
-      density: 600,
-      leaves: 0,
-      damping: 0.2,
-    },
-    wind: { mean: { x: 0, y: 0, z: 3 } },
+  const branch = {
+    length: height - (bloom / 2) * Math.SQRT1_2,
+    radius,
+    tip: radius,
+    stiffness: 1e7,
+    density: 600,
+    leaves: 0,
+    damping: 0.2,
+  };
+  const wind = { mean: { x: 0, y: 0, z: 3 } };
+  const posed = AutoMovieMotionProp.vegetationPose({
+    entity,
+    link: "stem",
+    branch,
+    placement: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    wind,
+    start: 2,
+    end: 6,
   });
-  if (!result.success) assert.fail(`${result.type}: ${result.axis}`);
-  const bend = result.value(4);
-  const alignment: number = Math.abs(
-    bend.axis.x * hinge.x + bend.axis.y * hinge.y + bend.axis.z * hinge.z,
-  );
-  assert.ok(alignment > 1 - 1e-9, `${alignment}`);
-  assert.ok(bend.tip.z > 0, `${bend.tip.z}`);
+  if (!posed.success) assert.fail(`${posed.type}: ${posed.axis}`);
+  const beam = AutoMovieMotionProp.vegetation({
+    branch: { ...branch, base: stem.translation, direction: along },
+    wind,
+  });
+  if (!beam.success) assert.fail(`${beam.type}: ${beam.axis}`);
+  const shown = AutoMovieEngineEntity.prepare(entity);
+  for (const t of [2, 4, 6]) {
+    const pose = posed.value.pose(t);
+    const travel: number = pose.travels.stem ?? Number.NaN;
+    assert.ok(Math.abs(travel - beam.value(t).angle(1)) <= 1e-9, `travel at ${t} s: ${travel}`);
+    assert.ok(travel > 0, `travel at ${t} s: ${travel}`);
+    const turn: number = (travel * Math.PI) / 180;
+    const frame = shown.pose(pose).links.stem!;
+    const tip = AutoMovieEngineRigidTransform.preparePoint(frame)({ x: branch.length, y: 0, z: 0 });
+    for (const axis of ["x", "y", "z"] as const) {
+      assert.ok(Math.abs(frame.position[axis] - stem.translation[axis]) <= 1e-9, `base ${axis} at ${t} s`);
+      const expected: number =
+        stem.translation[axis] + branch.length * (Math.cos(turn) * along[axis] + Math.sin(turn) * across[axis]);
+      assert.ok(Math.abs(tip[axis] - expected) <= 1e-9, `tip ${axis} at ${t} s: ${tip[axis]} vs ${expected}`);
+    }
+    assert.ok(across.z > 0 && tip.z > stem.translation.z + branch.length * along.z, `downwind at ${t} s`);
+  }
 });
 
 /**

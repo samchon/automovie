@@ -442,7 +442,9 @@ export namespace AutoMovieMotionProp {
   }
 
   /**
-   * The beam properties and rig link of a rigid branch growing along link +Y.
+   * The beam properties and rig link of a rigid branch growing along link +X,
+   * the way an archetype's hinge frame lays its moving part; a lowered hinge
+   * turns about the link's +Y.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names the local direction and the link's ownership of the beam's rest frame.
    * @evidence contracts/development/design.md#principled-representation A rig link identifies the hinge and its world rest frame. The Engine admits the remaining beam properties.
@@ -457,7 +459,7 @@ export namespace AutoMovieMotionProp {
   }
 
   /**
-   * A placed entity with one hinge carrying a branch along the link's +Y.
+   * A placed entity with one hinge carrying a branch along the link's +X.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names the fixed placement, branch material and the film window in seconds.
    * @evidence contracts/development/design.md#principled-representation The posed hinge supplies the beam's rest origin and direction.

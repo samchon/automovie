@@ -13,7 +13,13 @@ import type {
 import type { ISelectedHinge } from "./ISelectedHinge";
 import type { IWorldHinge } from "./IWorldHinge";
 
-/** Align the joint with the bend and bind its own world rest beam. */
+/**
+ * Align the joint with the bend and bind its own world rest beam.
+ *
+ * The branch runs along the link's `+X`, as an archetype's hinge frame lays
+ * its moving part (`along`), and `AutoMovieEngineEntity.fromModel` turns a
+ * lowered hinge about the link's `+Y`, square to it.
+ */
 export function prepareWorldHinge<Link extends string>(
   hinge: ISelectedHinge<Link>,
   rest: IAutoMovieTransform,
@@ -23,7 +29,7 @@ export function prepareWorldHinge<Link extends string>(
   | IAutoMovieEngineRefusal<"hinge"> {
   const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rest.rotation,
-    { x: 0, y: 1, z: 0 },
+    { x: 1, y: 0, z: 0 },
   );
   const jointAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rest.rotation,
