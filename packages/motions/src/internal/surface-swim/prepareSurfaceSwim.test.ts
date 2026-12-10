@@ -78,4 +78,11 @@ describe("prepareSurfaceSwim", () => {
     assert.ok(Math.abs(novice - 2) < 1e-6, `novice ${novice} m a cycle`);
     assert.ok(Math.abs(elite - 2.2) < 1e-6, `elite ${elite} m a cycle`);
   });
+
+  test("ends every surface stroke immersed", () => {
+    // As Base.swim does: the next act (treading water, another stroke) enters
+    // a body in the water, never one standing.
+    for (const kind of ["frontCrawl", "backstroke", "breaststroke", "dogPaddle", "falter"] as const)
+      assert.equal(swim(kind, "s1", 0.5).ends?.kind, "immersed", kind);
+  });
 });
