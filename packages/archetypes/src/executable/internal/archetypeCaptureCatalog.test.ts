@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
@@ -23,6 +24,33 @@ test("stock seats sound as their struck surfaces and homogeneous bins as their m
   assert.equal(AutoMovieArchetypeSeat.create({ kind: "sofa" }).acoustic, "soft");
   assert.equal(AutoMovieArchetypeBin.create({ kind: "wheelieBin" }).acoustic, "plastic");
   assert.equal(AutoMovieArchetypeBin.create({ kind: "dumpster" }).acoustic, "metal");
+});
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification The stock draw factory supplies a placed collision packet for the same rest and articulated bird objects a camera sees.
+ */
+test("inspects the displayed stock bird pair on the capture clock", async (): Promise<void> => {
+  const draw: IAutoMovieRenderDrawScene = await subjects().bird!.create();
+  try {
+    await draw.seek(0);
+    const tick: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 0, outputFrame: 0 };
+    const packet: IAutoMovieInspectionDiagnostics | undefined = draw.inspectPlaced?.({
+      time: tick,
+      scene: draw.scene,
+      camera: draw.camera,
+      width: draw.width,
+      height: draw.height,
+      mode: "capture",
+    });
+    assert.ok(packet !== undefined);
+    assert.deepEqual(packet.time, tick);
+    assert.ok(packet.coverage.some(
+      (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
+        row.check === "collision" && row.success && row.required,
+    ));
+  } finally {
+    draw.dispose?.();
+  }
 });
 
 test("frames the full ship deck on its own rather than at the vehicles' scale", (): void => {

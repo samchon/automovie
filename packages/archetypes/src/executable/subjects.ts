@@ -1,5 +1,12 @@
-import type { IAutoMovieMark, IAutoMovieTransform } from "@automovie/interface";
+import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieMark,
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 import {
+  AutoMovieRenderInspection,
   AutoMovieRenderSceneLayout,
   AutoMovieRenderThreeKind,
   type IAutoMovieRenderDrawScene,
@@ -58,12 +65,31 @@ export function subjects(): Readonly<
       ] => [
         name,
         {
-          create: async (): Promise<IAutoMovieRenderDrawScene> => build(create()),
+          create: async (): Promise<IAutoMovieRenderDrawScene> => build(
+            name,
+            create(),
+            ENTITY_INSPECTION_SUBJECTS.has(name)
+              ? await AutoMovieEnginePhysicalGeometry.prepare()
+              : undefined,
+          ),
         },
       ],
     ),
   );
 }
+
+/** The stock rest and articulation pairs whose acceptance includes collision. */
+const ENTITY_INSPECTION_SUBJECTS: ReadonlySet<string> = new Set([
+  "aircraft",
+  "bird",
+  "fish",
+  "flower",
+  "grass",
+  "helicopter",
+  "insect",
+  "shrub",
+  "snake",
+]);
 
 /*
  * Width and height of every picture drawn, pixels: square, because an archetype
@@ -101,7 +127,9 @@ const FPS: number = 30;
  * Build one subject's scene.
  */
 function build(
+  name: string,
   entry: IArchetypeCaptureSubject,
+  geometry: IAutoMoviePreparePhysicalGeometry.IQueries | undefined,
 ): IAutoMovieRenderDrawScene {
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
@@ -292,6 +320,26 @@ function build(
       label,
     })),
     marks: (): readonly IAutoMovieMark[] => marks,
+    ...(geometry === undefined ? {} : {
+      inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => ({
+        scope: name,
+        time: sample.time,
+        ...AutoMovieRenderInspection.observePlacedSceneCollisions({
+          time: sample.time,
+          layers: [{ id: name, root: set, localSeconds: sample.time.filmTime, required: true }],
+          geometry,
+          refinement: "region",
+          // A stock pair has bounded part counts. Inspect the entire pair,
+          // including the normal renderer obligations for articulated parts.
+          limits: {
+            comparisons: Infinity,
+            posedVertices: Infinity,
+            surfaceTriangles: Infinity,
+            sweptCells: 0,
+          },
+        }),
+      }),
+    }),
     seek: async (seconds: number): Promise<void> => {
       place(seconds);
     },
