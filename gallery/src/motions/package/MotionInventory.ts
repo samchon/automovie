@@ -34,7 +34,6 @@ import { dressPartner } from "../../../../packages/motions/src/internal/apparel/
 import { presentHand } from "../../../../packages/motions/src/internal/apparel/presentHand";
 import { slipRing } from "../../../../packages/motions/src/internal/apparel/slipRing";
 import { tipHat } from "../../../../packages/motions/src/internal/apparel/tipHat";
-import { HUMAN_STANCE_THINKING } from "../../../../packages/motions/src/internal/ground-contact/posture-presets/HUMAN_STANCE_THINKING";
 import { checkWatch } from "../../../../packages/motions/src/internal/face-gestures/checkWatch";
 import { prepareRubEyes } from "../../../../packages/motions/src/internal/face-gestures/prepareRubEyes";
 import { logRoll } from "../../../../packages/motions/src/internal/floor/logRoll";
@@ -49,24 +48,6 @@ import { prepareMobilityPlan } from "../../../../packages/motions/src/internal/d
 import { HumanHoldHandles } from "../../../../packages/motions/src/internal/assisted-transitions/HumanHoldHandles";
 import { HumanStageProp } from "../../../../packages/motions/src/internal/motion-vocabulary/choreography/HumanStageProp";
 import { humanTravelLeafOpenDoor } from "../../../../packages/motions/src/internal/door-traversal/humanTravelLeafOpenDoor";
-import { HUMAN_GESTURE_EMBLEM_AIR_QUOTES } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_AIR_QUOTES";
-import { HUMAN_GESTURE_EMBLEM_COME_HERE } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_COME_HERE";
-import { HUMAN_GESTURE_EMBLEM_COUNT_FIVE } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_COUNT_FIVE";
-import { HUMAN_GESTURE_EMBLEM_COUNT_FOUR } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_COUNT_FOUR";
-import { HUMAN_GESTURE_EMBLEM_COUNT_ONE } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_COUNT_ONE";
-import { HUMAN_GESTURE_EMBLEM_COUNT_THREE } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_COUNT_THREE";
-import { HUMAN_GESTURE_EMBLEM_COUNT_TWO } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_COUNT_TWO";
-import { HUMAN_GESTURE_EMBLEM_CROSSED_FINGERS } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_CROSSED_FINGERS";
-import { HUMAN_GESTURE_EMBLEM_DONT_KNOW } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_DONT_KNOW";
-import { HUMAN_GESTURE_EMBLEM_FINGER_SNAP } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_FINGER_SNAP";
-import { HUMAN_GESTURE_EMBLEM_HALT } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_HALT";
-import { HUMAN_GESTURE_EMBLEM_HANDS_UP } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_HANDS_UP";
-import { HUMAN_GESTURE_EMBLEM_OK_SIGN } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_OK_SIGN";
-import { HUMAN_GESTURE_EMBLEM_PALMS_TOGETHER } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_PALMS_TOGETHER";
-import { HUMAN_GESTURE_EMBLEM_SHAKE_FIST } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_SHAKE_FIST";
-import { HUMAN_GESTURE_EMBLEM_THUMBS_DOWN } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_THUMBS_DOWN";
-import { HUMAN_GESTURE_EMBLEM_THUMBS_UP } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_THUMBS_UP";
-import { HUMAN_GESTURE_EMBLEM_VICTORY_SIGN } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_VICTORY_SIGN";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
 
 /** Package-defined templates available to the website's serialized action IDs. */
@@ -392,6 +373,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanCourt: {
       chestPass: "chestPass",
       dribble: "dribble",
+      guard: "courtGuard",
       stageCatch: "stageCatch",
       highHandContest: "highHandContest",
     },
@@ -497,6 +479,9 @@ export namespace MotionInventory {
       grab: "grab",
       choke: "choke",
       hairPull: "hairPull",
+    },
+    AutoMovieMotionHumanGroup: {
+      reactToCue: "reactToCue",
     },
     AutoMovieMotionHumanGymnastics: {
       handstand: "handstand",
@@ -882,7 +867,7 @@ export namespace MotionInventory {
   // fixed parameters of the same name replaces nothing but a public binding
   // of its own template, such as `putDown` with its playing form.
   const hand = [
-    action("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", HUMAN_STANCE_THINKING),
+    action("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", { left: "elbowSupport", right: "chinRest" }),
     action("habit", "rubEyes", prepareRubEyes, "prepareRubEyes"),
     action("habit", "checkWatch", checkWatch, "checkWatch"),
     action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
@@ -920,24 +905,24 @@ export namespace MotionInventory {
     action("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
     action("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
     action("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
-    action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_AIR_QUOTES),
-    action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COME_HERE),
-    action("emblem", "countFive", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_FIVE),
-    action("emblem", "countFour", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_FOUR),
-    action("emblem", "countOne", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_ONE),
-    action("emblem", "countThree", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_THREE),
-    action("emblem", "countTwo", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_TWO),
-    action("emblem", "crossedFingers", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_CROSSED_FINGERS),
-    action("emblem", "dontKnow", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_DONT_KNOW),
-    action("emblem", "fingerSnap", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_FINGER_SNAP),
-    action("emblem", "halt", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_HALT),
-    action("emblem", "handsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_HANDS_UP),
-    action("emblem", "okSign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_OK_SIGN),
-    action("emblem", "palmsTogether", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_PALMS_TOGETHER),
-    action("emblem", "shakeFist", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_SHAKE_FIST),
-    action("emblem", "thumbsDown", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_THUMBS_DOWN),
-    action("emblem", "thumbsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_THUMBS_UP),
-    action("emblem", "victorySign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_VICTORY_SIGN),
+    action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer", shape: "quotes" }),
+    action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
+    action("emblem", "countFive", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count5" }),
+    action("emblem", "countFour", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count4" }),
+    action("emblem", "countOne", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count1" }),
+    action("emblem", "countThree", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count3" }),
+    action("emblem", "countTwo", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count2" }),
+    action("emblem", "crossedFingers", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "crossed" }),
+    action("emblem", "dontKnow", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "shrug" }),
+    action("emblem", "fingerSnap", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "snap" }),
+    action("emblem", "halt", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
+    action("emblem", "handsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
+    action("emblem", "okSign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
+    action("emblem", "palmsTogether", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
+    action("emblem", "shakeFist", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
+    action("emblem", "thumbsDown", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp", aim: { digit: "thumb", toward: "down" } }),
+    action("emblem", "thumbsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90, aim: { digit: "thumb", toward: "up" } }),
+    action("emblem", "victorySign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
     // The touch emblems stay in the emblem family beside the gesture emblems.
     action("emblem", "handOnHeart", AutoMovieMotionHumanTouch.handOnHeart, "AutoMovieMotionHumanTouch.handOnHeart"),
     action("emblem", "blownKiss", AutoMovieMotionHumanTouch.blownKiss, "AutoMovieMotionHumanTouch.blownKiss"),
