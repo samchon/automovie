@@ -23,6 +23,12 @@ export namespace BakeWorkerMessage {
   export interface IComplete {
     type: "complete";
     key: string;
+    /**
+     * The worker's V8 heap in use after the take, in bytes. A resident worker
+     * keeps its heap across takes, so a rising floor over its takes shows
+     * memory one take leaves to the next.
+     */
+    heap: number;
   }
 
   /** The computation threw instead of returning a take or a refusal. */
@@ -255,7 +261,7 @@ function dispatch<Job extends IBakeWorkerJob>(
       } else if (message.type === "complete" && stage === "encoding") {
         try {
           options.report(
-            `  ${options.accept(job)} ${job.id} (${elapsed()} ms)`,
+            `  ${options.accept(job)} ${job.id} (${elapsed()} ms, heap ${Math.round(message.heap / 1_048_576)} MB)`,
           );
           settle(null);
         } catch (error) {

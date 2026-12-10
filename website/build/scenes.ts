@@ -98,7 +98,11 @@ function child(notes: string, takeTimeout: number): void {
     }
     await send({ type: "stage", key: job.key, stage: "encoding" });
     if (failure !== null) fs.writeFileSync(note(notes, job.key), failure);
-    await send({ type: "complete", key: job.key });
+    await send({
+      type: "complete",
+      key: job.key,
+      heap: process.memoryUsage().heapUsed,
+    });
   }
   process.on("message", (job: ISceneJob): void => {
     void run(job).catch((error: unknown): void => {

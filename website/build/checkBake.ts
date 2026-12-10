@@ -36,7 +36,11 @@ process.on("message", ({ key }) => {
     if (key === "crash") return process.exit(7);
     const done = () => {
       stage("encoding");
-      process.send({ type: "complete", key: key === "foreign" ? "valid" : key });
+      process.send({
+        type: "complete",
+        key: key === "foreign" ? "valid" : key,
+        heap: process.memoryUsage().heapUsed,
+      });
       if (key === "leave") left = true;
     };
     if (key === "slow") setTimeout(done, 50);

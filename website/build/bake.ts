@@ -169,7 +169,11 @@ function child(staged: string, takeTimeout: number): void {
           "refusal",
           Buffer.from(JSON.stringify(made)),
         );
-      await send({ type: "complete", key: job.key });
+      await send({
+        type: "complete",
+        key: job.key,
+        heap: process.memoryUsage().heapUsed,
+      });
     } catch (error) {
       await send({
         type: "failed",
