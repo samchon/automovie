@@ -435,7 +435,10 @@ export namespace IAutoMovieMotionHumanHand {
    * A digit tip or pad, defined by the body's corresponding region.
    *
    * In a pose projection the region's declared bone carries its point and
-   * normal. The hand bone carries the palm normal as the digit's forward.
+   * normal. The hand bone carries the digit's forward, the palm direction
+   * across that normal: the palm normal for a tip, which faces along its
+   * digit, and the palm's forward along the fingers for a pad, which faces
+   * the palm's way.
    */
   export type DigitSurface =
     | "thumbTip"
