@@ -331,7 +331,8 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("v1", "f1", -1, -1, 0, [
         act("ballSport", { kind: "ready", hold: 0.8 }),
         act("volleyDig", {}, { anchor: "vb-dig1" }),
-        act("ballSport", { kind: "ready", hold: 0.85 }),
+        // Give the setter time to reset after the first exchange.
+        act("ballSport", { kind: "ready", hold: 1.3 }),
         act("volleyDig", {}, { anchor: "vb-dig2" }),
         act("ballSport", { kind: "ready", hold: 0.85 }),
         act("volleyDig", {}, { anchor: "vb-dig3" }),
