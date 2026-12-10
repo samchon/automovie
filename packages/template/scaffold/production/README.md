@@ -30,4 +30,4 @@ The [guide](https://automovie.dev/docs/first-film/) explains each step, from the
 
 ## Update AutoMovie
 
-Set the `automovie` catalog in `pnpm-workspace.yaml` to the new version and run `pnpm install`. Then run `pnpm exec automovie create . --force`. It replaces `AGENTS.md` and `.agents/` with the installed version's, removes the instructions that version no longer ships and adds missing catalog entries. Every other file stays as it is. In a workspace, run these at the workspace root and add `--workspace`.
+Set the `automovie` catalog in `pnpm-workspace.yaml` to the new version and run `pnpm install`. Then run `pnpm exec automovie create . --force`. It replaces `AGENTS.md` and `.agents/` with the installed version's, removes the instructions that version no longer ships, and adds missing catalog entries and any starter file this folder lacks, named as your `package.json` names the production. Every other existing file stays as it is. In a workspace, run these at the workspace root and add `--workspace`.

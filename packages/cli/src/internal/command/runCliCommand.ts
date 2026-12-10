@@ -136,8 +136,6 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
           import("../build/buildProductionPage"),
           import("../production/imports/loadProductionDependency"),
         ]);
-      // Vite's CommonJS entry warns once per load; the command loads it on purpose.
-      process.env.VITE_CJS_IGNORE_WARNING = "true";
       return await buildProductionPage({
         root: process.cwd(),
         args: command.args,
@@ -163,15 +161,26 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
         throw new Error(
           `add runs at an AutoMovie workspace root, and ${root} has no pnpm-workspace.yaml; create one with automovie create <directory> --workspace.`,
         );
-      const { deriveScaffoldProjectName } = await import(
-        "../scaffold/deriveScaffoldProjectName"
+      const [{ deriveScaffoldProjectName }, { readInstalledProjectName }] =
+        await Promise.all([
+          import("../scaffold/deriveScaffoldProjectName"),
+          import("../scaffold/readInstalledProjectName"),
+        ]);
+      const directory: string = path.join(
+        root,
+        "movies",
+        command.family,
+        command.directory,
       );
       process.stdout.write(
         writeScaffold(
-          path.join(root, "movies", command.family, command.directory),
+          directory,
           {
             kind: "workspace-production",
-            name: command.name ?? deriveScaffoldProjectName(command.directory),
+            name:
+              command.name ??
+              readInstalledProjectName(directory) ??
+              deriveScaffoldProjectName(command.directory),
           },
           command.force,
           path.join(root, "pnpm-workspace.yaml"),
@@ -180,7 +189,8 @@ export async function runCliCommand(argv: readonly string[], commandDirectory: s
       return 0;
     }
 
-    // Create: a typed or derived name, else the terminal's answer for the working directory itself.
+    // Create: a typed, installed or derived name, else the terminal's answer
+    // for the working directory itself.
     const [{ selectScaffoldProjectName }, { promptScaffoldProjectName }] =
       await Promise.all([
         import("../scaffold/selectScaffoldProjectName"),

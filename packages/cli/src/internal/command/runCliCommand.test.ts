@@ -31,6 +31,18 @@ describe("runCliCommand", () => {
     });
   });
 
+  test("names the files a reinstall adds after the installed production's package.json", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      // A production whose README went missing; its directory name would derive "film".
+      const film: string = path.join(root, "film");
+      fs.mkdirSync(film);
+      fs.writeFileSync(path.join(film, "package.json"), JSON.stringify({ name: "kept-film" }));
+      assert.equal(await runCliCommand(["node", "automovie", "create", film, "--force"], root), 0);
+      assert.equal(fs.readFileSync(path.join(film, "README.md"), "utf8").split("\n")[0], "# kept-film");
+      assert.equal(JSON.parse(fs.readFileSync(path.join(film, "package.json"), "utf8")).name, "kept-film");
+    });
+  });
+
   test("exits 1 for an unknown command", async () => {
     await withRoot(async (root: string): Promise<void> => {
       assert.equal(await runCliCommand(["node", "automovie", "unknown-command"], root), 1);
