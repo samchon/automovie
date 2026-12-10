@@ -11,8 +11,10 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | `issues/dossier.md` | Verdict, owner and dependencies of every issue; resolved-awaiting-merge table; cross-owner requests | triage-wiki; each request line belongs to its writer and its path owner |
 | `architecture/machine-lock.md` | Heavy-run slots on the shared machine | shared: triage-wiki writes the protocol text (the lead's decision, 2026-12-10 09:55), and each worker edits only its own slot lines |
 | `architecture/motion-core.md` | Motion-core map, solvers, causes found | motion-core |
+| `architecture/motion-core-handover.md` | Motion-core's uncommitted work, findings, designs and open requests at the 12:59 stop | motion-core |
 | `architecture/render.md` | Per-frame draw path | render-perf |
 | `ci/inventory.md` | CI reds, causes, fixes, campaign-only CI | tests-ci |
+| `ci/handover.md` | tests-ci's handover at user order 11: finished work, uncommitted changes, accepted issues, warnings | tests-ci |
 | `optimization/plan.md`, `solve-structure.md`, `fail-fast.md`, `rebaseline.md` | Motion solver optimization plan and measurements | motion-core |
 | `oss/solver-speed.md`, `oss/precompute-sampling.md` | Open-source solver and prepare-then-sample studies | motion-core |
 | `oss/render-readback-and-clone-identity.md` | Readback and clone-identity sources | render-perf |
@@ -22,9 +24,10 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | `performance/motion-baseline.md` | Pre-campaign motion test times | motion-core |
 | `performance/motion-combat-rows.md` | Cost of the combat rows | motion-combat |
 | `performance/motion-everyday-round1.md` | Cost of the everyday exercise rows | motion-everyday |
-| `performance/render-findings.md`, `render-gpu-inventory.md` | Render causes, applied changes, GPU inventory | render-perf |
+| `performance/render-findings.md`, `render-gpu-inventory.md`, `render-perf-handover.md` | Render causes, applied changes, GPU inventory; the handover at user order 11 (uncommitted changes, issue states, next steps) | render-perf |
 | `performance/scaffold-cli-startup.md` | CLI startup and host costs | scaffold-cli |
 | `scaffold/audit.md` | Scaffold and CLI completeness audit | scaffold-cli |
+| `scaffold/handover.md` | scaffold-cli's state at user order 11: uncommitted changes, commit plan, issue states | scaffold-cli |
 | `visual/inventory.md`, `polygon-man.md`, `archetype-findings.md`, `entity-archetypes.md` | Capture inventory, polygon man, archetype findings | motion-visual |
 | `visual/combat-scope.md` | Combat scope, rounds and captures | motion-combat |
 | `visual/everyday-exercise-round1.md` | Everyday exercise round | motion-everyday |
