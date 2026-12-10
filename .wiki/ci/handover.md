@@ -36,13 +36,13 @@ Earlier tests-ci commits, as the dossier rows and the inventory attribute them:
   - e7f057f7e9 upgrades ttsc to 0.39.5.
   - The campaign CI commits, which #5033 removes: 09a4248a00, 407ec04227, 820f659787, 510533188f, f461907fdd, f378eeca14 and c1445bd7a1.
 
-## Uncommitted changes of tests-ci
+## Committed unverified at the stop
 
-Both sets sit in the shared working tree, and neither is verified. No local type check is allowed (user order 6), and no bake ran. Commit each one only after its dependency lands, in the same push. The first `test-build` and `website` runs of that head verify them.
+The user's 13:03–13:07 decision ("WIP 커밋 후 push", "미커밋 내역 단 하나도 없어야지") had every uncommitted path committed before the move to a 64 GB device. Both gallery sets below are committed **unverified**: no test, type check, build or capture ran on them (user orders 6 and 11). Neither motion counterpart had landed when they were committed, so the first head that carries them compiles only once those land. The first `test-build` and `website` runs of a head that carries both sides verify them. tests-ci has no uncommitted path left.
 
 ### #5057: gallery bodies carry the person's sex
 
-This set answers motion-combat's 12:28 dossier line.
+Commit: b597104ece, unverified. This set answers motion-combat's 12:28 dossier line.
 
 - `gallery/src/playground/package/PlaygroundBodies.ts`: `PlaygroundBodies.get`, the gallery's only body factory, calls `AutoMovieMotionHumanBody.create(canonical.skeleton, canonical.profile, canonical.anthropometry, AutoMovieHumanBodyAnatomy.sexOf(entry.parameters))`.
   - The anthropometry widens the request, as disclosed. The gallery never passed it, so its hands took the collider breadth of a rig with no human identity, unlike a production's body (`ordinary-prop-exchange.md`, `sdkBody.ts`).
@@ -52,15 +52,15 @@ This set answers motion-combat's 12:28 dossier line.
 - `gallery/src/scenes/structures/ISceneChainNames.ts` drops `bodySex`.
 - `website/src/scenes/package/SceneChainNames.ts` drops the `bodySex` table and the `PLAYGROUND_BODIES` import.
 - `gallery/src/checks/checkPlaygroundScheduleCuts.ts` drops `bodySex: {}`.
-- Still to do in the same commit: `git rm gallery/src/playground/data/playgroundActionParams.ts`. The file is on disk and nothing imports it.
-- Blocked on two commits:
+- The same commit deletes `gallery/src/playground/data/playgroundActionParams.ts`, which nothing imports.
+- Needs two commits that had not landed:
   - motion-core's, which carries `create(..., sex)` and `IAutoMovieMotionHumanBody.sex`. Its working tree imports `humanFixtureBody` twice in `AutoMovieMotionHumanBody.test.ts` (tests-ci's 13:00 line).
   - motion-combat's, which reads `body.sex` and drops `IAutoMovieMotionHumanAthletics.sex`. motion-combat names its SHA on its 12:28 line.
 - Without motion-combat's commit, a female body's sprint start takes the male stratum (`planSprintStart.ts:109`). Without motion-core's, the four-argument `create` does not compile.
 
 ### #4882: the Social facade and the touch emblems
 
-This set is in `gallery/src/motions/package/MotionInventory.ts`.
+Commit: d53204737e, unverified. This set is in `gallery/src/motions/package/MotionInventory.ts`.
 
 - `PUBLIC_NAMES.AutoMovieMotionHumanSocial` names twelve templates:
   - the ten acts: `whisper`, `cheekKiss`, `foreheadKiss`, `shoulderPat`, `comfort`, `fistBump`, `lowFive`, `pinkyPromise`, `firmPress` and `flickOff`;
@@ -69,11 +69,11 @@ This set is in `gallery/src/motions/package/MotionInventory.ts`.
 - Hand entries bind those three emblems to the public members under the `emblem` family. The site's motion catalogue groups by family (`website/src/motions/package/MotionReference.ts`). `MotionInventory.test.ts` accepts a public expression under its own name, as with `putDown`.
 - The twelve mutual records bind `AutoMovieMotionHumanSocial`: `hug`, `shoulderClasp`, `bump` (as `fistBump`), `toast`, `toastOfFour`, `rockPaperScissors`, `armWrestle`, `thumbWrestle`, `grappling`, `carry`, `helpUp` and `supportWalk`. `assistedTransfer` stays internal.
 - The change drops 25 internal imports, and 43 remain.
-- Blocked on motion-everyday's commit, which carries:
+- Needs motion-everyday's commit, which had not landed and carries:
   - `packages/motions/src/touch/AutoMovieMotionHumanSocial.ts` (untracked);
   - the `AutoMovieMotionHumanTouch` emblem members and the `touch/index.ts` export;
   - the `supportWalk` rewrite (`humanCoupledSupportedWalk`, `humanCoupledSupportingWalk`).
-- Once that commit lands, `IPublicNamesComplete` (`MotionInventory.test.ts:13`) fails `test-build` until this set is committed. motion-everyday names its SHA on tests-ci's 12:54 line.
+- Until that commit lands, `MotionInventory.ts` does not compile: it imports `AutoMovieMotionHumanSocial` and the three Touch members.
 
 ## Research and findings
 
@@ -108,7 +108,7 @@ This set is in `gallery/src/motions/package/MotionInventory.ts`.
 
 | Issue | State | Next step | Blocked on |
 | --- | --- | --- | --- |
-| #4882 | 43 internal bindings remain once the Social set lands (above). Four gallery checks read motions internals. `pitch` and `tennisForehandReturn` have no public template. | Commit the Social set after motion-everyday's commit. Move each further act when its owner publishes it. Move the four checks when motion-core publishes readers that keep their precision. | motion-everyday (Social; 12:54 line), motion-core (audit readers; 12:02 line), motion-combat (10:30 line), every owner (2026-12-09 68-internals line) |
+| #4882 | 43 internal bindings remain once the Social set lands (above). Four gallery checks read motions internals. `pitch` and `tennisForehandReturn` have no public template. | Verify the committed Social set (d53204737e) once motion-everyday's commit lands. Move each further act when its owner publishes it. Move the four checks when motion-core publishes readers that keep their precision. | motion-everyday (Social; 12:54 line), motion-core (audit readers; 12:02 line), motion-combat (10:30 line), every owner (2026-12-09 68-internals line) |
 | #4883 | Resolved: 8a4bda2657. The engine passes 10,375 of 10,375 in 48465049812. | None; awaits merge. | None |
 | #4994 | 10 `Skipped until #4994` sites in 5 files at d0d9882475 (`git grep -c "Skipped until #4994" HEAD -- packages gallery website test config`): motion-core 4 (Phases, wipe, WeaponStageBlade x2), motion-everyday 6 (Mat x5, `humanCoupledSupportWalk`, which the uncommitted tree lifts). | Recount after each owner's commit. The exit needs zero. | motion-core, motion-everyday (11:57 line) |
 | #5005 | Resolved, awaiting merge. Only `website` runs on master, and PR #5016's green head verifies master's code. | Confirm master's first `website` run after the merge. | PR #5016's merge |
@@ -117,7 +117,7 @@ This set is in `gallery/src/motions/package/MotionInventory.ts`.
 | #5017 | talking-hands' worker failure, the knights, shoulder-greeting and carried-off timeouts, the rescue heap and the lost runner (above). | Read 48459748036. Rewrite the Website section of [inventory.md](inventory.md) from it, with the heap lines. Route each new red by owner. | motion-core, motion-combat (10:01 and 12:19 lines) |
 | #5033 | Every campaign-only item is listed in [inventory.md](inventory.md#campaign-only-ci-remove-before-merging-pr-5016). | Last, after every other check is green: delete `campaign-capture.yml` and `campaign-cli-startup.yml`, and drop the `campaign-only` `cancel-in-progress` conditions of `build`, `e2e`, `test-build`, `test-run` and `website`. | Every other check green |
 | #5068 | All four scenarios run and pass in CI (48465049812). | The user decides on the `running.md` row below. | The user's order (`prompting/SKILL.md` reserves skill changes) |
-| #5057 (tests-ci part) | Uncommitted, above. | Commit it with motion-combat's commit. | motion-core and motion-combat |
+| #5057 (tests-ci part) | Committed unverified (b597104ece), above. | Verify it on the head that carries motion-core's and motion-combat's commits. | motion-core and motion-combat |
 
 ### Open requests addressed to tests-ci
 
