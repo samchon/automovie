@@ -11,7 +11,7 @@ import { recordReviewPlayback } from "./recordReviewPlayback";
 import { reviewPublishedFile } from "./reviewPublishedFile";
 
 /**
- * Run `automovie review` in a production, recording Inspector playback or
+ * Run `automovie review` in a production, recording inspector playback or
  * marking and reopening a file-bound observation.
  *
  * Options are read by the production's `AutoMovieRenderCapture.readArguments`

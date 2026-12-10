@@ -9,7 +9,7 @@ import { readInspectHostOptions } from "./readInspectHostOptions";
 import { readInspectProps } from "./readInspectProps";
 import { serveInspectorPage } from "./serveInspectorPage";
 
-/** Serve an Inspector session until the process is interrupted. */
+/** Serve an inspector session until the process is interrupted. */
 export async function runInspectCommand(
   props: AutoMovieCliInspectTypes.InspectProps, inspectDirectory: string): Promise<number> {
   const { root }: AutoMovieCliInspectTypes.InspectProps = props;

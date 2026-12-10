@@ -3,7 +3,7 @@ import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../page/writeProductionModulePage";
 
-/** Start the production Inspector and return its cleanup handle. */
+/** Start the production inspector and return its cleanup handle. */
 export async function serveInspectorPage(
   props: AutoMovieCliInspectTypes.ServePageProps,
 ): Promise<AutoMovieCliInspectTypes.ServedPage> {

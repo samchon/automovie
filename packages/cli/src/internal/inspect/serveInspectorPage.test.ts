@@ -50,7 +50,7 @@ function withRoot(run: (root: string) => Promise<void>): Promise<void> {
 }
 
 describe("serveInspectorPage", () => {
-  test("serves a written page that mounts the Inspector with the props and capture command", async () => {
+  test("serves a written page that mounts the inspector with the props and capture command", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, calls, configs } = recording();
       const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
