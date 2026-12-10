@@ -34,19 +34,27 @@ describe("render progress", () => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
       host.state.sceneError = true;
+      const passes: [string, number | undefined, number | undefined][] = [];
       await assert.rejects(
         renderVideoImplementation(
           {
             ...host.input,
+            observe(activity) {
+              if (activity.stage === "draw-pass") passes.push([activity.type, activity.frame, activity.seconds]);
+            },
             host: {
               ...host.input.host,
               async session(props) {
                 const session = await host.input.host.session(props);
                 return {
                   ...session,
+                  // Each frame draws one pass, which names only its film second.
                   async frame(seconds, ...rest) {
+                    props.observe?.({ type: "requested", stage: "draw-pass", seconds, pass: "beauty" });
                     if (seconds === 0.5) throw new Error("Fixture draw stopped");
-                    return session.frame(seconds, ...rest);
+                    const pictures = await session.frame(seconds, ...rest);
+                    props.observe?.({ type: "acknowledged", stage: "draw-pass", seconds, pass: "beauty", elapsedMilliseconds: 0 });
+                    return pictures;
                   },
                 };
               },
@@ -57,11 +65,23 @@ describe("render progress", () => {
         /Fixture draw stopped/u,
       );
       const draw = await host.readReport();
-      // Frame 2 of four was requested; frame 1 was the last one written.
+      // Frames 0 and 1 are asked for together and frame 2 while frame 0 is
+      // written. Frame 2 stops unacknowledged, frame 1 was the last one written
+      // and each pass carries the frame it draws, not the latest one asked for.
       assert.deepEqual(draw.frames.map((frame: { index: number }) => frame.index), [0, 1]);
       assert.equal(draw.progress.frameCount, 4);
       assert.deepEqual([draw.progress.requested.stage, draw.progress.requested.frame], ["draw-frame", 2]);
       assert.deepEqual([draw.progress.acknowledged.stage, draw.progress.acknowledged.frame], ["write-frame", 1]);
+      assert.deepEqual(
+        [...passes].sort((a, b) => a[2]! - b[2]! || Number(a[0] > b[0]) - Number(a[0] < b[0])),
+        [
+          ["acknowledged", 0, 0],
+          ["requested", 0, 0],
+          ["acknowledged", 1, 0.25],
+          ["requested", 1, 0.25],
+          ["requested", 2, 0.5],
+        ],
+      );
       assert.deepEqual(
         [
           draw.diagnostics.observedOutputFrames,

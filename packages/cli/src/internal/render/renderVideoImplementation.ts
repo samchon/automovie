@@ -88,18 +88,43 @@ export async function renderVideoImplementation(
     elapsedMilliseconds: 0,
   };
   let accepting: boolean = true;
-  let frame: number | undefined;
+  // Frames are asked for ahead of the one written, so several requests wait
+  // at once; the report names the oldest, which a stopped attempt was blocked
+  // on, and a pass takes the frame whose film second it draws.
+  const waiting: IAutoMovieRenderDrawActivity.IRequested[] = [];
+  const frameAtSecond: Map<number, number> = new Map();
+  let latest: IAutoMovieRenderDrawActivity.IRequested | null = null;
   function observe(activity: IAutoMovieRenderDrawActivity): void {
     if (!accepting) return;
-    if (activity.frame !== undefined) frame = activity.frame;
     if (activity.frameCount !== undefined)
       progress.frameCount = activity.frameCount;
+    if (
+      activity.stage === "draw-frame" &&
+      activity.frame !== undefined &&
+      activity.seconds !== undefined
+    )
+      frameAtSecond.set(activity.seconds, activity.frame);
+    const frame: number | undefined =
+      activity.stage === "draw-pass" && activity.seconds !== undefined
+        ? frameAtSecond.get(activity.seconds)
+        : undefined;
     const receipt: IAutoMovieRenderDrawActivity =
-      activity.stage === "draw-pass" && frame !== undefined
-        ? { ...activity, frame }
-        : activity;
-    if (receipt.type === "requested") progress.requested = receipt;
-    else progress.acknowledged = receipt;
+      frame === undefined ? activity : { ...activity, frame };
+    if (receipt.type === "requested") {
+      waiting.push(receipt);
+      latest = receipt;
+    } else {
+      const index: number = waiting.findIndex(
+        (request: IAutoMovieRenderDrawActivity.IRequested): boolean =>
+          request.stage === receipt.stage &&
+          request.frame === receipt.frame &&
+          request.seconds === receipt.seconds &&
+          request.pass === receipt.pass,
+      );
+      if (index !== -1) waiting.splice(index, 1);
+      progress.acknowledged = receipt;
+    }
+    progress.requested = waiting[0] ?? latest;
     props.observe?.(receipt);
   }
   let operationStarted: number = started;
@@ -399,6 +424,9 @@ export async function renderVideoImplementation(
           }
         : undefined;
 
+      // The scratch and staging folders are ready; the draw observes its own
+      // operations.
+      acknowledge("prepare-render");
       const result: IAutoMovieDrawnVideoResult =
         await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
           session,
@@ -755,7 +783,7 @@ interface IDeliveryReport {
    */
   status: "published" | "blocked" | "failed";
 
-  /** Latest requests and acknowledgments observed by the host. */
+  /** The requests and acknowledgments observed by the host. */
   progress: IRenderProgress;
 
   /** Verified saved source frames visited during this attempt. */
@@ -846,9 +874,19 @@ interface IDeliveryReportFailure {
 }
 
 interface IRenderProgress {
+  /**
+   * The oldest request still waiting for its acknowledgment, which a stopped
+   * attempt was blocked on; the latest request once none waits.
+   */
   requested: IAutoMovieRenderDrawActivity.IRequested | null;
+
+  /** The latest acknowledgment. */
   acknowledged: IAutoMovieRenderDrawActivity.IAcknowledged | null;
+
+  /** Total native output frames, once the plan names them. */
   frameCount: number | null;
+
+  /** Milliseconds from the start of the attempt to its report. */
   elapsedMilliseconds: number;
 }
 
