@@ -160,7 +160,9 @@ export namespace AutoMovieMotionHumanGuard {
    * so any stature and any stance width read their own. The lead is the foot
    * that stands farther along the entry's heading; a square stance (the feet
    * within 2 cm of level across the heading) leads with the left, and its
-   * line is the heading's forward.
+   * line is the heading's forward. Only feet that bear stand the stance: with
+   * one foot planted and the other lifted (a chambered kick), the lifted foot
+   * leads, the line is the heading's forward and the length is 0.
    *
    * Refusals: none. Skill and seed change nothing here.
    *
