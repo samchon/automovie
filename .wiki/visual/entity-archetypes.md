@@ -50,7 +50,28 @@ Vitest transpiles without type-checking, so a green vitest proves behaviour only
 
 - tests-ci's `c1445bd7a1` added the nine subjects to `campaign-capture`.
 - `campaign-capture` 48434399085, on `1a50d7719b` (which contains every #5028 commit), drew them in its step "Draw the rest animals, seats and entity archetypes". That step passed, and the run finished at 12:14 KST.
-- Its `capture-media` artifact (124 MB) was not downloaded or inspected before user order 11. Inspecting it is #5028's next step (`motion-visual-handover.md`), and each archetype's "Not yet: stills" below waits on that inspection.
+## Stills of 48434399085 (inspected 2026-12-10 15:00–15:10 KST)
+
+The `capture-media` artifact was downloaded into the checkout's ignored capture folder, read, and removed at 15:47, since brief r5 keeps downloads in the system temp folder. Each subject is one `film` still: the rest member and the articulated member side by side.
+
+- **Framing, every subject (fixed).** `subjects.ts` laid members a fixed 0.4 m apart, kept a fixed 0.1 m margin and drew 0.25 m grid cells.
+  - The honey bee was a few pixels across.
+  - The bird, the fish and the snake filled a fifth of the frame.
+  - The aircraft's and the helicopter's floors were a moiré of cells.
+  - The gap, the margin and the cell now scale with the largest member's diagonal: the gap is 0.15 of it (about the old 0.4 m beside a sofa), and the cell is the 1, 2.5 or 5 × 10ⁿ m length nearest an eighth.
+- **Bird (fixed).** In `bird-raised` (wrists 60°), the swept hand's rear inner corner turned into the arm wing's plane. The two plates were coplanar at `shoulderY` and z-fought: the hatched patch on the raised wing. The hand wing now lies one wing thickness under the arm wing, as the primaries tuck beneath the secondaries. Because the wrist turns about the plates' shared normal, no sweep brings the hand through the arm. `createBird.test.ts` asserts both facts.
+- **Read correct at this framing:**
+  - the snake's 30° kinks at every third joint, as the subject authors them;
+  - the fish's C-start curl;
+  - the daisy, upright and bent 30° at the stem;
+  - the bluestem clump and its bent culms;
+  - the boxwood's foliage and its 10° stem bend;
+  - the high-wing aircraft with struts, tricycle gear and propeller, at rest and turned 90°;
+  - the helicopter with skids, main and tail rotors, at rest and turned 45°.
+- **Not yet read:** the bee's body, wings and legs (the framing hid them). The round's recapture reads them.
+- **Rest cycles, `rest-dog` and `rest-horse` (fixed in the tree, 15:43).** The folds, the belly support and the rise read as authored. Each tail was a stiff rod held clear of the floor, and the horse's hanging tail was lifted to horizontal while it lay. The cause was the capture's authored `tailDirection: -90`. The rest now keeps the tail's carriage and drapes it over the floor (`motion-visual-handover.md` § Round of brief r4, "Resting tail"). The dog's lead is a straight rod by design, a construction proxy until a soft lead exists.
+
+The round of brief r4 recaptures all nine subjects with the new framing and inspects each again.
 
 ## Bird (committed `0d7e821db4`, 2026-12-10)
 
@@ -63,13 +84,13 @@ Vitest transpiles without type-checking, so a green vitest proves behaviour only
 
 - Built: `AutoMovieArchetypeSnake.create` lays a corn snake straight along −Z, snout at the origin, its length from the Florida Museum's adult band (0.76–1.22 m). There are 12 equal links on 11 hinges `segment1`–`segment11` about +Y, each riding the one ahead, built by the shared `internal/chain-body/addChainHinges.ts` that the fish will reuse. A ball closes each joint (the F6 lesson from the polygon man), so a bend reads continuous. Mass = drawn volume × 1050 kg/m³ (soft tissue, provisional). The girth profile (neck, full trunk, vent at 0.85, taper) is a set of provisional shares.
 - Verified: `createSnake.test.ts` checks the band middle, hinge spacing of length/12, the fromModel chain (`root` → `segment1` → … → `segment11`, ±90°), and that a 30° neck bend swings the last joint by 10/12·L·sin 30° with the head fixed. The pairing test prepares `AutoMovieMotionSnake.serpentine` on the lowered rig's own link lengths (12 links, a frame each). Catalog vitest green (vitest transpiles only; it is not a type check).
-- Open: the chain laws have no binder from link frames to hinge travels (dossier request to motion-core, 2026-12-10). Until it lands, a production cannot play the serpentine wave on the archetype.
+- Binder answered by motion-core's `2070e25679` (17:37, Refs #5028, unverified, unpushed). `AutoMovieMotionSnake.serpentinePose` takes the entity, its hinges `segment1`–`segment11` and the rig's rest gaps as links. `AutoMovieEngineMotionChain.hinges` refuses a wave that passes a hinge's 90° travel. Open: stills of the wave played on the archetype, in this thread's round.
 
 ## Fish (committed `f37d527945`, 2026-12-10)
 
 - Built: `AutoMovieArchetypeFish.create` holds a rainbow trout straight along −Z, snout at the origin, belly at Y = 0. Length is from the Missouri Department of Conservation's band (254–381 mm TL). Mass is FishBase's length–weight relation W = 0.00933·L^3.03 (g, cm). Six equal eight-sided convex links run from snout to caudal peduncle (0.85 L), deeper than wide (provisional depth 0.22 L, width 0.12 L), on 5 hinges `segment1`–`segment5` about +Y, ±45°. The dorsal fin rides link 2 and the caudal fin the last link, which runs to the tail tip. The pectoral fins are on the head.
 - Verified: `createFish.test.ts` checks the band middle, FishBase mass, hinge spacing, the caudal fin on `segment5`, and the fromModel chain with ±45°. The pairing test prepares `AutoMovieMotionFish.bodyTail` (subcarangiform envelope) on the lowered links. Catalog vitest green (vitest transpiles only; it is not a type check).
-- Open: the same chain binder as the snake's. A bent chain's convex links show the joint wedge (F6) on the outer side. The snake closes it with balls; a compressed body would need an eight-sided joint cell, which waits on the stills.
+- Binder answered by the same `2070e25679`: `AutoMovieMotionFish.bodyTailPose` binds `segment1`–`segment5`, and it refuses a wave past their 45° travel. Open: a bent chain's convex links show the joint wedge (F6) on the outer side. The snake closes it with balls; a compressed body would need an eight-sided joint cell, which waits on the stills.
 
 ## Aircraft (2026-12-10)
 
@@ -130,4 +151,5 @@ Vitest transpiles without type-checking, so a green vitest proves behaviour only
   - Pairing (7/7): `vegetation` on the daisy's drawn stem, in a wind along +Z, bends about exactly the hinge's +Y axis and moves the tip downwind. The material is the law test's branch, labelled as such.
   - Catalog test: subjects `flower`, `grass` and `shrub`, plus their `-bent` variants.
 - Types: `06f6e01541` is in `b9fd77393c`, whose `build` 48452217968 passed and whose `test-build` 48452218134 failed only in `gallery`.
-- Open: stills; rig-level wind driving waits on motion-core's `vegetationPose` decision.
+- `vegetationPose` answered by motion-core's `43f6e38230` (Refs #5028, unverified, unpushed): `prepareWorldHinge` reads the branch along link +X, and `entityArchetypePairing.test.ts` drives `vegetationPose` on `fromModel(flower)`.
+- Open: stills, in this thread's round.

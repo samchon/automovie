@@ -151,6 +151,100 @@ For scale, the horse's rest palmar angle at the fore fetlock is 212.6°, inside 
 3. **The authored fixed-footprint rest folds are anatomically wrong.** They over-flex the carpus, and the hind fold (bar angles -95° and -105° from down toward +Z) lays the cannon back and up, where a lying animal lays it forward, about +90°. The folds need re-authoring, and the planner should refuse an out-of-range fold at prepare.
 4. **The femur now slopes.** With the dm sites, the dog femur slopes about 52° from vertical. dm's `up` axis now maps to abduction [-20, 20], and dm's `forward` axis to twist: left [-30, 90], right [-90, 30]. The nearest-axis mapping is right, and the test's expectation is stale.
 
+## Verification round of 15:58 (2026-12-10)
+
+The round ran on the uncommitted tree, which moves each dm range from the dog's zero pose to the rig's rest (cause 1 above). Its slot line is in `machine-lock.md` (15:46-16:04).
+
+- Archetypes vitest over the affected folders, 15:58:06-16:00:09: 446 files, 14 failed with 17 of 1,567 tests.
+- Motions vitest over the 10 quadruped-consuming files, 16:00:10-16:04:06: 5 failed with 12 of 34 tests.
+- CI `test-run` 48485366953 on the pushed 8f263bb624, which holds W4 with the ranges about the rest, fails the same suites. In archetypes it fails 24 tests; in motions, legged `move` (7), `sit`, `prepareShakes` (4), `prepareLeggedImprint` (load), the entity verdicts and `prepareMountHang` (2). The tree clears seven of the archetypes failures: the tail rows, both foal tests, the skeleton expectation, the rig-delta fixture and one lunge case.
+
+Every failure but `prepareMountHang`'s is a declared joint range. The engine's message names neither the value nor the range (request to motion-core, dossier line of 16:09). The values below are the 12:29 diagnostic's, which are joint angles from the rig's rest and so do not depend on where a range sits. The rest angles come from the stance pitches (`HORSE_STANCE`, `*_BODY_CONSTRUCTION`), in degrees from down toward the front, and `QUADRUPED_SCAPULA_SLOPE` (45°).
+
+| Failure | Joint | Cause |
+| --- | --- | --- |
+| Capture catalog, led camel | camel `leftHindCannon` at its neutral read | 1 |
+| `planQuadrupedRestArchetype` (6), marks, fall, liberty | dog and horse `leftForeRadius` in the authored fold | 2 |
+| `rideQuadruped` (2), team, lunge, Spanish walk (2 at load) | horse fore humerus in the trot and walk | 3 |
+| Ford | horse fore radius | 3 |
+| Flight | horse `leftHindTibia` at the take-off | 3 |
+| Canine attention (2), legged and quadruped `sit` | dog fore pastern | 4 |
+| Legged `move` (7), entity verdicts | trot scapula, fore humerus and radius, both pasterns | 3, 4 (motion-core's planners) |
+
+Causes:
+
+1. **A moved range can exclude the species' own rest.** The camel's hock stands at -20° (tibia 20° back, cannon vertical). The dog's hock spans -145.3° to -25.3° in the same angle, so the moved range sits wholly on one side of the camel's rest and its neutral read throws. Every other camel, ox and deer joint holds its rest. The equid rule already opens a side its tables measure only standing; a side the reference does not reach at this species' rest is unmeasured for it in the same way.
+2. **dm_control's limits are a simulation rig's, not measurements.** Against canine goniometry (Jaegger et al. 2002, Am J Vet Res 63:979, Labrador Retrievers, included angles):
+   - dm's elbow flexes to 60°, where dogs reach 36°;
+   - dm's carpus flexes to 87.5°, where dogs reach 32°;
+   - dm's stifle flexes to 15°, where dogs reach 42°.
+
+   The folds lie in the band dm cuts off.
+3. **The limb solve has a geometric reach band, and the blade turns only for reach.**
+   - `prepareQuadrupedLimb`'s band lets the middle joint open to a straight line, so the root chooser raises the body until a stance limb locks straight. The 12:29 values show elbows at +46.5° from rest against a passive maximum of +15.1°.
+   - `leastQuadrupedScapula` turns the blade only when the joint is out of reach, so the shoulder joint carries the stride. At the trot the shoulder opens from its 88.5° rest to 132-181° included. Horses rotate the scapula about 23° at the trot, which `QUADRUPED_SCAPULA_RANGE` itself cites.
+4. **A swinging terminal keeps its standing direction.** `prepareTargetQuadrupedHoofTrack` gives a straight gait's swing no orientation, so the pastern stays pointing forward-down while the cannon folds back. The fetlock hyperextends in the air: hind pastern down to -175°, fore down to -141.9°.
+
+`prepareMountHang`'s two cases are not range failures. The right toes enter the right stirrup's base by 3.5 mm, and the m-average rider's seat and treads cannot carry the fitted rider. CI routes them to motion-core (`ci/inventory.md`).
+
+## Fixes by cause (developed 16:34-17:03, uncommitted and unverified)
+
+The successor `8c2e4a6f` developed these on the uncommitted tree. Its verification round follows when the machine slot frees.
+
+1. **Every range holds the rest** (`prepareQuadrupedJointLimit.ts`, `holding`). A flexion, abduction or twist range lying wholly on one side of the rest opens to the half circle on the rest's side. The rest's side is unmeasured for that species, the same reasoning as the equid standing-open rule. The camel's hock reads at its rest again.
+2. **Canine goniometry replaces dm_control's stops for non-equid elbows, carpi, stifles and tarsi** (`CANINE_JOINT_LIMITS.ts`). The source is Formenton et al. 2019, Front Vet Sci 6:424 (CC BY): 20 non-sedated French Bulldogs, included angles. The envelope takes both sides' means ± 2 SD:
+   - elbow: flexion 25°, extension 196°;
+   - carpus: flexion 18°, extension 220°;
+   - stifle: flexion 39°, extension 190°;
+   - tarsus: flexion 25°, extension 202°.
+
+   Each converts through the rest's included angle on the side the flexion closes. Equids keep their own tables. dm's `dog.xml` last changed at `f71c077d23`, so the zero pose cited at `9a220fc061` (`DOG_ZERO_SEGMENTS.ts`) and the skeleton sites cited at `f71c077d23` (`DOG_SKELETON_SITES.ts`) read the same model. dm keeps only the pasterns (fore [-15, 100], hind [-15, 70]).
+3. **The limb solve's band is the middle joint's declared range** (`prepareQuadrupedLimb.ts`, its `middle` argument). The ride pose passes the radius's or tibia's clinical flexion (`prepareQuadrupedRidePose.ts`, the rig now on `IPrepareQuadrupedPosePrepared`), so the root chooser can no longer lock a stance limb straight past the elbow's or stifle's range. The blade-for-stride half of cause 3 (`leastQuadrupedScapula`) is not developed: the scapula's ±11.65° range cannot absorb the shoulder's 44-92° excess. The round's values decide whether the shoulder's demand falls once the band holds.
+4. **A sagittal swing trails its terminal** (`IQuadrupedRidePoseGoalsGoal.trailing`, set by `prepareQuadrupedSwingGoal.ts` when the swing names no orientation, lateral reach or surface). `ofQuadrupedRideTerminal` then solves the third bar at its neutral angle to the cannon, not pointing forward-down. The round checks that the fetlock no longer hyperextends in the air.
+
+The rest folds of `archetypeCaptureRest.ts` (the dog's and the horse's `leftForeRadius`) are not re-authored yet. The round's refusal values place them.
+
+## Long gun front sight (#4949, #4951; developed 17:00, uncommitted)
+
+Each `AutoMovieArchetypeLongGun` kind publishes `frontSight`: an upright frame at the muzzle's z, `sightHeight` over the bore, on the centre line. With `sight` over the breech, it lays the sight line parallel to the bore, so `AutoMovieMotionHumanFirearm` aims a long gun as it aims a handgun. The test checks every kind.
+
+## Handcuffs (#3974; developed 17:03, uncommitted)
+
+`AutoMovieArchetypeHandcuffs` is a Peerless chain pair lying flat, with models `700C` (the default) and `700C-6X`.
+- Each cuff is a 12-piece ring of round rods: a double strand on -Z and a single strand on +Z, swinging on a pivot into a lock box at the chain's end.
+- Sources, all retailer listings, so the perimeter band is provisional:
+  - the 700C: 10 oz, at most 9.3 in overall, inside perimeter 5.9-8.3 in;
+  - the 700C-6X: 10.5 oz, 12.5 in overall, 5.5 in between the cuffs.
+- From these, each cuff is 3.5 in at its widest, the 700C's chain is 2.3 in, and the lock box fills what the widest ring leaves.
+- A listing of an unnamed Peerless chain cuff gives 8.9 in, the 730C Superlite's figure. The 700C-named listing, which the Model 750 on the same cuffs repeats, is taken.
+- Estimates, not read at a source: the strand (7 mm), the box (12 × 28 mm) and the chain (6 mm).
+- Affordances: `wear` and `linkedWear` (+Y into the bore), `swing` and `linkedSwing` (rest closed, positive opens to 180), and `hold` on the chain's middle.
+- The pair is one rigid body. Carrying the linked cuff to the other wrist is the law side of motion-combat's gap 27 to motion-core.
+
+## #5050 skin (developed under brief r2, uncommitted and unverified)
+
+The quadruped's barrel, neck, scapulae and limbs were separate rigid capsules. Each one showed its own seam at a joint. One part-skinned mesh now covers them (`layQuadrupedSkin.ts`). It uses the part-skin contract of motion-core's `f80ae2ab84`.
+- **Builder.** `AutoMovieArchetypeBuilder.partSkin(id, mesh, skin, options)` lays the skin at the model origin, coat-coloured. Each joint's bind is that part's rest transform, since builder parts sit on the root. A joint that is missing, unplaced or attached to a bone is refused (`appendArchetypePartSkin.ts`).
+- **Tubes.** Six closed tubes of 16 sides, or the barrel's side count for the torso:
+  - the torso runs from the quarters through the rear to the front, as a barrel ellipse with domes of half its depth;
+  - the neck runs from the neck to the poll, before the trunk and after the head;
+  - each limb runs along its four bones at the body's radii, with a domed top and a flat sole.
+- **Blends.** Each joint has five stations at -reach, -reach/2, 0, +reach/2 and +reach, weighted 1, 0.75, 0.5, 0.25 and 0. The reach is the smaller of the two sections' semi-axes and 0.4 of the shorter adjacent bar. The section widens toward the larger bar at the joint. At a bend, the ring is stretched by 1/cos(α/2) along the bend.
+- **Covered parts.** The trunk, hindquarters, neck, both scapulae and the 16 limb bones keep their solids and links but are drawn at opacity 0. The head, face, withers and tail stay visible.
+- **What reads the skin.** It has no carrier and no link body, as the engine requires. Emitters leave it at rest, and footing, the floor, blends and lifts skip it. The floor reader treats it like a plane.
+- **Tests.**
+  - `appendArchetypePartSkin.test.ts`: binds equal the transforms, and an unlaid joint is refused.
+  - `layQuadrupedBodyArchetype.test.ts`:
+    - influences are normalized, unique and at most four;
+    - the enclosed volume exceeds 0.8 of the barrel cylinder's;
+    - every joint has a half-and-half vertex;
+    - the opacities and the colour are as listed above.
+  - The carriage, emitter, entity and expression tests check that the skin stays out of each path.
+
+## Build configuration (`861656ddd0`, unverified)
+
+`packages/archetypes/tsconfig.build.json` maps `@automovie/engine`, `ingest`, `interface` and `render` to their `lib/index.d.ts`. The package's build runs `ttsc -p tsconfig.build.json`, as scaffold-cli's `dd76f64010` does for cli and ingest. The watch and the tests still read the sources.
+
 ## Test cost (2026-12-10 12:53–12:57)
 
 - No profile came from a Vitest worker:
