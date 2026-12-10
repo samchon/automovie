@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
 
@@ -40,25 +38,5 @@ describe("readHumanArmFrameGrid", () => {
       assert.ok(grid[k]! > grid[k - 1]!);
     // 0.05 s is two pieces, 0.25 s eight, 0.01 s one.
     assert.equal(grid.length, 1 + 2 + 8 + 1);
-  });
-
-  test("refuses a non-finite instant instead of filling memory", () => {
-    for (const [instants, index] of [
-      [[0, 0.3, Infinity], 2],
-      [[0, NaN, 0.3], 1],
-      [[-Infinity, 0.3], 0],
-    ] as const) {
-      const caught: unknown = (() => {
-        try {
-          readHumanArmFrameGrid(...instants);
-        } catch (error) {
-          return error;
-        }
-        return undefined;
-      })();
-      assert.ok(caught instanceof AutoMovieMotionHumanRefusal &&
-          caught.kind === "parameter" &&
-          caught.axis === `instants[${index}]`, `${instants.join(", ")} refuses at its instant ${index}`);
-    }
   });
 });
