@@ -287,7 +287,8 @@ describe("everyday seated transition outputs plan", () => {
    *
    * Scenarios:
    * 1. A rise releases the seat and opens the stand cut on its own clock.
-   * 2. A shift keeps seat support and opens another rise at the reseat.
+   * 2. A shift keeps seat support and opens another rise at the reseat; a
+   *    shift with no authored seconds takes them from the measured slide.
    * 3. An ankle cross keeps the seat and returns the lifted foot before a cut.
    * 4. A standing entry cannot use the grounded rise, and a hold cannot be negative.
    * 5. Three heel beats keep their cadence, the seat, and the two foot supports.
@@ -367,6 +368,25 @@ describe("everyday seated transition outputs plan", () => {
     const supported = shifted.contacts.find(({ kind }) => kind === "seat");
     assert.ok(supported?.start === 0 && supported.end === 1);
     assert.equal(shifted.interrupts.rise?.[0]?.window.start, "seatContact");
+
+    const measured = motionActionContext(body, { by: 0.05 }, seated);
+    const slide: IAutoMovieMotionHumanBase.IScootMeasure =
+      AutoMovieMotionHumanBase.measureScoot(measured, { by: 0.05 });
+    const slid: IAutoMovieMotionHumanPrepared =
+      AutoMovieMotionHumanSeatedTransitions.shift(measured);
+    assert.ok(nclose(slid.end, slide.slide));
+    assert.ok(
+      nclose(
+        slid.events.find(({ name }) => name === "seatOff")!.time,
+        slide.slide * slide.seatOff,
+      ),
+    );
+    assert.ok(
+      nclose(
+        slid.events.find(({ name }) => name === "seatContact")!.time,
+        slide.slide * slide.seatContact,
+      ),
+    );
 
     const fixture = ankleCrossFixture();
     const crossSit = motionActionContext(fixture.body, {

@@ -31,19 +31,31 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     push?: "thighs" | "armrests";
   }
 
-  /** A shift along the current seat with named cue seconds. */
+  /**
+   * A shift along the current seat. Each cue second the author leaves out
+   * comes from the body's measured slide (`AutoMovieMotionHumanBase.measureScoot`).
+   */
   export interface IShift extends Omit<
     IAutoMovieMotionHumanBase.IScoot,
     "phases" | "times"
   > {
-    /** The second the hips lift. */
-    seatOff: number;
+    /**
+     * The second the hips have unweighted. When absent, the slide's
+     * unweighting share of its seconds, so the slide starts as the act does.
+     */
+    seatOff?: number;
 
-    /** The second the hips reseat. */
-    seatContact: number;
+    /**
+     * The second the hips reseat. When absent, `seatOff` plus the slide's
+     * seconds between its two seat events.
+     */
+    seatContact?: number;
 
-    /** The whole action's seconds, including any hold on the seat. */
-    seconds: number;
+    /**
+     * The whole action's seconds, including any hold on the seat. When
+     * absent, the act ends as the slide does, with the seat bearing fully.
+     */
+    seconds?: number;
   }
 
   /**
@@ -118,10 +130,12 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
   /**
    * Shift one place along the current stationary seat.
    *
-   * Follow the authored `seatOff` and `seatContact` cues. The decisive
+   * Follow the authored `seatOff` and `seatContact` cues. Each cue the author
+   * leaves out, and the act's seconds, come from the slide this body takes
+   * for the distance (`AutoMovieMotionHumanBase.measureScoot`). The decisive
    * `seatContact` opens a cut into another shift or rise.
    *
-   * @param context The seated entry, shift direction and authored seconds.
+   * @param context The seated entry, shift direction and any authored seconds.
    * @returns The prepared shift and reseated stance.
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing, a moving seat,
    *   or a shift beyond the reach of the feet.

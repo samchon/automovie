@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
@@ -14,12 +15,30 @@ import type { SeatCue } from "./SeatCue";
 import { seatPhases } from "./seatPhases";
 
 /**
- * Shift one place along the current stationary seat.
+ * Shift one place along the current stationary seat, each seat time the
+ * author leaves out read from the body's measured slide
+ * (`AutoMovieMotionHumanBase.measureScoot`): the seat bones unweight over
+ * the slide's opening share, the slide runs to their full bearing, and the
+ * act ends as the slide does.
  */
 export function seatedTransitionsShift(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSeatedTransitions.IShift>,
 ): IAutoMovieMotionHumanPrepared {
-  const { seatOff, seatContact, seconds, side, by }: AutoMovieMotionHumanSeatedTransitions.IShift = context.params;
+  const { side, by }: AutoMovieMotionHumanSeatedTransitions.IShift = context.params;
+  const measure: IAutoMovieMotionHumanBase.IScootMeasure | undefined =
+    context.params.seatOff === undefined ||
+    context.params.seatContact === undefined ||
+    context.params.seconds === undefined
+      ? AutoMovieMotionHumanBase.measureScoot(context, { by })
+      : undefined;
+  const seatOff: number =
+    context.params.seatOff ?? measure!.slide * measure!.seatOff;
+  const seatContact: number =
+    context.params.seatContact ??
+    seatOff + measure!.slide * (measure!.seatContact - measure!.seatOff);
+  const seconds: number =
+    context.params.seconds ??
+    seatContact + measure!.slide * (1 - measure!.seatContact);
   const phases: IAutoMovieMotionHumanPhases<SeatCue<"seatContact">> =
     seatPhases(context, seatOff, "seatContact", seatContact, seconds);
   return AutoMovieMotionHumanAuthoring.prepare(context, {
