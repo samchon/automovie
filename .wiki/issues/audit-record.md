@@ -52,7 +52,8 @@ The auditor, a subagent of the lead, audits `campaign/performance` (PR #5016) af
 | Audit | Ran | Warnings | Note |
 | --- | --- | --- | --- |
 | 18 | 14:10–14:22 | 4 | Started on brief r1; trigger bound to the auditor thread at 14:10:39, every 10 minutes; report sent 14:22:41 |
-| 19 | 14:22–14:34 | 3 | Scheduled 14:20:39; started at 14:22:57 because audit 18's report went out at 14:22:41. The 14:30:43 tick runs as audit 20 right after it |
+| 19 | 14:22–14:34 | 3 | Scheduled 14:20:39; started at 14:22:57 because audit 18's report went out at 14:22:41. The 14:30:43 tick runs as audit 20 right after it. The auditor's own `git status --ignored` scan, stopped mid-run, left a stale `.git/index.lock` from 14:29:20 to 14:33:54; no worker transcript shows a failed index write in that window |
+| 20 | 14:34–14:37 | 0 | Scheduled 14:30:43; started at 14:34:28 after audit 19. #56 and #58 corrected: motion-combat stopped both runs (lines closed 14:27 and 14:28) and researches its remaining issues from 14:33:26; motion-everyday stopped `b4rti6tfj` at 14:33:25, closed its line at 14:33 and researches its 37 issues from 14:33:34. #57: motion-core passes no repository path to a shell text tool after 14:32 |
 
 ### Other machine
 
@@ -162,29 +163,27 @@ Every push so far came after the previous head's `test-run` had finished, as use
 
 ## Open findings
 
-Rechecked at 14:32. origin is 9088fc796e; local HEAD is this page's 05bfaf74cf, unpushed. The index is empty. The tree holds 59 modified and 6 untracked files; the untracked ones are source files of motion-combat (`IHeldThrow.ts`), motion-everyday (`IPreparedSupportWalk.ts`, `BUTT_KICK_KNEE.ts`, `carryingCarryHang.ts`) and scaffold-cli (`readProductionModuleFormat.ts` and its test). No `ttsc`, `tsc` or `plugin.exe` process of this checkout runs; the `pnpm build`, `go build` and `evidence` processes seen at 14:22 belong to another project's session in `D:\github\samchon\ttsc`. Free RAM 34.7 GB of 59.65 GB. `backup/performance-local-0436` is at 0a5ed23e60, and `stash@{0}` is in place.
+Rechecked at 14:32 and, for audit 20, at 14:35. origin is 9088fc796e; local HEAD holds this page's unpushed commits. The index is empty. At 14:35 the tree held 83 modified and 7 untracked files; the untracked ones are source files of motion-combat (`IHeldThrow.ts`), motion-everyday (`IPreparedSupportWalk.ts`, `BUTT_KICK_KNEE.ts`, `carryingCarryHang.ts`), scaffold-cli (`readProductionModuleFormat.ts` and its test) and motion-visual (`DOG_ZERO_SEGMENTS.ts`). No `ttsc`, `tsc` or `plugin.exe` process of this checkout runs; the `pnpm build`, `go build` and `evidence` processes seen at 14:22 belong to another project's session in `D:\github\samchon\ttsc`. Free RAM 34.7 GB of 59.65 GB. `backup/performance-local-0436` is at 0a5ed23e60, and `stash@{0}` is in place.
 
 1. Corrected at audit 19:
    - #52: motion-core has made no source edit since 14:16:53 and is still researching (its 29 issues at 14:20–14:21, the lost tree from 14:29). Its half-written legged edits stay in the tree; `prepareLeggedFoldedSwing.ts` broke the package import for motion-combat's 14:24 vitest.
    - #53: motion-combat's last shell `grep` on a repository file was at 14:17:54, 3 seconds after the warning; it has used the Grep tool since 14:18:02.
    - #54: render-perf has made no source edit since 14:15:48. It restored C's 15 files to `5da6fb72dd^` at 14:17:19 and back to HEAD at 14:17:31 with no run, and has researched #5079 since 14:23.
    - #55: between 14:19:39 and 14:24:48 the lead resent all eight briefs whole as r2, each naming the auditor, the live peers, this machine's predecessors and the path-owner source. It has run no shell text tool on a repository file and written no scratch file since 14:18.
-2. Open: #56, #57 and #58. At audit 20, recheck:
-   - that motion-combat and motion-everyday run no vitest, capture or profile before their whole scope is developed;
-   - that their 14:23, 14:28 and 14:31 lock lines are closed with true ends;
-   - that motion-core passes no repository path to a shell text tool.
+2. #56, #57 and #58: corrected by audit 20 (see its row). Their 14:23, 14:28 and 14:31 lock lines are closed `stopped`. At each audit, recheck that no worker opens a verification round before its whole scope is developed.
 3. The one-round cause has now drawn warnings against four of the eight workers on this machine (#52, #54, #56, #58). motion-everyday relabelled its scope after reading #56.
 4. #5009 step 3 removals, a tasked weakening that each commit body must state, as `2c07c34bc1`'s did ([ci/inventory.md](../ci/inventory.md) rows for `2c07c34bc1` and step 3):
    - motion-combat removes the `assertTakeClean` calls from the Throwing suite (stride display, two-palm catch, release drop) and from Court's moving catch, asserting the plan's plants, grip window and caught hold instead ([combat-scope.md](../visual/combat-scope.md));
    - motion-everyday removes BalanceWalk's "The whole take passes the audit." sentence.
    - Other test edits read at audit 19 change no tolerance: render-perf renames `legacy` bindings in eight render and engine sound tests; motion-everyday's FingerActs refusal axis follows `to` becoming `duration`; Social's acts follow `supportedWalk` and `supportingWalk`; Court's facing cases read the hips' floor point; Throwing's styled case adds release and tilt bounds.
-5. motion-core's uncommitted test edits that change expectations:
+5. motion-visual's uncommitted `prepareOfQuadrupedSkeletonArchetype.test.ts` (development from 14:32) now expects the horse carpus unbounded on its extension side (`min === -180`, "only flexion bounds it") where it expected `rest - extension`. At commit, check that `prepareQuadrupedJointLimit.ts` states this contract change and the body names it. The limb ranges now add each segment's dm_control zero-pose angle, and the test adds elbow and hip-twist bounds.
+6. motion-core's uncommitted test edits that change expectations:
    - `weaponStrike.test.ts` changes "each offered capsule records the strike" to one record per limb.
    - `prepareAuthoredHumanTrunkCrouch.test.ts` replaces "publishes no plant for a knee depth" with #4997's planted feet.
    - At commit, check that each follows a stated contract change of its implementation and loosens no check.
-6. motion-visual's shell-replaced wall files (#33) landed in W1 `c72441cede` (unverified): `createWallArchetype.ts`, its test and `admitWallBreachArchetype.ts` under `packages/archetypes/src/internal/mounted-fixtures/`. No record shows the line-by-line read #33 required. Check that motion-visual's round reads every changed line.
-7. `campaign-capture` 48459747998 on 4b6594ed8b was still `in_progress` at 14:29, 2 h 38 min after its push and last updated at 12:14, and 9088fc796e's 48471870053 was still `pending`. This is tests-ci's campaign CI ([ci/inventory.md](../ci/inventory.md)).
-8. Settled since the first auditor's list:
+7. motion-visual's shell-replaced wall files (#33) landed in W1 `c72441cede` (unverified): `createWallArchetype.ts`, its test and `admitWallBreachArchetype.ts` under `packages/archetypes/src/internal/mounted-fixtures/`. No record shows the line-by-line read #33 required. Check that motion-visual's round reads every changed line.
+8. `campaign-capture` 48459747998 on 4b6594ed8b was still `in_progress` at 14:29, 2 h 38 min after its push and last updated at 12:14, and 9088fc796e's 48471870053 was still `pending`. This is tests-ci's campaign CI ([ci/inventory.md](../ci/inventory.md)).
+9. Settled since the first auditor's list:
    - Commit A `b789b4ac23` landed the `refused` guard, and `test-run` 48471870048 passed the render suite.
    - The index is empty.
    - Lock lines 46 to 48 are closed, and each live brief names the verification rounds they left.
