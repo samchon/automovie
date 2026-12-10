@@ -16,7 +16,7 @@ Name the participant, effector, prop and interval in the check's `scope`. When t
 
 Use a `kind: "validate"` check to sample the delivery camera before opening the renderer. In the check module, import the film from `src/composition/films`, choose a named subject and call `AutoMovieRenderInspectionCamera.precheckFilm(name, film)` from `validate`. Declare the inputs outside the loaded source graph as for a measurement. The check keeps the report on both result branches.
 
-Give the check an ID such as `camera` and run `pnpm run check --subject <id> --only camera --run`. Add `--json` to inspect the whole report, including warnings and each sampled finding. Add the ID to a required stage only when that stage requires the sampled criterion to pass. Inspect the named problem interval through [segment review](../motion/segment-review.md#review-rounds), then verify the final view on the delivery pixels.
+Give the check an ID such as `camera` and run `pnpm run check --subject <id> --only camera --run`. Add `--json` to inspect the whole report, including warnings and each sampled finding. Add the ID to a required stage only when that stage requires the sampled criterion to pass. Inspect the named problem interval in a draft preview, then verify the final view on the delivery pixels.
 
 ## Handoff
 

@@ -18,6 +18,6 @@ For a generation hint, name any required cue it leaves to generation or finishin
 
 ## Review rounds
 
-Check coarse structural legality, [motion refusals](compose/refusals.md#read-the-result) and the [headless delivery camera](../production/checks.md#headless-camera-checks). Then look at the decisive passage and both sides of affected joins with bounded captures or a [draft preview](../video/rendering/preview.md#preview-the-cut). Correct framing, occlusion and staged movement before the full-duration delivery render. Look before tuning a margin: uninspected blocking, stance, action choice or framing can be the cause.
+Check coarse structural legality, motion refusals and the [headless delivery camera](../production/checks.md#headless-camera-checks). Then look at the decisive passage and both sides of affected joins with bounded captures or a [draft preview](../video/rendering/preview.md#preview-the-cut). Correct framing, occlusion and staged movement before the full-duration delivery render. Look before tuning a margin: uninspected blocking, stance, action choice or framing can be the cause.
 
 Collect visual and diagnostic findings from the round and repair their causes together rather than adjusting isolated numbers. Recheck repaired windows and adjacent joins. Isolate module defects in a catalog case. Finish with [whole-cut review](../review/delivery-review.md#video).
