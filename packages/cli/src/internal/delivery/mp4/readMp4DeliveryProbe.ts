@@ -234,11 +234,7 @@ function readVideo(
     kind: "video",
     container: "mp4",
     codec: "h264",
-    width,
-    height,
     runtimeSeconds: timing.mediaDuration / timing.mediaTimescale,
-    frameCount: samples.count,
-    fps: samples.duration === 0 ? 0 : timing.mediaTimescale / samples.duration,
     frameRate: {
       numerator: timing.mediaTimescale / divisor,
       denominator: samples.duration / divisor,

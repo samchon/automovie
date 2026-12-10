@@ -14,23 +14,11 @@ export interface IAutoMovieProductionVideoProbe {
   /** Parsed coded-stream family. */
   codec: "h264";
 
-  /** Compatibility width projected from coded facts. */
-  width: number;
-
-  /** Compatibility height projected from coded facts. */
-  height: number;
-
   /**
    * Encoded media duration divided by media timescale, in seconds; raw
    * presentation edits remain below.
    */
   runtimeSeconds: number;
-
-  /** Parsed resident picture-sample count. */
-  frameCount: number;
-
-  /** Compatibility rate projected from the raw sample clock. */
-  fps: number;
 
   /** Canonical reduced rate parsed from the sample clock. */
   frameRate: IAutoMovieProductionFrameRate;
