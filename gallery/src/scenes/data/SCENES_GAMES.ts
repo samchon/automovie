@@ -22,12 +22,18 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 const YARD_KICK_SPEED: number = 12;
 
 /**
- * Where each relay's outgoing runner holds the open right palm for the
+ * Where the relay's outgoing runner holds the open right palm for the
  * upsweep, from the pelvis along the runner's root frame (`+X` left, `+Y` up,
  * `+Z` ahead, metres): beside and behind the right hip. No study places it;
  * it is the point the relay template's own test plays.
  */
-const RELAY_PALM: IAutoMovieVector3 = { x: -0.2, y: 0.1, z: -0.3 };
+const RELAY_PALM_RIGHT: IAutoMovieVector3 = { x: -0.2, y: 0.1, z: -0.3 };
+
+/** The opposite lane receives with the same offset beside its left hip. */
+const RELAY_PALM_LEFT: IAutoMovieVector3 = {
+  ...RELAY_PALM_RIGHT,
+  x: -RELAY_PALM_RIGHT.x,
+};
 
 /**
  * A two-foot leap to a floor spot, then the landing.
@@ -726,7 +732,14 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(1, 0) },
           {
             anchor: "rl-leg1",
-            over: [act("relayIncoming", { partner: "r2", time: 4.3 })],
+            over: [
+              act("relayIncoming", {
+                partner: "r2",
+                time: 4.3,
+                hand: "right",
+                partnerHand: "left",
+              }),
+            ],
           },
         ),
         act("jog", { to: to(2.5, -1.4), face: 90 }),
@@ -735,7 +748,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
       ]),
       person("r2", "f1", -6, 0.6, 90, [
-        act("workout", { kind: "legSwings", count: 2 }),
+        // The receiver is on their feet before the first runner starts.
+        act("workout", { kind: "legSwings", count: 1 }),
         act("stand", { hold: 1 }),
         act(
           "sprint",
@@ -746,7 +760,8 @@ export const SCENES_GAMES: readonly IScene[] = [
               act("relayOutgoing", {
                 partner: "r1",
                 time: 4.3,
-                palm: RELAY_PALM,
+                hand: "left",
+                palm: RELAY_PALM_LEFT,
               }),
             ],
           },
@@ -756,7 +771,14 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(10, 0.6) },
           {
             anchor: "rl-leg2",
-            over: [act("relayIncoming", { partner: "r3", time: 6.5 })],
+            over: [
+              act("relayIncoming", {
+                partner: "r3",
+                time: 6.5,
+                hand: "left",
+                partnerHand: "right",
+              }),
+            ],
           },
         ),
         act("jog", { to: to(11.5, 2), face: 90 }),
@@ -776,7 +798,8 @@ export const SCENES_GAMES: readonly IScene[] = [
               act("relayOutgoing", {
                 partner: "r2",
                 time: 6.5,
-                palm: RELAY_PALM,
+                hand: "right",
+                palm: RELAY_PALM_RIGHT,
               }),
             ],
           },
@@ -786,7 +809,14 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(19, 0) },
           {
             anchor: "rl-leg3",
-            over: [act("relayIncoming", { partner: "r4", time: 8.7 })],
+            over: [
+              act("relayIncoming", {
+                partner: "r4",
+                time: 8.7,
+                hand: "right",
+                partnerHand: "left",
+              }),
+            ],
           },
         ),
         act("jog", { to: to(20.5, -1.4), face: 90 }),
@@ -806,7 +836,8 @@ export const SCENES_GAMES: readonly IScene[] = [
               act("relayOutgoing", {
                 partner: "r3",
                 time: 8.7,
-                palm: RELAY_PALM,
+                hand: "left",
+                palm: RELAY_PALM_LEFT,
               }),
             ],
           },
