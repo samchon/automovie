@@ -92,7 +92,9 @@ function readRetained(
   );
   const subject: string | undefined = request.get("subject");
   if (subject === undefined)
-    throw new Error("Capture --retained needs subject=<name> of the record");
+    throw new Error(
+      "Capture --retained needs --subject <name>, the record's subject",
+    );
   const projectionKey: string | undefined = taken.get("projection-key");
   const videoSha256: string | undefined = taken.get("video-sha256");
   const stream: string | undefined = taken.get("stream");
@@ -134,7 +136,10 @@ function readReview(
         throw new Error(`Capture option --${key} needs --review-rate <rate>`);
     return null;
   }
-  const [numerator, denominator = "1"] = rate.split("/");
+  const parts: string[] = rate.split("/");
+  if (parts.length > 2)
+    throw new Error(`Capture --review-rate "${rate}" is not <n> or <n>/<d>`);
+  const [numerator, denominator = "1"] = parts;
   const decisive: string | undefined = taken.get("decisive");
   return {
     frameRate: [

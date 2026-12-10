@@ -94,6 +94,14 @@ describe("readCaptureHostOptions", () => {
       ],
       [[["module", "scene.ts"], ...review], /read no --module or --file/u],
       [[...drawn, ["record-sha256", digest], ...review], /not both/u],
+      [
+        [["review-rate", "30/1/2"], ["review-frames", "0:29"]],
+        /--review-rate "30\/1\/2" is not <n> or <n>\/<d>/u,
+      ],
+      [
+        [["retained", "r.json"], ["record-sha256", digest], ["frames", "0:1"], ["projection-key", "k"]],
+        /--retained needs --subject <name>/u,
+      ],
     ];
     for (const [options, reason] of cases)
       assert.throws(
