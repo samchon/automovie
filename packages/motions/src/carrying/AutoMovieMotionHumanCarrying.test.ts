@@ -291,3 +291,92 @@ describe("carrying rigid load", () => {
     }
   });
 });
+
+describe("carrying hanging loads", () => {
+  /** A bag's round handle, held in a hand at entry. */
+  function bag(subject: string): IAutoMovieMotionHumanProp {
+    return {
+      subject,
+      frame: { position: ZERO, rotation: IDENTITY },
+      points: {},
+      affordances: [],
+      shapes: [
+        {
+          id: "handle",
+          kind: "capsule",
+          material: "solid",
+          radius: 0.012,
+          halfLength: 0.06,
+          transform: { position: ZERO, rotation: IDENTITY },
+        },
+      ],
+    };
+  }
+
+  /**
+   * Pin the hanging carry's plan.
+   *
+   * Scenarios, on m-average standing with a bag held in each hand:
+   *
+   * 1. Both bags carried for 3 s: the act lasts the authored 3 s and may be
+   *    played over another act; `settled`, the decisive cue, comes once the
+   *    hands are down, inside the act; each hand keeps its own bag over the
+   *    whole act, and both holds continue past it.
+   * 2. The right bag alone keeps only the right hand's grip and hold.
+   * 3. Refusals: naming no bag refuses on `left`; a carry of 0.01 s, shorter
+   *    than any let-down, on `duration`; and a right bag the right hand does
+   *    not hold, on `prop`.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the carry's length, its decisive cue, its grips and holds and each refusal.
+   * @evidence contracts/development/testing.md#behavioral-verification The public hanging carry is prepared from a standing entry holding the bags and read only for its cues, contact windows, holds and refusals.
+   * @evidence contracts/development/testing.md#independent-expectations The length is the authored seconds, the grips and holds follow from the bags each hand holds at entry, and each refusal names the documented parameter.
+   */
+  test("lets the held bags hang at the sides for the authored seconds", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const bags: readonly IAutoMovieMotionHumanProp[] = [bag("bagL"), bag("bagR")];
+    const params: AutoMovieMotionHumanCarrying.IHang = { left: "bagL", right: "bagR", duration: 3 };
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrying.IHang> =
+      motionActionContext(body, params, {
+        props: bags,
+        holds: { left: "bagL", right: "bagR" },
+        carried: {
+          left: { position: ZERO, rotation: IDENTITY },
+          right: { position: ZERO, rotation: IDENTITY },
+        },
+      });
+    const grips = (motion: IAutoMovieMotionHumanPrepared) =>
+      motion.contacts.flatMap(({ part, kind, start, end, support }) =>
+        kind === "grip" && support.kind === "prop" ? [[part, support.subject, start, end]] : [],
+      );
+    const both: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanCarrying.carryHang(context);
+    const settled: number | undefined = both.events.find(({ name }) => name === "settled")?.time;
+    assert.ok(nclose(both.end, 3, 1e-9), `the carry lasts its 3 s, not ${both.end} s`);
+    assert.ok(both.overlay === true, "the carry plays over another act");
+    assert.ok(both.decisive === "settled" && settled !== undefined && settled > 0 && settled < both.end, `the bags hang inside the act, at ${settled} s`);
+    assert.deepEqual(grips(both), [
+      ["leftHand", "bagL", 0, 1],
+      ["rightHand", "bagR", 0, 1],
+    ], "each hand keeps its bag over the whole act");
+    assert.deepEqual(both.holds.map(({ side, prop }) => [side, prop]), [
+      ["left", "bagL"],
+      ["right", "bagR"],
+    ], "both holds continue");
+    const right: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanCarrying.carryHang({
+      ...context,
+      params: { right: "bagR", duration: 3 },
+    });
+    assert.deepEqual(grips(right), [["rightHand", "bagR", 0, 1]], "the right bag alone keeps the right grip");
+    assert.deepEqual(right.holds.map(({ side, prop }) => [side, prop]), [["right", "bagR"]], "the right hold alone continues");
+    for (const [label, changed, kind, axis] of [
+      ["no bag", { ...context, params: { duration: 3 } }, "parameter", "left"],
+      ["a 0.01 s carry", { ...context, params: { ...params, duration: 0.01 } }, "parameter", "duration"],
+      ["an empty right hand", { ...context, entry: { ...context.entry, holds: { left: "bagL" } } }, "affordance", "prop"],
+    ] as const) {
+      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+        AutoMovieMotionHumanRefusal,
+        () => AutoMovieMotionHumanCarrying.carryHang(changed),
+      );
+      assert.deepEqual([refusal?.kind, refusal?.axis], [kind, axis], label);
+    }
+  });
+});

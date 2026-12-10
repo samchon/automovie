@@ -9,10 +9,14 @@ import type {
 import { carryingCarry } from "../internal/carrying/carryingCarry";
 import { carryingCarryBox } from "../internal/carrying/carryingCarryBox";
 import { carryingCarryTray } from "../internal/carrying/carryingCarryTray";
+import { carryingCarryHang } from "../internal/carrying/carryingCarryHang";
 import { carryingTurn } from "../internal/carrying/carryingTurn";
 import type { AutoMovieMotionHumanLocomotion } from "../locomotion/AutoMovieMotionHumanLocomotion";
 
-/** Travel or turn with a rigid prop already held in both hands. */
+/**
+ * Travel or turn with a rigid prop already held in both hands, or carry a
+ * load hanging from either hand.
+ */
 export namespace AutoMovieMotionHumanCarrying {
   /** The ground destination and the load's separate world-space arrival. */
   export interface IParams {
@@ -45,6 +49,54 @@ export namespace AutoMovieMotionHumanCarrying {
   export interface ITurn
     extends Pick<IParams, "prop" | "leftSite" | "rightSite">,
       Omit<AutoMovieMotionHumanLocomotion.ITurnInPlace, "wait"> {}
+
+  /** The loads hanging from the hands and the carry's seconds. */
+  export interface IHang {
+    /** The prop the left hand holds; that arm is left to the act beneath when absent. */
+    left?: string;
+
+    /** The prop the right hand holds; that arm is left to the act beneath when absent. */
+    right?: string;
+
+    /**
+     * Seconds the carry lasts, longer than the arms take to let the loads
+     * down. No measured length of a carry backs a default.
+     */
+    duration: number;
+  }
+
+  /**
+   * Carry loads hanging from the hands, the arms straight at the sides: a bag
+   * or a bucket carried on a walk, or a farmer's carry.
+   *
+   * Enter with each named prop already held in its hand, and play it over a
+   * walk (`AutoMovieMotionHumanChain.over`) or over a stand. Each named hand's
+   * grip socket goes to its `hang` place, an arm hanging straight from its
+   * shoulder with the closed hand just clear of the thigh, read on the posture
+   * beneath each second so it rides the walk. The hands let their loads down
+   * together over the performer's free transport of the farther hand's travel
+   * (`AutoMovieMotionHumanVariation.transport`), so a novice lets them down
+   * more slowly, and hold them there, anywhere within half a hand of the
+   * place, to `duration`. The hand closes round the handle, the elbow hangs,
+   * and the act beneath keeps the root and the trunk. The props stay in the
+   * hands through the act and after it.
+   *
+   * Events: `settled` once the loads hang, the decisive instant. The arms may
+   * be taken over at any time.
+   *
+   * @param context The held props and the carry's seconds.
+   * @returns The let-down, the hold and the carried props.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `left` when neither
+   *   hand names a prop, and on `duration` for a carry no longer than the
+   *   let-down. `AutoMovieMotionHumanCustody.carry` refuses a hand that does
+   *   not hold its prop, and the reaching command a hand that cannot hang.
+   * @mechanics delegated
+   */
+  export function carryHang(
+    context: IAutoMovieMotionHumanActionContext<IHang>,
+  ): IAutoMovieMotionHumanPrepared {
+    return carryingCarryHang(context);
+  }
 
   /**
    * Turn in place with a rigid prop already held in both hands.
