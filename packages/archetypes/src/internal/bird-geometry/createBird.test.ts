@@ -2,6 +2,7 @@ import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/eng
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
+  IAutoMovieModelPart,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -51,6 +52,27 @@ test("is an entity whose shoulders swing 90 degrees each way and whose wrists ri
       [wrist.parent, wrist.joint.type, wrist.joint.type === "revolute" ? wrist.joint.limit : null],
       [`${side}Shoulder`, "revolute", { type: "range", min: 0, max: 90 }],
     );
+  }
+});
+
+test("lays each hand wing under its arm wing and turns it about their shared normal, so a swept hand slides under the arm", (): void => {
+  const bird = createBird({});
+  for (const side of SIDES) {
+    const arm: IAutoMovieModelPart = bird.parts.find(({ id }) => id === `${side}-arm-wing`)!;
+    assert.ok(
+      arm.transform !== null &&
+        arm.geometry.type === "primitive" &&
+        arm.geometry.shape.type === "box",
+    );
+    const underside: number = arm.transform.translation.y - arm.geometry.shape.height / 2;
+    const hand: readonly IAutoMovieVector3[] = bird.convexCells.get(`${side}-hand-wing`)!.points;
+    assert.ok(Math.max(...hand.map(({ y }) => y)) <= underside + 1e-12, `${side} hand wing under the arm wing`);
+    // The wrist turns about its frame's +Y, which is the plates' normal, so every sweep keeps the hand in its own plane.
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      bird.affordance(`${side}Wrist`).frame.rotation,
+      { x: 0, y: 1, z: 0 },
+    );
+    assert.ok(Math.abs(Math.abs(normal.y) - 1) <= 1e-12, `${side} wrist axis normal to the wing`);
   }
 });
 

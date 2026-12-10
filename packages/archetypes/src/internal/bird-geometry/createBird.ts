@@ -147,7 +147,10 @@ export function createBird(
       ),
       { color: PLUMAGE },
     );
-    // The hand wing, tapering from the arm's chord at the wrist to the tip's.
+    // The hand wing, tapering from the arm's chord at the wrist to the tip's,
+    // one thickness under the arm wing, as the primaries tuck beneath the
+    // secondaries: a swept hand slides under the arm instead of through it.
+    const handY: number = shoulderY - thickness;
     const outline: readonly (readonly [number, number])[] = [
       [wrist, lead],
       [span / 2, shoulderZ],
@@ -161,7 +164,7 @@ export function createBird(
           ([across, along]: readonly [number, number]): IAutoMovieVector3 =>
             AutoMovieEngineVector3.create(
               x * across,
-              shoulderY + (face * thickness) / 2,
+              handY + (face * thickness) / 2,
               along,
             ),
         ),

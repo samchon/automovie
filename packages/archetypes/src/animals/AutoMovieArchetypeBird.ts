@@ -51,7 +51,9 @@ export namespace AutoMovieArchetypeBird {
    *   shoulder about the wing's vertical (`+Y` for the left, `-Y` for the
    *   right), so a positive travel sweeps that hand back. It travels up to 90
    *   degrees, the hand laid back along the body, a bounding bird's tuck; it
-   *   carries the hand wing.
+   *   carries the hand wing, which lies one wing thickness under the arm wing,
+   *   so a swept hand slides under the arm as primaries tuck beneath the
+   *   secondaries.
    */
   export type Affordance =
     | "leftShoulder"
