@@ -20,8 +20,11 @@ import type {
   IAutoMovieLinkBody,
   IAutoMovieModelPart,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionError,
+  IAutoMovieMotionLegged,
   IAutoMovieMotionPose,
   IAutoMovieRigidTransform,
+  IAutoMovieValidation,
 } from "@automovie/interface";
 import {
   AutoMovieMotionAircraft,
@@ -41,6 +44,7 @@ import {
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
+import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 import { playgroundSail } from "./playgroundSail";
 
 /** Bind storable arguments to the public law and prepare its displayed model. */
@@ -76,12 +80,13 @@ export function playgroundEntityLaw(
       const bird = model as ReturnType<typeof AutoMovieArchetypeBird.create>;
       const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(bird);
       const prepared: IAutoMovieEntity.IPrepared = AutoMovieEngineEntity.prepare(entity);
-      const knee: number = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links.leftKnee!.position.y;
+      const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
+      const knee: number = rest.leftKnee!.position.y;
       const result = AutoMovieMotionBird.walk({
         ...input, entity, trajectory: road.plan,
         body: { withers: knee, hip: knee }, reference: knee,
       });
-      return draw(model, unwrap(result), prepared);
+      return draw(model, PlaygroundMotionRefusal.read(result).plan, prepared, rest);
     }
     case "AutoMovieMotionRotorcraft.autorotate":
       return draw(model, unwrap(AutoMovieMotionRotorcraft.autorotate({ ...law.params, entity: shape() })));
@@ -89,21 +94,21 @@ export function playgroundEntityLaw(
       const { tailAmplitude, frequency, start, end } = law.params;
       const entity: IAutoMovieEntity = shape();
       const prepared: IAutoMovieEntity.IPrepared = AutoMovieEngineEntity.prepare(entity);
-      const { length, hinges, links } = chain(model, prepared, AutoMovieArchetypeFish.SEGMENTS);
+      const { length, hinges, links, restLinks } = chain(model, prepared, AutoMovieArchetypeFish.SEGMENTS);
       return draw(model, unwrap(AutoMovieMotionFish.bodyTailPose({
         entity, placement: placed(), hinges, links, frequency, start, end,
         wavelength: length,
         amplitude: (distance: number): number => tailAmplitude * length * (distance / length) ** 2,
-      })), prepared);
+      })), prepared, restLinks);
     }
     case "AutoMovieMotionSnake.serpentinePose": {
       const entity: IAutoMovieEntity = shape();
       const prepared: IAutoMovieEntity.IPrepared = AutoMovieEngineEntity.prepare(entity);
-      const { length, hinges, links } = chain(model, prepared, AutoMovieArchetypeSnake.SEGMENTS);
+      const { length, hinges, links, restLinks } = chain(model, prepared, AutoMovieArchetypeSnake.SEGMENTS);
       return draw(model, unwrap(AutoMovieMotionSnake.serpentinePose({
         ...law.params, entity, placement: placed(), hinges, links,
         wavelength: law.params.wavelength * length,
-      })), prepared);
+      })), prepared, restLinks);
     }
     case "AutoMovieMotionProp.articulate":
       return draw(model, unwrap(AutoMovieMotionProp.articulate({ ...law.params, entity: shape(), placement: placed() })));
@@ -191,15 +196,15 @@ export function playgroundEntityLaw(
       });
     }
     case "AutoMovieMotionLegged.pose":
-      return draw(model, unwrap(AutoMovieMotionLegged.pose({ ...quadruped(model), ...law.params })));
+      return quadruped(model, (input) => AutoMovieMotionLegged.pose({ ...input, ...law.params }));
     case "AutoMovieMotionQuadruped.sit":
-      return draw(model, unwrap(AutoMovieMotionQuadruped.sit({ ...quadruped(model), ...law.params })));
+      return quadruped(model, (input) => AutoMovieMotionQuadruped.sit({ ...input, ...law.params }));
     case "AutoMovieMotionQuadruped.stand":
-      return draw(model, unwrap(AutoMovieMotionQuadruped.stand({ ...quadruped(model), ...law.params })));
+      return quadruped(model, (input) => AutoMovieMotionQuadruped.stand({ ...input, ...law.params }));
     case "AutoMovieMotionQuadruped.attend":
-      return draw(model, unwrap(AutoMovieMotionQuadruped.attend({ ...quadruped(model), ...law.params })));
+      return quadruped(model, (input) => AutoMovieMotionQuadruped.attend({ ...input, ...law.params }));
     case "AutoMovieMotionQuadruped.shake":
-      return draw(model, unwrap(AutoMovieMotionQuadruped.shake({ ...quadruped(model), ...law.params })));
+      return quadruped(model, (input) => AutoMovieMotionQuadruped.shake({ ...input, ...law.params }));
     default:
       throw new Error(`Unknown entity law: ${JSON.stringify(law)}`);
   }
@@ -311,25 +316,38 @@ function chain(model: SceneArchetype.Model, prepared: IAutoMovieEntity.IPrepared
   length: number;
   hinges: string[];
   links: number[];
+  restLinks: Readonly<Record<string, IAutoMovieRigidTransform>>;
 } {
   const length: number = model.dimensions.length!;
   const hinges: string[] = Array.from({ length: count - 1 }, (_, i): string => `segment${i + 1}`);
-  const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} });
-  const stations: number[] = [0, ...hinges.map((name) => rest.links[name]!.position.z), -length];
-  return { length, hinges, links: stations.slice(1).map((z, i) => stations[i]! - z) };
+  const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
+  const stations: number[] = [0, ...hinges.map((name) => restLinks[name]!.position.z), -length];
+  return { length, hinges, links: stations.slice(1).map((z, i) => stations[i]! - z), restLinks };
 }
 
-function quadruped(model: SceneArchetype.Model) {
+type IQuadrupedInput = Pick<
+  IAutoMovieMotionLegged.IPose<string, string, AutoMovieQuadrupedLink>,
+  "entity" | "table" | "body"
+>;
+
+function quadruped(
+  model: SceneArchetype.Model,
+  plan: (input: IQuadrupedInput) => IAutoMovieValidation<
+    IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>, IAutoMovieMotionError
+  >,
+): playgroundEntityLaw.IPlan {
   const animal = SceneArchetype.physical(model);
   const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = AutoMovieArchetypeQuadrupedEntity.of(animal, { pelvis: true });
-  const rest = AutoMovieEngineEntity.prepare(entity).pose({ root: ORIGIN, links: {}, travels: {} });
-  return {
+  const prepared = AutoMovieEngineEntity.prepare(entity);
+  const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
+  const result = plan({
     entity,
     table: AutoMovieArchetypeQuadruped.species(animal).table,
     body: {
       withers: animal.dimensions.withersHeight!,
-      hip: rest.links.leftHindFemur.position.y,
+      hip: rest.leftHindFemur.position.y,
       mass: animal.properties.mass,
     },
-  };
+  });
+  return draw(model, PlaygroundMotionRefusal.read(result), prepared, rest);
 }

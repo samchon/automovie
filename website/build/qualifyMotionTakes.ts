@@ -17,6 +17,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 
 import { BakedTake, SCENES, SCENE_FPS, SceneTake } from "@automovie/gallery";
 import type { IScene, ITake } from "@automovie/gallery";
+import { checkEntityTakeSurfaces } from "@automovie/gallery/checks";
 import {
   PlaygroundBodies,
   SceneStatus,
@@ -261,8 +262,7 @@ function qualify(id: string): void {
   };
   if (built === undefined) {
     assert(item.composition.entityMotion !== undefined);
-    assert.deepEqual(decoded.water, made.water);
-    assert.deepEqual(decoded.cloth, made.cloth);
+    checkEntityTakeSurfaces(item.composition.entityMotion, made, decoded);
     console.log(JSON.stringify({
       ...timing,
       encodedBytes: encoded.byteLength,

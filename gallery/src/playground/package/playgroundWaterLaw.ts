@@ -68,7 +68,8 @@ export function playgroundWaterLaw(
     const surface: IAutoMovieFluidSurface | null = prepared.surface(0);
     if (surface === null) throw new Error("The stock spray has no water surface at its cue");
     const { mesh, ...shape } = surface;
-    const { indices, uvs, positions, normals } = mesh;
+    const { indices, uvs, positions } = mesh;
+    const normals: readonly number[] | null = mesh.normals?.map(jsonZero) ?? null;
     return (seconds: readonly number[]): ITake.IWater => ({
       subject: object.subject,
       topology: { indices, uvs },

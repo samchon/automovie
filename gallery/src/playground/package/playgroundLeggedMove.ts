@@ -17,6 +17,7 @@ import type {
 import { AutoMovieMotionLegged } from "@automovie/motions";
 
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 
 /**
  * Move a quadruped archetype along a trajectory by the legged law
@@ -125,8 +126,7 @@ export namespace playgroundLeggedMove {
       entity,
       neck: "neck",
     });
-    if (!moved.success) throw refusal(animal, moved);
-    return { plan: moved.plan, prepared, restLinks };
+    return { plan: PlaygroundMotionRefusal.read(moved).plan, prepared, restLinks };
   }
 }
 

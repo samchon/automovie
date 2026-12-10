@@ -20,6 +20,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
+import { PlaygroundMotionRefusal } from "../../playground/package/PlaygroundMotionRefusal";
 import { PlaygroundObjects } from "../../playground/package/PlaygroundObjects";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -114,11 +115,23 @@ export namespace TakeCompute {
         response: {
           kind: "error",
           id: request.id,
-          message: error instanceof Error ? error.message : String(error),
+          message: describeThrown(error, `handling the ${request.kind} request`),
         },
         transfer: [],
       };
     }
+  }
+
+  /** Describe a thrown value with the operation that received it. */
+  export function describeThrown(error: unknown, operation: string): string {
+    if (error instanceof Error) return error.message;
+    let detail: string;
+    try {
+      detail = String(error).split(/\r?\n/u, 1)[0]!;
+    } catch {
+      detail = "the value has no text representation";
+    }
+    return `A non-Error ${typeof error} was thrown while ${operation}: ${detail}`;
   }
 
   /**
@@ -155,7 +168,7 @@ export namespace TakeCompute {
             : (prepared, sampled, packed): void => observe(undefined, prepared, sampled, packed),
         );
       } catch (error: unknown) {
-        return refusal(error);
+        return refusal(error, "preparing or sampling the entity take");
       }
     }
     let built: PlaygroundPerformance.IBuilt;
@@ -169,16 +182,10 @@ export namespace TakeCompute {
     // planned; both are the composition's refusal.
     const started: number = observe === undefined ? 0 : performance.now();
     let prepared: number = 0;
+    let sampling: boolean = false;
     try {
       const result: PlaygroundPerformance.IResult = PlaygroundPerformance.prepare(composition);
-      if (!result.success) {
-        const first: IPlaygroundRefusal = motionRefusal(result.errors[0]!);
-        return {
-          ...first,
-          errors: result.errors,
-          message: result.errors.map(AutoMovieMotionHumanRefusal.message).join("\n"),
-        };
-      }
+      if (!result.success) return motionRefusals(result.errors);
       built = result.data;
       if (observe !== undefined) prepared = performance.now();
       const duration: number = built.performance.end;
@@ -198,6 +205,7 @@ export namespace TakeCompute {
         (figure: PlaygroundPerformance.IFigure): ((t: number) => IAutoMoviePose) =>
           built.performance.pose(figure.subject),
       );
+      sampling = true;
       for (let k: number = 0; k <= lastFrame; k++) {
         const seconds: number = AutoMovieRenderFrameGrid.time(k, duration, fps);
         frames.push([
@@ -217,7 +225,7 @@ export namespace TakeCompute {
         ]);
       }
     } catch (error) {
-      return refusal(error);
+      return refusal(error, sampling ? "sampling the human take" : "preparing the human take");
     }
     const sampled: number = observe === undefined ? 0 : performance.now();
     // A wearer's measure travels with the take only for the pieces fitted to
@@ -419,9 +427,11 @@ export namespace TakeCompute {
    * A thrown value as the playground's refusal: a `AutoMovieMotionHumanRefusal`
    * field for field, anything else as an error with its message.
    */
-  function refusal(error: unknown): IPlaygroundRefusal {
+  function refusal(error: unknown, operation: string): IPlaygroundRefusal {
     if (error instanceof AutoMovieMotionHumanRefusal)
       return motionRefusal(error);
+    if (error instanceof PlaygroundMotionRefusal)
+      return motionRefusals(error.errors, error.message);
     if (error instanceof ArchetypeRegistry.ConstructionRefusal) {
       const first = error.errors[0]!;
       return {
@@ -441,12 +451,7 @@ export namespace TakeCompute {
     const missing = error instanceof PlaygroundChain.MissingAction;
     return {
       kind: missing ? "dependency" : "error",
-      // A thrown non-Error value carries no message; its first line, such as
-      // a function source, names it.
-      message:
-        error instanceof Error
-          ? error.message
-          : `a non-Error ${typeof error} was thrown: ${String(error).split("\n", 1)[0]}`,
+      message: describeThrown(error, operation),
       performer: "",
       act: missing ? error.action : "",
       instance: 0,
@@ -461,11 +466,22 @@ export namespace TakeCompute {
     };
   }
 
+  /** Preserve every emitted SDK finding and the first finding's editor fields. */
+  function motionRefusals(
+    errors: readonly IAutoMovieMotionError[],
+    message: string = errors.map(AutoMovieMotionHumanRefusal.message).join("\n"),
+  ): IPlaygroundRefusal {
+    return { ...motionRefusal(errors[0]!, message), errors };
+  }
+
   /** Offer the same located correction for an SDK result and a thrown law refusal. */
-  function motionRefusal(error: IAutoMovieMotionError | AutoMovieMotionHumanRefusal): IPlaygroundRefusal {
+  function motionRefusal(
+    error: IAutoMovieMotionError | AutoMovieMotionHumanRefusal,
+    message: string = "message" in error ? error.message : AutoMovieMotionHumanRefusal.message(error),
+  ): IPlaygroundRefusal {
     return {
       kind: error.kind,
-      message: "message" in error ? error.message : AutoMovieMotionHumanRefusal.message(error),
+      message,
       performer: error.performer,
       act: error.act,
       instance: error.instance,

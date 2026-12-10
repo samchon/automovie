@@ -3,8 +3,8 @@ import { test } from "vitest";
 import * as motions from "@automovie/motions";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { BakedTake } from "../../baked/BakedTake";
+import { checkEntityTakeSurfaces } from "../../checks/checkEntityTakeSurfaces";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
-import type { IPlaygroundWaterLaw } from "../../playground/structures/IPlaygroundWaterLaw";
 import { TakeCompute } from "../../takes/package/TakeCompute";
 import type { ITake } from "../../takes/structures/ITake";
 import { SCENES } from "../SCENES";
@@ -57,6 +57,42 @@ test("entity studies stay intact across the playground address", (): void => {
   }
 });
 
+/** The take response carries a positioned SDK refusal through the worker. */
+test("a refused stock pose names the authored key", (): void => {
+  const scene = SCENES_ENTITY.find(({ id }) => id === "entity-quadruped-pose");
+  const composition = scene?.composition;
+  const motion = composition?.entityMotion;
+  const law = motion?.laws[0];
+  assert.ok(composition && motion && law?.name === "AutoMovieMotionLegged.pose");
+  const first = law.params.keys[0];
+  assert.ok(first);
+  const response = structuredClone(TakeCompute.answer({
+    kind: "take",
+    id: 37,
+    fps: 12,
+    composition: {
+      ...composition,
+      entityMotion: {
+        ...motion,
+        laws: [{ ...law, params: { ...law.params, keys: [first, first] } }],
+      },
+    },
+  }).response);
+  assert.ok(response.kind === "refusal");
+  assert.equal(response.id, 37);
+  assert.equal(response.refusal.axis, "keys[1].time");
+  assert.equal(response.refusal.value, 0);
+  assert.equal(response.refusal.fix, "Order the posture keys by strictly increasing film seconds.");
+  assert.deepEqual(response.refusal.errors?.map(({ domain, kind, location, path }) =>
+    ({ domain, kind, location, path }),
+  ), [{
+    domain: "motion",
+    kind: "parameter",
+    location: { subject: "dog", act: "pose" },
+    path: "keys[1].time",
+  }]);
+});
+
 /** Each prepared composition can be sampled through the actual take entry point. */
 test("the stock entity studies produce moving prop tracks", (): void => {
   const failures: string[] = [];
@@ -75,33 +111,13 @@ test("the stock entity studies produce moving prop tracks", (): void => {
       assert.deepEqual(baked.track.values, take.track.values);
       assert.deepEqual(baked.figures, [], "an entity take has no human figure group");
       assert.ok(baked.track.frames > 1, "the take consists of multiple frames");
-      assert.deepEqual(
-        baked.water?.map(({ subject }) => subject) ?? [],
-        motion.water?.map(({ subject }) => subject) ?? [],
-        "every declared water sheet is displayed",
-      );
-      assert.equal(
-        baked.cloth?.subject,
-        motion.cloth?.subject,
-        "the declared cloth panel is displayed",
-      );
+      checkEntityTakeSurfaces(motion, take, baked);
       const rigidSubjects: string[] = [
         ...motion.laws.map(({ subject }) => subject),
         ...(motion.groups ?? []).flatMap(({ subjects }) => subjects),
       ];
       if (motion.cloth !== undefined) rigidSubjects.push(motion.cloth.capsule);
       assertRigidMotion(baked, rigidSubjects);
-      for (const [index, law] of (motion.water ?? []).entries())
-        assertWaterMotion(law, baked.water![index]!, baked.track.frames);
-      if (motion.cloth !== undefined) {
-        assert.ok(baked.cloth, "the cloth surface survives the baked take");
-        assert.equal(baked.cloth.frames.length, baked.track.frames, "every frame samples the cloth panel");
-        assert.notDeepEqual(
-          baked.cloth.frames[0]!.mesh.positions,
-          baked.cloth.frames.at(-1)!.mesh.positions,
-          "the cloth holds its rest mesh throughout the exchange",
-        );
-      }
     } catch (error: unknown) {
       failures.push(`${scene.id}: ${String(error)}`);
     }
@@ -126,28 +142,4 @@ function assertRigidMotion(baked: ITake, subjects: readonly string[]): void {
       ));
     assert.ok(moves, `${subject} holds its initial pose throughout the take`);
   }
-}
-
-/** A wave or wake changes the surface. A fountain changes the spray. */
-function assertWaterMotion(law: IPlaygroundWaterLaw, water: ITake.IWater, frames: number): void {
-  const { surfaces, spray } = water;
-  const first: readonly number[] | undefined = surfaces[0]?.mesh.positions;
-  assert.ok(first?.length, `${law.subject} has a water mesh`);
-  if (law.name === "AutoMovieMotionWave.spray") {
-    assert.ok(spray, `${law.subject} has spray samples`);
-    assert.equal(spray.length, frames, "every frame samples the spray clock");
-    const initial: string = JSON.stringify(spray[0]?.particles ?? []);
-    assert.ok(
-      spray.slice(1).some((sample): boolean => JSON.stringify(sample?.particles ?? []) !== initial),
-      `${law.subject} holds its initial spray throughout the take`,
-    );
-    return;
-  }
-  assert.equal(surfaces.length, frames, "every frame samples the water surface");
-  assert.ok(
-    surfaces.slice(1).some(({ mesh }): boolean =>
-      mesh.positions.some((value, index): boolean => value !== first[index]),
-    ),
-    `${law.subject} holds its initial surface throughout the take`,
-  );
 }

@@ -117,6 +117,7 @@ function child(staged: string, takeTimeout: number): void {
 
   async function compute(job: IChildJob): Promise<void> {
     let cancel: (() => void) | undefined;
+    let operation: string = "preparing the gallery take";
     try {
       await send({ type: "stage", key: job.key, stage: "computing" });
       cancel = watch(job.id, takeTimeout);
@@ -130,14 +131,18 @@ function child(staged: string, takeTimeout: number): void {
               performance = built;
             },
       );
-      if (!("track" in made) && made.kind === "error")
-        throw new Error(made.stack ?? made.message);
+      if (!("track" in made) && made.kind === "error") {
+        await send({ type: "failed", key: job.key, message: made.stack ?? made.message });
+        return;
+      }
       // Encoded once: the scene checks judge the decoded bytes the result
       // stores.
+      operation = "encoding the gallery take";
       const encoded: Uint8Array | undefined =
         "track" in made ? BakedTake.encode(made) : undefined;
       // An internal error has no verdict: `scenes` plays that take itself and
       // reports the error as its own play would.
+      operation = "judging the gallery take";
       if (job.check !== null)
         writeBakeCheck(
           bakeCache.checkPath(staged, job.check.key),
@@ -155,6 +160,7 @@ function child(staged: string, takeTimeout: number): void {
             ),
           },
         );
+      operation = "storing the gallery take";
       await send({ type: "stage", key: job.key, stage: "encoding" });
       if (encoded !== undefined)
         writeBakeResult(
@@ -184,7 +190,7 @@ function child(staged: string, takeTimeout: number): void {
         message:
           error instanceof Error
             ? (error.stack ?? error.message)
-            : `a non-Error ${typeof error} was thrown: ${String(error).split("\n", 1)[0]}`,
+            : TakeCompute.describeThrown(error, operation),
       });
     } finally {
       cancel?.();
