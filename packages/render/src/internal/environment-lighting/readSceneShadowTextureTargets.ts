@@ -63,8 +63,9 @@ export function readSceneShadowTextureTargets(
   });
   if (!profile.success)
     throw new Error(
-      "Unsupported shadow profile: " + JSON.stringify(profile.violations),
+      "Unsupported shadow profile: " + JSON.stringify(profile.errors),
     );
+  const { enabled, type } = profile.data;
   const rows: IAutoMovieRenderTextureTarget[] = [];
   for (const { id, light, source } of records) {
     // A recorded source is a point, directional or spot light, the lights
@@ -96,8 +97,8 @@ export function readSceneShadowTextureTargets(
       rows.push(actual);
       retained.set(role, actual);
     }
-    if (!profile.enabled || !source.castShadow) continue;
-    for (const role of profile.type === "vsm"
+    if (!enabled || !source.castShadow) continue;
+    for (const role of type === "vsm"
       ? (["map", "blur"] as const)
       : (["map"] as const)) {
       const planned: IAutoMovieRenderTextureTarget = planShadowTextureTarget(
@@ -105,7 +106,7 @@ export function readSceneShadowTextureTargets(
         id,
         shadow,
         source.type === "point",
-        profile.type,
+        type,
         role,
         renderer.capabilities.maxTextureSize,
       );

@@ -60,9 +60,9 @@ export function measureRenderTextures(
   });
   if (!shadowProfile.success)
     throw new Error(
-      "Unsupported shadow profile: " + JSON.stringify(shadowProfile.violations),
+      "Unsupported shadow profile: " + JSON.stringify(shadowProfile.errors),
     );
-  const casters: IAutoMovieResolveShadowProfile.ICaster[] = shadowProfile.casters;
+  const casters: IAutoMovieResolveShadowProfile.ICaster[] = shadowProfile.data.casters;
   for (const id of drawnModels) {
     const definition: IAutoMovieModel = byId.get(id)!;
     for (const part of definition.parts) {

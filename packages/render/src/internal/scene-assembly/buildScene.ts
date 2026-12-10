@@ -73,7 +73,7 @@ export function buildScene(
   });
   if (!shadowProfile.success)
     throw new Error(
-      "Unsupported shadow profile: " + JSON.stringify(shadowProfile.violations),
+      "Unsupported shadow profile: " + JSON.stringify(shadowProfile.errors),
     );
   const root: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene();
 

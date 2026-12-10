@@ -11,7 +11,7 @@ import {
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
   IAutoMovieModel,
-  type IAutoMoviePerformedShotSuccess,
+  type IAutoMoviePerformedShot,
   IAutoMovieScene,
   IAutoMovieSceneNode,
   type IAutoMovieStagedSet,
@@ -468,8 +468,7 @@ describe("AutoMovieEngineCameraClearance.evaluateCameraClearance", (): void => {
         accepted.reports[0]?.status === "clear" &&
         accepted.reports[0].intervals === 48 &&
         accepted.reports[0].sampleTimes.length === 49, "a current clear take keeps both endpoints and all 48 film intervals");
-    const performed: IAutoMoviePerformedShotSuccess = {
-      success: true,
+    const performed: IAutoMoviePerformedShot.IData = {
       plants: [],
       motions: { actor: createValidMotion() },
       shot: {

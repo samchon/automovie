@@ -50,8 +50,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
           model,
         });
         if (validation.success === false) {
-          const first: (typeof validation.violations)[number] =
-            validation.violations[0]!;
+          const first: (typeof validation.errors)[number] = validation.errors[0]!;
           throw new Error(
             `model contract fails at ${first.path}: ${first.expected}`,
           );

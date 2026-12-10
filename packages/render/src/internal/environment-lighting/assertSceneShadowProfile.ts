@@ -34,6 +34,6 @@ export function assertSceneShadowProfile(
   });
   if (!profile.success)
     throw new Error(
-      "Unsupported shadow profile: " + JSON.stringify(profile.violations),
+      "Unsupported shadow profile: " + JSON.stringify(profile.errors),
     );
 }

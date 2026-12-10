@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { toValidation } from "../validation-shared/toValidation";
 
 export function resolveShadowProfile(
   props: IAutoMovieResolveShadowProfile.IProps,
@@ -29,10 +30,7 @@ export function resolveShadowProfile(
           );
       },
     );
-  if (out.items.length !== 0)
-    return { success: false as const, violations: out.items };
-  return {
-    success: true as const,
+  return toValidation(out.items, (): IAutoMovieResolveShadowProfile.IProfile => ({
     enabled,
     type,
     casters: props.lights
@@ -49,5 +47,5 @@ export function resolveShadowProfile(
           filterDraws: type === "vsm" ? 2 : 0,
         }),
       ),
-  };
+  }));
 }

@@ -231,8 +231,6 @@ export type * from "./IAutoMovieResolveMaterial";
 export type * from "./IAutoMovieResolveProductionPngProfileProps";
 export type * from "./IAutoMovieResolveProductionVideoProfileProps";
 export type * from "./IAutoMovieResolveShadowProfile";
-export type * from "./IAutoMovieResolveShadowProfileRefused";
-export type * from "./IAutoMovieResolveShadowProfileResolved";
 export type * from "./IAutoMovieRetainedWorldRootComparison";
 export type * from "./IAutoMovieRetainedWorldRootComparisonCompared";
 export type * from "./IAutoMovieRetainedWorldRootComparisonIncomparable";

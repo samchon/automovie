@@ -1,6 +1,6 @@
 import {
   type AutoMovieViolationKind,
-  type IAutoMovieConstraintViolation,
+  type IAutoMovieConstraintError,
   type IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
@@ -12,8 +12,8 @@ export function hasViolation(
 ): boolean {
   return (
     v.success === false &&
-    v.violations.some(
-      (x: IAutoMovieConstraintViolation): boolean =>
+    v.errors.some(
+      (x: IAutoMovieConstraintError): boolean =>
         x.kind === kind && x.path.includes(pathIncludes),
     )
   );

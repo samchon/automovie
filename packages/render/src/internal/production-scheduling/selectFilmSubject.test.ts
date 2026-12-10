@@ -211,8 +211,8 @@ describe("selectFilmSubject", (): void => {
     const discontinuities: readonly IAutoMovieClassifyPlaybackBoundary.IDiscontinuity[] =
       [{ shot: shot.id, seconds: 1.625 }];
     const playback: IAutoMovieRenderFilmProduction["playback"] = {
-      sequence: cut.sequence,
-      timeline: AutoMovieEngineEditorial.sequenceTimeline(cut.sequence, [shot]),
+      sequence: cut.data.sequence,
+      timeline: AutoMovieEngineEditorial.sequenceTimeline(cut.data.sequence, [shot]),
       discontinuities,
     };
     const withShots: IAutoMovieRenderDrawScene =
@@ -464,8 +464,8 @@ describe("selectFilmSubject", (): void => {
       film({
         eventSound,
         playback: {
-          sequence: cut.sequence,
-          timeline: AutoMovieEngineEditorial.sequenceTimeline(cut.sequence, [
+          sequence: cut.data.sequence,
+          timeline: AutoMovieEngineEditorial.sequenceTimeline(cut.data.sequence, [
             shot,
           ]),
         },
