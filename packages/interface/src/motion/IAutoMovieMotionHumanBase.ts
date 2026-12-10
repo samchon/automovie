@@ -1537,7 +1537,10 @@ export namespace IAutoMovieMotionHumanBase {
     /** The instant it leaves; borne to the act's end when absent. */
     end?: Instant;
 
-    /** Metres the part lifts clear between two contacts; 0.05 when absent. */
+    /**
+     * Metres the part lifts clear between two contacts; 0.05 when absent. A
+     * posture key between the two states the part's pose there instead.
+     */
     lift?: number;
 
     /**

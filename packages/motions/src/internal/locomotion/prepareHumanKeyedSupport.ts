@@ -128,7 +128,10 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   });
   // A part that leaves its support for a flight flies with the body; it
   // swings over no gap of its own.
-  const swings: readonly ISwing[] = prepareSwings(contacts).filter(
+  const swings: readonly ISwing[] = prepareSwings(
+    contacts,
+    keys.map((key: IPreferred): number => key.time),
+  ).filter(
     (swing: ISwing): boolean => flying(swing.time) === undefined,
   );
   const held: boolean =
