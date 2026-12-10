@@ -64,10 +64,13 @@ describe("prepareStandPosture", () => {
    */
   test("keeps both relaxed forearms outside the spine", () => {
     const canonical: IAutoMovieHumanCanonicalBody.IBody =
-      AutoMovieHumanCanonicalBody.prepare({
-      ...MOTION_HUMAN_PEOPLE["m-average"].params,
-      body: { anatomy: { sex: "male", stature: 1780 } },
-    }, { mass: 76 });
+      AutoMovieHumanCanonicalBody.prepare(
+        {
+          ...MOTION_HUMAN_PEOPLE["m-average"].params,
+          body: { anatomy: { sex: "male", stature: 1780 } },
+        },
+        { id: "relaxed-standing-1.78m", mass: 76 },
+      );
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       canonical.skeleton,
       canonical.profile,
