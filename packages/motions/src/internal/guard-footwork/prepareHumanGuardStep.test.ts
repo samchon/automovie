@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  IAutoMovieMotionHumanGuard,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import { prepareHumanGuardStep } from "./prepareHumanGuardStep";
+
+/**
+ * A guarded step opens the stance by its length before the other foot
+ * follows, and the open stance spans at most the legs' longest step.
+ *
+ * Scenarios, from the square standing entry of an m-average body:
+ *
+ * 1. A 0.3 m side step, wider than the square stance, is admitted.
+ * 2. A step 1 cm past the legs' longest step (the trailing hip extended 28
+ *    degrees and the leading one flexed 20, in hip heights) less the stance
+ *    is refused on `length`, naming that difference as its greatest length.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Plans the steps through the guard step's owner on a real body's standing entry.
+ * @evidence contracts/development/testing.md#independent-expectations Computes the longest step from Perry and Burnfield's hip angles and the body's hip height.
+ */
+describe("prepareHumanGuardStep", () => {
+  test("admits a side step past the stance's width and refuses one that opens the stance past the legs' longest step", async () => {
+    const body = await humanFixtureBody("m-average");
+    const step = (length: number) =>
+      prepareHumanGuardStep(
+        motionActionContext<IAutoMovieMotionHumanStep.IParams>(body, {
+          direction: "right",
+          length,
+        }),
+      );
+    const stance: IAutoMovieMotionHumanGuard.IStance = readHumanGuardStance(
+      motionActionContext(body, {}),
+    );
+    const degrees = (angle: number): number => Math.sin((angle * Math.PI) / 180);
+    const longest: number =
+      (degrees(28) + degrees(20)) * body.measure.hipHeight - stance.length;
+    assert.ok(stance.length < 0.3 && longest > 0.3, "the dodge is wider than the square stance and within the legs' longest step");
+    assert.equal(step(0.3).parts.length, 3, "the 0.3 m side step plans its step, its guard and its defaults");
+    assert.throws(
+      () => step(longest + 0.01),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.axis === "length" &&
+        error.feasible?.kind === "range" &&
+        Math.abs(error.feasible.maximum - longest) < 1e-12,
+      "a step past the longest step less the stance is refused on its length",
+    );
+  });
+});

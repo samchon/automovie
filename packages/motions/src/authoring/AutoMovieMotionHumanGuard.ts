@@ -49,7 +49,8 @@ export namespace AutoMovieMotionHumanGuard {
    * @returns The phrase's phases, entry base and prepared parts.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive or
    *   fractional step count, a turn outside ±90 degrees per step, or a length
-   *   outside the stance length. A zero length needs a turn or a lead change.
+   *   that opens the stance past the legs' longest step. A zero length needs a
+   *   turn or a lead change.
    */
   export function prepareStep(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,

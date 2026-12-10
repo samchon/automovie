@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGuardHold } from "../guard-pose/prepareHumanGuardHold";
 import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
+import { LONGEST } from "../walk-footprints/plan-human-walk/LONGEST";
 
 /** Plan the guarded step and exchange of bearing. */
 export function prepareHumanGuardStep(
@@ -58,11 +59,14 @@ export function prepareHumanGuardStep(
     { key: "step.stanceShare" },
   );
   const length: number = p.length ?? (transition ? 0 : share.value * stood.length);
+  // The foot that leads the step moves first, so the stance opens by the
+  // step's length before the other foot follows; the open stance stays
+  // within the legs' longest step (Perry and Burnfield).
   AutoMovieMotionHumanRefusal.Bound.within(
     "length",
     length,
     0,
-    stood.length,
+    Math.max(0, LONGEST * context.body.measure.hipHeight - stood.length),
     "m",
     transition ? undefined : "minimum",
   );
