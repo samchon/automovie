@@ -9,8 +9,15 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 
 /** Judge visible contacts and retained hardware travel on each placed fastening. */
 test("judges each button and zipper take at the film rate", async () => {
-  const body = await humanFixtureBody("m-average");
   const { FIXTURE, fixture, parameters, readyHand, rows } = wardrobeFastenFixture;
+  assert.deepEqual(rows.map(({ name, direction, travel }) => [name, direction, travel]), [
+    ["button", undefined, undefined],
+    ["button", "open", undefined],
+    ["zip", "open", undefined],
+    ["zip", "close", undefined],
+    ["zip", "open", 0.018],
+  ]);
+  const body = await humanFixtureBody("m-average");
   const subject: string = "actor";
   const performer = {
     subject, body, at: { x: 0, y: 0, z: 0 }, yaw: 0,

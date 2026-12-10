@@ -8,8 +8,16 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 
 /** Verify the placed surface follows every declared contact and passes the public film verdict. */
 test("judges each placed terrain crossing at the film rate", async () => {
-  const body = await humanFixtureBody("m-average");
   const { ROWS, TERRAIN, expectFoot } = terrainTraverseFixture;
+  assert.deepEqual(ROWS.map(({ label }) => label), [
+    "uphill slope",
+    "downhill ramp",
+    "rough ground",
+    "curb",
+    "stepping stones",
+    "authored ice slide",
+  ]);
+  const body = await humanFixtureBody("m-average");
   const { ballRight, ballLeft } = body.surfaces.sockets;
   for (const row of ROWS) {
     const { at, params, first, last } = terrainTraverseFixture.place(body, row);
