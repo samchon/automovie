@@ -30,7 +30,7 @@ export function describeCaptureRecord(props: {
   resumed: number | null;
   sealed: IWorldRootSealWritten | null;
 }): string[] {
-  const { record, folder } = props;
+  const { record, folder }: typeof props = props;
   const undrawn: string[] = record.rows.flatMap((row): string[] =>
     row.success ? [] : [`not drawn ${row.name}: ${row.cause}`],
   );

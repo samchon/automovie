@@ -21,7 +21,14 @@ export async function openMotionTake(
 ): Promise<AutoMovieCliMotionTake.IOpenResult> {
   const prepared: Awaited<ReturnType<typeof prepareMotionTake>> =
     await prepareMotionTake(props);
-  const { root, take, recipe, cut, parent, parentCut } = prepared;
+  const {
+    root,
+    take,
+    recipe,
+    cut,
+    parent,
+    parentCut,
+  }: Awaited<ReturnType<typeof prepareMotionTake>> = prepared;
   const replay: ReturnType<typeof replayMotionTake> = replayMotionTake(
     root,
     recipe,

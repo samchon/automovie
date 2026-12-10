@@ -12,7 +12,7 @@ import { serveInspectorPage } from "./serveInspectorPage";
 /** Serve an Inspector session until the process is interrupted. */
 export async function runInspectCommand(
   props: AutoMovieCliInspectTypes.InspectProps, inspectDirectory: string): Promise<number> {
-  const { root } = props;
+  const { root }: AutoMovieCliInspectTypes.InspectProps = props;
   const render: typeof Render = loadProductionDependency<typeof Render>(
     root,
     "@automovie/render",

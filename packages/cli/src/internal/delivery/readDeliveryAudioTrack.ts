@@ -1,6 +1,7 @@
 import type { IDeliveryAudioTrack } from "./IDeliveryAudioTrack";
 import type { IMp4Box } from "./mp4/IMp4Box";
 import type { IMp4Edit } from "./mp4/IMp4Edit";
+import type { IMp4File } from "./mp4/IMp4File";
 import { readMp4Children } from "./mp4/readMp4Children";
 import { readMp4Field } from "./mp4/readMp4Field";
 import { readMp4File } from "./mp4/readMp4File";
@@ -33,7 +34,7 @@ export async function readDeliveryAudioTrack(
   streamIndex: number,
 ): Promise<IDeliveryAudioTrack> {
   try {
-    const { movie } = await readMp4File(path);
+    const { movie }: IMp4File = await readMp4File(path);
     return movie === undefined
       ? { success: false, reason: "The delivery has no MP4 movie box" }
       : presentation(movie, streamIndex);

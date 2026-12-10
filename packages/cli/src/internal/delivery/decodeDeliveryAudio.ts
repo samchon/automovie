@@ -34,15 +34,16 @@ export async function decodeDeliveryAudio(
   presented: IDecodeDeliveryAudioPresented | undefined,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
-  const audioLog = createDeliveryAudioLog();
-  let partialLine = "";
-  let pendingBytes = 0;
+  const audioLog: ReturnType<typeof createDeliveryAudioLog> =
+    createDeliveryAudioLog();
+  let partialLine: string = "";
+  let pendingBytes: number = 0;
   const pending: Buffer[] = [];
   const state: IDecodeDeliveryAudioState = {};
 
   function consumeLine(line: string): void {
     audioLog.push(line);
-    const format = audioLog.format();
+    const format: ReturnType<typeof audioLog.format> = audioLog.format();
     if (state.scan !== undefined || format === undefined) return;
     state.scan = createDeliveryAudioScan(
       format,
@@ -69,7 +70,7 @@ export async function decodeDeliveryAudio(
         pending.push(chunk);
       },
       stderr(chunk): void {
-        const lines = (partialLine + chunk).split(/\r?\n/u);
+        const lines: string[] = (partialLine + chunk).split(/\r?\n/u);
         partialLine = lines.pop() ?? "";
         for (const line of lines) consumeLine(line);
       },
@@ -95,7 +96,7 @@ export async function decodeDeliveryAudio(
 /**
  * Caps PCM received before the first matching frame log reaches the other pipe.
  */
-const MAXIMUM_PENDING_PCM = 1024 * 1024;
+const MAXIMUM_PENDING_PCM: number = 1024 * 1024;
 
 interface IDecodeDeliveryAudioPresented {
   timescale: number;

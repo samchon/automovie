@@ -84,7 +84,7 @@ function isolateMapping(
   keys: string[],
   values: Map<string, unknown>,
 ): void {
-  const node = document.getIn(keys, true);
+  const node: unknown = document.getIn(keys, true);
   if (!isMap(node)) {
     document.setIn(keys, document.createNode(values));
     return;

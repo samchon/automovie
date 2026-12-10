@@ -27,24 +27,15 @@ import { writeDeliveryMp4Header } from "./writeDeliveryMp4Header";
 export function createRenderDeliveryHost(root: string) {
   const video: string = path.join(root, "out", "film.mp4");
   const report: string = path.join(root, "out", "render-report.json");
-  const state = {
-    /** The subject's declared delivery intent; absent, a generic render. */
-    intent: undefined as IAutoMovieDeliveryContentAudit.IIntent | undefined,
-    /** The subject's playback cut; absent, none. */
-    cut: undefined as IAutoMoviePlaybackTimeline | undefined,
-    /** Whether each frame carries a confirmed scene fault at 0.25 s. */
+  const state: IRenderDeliveryHostState = {
+    intent: undefined,
+    cut: undefined,
     sceneError: false,
-    /** Whether the decoder's video log lists an audio stream. */
     includeAudio: false,
-    /** Whether the encoder refuses its input. */
     refuseEncode: false,
-    /** The bytes the encoder writes as the candidate. */
-    encoded: silent() as string | Buffer,
-    /** The candidate paths the encoder wrote, in order. */
-    candidates: [] as string[],
-    /** The soundtrack path the encoder was last handed, if any. */
-    soundtrack: undefined as string | undefined,
-    /** How many draw sessions have closed. */
+    encoded: silent(),
+    candidates: [],
+    soundtrack: undefined,
     sessionsClosed: 0,
   };
   const input: Parameters<typeof AutoMovieCliRender.renderVideo>[0] = {
@@ -217,4 +208,26 @@ function videoLog(audio: boolean): string {
     "[Parsed_metadata_3 @ abc] frame:1 pts:250 pts_time:0.25",
     "[Parsed_metadata_3 @ abc] lavfi.black_start=0.25",
   ].join("\n");
+}
+
+/** The fields that steer the fixture host's next attempt. */
+interface IRenderDeliveryHostState {
+  /** The subject's declared delivery intent; absent, a generic render. */
+  intent: IAutoMovieDeliveryContentAudit.IIntent | undefined;
+  /** The subject's playback cut; absent, none. */
+  cut: IAutoMoviePlaybackTimeline | undefined;
+  /** Whether each frame carries a confirmed scene fault at 0.25 s. */
+  sceneError: boolean;
+  /** Whether the decoder's video log lists an audio stream. */
+  includeAudio: boolean;
+  /** Whether the encoder refuses its input. */
+  refuseEncode: boolean;
+  /** The bytes the encoder writes as the candidate. */
+  encoded: string | Buffer;
+  /** The candidate paths the encoder wrote, in order. */
+  candidates: string[];
+  /** The soundtrack path the encoder was last handed, if any. */
+  soundtrack: string | undefined;
+  /** How many draw sessions have closed. */
+  sessionsClosed: number;
 }

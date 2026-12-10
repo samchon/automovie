@@ -15,8 +15,14 @@ import { loadProductionDependency } from "../production/imports/loadProductionDe
 export async function readCaptureRetainedFrames(
   props: AutoMovieCliCaptureTypes.IReadRetainedFramesProps,
 ): Promise<AutoMovieCliCaptureTypes.IRetainedFrames> {
-  const { AutoMovieEngineCaptureRecord } = await import("@automovie/engine");
-  const { fromFrame, endFrame, source } = props;
+  const {
+    AutoMovieEngineCaptureRecord,
+  }: typeof import("@automovie/engine") = await import("@automovie/engine");
+  const {
+    fromFrame,
+    endFrame,
+    source,
+  }: AutoMovieCliCaptureTypes.IReadRetainedFramesProps = props;
   const limit: number = props.limit ?? 32;
   if (fromFrame < 0 || endFrame <= fromFrame || limit < 1 || limit > 256)
     throw new Error(

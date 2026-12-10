@@ -15,7 +15,7 @@ import { CHECK_OPTIONS } from "./CHECK_OPTIONS";
 export function readCheckOptions(
   args: readonly string[],
 ): IReadCheckOptionsResult {
-  const parsed = parseArgs({
+  const parsed: ICheckOptionValues = parseArgs({
     args: [...args],
     options: CHECK_OPTIONS,
   }).values;
@@ -39,6 +39,16 @@ export function readCheckOptions(
     run: parsed.run ?? false,
     json: parsed.json ?? false,
   };
+}
+
+/** The option values `parseArgs` reads with `CHECK_OPTIONS`. */
+interface ICheckOptionValues {
+  module?: string[] | undefined;
+  subject?: string[] | undefined;
+  only?: string[] | undefined;
+  require?: string[] | undefined;
+  run?: boolean | undefined;
+  json?: boolean | undefined;
 }
 
 interface IReadCheckOptionsResult {

@@ -26,7 +26,7 @@ import { renderVideoImplementation } from "./renderVideoImplementation";
 export async function runRenderCommand(
   props: AutoMovieCliRenderTypes.RenderProps,
 ): Promise<number> {
-  const { root } = props;
+  const { root }: AutoMovieCliRenderTypes.RenderProps = props;
   const render: IProductionRender = loadProductionDependency<IProductionRender>(
     root,
     "@automovie/render",

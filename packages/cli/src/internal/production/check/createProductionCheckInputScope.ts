@@ -61,7 +61,8 @@ export function createProductionCheckInputScope(
       sources: ReadonlyMap<string, string>,
     ): Promise<void> => {
       for (const [name, loaded] of sources) {
-        const [relative, actual] = await resolve(name);
+        const [relative, actual]: readonly [relative: string, actual: string] =
+          await resolve(name);
         const current: string = await hashFile(actual);
         if (current !== loaded) throw changedSource(relative);
       }
@@ -90,7 +91,8 @@ export function createProductionCheckInputScope(
         ...names,
         ...(graph?.keys() ?? (source === undefined ? [] : [source])),
       ])) {
-        const [relative, actual] = await resolve(name);
+        const [relative, actual]: readonly [relative: string, actual: string] =
+          await resolve(name);
         const hash: string = await hashFile(actual);
         const loaded: string | undefined = graph?.get(relative);
         if (loaded !== undefined && hash !== loaded)

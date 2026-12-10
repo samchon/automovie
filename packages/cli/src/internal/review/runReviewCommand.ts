@@ -29,7 +29,7 @@ import { reviewPublishedFile } from "./reviewPublishedFile";
 export async function runReviewCommand(
   props: AutoMovieCliReviewTypes.ReviewProps,
 ): Promise<number> {
-  const { root } = props;
+  const { root }: AutoMovieCliReviewTypes.ReviewProps = props;
   const render: typeof Render = loadProductionDependency<typeof Render>(
     root,
     "@automovie/render",

@@ -34,7 +34,7 @@ export async function runDeliverySourceAudioDecode(
       type: "uncovered",
       reason: `The encoder's soundtrack duration "${seconds}" is not a decimal number of seconds`,
     };
-  const samples = Math.round(Number(seconds) * SOURCE_SAMPLE_RATE);
+  const samples: number = Math.round(Number(seconds) * SOURCE_SAMPLE_RATE);
   if (samples < 1)
     return {
       success: false,
@@ -78,4 +78,4 @@ export async function runDeliverySourceAudioDecode(
 /**
  * The delivery encoder's soundtrack rate, in Hz.
  */
-const SOURCE_SAMPLE_RATE = 48_000;
+const SOURCE_SAMPLE_RATE: number = 48_000;

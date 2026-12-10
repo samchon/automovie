@@ -186,7 +186,14 @@ interface IRenderReportFailure {
 async function inspectControlRecord(
   props: IInspectControlRecordProps,
 ): Promise<AutoMovieDeliveryOutcome> {
-  const { recordPath, evidence, subject, hash, expected, frames } = props;
+  const {
+    recordPath,
+    evidence,
+    subject,
+    hash,
+    expected,
+    frames,
+  }: IInspectControlRecordProps = props;
   const required: string[] = [...new Set(props.required)];
   const passes: string = required.join(", ");
   function unobserved(message: string): AutoMovieDeliveryOutcome {

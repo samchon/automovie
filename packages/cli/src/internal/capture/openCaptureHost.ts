@@ -14,7 +14,7 @@ import { launchCaptureChromium } from "./launchCaptureChromium";
 export async function openCaptureHost(
   props: AutoMovieCliCaptureHost.OpenProps,
 ): Promise<IOpenedCaptureHost> {
-  const { observe } = props;
+  const { observe }: AutoMovieCliCaptureHost.OpenProps = props;
   const timeout: number = readPageTimeout(props.timeout);
 
   const render: AutoMovieCliCaptureHost.IRender =

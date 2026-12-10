@@ -38,7 +38,7 @@ import { sealWorldRoot } from "./sealWorldRoot";
 export async function runCaptureCommand(
   props: AutoMovieCliCaptureTypes.Props,
 ): Promise<number> {
-  const { root } = props;
+  const { root }: AutoMovieCliCaptureTypes.Props = props;
   const write: (text: string) => void =
     props.write ??
     ((text: string): void => {

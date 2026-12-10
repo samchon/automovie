@@ -29,17 +29,21 @@ export function createDeliveryAudioScan(
   presented: number,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ) {
-  const floatBytes = 4;
-  const carry = Buffer.alloc(floatBytes);
-  let carryLength = 0;
-  let sampleFrames = 0;
-  let channel = 0;
-  let quiet = true;
+  const floatBytes: number = 4;
+  const carry: Buffer = Buffer.alloc(floatBytes);
+  let carryLength: number = 0;
+  let sampleFrames: number = 0;
+  let channel: number = 0;
+  let quiet: boolean = true;
   let quietStart: number | undefined;
   const silent: ISampleRange[] = [];
 
-  const { maximumAmplitude, minimumDuration } = settings;
-  const [seconds, timeTicks] = minimumDuration.timeBase;
+  const {
+    maximumAmplitude,
+    minimumDuration,
+  }: IAutoMovieDeliveryContentAudit.IThresholds["silence"] = settings;
+  const [seconds, timeTicks]: typeof minimumDuration.timeBase =
+    minimumDuration.timeBase;
   // The frame log decoder admits the format's channels and rate; the exact
   // tick arithmetic below needs whole thresholds and a whole presented span.
   if (
@@ -53,9 +57,9 @@ export function createDeliveryAudioScan(
   )
     throw new Error("Invalid presented audio span or silence thresholds");
 
-  const ticks = BigInt(timeTicks);
-  const rate = BigInt(format.sampleRate);
-  const minimumSamples = Number(
+  const ticks: bigint = BigInt(timeTicks);
+  const rate: bigint = BigInt(format.sampleRate);
+  const minimumSamples: number = Number(
     (BigInt(minimumDuration.ticks) * BigInt(seconds) * rate + ticks - 1n) /
       ticks,
   );
@@ -67,8 +71,8 @@ export function createDeliveryAudioScan(
     (format.channels === 1 || format.channels === 2)
       ? meter(format.channels)
       : undefined;
-  const batch = new Float32Array(4096 * format.channels);
-  let batched = 0;
+  const batch: Float32Array = new Float32Array(4096 * format.channels);
+  let batched: number = 0;
 
   function flush(end: number | null): void {
     if (
@@ -99,7 +103,7 @@ export function createDeliveryAudioScan(
 
   return {
     push(chunk: Buffer): void {
-      let offset = 0;
+      let offset: number = 0;
       if (carryLength > 0) {
         offset = Math.min(floatBytes - carryLength, chunk.length);
         chunk.copy(carry, carryLength, 0, offset);

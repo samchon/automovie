@@ -106,7 +106,7 @@ export async function openRenderCheckpoint(
         throw new Error(`Render checkpoint raster is invalid in ${directory}`);
       manifest = stored;
     }
-    const { subject, backend } = manifest;
+    const { subject, backend }: IManifest = manifest;
     const frameIdentity: string = hashBytes(
       Buffer.from(JSON.stringify(manifest)),
     );
@@ -326,7 +326,10 @@ function decodeFrame(
   passes: readonly AutoMovieInspectionShade[],
   identity: string,
 ): IAutoMovieDrawnPass[] {
-  const { metadata, pixels } = unpack<IFrame>(file, target);
+  const { metadata, pixels }: IUnpackResult<IFrame> = unpack<IFrame>(
+    file,
+    target,
+  );
   const size: number = subject.width * subject.height * 4;
   if (
     metadata.identity !== identity ||

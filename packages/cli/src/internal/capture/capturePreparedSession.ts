@@ -24,7 +24,7 @@ export async function capturePreparedSession(
   session: Pick<AutoMovieRenderDrawSession, "subject" | "speak" | "drawing" | "close">,
   props: IAutoMovieCliCaptureHostInput,
 ): Promise<IAutoMovieCaptureCompleteRecord> {
-  const { render } = host;
+  const { render }: Pick<IOpenedCaptureHost, "render"> = host;
   try {
     const root: string = resolveCaptureFolder(
       host.root,
@@ -35,7 +35,11 @@ export async function capturePreparedSession(
 
     // A film with a sound list speaks in its stills as in its delivered
     // frames: the same lines on the same clock give the same mouths.
-    const { sound, fps, durationSeconds } = session.subject;
+    const {
+      sound,
+      fps,
+      durationSeconds,
+    }: AutoMovieRenderDrawSession["subject"] = session.subject;
     if (sound !== undefined) {
       const [numerator, denominator]: readonly [number, number] =
         render.AutoMovieRenderVideo.frameRate(fps);

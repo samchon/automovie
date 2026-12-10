@@ -25,12 +25,15 @@ export function planDeliveryDecode(
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
   inputOptions: readonly string[] = [],
 ): string[] {
-  const [frames, seconds] = frameRate;
-  const { minimumDuration, maximumMeanDifference } = thresholds.frozen;
-  const freezeSeconds =
+  const [frames, seconds]: IAutoMovieDeliveryContentAudit.Ratio = frameRate;
+  const {
+    minimumDuration,
+    maximumMeanDifference,
+  }: IAutoMovieDeliveryContentAudit.IThresholds["frozen"] = thresholds.frozen;
+  const freezeSeconds: number =
     (minimumDuration.ticks * minimumDuration.timeBase[0]) /
     minimumDuration.timeBase[1];
-  const detectorMicroseconds = Math.max(
+  const detectorMicroseconds: number = Math.max(
     0,
     Math.floor((freezeSeconds - seconds / frames) * 1_000_000) - 1,
   );

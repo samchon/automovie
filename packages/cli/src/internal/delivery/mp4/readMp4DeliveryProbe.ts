@@ -213,7 +213,10 @@ function readVideo(
   for (let k: number = 0; k < 9; k++)
     matrix.push(movie.readInt32BE(readMp4Field(header, matrixAt + k * 4, 4)));
 
-  const samples = readMp4SampleTiming(movie, timing.table);
+  const samples: ReturnType<typeof readMp4SampleTiming> = readMp4SampleTiming(
+    movie,
+    timing.table,
+  );
   const container: IAutoMovieProductionVideoProbe["color"]["container"] =
     colour === undefined
       ? { kind: "absent" }

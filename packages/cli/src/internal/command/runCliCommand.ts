@@ -78,7 +78,11 @@ export async function runCliCommand(
       return 0;
     }
     if (command.command === "capture") {
-      const { runCaptureCommand } = await import("../capture/runCaptureCommand");
+      const {
+        runCaptureCommand,
+      }: typeof import("../capture/runCaptureCommand") = await import(
+        "../capture/runCaptureCommand"
+      );
       return await runCaptureCommand({
         args: command.args,
         root: cwd,
@@ -86,14 +90,19 @@ export async function runCliCommand(
       });
     }
     if (command.command === "inspect") {
-      const { runInspectCommand } = await import("../inspect/runInspectCommand");
+      const {
+        runInspectCommand,
+      }: typeof import("../inspect/runInspectCommand") = await import(
+        "../inspect/runInspectCommand"
+      );
       return await runInspectCommand(
         { args: command.args, root: cwd },
         commandDirectory,
       );
     }
     if (command.command === "check") {
-      const { check } = await import("../production/check/check");
+      const { check }: typeof import("../production/check/check") =
+        await import("../production/check/check");
       return await check({
         args: command.args,
         root: cwd,
@@ -101,7 +110,11 @@ export async function runCliCommand(
       });
     }
     if (command.command === "render") {
-      const { runRenderCommand } = await import("../render/runRenderCommand");
+      const {
+        runRenderCommand,
+      }: typeof import("../render/runRenderCommand") = await import(
+        "../render/runRenderCommand"
+      );
       return await runRenderCommand({
         args: command.args,
         root: cwd,
@@ -109,7 +122,11 @@ export async function runCliCommand(
       });
     }
     if (command.command === "review") {
-      const { runReviewCommand } = await import("../review/runReviewCommand");
+      const {
+        runReviewCommand,
+      }: typeof import("../review/runReviewCommand") = await import(
+        "../review/runReviewCommand"
+      );
       return await runReviewCommand({
         args: command.args,
         root: cwd,
@@ -117,14 +134,18 @@ export async function runCliCommand(
       });
     }
     if (command.command === "physics") {
-      const { runProductionPhysics } = await import(
+      const {
+        runProductionPhysics,
+      }: typeof import("../physics/runProductionPhysics") = await import(
         "../physics/runProductionPhysics"
       );
       console.log(await runProductionPhysics(cwd, command.args));
       return 0;
     }
     if (command.command === "candidate") {
-      const { runCandidateCommand } = await import(
+      const {
+        runCandidateCommand,
+      }: typeof import("../candidate/runCandidateCommand") = await import(
         "../candidate/runCandidateCommand"
       );
       console.log(
@@ -136,17 +157,21 @@ export async function runCliCommand(
       return 0;
     }
     if (command.command === "test") {
-      const { runProductionTests } = await import(
+      const {
+        runProductionTests,
+      }: typeof import("../testing/runProductionTests") = await import(
         "../testing/runProductionTests"
       );
       return await runProductionTests(cwd, command.args);
     }
     if (command.command === "build") {
-      const [{ buildProductionPage }, { loadProductionDependency }] =
-        await Promise.all([
-          import("../build/buildProductionPage"),
-          import("../production/imports/loadProductionDependency"),
-        ]);
+      const [{ buildProductionPage }, { loadProductionDependency }]: [
+        typeof import("../build/buildProductionPage"),
+        typeof import("../production/imports/loadProductionDependency"),
+      ] = await Promise.all([
+        import("../build/buildProductionPage"),
+        import("../production/imports/loadProductionDependency"),
+      ]);
       return await buildProductionPage({
         root: cwd,
         args: command.args,
@@ -154,7 +179,9 @@ export async function runCliCommand(
       });
     }
     if (command.command === "motion-take") {
-      const { runMotionTakeCommand } = await import(
+      const {
+        runMotionTakeCommand,
+      }: typeof import("../motionTake/runMotionTakeCommand") = await import(
         "../motionTake/runMotionTakeCommand"
       );
       console.log(
@@ -169,6 +196,10 @@ export async function runCliCommand(
       { writeScaffold },
       { selectScaffoldProjectName },
       { promptScaffoldProjectName },
+    ]: [
+      typeof import("../scaffold/writeScaffold"),
+      typeof import("../scaffold/selectScaffoldProjectName"),
+      typeof import("../scaffold/promptScaffoldProjectName"),
     ] = await Promise.all([
       import("../scaffold/writeScaffold"),
       import("../scaffold/selectScaffoldProjectName"),

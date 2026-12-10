@@ -110,7 +110,8 @@ export async function inspectProductionCheckCapture(
   let to: number = -Infinity;
   for (const row of rows) {
     if (!row.success) continue;
-    const { frame, seconds } = row.time;
+    const { frame, seconds }: IAutoMovieCaptureRecordDrawnCell["time"] =
+      row.time;
     const matching: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[] =
       coverage.filter(
         (range: IAutoMovieInspectionDiagnostics.ICoverageRange): boolean =>

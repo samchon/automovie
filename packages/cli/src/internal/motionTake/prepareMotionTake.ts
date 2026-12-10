@@ -37,7 +37,10 @@ export async function prepareMotionTake(
     props.create === undefined
       ? (await readMotionTakeArtifact(root, props.artifact)).take
       : undefined;
-  const { recipe, provenance } = await readMotionTakeSource(
+  const {
+    recipe,
+    provenance,
+  }: Awaited<ReturnType<typeof readMotionTakeSource>> = await readMotionTakeSource(
     root,
     props.source,
     saved,
@@ -105,7 +108,7 @@ export async function prepareMotionTake(
     recipe,
     selection,
   );
-  const { anchor } = cut;
+  const { anchor }: ReturnType<typeof resolveMotionTakeCut> = cut;
   if (
     parentAnchor &&
     (anchor.sequence !== parentAnchor.sequence ||

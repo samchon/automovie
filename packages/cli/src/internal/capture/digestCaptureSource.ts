@@ -34,7 +34,7 @@ import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 export async function digestCaptureSource(
   props: IDigestCaptureSourceProps,
 ): Promise<string | null> {
-  const { root } = props;
+  const { root }: IDigestCaptureSourceProps = props;
   let changed: string[];
   try {
     changed = [

@@ -86,7 +86,7 @@ function readRetained(
     return null;
   }
   const recordSha256: string = required(taken, "record-sha256", "--retained");
-  const [fromFrame, endFrame] = wholePair(
+  const [fromFrame, endFrame]: [number, number] = wholePair(
     required(taken, "frames", "--retained"),
     "frames",
   );
@@ -139,7 +139,7 @@ function readReview(
   const parts: string[] = rate.split("/");
   if (parts.length > 2)
     throw new Error(`Capture --review-rate "${rate}" is not <n> or <n>/<d>`);
-  const [numerator, denominator = "1"] = parts;
+  const [numerator, denominator = "1"]: string[] = parts;
   const decisive: string | undefined = taken.get("decisive");
   return {
     frameRate: [

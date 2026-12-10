@@ -7,7 +7,8 @@ export async function runMotionTakeCommand(props: {
   root: string;
   args: readonly string[];
 }): Promise<string> {
-  const [mode, source, artifact, seconds, entry, side, ...rest] = props.args;
+  const [mode, source, artifact, seconds, entry, side, ...rest]: readonly string[] =
+    props.args;
   if (
     !source ||
     !artifact ||
