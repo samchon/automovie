@@ -345,7 +345,7 @@ export function measureRenderInventory(
           instanceSet: instanceSet.id,
           slots: instanceSet.count,
           chunks: instanceSet.chunks.length,
-          prototypes: (instanceSet.prototypes ?? [null]).length,
+          prototypes: instanceSet.prototypes.length,
           drawCallUpperBound: owners
             .filter(
               (entry: IAutoMovieRenderOwnerCost): boolean =>
