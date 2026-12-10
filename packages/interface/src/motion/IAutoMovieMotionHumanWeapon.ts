@@ -88,6 +88,14 @@ export namespace IAutoMovieMotionHumanWeapon {
 
     /** The outcome the author forces. Drawn from the defender's skill when absent. */
     forced?: IAutoMovieMotionHumanDefenceOutcome.Outcome;
+
+    /**
+     * The film second the defender is free to move, such as the start of the
+     * action the defence is laid in: the movement starts no earlier, so a
+     * defender still busy reacts late or not at all. Free at any second when
+     * absent.
+     */
+    earliest?: number;
   }
 
   /**
@@ -144,14 +152,16 @@ export namespace IAutoMovieMotionHumanWeapon {
    *   the entry posture reaches, it is shortened to the limb's reach left past
    *   the contact (its slack there), no shorter than the defaults' `contact.point`;
    *   a target another part brings within reach (a step in) keeps the unit's own.
-   * - Weapon: with a `stop` outcome, the striking limb from `from` until `at`
-   *   plus the defaults key `weapon.tail`. With any other outcome, none.
+   * - Weapon: with a `stop` or an `extend` outcome, the striking limb from
+   *   `from` until `at` plus the defaults key `weapon.tail`; with a `feint`,
+   *   the limb over the same span with no record. With any other outcome,
+   *   none.
    * - Event, the act's decisive instant, at `at`: `contact` for `land`, `stop`
    *   and `graze`; `shown` for a `feint`; `extended` for an `extend`; `passed`
    *   for a `miss`, the instant a
    *   partner's reaction and its knap read. A `stop`'s committed contact is in
    *   its record.
-   * - Record: with a `stop`, the strike record (the effector, the target, the
+   * - Record: with a `stop` or an `extend`, the strike record (the effector, the target, the
    *   outcome, the contact's instant and speed, and `aim`), so an audit compares
    *   what landed against what the strike meant.
    * - Defaults reported: `strike.impactSpeed.arm` or `strike.impactSpeed.leg`

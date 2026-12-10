@@ -139,8 +139,10 @@ export namespace AutoMovieMotionHumanWeapon {
    * depend on the seed.
    *
    * @param context The defender's context: its skill and its seeded stream.
-   * @param props The strike's timing, the defence's movement time and the
-   *   forced outcome.
+   * @param props The strike's timing, the defence's movement time, the
+   *   forced outcome and the second the defender is free to move: the
+   *   movement starts no earlier, so a defender still busy defends late or
+   *   fails, and a forced outcome that start cannot reach refuses.
    * @returns The decision.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `outcome`) when no
    *   plausible timing at any allowed stretch reaches the forced outcome, with

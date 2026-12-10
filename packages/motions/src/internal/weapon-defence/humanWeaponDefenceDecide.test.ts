@@ -88,4 +88,37 @@ describe("humanWeaponDefenceDecide", () => {
         error.feasible.values.includes("fail"),
     );
   });
+
+  test("starts no earlier than the defender is free", () => {
+    const [, rHigh] = humanWeaponDefenceReactions(SKILL);
+    // Free 10 ms after the slowest plausible reaction with no lead, so the
+    // movement waits for it whatever the draw; the contact comes 0.05 s before
+    // a movement started then ends, a margin of -0.05 s: late, within half the
+    // 0.2 s movement.
+    const free: number = BASE.launch + rHigh + 0.01;
+    const busy: IAutoMovieMotionHumanDefenceOutcome.IInput = {
+      ...BASE,
+      hit: free + BASE.movement - 0.05,
+      earliest: free,
+    };
+    for (const seed of ["busy-1", "busy-2", "busy-3"]) {
+      const decision = humanWeaponDefenceDecide(busy, AutoMovieEngineRandom.createRandom(seed));
+      assert.ok(Math.abs(decision.start - free) < 1e-12, `${seed} starts at ${decision.start} s`);
+      assert.ok(Math.abs(decision.margin + 0.05) < 1e-12, `${seed} margin ${decision.margin} s`);
+      assert.equal(decision.outcome, "late");
+    }
+    // A forced in-time defence refuses with late as the one alternative, and
+    // a forced late one starts exactly when the defender is free.
+    assert.throws(
+      () => humanWeaponDefenceDecide(busy, AutoMovieEngineRandom.createRandom("busy-forced"), "inTime"),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.axis === "outcome" &&
+        error.feasible?.kind === "alternatives" &&
+        error.feasible.values.join() === "late",
+    );
+    const late = humanWeaponDefenceDecide(busy, AutoMovieEngineRandom.createRandom("busy-late"), "late");
+    assert.equal(late.outcome, "late");
+    assert.ok(Math.abs(late.start - free) < 1e-12, `the late defence starts at ${late.start} s`);
+  });
 });

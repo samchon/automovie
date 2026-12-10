@@ -56,6 +56,13 @@ export namespace IAutoMovieMotionHumanDefenceOutcome {
      * fixed.
      */
     stretch?: readonly [number, number];
+
+    /**
+     * The film second the defender is free to move, such as the start of the
+     * action the defence is laid in: the movement starts no earlier, however
+     * early the defender reacts. Free at any second when absent.
+     */
+    earliest?: number;
   }
 
   /** A decided defence. */
@@ -63,7 +70,10 @@ export namespace IAutoMovieMotionHumanDefenceOutcome {
     /** The outcome. */
     outcome: IAutoMovieMotionHumanDefenceOutcome.Outcome;
 
-    /** Film second the defence starts moving. */
+    /**
+     * Film second the defence starts moving: the launch plus the reaction less
+     * the lead's share of the telegraph, or `earliest` when that comes later.
+     */
     start: number;
 
     /** The reaction time used, seconds; inside its 1 to 99 % band. */
