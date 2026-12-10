@@ -110,6 +110,7 @@ The brief forbids scratch files anywhere, so the first machine's TypeScript audi
 
 ## Findings
 
+- **Human Campaign 6 duplicates no accepted issue (17:43):** #5084 to #5096 cover the human mouth, face, speech, skin self-contact and cold skin preparation. Of the accepted titles matching a face, mouth, morph or skin term, #4886 and #4913 play hand-to-face motions, #5043 and #5045 deform and rig the quadruped, and the rest matched "interface" or "surface", so no accepted issue falls under them.
 - **`campaign-capture`'s green conclusion is not a pass.** Every draw and verdict step continues on error, so the Summary step's echoed outcomes in the log are the result. The concurrency group cancels a pending run when the next head is pushed.
 - **#5068, production-check:** `test-run` 48459748144 (4b6594ed8b) failed `test_integration_production_check_native_module_verification` at its first `check --run` (line 253); tests-ci's 6c2901ad8e starts each check process without ttsx's `NODE_OPTIONS`, and every scenario passes from 48465049812 (5fc163f758) through 48471870048. The loader side stays scaffold-cli's (Steps left 3).
 - **Render time** (`render: mount` to `render: publish` in `campaign-cli-startup`'s log, one run per head, no variance measured): 149.9 s in 48370041880 (983fa57fc1), 83.6 s in 48447809859 (066af25daa), 81.0 s in 48452217955 (b9fd77393c), 101.8 s in 48455450336 (ae1f44c458), 81.8 s in 48459748305 (4b6594ed8b), 101.6 s in 48465049793 (5fc163f758), 80.8 s in 48467885796 (2997f68d93).
