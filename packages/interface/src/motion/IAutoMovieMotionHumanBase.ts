@@ -1494,8 +1494,12 @@ export namespace IAutoMovieMotionHumanBase {
    * ballistic arc of standard gravity between the two (rising to its apex
    * `g t² / 8` above their chord over a flight of `t` seconds); the joints
    * pass from the take-off posture through any keys inside to the landing
-   * posture. The push before the take-off rises into the arc's launch speed
-   * and the landing's absorption sinks from its touchdown speed.
+   * posture, none of which may `stop`. The push before the take-off rises
+   * into the arc's launch rate and the landing's absorption sinks from its
+   * touchdown rate; a keyed root that cannot is refused on the flight. Across
+   * the floor the root runs the chord, its rate at the take-off, the apex and
+   * the landing the harmonic mean of its travel on either side, so the push
+   * and the absorption join the flight without reversing.
    *
    * @template Instant The instants the phases name.
    */

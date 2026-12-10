@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -25,6 +26,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
@@ -33,12 +35,14 @@ import { DOWN as INWARD } from "../reference-frames/DOWN";
 import { UP } from "../reference-frames/UP";
 import { ZERO } from "../reference-frames/ZERO";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
+import type { IPrepareHumanKeyedSupportFlight as IFlight } from "./IPrepareHumanKeyedSupportFlight";
 import type { IPrepareHumanKeyedSupportGoal as IGoal } from "./IPrepareHumanKeyedSupportGoal";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
 import type { IPrepareHumanKeyedSupportPreferred as IPreferred } from "./IPrepareHumanKeyedSupportPreferred";
 import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKeyedSupportSwing";
 import { PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM as SITE_MM } from "./PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM";
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
+import { prepareHumanKeyedSupportFlights as prepareFlights } from "./prepareHumanKeyedSupportFlights";
 import { prepareHumanKeyedSupportGripCentre as gripCentre } from "./prepareHumanKeyedSupportGripCentre";
 import { prepareHumanKeyedSupportOpeningGripCentre as openingGripCentre } from "./prepareHumanKeyedSupportOpeningGripCentre";
 import { prepareHumanKeyedSupportPlaceSeed } from "./prepareHumanKeyedSupportPlaceSeed";
@@ -93,16 +97,40 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const phases: readonly number[] = [...boundaries].sort(
     (a: number, b: number): number => a - b,
   );
+  const flights: readonly IFlight[] = prepareFlights(
+    props.phases,
+    props.flights ?? [],
+    contacts,
+  );
+  /** The flight a second lies strictly inside, if any. */
+  function flying(time: number): IFlight | undefined {
+    return flights.find((flight: IFlight): boolean => flight.start < time && time < flight.end);
+  }
   for (let i: number = 1; i < phases.length; ++i) {
     const start: number = phases[i - 1]!;
+    // No contact bears through a declared flight.
+    if (flights.some((flight: IFlight): boolean => flight.start <= start && start < flight.end))
+      continue;
     if (!contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.start <= start && start < contact.end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter", axis: "contacts", value: start,
         reason: `no support bears from ${start} s`,
-        fix: "keep a support open throughout each transfer",
+        fix: "keep a support open throughout each transfer, or declare the interval a flight",
       });
   }
-  const swings: readonly ISwing[] = prepareSwings(contacts);
+  (props.keys ?? []).forEach((key: IAutoMovieMotionHumanBase.ISupportKey<Instant>, i: number): void => {
+    if (key.stop === true && flying(keys[i]!.time) !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter", axis: `keys[${i}].stop`, value: true,
+        reason: "a body in flight cannot come to rest",
+        fix: "let the posture pass inside the flight, or move it to the take-off or the landing",
+      });
+  });
+  // A part that leaves its support for a flight flies with the body; it
+  // swings over no gap of its own.
+  const swings: readonly ISwing[] = prepareSwings(contacts).filter(
+    (swing: ISwing): boolean => flying(swing.time) === undefined,
+  );
   const held: boolean =
     keys.length === 0 &&
     phases.length === 2 &&
@@ -153,6 +181,15 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   let stated: IPreferred | undefined;
   const posed: readonly IKey[] = times.map((time: number): IKey => {
     while (key < keys.length && keys[key]!.time <= time) stated = keys[key++];
+    // In flight no support bears: the joints take the stated posture, and the
+    // arc laid below once the take-off and the landing are fitted places the
+    // root.
+    if (flying(time) !== undefined) {
+      const posture: IAutoMovieMotionHumanPosture = stated === undefined
+        ? preferred
+        : postureAt(preferred, stated.posture, body.measure.stature);
+      return { time, type: "pass", posture, root: turnHumanPosture(posture), aloft: true };
+    }
     const active: readonly IHumanKeyedSupportContact[] = contacts.filter(({ start, end }: IHumanKeyedSupportContact): boolean => start <= time && time <= end);
     const settled: readonly IGoal[] = active.map((contact: IHumanKeyedSupportContact): IGoal => ({ contact, frame: contact.at(time) }));
     const lifted: readonly IGoal[] = swings.filter((swing: ISwing): boolean => swing.time === time);
@@ -246,8 +283,121 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         ? "stop"
         : "pass",
       posture: result.posture,
+      root: turnHumanPosture(result.posture),
     };
   });
+  // Each flight's root rides the ballistic arc of standard gravity from where
+  // the take-off's fit leaves it to where the landing's fit catches it
+  // (OpenStax University Physics, section 4.3, equations 4.19 and 4.22). The
+  // take-off, the apex and the landing alone place it: a Hermite span keyed
+  // at a parabola's ends and rates is that parabola. The apex stands at
+  // `y* = y_s + ẏ_s² / (2 g)` with the launch rate
+  // `ẏ_s = (y_e − y_s) / T + g T / 2`, and each keyed rate is read back from
+  // the stored heights by energy, `ẏ = ±√(2 g (y* − y))`, rising before the
+  // apex and falling after it, so a level span keys no rate and each keyed
+  // span of height stays monotone, as velocity keys require. Across the floor
+  // gravity fixes no rate of the root, which is not the centre of mass, and
+  // the fits at the ends leave its travel as small as noise in a hop in
+  // place. So each placing key's horizontal rate is the Fritsch–Butland
+  // harmonic mean of its neighbouring secants (Fritsch and Butland 1984,
+  // equation 4): the chord's own rate at the apex, a monotone C¹ junction at
+  // the take-off and the landing, and zero where the push and the flight run
+  // opposite ways.
+  const g: number = AutoMovieEngineGravity.STANDARD;
+  const keyed: IKey[] = [...posed];
+  for (const flight of flights) {
+    const off: number = keyed.findIndex((at: IKey): boolean => at.time === flight.start);
+    const on: number = keyed.findIndex((at: IKey): boolean => at.time === flight.end);
+    const from: IAutoMovieVector3 = keyed[off]!.root.position;
+    const to: IAutoMovieVector3 = keyed[on]!.root.position;
+    const span: number = flight.end - flight.start;
+    const rise: number = (to.y - from.y) / span;
+    const launch: number = rise + (g * span) / 2;
+    const crest: number = from.y + (launch * launch) / (2 * g);
+    const rate = (y: number, rising: boolean): number =>
+      (rising ? 1 : -1) * Math.sqrt(Math.max(0, 2 * g * (crest - y)));
+    const leaving: number = rate(from.y, launch > 0);
+    const landing: number = rate(to.y, rise - (g * span) / 2 > 0);
+    keyed[off] = { ...keyed[off]!, flown: { position: from, velocity: { x: 0, y: leaving, z: 0 } } };
+    keyed[on] = { ...keyed[on]!, flown: { position: to, velocity: { x: 0, y: landing, z: 0 } } };
+    const apex: number = flight.start + leaving / g;
+    if (leaving > 0 && landing < 0 && apex < flight.end) {
+      const share: number = (apex - flight.start) / span;
+      keyed.splice(
+        keyed.findIndex((at: IKey): boolean => at.time > apex),
+        0,
+        {
+          ...keyed[off]!,
+          time: apex,
+          type: "pass",
+          rootOnly: true,
+          flown: {
+            position: {
+              x: from.x + (to.x - from.x) * share,
+              y: crest,
+              z: from.z + (to.z - from.z) * share,
+            },
+            velocity: ZERO,
+          },
+        },
+      );
+    }
+  }
+  // The keys that place the root, as its position channel keys them.
+  const placing: readonly number[] = keyed.flatMap(
+    (at: IKey, i: number): number[] => (at.aloft === true ? [] : [i]),
+  );
+  placing.forEach((i: number, j: number): void => {
+    const flown: IKey["flown"] = keyed[i]!.flown;
+    if (flown === undefined) return;
+    const before: IKey = keyed[placing[j - 1]!]!;
+    const after: IKey = keyed[placing[j + 1]!]!;
+    const rate = (axis: "x" | "z"): number => {
+      const incoming: number =
+        (flown.position[axis] - (before.flown?.position ?? before.root.position)[axis]) /
+        (keyed[i]!.time - before.time);
+      const outgoing: number =
+        ((after.flown?.position ?? after.root.position)[axis] - flown.position[axis]) /
+        (after.time - keyed[i]!.time);
+      return incoming * outgoing > 0
+        ? (2 * incoming * outgoing) / (incoming + outgoing)
+        : 0;
+    };
+    keyed[i] = {
+      ...keyed[i]!,
+      flown: { ...flown, velocity: { x: rate("x"), y: flown.velocity.y, z: rate("z") } },
+    };
+  });
+  let keyedTracks: IAutoMovieMotionHumanPreparedTrack[];
+  try {
+    keyedTracks = tracks(keyed, end);
+  } catch (error: unknown) {
+    // Only the arc's vertical rate is held against a stance: inside a flight
+    // the parabola's keyed spans are monotone, and the horizontal junctions
+    // are feasible by construction. A refused rate is a push or an absorption
+    // the keyed root cannot run at the flight's launch or touchdown rate.
+    const field: RegExpExecArray | null =
+      error instanceof AutoMovieMotionHumanRefusal
+        ? /^keys\[(\d+)\]\.velocity/.exec(error.axis)
+        : null;
+    const second: number | undefined =
+      field === null ? undefined : keyed[placing[Number(field[1])]!]?.time;
+    const flight: IFlight | undefined =
+      second === undefined
+        ? undefined
+        : flights.find((at: IFlight): boolean => at.start <= second && second <= at.end);
+    if (flight === undefined) throw error;
+    const landing: boolean = second === flight.end;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter", axis: `flights[${flight.index}]`, value: [flight.start, flight.end],
+      reason: landing
+        ? `the root's keyed absorption from the landing at ${flight.end} s cannot start at the flight's touchdown rate`
+        : `the root's keyed push into the take-off at ${flight.start} s cannot end at the flight's launch rate`,
+      fix: landing
+        ? "key the root lower after the landing, by at least a third of the touchdown rate over that span, or shorten the flight"
+        : "key the root lower before the take-off, by at least a third of the launch rate over that span, or shorten the flight",
+    });
+  }
   const events: IAutoMovieMotionEvent[] = [
     ...keys.map(({ name, time }: IPreferred): IAutoMovieMotionEvent => ({ name, time })),
     ...contacts.flatMap(({ index, start, end }: IHumanKeyedSupportContact): IAutoMovieMotionEvent[] => [
@@ -294,7 +444,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       });
     });
   return prepareHumanPart({
-    tracks: [...tracks(posed, end), ...planted],
+    tracks: [...keyedTracks, ...planted],
     contacts: contacts.map(({ window }: IHumanKeyedSupportContact) => window),
     events,
     ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),

@@ -44,6 +44,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanPhases,
@@ -3755,6 +3756,14 @@ describe("base hang surface", () => {
  *    and the older stance overload still places both feet on the ground.
  * 3. A gap in all contacts, duplicate posture instants and a reversed
  *    contact window report their exact public refusal axes.
+ * 4. A hop of 0.18 s declared as a flight leaves the push and lands into the
+ *    absorption: between them the root's height is the ballistic arc of
+ *    standard gravity to 1 nm, `g T² / 8` above its chord halfway, and its
+ *    travel across the floor never leaves the take-off's and the landing's
+ *    span. The feet's windows close at the take-off and open at the landing.
+ * 5. A take-off from a level stance, a stop inside the flight, a contact
+ *    bearing through it, a flight that lands before it leaves and an
+ *    undeclared gap are refused on their exact axes.
  */
 describe("base keyed support", () => {
   function surface(
@@ -3911,6 +3920,111 @@ describe("base keyed support", () => {
           contacts: [{ ...feet[0]!, start: "hold", end: "start" }],
         }),
       ), ["parameter", "contacts[0].end"], "reversed contact window");
+  });
+
+  test("A standing performer hops 0.18 s on the spot: the root leaves the push on the ballistic arc and sinks into the absorption", async () => {
+    const body = await humanFixtureBody("m-average");
+    const context = motionActionContext(body, {});
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "dip", length: 0.3, fixed: true },
+        { name: "push", length: 0.2, fixed: true },
+        { name: "rise", length: 0.09, fixed: true },
+        { name: "fall", length: 0.09, fixed: true },
+        { name: "absorb", length: 0.2, fixed: true },
+        { name: "recover", length: 0.3, fixed: true },
+      ],
+    });
+    type Instant = "start" | "dip" | "push" | "rise" | "fall" | "absorb" | "recover" | "end";
+    const { sockets } = body.surfaces;
+    const leftEntry = surface(body, sockets.soleLeft)(context.entry.pose).point;
+    const rightEntry = surface(body, sockets.soleRight)(context.entry.pose).point;
+    const feet = (start: Instant, end: Instant): IAutoMovieMotionHumanBase.ISupportContact<Instant>[] => [
+      { effector: { type: "foot", side: "left" }, target: plane(leftEntry, UP), start, end },
+      { effector: { type: "foot", side: "right" }, target: plane(rightEntry, UP), start, end },
+    ];
+    const upright: IAutoMovieMotionHumanExerciseKey.IKey = { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {} };
+    const crouch: IAutoMovieMotionHumanExerciseKey.IKey = {
+      yaw: 0, pitch: 20, roll: 0, lift: 0,
+      joints: {
+        leftUpperLeg: [60, 0, 0], rightUpperLeg: [60, 0, 0],
+        leftLowerLeg: [90, 0, 0], rightLowerLeg: [90, 0, 0],
+        leftFoot: [30, 0, 0], rightFoot: [30, 0, 0],
+      },
+    };
+    const tucked: IAutoMovieMotionHumanExerciseKey.IKey = {
+      ...upright,
+      joints: {
+        leftUpperLeg: [20, 0, 0], rightUpperLeg: [20, 0, 0],
+        leftLowerLeg: [30, 0, 0], rightLowerLeg: [30, 0, 0],
+      },
+    };
+    const hop: IAutoMovieMotionHumanBase.ISupport<Instant> = {
+      phases,
+      contacts: [...feet("start", "rise"), ...feet("absorb", "end")],
+      keys: [
+        { time: "push", posture: crouch },
+        { time: "rise", posture: upright },
+        { time: "fall", posture: tucked },
+        { time: "absorb", posture: upright },
+        { time: "recover", posture: crouch },
+        { time: "end", posture: upright },
+      ],
+      flights: [{ start: "rise", end: "absorb" }],
+      balance: "free",
+    };
+    const base = AutoMovieMotionHumanBase.support(context, hop);
+    const leaves = phases.time("rise");
+    const lands = phases.time("absorb");
+    assert.deepEqual(
+      base.events.filter(({ name }) => name === "support1.end" || name === "support3.start"),
+      [{ name: "support1.end", time: leaves }, { name: "support3.start", time: lands }],
+      "the feet leave at the take-off and bear again from the landing",
+    );
+    const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const root = (time: number): IAutoMovieVector3 =>
+      read(time, [], undefined, context.entry.posture).root;
+    const from = root(leaves);
+    const to = root(lands);
+    const T = lands - leaves;
+    const g = AutoMovieEngineGravity.STANDARD;
+    const arc = (tau: number): number => from.y + ((to.y - from.y) * tau) / T + (g / 2) * tau * (T - tau);
+    for (let i = 1; i < 8; ++i) {
+      const tau = (T * i) / 8;
+      const at = root(leaves + tau);
+      assert.ok(nclose(at.y, arc(tau), 1e-9), `the root flies the ballistic arc at ${tau.toFixed(4)} s (${at.y} against ${arc(tau)})`);
+      for (const axis of ["x", "z"] as const)
+        assert.ok(
+          Math.min(from[axis], to[axis]) - 1e-12 <= at[axis] &&
+          at[axis] <= Math.max(from[axis], to[axis]) + 1e-12,
+          `the root's ${axis} stays between its take-off and landing at ${tau.toFixed(4)} s`,
+        );
+    }
+    assert.ok(nclose(root(leaves + T / 2).y - (from.y + to.y) / 2, (g * T * T) / 8, 1e-9), "the hop apexes g T² / 8 above its chord");
+    assert.ok(root(phases.time("push")).y < from.y && root(phases.time("recover")).y < to.y, "the push rises into the take-off and the absorption sinks from the landing");
+
+    assert.deepEqual(refusal(() =>
+        AutoMovieMotionHumanBase.support(context, {
+          ...hop,
+          keys: hop.keys!.map((key) => key.time === "push" ? { ...key, posture: upright } : key),
+        }),
+      ), ["parameter", "flights[0]"], "a take-off from a level stance has no push into its launch rate");
+    assert.deepEqual(refusal(() =>
+        AutoMovieMotionHumanBase.support(context, {
+          ...hop,
+          keys: hop.keys!.map((key) => key.time === "fall" ? { ...key, stop: true } : key),
+        }),
+      ), ["parameter", "keys[2].stop"], "a body in flight cannot come to rest");
+    assert.deepEqual(refusal(() =>
+        AutoMovieMotionHumanBase.support(context, { ...hop, contacts: feet("start", "end") }),
+      ), ["parameter", "flights[0]"], "a contact bearing through the flight");
+    assert.deepEqual(refusal(() =>
+        AutoMovieMotionHumanBase.support(context, { ...hop, flights: [{ start: "absorb", end: "rise" }] }),
+      ), ["parameter", "flights[0]"], "a flight that lands before it takes off");
+    assert.deepEqual(refusal(() =>
+        AutoMovieMotionHumanBase.support(context, { ...hop, flights: [] }),
+      ), ["parameter", "contacts"], "an undeclared gap in the supports");
   });
 });
 
