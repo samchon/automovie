@@ -14,7 +14,9 @@ import {
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 
 /**
- * Stage the kneeling performer's palms on the supplied contact frames.
+ * Stage the kneeling performer's palms on the supplied contact frames, the
+ * trunk leaning over them as far as the palms need, since the rescuer kneels
+ * beside the casualty with the shoulders brought over the hands.
  *
  * @see https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines
  */
@@ -41,7 +43,7 @@ export function prepareHumanCprReach(
         left: {
           phases,
           side: "left",
-          recourse: [],
+          recourse: ["lean"],
           stages: [
             {
               type: "goal",
@@ -60,7 +62,7 @@ export function prepareHumanCprReach(
         right: {
           phases,
           side: "right",
-          recourse: [],
+          recourse: ["lean"],
           stages: [
             {
               type: "goal",
