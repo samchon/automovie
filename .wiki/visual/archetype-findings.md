@@ -231,6 +231,50 @@ dm's ranges let all three through; the canine and equine tables refuse them.
 
 `archetypeCaptureCatalog()` builds every subject at once (`subjects.ts:53`). So this one refusal fails every archetypes capture, as the 20° turn did in campaign-capture 48471870053. `archetypeCaptureRest` now plans each clip when its subject is first read (uncommitted, 18:45). A refused fold then fails `rest-dog` or `rest-horse` alone, and the round still captures every other subject. Rides, and the catalog's other groups, still build at load. Making the catalog a record of per-subject builders goes to the fix batch.
 
+## Verification round of 18:38 (2026-12-10)
+
+The round ran on the uncommitted tree with the fixes above, under the `machine-lock.md` line of 18:38 (background shell `bejaazqxy`).
+
+- Archetypes vitest, 18:39:25-18:41:34: 14 of 1,044 files failed, 24 of 3,386 tests.
+- Motions vitest over the quadruped-consuming files, 18:41:34-18:45:18: 5 of 15 files failed, 12 of 55 tests.
+- Archetypes evidence, 18:45:18-18:45:42, ran with `NODE_OPTIONS=--use-system-ca` and stopped at its inventory: the adapter refuses the four `declare module` augmentations of `IAutoMovieArchetypeRecords` (`AutoMovieArchetypeQuadruped.ts:549`, `AutoMovieArchetypeCloth.ts:142`, `AutoMovieArchetypeCord.ts:105`, `AutoMovieArchetypeArmour.ts:426`) as `typescript-ambient-module`.
+- Captures, one subject at a time from 18:45:42:
+  - `drinkware`, `small-props` and `carried-props` (18:45-18:48) failed with TS1472 in `packages/render/src/internal/capture-host/run.ts`, which render-perf's predecessor left half-written at its 18:39 cancel. render-perf rewrote it by 18:48:48.
+  - `vehicles` (18:59-19:04) failed before any cell: the draw page installed no draw function within 120 s after `net::ERR_INSUFFICIENT_RESOURCES`. render-perf reads it as a failed module request of the shared `subjects.ts` graph, not specific to `vehicles` (dossier, 19:24 and 19:29).
+  - Every other subject through `insect` drew.
+
+Archetypes failures by cause:
+
+| Failure | Value | Cause |
+| --- | --- | --- |
+| `planQuadrupedRestArchetype` (6), marks (2 of 4) | dog `leftHindTibia.flexion` 35.74 against [-128.49, 22.51] | A, B |
+| Marks (2 of 4), fall, liberty | horse `leftForeRadius.flexion` -105.01 against [-91.8, 15.1] | B |
+| `rideQuadruped` (2), team, lunge | horse fore humerus 19.08-27.04 against [-82.49, 17.51] | C |
+| Flight | horse `rightForeHumerus` -83.87 at 4.15 s | C |
+| Capture catalog | dog walk at 0 s: no common root height, fore reach 0.479 m against a goal 0.55 m away | A |
+| Canine attention (2) | dog `leftForePastern` 8.06 mm into the floor at 1.75 s | A |
+| `prepareQuadrupedLimb` | the large-scale band reads Infinity | D |
+| `prepareEquineBlend` (2), `bodiesQuadrupedEntityArchetype` | part 32 and the skin, which no link carries | E |
+| `AutoMovieArchetypeEnvironment` (load) | the half-written `run.ts` | render-perf's, rewritten |
+
+Causes:
+
+- **A. The dog's limbs are not dm's.** `buildDogBody` stacks the fore vertically and takes the femur from the hip to the patella, so the stifle stands at 61.5° included, the fore stands straight, and the fore paw sits where dm's flexed carpus would not put it. The fix builds each limb from dm's zero pose: stance angles `atan2(x, -z)` of `DOG_ZERO_SEGMENTS`, lengths scaled so the fore reaches the floor from the shoulder joint (0.2574 of the withers below it, from dm's sites) and the hind from the hip.
+- **B. The rest planner pins each paw to its standing footprint and needs a downward terminal.** A lying dog brings its hind paws forward under the belly; a horse tucks its hooves. The fix lays each limb's rest chain in closed form from three authored bar directions, lowering the root bar until the lowest bar touches the floor, and moves the foot from its footprint to that rest by the limb's progress.
+- **C. The blade turns only for reach**, so the humerus carries the stride past its range. The fix turns the blade also for the humerus's declared range, within the scapula's range.
+- **D. The band's distance overflows**: `a² + b² + 2ab·cos` exceeds the double range at 2.5e306. `Math.hypot` keeps it.
+- **E. The tests read every part as a carried solid**, and the #5050 skin is carried by none.
+
+Motions failures (12): the horse's are in motion-core's planners and went to motion-core at 19:16 (dossier). The dog's sit, trot and planted-sole failures wait for cause A, then go to motion-core with new values. `prepareMountHang` (2) is motion-core's.
+
+Stills, by subject sheet (`packages/archetypes/media/capture/<subject>/`):
+
+- **Framing hides small members.** Each named view frames its subject's half-diagonal sphere, floored at 0.5 m (`frameViewerSubject`), so a 3 cm insect fills a few pixels, and the many members of `tableware`, `furniture` and `textiles` are too small to judge. Small and many-member stills need `--sweep 'set/*'` or a fixed `@ortho` view (`packages/render/docs/capture-requests.md`).
+- **A hanging member hangs below the floor.** The `tableware` pendant lamp hangs from its hook at the origin, as `pendantPracticalLightConstruction` documents, and the subject layout places every member's origin on the floor, so the lamp shows about 1 m under it.
+- **The wooden dummy floats.** Its trunk starts at the leg's height, so the leg's tip on the floor is its only support, and its upper arms sit low on the trunk (`top = max(upper + 0.15, knee + height)`). A free-standing dummy stands 62 to 67 in overall on a 23 by 23 in base, its height set by 1.5 in blocks under a 55 in trunk; a spring-framed one stands 61.5 in on a spring base (makers' listings, from search results).
+- **The horse's limb skin stands off the barrel.** The upper arm's and thigh's skin tubes, 0.055 of the withers height in radius on planes 0.105 from the median, reach past the barrel's 0.149 half-width. Each shows its domed top on the barrel's side, so the upper limbs read as stubs stuck on the body.
+- Read correctly: `seats`, `bird`, `snake`, `fish`, `flower`, `grass`, `shrub`, `aircraft`, `helicopter`, `balance-beam`, `still-rings`, `still-rings-posed`, `uneven-bars` and `rhythmic-ball`.
+
 ## Long gun front sight (#4949, #4951; developed 17:00, uncommitted)
 
 Each `AutoMovieArchetypeLongGun` kind publishes `frontSight`: an upright frame at the muzzle's z, `sightHeight` over the bore, on the centre line. With `sight` over the breech, it lays the sight line parallel to the bore, so `AutoMovieMotionHumanFirearm` aims a long gun as it aims a handgun. The test checks every kind.
