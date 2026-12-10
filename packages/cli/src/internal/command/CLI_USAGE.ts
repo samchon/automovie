@@ -54,12 +54,12 @@ Commands:
                   render-report.json. Needs what a drawn capture needs, and
                   FFmpeg.
   review          Record real-time playback of the running inspector page as a
-                  video with playback.json. Needs playwright-core and
-                  Playwright's ffmpeg (npx playwright-core install ffmpeg).
-                  With --file or --mark, mark an instant or span of a rendered
-                  film in review.json, or reopen a mark; reopening needs
-                  @automovie/render and FFmpeg, and a pick what a drawn
-                  capture needs.
+                  video with playback.json. With --file or --mark, mark an
+                  instant or span of a rendered film in review.json, or reopen
+                  a mark. Every form needs @automovie/render in the production;
+                  recording also needs playwright-core and Playwright's ffmpeg
+                  (npx playwright-core install ffmpeg), reopening FFmpeg, and a
+                  pick what a drawn capture needs.
   physics         Precompute a playback archive from a production input module.
   motion-take     Save, open or branch a source-bound motion take.
   candidate       Record or summarize a production's first delivery candidates.
