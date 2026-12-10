@@ -1,6 +1,11 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalShape,
@@ -169,15 +174,24 @@ export namespace armTrajectoryReading {
   }
 
   /**
-   * The straight arm's coordinates, every joint at rest, in the planner's
-   * chart. The shoulder's chart is centred forward (`prepareHumanArmChart`),
-   * so its zero is not the rest.
+   * The straight arm's coordinates, every joint at its bind rotation (the
+   * identity), in the planner's chart. Neither the chart's zero, centred
+   * forward (`prepareHumanArmChart`), nor the clinical zero, the upper arm
+   * hanging where the T-pose bind abducts it 90 degrees
+   * (`AutoMovieEngineHumanoidRestFrame`), is that pose.
    */
   export function rest(setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[] {
+    function bind(bone: AutoMovieHumanoidBone): [number, number, number] {
+      const angles = AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+        setup.basis(bone, "armTrajectoryReading.rest"),
+        AutoMovieEngineHumanoidRestFrame[bone],
+      )(AutoMovieEngineQuaternion.identity());
+      return [angles.flexion, angles.abduction, angles.twist];
+    }
     return prepareEncodeHumanArm(setup)({
-      upper: [0, 0, 0],
-      lower: [0, 0, 0],
-      hand: [0, 0, 0],
+      upper: bind(setup.bones.upper),
+      lower: bind(setup.bones.lower),
+      hand: bind(setup.bones.hand),
     });
   }
 
