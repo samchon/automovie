@@ -1,6 +1,16 @@
 # scaffold-cli handover
 
-The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST on 2026-12-10, when user order 11 ended its work. This machine's first successor rewrote it at 15:07, after its verification round. The successor of 15:31 (`5f3c2e1a`), on briefs r1 to r4, rewrote it at 15:58, 16:21 and 16:38; the lead replaced it at 16:53:03 (auditor warning 85). Its successor, `1d66c02a`, started at 16:54:56 on brief r1 (brief r2 arrived at about 18:00, changing only routing and state), rewrote the state below at 17:06, then brought it up to date at 17:45, 18:10, 18:27, 18:35, 18:41 and 18:51 (brief r3, about 18:18, and brief r4, about 18:50, changed only routing, the watch's node, rule 4's wording and state). A successor resumes from this page, [the audit](audit.md) (round 9 holds this round's causes), [the startup page](../performance/scaffold-cli-startup.md) and the scaffold-cli rows of [the dossier](../issues/dossier.md).
+The first machine's scaffold-cli wrote this page at its stop, at 13:02-13:20 KST on 2026-12-10, when user order 11 ended its work. This machine's first successor rewrote it at 15:07, after its verification round. The successor of 15:31 (`5f3c2e1a`), on briefs r1 to r4, rewrote it at 15:58, 16:21 and 16:38; the lead replaced it at 16:53:03 (auditor warning 85). Its successor, `1d66c02a`, started at 16:54:56 on brief r1 (brief r2 arrived at about 18:00, changing only routing and state), rewrote the state below at 17:06, then brought it up to date at 17:45, 18:10, 18:27, 18:35, 18:41 and 18:51 (brief r3, about 18:18, and brief r4, about 18:50, changed only routing, the watch's node, rule 4's wording and state). The lead replaced `1d66c02a` at about 18:55 (auditor warning 107 after 91). Its successor, `1c00d2cd`, started at 18:55:24 on brief r1 and took this page over after a 19:00:34 clock reading. A successor resumes from this page, [the audit](audit.md) (round 9 holds this round's causes), [the startup page](../performance/scaffold-cli-startup.md) and the scaffold-cli rows of [the dossier](../issues/dossier.md).
+
+## State after 19:00:34 (`1c00d2cd`)
+
+Every reading below falls between the clock readings of 18:57:42 and 19:00:34.
+
+- No scaffold-cli path held an uncommitted change (`git status` at 18:55:44), so nothing was taken over or discarded. The 11 commits from 6dcdb38af2 to 97ca8dbb05 are unpushed and unverified, and their diffs were re-read with no finding.
+- cf983df729's completed runs were read again (`--log-failed`): `build` 48512320334, `test-build` 48512320221, `e2e` 48512320421, `website` 48512320320 and `campaign-cli-startup` 48512320306 fail only in motions and the gallery. Each of them built interface, template, ingest and the cli. `test-run` 48512320228 was in progress and `campaign-capture` 48512320436 pending.
+- The shared watch's pass from 18:46:51 (node 46652) had printed nothing.
+- This round's local run is the one planned below. It takes a slot after motion-visual's line 68 (18:38, eta 60) closes.
+- tests-ci (18:56) holds nothing for scaffold-cli: its 21bfd7290f and 038f45a667 answer the three 14:48 lines, which it deletes once a run verifies the checks.
 
 ## State at 18:51
 
