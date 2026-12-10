@@ -5,7 +5,7 @@ import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovie
 import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/IAutoMovieRenderViewerSubjectLens";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { DEGENERATE_RADIUS } from "./DEGENERATE_RADIUS";
+import { framingRadius } from "./framingRadius";
 
 /**
  * Frame a finite ordered world-space box using its half-diagonal sphere and
@@ -32,13 +32,11 @@ export function frameViewerSubject(
     y: (bounds.min.y + bounds.max.y) / 2,
     z: (bounds.min.z + bounds.max.z) / 2,
   };
-  const span: IAutoMovieVector3 = {
-    x: bounds.max.x - bounds.min.x,
-    y: bounds.max.y - bounds.min.y,
-    z: bounds.max.z - bounds.min.z,
-  };
-  const halfDiagonal: number = Math.hypot(span.x, span.y, span.z) / 2;
-  const radius: number = halfDiagonal === 0 ? DEGENERATE_RADIUS : halfDiagonal;
+  const radius: number = framingRadius({
+    x: (bounds.max.x - bounds.min.x) / 2,
+    y: (bounds.max.y - bounds.min.y) / 2,
+    z: (bounds.max.z - bounds.min.z) / 2,
+  });
   const verticalHalf: number = THREE.MathUtils.degToRad(lens.fovDeg) / 2;
   // The horizontal field follows the aspect; fit the narrower field so the other field cannot crop the bounding sphere.
   const horizontalHalf: number = Math.atan(
