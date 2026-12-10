@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { buildInstancedPolygonActors } from "../instanced-polygon/buildInstancedPolygonActors";
 import { evaluateInstancedTrackPose } from "../instanced-polygon/evaluateInstancedTrackPose";
 import type { IInstancedPolygonActorInput } from "../instanced-polygon/IInstancedPolygonActorInput";
 import type { IInstancedPolygonTrack } from "../instanced-polygon/IInstancedPolygonTrack";
 import { buildHumanPolygon } from "../polygon-body/buildHumanPolygon";
+import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
+import { createPartSkinnedTubeModel } from "../test/render/createPartSkinnedTubeModel";
 import type { IPoseFigure } from "./IPoseFigure";
 import { collectPoseCoco18Skeletons } from "./collectPoseCoco18Skeletons";
 
@@ -220,5 +224,27 @@ describe("collectPoseCoco18Skeletons", (): void => {
       geometry.dispose();
       material.dispose();
     }
+  });
+
+  test("reads no figure from a part skin whose parts spell humanoid bones", (): void => {
+    // A quadruped's part ids may spell humanoid bones without being them.
+    const model: IAutoMovieModel = createPartSkinnedTubeModel();
+    const [tube, lower, upper]: IAutoMovieModelPart[] = model.parts;
+    assert(
+      tube !== undefined &&
+        lower !== undefined &&
+        upper !== undefined &&
+        tube.geometry.type === "mesh" &&
+        tube.geometry.mesh.partSkin !== undefined,
+    );
+    lower.id = "neck";
+    upper.id = "head";
+    tube.geometry.mesh.partSkin.joints = ["neck", "head"];
+    const built: IAutoMovieRenderModelObject = buildSceneModel(model);
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(built.object);
+    scene.updateMatrixWorld(true);
+    hideMeshes(scene);
+    assert.deepEqual(collectPoseCoco18Skeletons(scene), []);
   });
 });

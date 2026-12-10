@@ -322,22 +322,29 @@ export namespace AutoMovieRenderSceneLayout {
    * Constructs the bone hierarchy, then attaches each part. A rigid part is
    * parented to its `attachedBone` and rides that bone. A mesh with skin data
    * and no rigid attachment becomes a `THREE.SkinnedMesh` bound to the
-   * skeleton. If both signals are present, `attachedBone` wins: the part is
-   * treated as a rigid prop and its skin payload is ignored by the viewer. An
-   * `attachedBone` the skeleton does not carry throws, the same class as a skin
-   * referencing a missing bone (#1106): a silently root-parented prop renders
-   * frozen at the origin while everything else looks right.
+   * skeleton. A mesh with a part skin and no rigid attachment becomes one bound
+   * to its model's own joint parts: each joint part carries a `THREE.Bone`
+   * named by its part id, and the skin's stored `binds` give the inverse binds
+   * in the build's frame, so the mesh draws `Σ w·P_j(t)·B_j⁻¹` of its rest
+   * vertex however a writer moves those parts and whatever pose the model was
+   * built at. If a skin or part skin comes with an `attachedBone`, the bone
+   * wins: the part is treated as a rigid prop and its skin payload is ignored
+   * by the viewer. An `attachedBone` the skeleton does not carry throws, the
+   * same class as a skin referencing a missing bone (#1106): a silently
+   * root-parented prop renders frozen at the origin while everything else looks
+   * right. A part skin naming a missing joint part throws too.
    *
-   * A skin whose `method` is `"dual-quaternion"` takes a material variant with
-   * the dual quaternion vertex patch, and its mesh casts shadows through its
-   * own patched depth and distance materials, so the shadow deforms like the
-   * surface; the mesh is flagged so guide passes patch the materials they swap
-   * in. Every skinned part is an {@link AutoMovieRenderSkinnedMesh} of its
-   * skin's method, so bounds, culling, raycasts and vertex queries read the
-   * blend the shader draws. Parts with the same ordered joint slots share one
-   * skeleton and bone texture within this model; each mesh retains its own bind
-   * matrix and blend method. Separate model builds own independent skeletons
-   * and pose state.
+   * A skin or part skin whose `method` is `"dual-quaternion"` takes a material
+   * variant with the dual quaternion vertex patch, and its mesh casts shadows
+   * through its own patched depth and distance materials, so the shadow deforms
+   * like the surface; the mesh is flagged so guide passes patch the materials
+   * they swap in. Every skinned or part-skinned part is an
+   * {@link AutoMovieRenderSkinnedMesh} of its skin's method, so bounds, culling,
+   * raycasts and vertex queries read the blend the shader draws. Parts with the
+   * same ordered joint slots share one skeleton and bone texture within this
+   * model, and part skins with the same joints and binds share another; each
+   * mesh retains its own bind matrix and blend method. Separate model builds
+   * own independent skeletons and pose state.
    *
    * A mesh's morph targets reach `morphTargetDictionary` by name, so
    * {@link applyExpression} drives them, and its driven targets are recorded on

@@ -60,6 +60,30 @@ describe("buildGeometry", (): void => {
     geometry.dispose();
   });
 
+  test("uploads a part skin's influences as the skin attributes", (): void => {
+    const rest = {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const geometry: THREE.BufferGeometry = buildGeometry({
+      type: "mesh",
+      mesh: {
+        ...triangle,
+        partSkin: {
+          joints: ["thigh", "shin"],
+          binds: [rest, rest],
+          boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0],
+          weights: [1, 0, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0],
+        },
+      },
+    });
+    assert.ok(geometry.getAttribute("skinIndex").array instanceof Uint16Array);
+    assert.deepEqual(array(geometry.getAttribute("skinIndex")), [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0]);
+    assert.deepEqual(array(geometry.getAttribute("skinWeight")), [1, 0, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0]);
+    geometry.dispose();
+  });
+
   test("computes vertex normals only for a mesh without authored ones", (): void => {
     const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh: triangle });
     // The counter-clockwise triangle faces +z.
