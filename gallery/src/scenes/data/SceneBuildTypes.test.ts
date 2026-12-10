@@ -18,4 +18,24 @@ describe("SceneBuildTypes.ActionParams", () => {
       SceneBuildTypes.ActionParams<"strikeGuard">
     >();
   });
+
+  /**
+   * A variant that fixes some of its template's inputs leaves only those
+   * optional.
+   *
+   * `kickRight` fixes `kickBall`'s foot. A kick that omits the authored
+   * backswing, follow-through and return refuses at bake, so the test build
+   * rejects it, and admits it once the three are given.
+   */
+  test("types a fixed variant by its template's other required params", () => {
+    expectTypeOf<{ ball: string }>().not.toExtend<
+      SceneBuildTypes.ActionParams<"kickRight">
+    >();
+    expectTypeOf<{
+      ball: string;
+      backswing: number;
+      followThrough: number;
+      recovery: number;
+    }>().toExtend<SceneBuildTypes.ActionParams<"kickRight">>();
+  });
 });

@@ -1,10 +1,18 @@
 import type { IScene } from "../structures/IScene";
 import { FIST_PUMP } from "./FIST_PUMP";
+import { INSTEP_KICK } from "./INSTEP_KICK";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+
+/**
+ * Metres per second each ball-yard kick launches its ball, level: the scene's
+ * choice, below the 18 to 35 m/s of a maximal instep kick (Kellis and Katis
+ * 2007, J Sports Sci Med 6:154), as kicks about a yard rather than shots.
+ */
+const YARD_KICK_SPEED: number = 12;
 
 /**
  * A two-foot leap to a floor spot, then the landing.
@@ -274,8 +282,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "volleyball",
-      // The volleyball strokes have no public template until #4934.
-      refusedUntil: 4934,
       title: "Volleyball rehearsal",
       summary:
         "Four players rehearse digs, overhead sets, arm swings and timed jumps.",
@@ -412,8 +418,9 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "penalty",
-      // The kicks have no public template until #4921.
-      refusedUntil: 4921,
+      // The keeper's dive and the defender's sliding tackle have no public
+      // template until #4965.
+      refusedUntil: 4965,
       title: "Penalty",
       summary:
         "A kicker scores high past a keeper diving the wrong way; a defender slides in late.",
@@ -441,6 +448,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             },
             speed: 22,
             lift: 4,
+            ...INSTEP_KICK,
           },
           { anchor: "pen-kick" },
         ),
@@ -803,8 +811,8 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "ball-yard",
-      // The pitch has no public template until #4935, nor the kicks until
-      // #4921.
+      // The pitch has no public template until #4935, nor the toss until
+      // #4916.
       refusedUntil: 4935,
       title: "Ball yard",
       summary:
@@ -816,7 +824,12 @@ export const SCENES_GAMES: readonly IScene[] = [
     "ball-yard",
     [
       person("th", "m1", 0, 0, 0, [
-        act("pitch", { target: at("ca", "sternum") }, { anchor: "th" }),
+        act("pickUp", { prop: "handball", handle: "grip" }),
+        act(
+          "pitch",
+          { target: at("ca", "sternum"), prop: "handball" },
+          { anchor: "th" },
+        ),
         act("run", { to: to(0, 1.6), pace: "jog" }),
         act("gestureBeckon"),
         ...leap(0, 1.8, 0),
@@ -825,7 +838,14 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
-        act("twoHandCatch", { partner: "th", ball: "handball" }),
+        // The palms take the pitch 0.5 s after its launch, about 10 m/s over
+        // the 5 m between the two: the scene's choice, which the bake first
+        // checks once the pitch plays (#4935).
+        act("twoHandCatch", {
+          partner: "th",
+          ball: "handball",
+          intercept: 0.5,
+        }),
         act(
           "toss",
           { target: at("ki", "sternum"), prop: "handball" },
@@ -838,20 +858,31 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
-        act("kickBall", { ball: "football" }),
+        act("kickBall", {
+          ball: "football",
+          speed: YARD_KICK_SPEED,
+          ...INSTEP_KICK,
+        }),
         act("gestureBeckon"),
+        // The toss crosses the 3.6 m in 0.6 s: the scene's choice, which the
+        // bake first checks once the toss plays (#4916).
         act("twoHandCatch", {
           partner: "by-pass",
           ball: "handball",
+          intercept: 0.6,
         }),
         act("walk", { to: to(2, 1.3), face: 270 }),
-        act("kickLeft", { ball: "football2" }),
+        act("kickLeft", {
+          ball: "football2",
+          speed: YARD_KICK_SPEED,
+          ...INSTEP_KICK,
+        }),
         act("gestureCheer"),
         act("jog", { to: to(0.8, 1.6), face: 270 }),
       ]),
     ],
-    // The ball caught lies at the thrower's feet, as the throw is mimed; the
-    // footballs kicked lie ahead of the kicker, the second where he steps to.
+    // The thrower picks the handball up from his feet; the footballs kicked
+    // lie ahead of the kicker, the second where he steps to.
     [
       object("handball", "createSphericalBall", "handball", 0, 0.3),
       object("football", "createSphericalBall", "football", 1.7, 2),

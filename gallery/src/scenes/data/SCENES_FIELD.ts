@@ -5,6 +5,7 @@ import type {
 
 import type { IScene } from "../structures/IScene";
 import { FIST_PUMP } from "./FIST_PUMP";
+import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -77,7 +78,7 @@ export const SCENES_FIELD: readonly IScene[] = [
       },
       needs: [],
       // The header, traps and keeper's dive have no public template until
-      // #4965, nor the shot's kickLeft until #4921.
+      // #4965.
       refusedUntil: 4965,
     },
     "five-a-side",
@@ -141,6 +142,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             target: SHOT_TARGET,
             speed: SHOT.speed,
             lift: SHOT.lift,
+            ...INSTEP_KICK,
           },
           { anchor: "shot" },
         ),

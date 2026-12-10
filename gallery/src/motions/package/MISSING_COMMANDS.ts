@@ -60,9 +60,6 @@ export const MISSING_COMMANDS = {
   goalkeeperDiveLeft: 4965,
   goalkeeperDiveRight: 4965,
   slidingTackle: 4965,
-  kickBall: 4921,
-  kickRight: 4921,
-  kickLeft: 4921,
   cartwheelRight: 4930,
   barSwing: 4930,
   cartwheelLeft: 4930,
@@ -82,8 +79,6 @@ export const MISSING_COMMANDS = {
   golfPutt: 4933,
   tennisForehandReturn: 4933,
   bend: 4933,
-  volleyDig: 4934,
-  volleySet: 4934,
   pitch: 4935,
   baseball: 4935,
   battingStance: 4935,
@@ -98,7 +93,6 @@ export const MISSING_COMMANDS = {
 
   // Fight and combat.
   shoved: 4940,
-  wind: 4943,
   armWrestle: 4945,
   grapple: 4942,
   sabre: 4946,

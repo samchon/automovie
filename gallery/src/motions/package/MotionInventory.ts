@@ -13,6 +13,7 @@ import type {
 import * as Motions from "@automovie/motions";
 import {
   AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFencing,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanMartialArt,
   AutoMovieMotionHumanObject,
@@ -116,6 +117,17 @@ export namespace MotionInventory {
     bind(params: V, anchor?: string): IAutoMovieMotionHumanPlaying;
   }
 
+  /**
+   * A template's inputs with the ones a variant fixes made optional, so a
+   * scene still owes every other input the template requires.
+   *
+   * @template P The template's inputs.
+   * @template F The fixed inputs.
+   */
+  type FixedParams<P, F> = P extends object
+    ? Omit<P, keyof F> & Partial<Pick<P, Extract<keyof F, keyof P>>>
+    : never;
+
   type RequiredParameter = readonly [
     field: string,
     accepts: (value: unknown) => boolean,
@@ -201,13 +213,17 @@ export namespace MotionInventory {
     playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
     playingExpression?: string,
   ): IBinding<N, P>;
-  function action<P extends object, const N extends string = string>(
+  function action<
+    P extends object,
+    F extends Partial<P>,
+    const N extends string = string,
+  >(
     family: string,
     name: N,
     template: IAutoMovieMotionHumanTemplate<P>,
     expression: string,
-    fixed: Partial<P>,
-  ): IBinding<N, Partial<P>>;
+    fixed: F,
+  ): IBinding<N, FixedParams<P, F>>;
   function action<P extends object>(
     family: string,
     name: string,
@@ -623,6 +639,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanSport: {
       athletics: "athletics",
       ballSport: "ballSport",
+      kickBall: "kickBall",
       racket: "racket",
     },
     AutoMovieMotionHumanStageFight: {
@@ -870,6 +887,11 @@ export namespace MotionInventory {
     action("sport", "throwIn", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "throwIn" }),
     action("sport", "setShot", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "setShot" }),
     action("throwing", "twoHandCatch", AutoMovieMotionHumanThrowing.catchObject, "AutoMovieMotionHumanThrowing.catchObject"),
+    action("sport", "volleyDig", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "dig" }),
+    action("sport", "volleySet", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "set" }),
+    action("fencing", "wind", AutoMovieMotionHumanFencing.thrust, "AutoMovieMotionHumanFencing.thrust"),
+    action("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
+    action("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
     action("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
     action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_AIR_QUOTES),
     action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COME_HERE),

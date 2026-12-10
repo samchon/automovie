@@ -21,7 +21,6 @@ export const SCENES_FIGHT: readonly IScene[] = [
       setting: "combat",
       roles: { red: "fencer", blu: "fencer" },
       needs: [],
-      refusedUntil: 4943,
       view: "side",
       skill: "novice",
       featured: 7,
