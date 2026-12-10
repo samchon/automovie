@@ -11,7 +11,7 @@ type Module = IAutoMovieResolveHumanoidRingModules.IModule;
 /**
  * Check the authored trunk, throat, cranial vault and limb section shape.
  *
- * @evidence contracts/development/testing.md#independent-expectations The authored thigh span gives the crotch size. Known elbow, wrist, knee and ankle positions locate the widest forearm and calf sections without moving the hinge centres.
+ * @evidence contracts/development/testing.md#independent-expectations Thigh placement determines crotch breadth. A shallow hip ellipse retains its depth and a deeper hip stops at the thigh radius. Known elbow, wrist, knee and ankle positions locate the widest forearm and calf sections without moving the hinge centres.
  */
 test("rounds the silhouette from neck to hips and keeps the limb pivots", (): void => {
   const bones: Bone[] = [
@@ -64,7 +64,18 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   assert.ok(skull[2]!.depth < skull[1]!.depth);
   assert.deepEqual(modules.find((module: Module): boolean => module.bone === "head")!.pole, { x: 0.02, y: 1.72, z: 0 });
   near(rings("hips")[0]!.breadth, 0.035);
-  near(rings("hips")[0]!.depth, 0.085);
+  // Thigh centres lie 0.12 m from the midline with a 0.085 m radius each.
+  // The hip ellipse keeps the area of its 0.13 m girth circle.
+  near(rings("hips")[0]!.depth, (0.13 * 0.13) / 0.205);
+  const deeper: Module[] = resolveHumanoidRingModules([
+    bone("hips", null, [0, 0.96, 0], 0.15),
+    ...bones.slice(1),
+  ]);
+  const deeperCrotch: Ring = deeper.find(
+    (module: Module): boolean => module.bone === "hips",
+  )!.rings[0]!;
+  near(deeperCrotch.breadth, 0.035);
+  near(deeperCrotch.depth, 0.085);
 
   const upper: Ring[] = rings("leftUpperArm");
   const forearm: Ring[] = rings("leftLowerArm");
