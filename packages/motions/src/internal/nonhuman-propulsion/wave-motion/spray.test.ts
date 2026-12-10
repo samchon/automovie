@@ -184,8 +184,8 @@ describe("entity wave spray", () => {
   ): AutoMovieMotionWave.IPreparedSpray {
     const result: ReturnType<typeof waveSpray> =
       waveSpray(props);
-    if (!result.success) throw new Error(JSON.stringify(result.violations));
-    return result.value;
+    if (!result.success) throw new Error(JSON.stringify(result.errors));
+    return result.data;
   }
 
   function at(
@@ -203,7 +203,7 @@ describe("entity wave spray", () => {
       waveSpray(props);
     predicate(
       path,
-      !result.success && result.violations.some((entry): boolean => entry.path === path),
+      !result.success && result.errors.some((entry): boolean => entry.path === path),
     );
   }
 });
@@ -251,8 +251,8 @@ describe("entity wave surface", () => {
     const props: AutoMovieMotionWave.ISpray = { domain, states, start: 4 };
     const result: ReturnType<typeof waveSpray> =
       waveSpray(props);
-    if (!result.success) throw new Error(JSON.stringify(result.violations));
-    const prepared: AutoMovieMotionWave.IPreparedSpray = result.value;
+    if (!result.success) throw new Error(JSON.stringify(result.errors));
+    const prepared: AutoMovieMotionWave.IPreparedSpray = result.data;
 
     const later: IAutoMovieFluidSurface = read(4.25);
     const dry: IAutoMovieFluidSurface = read(4.1249);
@@ -362,7 +362,7 @@ describe("entity wave surface", () => {
     predicate(
       path,
       !result.success &&
-        result.violations.some((entry): boolean => entry.path === path),
+        result.errors.some((entry): boolean => entry.path === path),
     );
   }
 });

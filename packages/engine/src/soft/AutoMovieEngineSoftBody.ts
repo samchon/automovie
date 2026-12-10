@@ -19,7 +19,8 @@ import {
   type IAutoMovieSolveSoftBodyCompliantSweep,
   type IAutoMovieValidateSoftBodyDomain,
   type IAutoMovieConstraintValidation,
-  type IAutoMovieConstraintValidationFailure,
+  type IAutoMovieConstraintError,
+  type IAutoMovieValidation,
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieWearableSoftResult,
@@ -729,14 +730,17 @@ export namespace AutoMovieEngineSoftBody {
    */
   export function prepareIndexedSoftClothDomain(
     domain: IAutoMovieIndexedSoftCloth,
-  ): IAutoMovieConstraintValidationFailure | {
-    success: true;
+  ): IAutoMovieValidation<IIndexedSoftClothDomain, IAutoMovieConstraintError> {
+    return prepareIndexedSoftClothDomainInternal(domain);
+  }
+
+  /** A cloth topology admitted for independent boundary integrations. */
+  export interface IIndexedSoftClothDomain {
+    /** Prepare a run starting from the selected rest state. */
     prepareStepWithBoundaries(
       state?: string | null,
       externalCapsules?: readonly string[],
     ): ReturnType<typeof prepareStepSoftBodyWithBoundaries>;
-  } {
-    return prepareIndexedSoftClothDomainInternal(domain);
   }
 
   /**

@@ -118,7 +118,7 @@ describe("AutoMovieEngineSoftBody lattice measures", (): void => {
     assert.ok(nclose(AutoMovieEngineSoftBody.softBodyTravelNumber(hasty), 4, 1e-12));
     const validation = AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain: hasty });
     assert.ok(hasViolation(validation, "range", "solver.fixedStepSeconds"));
-    assert.ok(!validation.success && validation.violations.some((item): boolean => nclose(item.overshoot ?? 0, 3, 1e-9)));
+    assert.ok(!validation.success && validation.errors.some((item): boolean => nclose(item.overshoot ?? 0, 3, 1e-9)));
   });
 
   test("reads whole fixed steps with a rounding allowance and holds negative time at zero", (): void => {

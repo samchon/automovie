@@ -9,12 +9,13 @@ import type {
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
-  IAutoMovieConstraintValidationFailure,
+  IAutoMovieValidation,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
+import { prefixPreparedDomainFinding } from "../../entity-interaction/prefixPreparedDomainFinding";
 
 /**
  * Stage a solved water patch and its decorative spray at a cue.
@@ -36,17 +37,17 @@ import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
  */
 export function spray(
   props: AutoMovieMotionWave.ISpray,
-): IAutoMovieMotionPreparationSuccess<AutoMovieMotionWave.IPreparedSpray> | IAutoMovieConstraintValidationFailure {
+): IAutoMovieValidation<AutoMovieMotionWave.IPreparedSpray, IAutoMovieConstraintError> {
   const { domain, start }: AutoMovieMotionWave.ISpray = props;
   const domainCheck: IAutoMovieConstraintValidation =
     AutoMovieEngineFluid.validateFluidDomain({ domain });
   if (!domainCheck.success)
     return {
       success: false,
-      violations: domainCheck.violations.map((violation) => ({
-        ...violation,
-        path: `$input.domain${violation.path.slice("$input".length)}`,
-      })),
+      errors: domainCheck.errors.map(prefixPreparedDomainFinding),
+      ...(domainCheck.warnings === undefined ? {} : {
+        warnings: domainCheck.warnings.map(prefixPreparedDomainFinding),
+      }),
     };
 
   const findings: AutoMovieEngineViolationCollector =
@@ -111,7 +112,13 @@ export function spray(
     return filmTime;
   });
   const validation: IAutoMovieConstraintValidation = findings.toValidation();
-  if (!validation.success) return validation;
+  const warnings: readonly IAutoMovieConstraintError[] = [
+    ...(domainCheck.warnings?.map(prefixPreparedDomainFinding) ?? []),
+    ...(validation.warnings ?? []),
+  ];
+  const advice: Pick<IAutoMovieConstraintValidation, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (!validation.success) return { ...validation, ...advice };
 
   const contains: (time: number) => boolean =
     AutoMovieEngineMotionSampling.prepareContains({ start, end });
@@ -126,7 +133,8 @@ export function spray(
     AutoMovieEngineFluid.prepareFluidSpray(domain);
   return {
     success: true,
-    value: {
+    ...advice,
+    data: {
       start,
       end,
       at: (

@@ -10,13 +10,13 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
   IAutoMovieLinkBody,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieConstraintError,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyObserver,
   IAutoMovieSoftBodyState,
-  IAutoMovieConstraintValidationFailure,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,27 +30,37 @@ import type { IBoundsAt } from "./prepareClothCapsuleExchange-operations/IBounds
 import type { IExchange } from "./prepareClothCapsuleExchange-operations/IExchange";
 import type { IExchangeFrame } from "./prepareClothCapsuleExchange-operations/IExchangeFrame";
 import { prepareClothCapsuleRotation } from "./prepareClothCapsuleRotation";
+import { prefixPreparedDomainFinding } from "./prefixPreparedDomainFinding";
 import { validateClothExchangePins } from "./validateClothExchangePins";
 
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
 export function prepareClothCapsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
-): IAutoMovieMotionPreparationSuccess<IExchange> | IAutoMovieConstraintValidationFailure {
+): IAutoMovieValidation<IExchange, IAutoMovieConstraintError> {
   const { domain, from, pins, prop, start }: typeof props = props;
   const validation = AutoMovieEngineSoftBody.prepareIndexedSoftClothDomain(
     domain,
   );
+  const warnings: readonly IAutoMovieConstraintError[] =
+    validation.warnings?.map(prefixPreparedDomainFinding) ?? [];
+  const advice: Pick<IAutoMovieValidation.ISuccess<IExchange, IAutoMovieConstraintError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
   if (!validation.success)
     return {
       success: false,
-      violations: validation.violations.map((violation) => ({
-        ...violation,
-        path: `$input.domain${violation.path.slice("$input".length)}`,
-      })),
+      errors: validation.errors.map(prefixPreparedDomainFinding),
+      ...advice,
     };
 
   const findings: AutoMovieEngineViolationCollector =
     new AutoMovieEngineViolationCollector();
+
+  function refused(): IAutoMovieValidation.IFailure<IAutoMovieConstraintError> {
+    const result: ReturnType<typeof findings.toValidation> = findings.toValidation();
+    if (result.success) throw new Error("A refused cloth exchange needs a constraint error");
+    const combined: readonly IAutoMovieConstraintError[] = [...warnings, ...(result.warnings ?? [])];
+    return { success: false, errors: result.errors, ...(combined.length === 0 ? {} : { warnings: combined }) };
+  }
   const clearTranslation: boolean = props.playback === "clear-translation";
   const clearRotation: boolean = props.playback === "clear-fixed-axis";
   if (clearTranslation && props.rotation !== undefined)
@@ -104,7 +114,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
       "one fixed root link carrying one capsule body",
       prop.id,
     );
-    return { success: false, violations: findings.items };
+    return refused();
   }
   const mass: number = body.body.mass;
   if (!Number.isFinite(mass) || mass <= 0)
@@ -136,7 +146,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     shape.transform.rotation,
     "capsule attitude",
   );
-  if (findings.items.length > 0) return { success: false, violations: findings.items };
+  if (findings.items.length > 0) return refused();
 
   let link: IAutoMovieRigidTransform;
   let translationBounds: ReturnType<typeof prepareClothCapsuleClearance> | undefined;
@@ -153,7 +163,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     findings.push("physics", "$input.prop", error.message, prop.id);
-    return { success: false, violations: findings.items };
+    return refused();
   }
 
   const capsule: IAutoMovieRigidTransform =
@@ -189,7 +199,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
           },
           findings,
         );
-  if (findings.items.length > 0) return { success: false, violations: findings.items };
+  if (findings.items.length > 0) return refused();
   const clearAxis = spin?.clear;
   const axisBounds: ReturnType<typeof prepareClothCapsuleAxisClearance> | undefined =
     clearAxis === undefined
@@ -237,7 +247,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     ],
   });
   const begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
-    validation.prepareStepWithBoundaries(null, [shape.id]);
+    validation.data.prepareStepWithBoundaries(null, [shape.id]);
   let position: IAutoMovieVector3 = { ...from.position };
   let rootPosition: IAutoMovieVector3 = position;
   let velocity: IAutoMovieVector3 = Object.freeze({ ...props.velocity });
@@ -260,7 +270,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
       `initial cloth particle ${particle} must be on or outside the capsule`,
     );
   }
-  if (findings.items.length > 0) return { success: false, violations: findings.items };
+  if (findings.items.length > 0) return refused();
 
   const frames: IExchangeFrame[] = [];
   const save = (
@@ -276,6 +286,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
       cloth: Object.freeze({
         positions: Object.freeze(positions),
         velocities: Object.freeze(velocities),
+        step: frames.length,
         propVelocity: velocity,
       }),
     });
@@ -343,7 +354,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
         `$input.pins[${step}][${index}].position`,
         "a pin on or outside the capsule",
       );
-    if (findings.items.length > 0) return { success: false, violations: findings.items };
+    if (findings.items.length > 0) return refused();
     try {
       run.advance(boundary, observer);
     } catch (error) {
@@ -354,9 +365,9 @@ export function prepareClothCapsuleExchange<Link extends string>(
         error.message,
         times[step],
       );
-      return { success: false, violations: findings.items };
+      return refused();
     }
-    if (findings.items.length > 0) return { success: false, violations: findings.items };
+    if (findings.items.length > 0) return refused();
     save(clothPositions, clothVelocities);
     if (boundsAt !== undefined) {
       const next: IClothCapsuleBounds | undefined = capsuleProjected
@@ -374,7 +385,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
             ? "capsule contact projection"
             : "separation unproven",
         );
-        return { success: false, violations: findings.items };
+        return refused();
       }
       previousBounds = next;
     }
@@ -401,5 +412,5 @@ export function prepareClothCapsuleExchange<Link extends string>(
       ? { position: origin, rotation: { ...root.rotation } }
       : readAxis!(origin, axis.phase, fraction);
   };
-  return { success: true, value: { times, frames, rootAt } };
+  return { success: true, data: { times, frames, rootAt }, ...advice };
 }

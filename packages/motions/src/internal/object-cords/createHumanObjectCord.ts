@@ -5,7 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieConstraintViolation,
+  IAutoMovieConstraintError,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
@@ -143,9 +143,9 @@ export function createHumanObjectCord(
       kind: "parameter",
       axis: "cord",
       value: props.subject,
-      reason: validation.violations
+      reason: validation.errors
         .map(
-          (violation: IAutoMovieConstraintViolation): string =>
+          (violation: IAutoMovieConstraintError): string =>
             `${violation.path}: ${violation.expected}`,
         )
         .join(". "),

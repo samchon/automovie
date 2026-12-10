@@ -2,10 +2,10 @@ import type {
   IAutoMovieEntity,
   IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieConstraintError,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyResolvedAnchor,
-  IAutoMovieConstraintValidationFailure,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -59,6 +59,9 @@ export namespace AutoMovieMotionCloth {
 
   /** The completed cloth step and the prop's velocity leaving that step. */
   export interface ICapsuleExchangeSample {
+    /** Absolute completed step of the cloth's domain. */
+    readonly step: number;
+
     /** World particle positions in metres, packed xyz in domain order. */
     readonly positions: readonly number[];
 
@@ -100,9 +103,7 @@ export namespace AutoMovieMotionCloth {
    */
   export function capsuleExchange<Link extends string>(
     props: ICapsuleExchange<Link>,
-  ):
-    | IAutoMovieMotionPreparationSuccess<ICapsuleExchangePlan<Link>>
-    | IAutoMovieConstraintValidationFailure {
+  ): IAutoMovieValidation<ICapsuleExchangePlan<Link>, IAutoMovieConstraintError> {
     return capsuleExchangeImplementation<Link>(props);
   }
 }

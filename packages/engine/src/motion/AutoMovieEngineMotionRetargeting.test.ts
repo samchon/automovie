@@ -141,7 +141,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
     assert.deepEqual({
         validation: accepted.validation,
         target: accepted.motion?.skeleton,
-      }, { validation: { success: true }, target: "target-rig" }, "source-valid motion reaches target conversion");
+      }, { validation: { success: true, data: undefined }, target: "target-rig" }, "source-valid motion reaches target conversion");
 
     const sourceRomFailure: ReturnType<
       typeof AutoMovieEngineMotionRetargeting.retargetHumanoidMotion
@@ -286,7 +286,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
     });
     if (refused.validation.success)
       throw new Error("Expected missing target joints.");
-    assert.deepEqual(refused.validation.violations
+    assert.deepEqual(refused.validation.errors
         .map((violation): string => violation.path)
         .filter((path: string): boolean => path.startsWith("$input.target.bones[")), [
         '$input.target.bones["head"]',
@@ -304,6 +304,6 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
       target,
       contacts: { enabled: false },
     });
-    assert.deepEqual({ validation: accepted.validation, skeleton: accepted.motion?.skeleton }, { validation: { success: true }, skeleton: "target-rig" }, "a new call has no leftover bone requirements");
+    assert.deepEqual({ validation: accepted.validation, skeleton: accepted.motion?.skeleton }, { validation: { success: true, data: undefined }, skeleton: "target-rig" }, "a new call has no leftover bone requirements");
   });
 });

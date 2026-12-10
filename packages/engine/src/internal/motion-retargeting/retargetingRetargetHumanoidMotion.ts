@@ -1,6 +1,5 @@
 import {
   AutoMovieHumanoidBone,
-  IAutoMovieConstraintViolation,
   IAutoMovieJointAxes,
   IAutoMovieMotion,
   type IAutoMovieHumanoidRetargetProps,
@@ -17,6 +16,7 @@ import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHuman
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { appendNested } from "../validation-shared/appendNested";
 import type { IRetargetHumanoidMotionSourceSpan } from "./IRetargetHumanoidMotionSourceSpan";
 import type { IRetargetHumanoidMotionTargetSpan } from "./IRetargetHumanoidMotionTargetSpan";
 import { RETARGET_EPSILON } from "./RETARGET_EPSILON";
@@ -49,19 +49,10 @@ export function retargetingRetargetHumanoidMotion(
       motion: props.motion,
       skeleton: props.source,
     });
-  const sourceFindings: IAutoMovieConstraintViolation[] =
-    sourceValidation.success
-      ? (sourceValidation.warnings ?? [])
-      : sourceValidation.violations;
-  collector.items.push(
-    ...sourceFindings.map(
-      (
-        violation: IAutoMovieConstraintViolation,
-      ): IAutoMovieConstraintViolation => ({
-        ...violation,
-        path: violation.path.replace("$input", "$input.motion"),
-      }),
-    ),
+  appendNested(
+    collector,
+    sourceValidation,
+    (path: string): string => path.replace("$input", "$input.motion"),
   );
 
   const sourceAdmitted: boolean = validateSkeleton(
@@ -159,7 +150,7 @@ export function retargetingRetargetHumanoidMotion(
     );
 
   if (
-    collector.items.length > 0 ||
+    collector.items.some(({ severity }): boolean => severity === "error") ||
     sourceHeight === null ||
     targetHeight === null
   )
@@ -218,8 +209,8 @@ export function retargetingRetargetHumanoidMotion(
       motion,
       skeleton: props.target,
     });
+  appendNested(collector, targetValidation, (path: string): string => path);
   if (!targetValidation.success) {
-    collector.items.push(...targetValidation.violations);
     return {
       validation: collector.toValidation(),
       motion: null,
