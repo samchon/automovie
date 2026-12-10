@@ -71,44 +71,31 @@ jobs:
           done
           exit "$status"
 
-      # #4861 passes when the verdicts end without a heap abort on the default
-      # heap; #4991 when every stairs flight reports its own verdict or
-      # refusal. The case list runs in two halves so a case that hangs one
-      # half still leaves the other half's verdicts.
+      # #4861 measures the complete catalog in one process on the default
+      # heap. #4991 needs each stairs flight's own verdict or refusal.
       - name: List capture cases
         id: cases
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           list=$(pnpm -s --dir packages/motions node:capture --list)
           mapfile -t all <<< "$list"
-          if (( ${#all[@]} < 2 )); then
-            echo "The capture catalog must provide cases for both halves." >&2
+          if (( ${#all[@]} == 0 )) || [[ -z "${all[0]}" ]]; then
+            echo "The capture catalog did not list a case." >&2
             exit 1
           fi
-          half=$(( (${#all[@]} + 1) / 2 ))
           IFS=,
-          printf 'first=%s\nsecond=%s\n' "${all[*]:0:half}" "${all[*]:half}" >> "$GITHUB_OUTPUT"
-          echo "Split ${#all[@]} capture cases into $half and $(( ${#all[@]} - half ))."
+          printf 'all=%s\n' "${all[*]}" >> "$GITHUB_OUTPUT"
+          echo "Listed ${#all[@]} capture cases."
 
-      - name: Verdicts of the first half of the cases
-        id: verdicts-a
+      - name: Verdicts of every capture case
+        id: verdicts
         if: ${{ !cancelled() && steps.cases.outcome == 'success' }}
-        timeout-minutes: 75
+        timeout-minutes: 150
         env:
-          CASES: ${{ steps.cases.outputs.first }}
+          CASES: ${{ steps.cases.outputs.all }}
         run: |
           set -o pipefail
-          pnpm --dir packages/motions node:capture -- --case "$CASES" --verdicts 2>&1 | tee "$LOGS/verdicts-a.log"
-
-      - name: Verdicts of the second half of the cases
-        id: verdicts-b
-        if: ${{ !cancelled() && steps.cases.outcome == 'success' }}
-        timeout-minutes: 75
-        env:
-          CASES: ${{ steps.cases.outputs.second }}
-        run: |
-          set -o pipefail
-          pnpm --dir packages/motions node:capture -- --case "$CASES" --verdicts 2>&1 | tee "$LOGS/verdicts-b.log"
+          pnpm --dir packages/motions node:capture -- --case "$CASES" --verdicts 2>&1 | tee "$LOGS/verdicts.log"
 
       - name: Summary
         if: ${{ !cancelled() }}
@@ -120,8 +107,7 @@ jobs:
             echo "| walk, run, crouch, seat, floor, kicks, exercise, dance, mat | ${{ steps.batch.outcome }} |"
             echo "| rest animals, seats, vehicles, tableware, fracture and entity models | ${{ steps.archetypes.outcome }} |"
             echo "| list capture cases | ${{ steps.cases.outcome }} |"
-            echo "| verdicts, first half | ${{ steps.verdicts-a.outcome }} |"
-            echo "| verdicts, second half | ${{ steps.verdicts-b.outcome }} |"
+            echo "| verdicts, all cases | ${{ steps.verdicts.outcome }} |"
             echo
             echo "Heap aborts in the logs: $(grep -l 'heap out of memory' "$LOGS"/*.log | xargs -r -n1 basename | paste -sd' ' - || true)"
           } >> "$GITHUB_STEP_SUMMARY"
