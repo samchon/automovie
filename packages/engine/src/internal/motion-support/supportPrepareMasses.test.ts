@@ -22,16 +22,36 @@ describe("supportPrepareMasses", () => {
     const masses = read((link) => frames[link as "a" | "c"]);
     assert.deepEqual(masses, {
       success: true,
-      value: [
+      data: [
         { mass: 2, centre: { x: 12, y: 0, z: 0 } },
         { mass: 5, centre: { x: 0, y: 1, z: 5 } },
       ],
     });
   });
-  test("refuses a massive link without a centre of mass", () => {
-    const read = supportPrepareMasses<"arm">([{ link: "arm", body: body(1, null), shapes: [], parts: [] }]);
+  test("reports each absent mass centre before reading frames", () => {
+    const read = supportPrepareMasses<"arm" | "leg" | "neck">([
+      { link: "arm", body: body(1, null), shapes: [], parts: [] },
+      { link: "leg", body: body(0, null), shapes: [], parts: [] },
+      { link: "neck", body: body(2, null), shapes: [], parts: [] },
+    ]);
     assert.deepEqual(read(() => { throw new Error("unread"); }), {
-      success: false, reason: "the body of link arm declares no centre of mass",
+      success: false,
+      errors: [
+        {
+          domain: "constraint", kind: "type", severity: "error",
+          path: "$input[0].body.centerOfMass", value: null,
+          expected: "a local centre of mass",
+          reason: "the body of link arm declares no centre of mass",
+          fix: "give link arm a centre for its declared mass",
+        },
+        {
+          domain: "constraint", kind: "type", severity: "error",
+          path: "$input[2].body.centerOfMass", value: null,
+          expected: "a local centre of mass",
+          reason: "the body of link neck declares no centre of mass",
+          fix: "give link neck a centre for its declared mass",
+        },
+      ],
     });
   });
 });
