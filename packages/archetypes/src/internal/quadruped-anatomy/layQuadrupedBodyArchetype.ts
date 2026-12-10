@@ -10,10 +10,16 @@ import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { barQuadrupedScapula } from "./barQuadrupedScapula";
 import { barrelQuadrupedBodyArchetype } from "./barrelQuadrupedBodyArchetype";
 import { layQuadrupedHead as quadrupedHeadLay } from "./layQuadrupedHead";
+import { layQuadrupedSkin } from "./layQuadrupedSkin";
 import { pointsQuadrupedBarrel } from "./pointsQuadrupedBarrel";
 import { volumeQuadrupedBarrel } from "./volumeQuadrupedBarrel";
 
-/** Lay the neutral bone bars, withers and explicitly profiled coarse ear plates. */
+/**
+ * Lay the neutral bone bars, withers and explicitly profiled coarse ear plates,
+ * then the coat over them (`layQuadrupedSkin`). The torso cells and the neck,
+ * blade and limb bars it covers are transparent: they keep their mass and
+ * colliders, and the skin shows where they bend.
+ */
 export function layQuadrupedBodyArchetype<Affordance extends string, D extends string>(
   body: AutoMovieArchetypeQuadrupedBody.IBody,
   builder: AutoMovieArchetypeBuilder<Affordance, D>,
@@ -70,6 +76,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
       AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
       {
         color: coat,
+        opacity: 0,
         rotation: AutoMovieEngineMath.rotationBetween(
           { x: 0, y: 1, z: 0 },
           AutoMovieEngineVector3.subtract(to, from),
@@ -98,6 +105,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
   );
   builder.rod("neck", rig.neckRadius, rig.neck, rig.poll, {
     color: coat,
+    opacity: 0,
     share: share === undefined ? undefined : scale * share.neck,
   });
   quadrupedHeadLay(
@@ -153,11 +161,12 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
         body.bones.upperLimb * h,
         barQuadrupedScapula(joints[0]!, h).from,
         barQuadrupedScapula(joints[0]!, h).to,
-        { color: coat, round: false, share: 0 },
+        { color: coat, opacity: 0, round: false, share: 0 },
       );
     AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach((bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
       builder.rod(bone, boneRadii[k]! * h, joints[k]!, joints[k + 1]!, {
         color: coat,
+        opacity: 0,
         round: k < 3,
         share: shares === undefined ? undefined : scale * shares[k]!,
         // The digit ends in the foot.
@@ -165,5 +174,6 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
       });
     });
   }
+  layQuadrupedSkin(builder, body, rig, h);
   return generated;
 }

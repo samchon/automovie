@@ -17,6 +17,7 @@ import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetype
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
+import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
 import { UP } from "../world-axes/UP";
 import type { IQuadrupedFootingGeometry } from "./IQuadrupedFootingGeometry";
 import type { IQuadrupedFootingPatch } from "./IQuadrupedFootingPatch";
@@ -116,6 +117,8 @@ export function prepareQuadrupedFootingArchetype(
         if (flexible.has(part.id))
           return (animal: IQuadrupedFootingGeometry, placement: IAutoMovieTransform): void =>
             verifyPart(animal.parts[index]!, animal.convexCells, placement);
+        // A part skin's joint parts are its solids.
+        if (skinnedArchetypePart(part)) return (): void => undefined;
         const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
         if (
           part.geometry.type !== "primitive" &&
@@ -144,6 +147,8 @@ export function prepareQuadrupedFootingArchetype(
     cells: AutoMovieArchetypeConvexCell.Table | undefined,
     placement: IAutoMovieTransform,
   ): void {
+    // A part skin's joint parts are its solids.
+    if (skinnedArchetypePart(part)) return;
     if (
       part.transform === null ||
       (part.geometry.type !== "primitive" && cells?.get(part.id)?.geometry !== part.geometry)

@@ -117,8 +117,9 @@ export const QUADRUPED_SPECIES: Readonly<
       "yoke-hitch-upright-1",
     ],
     headed: ["leftHorn", "rightHorn"],
-    // The roper's head and horns targets ride the head with the nod; the heel target between the hocks keeps trunk carriage.
+    // The lead and the yoke's hitch nod with the neck; the roper's head and horns targets ride the head itself; the heel target between the hocks keeps trunk carriage.
     noddingContacts: ["lead", "hitch", "head", "horns"],
+    headedContacts: ["head", "horns"],
   },
   camel: {
     archetype: "camel",

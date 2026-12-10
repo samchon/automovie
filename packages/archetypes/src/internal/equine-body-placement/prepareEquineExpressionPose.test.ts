@@ -33,12 +33,13 @@ describe("prepareEquineExpressionPose", (): void => {
     assert.deepEqual(prepared.head, rest[QUADRUPED_SKELETON_INDEX.head]?.rotation);
   });
 
-  test("carries a bone part on its own bone, headed tack on the head, other nodding tack on the neck and the rest on the trunk", (): void => {
+  test("carries a bone part on its own bone, headed tack on the head, other nodding tack on the neck, the skin on none and the rest on the trunk", (): void => {
     assert.equal(prepared.parts.length, horse.parts.length);
     for (const [place, part] of horse.parts.entries()) {
       const carrier = prepared.parts[place];
       const bone = QUADRUPED_SKELETON_BONES.find((each): boolean => each === part.id);
       if (bone !== undefined) assert.equal(carrier, bone, part.id);
+      else if (part.id === "skin") assert.equal(carrier, undefined);
       else assert.equal(carrier, headed.includes(part.id) ? "head" : nodding.includes(part.id) ? "neck" : "trunk", part.id);
     }
   });

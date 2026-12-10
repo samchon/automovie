@@ -27,7 +27,6 @@ describe("afterEquineLibertyArchetype", (): void => {
     restingSeconds: 1,
     risingSeconds: 2,
     restPitch,
-    tailDirection: -90,
     windows: {
       body: { startShare: 0, endShare: 1 },
       fore: { startShare: 0, endShare: 1 },

@@ -129,7 +129,13 @@ export namespace AutoMovieArchetypeEquineJointLimits {
     /** The least included angle, full flexion. */
     readonly flexion: number;
 
-    /** The greatest included angle, full extension. */
+    /**
+     * The greatest included angle the rows observe extended. A handler's
+     * passive extension (`IObservation.extensionProtocol`) is the joint's
+     * full extension. A full-weight standing extension is only the standing
+     * angle: a loaded joint extends past it in gait, and no retained table
+     * measures how far, so it bounds no extension.
+     */
     readonly extension: number;
   }
 

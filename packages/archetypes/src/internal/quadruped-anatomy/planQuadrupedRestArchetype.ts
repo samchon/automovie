@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,27 +9,43 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import type { IQuadrupedPosePlanPrepared } from "../quadruped-placement/IQuadrupedPosePlanPrepared";
 import type { IQuadrupedPosePlanSample } from "../quadruped-placement/IQuadrupedPosePlanSample";
 import type { QuadrupedPosePlanGoals } from "../quadruped-placement/QuadrupedPosePlanGoals";
+import type { QuadrupedPosePlanMutableGoals } from "../quadruped-placement/QuadrupedPosePlanMutableGoals";
 import { prepareQuadrupedPose } from "../quadruped-placement/prepareQuadrupedPose";
+import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
 import type { IQuadrupedRestGoal } from "./IQuadrupedRestGoal";
 import type { IQuadrupedRestPlacedPart } from "./IQuadrupedRestPlacedPart";
+import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { directionsQuadrupedRest } from "./directionsQuadrupedRest";
+import { drapeQuadrupedTail } from "./drapeQuadrupedTail";
 import { positiveQuadrupedRest } from "./positiveQuadrupedRest";
 import { prepareProgressQuadrupedRest } from "./prepareProgressQuadrupedRest";
 import { readQuadrupedJoints } from "./readQuadrupedJoints";
+import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 import { solveQuadrupedRestLimb } from "./solveQuadrupedRestLimb";
 import { windowQuadrupedRest } from "./windowQuadrupedRest";
 
-/** Plans a symmetric sternal-rest cycle at fixed foot footprints. */
+// The body's lateral axis and its rear in the model frame; the rest pitches the body about that axis.
+const LATERAL: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const REARWARD: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
+
+/**
+ * Plans a symmetric sternal-rest cycle at fixed foot footprints, refusing a
+ * fold whose resting pose cannot be laid. The tail keeps its carriage on the
+ * hindquarters and drapes over the floor where the floor reaches it
+ * (`drapeQuadrupedTail`).
+ */
 export function planQuadrupedRestArchetype<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
   params: AutoMovieArchetypeQuadrupedRestPlan.IParams,
@@ -46,11 +61,6 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     "risingSeconds",
   );
   const pitch: number = params.restPitch;
-  const tailAngle: number = params.tailDirection;
-  if (Math.abs(tailAngle) > 180)
-    throw new RangeError(
-      "Rest tail direction must be within [-180, 180] degrees",
-    );
   if (resting < 0 || Math.abs(pitch) >= 90)
     throw new RangeError(
       "Rest requires nonnegative hold time and |restPitch| < 90 degrees",
@@ -89,27 +99,23 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   );
   const neutral: readonly (IAutoMovieTransform | undefined)[] =
     prepared.read().frames;
-  const neutralTailFrame: IAutoMovieTransform | undefined =
-    neutral[QUADRUPED_SKELETON_INDEX.tail];
-  if (neutralTailFrame === undefined)
-    throw new RangeError("Rest requires the neutral tail frame");
-  const neutralTail: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(neutralTailFrame.rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
-  const tailTurn: IAutoMovieTransform["rotation"] =
-    AutoMovieEngineMath.rotationBetween(neutralTail, {
-      x: 0,
-      y: -Math.cos((tailAngle * Math.PI) / 180),
-      z: Math.sin((tailAngle * Math.PI) / 180),
-    });
-  const tailBlend: (ratio: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareSlerp(
-      tailTurn,
-      AutoMovieEngineQuaternion.identity(),
-    );
+  // The caudal bars' lengths and radii, read once; an animal without them has no tail to drape.
+  const caudal: IQuadrupedTailBar[] | undefined = readQuadrupedTailBars(
+    animal.parts,
+  )?.(animal.parts);
+  const caudalLengths: readonly number[] =
+    caudal?.map(
+      (each: IQuadrupedTailBar): number =>
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(each.tip, each.base),
+        ),
+    ) ?? [];
+  const caudalRadii: readonly number[] =
+    caudal?.map((each: IQuadrupedTailBar): number => each.radius) ?? [];
+  const floorSurface: AutoMovieArchetypeQuadrupedFooting.ISurface = {
+    point: { x: 0, y: floorY, z: 0 },
+    normal: UP,
+  };
   const source: ReturnType<typeof readQuadrupedJoints> =
     readQuadrupedJoints(animal);
   const parts: readonly IAutoMovieModelPart[] = animal.parts.map(
@@ -129,7 +135,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   if (sourceTrunk === undefined)
     throw new RangeError("Rest requires actual trunk bar geometry");
   const tilt: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    AutoMovieEngineQuaternion.prepareAxisAngle(LATERAL);
   const restTurn: IAutoMovieTransform["rotation"] = tilt(pitch);
   // The barrel's cell binds its own geometry, which the clone above copied.
   const rotatedTrunk: IQuadrupedRestPlacedPart = {
@@ -194,6 +200,21 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         windows.fore.endShare,
         windows.hind.endShare,
       );
+  // The resting pose is the fold itself, so a fold the joints' ranges or the floor cannot take refuses here, not mid-film.
+  try {
+    sample(lowering);
+  } catch (error: unknown) {
+    if (!(error instanceof RangeError)) throw error;
+    throw new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: animal.archetype,
+      axis: "folded",
+      value: params.folded,
+      feasible: null,
+      reason: `the resting pose of this fold and rest pitch cannot be laid: ${error.message}`,
+      fix: "Fold each limb within its joints' anatomical ranges (AutoMovieArchetypeQuadrupedSkeleton.prepareOf), with every bar above the floor and the belly on it.",
+    });
+  }
   return {
     duration,
     events: Object.freeze({
@@ -316,13 +337,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         leftHind: goal("leftHind"),
         rightHind: goal("rightHind"),
       };
-    const tail: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      tailBlend(body),
-      neutralTail,
-    );
-    const axial: QuadrupedPosePlanGoals = {
-      tail: { kind: "direction", direction: tail },
-    };
+    const axial: QuadrupedPosePlanGoals = drape(placed);
     const samplePose: IQuadrupedPosePlanSample<Id, Dimension> =
       prepared.sample(
         {
@@ -396,6 +411,65 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       bellySupported: Math.abs(belly) <= roundoff,
       phase,
     };
+  }
+
+  /**
+   * The tail's goals at the root's carried frames: each caudal bar keeps its
+   * carriage, turned about the lateral axis where the floor reaches it; none
+   * when the floor reaches no bar.
+   */
+  function drape(
+    frames: readonly (IAutoMovieTransform | undefined)[],
+  ): QuadrupedPosePlanGoals {
+    if (caudal === undefined) return {};
+    const carried: IAutoMovieTransform[] = AutoMovieArchetypeQuadrupedBody.TAIL.map(
+      (bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieTransform => {
+        const frame: IAutoMovieTransform | undefined =
+          frames[QUADRUPED_SKELETON_INDEX[bone]];
+        if (frame === undefined)
+          throw new RangeError(`Rest requires the placed ${bone} frame`);
+        return frame;
+      },
+    );
+    // The chain's joints: the dock, then each bar's far end along its own +Y.
+    const points: IAutoMovieVector3[] = [
+      carried[0]!.translation,
+      ...carried.map(
+        (frame: IAutoMovieTransform, k: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(
+            frame.translation,
+            AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+              x: 0,
+              y: caudalLengths[k]!,
+              z: 0,
+            }),
+          ),
+      ),
+    ];
+    const turns: number[] = drapeQuadrupedTail(
+      points,
+      caudalRadii,
+      LATERAL,
+      REARWARD,
+      (): AutoMovieArchetypeQuadrupedFooting.ISurface => floorSurface,
+    );
+    if (turns.every((turn: number): boolean => turn === 0)) return {};
+    // Each bar turns with every joint from the dock to its own.
+    const goals: QuadrupedPosePlanMutableGoals = {};
+    let turned: number = 0;
+    AutoMovieArchetypeQuadrupedBody.TAIL.forEach(
+      (bone: (typeof AutoMovieArchetypeQuadrupedBody.TAIL)[number], k: number): void => {
+        turned += turns[k]!;
+        goals[bone] = {
+          kind: "rotation",
+          rotation: AutoMovieEngineQuaternion.multiply(
+            tilt((turned * 180) / Math.PI),
+            carried[k]!.rotation,
+          ),
+        };
+      },
+    );
+    return goals;
   }
 
   /**

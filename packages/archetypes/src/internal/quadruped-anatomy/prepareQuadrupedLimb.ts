@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieTwoBoneIK,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,6 +21,10 @@ import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
  * @param source Five neutral controls, root to terminal, metres.
  * @param fore True for a fore elbow's rear branch and negative relative fold;
  *   false for a hind stifle's front branch and positive fold.
+ * @param flexion The second bar's declared flexion range at its joint, the
+ *   elbow or the stifle, degrees from the source's neutral angle, positive
+ *   swinging its far end backward; the reach band holds that joint within it.
+ *   Absent, the joint turns freely and the band is the triangle's whole one.
  * @returns A source-independent prepared chain for support planning and
  *   playback.
  * @throws {RangeError} For a source without five controls, nonpositive
@@ -29,6 +34,7 @@ import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 export function prepareQuadrupedLimb(
   source: readonly IAutoMovieVector3[],
   fore: boolean,
+  flexion?: IAutoMovieAngleRange,
 ): IQuadrupedLimbPrepared {
   if (source.length !== 5)
     throw new RangeError(
@@ -81,10 +87,22 @@ export function prepareQuadrupedLimb(
   const neutralBend: number = angles[2]! - angles[1]!;
   const slope: number = angles[3]! - angles[2]!;
   const branch: -1 | 1 = fore ? -1 : 1;
+  // The second bar's angles from the first that its joint's range admits: positive flexion turns it backward, against these angles.
+  const relative: readonly [number, number] | undefined =
+    flexion === undefined
+      ? undefined
+      : [
+          angles[1]! - angles[0]! - flexion.max * AutoMovieArchetypeUnits.DEGREE,
+          angles[1]! - angles[0]! - flexion.min * AutoMovieArchetypeUnits.DEGREE,
+        ];
 
   /**
    * Preserve neutral relative fold; an oriented terminal is removed from the
-   * lower resultant.
+   * lower resultant. The band is the root-to-end distances the triangle
+   * spans while the middle joint stays within its range: the lower resultant
+   * turns from the first bar by the joint's angle plus its own offset, on the
+   * side the branch keeps (forward for a fore elbow, backward for a hind
+   * stifle), and the distance shrinks as that turn grows.
    */
   function piece(fold: number, oriented: boolean): IQuadrupedLimbPiece {
     const bend: number =
@@ -94,13 +112,44 @@ export function prepareQuadrupedLimb(
     const y: number =
       -b - c * Math.cos(bend) - terminal * Math.cos(bend + slope);
     const lower: number = Math.hypot(z, y);
-    const minimum: number = Math.abs(a - lower);
-    const maximum: number = a + lower;
+    const offset: number = Math.atan2(z, -y);
+    const [least, most] = turns(offset);
+    const distance = (turn: number): number =>
+      Math.sqrt(
+        Math.max(0, a * a + lower * lower + 2 * a * lower * Math.cos(turn)),
+      );
+    const minimum: number = distance(most);
+    const maximum: number = distance(least);
     if (lower <= 0 || maximum <= minimum)
       throw new RangeError(
-        "The folded quadruped carriage has no representable positive triangle band",
+        `The folded quadruped carriage has no representable positive triangle band at fold ${fold} degrees`,
       );
-    return { bend, lower, offset: Math.atan2(z, -y), minimum, maximum };
+    return { bend, lower, offset, minimum, maximum };
+  }
+
+  /**
+   * The least and greatest turn of the lower resultant from the first bar,
+   * radians in [0, π], on the branch's side, that the middle joint's range
+   * admits; the whole half circle for a free joint.
+   */
+  function turns(offset: number): readonly [number, number] {
+    if (relative === undefined) return [0, Math.PI];
+    const side: number = -branch;
+    let least: number = Infinity;
+    let most: number = -Infinity;
+    // The range's turns on the branch's side, read once per whole turn it may wrap by.
+    for (const wrap of [-2 * Math.PI, 0, 2 * Math.PI]) {
+      const low: number = side * (relative[side > 0 ? 0 : 1] + offset) + wrap;
+      const high: number = side * (relative[side > 0 ? 1 : 0] + offset) + wrap;
+      if (high < 0 || low > Math.PI) continue;
+      least = Math.min(least, Math.max(0, low));
+      most = Math.max(most, Math.min(Math.PI, high));
+    }
+    if (least > most)
+      throw new RangeError(
+        "The quadruped middle joint's range admits no turn on its branch",
+      );
+    return [least, most];
   }
 
   /**

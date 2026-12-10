@@ -8,7 +8,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { QuadrupedRecord } from "./QuadrupedRecord";
@@ -18,7 +20,9 @@ import { rigQuadrupedEntityArchetype } from "./rigQuadrupedEntityArchetype";
 const BONES: ReadonlySet<string> = new Set(QUADRUPED_SKELETON_BONES);
 
 // The animal's link bodies, carried from its own rig at rest.
-function bodiesOf(animal: ReturnType<typeof AutoMovieArchetypeHorse.create>): IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] {
+function bodiesOf<Affordance extends string, Dimension extends string>(
+  animal: AutoMovieArchetype<Affordance, Dimension>,
+): IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] {
   const rig = rigQuadrupedEntityArchetype(animal);
   const rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>> = AutoMovieEngineEntity.prepare<
     AutoMovieQuadrupedLink,
@@ -35,30 +39,54 @@ describe("bodiesQuadrupedEntityArchetype", (): void => {
   const horse = AutoMovieArchetypeHorse.create({}, 1);
   const bodies: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = bodiesOf(horse);
 
-  test("gives every part to exactly one link, each bar to its own", (): void => {
+  test("gives every part but the skin to exactly one link, each bar to its own, and the skin, which its bars deform, to none", (): void => {
     const carried: string[] = bodies.flatMap((body: IAutoMovieLinkBody<AutoMovieQuadrupedLink>): string[] => body.parts);
+    assert.ok(horse.parts.some((part: IAutoMovieModelPart): boolean => part.id === "skin"), "the horse lays its skin");
     assert.deepEqual(
       [...carried].sort(),
-      horse.parts.map((part: IAutoMovieModelPart): string => part.id).sort(),
+      horse.parts
+        .map((part: IAutoMovieModelPart): string => part.id)
+        .filter((id: string): boolean => id !== "skin")
+        .sort(),
     );
     for (const body of bodies)
       if (BONES.has(body.link)) assert.equal(body.parts[0], body.link);
   });
 
-  test("rides the nodding tack on the head, the quartered on the hindquarters and every other accessory on the trunk", (): void => {
+  test("rides the headed tack on the head, the other nodding tack on the neck, the quartered on the hindquarters and every other accessory on the trunk", (): void => {
     const harnessed = AutoMovieArchetypeHorse.create({ tack: "harness" }, 1);
-    const tacked = QuadrupedRecord(harnessed).species;
-    const carried: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = bodiesOf(harnessed);
-    const head: IAutoMovieLinkBody<AutoMovieQuadrupedLink> | undefined = carried.find((body) => body.link === "head");
-    const hindquarters: IAutoMovieLinkBody<AutoMovieQuadrupedLink> | undefined = carried.find((body) => body.link === "hindquarters");
-    const trunk: IAutoMovieLinkBody<AutoMovieQuadrupedLink> | undefined = carried.find((body) => body.link === "trunk");
-    assert.ok(head !== undefined && hindquarters !== undefined && trunk !== undefined);
-    assert.ok(hindquarters.parts.includes("crupper") && hindquarters.parts.includes("breeching-1"));
-    for (const part of harnessed.parts) {
-      if (BONES.has(part.id)) continue;
-      const owner = tacked.nodding.includes(part.id) ? head : (tacked.quartered ?? []).includes(part.id) ? hindquarters : trunk;
-      assert.ok(owner.parts.includes(part.id), part.id);
+    const collared = AutoMovieArchetypeDog.create(
+      { ...AutoMovieArchetypeDog.REFERENCE, collar: { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 } },
+      1,
+    );
+    function expectCarried<Affordance extends string, Dimension extends string>(
+      animal: AutoMovieArchetype<Affordance, Dimension>,
+    ): void {
+      const tacked = QuadrupedRecord(animal).species;
+      const carried: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = bodiesOf(animal);
+      const owner = (link: AutoMovieQuadrupedLink): IAutoMovieLinkBody<AutoMovieQuadrupedLink> => {
+        const body: IAutoMovieLinkBody<AutoMovieQuadrupedLink> | undefined = carried.find((each) => each.link === link);
+        assert.ok(body !== undefined, link);
+        return body;
+      };
+      for (const part of animal.parts) {
+        if (BONES.has(part.id)) continue;
+        const link: AutoMovieQuadrupedLink = (tacked.headed ?? []).includes(part.id)
+          ? "head"
+          : tacked.nodding.includes(part.id)
+            ? "neck"
+            : (tacked.quartered ?? []).includes(part.id)
+              ? "hindquarters"
+              : "trunk";
+        assert.ok(owner(link).parts.includes(part.id), `${animal.archetype} ${part.id} on ${link}`);
+      }
     }
+    expectCarried(harnessed);
+    expectCarried(collared);
+    assert.ok(bodiesOf(harnessed).some((body) => body.link === "hindquarters" && body.parts.includes("crupper") && body.parts.includes("breeching-1")));
+    // The collar and its lead stay on the neck where the head turns on it.
+    const neck = bodiesOf(collared).find((body) => body.link === "neck");
+    assert.ok(neck !== undefined && neck.parts.includes("lead") && neck.parts.some((id: string): boolean => id.startsWith("collar")));
   });
 
   test("weighs the whole animal, each link the sum of its parts' masses", (): void => {

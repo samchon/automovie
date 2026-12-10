@@ -21,16 +21,18 @@ import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArch
  *
  * Each subject holds one or several archetypes, each built by `render`'s
  * `buildModel` with its parts named by their ids under an object named after
- * the member inside the group `set`, several set along a diagonal so that a
- * front and a side view each show every member apart, on a light background
- * under an ambient light and one key light, over a floor grid named `ground`
- * with lines every 0.25 m. Its affordances are marks of the kinds
- * `affordance/<kind>` from `AutoMovieArchetypeMarks`, so `--marks affordance/*`
- * draws every contact frame and extent over the model. A still archetype lasts
- * one frame; a ridden one lasts its ride, and seeking rebuilds the model at
- * that second under its root's placement. The delivery camera stands
- * three-quarters to the front; the instrument's named views, fitted to what is
- * drawn, are how it is read. The props are not read.
+ * the member inside the group `set`, several set along a diagonal 0.15 of the
+ * largest member's diagonal apart so that a front and a side view each show
+ * every member apart, on a light background under an ambient light and one key
+ * light, over a floor grid named `ground` whose cell is the length of 1, 2.5 or
+ * 5 times a power of ten metres nearest an eighth of that diagonal, so a bee's
+ * cells are millimetres and an aircraft's metres. Its affordances are marks of
+ * the kinds `affordance/<kind>` from `AutoMovieArchetypeMarks`, so `--marks
+ * affordance/*` draws every contact frame and extent over the model. A still
+ * archetype lasts one frame; a ridden one lasts its ride, and seeking rebuilds
+ * the model at that second under its root's placement. The delivery camera
+ * stands three-quarters to the front; the instrument's named views, fitted to
+ * what is drawn, are how it is read. The props are not read.
  *
  * Quadrupeds with a neutral reference also expose native `rig/*` marks: bar
  * axes and joints, independently carried parent attachments, lowest
@@ -69,15 +71,25 @@ export function subjects(): Readonly<
 const RASTER: number = 960;
 
 /*
- * Side in metres of one cell of the floor grid, a scale to judge heights
- * against.
+ * Floor grid cells per diagonal of the largest member: the cell, a scale to
+ * judge heights against, is the length of 1, 2.5 or 5 times a power of ten
+ * metres nearest that share, so a bee and an aircraft both read against a
+ * handful of cells whose length is named at a glance.
  */
-const GRID_CELL: number = 0.25;
+const GRID_CELLS: number = 8;
 
 /*
- * Gap in metres between neighbouring members along X and along Z.
+ * Gap between neighbouring members along X and along Z, as a share of the
+ * largest member's diagonal, so members of any size stand apart alike: about
+ * 0.35 m beside a sofa, the furniture's spacing before the share.
  */
-const GAP: number = 0.4;
+const GAP: number = 0.15;
+
+/*
+ * Margin the floor keeps round everything drawn, as a share of the largest
+ * member's diagonal.
+ */
+const MARGIN: number = 0.05;
 
 /*
  * Frames per second of a moving subject's clock.
@@ -102,15 +114,31 @@ function build(
   set.name = "set";
   scene.add(set);
 
+  // Each member's bounds at its first second, and the largest diagonal, which scales the gap, the margin and the grid.
+  const boxes: THREE.Box3[] = entry.members.map(
+    (member: IArchetypeCaptureMember): THREE.Box3 => {
+      const probe: IAutoMovieRenderModelObject =
+        AutoMovieRenderSceneLayout.buildModel(member.at(0).archetype);
+      const box: THREE.Box3 = new THREE.Box3().setFromObject(probe.object);
+      release(probe);
+      return box;
+    },
+  );
+  const scale: number = Math.max(
+    0,
+    ...boxes.map((box: THREE.Box3): number =>
+      box.getSize(new THREE.Vector3()).length(),
+    ),
+  );
+  if (!(scale > 0))
+    throw new Error("A capture subject draws nothing to lay out and frame.");
+
   // Members stand along a diagonal, each clear of the others along both X and Z, so a front and a side view each show every member apart.
   const offsets: IBuildOffset[] = [];
   const arrows: number[] = [];
   let cursor: number = 0;
   let depth: number = 0;
-  for (const member of entry.members) {
-    const probe: IAutoMovieRenderModelObject =
-      AutoMovieRenderSceneLayout.buildModel(member.at(0).archetype);
-    const box: THREE.Box3 = new THREE.Box3().setFromObject(probe.object);
+  for (const box of boxes) {
     offsets.push(
       entry.members.length === 1
         ? { x: 0, z: 0 }
@@ -125,9 +153,8 @@ function build(
         ),
       ),
     );
-    cursor += box.max.x - box.min.x + GAP;
-    depth += box.max.z - box.min.z + GAP;
-    release(probe);
+    cursor += box.max.x - box.min.x + GAP * scale;
+    depth += box.max.z - box.min.z + GAP * scale;
   }
 
   // The models at a second: rebuilt on every seek, because articulation moves parts and a ride moves the root.
@@ -212,20 +239,21 @@ function build(
       extent.expandByObject(object);
   place(0);
   extent.expandByPoint(new THREE.Vector3(extent.min.x, 0, extent.min.z));
-  extent.expandByScalar(0.1);
+  extent.expandByScalar(MARGIN * scale);
+  const cell: number = roundLength(scale / GRID_CELLS);
   const lines: number[] = [];
   for (
-    let x: number = Math.ceil(extent.min.x / GRID_CELL) * GRID_CELL;
-    x <= extent.max.x;
-    x += GRID_CELL
+    let k: number = Math.ceil(extent.min.x / cell);
+    k * cell <= extent.max.x;
+    k++
   )
-    lines.push(x, 0, extent.min.z, x, 0, extent.max.z);
+    lines.push(k * cell, 0, extent.min.z, k * cell, 0, extent.max.z);
   for (
-    let z: number = Math.ceil(extent.min.z / GRID_CELL) * GRID_CELL;
-    z <= extent.max.z;
-    z += GRID_CELL
+    let k: number = Math.ceil(extent.min.z / cell);
+    k * cell <= extent.max.z;
+    k++
   )
-    lines.push(extent.min.x, 0, z, extent.max.x, 0, z);
+    lines.push(extent.min.x, 0, k * cell, extent.max.x, 0, k * cell);
   const grid: THREE.LineSegments = new THREE.LineSegments(
     new THREE.BufferGeometry().setAttribute(
       "position",
@@ -272,6 +300,23 @@ function build(
       for (const material of [grid.material].flat()) material.dispose();
     },
   };
+}
+
+/*
+ * The length of 1, 2.5 or 5 times a power of ten metres nearest a positive
+ * length on a logarithmic scale.
+ */
+function roundLength(length: number): number {
+  const decade: number = 10 ** Math.floor(Math.log10(length));
+  return [1, 2.5, 5, 10]
+    .map((step: number): number => step * decade)
+    .reduce(
+      (best: number, candidate: number): number =>
+        Math.abs(Math.log(candidate / length)) <
+        Math.abs(Math.log(best / length))
+          ? candidate
+          : best,
+    );
 }
 
 /*

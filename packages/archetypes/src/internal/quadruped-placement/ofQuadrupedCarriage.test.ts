@@ -55,6 +55,28 @@ describe("ofQuadrupedCarriage", (): void => {
     assert.deepEqual(carriage.parts.slice(BONES.length), ["head", "neck", "trunk"]);
   });
 
+  test("gives a part-skinned coat no carrier, so no ride moves it over its joint parts", (): void => {
+    const skin = {
+      id: "skin",
+      geometry: {
+        type: "mesh" as const,
+        mesh: {
+          positions: [0, 0, 0],
+          normals: null,
+          uvs: null,
+          indices: null,
+          skin: null,
+          partSkin: { joints: ["trunk"], binds: [], boneIndices: [0, 0, 0, 0], weights: [1, 0, 0, 0] },
+        },
+      },
+    };
+    const carriage = ofQuadrupedCarriage(
+      { parts: [...animal(BONES).parts, skin, { id: "saddle" }], affordances: [] },
+      { nodding: [] },
+    );
+    assert.deepEqual(carriage.parts.slice(BONES.length), [undefined, "trunk"]);
+  });
+
   test("leaves the jaw, the lip and the ears self-carried where the animal lays them, and needs none of them", (): void => {
     const carriage = ofQuadrupedCarriage(animal([...BONES, "jaw", "leftEar", "saddle"]), { nodding: [] });
     assert.deepEqual(carriage.parts.slice(BONES.length), [undefined, undefined, "trunk"]);
@@ -106,6 +128,23 @@ describe("ofQuadrupedCarriage", (): void => {
     assert.deepEqual(nodded.contacts, ["trunk", "neck", "trunk"]);
     const plain = ofQuadrupedCarriage(animal(BONES, ["reins", "bit"]), { nodding: [] });
     assert.deepEqual(plain.contacts, ["trunk", "trunk"]);
+  });
+
+  test("rides the headed contacts on the head, the other nodding contacts on the neck", (): void => {
+    const roped = ofQuadrupedCarriage(animal(BONES, ["lead", "horns", "hind", "head"]), {
+      nodding: [],
+      noddingContacts: ["lead", "horns", "head"],
+      headedContacts: ["horns", "head"],
+    });
+    assert.deepEqual(roped.contacts, ["neck", "head", "trunk", "head"]);
+    assert.throws(
+      () => ofQuadrupedCarriage(animal(BONES), { nodding: [], noddingContacts: ["lead"], headedContacts: ["horns"] }),
+      refusal("Headed quadruped contact horns is not a nodding contact"),
+    );
+    assert.throws(
+      () => ofQuadrupedCarriage(animal(BONES), { nodding: [], noddingContacts: ["horns"], headedContacts: ["horns", "horns"] }),
+      refusal("Duplicate quadruped headedContacts selector horns"),
+    );
   });
 
   test("lets the neck and head be named as nodding, but no other bone", (): void => {

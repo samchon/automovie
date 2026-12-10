@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,6 +20,8 @@ import type { QuadrupedRideTerminalBinding } from "./QuadrupedRideTerminalBindin
  * @param limb The limb.
  * @param chain Its five joints, model space.
  * @param terminal Its terminal part.
+ * @param middle The declared flexion range of its elbow or stifle, which the
+ * limb's reach band holds; absent for a free joint.
  * @returns The binding.
  * @throws {RangeError} For a terminal that is not a capsule or cylinder bar,
  * or an unrepresentable clearance.
@@ -27,6 +30,7 @@ export function ofQuadrupedRideTerminal(
   limb: AutoMovieArchetypeQuadrupedBody.Limb,
   chain: readonly IAutoMovieVector3[],
   terminal: IAutoMovieModelPart | undefined,
+  middle?: IAutoMovieAngleRange,
 ): QuadrupedRideTerminalBinding {
   if (
     terminal?.geometry.type !== "primitive" ||
@@ -47,14 +51,27 @@ export function ofQuadrupedRideTerminal(
   const prepared: IQuadrupedLimbPrepared = prepareQuadrupedLimb(
     chain,
     limb.endsWith("Fore"),
+    middle,
   );
   const defaultSupport: IQuadrupedRideTerminalEnd = support(axis, false);
+  // A trailing terminal keeps its neutral angle to the cannon: the whole chain reaches the endpoint, which is its own target.
+  const trailingSupport: IQuadrupedRideTerminalEnd = {
+    solver: {
+      range: prepared.range,
+      target: (endpoint: IAutoMovieVector3): IAutoMovieVector3 => endpoint,
+      solve: prepared.solve,
+    },
+    clearance: defaultSupport.clearance,
+  };
   return (
     orientation: IAutoMovieQuaternion | undefined,
     lateral: boolean,
     normal?: IAutoMovieVector3,
+    trailing?: true,
   ): IQuadrupedRideTerminalEnd =>
-    orientation === undefined && !lateral && normal === undefined
+    trailing === true && !lateral && normal === undefined
+      ? trailingSupport
+      : orientation === undefined && !lateral && normal === undefined
       ? defaultSupport
       : support(
           orientation === undefined

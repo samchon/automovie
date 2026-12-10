@@ -16,8 +16,13 @@ export namespace AutoMovieArchetypeQuadrupedRest {
    * @param params Floor, clock, distal settings, phase windows and carriers.
    * @returns A finite clip with belly-contact, rise and standing event times
    *   and independently evaluated samples.
+   * @throws {AutoMovieArchetypeRefusal} On the `folded` axis, for a fold whose
+   *   resting pose misses a foot goal or the belly support, turns a joint past
+   *   its anatomical range (`AutoMovieArchetypeQuadrupedSkeleton.prepareOf`)
+   *   or penetrates the floor.
    * @throws {RangeError} If clock or geometry admission fails, or if a
-   *   requested sample misses a foot goal or penetrates the floor.
+   *   requested sample on the way down or up misses a foot goal, turns a joint
+   *   past its anatomical range or penetrates the floor.
    */
   export function plan<Id extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Id, Dimension>,

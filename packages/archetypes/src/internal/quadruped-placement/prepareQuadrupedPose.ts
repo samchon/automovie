@@ -18,6 +18,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { prepareResolveArchetypeSpanParts } from "../articulated-placement/prepareResolveArchetypeSpanParts";
+import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
 import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
@@ -110,7 +111,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
           (each: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
             each === part.id,
         ) ?? partCarriers[place];
-      if (bone === undefined)
+      if (bone === undefined && !skinnedArchetypePart(part))
         throw new RangeError(`Missing quadruped carrier for ${part.id}`);
       return { part, bone };
     },
@@ -196,7 +197,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   }
   const lower: QuadrupedPosePlanLowering = QuadrupedPoseAngles(rig, reader);
   if (ride === undefined) return { read, bodyFloor, sample };
-  return { read, bodyFloor, sample, position };
+  return { read, bodyFloor, sample, position, rig };
 
   /**
    * Preview current parent frames with the same source and axial lowering as
@@ -219,16 +220,19 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     const deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] =
       betweenQuadrupedRigDelta(neutral, frames);
     let current: IAutoMovieModelPart[] = selected.map(
-      (binding: IPrepareQuadrupedPoseBinding): IAutoMovieModelPart => ({
-        ...binding.part,
-        transform: moveQuadrupedRigDelta(
-          binding.part.transform ??
-            AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-          binding.bone,
-          deltas,
-          binding.part.id,
-        ),
-      }),
+      (binding: IPrepareQuadrupedPoseBinding): IAutoMovieModelPart =>
+        binding.bone === undefined
+          ? binding.part
+          : {
+              ...binding.part,
+              transform: moveQuadrupedRigDelta(
+                binding.part.transform ??
+                  AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
+                binding.bone,
+                deltas,
+                binding.part.id,
+              ),
+            },
     );
     if (lay !== undefined) {
       const affordances: IAutoMovieAffordance[] = source.affordances.map(

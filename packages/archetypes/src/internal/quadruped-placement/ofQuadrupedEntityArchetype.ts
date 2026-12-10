@@ -23,8 +23,10 @@ import { QuadrupedRecord } from "./QuadrupedRecord";
 import { bodiesQuadrupedEntityArchetype } from "./bodiesQuadrupedEntityArchetype";
 import { rigQuadrupedEntityArchetype } from "./rigQuadrupedEntityArchetype";
 import { haunchesQuadrupedEntityArchetype } from "./haunchesQuadrupedEntityArchetype";
+import { linkQuadrupedEntityBone } from "./linkQuadrupedEntityBone";
 import { localQuadrupedEntityFrame } from "./localQuadrupedEntityFrame";
 import { lowestQuadrupedEntitySole } from "./lowestQuadrupedEntitySole";
+import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 
 /** Derive an animal's entity. */
 export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension extends string>(
@@ -91,14 +93,26 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
     if (contact !== null) effectors.push(contact);
   }
   const lowered: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(animal);
+  // Each contact rides the link of the bone the carriage binds it to, as every ride carries it.
+  const carriers: ReadonlyMap<string, AutoMovieArchetypeQuadrupedBody.Bone> =
+    new Map(
+      ofQuadrupedCarriage(animal, species).contacts.map(
+        (
+          bone: AutoMovieArchetypeQuadrupedBody.Bone,
+          place: number,
+        ): [string, AutoMovieArchetypeQuadrupedBody.Bone] => [
+          animal.affordances[place]!.id,
+          bone,
+        ],
+      ),
+    );
   const sites: IAutoMovieSite<AutoMovieQuadrupedLink>[] = lowered.sites
     .filter((site: IAutoMovieSite): boolean => site.link === "root")
     .map((site: IAutoMovieSite): IAutoMovieSite<AutoMovieQuadrupedLink> => {
-      const link: AutoMovieQuadrupedLink = (
-        species.noddingContacts ?? []
-      ).includes(site.id)
-        ? "head"
-        : "trunk";
+      // A root site is one of the animal's affordances, so the carriage binds it.
+      const link: AutoMovieQuadrupedLink = linkQuadrupedEntityBone(
+        carriers.get(site.id)!,
+      );
       const frame: IAutoMovieRigidTransform = localQuadrupedEntityFrame(
         rest[link],
         {

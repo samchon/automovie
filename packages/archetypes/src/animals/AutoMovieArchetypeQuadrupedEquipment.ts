@@ -44,8 +44,10 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    *   carry it.
    * - `leftLoad`, `rightLoad`: under a pack saddle, the middle of each side's pad
    *   on `+X` and `-X`, facing out, where a side load rests.
-   * - `hitch`: in harness, the middle between the tugs, an unrotated hook where a
-   *   cart's shafts are held and its `coupling` is drawn from.
+   * - `hitch`: on a yoke, the inner bearing surface of the U hook ahead of the
+   *   crossbeam's middle, an upright frame (`+Y` up), where a cart's pole is
+   *   held and its `coupling` is drawn from (`AutoMovieMotionVehicle.tow`
+   *   names it as the leader's site). It rides the neck with the yoke.
    * - `head`: an ox's poll on the top of its head, a surface facing up as wide as
    *   the head, which a roper's loop targets.
    * - `horns`: the middle between an ox's horn bases on the skull, a surface

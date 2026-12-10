@@ -34,7 +34,7 @@ describe("emitApplyQuadrupedCarrierPose", (): void => {
   const carriage = ofQuadrupedCarriage(horse, AutoMovieArchetypeQuadruped.species(horse));
 
   test("moves every part and contact with its carrier, leaving the source as it was", (): void => {
-    // Every laid bone lifted 0.5 m: every part and contact rises with it.
+    // Every laid bone lifted 0.5 m: every part and contact rises with it, and the skin stays for its joint parts to deform.
     const lifted: (IAutoMovieTransform | undefined)[] = rest.map(
       (frame: IAutoMovieTransform | undefined): IAutoMovieTransform | undefined =>
         frame === undefined
@@ -44,10 +44,11 @@ describe("emitApplyQuadrupedCarrierPose", (): void => {
     const before: number[] = horse.parts.map((part): number => placed(part).y);
     const moved = emitApplyQuadrupedCarrierPose(horse, rest, lifted, carriage.parts, carriage.contacts);
     assert.equal(moved.parts.length, horse.parts.length);
+    assert.ok(moved.parts.some((part): boolean => part.id === "skin"), "the horse lays its skin");
     moved.parts.forEach((part, k): void => {
       const source: IAutoMovieModelPart = at(horse.parts, k);
       assert.equal(part.id, source.id);
-      near(placed(part).y, at(before, k) + 0.5);
+      near(placed(part).y, at(before, k) + (part.id === "skin" ? 0 : 0.5));
       near(placed(part).x, placed(source).x);
     });
     moved.affordances.forEach((contact, k): void =>

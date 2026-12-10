@@ -9,7 +9,6 @@ const REST: AutoMovieArchetypeEquineLibertyCue.Rest = {
   restingSeconds: 3,
   risingSeconds: 1.5,
   restPitch: 4,
-  tailDirection: -10,
   folded: {
     fore: { thirdDegrees: 120, fourthDegrees: 30 },
     hind: { thirdDegrees: -110, fourthDegrees: -20 },
@@ -63,7 +62,6 @@ describe("restedEquineLibertyArchetype", (): void => {
     assert.equal(params.restingSeconds, 3);
     assert.equal(params.risingSeconds, 1.5);
     assert.equal(params.restPitch, 4);
-    assert.equal(params.tailDirection, -10);
     assert.deepEqual(params.folded, REST.folded);
     assert.deepEqual(params.windows, REST.windows);
     assert.equal(params.parts.length, horse.parts.length);

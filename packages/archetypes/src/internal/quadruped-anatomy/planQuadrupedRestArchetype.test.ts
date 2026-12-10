@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
+import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { planQuadrupedRestArchetype } from "./planQuadrupedRestArchetype";
 import { speciesQuadrupedArchetype } from "./speciesQuadrupedArchetype";
 
@@ -16,7 +19,6 @@ describe("planQuadrupedRestArchetype", (): void => {
     restingSeconds: 1,
     risingSeconds: 2,
     restPitch: 0,
-    tailDirection: -90,
     windows: {
       body: { startShare: 0, endShare: 1 },
       fore: { startShare: 0, endShare: 1 },
@@ -71,12 +73,22 @@ describe("planQuadrupedRestArchetype", (): void => {
     assert.ok(rest < start);
   });
 
-  test("refuses times, pitches, tail directions and windows out of range", (): void => {
+  test("keeps the tail's carriage where the floor does not reach it", (): void => {
+    const rest = planQuadrupedRestArchetype(dog, params).sample(2.5);
+    // A level rest carries the dog's level tail at the dock's height, clear of the floor: no caudal joint turns.
+    for (const bone of AutoMovieArchetypeQuadrupedBody.TAIL) {
+      assert.equal(rest.joints[QUADRUPED_SKELETON_INDEX[bone]], undefined, bone);
+      const source = dog.parts.find((part): boolean => part.id === bone)!.transform!.rotation;
+      const posed = rest.animal.parts.find((part): boolean => part.id === bone)!.transform!.rotation;
+      for (const axis of ["x", "y", "z", "w"] as const) assert.ok(Math.abs(posed[axis] - source[axis]) <= 1e-12, `${bone}.${axis}`);
+    }
+  });
+
+  test("refuses times, pitches and windows out of range", (): void => {
     assert.throws((): unknown => planQuadrupedRestArchetype(dog, { ...params, loweringSeconds: 0 }), RangeError);
     assert.throws((): unknown => planQuadrupedRestArchetype(dog, { ...params, risingSeconds: -1 }), RangeError);
     assert.throws((): unknown => planQuadrupedRestArchetype(dog, { ...params, restingSeconds: -1 }), RangeError);
     assert.throws((): unknown => planQuadrupedRestArchetype(dog, { ...params, restPitch: 90 }), RangeError);
-    assert.throws((): unknown => planQuadrupedRestArchetype(dog, { ...params, tailDirection: 181 }), RangeError);
     assert.throws(
       (): unknown => planQuadrupedRestArchetype(dog, { ...params, windows: { ...params.windows, fore: { startShare: 0.6, endShare: 0.6 } } }),
       RangeError,
@@ -84,5 +96,14 @@ describe("planQuadrupedRestArchetype", (): void => {
     const clip = planQuadrupedRestArchetype(dog, params);
     assert.throws((): unknown => clip.sample(-0.1), RangeError);
     assert.throws((): unknown => clip.sample(5.1), RangeError);
+  });
+
+  test("refuses at the plan a fold whose resting pose its joints cannot take", (): void => {
+    // A cannon folded up behind the forearm, its paw turned back down, bends the digit about 170 degrees.
+    assert.throws(
+      (): unknown =>
+        planQuadrupedRestArchetype(dog, { ...params, folded: { ...params.folded, fore: { thirdDegrees: -170, fourthDegrees: 0 } } }),
+      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "folded",
+    );
   });
 });

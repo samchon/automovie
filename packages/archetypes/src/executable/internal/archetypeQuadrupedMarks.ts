@@ -134,11 +134,12 @@ export function archetypeQuadrupedMarks(
     }
 
     const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
-    // The rulers report exact heights at each part's horizontal centre.
+    // The rulers report exact heights at each part's horizontal centre. A part with no lowest height, a plane or the skin that follows the bars it covers, gets no ruler.
     for (const part of animal.parts) {
       const height: number = prepareQuadrupedRestFloor(part, cells)(
         part.transform,
       );
+      if (!Number.isFinite(height)) continue;
       const centre: IAutoMovieVector3 = part.transform!.translation;
       marks.push(
         mark(
@@ -259,6 +260,7 @@ function barrel(animal: AutoMovieArchetype, id: string): Bar | undefined {
 
 /*
  * Decode the part directly so a disconnected posed chain remains observable.
+ * A bar is a rod along its local Y, or a plate (an ear) laid along it.
  */
 function bar(part: IAutoMovieModelPart | undefined): Bar {
   if (
@@ -266,7 +268,8 @@ function bar(part: IAutoMovieModelPart | undefined): Bar {
     part.transform === null ||
     part.geometry.type !== "primitive" ||
     (part.geometry.shape.type !== "cylinder" &&
-      part.geometry.shape.type !== "capsule")
+      part.geometry.shape.type !== "capsule" &&
+      part.geometry.shape.type !== "box")
   )
     throw new RangeError(
       "Quadruped inspection requires each actual transformed bar",

@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -18,17 +15,13 @@ import type { IQuadrupedWorldPosePrepared } from "../quadruped-placement/IQuadru
 import { QuadrupedWorldPose } from "../quadruped-placement/QuadrupedWorldPose";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
-import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
-import { QUADRUPED_TAIL_REST } from "./QUADRUPED_TAIL_REST";
+import { drapeQuadrupedTail } from "./drapeQuadrupedTail";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 
 /**
- * Prepare the carry of a posed model's tail over the footing beneath it: from
- * the dock out, each caudal bar whose far end would enter the footing turns
- * about its own joint by the least angle that rests that end on it, within
- * `QUADRUPED_CAUDAL_LIMIT`, and carries the bars beyond it along, so a tail
- * the ground reaches drapes over it.
+ * Prepare the carry of a posed model's tail over the footing beneath it, so a
+ * tail the ground reaches drapes over it (`drapeQuadrupedTail`).
  * @param animal The source animal in its neutral pose.
  * @param species The animal's species, which names its carriers.
  * @param footing The prepared footing.
@@ -51,7 +44,6 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
     animal,
     ofQuadrupedCarriage(animal, species),
   );
-  const limit: number = (QUADRUPED_CAUDAL_LIMIT * Math.PI) / 180;
   return carry;
 
   function carry(
@@ -76,58 +68,13 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
       placement.rotation,
       { x: 0, y: 0, z: -1 },
     );
-    const turns: number[] = bars.map(
-      (bar: IQuadrupedTailBar, k: number): number => {
-        const dock: IAutoMovieVector3 = points[k]!;
-        const tip: IAutoMovieVector3 = points[k + 1]!;
-        const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
-          footing.landing(tip, placement.rotation);
-        const radius: number = bar.radius + QUADRUPED_TAIL_REST;
-        function gap(point: IAutoMovieVector3): number {
-          return AutoMovieEngineVector3.dot(
-            landing.normal,
-            AutoMovieEngineVector3.subtract(point, landing.point),
-          );
-        }
-        if (gap(tip) >= radius) return 0;
-        // The far end turns about the body's lateral axis through the bar's joint: its gap is A cos a + B sin a + gap(joint).
-        const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, dock);
-        const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, along);
-        const a: number = AutoMovieEngineVector3.dot(landing.normal, along);
-        const b: number = AutoMovieEngineVector3.dot(landing.normal, across);
-        const c: number = radius - gap(dock);
-        const reach: number = Math.hypot(a, b);
-        const phase: number = Math.atan2(b, a);
-        // The tail trails: a bar turns the way that carries its end toward the body's rear, never forward under the body.
-        const rear: number =
-          AutoMovieEngineVector3.dot(across, rearward) >= 0 ? 1 : -1;
-        const turn: number =
-          c >= reach
-            ? rear * limit
-            : Math.min(
-                ...[phase - Math.acos(c / reach), phase + Math.acos(c / reach)].map(
-                  (angle: number): number => {
-                    const wrapped: number = rear * angle;
-                    return (
-                      wrapped - 2 * Math.PI * Math.floor(wrapped / (2 * Math.PI))
-                    );
-                  },
-                ),
-              ) * rear;
-        const bounded: number = Math.max(-limit, Math.min(limit, turn));
-        // The bars beyond turn with this one about its joint.
-        const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.prepareAxisAngle(axis)((bounded * 180) / Math.PI);
-        for (let j: number = k + 1; j < points.length; ++j)
-          points[j] = AutoMovieEngineVector3.add(
-            dock,
-            AutoMovieEngineQuaternion.rotateVector(
-              rotation,
-              AutoMovieEngineVector3.subtract(points[j]!, dock),
-            ),
-          );
-        return bounded;
-      },
+    const turns: number[] = drapeQuadrupedTail(
+      points,
+      bars.map((bar: IQuadrupedTailBar): number => bar.radius),
+      axis,
+      rearward,
+      (point: IAutoMovieVector3): AutoMovieArchetypeQuadrupedFooting.ISurface =>
+        footing.landing(point, placement.rotation),
     );
     if (turns.every((turn: number): boolean => turn === 0)) return model;
 

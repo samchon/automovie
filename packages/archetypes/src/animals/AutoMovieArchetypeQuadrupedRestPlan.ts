@@ -42,8 +42,10 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
   /**
    * Authors the full stand, lower, hold and rise cycle at fixed footprints.
    *
-   * Supply the floor, three durations, trunk pitch, tail direction, fore and
-   * hind fold settings, normalized movement windows and complete carriers.
+   * Supply the floor, three durations, trunk pitch, fore and hind fold
+   * settings, normalized movement windows and complete carriers. The tail
+   * keeps its carriage on the hindquarters and drapes over the floor where the
+   * floor reaches it, as on the ground of a ride.
    */
   export interface IParams {
     /** Horizontal floor position on the model's `+Y` axis, in metres. */
@@ -64,9 +66,6 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
      */
     restPitch: number;
 
-    /** Resting tail direction from down toward `+Z`, −180° through 180°. */
-    tailDirection: number;
-
     /** Third and fourth bar directions shared by each fore or hind limb pair. */
     folded: Readonly<Record<"fore" | "hind", IFoldedDirections>>;
 
@@ -76,7 +75,10 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
      */
     windows: Readonly<Record<"body" | "fore" | "hind", IWindow>>;
 
-    /** Explicit carrier bone for each part at its place, none for a bone part; ears and tack included. */
+    /**
+     * Explicit carrier bone for each part at its place, none for a bone part
+     * or the part-skinned coat; ears and tack included.
+     */
     parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[];
 
     /** Explicit carrier bone for each source contact at its place. */
@@ -149,8 +151,10 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
      * @param t Time in seconds from the cycle's start, including both
      *   ends.
      * @returns A new pose sample and its support measurements.
-     * @throws {RangeError} For an out-of-range time, unattainable foot goals or
-     *   below-floor geometry.
+     * @throws {RangeError} For an out-of-range time, or, on the way down or
+     *   up, unattainable foot goals, a joint turned past its anatomical range
+     *   or below-floor geometry; the plan has already refused a resting pose
+     *   with any of them.
      */
     sample(t: number): ISample<Id, Dimension>;
   }

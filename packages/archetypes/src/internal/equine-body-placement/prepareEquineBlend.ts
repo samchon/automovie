@@ -12,6 +12,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
 import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
 
 /**
@@ -89,7 +90,9 @@ export function prepareEquineBlend<Id extends string, D extends string>(
     let parts: IAutoMovieModelPart[] = to.parts.map(
     (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
       const was: IAutoMovieModelPart | undefined = from.parts[index];
+      // A part skin stays where the model has it; its blended joint parts deform it.
       if (
+        skinnedArchetypePart(part) ||
         was?.transform === undefined ||
         was.transform === null ||
         part.transform === null
@@ -127,7 +130,7 @@ export function prepareEquineBlend<Id extends string, D extends string>(
     );
     parts = parts.map(
     (part: IAutoMovieModelPart): IAutoMovieModelPart =>
-      part.transform === null
+      part.transform === null || skinnedArchetypePart(part)
         ? part
         : {
             ...part,

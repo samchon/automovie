@@ -6,9 +6,10 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * The measured degrees of freedom each quadruped bar's joint takes its range
  * from: DeepMind's dm_control dog (`dm_control/suite/dog.xml`, Apache-2.0), the
  * one open quadruped rig that declares a range on every joint, with its axes
- * read per side in the dog's frame (no body of that model is turned, so each
- * joint's axis is its world axis). The rig projects each source axis onto the
- * bar's own anatomical axes at rest (`prepareQuadrupedJointLimit`).
+ * read per side in the dog's frame at its zero pose (no body of that model is
+ * turned there, so each joint's axis is its world axis). Each range is an
+ * offset from that zero pose; `prepareQuadrupedJointLimit` moves it to the
+ * rig's rest.
  *
  * The dog's limb joints map one to one: the hip onto the femur, the knee onto
  * the tibia, the ankle onto the hind cannon, the toe onto the hind pastern,

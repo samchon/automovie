@@ -13,6 +13,7 @@ import type {
 
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
 import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { ofQuadrupedEntityArchetype } from "./ofQuadrupedEntityArchetype";
 
@@ -60,6 +61,19 @@ describe("ofQuadrupedEntityArchetype", (): void => {
     }
     const ids: ReadonlySet<string> = new Set(entity.sites.map((site: IAutoMovieSite<AutoMovieQuadrupedLink>): string => site.id));
     assert.ok(entity.slots.every((slot: IAutoMovieMotionSlot.ISlot): boolean => ids.has(slot.site)));
+  });
+
+  test("puts each contact on the link that carries it in every ride", (): void => {
+    // The roper's head and horns targets ride the head; the heel target between the hocks the trunk.
+    const ox = AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE }, 1);
+    const sites: ReadonlyMap<string, AutoMovieQuadrupedLink> = new Map(
+      ofQuadrupedEntityArchetype(ox).sites.map(
+        (site: IAutoMovieSite<AutoMovieQuadrupedLink>): [string, AutoMovieQuadrupedLink] => [site.id, site.link],
+      ),
+    );
+    assert.equal(sites.get("head"), "head");
+    assert.equal(sites.get("horns"), "head");
+    assert.equal(sites.get("hind"), "trunk");
   });
 
   test("adds a pelvis contact only when asked", (): void => {

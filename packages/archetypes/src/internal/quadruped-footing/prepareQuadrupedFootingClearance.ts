@@ -2,6 +2,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
 import type { IQuadrupedFootingFramedPlane } from "./IQuadrupedFootingFramedPlane";
 import type { IQuadrupedFootingSource } from "./IQuadrupedFootingSource";
 import type { QuadrupedRestFloorPartFloor } from "./QuadrupedRestFloorPartFloor";
@@ -51,7 +52,10 @@ export function prepareQuadrupedFootingClearance(
         throw new RangeError(
           `Footing clearance needs a posed solid ${part.id}`,
         );
-      if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane")
+      if (
+        skinnedArchetypePart(part) ||
+        (part.geometry.type === "primitive" && part.geometry.shape.type === "plane")
+      )
         continue;
       const floor: QuadrupedRestFloorPartFloor = floors[index]!;
       const world: IAutoMovieTransform =

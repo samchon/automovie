@@ -264,6 +264,14 @@ export namespace AutoMovieArchetypeQuadruped {
      * reins do.
      */
     noddingContacts?: readonly string[];
+
+    /**
+     * The nodding contact ids the head itself carries, such as a roper's head
+     * and horns targets: where the head turns on the neck, they turn with the
+     * head, and the other nodding contacts, such as a lead's or a yoke's, stay
+     * on the neck. Every id must also be a nodding contact; none when absent.
+     */
+    headedContacts?: readonly string[];
   }
 
   /**

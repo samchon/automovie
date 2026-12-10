@@ -139,6 +139,12 @@ export function prepareQuadrupedSwingGoal(
       : swing.obstacleLift();
     const demand: IQuadrupedRidePoseGoal = {
       ...target,
+      // A hoof no foothold orients trails its cannon through the fold, as the fetlock flexes in swing.
+      ...(target.orientation === undefined &&
+      target.x === undefined &&
+      target.surface === undefined
+        ? { trailing: true }
+        : {}),
       lift: Math.max(going * swing.height + swing.baseLift, obstacleLift) * rise,
       fold: going * swing.fold * rise,
       load: swing.carried ? 0 : 1 - going * share,

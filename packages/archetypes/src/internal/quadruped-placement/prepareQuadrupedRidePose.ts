@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArticulatedRig,
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -80,6 +81,13 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   function end(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): QuadrupedRideTerminalBinding {
+    // The elbow's or stifle's declared flexion bounds the limb's reach band.
+    const joint: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]["joint"] | undefined =
+      pose.rig.bones.find(
+        (
+          each: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number],
+        ): boolean => each.bone === AutoMovieArchetypeQuadrupedBody.BONES[limb][1],
+      )?.joint;
     return ofQuadrupedRideTerminal(
       limb,
       source.limbs[limb],
@@ -87,6 +95,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         (part: IAutoMovieModelPart): boolean =>
           part.id === AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
       ),
+      joint?.type === "spherical" && joint.limit.type === "clinical"
+        ? (joint.limit.constraint.flexion ?? undefined)
+        : undefined,
     );
   }
   const ends: Readonly<
@@ -299,6 +310,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         goal.orientation,
         goal.x !== undefined,
         normal,
+        goal.trailing,
       );
       const x: number = goal.x ?? attachment.x;
       const offset: number = goal.lift + support.clearance;

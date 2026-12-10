@@ -87,8 +87,6 @@ export function QuadrupedPoseAngles(
   const order: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
     ...reader.bones,
   ];
-  const tail: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
-    AutoMovieArchetypeQuadrupedBody.TAIL;
   if (
     count + strangers.length !== order.length ||
     order.some(
@@ -155,8 +153,6 @@ export function QuadrupedPoseAngles(
       root === undefined
         ? AutoMovieEngineQuaternion.identity()
         : AutoMovieEngineQuaternion.normalize(root.rotation);
-    // A tail goal is its last caudal bar's: each caudal joint, from the dock out, takes an equal share of the whole turn.
-    let curl: IAutoMovieQuaternion | undefined;
     for (const bone of order) {
       const place: number = QUADRUPED_SKELETON_INDEX[bone];
       const node: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] =
@@ -170,16 +166,13 @@ export function QuadrupedPoseAngles(
         node.rest.rotation,
       );
       const goal: QuadrupedPosePlanGoal | undefined = goals[place];
-      const caudal: boolean = tail.includes(bone);
-      let desired: IAutoMovieQuaternion;
+      // A bar without a goal is carried.
       if (goal === undefined) {
-        // A bar without a goal is carried, but a caudal bar past the dock takes one more share of the curl.
-        if (curl === undefined || !caudal) {
-          current[place] = carried;
-          continue;
-        }
-        desired = AutoMovieEngineQuaternion.multiply(curl, carried);
-      } else if (goal.kind === "rotation") {
+        current[place] = carried;
+        continue;
+      }
+      let desired: IAutoMovieQuaternion;
+      if (goal.kind === "rotation") {
         const q: IAutoMovieQuaternion = goal.rotation;
         const length: number = Math.hypot(q.x, q.y, q.z, q.w);
         if (length <= 0)
@@ -209,16 +202,6 @@ export function QuadrupedPoseAngles(
       } else {
         goal satisfies never;
         throw new RangeError(`Unknown quadruped ${bone} orientation goal`);
-      }
-      if (goal !== undefined && caudal) {
-        curl = AutoMovieEngineQuaternion.prepareSlerp(
-          AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineQuaternion.multiply(
-            desired,
-            AutoMovieEngineQuaternion.inverse(carried),
-          ),
-        )(1 / tail.length);
-        desired = AutoMovieEngineQuaternion.multiply(curl, carried);
       }
       const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(node.rest.rotation),

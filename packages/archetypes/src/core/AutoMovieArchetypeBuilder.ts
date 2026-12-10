@@ -4,6 +4,7 @@ import type {
   IAutoMovieBodyDrag,
   IAutoMovieGeometry,
   IAutoMovieMesh,
+  IAutoMovieMeshPartSkin,
   IAutoMoviePrimitiveShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -18,6 +19,7 @@ import { NEUTRAL_ARCHETYPE_COLOR } from "../internal/model-assembly/NEUTRAL_ARCH
 import { addArchetypeBuilderPart } from "../internal/model-assembly/addArchetypeBuilderPart";
 import { admitBuilderFractures } from "../internal/model-assembly/admitBuilderFractures";
 import { appendArchetypeConvexCell } from "../internal/model-assembly/appendArchetypeConvexCell";
+import { appendArchetypePartSkin } from "../internal/model-assembly/appendArchetypePartSkin";
 import { appendArchetypeRod } from "../internal/model-assembly/appendArchetypeRod";
 import { buildArchetypeModel } from "../internal/model-assembly/buildArchetypeModel";
 import { createArchetypeBuilderParts } from "../internal/model-assembly/createArchetypeBuilderParts";
@@ -204,6 +206,33 @@ export class AutoMovieArchetypeBuilder<
       options?.rotation,
       options,
     );
+    return this;
+  }
+
+  /**
+   * A display skin over parts already laid: one mesh whose vertices follow
+   * those parts as they move (`IAutoMovieMeshPartSkin`), as an animal's coat
+   * runs unbroken over the bars of its limbs. The builder binds each joint at
+   * the placement its part has at rest. The skin has no mass and no collider,
+   * and no carrier or link moves it; its joint parts keep their mass and
+   * colliders, and a producer makes the parts it covers transparent.
+   *
+   * @param id Part id, unique in the archetype.
+   * @param mesh The surface at rest, in the model's metres.
+   * @param skin The joint part ids and each vertex's four influences, grouped
+   *   in fours.
+   * @param options Colour.
+   * @returns This builder.
+   * @throws {Error} When the id repeats one already used, or a joint names no
+   *   part laid before, a producer's defect.
+   */
+  public partSkin(
+    id: string,
+    mesh: Omit<IAutoMovieMesh, "partSkin">,
+    skin: Omit<IAutoMovieMeshPartSkin, "binds">,
+    options?: Pick<AutoMovieArchetypeBuilder.IOptions, "color">,
+  ): this {
+    appendArchetypePartSkin(this.#inventory, id, mesh, skin, options);
     return this;
   }
 

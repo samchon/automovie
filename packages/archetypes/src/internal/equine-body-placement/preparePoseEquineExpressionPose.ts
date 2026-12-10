@@ -183,8 +183,10 @@ export function preparePoseEquineExpressionPose(
       betweenQuadrupedRigDelta(current, carried);
     const parts: IAutoMovieModelPart[] = animal.parts.map(
       (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
-        const carrier: AutoMovieArchetypeQuadrupedBody.Bone =
-          prepared.parts[index]!;
+        const carrier: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
+          prepared.parts[index];
+        // A part skin stays where the model has it; its joint parts deform it.
+        if (carrier === undefined) return copyApplyQuadrupedCarrierPose(part);
         const source: IAutoMovieTransform =
           part.transform ??
           AutoMovieArchetypeFrame.upright(ZERO);

@@ -1,0 +1,119 @@
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
+import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
+import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
+import type { IQuadrupedSkinBar } from "./IQuadrupedSkinBar";
+import type { IQuadrupedSkinMesh } from "./IQuadrupedSkinMesh";
+import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
+import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
+import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
+import { normalsQuadrupedSkin } from "./normalsQuadrupedSkin";
+import { stationsQuadrupedSkin } from "./stationsQuadrupedSkin";
+import { tubeQuadrupedSkin } from "./tubeQuadrupedSkin";
+
+/**
+ * Lay a quadruped's coat as one continuous skin over the bars it hides, bound
+ * to those bars as joint parts (`AutoMovieArchetypeBuilder.partSkin`), as
+ * MuJoCo's dog lays its skin over its rigid bodies (dm_control
+ * `suite/dog.xml`). The torso runs from the hindquarters' rear dome to the
+ * trunk's front dome and bends at the lumbosacral joint. The neck runs from
+ * inside the trunk to the poll, where it blends half into the head and ends
+ * flat inside the head's round end. Each limb runs from a dome at its top,
+ * where it blends half into the blade or the hindquarters it hangs from,
+ * through its joints to the flat sole. Each section is the hidden bar's own:
+ * the barrel's oval section on the torso, each bone's radius on a limb. The
+ * head, the withers, the face and the tail stay rigid and visible.
+ *
+ * @param builder The builder that has laid the body's bars.
+ * @param body The species' body.
+ * @param rig The rest rig the bars were laid from.
+ * @param h The withers height, metres.
+ */
+export function layQuadrupedSkin<Affordance extends string, D extends string>(
+  builder: AutoMovieArchetypeBuilder<Affordance, D>,
+  body: AutoMovieArchetypeQuadrupedBody.IBody,
+  rig: AutoMovieArchetypeQuadrupedBody.IRig,
+  h: number,
+): void {
+  const joints: string[] = [];
+  function place(id: string): number {
+    const found: number = joints.indexOf(id);
+    if (found !== -1) return found;
+    joints.push(id);
+    return joints.length - 1;
+  }
+  const mesh: IQuadrupedSkinMesh = {
+    positions: [],
+    indices: [],
+    boneIndices: [],
+    weights: [],
+  };
+
+  const parents: Readonly<
+    Record<QuadrupedAttachmentsParent, IQuadrupedAttachmentsBarrel>
+  > = solidsQuadrupedAttachments(rig);
+  const { halfWidth, halfDepth } = rig.barrel;
+  tubeQuadrupedSkin(mesh, {
+    stations: stationsQuadrupedSkin(
+      [parents.hindquarters.to, parents.trunk.from, parents.trunk.to],
+      [
+        { joint: place("hindquarters"), across: halfWidth, along: halfDepth },
+        { joint: place("trunk"), across: halfWidth, along: halfDepth },
+      ],
+    ),
+    sides: QUADRUPED_BARREL_SIDES,
+    start: halfDepth,
+    end: halfDepth,
+  });
+  tubeQuadrupedSkin(mesh, {
+    stations: stationsQuadrupedSkin(
+      [rig.neck, rig.poll],
+      [{ joint: place("neck"), across: rig.neckRadius, along: rig.neckRadius }],
+      place("trunk"),
+      place("head"),
+    ),
+    sides: QUADRUPED_SKIN_SIDES,
+    start: rig.neckRadius,
+    end: 0,
+  });
+  const radii: readonly number[] = [
+    body.bones.upperLimb * h,
+    body.bones.lowerLimb * h,
+    body.bones.cannon * h,
+    body.bones.pastern * h,
+  ];
+  for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
+    tubeQuadrupedSkin(mesh, {
+      stations: stationsQuadrupedSkin(
+        rig.limbs[limb],
+        AutoMovieArchetypeQuadrupedBody.BONES[limb].map(
+          (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): IQuadrupedSkinBar => ({
+            joint: place(bone),
+            across: radii[k]!,
+            along: radii[k]!,
+          }),
+        ),
+        place(
+          limb === "leftFore" || limb === "rightFore"
+            ? QUADRUPED_SCAPULA_BONES[limb]
+            : "hindquarters",
+        ),
+      ),
+      sides: QUADRUPED_SKIN_SIDES,
+      start: radii[0]!,
+      end: 0,
+    });
+  builder.partSkin(
+    "skin",
+    {
+      positions: mesh.positions,
+      normals: normalsQuadrupedSkin(mesh),
+      uvs: null,
+      indices: mesh.indices,
+      skin: null,
+    },
+    { joints, boneIndices: mesh.boneIndices, weights: mesh.weights },
+    { color: body.colors.coat },
+  );
+}
