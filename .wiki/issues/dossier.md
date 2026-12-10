@@ -421,7 +421,7 @@ The lead pushed cf983df729 (the commit of 18:12:53, 107 commits on 746af2276d), 
 - `build` 48512320334 (ended 18:17:53) finished every package but motions: evidence, interface, template, engine, ingest, recovery, render, cli, viewer, archetypes and human. motions failed on the TS2322, the TS12028 at `prepareSupportWalk.ts:48`, the TS2339 at `:92`, and two new TS2339 at `bakeHumanSimulationWindow.ts:270` and `:290`. Those two read `prepareCompletedOwnership` and `prepareCompletedBodyAt` from `AutoMovieEnginePhysicsCache`. Both are `public` and tagged `@internal` (`AutoMovieEnginePhysicsCache.ts:151` and `:214`), and `config/tsconfig.json:10` sets `stripInternal`, so engine's built declarations omit them. motion-core's f6f0761d38 (17:53) builds motions against those declarations, where motions had compiled engine's source; `test-build` and `website`, which read source, do not report them.
 - `e2e` 48512320421 failed on the same five motions errors when it built.
 - `campaign-cli-startup` 48512320306 failed at 18:21:14 on the same five motions errors in its "Build head" step.
-`test-run` 48512320228 was in progress and `campaign-capture` 48512320436 pending at 18:25:21.
+`test-run` 48512320228 was still in progress and `campaign-capture` 48512320436 pending at 18:35:59; 746af2276d's 48502173580, ahead of it, was on "Verdicts of the first half of the cases" between 18:34:39 and 18:35:10.
 
 The runs of 9088fc796e, the head before, with the latest earlier run where one is named (earlier heads' lists are in this page's git history):
 
