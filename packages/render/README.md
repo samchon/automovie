@@ -34,7 +34,7 @@ Each pass a production hands to a control adapter is drawn with the convention b
 | `normal` | Camera-space normals from three's `MeshNormalMaterial` |
 | `outline` | Inverted-hull edges 0.02 m wide |
 | `mask` | Semantic palette, whose digest and entries the record lists, or positional colours when the scene carries no palette |
-| `pose` | OpenPose COCO-18 joints with 21-keypoint hands, drawn as DWPose draws them: nose, eyes, ears, shoulders at the upper-arm heads, ellipse sticks 4 px wide in the BODY_18 palette. `pose=bone-segments` selects the older white bone-connection lines |
+| `pose` | OpenPose COCO-18 joints with 21-keypoint hands, drawn as DWPose draws them on black: shoulders at the upper-arm heads, the neck at their midpoint, eyes at the eye bones, nose and ears at MakeHuman's facial proportions of the eye spacing, ellipse sticks 4 px wide in the BODY_18 palette. Skinned rigs, polygon figures and instanced polygon crowds all draw. `pose=bone-segments` selects the older white bone-connection lines |
 | `albedo` | Base colour without lighting |
 | `graphics` | Straight-alpha overlay graphics |
 

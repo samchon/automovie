@@ -62,7 +62,7 @@ function fakeRenderer(): {
   }) as never;
 }
 
-/** A one-bone-chain skeleton standing at the origin, facing the camera. */
+/** A one-bone-chain skeleton standing at the origin, facing the camera at +Z, its left toward +X. */
 function rig(): THREE.Scene {
   const scene: THREE.Scene = new THREE.Scene();
   const hips: THREE.Bone = new THREE.Bone();
@@ -78,11 +78,11 @@ function rig(): THREE.Scene {
   hips.add(head);
   const leftUpperArm = new THREE.Bone();
   leftUpperArm.name = "leftUpperArm";
-  leftUpperArm.position.set(-0.2, 0.45, 0);
+  leftUpperArm.position.set(0.2, 0.45, 0);
   hips.add(leftUpperArm);
   const rightUpperArm = new THREE.Bone();
   rightUpperArm.name = "rightUpperArm";
-  rightUpperArm.position.set(0.2, 0.45, 0);
+  rightUpperArm.position.set(-0.2, 0.45, 0);
   hips.add(rightUpperArm);
   const mesh: THREE.SkinnedMesh = new THREE.SkinnedMesh(
     new THREE.BoxGeometry(0.1, 0.1, 0.1),
@@ -159,7 +159,7 @@ describe("drawPoseCoco18Pass", (): void => {
     assert.ok(nonZero > 0);
   });
 
-  test("emits nothing for a scene without skinned skeletons", (): void => {
+  test("emits nothing for a scene without figures", (): void => {
     const renderer = fakeRenderer();
     const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
     drawPoseCoco18Pass(

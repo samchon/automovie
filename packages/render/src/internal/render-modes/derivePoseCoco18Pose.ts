@@ -2,6 +2,8 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IPoseCoco18Pose } from "./IPoseCoco18Pose";
+import type { IPoseFigure } from "./IPoseFigure";
+import { POSE_COCO18_FACE } from "./POSE_COCO18_FACE";
 
 /**
  * Derive a posed skeleton's OpenPose BODY_18 joints and 21-keypoint hands
@@ -11,15 +13,20 @@ import type { IPoseCoco18Pose } from "./IPoseCoco18Pose";
  * wrists the hands, hips the thighs, knees the shins, ankles the feet. The
  * neck is the shoulders' midpoint, as DWPose computes it from the detected
  * shoulders — never the neck bone. Eyes are the eye bones. Nose and ears have
- * no bones: they are placed on the head frame the eye midpoint, the head bone
- * and the torso direction span, at fixed proportions of the eye spacing, so a
- * rig without eye bones still draws a face from its head. A fingertip extends
- * its distal bone by one distal segment along the bone's direction. A bone a
- * rig omits produces no joint.
+ * no bones: they are placed in the head frame at `POSE_COCO18_FACE`'s
+ * proportions of the eye spacing, measured on MakeHuman's base mesh. The frame
+ * is `up` from the neck to the head joint, `side` along the eye bones (else
+ * the shoulders) toward the figure's left, and `forward` the eyes' offset from
+ * the head joint (else `side × up` times the figure's handedness: a body's
+ * left, up and forward are right-handed, a mirrored body's left-handed). A rig
+ * without eye bones places them at the same proportions of the head joint's
+ * height above the neck. The face needs the head and both shoulders. A
+ * fingertip extends its distal bone by one distal segment along the bone's
+ * direction. A bone a rig omits produces no joint.
  */
-export function derivePoseCoco18Pose(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Vector3>,
-): IPoseCoco18Pose {
+export function derivePoseCoco18Pose(figure: IPoseFigure): IPoseCoco18Pose {
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Vector3> =
+    figure.bones;
   const leftShoulder: THREE.Vector3 | undefined = bones.get("leftUpperArm");
   const rightShoulder: THREE.Vector3 | undefined = bones.get("rightUpperArm");
   const neck: THREE.Vector3 | null =
@@ -35,52 +42,71 @@ export function derivePoseCoco18Pose(
   let rightEye: THREE.Vector3 | null = null;
   let leftEar: THREE.Vector3 | null = null;
   let rightEar: THREE.Vector3 | null = null;
-  if (head !== undefined) {
-    const eyeMid: THREE.Vector3 =
+  if (
+    head !== undefined &&
+    leftShoulder !== undefined &&
+    rightShoulder !== undefined &&
+    neck !== null
+  ) {
+    const up: THREE.Vector3 = head.clone().sub(neck).normalize();
+    const eyes: readonly [THREE.Vector3, THREE.Vector3] | null =
       leftEyeBone !== undefined && rightEyeBone !== undefined
-        ? leftEyeBone.clone().add(rightEyeBone).multiplyScalar(0.5)
-        : head.clone();
-    const anchor: THREE.Vector3 | undefined =
-      neck ?? bones.get("spine") ?? bones.get("hips");
-    const up: THREE.Vector3 =
-      anchor === undefined
-        ? new THREE.Vector3(0, 1, 0)
-        : head.clone().sub(anchor).normalize();
-    if (up.lengthSq() === 0) up.set(0, 1, 0);
-    // The eyes sit in front of the head joint, so their offset from it,
-    // perpendicular to the torso, is the direction the face looks.
-    const gaze: THREE.Vector3 = eyeMid
-      .clone()
-      .sub(head)
-      .addScaledVector(up, -eyeMid.clone().sub(head).dot(up));
-    const forward: THREE.Vector3 =
-      gaze.lengthSq() === 0 ? new THREE.Vector3(0, 0, 1) : gaze.normalize();
-    const side: THREE.Vector3 = new THREE.Vector3()
-      .crossVectors(up, forward)
-      .normalize();
+        ? [leftEyeBone, rightEyeBone]
+        : null;
+    const [left, right]: readonly [THREE.Vector3, THREE.Vector3] = eyes ?? [
+      leftShoulder,
+      rightShoulder,
+    ];
+    const side: THREE.Vector3 = left.clone().sub(right);
+    side.addScaledVector(up, -side.dot(up)).normalize();
     const spacing: number =
-      leftEyeBone !== undefined && rightEyeBone !== undefined
-        ? leftEyeBone.distanceTo(rightEyeBone)
-        : Math.max(
-            anchor === undefined ? 1 : head.distanceTo(anchor),
-            1e-6,
-          ) * 0.35;
-    if (leftEyeBone !== undefined && rightEyeBone !== undefined) {
-      leftEye = leftEyeBone.clone();
-      rightEye = rightEyeBone.clone();
-    } else {
-      leftEye = eyeMid.clone().addScaledVector(side, -spacing / 2);
-      rightEye = eyeMid.clone().addScaledVector(side, spacing / 2);
-    }
-    nose = eyeMid.clone().addScaledVector(forward, spacing * 0.8);
+      eyes === null
+        ? head.distanceTo(neck) * POSE_COCO18_FACE.spacing
+        : left.distanceTo(right);
+    // The eyes sit in front of the head joint, so their offset from it,
+    // perpendicular to `up`, is the way the face looks, a mirrored figure's
+    // too; without eyes, the placement's handedness turns `side × up`.
+    const gaze: THREE.Vector3 =
+      eyes === null
+        ? new THREE.Vector3()
+        : left.clone().add(right).multiplyScalar(0.5).sub(head);
+    gaze.addScaledVector(up, -gaze.dot(up));
+    const forward: THREE.Vector3 =
+      gaze.lengthSq() === 0
+        ? new THREE.Vector3()
+            .crossVectors(side, up)
+            .multiplyScalar(figure.handedness)
+            .normalize()
+        : gaze.normalize();
+    const eyeMid: THREE.Vector3 =
+      eyes === null
+        ? head
+            .clone()
+            .addScaledVector(up, spacing * POSE_COCO18_FACE.eyes.up)
+            .addScaledVector(forward, spacing * POSE_COCO18_FACE.eyes.forward)
+        : left.clone().add(right).multiplyScalar(0.5);
+    leftEye =
+      eyes === null
+        ? eyeMid.clone().addScaledVector(side, spacing / 2)
+        : left.clone();
+    rightEye =
+      eyes === null
+        ? eyeMid.clone().addScaledVector(side, -spacing / 2)
+        : right.clone();
+    nose = eyeMid
+      .clone()
+      .addScaledVector(up, spacing * POSE_COCO18_FACE.nose.up)
+      .addScaledVector(forward, spacing * POSE_COCO18_FACE.nose.forward);
     leftEar = eyeMid
       .clone()
-      .addScaledVector(side, -spacing * 1.3)
-      .addScaledVector(forward, -spacing * 0.3);
+      .addScaledVector(side, spacing * POSE_COCO18_FACE.ear.side)
+      .addScaledVector(up, spacing * POSE_COCO18_FACE.ear.up)
+      .addScaledVector(forward, spacing * POSE_COCO18_FACE.ear.forward);
     rightEar = eyeMid
       .clone()
-      .addScaledVector(side, spacing * 1.3)
-      .addScaledVector(forward, -spacing * 0.3);
+      .addScaledVector(side, -spacing * POSE_COCO18_FACE.ear.side)
+      .addScaledVector(up, spacing * POSE_COCO18_FACE.ear.up)
+      .addScaledVector(forward, spacing * POSE_COCO18_FACE.ear.forward);
   }
 
   const body: (THREE.Vector3 | null)[] = [

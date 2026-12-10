@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanSkeleton,
@@ -6,7 +7,10 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
+import type { IPoseFigure } from "../render-modes/IPoseFigure";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { readPoseHandedness } from "../render-modes/readPoseHandedness";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
@@ -295,6 +299,29 @@ export function buildHumanPolygon(
   }
   const frontAt: (y: number, z: number) => number | undefined =
     prepareHumanPolygonFront(headMesh.geometry, headBox);
+  // The pose pass reads the joints from the groups the pose places at them,
+  // and the handedness from the head group's placement, which carries every
+  // ancestor's; a disposed drawing has no groups left and draws no figure.
+  HUMANOID_JOINT_SOURCES.set(
+    object,
+    (needed: ReadonlySet<string>): IPoseFigure[] => {
+      const joints: Map<AutoMovieHumanoidBone, THREE.Vector3> = new Map();
+      for (const [bone, group] of groups)
+        if (needed.has(bone))
+          joints.set(
+            bone as AutoMovieHumanoidBone,
+            new THREE.Vector3().setFromMatrixPosition(group.matrixWorld),
+          );
+      return [
+        {
+          bones: joints,
+          handedness: readPoseHandedness(
+            (groups.get("head") ?? object).matrixWorld,
+          ),
+        },
+      ];
+    },
+  );
   const drawing: IHumanPolygonDrawing = {
     object,
     surface,
