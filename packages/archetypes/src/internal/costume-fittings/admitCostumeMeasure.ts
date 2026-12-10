@@ -11,11 +11,12 @@ import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";
 export function admitCostumeMeasure(
   kind: AutoMovieArchetypeArmour.Kind,
   measure: Partial<IAutoMovieBodyMeasure>,
-): void {
+): AutoMovieArchetypeRefusal[] {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   for (const field of ARMOUR_MEASURE_FIELDS[kind]) {
     const value: number | undefined = measure[field];
     if (value === undefined || value <= 0)
-      throw new AutoMovieArchetypeRefusal({
+      errors.push(new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "armour",
         axis: `measure.${field}`,
@@ -23,7 +24,7 @@ export function admitCostumeMeasure(
         feasible: null,
         reason: `${kind} needs a positive ${field} in metres`,
         fix: `supply the body's measured ${field} above zero`,
-      });
+      }));
   }
   const shoulder: number | undefined = measure.shoulderHeight;
   const waist: number | undefined = measure.waistHeight;
@@ -31,9 +32,11 @@ export function admitCostumeMeasure(
     kind === "cuirass" &&
     shoulder !== undefined &&
     waist !== undefined &&
+    shoulder > 0 &&
+    waist > 0 &&
     shoulder <= waist
   )
-    throw new AutoMovieArchetypeRefusal({
+    errors.push(new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "armour",
       axis: "measure.shoulderHeight",
@@ -42,5 +45,6 @@ export function admitCostumeMeasure(
       reason:
         "a cuirass needs the shoulders above the waist to have a positive height",
       fix: "supply canonical body heights with shoulderHeight above waistHeight",
-    });
+    }));
+  return errors;
 }

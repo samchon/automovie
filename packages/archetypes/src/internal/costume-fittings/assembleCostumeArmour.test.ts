@@ -17,7 +17,7 @@ import type {
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
-import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { requireTestArmour } from "../test/archetypes/requireTestArmour";
 import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";
 import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
 import { COSTUME_ARMOUR_PIECES } from "./COSTUME_ARMOUR_PIECES";
@@ -238,7 +238,7 @@ describe("assembleCostumeArmour", (): void => {
   });
 
   test("wears a gauntlet's cuff and back of the hand on the hand and its fingers and thumb on their own bones, all onto the hand's centre", (): void => {
-    const gauntlet: AssembleCostumeArmourModel = AutoMovieArchetypeArmour.create({
+    const gauntlet: AssembleCostumeArmourModel = requireTestArmour({
       kind: "gauntlet",
       id: "gauntlet",
       measure: MEASURE,
@@ -277,7 +277,7 @@ describe("assembleCostumeArmour", (): void => {
     const body: IAssembleCostumeArmourWearer = wearer();
     for (const slot of COSTUME_ARMOUR_SLOTS)
       for (const kind of COSTUME_ARMOUR_PIECES[slot]) {
-        const catalogue: AssembleCostumeArmourModel = AutoMovieArchetypeArmour.create({
+        const catalogue: AssembleCostumeArmourModel = requireTestArmour({
           kind,
           id: `${slot}-${kind}`,
         });
@@ -293,7 +293,7 @@ describe("assembleCostumeArmour", (): void => {
               subject: "knight",
               body,
               pieces: {
-                [slot]: AutoMovieArchetypeArmour.create({
+                [slot]: requireTestArmour({
                   kind,
                   id: `${slot}-${kind}`,
                   measure: other,

@@ -1,8 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieArchetypeError,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
+  IAutoMovieValidation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
@@ -255,15 +257,14 @@ export namespace AutoMovieArchetypeArmour {
    * @param seed The seed that picks the read piece left free and draws every
    *   dimension left free inside its band; absent, the first piece and the
    *   middle of each band.
-   * @returns The piece, with its record (`IRecord`).
-   * @throws {AutoMovieArchetypeRefusal} For an unsupported piece/dimension,
-   *   invalid used body measures, inverted cuirass heights or a mail
-   *   mass/coverage that cannot contain a positive wall and cavity.
+   * @returns The piece and its record, or errors for independently invalid
+   *   catalogue, dimension and fit inputs. A usable input can also refuse
+   *   when its selected shell cannot realize a positive wall and cavity.
    */
   export function create(
     params: AutoMovieArchetypeArmour.IParams,
     seed?: number,
-  ): AutoMovieArchetype<Affordance, Dimension> {
+  ): IAutoMovieValidation<IAssemblyModel, IAutoMovieArchetypeError> {
     return createArmourArchetype(params, seed);
   }
 

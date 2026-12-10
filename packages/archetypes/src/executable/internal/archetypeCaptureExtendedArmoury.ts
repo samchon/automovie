@@ -50,8 +50,16 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     archetypeCaptureKinds(
       "armour",
       AutoMovieArchetypeArmour.KINDS,
-      (kind: AutoMovieArchetypeArmour.Kind): AutoMovieArchetype =>
-        AutoMovieArchetypeArmour.create({ kind }),
+      (kind: AutoMovieArchetypeArmour.Kind): AutoMovieArchetype => {
+        const result: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+          AutoMovieArchetypeArmour.create({ kind });
+        if (!result.success)
+          throw new AggregateError(
+            result.errors,
+            `The ${kind} capture requires an admitted armour model`,
+          );
+        return result.data;
+      },
     ),
     ),
   };

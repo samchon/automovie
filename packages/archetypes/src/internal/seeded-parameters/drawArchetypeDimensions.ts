@@ -4,28 +4,37 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
 import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
+import { reportArchetypeDrawError } from "./reportArchetypeDrawError";
 
 /** Admit fixed and drawn dimensions against their declared bands and units. */
 export function drawArchetypeDimensions<Dimension extends string, Drawn extends Dimension>(
   archetype: string,
   state: IArchetypeDrawState<Dimension>,
   bands: Readonly<Partial<Record<Drawn, IAutoMovieArchetypeBand>>>,
-  family: Readonly<Record<string, Readonly<Partial<Record<string, IAutoMovieArchetypeBand>>>>> = {},
+  family?: Readonly<Record<string, Readonly<Partial<Record<string, IAutoMovieArchetypeBand>>>>>,
 ): Partial<Record<Drawn, number>> {
   // A dimension another variant of the producer has, fixed on a variant that lacks it, is a request this variant cannot honour.
   const given: Readonly<Record<string, unknown>> = state.fixed;
-  for (const variant of Object.values(family))
-    for (const name of Object.keys(variant))
-      if (given[name] !== undefined && !Object.hasOwn(bands, name))
-        throw new AutoMovieArchetypeRefusal({
-          kind: "parameter",
-          archetype: archetype,
-          axis: name,
-          value: given[name],
-          feasible: { kind: "alternatives", values: Object.keys(bands) },
-          reason: `${name} is not a dimension of this variant`,
-          fix: `leave ${name} out, or choose the variant that has it`,
-        });
+  if (family !== undefined) {
+    let reported: Set<string> | undefined;
+    for (const variant of Object.values(family))
+      for (const name of Object.keys(variant))
+        if (given[name] !== undefined && !Object.hasOwn(bands, name) && reported?.has(name) !== true) {
+          if (state.errors !== undefined) (reported ??= new Set()).add(name);
+          reportArchetypeDrawError(
+            state.errors,
+            new AutoMovieArchetypeRefusal({
+              kind: "parameter",
+              archetype,
+              axis: name,
+              value: given[name],
+              feasible: { kind: "alternatives", values: Object.keys(bands) },
+              reason: `${name} is not a dimension of this variant`,
+              fix: `leave ${name} out, or choose the variant that has it`,
+            }),
+          );
+        }
+  }
 
   const values: Partial<Record<Drawn, number>> = {};
   for (const name of ownArchetypeRecordKeys(bands)) {
@@ -37,21 +46,26 @@ export function drawArchetypeDimensions<Dimension extends string, Drawn extends 
       );
     const fixed: number | undefined = state.fixed[name];
     if (fixed !== undefined) {
-      if (fixed < band.minimum || fixed > band.maximum)
-        throw new AutoMovieArchetypeRefusal({
-          kind: "parameter",
-          archetype: archetype,
-          axis: name,
-          value: fixed,
-          feasible: {
-            kind: "range",
-            minimum: band.minimum,
-            maximum: band.maximum,
-            unit: band.unit,
-          },
-          reason: `${name} of ${fixed} lies outside the band of ${band.source}`,
-          fix: `set ${name} inside its band, or leave it out to draw it from the seed`,
-        });
+      if (fixed < band.minimum || fixed > band.maximum) {
+        reportArchetypeDrawError(
+          state.errors,
+          new AutoMovieArchetypeRefusal({
+            kind: "parameter",
+            archetype,
+            axis: name,
+            value: fixed,
+            feasible: {
+              kind: "range",
+              minimum: band.minimum,
+              maximum: band.maximum,
+              unit: band.unit,
+            },
+            reason: `${name} of ${fixed} lies outside the band of ${band.source}`,
+            fix: `set ${name} inside its band, or leave it out to draw it from the seed`,
+          }),
+        );
+        continue;
+      }
       values[name] = fixed;
     } else if (state.root === null) {
       const sum: number = band.minimum + band.maximum;

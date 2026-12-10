@@ -5,6 +5,7 @@ import { recordDerivedArchetypeDimension } from "../internal/seeded-parameters/r
 import { selectArchetypeCatalogueModel } from "../internal/seeded-parameters/selectArchetypeCatalogueModel";
 import { snapshotArchetypeDrawProvenance } from "../internal/seeded-parameters/snapshotArchetypeDrawProvenance";
 import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
+import type { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
 
 /**
@@ -35,15 +36,18 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
    *   midpoints and the first catalogue entries.
    * @param fixed Optional finite author values in the producer's units. An
    *   absent or undefined value is drawn from the selected band.
+   * @param errors An enclosing construction's error collection. A producer
+   *   that supplies it must check the collection before using drawn values.
    */
   public constructor(
     archetype: string,
     units: Readonly<Record<Dimension, AutoMovieArchetypeDrawSession.Unit>>,
     seed: number | undefined,
     fixed: NoInfer<Partial<Record<Dimension, number | undefined>>> | undefined = undefined,
+    errors?: AutoMovieArchetypeRefusal[],
   ) {
     this.archetype = archetype;
-    this.#draw = createArchetypeDrawState(archetype, units, seed, fixed);
+    this.#draw = createArchetypeDrawState(archetype, units, seed, fixed, errors);
   }
 
   /**

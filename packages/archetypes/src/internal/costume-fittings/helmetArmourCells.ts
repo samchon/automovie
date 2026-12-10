@@ -10,6 +10,7 @@ import type { IArmourProfileCell } from "./IArmourProfileCell";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
 import { radialArmourCell } from "./radialArmourCell";
+import { refuseArmourProfile } from "./refuseArmourProfile";
 
 /**
  * A real faceted bowl, its declared face/neck openings and a brim.
@@ -134,7 +135,8 @@ export function helmetArmourCells(
       const radiusA: number = Math.hypot(innerA.x / outerX, innerA.z / outerZ);
       const radiusB: number = Math.hypot(innerB.x / outerX, innerB.z / outerZ);
       if (radiusA <= 0 || radiusA >= 1 || radiusB <= 0 || radiusB >= 1)
-        throw new RangeError(
+        refuseArmourProfile(
+          profile.kind,
           "The selected brim rim cannot contain the actual padded bowl base with a positive shared wall joint",
         );
       const outer: IAutoMovieVector3[] = [

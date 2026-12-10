@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /** A draw session's seed, fixed inputs, values and provenance. */
@@ -8,6 +9,7 @@ export interface IArchetypeDrawState<Dimension extends string> {
   >;
   readonly root: string | null;
   readonly fixed: Readonly<Partial<Record<Dimension, number | undefined>>>;
+  readonly errors: AutoMovieArchetypeRefusal[] | undefined;
   readonly values: Partial<Record<Dimension, number>>;
   readonly bands: Partial<Record<Dimension, IAutoMovieArchetypeBand>>;
   readonly models: Record<string, string>;

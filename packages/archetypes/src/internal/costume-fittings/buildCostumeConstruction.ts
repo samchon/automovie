@@ -1,7 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieValidation,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -30,25 +33,25 @@ import { createArmourProfile } from "./createArmourProfile";
  * @param seed Uses the original named draw session to resolve omitted
  *   settings.
  * @param cellsOf Builds the hollow costume shell cells.
- * @returns The digital model and its authored contact frames.
- * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
- *   cannot use.
+ * @returns The fitted model or independent errors for the selected profile.
  */
 export function buildCostumeConstruction(
   kind: AutoMovieArchetypeArmour.Kind,
   params: Omit<AutoMovieArchetypeArmour.IParams, "kind">,
   seed: number | undefined,
   cellsOf: (profile: IArmourProfileProfile) => readonly IArmourProfileCell[],
-): AutoMovieArchetype<
-  AutoMovieArchetypeArmour.Affordance,
-  AutoMovieArchetypeArmour.Dimension
+): IAutoMovieValidation<
+  AutoMovieArchetypeArmour.IAssemblyModel,
+  AutoMovieArchetypeRefusal
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension>(
       "armour",
       ARMOUR_UNITS,
       seed,
       params,
+      errors,
     );
 
   const model: AutoMovieArchetypeDrawSession.IModel<
@@ -63,33 +66,25 @@ export function buildCostumeConstruction(
     ...draw.dimensions(ARMOUR_BANDS[kind], ARMOUR_BANDS),
     ...model.figures,
   };
+  const m: Partial<IAutoMovieBodyMeasure> | undefined = params.measure;
+  if (m !== undefined) errors.push(...admitCostumeMeasure(kind, m));
+  if (errors.length !== 0) return { success: false, errors };
+  if (model.name === undefined)
+    throw new Error(`Missing armour catalogue for ${kind}`);
+  let profile: IArmourProfileProfile;
+  let cells: readonly IArmourProfileCell[];
+  try {
+    profile = createArmourProfile(kind, model.name, d, m);
+    cells = cellsOf(profile);
+  } catch (error: unknown) {
+    if (error instanceof AutoMovieArchetypeRefusal)
+      return { success: false, errors: [error] };
+    throw error;
+  }
   const steel: ICostumeConstructionSteel = {
     color: "#8f979e",
     surface: "steel",
   };
-  const m: Partial<IAutoMovieBodyMeasure> | undefined = params.measure;
-  if (m !== undefined) admitCostumeMeasure(kind, m);
-  const profile: IArmourProfileProfile = createArmourProfile(
-    kind,
-    model.name!,
-    d,
-    m,
-  );
-  let cells: readonly IArmourProfileCell[];
-  try {
-    cells = cellsOf(profile);
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype: "armour",
-      axis: "measure",
-      value: params.measure,
-      feasible: null,
-      reason: error.message,
-      fix: "supply fitting dimensions compatible with the selected piece's actual positive wall and cavity",
-    });
-  }
   // Each cell is admitted once, shared by the piece and the segment holding it.
   const admitted: readonly {
     cell: IArmourProfileCell;
@@ -133,12 +128,15 @@ export function buildCostumeConstruction(
             };
           },
         );
-  return construct(id, admitted, d.mass!, {
-    kind: "armour",
-    fitted: m ?? null,
-    height: profile.outer.y,
-    segments,
-  });
+  return {
+    success: true,
+    data: construct(id, admitted, d.mass!, {
+      kind: "armour",
+      fitted: m ?? null,
+      height: profile.outer.y,
+      segments,
+    }),
+  };
 
   /** One model of the given cells, its `wear` socket at the origin. */
   function construct(
