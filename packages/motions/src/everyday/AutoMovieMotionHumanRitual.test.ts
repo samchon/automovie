@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRitual } from "../index";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRitual,
+} from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 
@@ -72,18 +81,21 @@ describe("AutoMovieMotionHumanRitual genuflection plan", () => {
    *    contact, the settle, the knee leaving the floor and the stand, each
    *    after the one before, and the act ends with the stand.
    * 2. The knee leaves the floor as it settles: the genuflection holds no time.
-   * 3. The left foot bears throughout and the right knee bears between its
-   *    contact and its lifting; no left knee touches the floor.
+   * 3. The left foot bears throughout, and no left knee touches the floor.
+   * 4. At `kneeContact` the front of the right knee lies on the floor, within
+   *    a contact site's tolerance. Held no time, the knee meets the floor for
+   *    an instant, so it is read from the displayed pose rather than from a
+   *    contact window: before the fix the test asked for a window, which an
+   *    instant does not open.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the kneel's events, the zero hold and the bearing parts.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template prepares one standing body and reads only its events and contact windows.
-   * @evidence contracts/development/testing.md#independent-expectations The order and the zero hold follow from the kneel's documented events and the Missal's "rises at once"; the bearing parts from a right-knee half kneel.
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the kneel's events, the zero hold, the bearing foot and the knee on the floor.
+   * @evidence contracts/development/testing.md#behavioral-verification The public template prepares one standing body and reads only its events, contact windows and displayed knee.
+   * @evidence contracts/development/testing.md#independent-expectations The order and the zero hold follow from the kneel's documented events and the Missal's "rises at once"; the knee on the floor from its "bending the right knee to the ground" (no. 274); the bearing foot from a right-knee half kneel.
    */
-  test("kneels on the right knee beside the left foot and rises at once", async () => {
+  test("kneels on the right knee and rises at once", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanRitual.genuflect(
-      motionActionContext(body, {}),
-    );
+    const context = motionActionContext(body, {});
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanRitual.genuflect(context);
     const at = (name: string): number => {
       const event = plan.events.find((e) => e.name === name);
       assert.ok(event !== undefined, `the genuflection publishes ${name}`);
@@ -94,13 +106,19 @@ describe("AutoMovieMotionHumanRitual genuflection plan", () => {
       assert.ok(at(order[i]!) <= at(name), `${order[i]} at ${at(order[i]!)} s comes before ${name} at ${at(name)} s`);
     assert.ok(Math.abs(at("kneeOff") - at("settled")) < 1e-9, `the knee leaves as it settles (${at("settled")} s, ${at("kneeOff")} s)`);
     assert.ok(at("stood") <= plan.end + 1e-9, `the act ends with the stand at ${at("stood")} s`);
-    const share = (name: string): number => at(name) / plan.end;
     const left = plan.contacts.filter((c) => c.part === "leftFoot");
     assert.ok(left.some((c) => c.start <= 1e-9 && c.end >= 1 - 1e-9), "the left foot bears throughout");
-    assert.ok(
-      plan.contacts.some((c) => c.part === "rightLowerLeg" && Math.abs(c.start - share("kneeContact")) < 1e-6),
-      `the right knee bears from its contact; windows: ${JSON.stringify(plan.contacts.map((c) => [c.part, c.start, c.end]))}`,
-    );
     assert.ok(!plan.contacts.some((c) => c.part === "leftLowerLeg"), "no left knee touches the floor");
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
+    const bones = body.poseResolution.resolveMap(display(read(at("kneeContact"), [], undefined, context.entry.posture)));
+    const knee = body.surfaces.regions.kneeRight;
+    const height: number = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(knee)(
+      bones[AutoMovieEngineBoneIndex[knee.bone]]!,
+    ).y;
+    assert.ok(
+      Math.abs(height) <= AutoMovieEngineFilmTolerance.SITE,
+      `the right knee's front lies ${height.toFixed(4)} m above the floor at its contact`,
+    );
   });
 });
