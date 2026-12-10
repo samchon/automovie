@@ -1,8 +1,16 @@
 # Entity laws in the gallery (#5099)
 
-Owner: `tests-ci`. Started 2026-12-10 19:39 KST by tests-ci `619e9bbb`, during the research of [#5099](https://github.com/samchon/automovie/issues/5099). Read it with [handover.md](handover.md). The research stopped at the 19:44 wrap-up: no code is written, and the classification below is unverified until the gallery composes each law.
+Owner: `tests-ci`. Started 2026-12-10 19:39 KST by tests-ci `619e9bbb`, during the research of [#5099](https://github.com/samchon/automovie/issues/5099). Read it with [handover.md](handover.md). The research below records the 19:44 KST baseline.
 
 #5099 asks the gallery to stage every public law of `packages/motions/src/entity/` on its stock entity with serializable inputs, to list a reason for a law with none, to bake one take per composed law, and to fail a gallery check for a law with neither.
+
+## Implementation after the handover
+
+`130d3a2997` adds serializable entity studies and actorless take preparation. The gallery reads rigid channels, cloth and water on the same film clock. It stores each dynamic surface's topology once. The [scene roster](../../gallery/src/scenes/data/SCENES_ENTITY.ts) covers both #5099 and #5100. Its [inventory test](../../gallery/src/scenes/data/SCENES_ENTITY.test.ts) checks each published law and reads the [stock binding gaps](../../gallery/src/scenes/data/UNSTAGED_ENTITY_LAWS.ts).
+
+The selected local bake staged 42 entity takes. The other four refused in the dog sit and stand contact chain, the horse-cart scapula limit and the pigeon gait row. The run spans shared source changes. The pigeon row now describes its intended duty factor in seconds in `959ed4f283`. The corrected catalog still needs a complete bake, static playback and still review. [Diagnostic and CI record](inventory.md#gallery-verification-follow-up)
+
+## Baseline research
 
 ## What the gallery has
 
