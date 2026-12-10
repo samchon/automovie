@@ -100,8 +100,13 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
     );
 });
 
-/** The ground walk reads the stock pigeon's heel-strike clock and toe sole. */
-test("the bird walk plants each stock pigeon foot on its own rig", (): void => {
+/**
+ * The ground walk reads the stock pigeon's heel-strike clock and toe sole.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Plans the same stock bird walk at the origin and on a translated course, then reads its displayed soles during stance.
+ * @evidence contracts/development/testing.md#independent-expectations A horizontal translation leaves lift before landing and preserves the ground height and stance slip at each sole.
+ */
+test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s", (z: number): void => {
   const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(
     AutoMovieArchetypeBird.create(),
   );
@@ -114,7 +119,7 @@ test("the bird walk plants each stock pigeon foot on its own rig", (): void => {
   const knee: number = rest.links.leftKnee!.position.y;
   const speed: number = 0.15;
   const course = AutoMovieEngineMotionTrajectoryPlanner.plan({
-    start: { x: 0, z: 0, heading: 0 },
+    start: { x: 0, z, heading: 0 },
     legs: [{ kind: "straight", length: 0.24 }],
     cruise: speed,
     startSpeed: speed,
@@ -127,7 +132,7 @@ test("the bird walk plants each stock pigeon foot on its own rig", (): void => {
     body: { withers: knee, hip: knee },
     reference: knee,
     gait: {
-      rows: [{ speed, stride: 0.4, deviation: 0, stance: 0.625 }],
+      rows: [{ speed, stride: 0.4, deviation: 0, stance: 0.25 }],
       bob: 0,
       nod: { range: 0, timing: "bob" },
       fold: { legs: 0 },
