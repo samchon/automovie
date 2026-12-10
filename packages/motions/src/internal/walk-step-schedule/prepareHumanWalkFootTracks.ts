@@ -15,7 +15,6 @@ import type {
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
-import { WALK_TICK } from "../locomotion/WALK_TICK";
 import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
 import { prepareWalkReachSwingPrepareFlexion } from "../locomotion/prepareWalkReachSwingPrepareFlexion";
 import { walkReachPrepareSwing } from "../locomotion/walkReachPrepareSwing";
@@ -41,6 +40,7 @@ import { bake } from "./prepare-human-walk-foot-tracks/bake";
 import { preparePivot } from "./prepare-human-walk-foot-tracks/preparePivot";
 import { prepareTerrainClearance } from "./prepare-human-walk-foot-tracks/prepareTerrainClearance";
 import { stepsBackward } from "./prepare-human-walk-foot-tracks/stepsBackward";
+import { LEAST } from "./prepare-human-walk/LEAST";
 
 /**
  * Prepare native walk foot tracks on the planned footfalls.
@@ -48,10 +48,10 @@ import { stepsBackward } from "./prepare-human-walk-foot-tracks/stepsBackward";
  * The heel and toe each hold their own world point while the ankle pitches.
  * The swing joins those same placements and clears the floor, limiting the
  * pitch against the already keyed hip while preserving the sole trajectory.
- * The forefoot rocker leaves the floor still turning, at the rate its last
- * interval turns, and the swing leaves with the ankle's velocity and the pitch
- * and toe rates the rocker has there, so the ankle keeps up with the
- * travelling hip from toe-off rather than gathering speed from rest.
+ * A swinging ankle stays within the leg's reach of that hip, its knee bent at
+ * least `LEAST` degrees: where the swing, still gathering speed after toe-off,
+ * would trail further behind the travelling hip, the ankle is carried forward
+ * at its own height, as the thigh's swing carries it.
  * All geometry is baked before the evaluator closes the leg.
  *
  * @param body The measured body and its canonical sole geometry.
@@ -88,6 +88,26 @@ export function prepareHumanWalkFootTracks(
     prepareWalkLegAnkleRange(body);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const reach: number = Math.sqrt(
+    measure.thigh ** 2 +
+      measure.shank ** 2 +
+      2 * measure.thigh * measure.shank * Math.cos((LEAST * Math.PI) / 180),
+  );
+  // The foot with its ankle brought within reach of the hip, horizontally.
+  function reachable(hipAt: IAutoMovieVector3, foot: IWalkFootEnd): IWalkFootEnd {
+    const x: number = foot.ankle.x - hipAt.x;
+    const z: number = foot.ankle.z - hipAt.z;
+    const drop: number = hipAt.y - foot.ankle.y;
+    const apart: number = Math.hypot(x, z);
+    if (apart < 1e-9 || apart * apart + drop * drop <= reach * reach || drop >= reach)
+      return foot;
+    const scale: number = Math.sqrt(reach * reach - drop * drop) / apart;
+    return {
+      ...foot,
+      ankle: { x: hipAt.x + x * scale, y: foot.ankle.y, z: hipAt.z + z * scale },
+    };
+  }
   return (plan, hip, pelvis, start, end): IHumanWalkFootTracks => {
     const terrain: IHumanWalkPlan["ground"] = plan.ground;
     const clearanceAt: IWalkFootSwing["clearanceAt"] =
@@ -147,52 +167,24 @@ export function prepareHumanWalkFootTracks(
       const pushAt: number = Math.max(time, step.lifts - 0.4 * plan.period);
       onHeel(pushAt, down);
       let from: IWalkFootEnd = down;
-      let leaving: Pick<IWalkFootSwing, "velocity" | "rates"> = {
-        velocity: ZERO,
-      };
       if (step.lifts > pushAt) {
         const rock: (pitch: number) => IWalkFootEnd =
           preparePivot(down, footprint, toe, true);
-        // The rocker leaves the floor turning at the rate of its last
-        // interval, the secant from the rise's key to the leaving pitch.
         const pitch: (u: number) => readonly number[] = prepareHumanKeyReader({
           type: "scalar",
           keys: [
             { type: "stop", time: 0, value: 0 },
             { type: "pass", time: 0.5, value: RISING },
-            {
-              type: "velocity",
-              time: 1,
-              value: LEAVING,
-              velocity: (LEAVING - RISING) / 0.5,
-            },
+            { type: "stop", time: 1, value: LEAVING },
           ],
         });
-        const pushed: (u: number) => IWalkFootEnd = (u: number): IWalkFootEnd =>
-          rock(pitch(u)[0]!);
         spans.push({
           start: pushAt,
           end: step.lifts,
-          read: pushed,
+          read: (u: number): IWalkFootEnd => rock(pitch(u)[0]!),
         });
         plant(pushAt, step.lifts, "toe");
-        from = pushed(1);
-        // The swing leaves with the rocker's own motion over its last tick,
-        // as a running swing reads its stance's (`walkSwing`).
-        const tick: number = Math.min(WALK_TICK, step.lifts - pushAt);
-        const before: IWalkFootEnd = pushed(1 - tick / (step.lifts - pushAt));
-        leaving = {
-          velocity: AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(from.ankle, before.ankle),
-            1 / tick,
-          ),
-          rates: {
-            pitch:
-              (humanFootPitch(from.rotation) - humanFootPitch(before.rotation)) /
-              tick,
-            toes: (from.toes - before.toes) / tick,
-          },
-        };
+        from = rock(LEAVING);
       }
       const landing: IWalkFootEnd = flat(step, step.lands);
       const range: ReturnType<typeof ankleRange> = ankleRange(step.yaw);
@@ -220,7 +212,7 @@ export function prepareHumanWalkFootTracks(
           from,
           to,
           end: span,
-          ...leaving,
+          velocity: ZERO,
           lift: WALK_NATIVE_SWING_LIFT,
           settles: true,
           impact: false,
@@ -236,7 +228,10 @@ export function prepareHumanWalkFootTracks(
       spans.push({
         start: step.lifts,
         end: step.lands,
-        read: (u: number): IWalkFootEnd => sample(u),
+        read: (u: number): IWalkFootEnd =>
+          u === 0 || u === 1 || flexion !== undefined
+            ? sample(u)
+            : reachable(hip(step.lifts + u * span), sample(u)),
       });
       const sample: (u: number) => IWalkFootEnd = (u: number): IWalkFootEnd => {
         if (u === 0) return from;
