@@ -50,7 +50,11 @@ export namespace AutoMovieRenderVideo {
    */
   export const renderDrawnVideo: typeof renderDrawnVideoInternal = renderDrawnVideoInternal;
 
-  /** Stream a silent diagnostic clip over the selected source interval. */
+  /**
+   * Stream a silent diagnostic clip over the selected source interval.
+   * Give each overlapping preview its own draw session so that the framing
+   * prepared over one preview's interval stays available through its last sample.
+   */
   export const renderPreview: typeof renderPreviewInternal = renderPreviewInternal;
   /** Plan a lossless, silent QuickTime wrapper for transparent PNG frames. */
   export function planAlphaWrap(props: IAutoMoviePlanAlphaWrapProps): string[] {

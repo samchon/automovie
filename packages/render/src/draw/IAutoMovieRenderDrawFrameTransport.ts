@@ -5,9 +5,10 @@
  */
 export interface IAutoMovieRenderDrawFrameTransport {
   /**
-   * Reserve one raw RGBA `POST` and return its loopback endpoint for `id`.
+   * Reserve one `POST` of exactly `bytes` raw RGBA bytes for `id` and return
+   * its loopback endpoint.
    */
-  url(id: string): string;
+  url(id: string, bytes: number): string;
 
   /**
    * Consume the reservation and return its uploaded bytes, if any.

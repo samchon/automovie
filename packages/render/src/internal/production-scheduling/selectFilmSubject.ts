@@ -84,7 +84,7 @@ export function selectFilmSubject<VerdictSource>(
         verdicts === undefined
           ? undefined
           : (filmTime: number, window?: IAutoMovieInspectionDiagnostics.IInterval): readonly IAutoMovieInspectionDiagnostics.IFinding[] =>
-              (motionFindings ??= projectMotionDiagnostics(verdicts().motionDiagnostics, film.fps))(filmTime, window);
+              (motionFindings ??= projectMotionDiagnostics(verdicts().motionDiagnostics, film.fps, film.durationSeconds))(filmTime, window);
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }

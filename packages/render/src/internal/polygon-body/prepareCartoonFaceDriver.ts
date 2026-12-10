@@ -11,8 +11,9 @@ import { prepareCartoonFaceChannels } from "./prepareCartoonFaceChannels";
  *
  * Blink frequency follows the task means in Bentivoglio et al., Movement
  * Disorders 12(6), 1997, DOI 10.1002/mds.870120629. One seeded onset per mean interval preserves the
- * preset cadence. Closure and opening take 0.08 and 0.16 seconds. Gaze uses
- * VRM 1.0's world-to-head projection with Polygon Man's local forward axis.
+ * preset cadence. Closure and opening take 0.08 and 0.16 seconds. Forward
+ * gaze follows VRM 1.0's world-to-head projection on Polygon Man's axes.
+ * {@link https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm-1.0/lookAt.md#yaw-and-pitch-in-lookat-space}
  */
 export function prepareCartoonFaceDriver(
   props: AutoMovieRenderHumanCartoon.IFaceDriverProps,

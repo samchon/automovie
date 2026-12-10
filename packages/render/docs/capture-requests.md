@@ -16,6 +16,8 @@ The inspector URL and the CLI accept the same capture request keys. In a command
 
 The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>` or `@up=x,y,z`. A named view such as `front` fits the drawn geometry. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. A subject may also offer views of its own, such as a built set's `station/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
 
+`side@focus=actor@follow` fits the same right-profile camera as `right` to the selected actor at each sampled second.
+
 ## Drawn content
 
 | Key | What it selects |

@@ -80,7 +80,7 @@ export async function precheckCamera(
               fix: "Verify the rendered camera view against the unmeasured geometry",
               location: { subject, filmTime }, ...screen,
             });
-        } else if (result.framing === "possible" || result.framing === "unavailable")
+        } else if (result.occlusion.status === "unmeasured")
           warnings.push({
             domain: "camera", kind: "occlusion", severity: "warning", shot: shot.id,
             path: subject, value: result.occlusion.status, expected: "Visibility witnesses from the CPU check",

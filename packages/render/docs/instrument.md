@@ -31,7 +31,7 @@ A view is one of three things:
   - An orthographic camera may specify scale and roll.
 - a subject's own view name or a named direction fitted to the drawing
 
-A named direction may be orthographic for scale-true lengths, and may frame only a selected part or only the flagged marks.
+A named direction may be orthographic for scale-true lengths, and may frame only a selected part or only the flagged marks. `side` is another name for the `right` profile.
 
 A named direction uses one camera fitted across the planned times. A follow view fits each time separately. Use trails to track travel in follow views.
 

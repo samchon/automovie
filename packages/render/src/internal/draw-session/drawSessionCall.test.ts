@@ -72,7 +72,10 @@ describe("drawSessionCall", (): void => {
     const store: Map<string, Uint8Array> = new Map();
     const discarded: string[] = [];
     const transport: IAutoMovieRenderDrawFrameTransport = {
-      url: (id: string): string => `http://127.0.0.1:9999/__automovie/frame?id=${id}`,
+      url: (id: string, bytes: number): string => {
+        assert.equal(bytes, raw.byteLength);
+        return `http://127.0.0.1:9999/__automovie/frame?id=${id}`;
+      },
       take: (id: string): Uint8Array | undefined => {
         const value: Uint8Array | undefined = store.get(id);
         store.delete(id);

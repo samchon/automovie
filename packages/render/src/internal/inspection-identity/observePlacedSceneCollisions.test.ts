@@ -105,13 +105,13 @@ void test("keeps exact drawn contact within its authored depth visible without r
   thigh.name = "thigh";
   bench.name = "bench";
   root.add(thigh, bench);
-  const read = (): ReturnType<typeof observePlacedSceneCollisions> => {
+  const read = (permitted: boolean = true): ReturnType<typeof observePlacedSceneCollisions> => {
     root.updateMatrixWorld(true);
     return observePlacedSceneCollisions({
       time: { filmTime: 0.5 },
       layers: [{
         id: "seated", root, localSeconds: 0.5, required: true,
-        allowances: [{ first: "thigh", second: "bench", startSeconds: 0, endSeconds: 1, maxPenetration: 0.015 }],
+        ...(permitted && { allowances: [{ first: thigh.name, second: bench.name, startSeconds: 0, endSeconds: 1, maxPenetration: 0.015 }] }),
       }],
       geometry,
       limits: { comparisons: 10_000, posedVertices: 5_000, surfaceTriangles: 100_000, sweptCells: 0 },
@@ -130,6 +130,21 @@ void test("keeps exact drawn contact within its authored depth visible without r
     const deeper = read().findings;
     assert.deepEqual(deeper.map((finding) => [finding.code, finding.category, isBlockingInspectionFinding(finding)]), [
       ["scene-penetration", "error", true],
+    ]);
+    thigh.name = "holder/hand";
+    bench.name = "held-prop";
+    thigh.position.x = 0.99;
+    const held = read().findings;
+    assert.deepEqual(held.map((finding) => [[...finding.paths].sort(), finding.code, finding.category, isBlockingInspectionFinding(finding)]), [
+      [["held-prop", "holder/hand"], "permitted-contact", "warning", false],
+    ]);
+    assert.ok(held[0]!.witness.point !== undefined);
+    thigh.name = "actor-a/torso";
+    bench.name = "actor-b/torso";
+    thigh.position.x = 0.94;
+    const blocked = read(false).findings;
+    assert.deepEqual(blocked.map((finding) => [[...finding.paths].sort(), finding.code, isBlockingInspectionFinding(finding)]), [
+      [["actor-a/torso", "actor-b/torso"], "scene-penetration", true],
     ]);
   } finally {
     cuboid.dispose();

@@ -14,7 +14,7 @@ test("projects head-local gaze with signed angular bounds and a continuous rear 
     seed: "actor",
     gazeAt: (second: number) => ({
       x: HEAD.position.x + (second < 3 ? 1 : -1),
-      y: HEAD.position.y + (second === 0 ? 2 : 0),
+      y: HEAD.position.y + (second === 0 ? 2 : second === 5 ? -2 : 0),
       z: HEAD.position.z + (second === 1 ? 2 : second === 2 ? -2 : second === 3 ? 1e-6 : -1e-6),
     }),
   });
@@ -23,6 +23,10 @@ test("projects head-local gaze with signed angular bounds and a continuous rear 
   assert.equal(read(2, HEAD).head.eyes?.right?.horizontal, -30);
   assert.ok(Math.abs(read(3, HEAD).head.eyes?.right?.horizontal ?? Infinity) < 0.5);
   assert.ok(Math.abs(read(4, HEAD).head.eyes?.right?.horizontal ?? Infinity) < 0.5);
+  assert.equal(read(5, HEAD).head.eyes?.left?.vertical, -20);
+  assert.equal(read(2, {
+    ...HEAD, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+  }).head.eyes?.left?.horizontal, 26.5);
 });
 
 test("holds timed expressions and gives focused, resting and conversing actors distinct blink counts", (): void => {

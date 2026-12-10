@@ -408,7 +408,12 @@ export namespace AutoMovieRenderInspectionCamera {
     return precheckCamera(props);
   }
 
-  /** Mount and sample a film's delivery camera without starting a browser. */
+  /**
+   * Mount and sample a film's delivery camera without starting a browser.
+   * The active `inspectionCamera` requirements take precedence. Without that
+   * reader the check observes displayed human performance paths, registered
+   * polygon cast, or displayed physical bodies when neither identifies a cast.
+   */
   export function precheckFilm<Source>(
     name: string,
     film: IAutoMovieRenderFilm<Source>,

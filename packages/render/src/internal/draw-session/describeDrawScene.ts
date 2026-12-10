@@ -9,7 +9,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { viewerNamedViewpoints } from "../camera-inspection/viewerNamedViewpoints";
+import { INSPECTION_NAMED_VIEWPOINTS } from "../camera-inspection/INSPECTION_NAMED_VIEWPOINTS";
 import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
@@ -91,12 +91,12 @@ export function describeDrawScene(
       ? {}
       : { soundEvents: scene.soundEvents() }),
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
-    views: [
+    views: [...new Set<string>([
       ...Object.keys(scene.views ?? {}),
-      ...viewerNamedViewpoints().map(
+      ...INSPECTION_NAMED_VIEWPOINTS.map(
         (viewpoint: IAutoMovieRenderViewerViewpoint): string => viewpoint.id,
       ),
-    ],
+    ])],
     drawables: [...boxes].map(
       ([path, box]: [string, THREE.Box3]): IAutoMovieInspectionDrawable => ({
         path,

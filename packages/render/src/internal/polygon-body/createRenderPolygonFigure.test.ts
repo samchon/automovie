@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
@@ -17,6 +18,54 @@ function face(figure: AutoMovieRenderHumanPolygon.IFigure): THREE.Object3D | und
 }
 
 describe("createRenderPolygonFigure", (): void => {
+  test("keeps the driven face closed across a blink and an expression transition", (): void => {
+    const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({
+      evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture,
+    });
+    try {
+      const attachment: THREE.Object3D = figure.drawing.head.object;
+      const head: IAutoMovieRigidTransform = {
+        position: attachment.getWorldPosition(new THREE.Vector3()),
+        rotation: attachment.getWorldQuaternion(new THREE.Quaternion()),
+      };
+      const driver: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+        seed: "performer", blink: "conversing",
+        cues: [{ at: 0.25, ease: 0.5, jaw: { opening: 16 }, units: [{ unit: "lipCornerPuller", side: "both", intensity: 0.65 }] }],
+      });
+      function closure(second: number): number {
+        return driver(second, head).expression.units.find(({ unit }) => unit === "eyesClosed")?.intensity ?? 0;
+      }
+      let peak: number = 0;
+      let peakAmount: number = 0;
+      for (let i: number = 1; i <= 2_308; ++i) {
+        const second: number = i / 1_000;
+        const amount: number = closure(second);
+        if (amount > peakAmount) {
+          peak = second;
+          peakAmount = amount;
+        }
+      }
+      assert.ok(peakAmount > 0.99);
+      const closing: number = closure(peak - 0.04);
+      const opening: number = closure(peak + 0.08);
+      assert.ok(closing > 0.45 && closing < 0.55);
+      assert.ok(opening > 0.45 && opening < 0.55);
+      for (const time of [peak - 0.04, peak, peak + 0.08, 0.5, 0.75]) {
+        const sample: AutoMovieRenderHumanCartoon.IFaceSample = driver(time, head);
+        figure.place({ posed: fixture.posed }, sample.head, sample.expression);
+        assert.deepEqual(figure.unsupported, []);
+        const current: THREE.Object3D | undefined = face(figure);
+        assert.ok(current !== undefined && current.children.length > 0);
+        for (const mark of current.children) {
+          assert.ok(mark instanceof THREE.Mesh);
+          assert.equal(readCollisionTopology(mark.geometry)?.closed, true, `${mark.name} at ${time}`);
+        }
+      }
+    } finally {
+      figure.dispose();
+    }
+  });
+
   test("registers every solid face mark and excludes only its fitted neighbors", (): void => {
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({
       evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture,

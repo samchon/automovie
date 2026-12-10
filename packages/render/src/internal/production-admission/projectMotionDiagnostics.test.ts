@@ -24,7 +24,7 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
     ...common, domain: "rhythm", kind: "frozen-hold", severity: "warning", span: [0.1, 0.2],
   };
   const filmTime: number = 4 / 30;
-  const read: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([refusal, rhythm], 30);
+  const read: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([refusal, rhythm], 30, 1);
   const findings: IAutoMovieInspectionDiagnostics["findings"] = read(filmTime);
   assert.equal(findings.length, 2);
   assert.equal(findings[0]?.witness.time?.filmTime, 0.123);
@@ -46,4 +46,15 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
     witness: { point, measurements: [{ name: "angle", value: 2.43, limit: 0.5, unit: "rad" }] },
   };
   assert.deepEqual([...findings, nativeGrip].filter(isBlockingInspectionFinding), [nativeGrip]);
+
+  const end: typeof common.location = { ...common.location, filmTime: 1 };
+  const endpoint: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([
+    { ...refusal, location: end },
+    { ...rhythm, location: end, span: [1, 1] },
+    { ...refusal, location: { ...end, filmTime: 1.01 } },
+  ], 30, 1);
+  assert.deepEqual(endpoint(28 / 30), []);
+  assert.deepEqual(endpoint(29 / 30).map(({ witness }) => [witness.time?.filmTime, witness.point]), [
+    [1, point], [1, point],
+  ]);
 });

@@ -1,12 +1,11 @@
 import type { IAutoMoviePlaybackEntry } from "@automovie/interface";
-import type { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { precheckCamera } from "./precheckCamera";
+import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
 
 /** Sample a mounted production's existing camera and timed focus requirements. */
 export async function precheckFilmCamera<Source>(
@@ -18,6 +17,7 @@ export async function precheckFilmCamera<Source>(
   try {
     const width: number = film.width ?? 1280;
     const height: number = film.height ?? 720;
+    let targetsAt: ReturnType<typeof prepareFilmCameraTargets> | undefined;
     const entries: readonly IAutoMoviePlaybackEntry[] = production.playback?.timeline.entries ?? [
       { entry: 0, shot: name, start: 0, played: film.durationSeconds, offset: 0 },
     ];
@@ -40,14 +40,8 @@ export async function precheckFilmCamera<Source>(
             scene, camera, width, height, mode: "capture",
             time: { filmTime, shot: { path: entry.shot, time: local } },
           };
-          const targets: readonly AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] =
-            production.inspectionCamera?.(sample).targets ??
-            (production.performance?.bodies ?? []).map(({ id }): AutoMovieRenderInspectionCamera.IObservePlacedRequirement => {
-              const target: Object3D | undefined = scene.getObjectByName(id) ?? scene.getObjectByName(`actor.${id}`);
-              const path: string = target === undefined ? id : readRenderInspectionEntityPath({ root: scene, object: target });
-              return { path, target };
-            });
-          return { scene, camera, targets };
+          targetsAt ??= prepareFilmCameraTargets(production);
+          return { scene, camera, targets: targetsAt(sample) };
         },
       }),
     );

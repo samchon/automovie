@@ -48,10 +48,11 @@ export async function drawSessionCall(
         transport === undefined
           ? undefined
           : `${session.sessionId ?? 0}-${(session.transferSequence = (session.transferSequence ?? 0) + 1)}`;
+      const expectedLength: number = call.width * call.height * 4;
       const endpoint: string | undefined =
         transport === undefined || transferId === undefined
           ? undefined
-          : transport.url(transferId);
+          : transport.url(transferId, expectedLength);
       try {
         // Asked now so the page can place it while it reads the earlier call
         // back; timed only from the earlier call's answer.
@@ -89,7 +90,6 @@ export async function drawSessionCall(
               throw new Error(
                 `The page drew ${result.width}x${result.height} pixels where ${call.width}x${call.height} were asked`,
               );
-            const expectedLength: number = result.width * result.height * 4;
             if (raw.byteLength !== expectedLength)
               throw new Error(
                 `The page returned ${raw.byteLength} bytes for a ${result.width}x${result.height} RGBA picture of ${expectedLength}`,

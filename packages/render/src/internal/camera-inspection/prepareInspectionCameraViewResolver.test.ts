@@ -127,6 +127,13 @@ test("resolves inspection views into cameras keyed by their projection", (): voi
   assert.throws((): void => {
     resolve("sideways");
   });
+  const actor: Pick<AutoMovieRenderInspectionCamera.IResolveViewProps, "bounds"> = {
+    bounds: { min: { x: 1, y: 2, z: 3 }, max: { x: 2, y: 4, z: 6 } },
+  };
+  const side = resolve("side@focus=actor@follow", actor).record;
+  const right = resolve("right@focus=actor@follow", actor).record;
+  assert.deepEqual([side.position, side.target], [right.position, right.target]);
+  assert.ok(side.position.x > side.target.x);
   assert.throws((): void => {
     resolve("film", { width: 0 });
   });

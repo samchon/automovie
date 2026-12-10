@@ -9,13 +9,13 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRende
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
 import { DEGENERATE_RADIUS } from "./DEGENERATE_RADIUS";
+import { INSPECTION_NAMED_VIEWPOINTS } from "./INSPECTION_NAMED_VIEWPOINTS";
 import type { IViewCameras } from "./IViewCameras";
 import { aimInspectionCamera } from "./aimInspectionCamera";
 import { frameViewerSubject } from "./frameViewerSubject";
 import { perspectiveViewCamera } from "./perspectiveViewCamera";
 import { resolveInspectionViewRecord } from "./resolveInspectionViewRecord";
 import { upOf } from "./upOf";
-import { viewerNamedViewpoints } from "./viewerNamedViewpoints";
 
 /**
  * Resolve an inspection view to the camera that draws it and its record.
@@ -116,9 +116,8 @@ export function resolveInspectionView(
   }
 
   // A named viewpoint is fitted to the bounds.
-  const viewpoints: IAutoMovieRenderViewerViewpoint[] = viewerNamedViewpoints();
   const viewpoint: IAutoMovieRenderViewerViewpoint | undefined =
-    viewpoints.find(
+    INSPECTION_NAMED_VIEWPOINTS.find(
       (candidate: IAutoMovieRenderViewerViewpoint): boolean =>
         candidate.id === view.name,
     );
@@ -126,7 +125,7 @@ export function resolveInspectionView(
     throw new Error(
       `Inspection view "${props.text}" names no view; the names are ${[
         ...Object.keys(props.views ?? {}),
-        ...viewpoints.map(
+        ...INSPECTION_NAMED_VIEWPOINTS.map(
           (candidate: IAutoMovieRenderViewerViewpoint): string => candidate.id,
         ),
       ].join(", ")}, besides film and x,y,z:tx,ty,tz`,
