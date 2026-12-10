@@ -12,7 +12,7 @@ import { readProductionSdkPackages } from "./readProductionSdkPackages";
 /** Identify the installed SDK and the current source of linked workspace packages. */
 export async function readProductionSdkIdentity(root: string): Promise<string> {
   const packages: Awaited<ReturnType<typeof readProductionSdkPackages>> =
-    await readProductionSdkPackages(root);
+    await readProductionSdkPackages(root, "production");
   const checkouts: Map<string, string[]> = new Map();
   const unversioned: string[] = [];
   for (const { folder } of packages) {

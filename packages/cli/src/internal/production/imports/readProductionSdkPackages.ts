@@ -6,6 +6,7 @@ import * as path from "node:path";
 import { hashPresentFile } from "../../file/hashPresentFile";
 import { parseJsonFile } from "../../file/parseJsonFile";
 import { readErrorCode } from "../../file/readErrorCode";
+import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
 /** One resolved SDK package and its existing capture signature. */
 interface IResolvedSdkPackage {
@@ -58,12 +59,13 @@ const SCOPE: string = "@automovie";
  */
 export async function readProductionSdkPackages(
   root: string,
+  scope: "process" | "production" = "process",
 ): Promise<IResolvedSdkPackage[]> {
   const seen: Set<string> = new Set();
   const found: IResolvedSdkPackage[] = [];
   async function visit(from: string, names: readonly string[]): Promise<void> {
     for (const name of names) {
-      const folder: string | null = await locate(from, name);
+      const folder: string | null = await locate(from, name, scope);
       if (folder === null || seen.has(folder)) continue;
       seen.add(folder);
       const manifestFile: string = path.join(folder, "package.json");
@@ -115,7 +117,7 @@ export async function readProductionSdkPackages(
     }
   }
   const scoped: string[] = [];
-  for (const directory of lookupPaths(root))
+  for (const directory of lookupPaths(root, scope))
     for (const entry of await listFolder(path.join(directory, SCOPE)))
       scoped.push(`${SCOPE}/${entry}`);
   await visit(root, [...new Set(scoped)]);
@@ -131,16 +133,24 @@ export async function readProductionSdkPackages(
     .map(([, row]: [string, IResolvedSdkPackage]): IResolvedSdkPackage => row);
 }
 
-/** The `node_modules` folders Node searches from `from`, nearest first. */
-function lookupPaths(from: string): string[] {
-  return (
+/** Node lookup folders, optionally restricted to the package's own ancestry. */
+function lookupPaths(from: string, scope: "process" | "production"): string[] {
+  const files: string[] =
     createRequire(path.join(from, "package.json")).resolve.paths(SCOPE) ?? []
+  return scope === "process" ? files : files.filter(
+    (directory: string): boolean =>
+      path.basename(directory) === "node_modules" &&
+      isProductionCheckPathWithin(path.dirname(directory), from),
   );
 }
 
 /** The real folder of the package `name` resolves to from `from`, or null. */
-async function locate(from: string, name: string): Promise<string | null> {
-  for (const directory of lookupPaths(from)) {
+async function locate(
+  from: string,
+  name: string,
+  scope: "process" | "production",
+): Promise<string | null> {
+  for (const directory of lookupPaths(from, scope)) {
     const folder: string = path.join(directory, ...name.split("/"));
     try {
       await fs.access(path.join(folder, "package.json"));
