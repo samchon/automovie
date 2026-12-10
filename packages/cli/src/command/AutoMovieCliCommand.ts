@@ -32,7 +32,9 @@ export namespace AutoMovieCliCommand {
    *
    * Create and add resolve their targets from the working directory. A failed
    * write can leave earlier files and catalog changes in place. With
-   * `--force`, only shipped instructions replace existing files.
+   * `--force`, the installed instructions replace `AGENTS.md` and `.agents/`,
+   * whose files this version no longer ships are removed, and every other
+   * existing file stays.
    *
    * @param argv Full process vector starting with the executable and script.
    * @returns 0 on success and 1 on a reported command failure.

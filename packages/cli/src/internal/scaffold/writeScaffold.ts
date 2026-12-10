@@ -6,20 +6,23 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { completeScaffoldCatalogs } from "./completeScaffoldCatalogs";
+import { removeUnshippedInstructions } from "./removeUnshippedInstructions";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
 
 /**
- * Write a scaffold into a directory and report the written and kept files.
+ * Write a scaffold into a directory and report the written, kept and removed
+ * files.
  *
  * Without `force`, refuses a nonempty target before writing anything. With it,
- * replaces only AutoMovie's shipped instructions, keeps every other existing
- * file and adds only missing catalog entries to an existing
+ * replaces AutoMovie's instructions, `AGENTS.md` and `.agents/`, removing the
+ * files under `.agents/` this version no longer ships, keeps every other
+ * existing file and adds only missing catalog entries to an existing
  * `pnpm-workspace.yaml`. A given workspace file gains its missing catalog
  * entries first. A failed write stops there and leaves the files already
  * written.
  *
- * @returns The report: written and kept files relative to the target, then
- * the next steps.
+ * @returns The report: written, kept and removed files relative to the
+ * target, then the next steps.
  */
 export function writeScaffold(
   directory: string,
@@ -37,6 +40,7 @@ export function writeScaffold(
     );
   const files: Record<string, string> = AutoMovieTemplateScaffold.create(props);
   if (workspaceFile !== undefined) completeScaffoldCatalogs(workspaceFile);
+  const removed: string[] = removeUnshippedInstructions(directory, files);
   const written: string[] = [];
   const kept: string[] = [];
   for (const [relative, content] of Object.entries(files)) {
@@ -61,6 +65,10 @@ export function writeScaffold(
       ? ""
       : `\n\nKept ${kept.length} existing project files\n\n` +
         kept.map((relative: string): string => `  ${relative}`).join("\n")) +
+    (removed.length === 0
+      ? ""
+      : `\n\nRemoved ${removed.length} instruction files this version no longer ships\n\n` +
+        removed.map((relative: string): string => `  ${relative}`).join("\n")) +
     renderScaffoldNextSteps(directory, props.kind)
   );
 }

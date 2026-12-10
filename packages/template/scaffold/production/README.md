@@ -24,6 +24,10 @@ Where each part of the film is kept.
 | The 3D film | The page `pnpm run dev` serves |
 | Rendered videos | `media/automovie/<film>/videos/` |
 
-AutoMovie owns `AGENTS.md` and `.agents/`, and replaces them when you update AutoMovie. Every other file is yours.
+AutoMovie owns `AGENTS.md` and `.agents/`, which a workspace keeps at its root. Every other file is yours.
 
 The [guide](https://automovie.dev/docs/first-film/) explains each step, from the first conversation to the finished video.
+
+## Update AutoMovie
+
+Set the `automovie` catalog in `pnpm-workspace.yaml` to the new version and run `pnpm install`. Then run `pnpm exec automovie create . --force`. It replaces `AGENTS.md` and `.agents/` with the installed version's, removes the instructions that version no longer ships and adds missing catalog entries. Every other file stays as it is. In a workspace, run these at the workspace root and add `--workspace`.

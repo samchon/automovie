@@ -25,3 +25,7 @@ Each film keeps its own folder; the rest is shared.
 | Instructions every film's agent follows | `AGENTS.md`, `.agents/skills/` |
 
 The [guide](https://automovie.dev/docs/setup/workspace/) explains workspaces and the difference between shorts and series.
+
+## Update AutoMovie
+
+Set the `automovie` catalog in `pnpm-workspace.yaml` to the new version and run `pnpm install`. Then run `pnpm exec automovie create . --workspace --force` here. It replaces `AGENTS.md` and `.agents/` with the installed version's, removes the instructions that version no longer ships and adds missing catalog entries. Every other file stays as it is.

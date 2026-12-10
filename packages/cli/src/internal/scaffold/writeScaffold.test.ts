@@ -37,7 +37,7 @@ describe("writeScaffold", () => {
     });
   });
 
-  test("with force replaces only shipped instructions and keeps every other existing file", () => {
+  test("with force replaces the shipped instructions, removes those this version no longer ships and keeps every other existing file", () => {
     withRoot((root: string): void => {
       const files: Record<string, string> = AutoMovieTemplateScaffold.create(PRODUCTION);
       const relatives: string[] = Object.keys(files);
@@ -49,7 +49,10 @@ describe("writeScaffold", () => {
           AutoMovieTemplateScaffold.isInstruction(relative) === false && relative !== "pnpm-workspace.yaml",
       );
       assert.ok(instruction !== undefined && owned !== undefined);
-      for (const relative of [instruction, owned, "notes.txt"]) {
+      // A page an earlier version shipped, alone in its folder.
+      const retired: string = ".agents/skills/retired/page.md";
+      assert.equal(retired in files, false);
+      for (const relative of [instruction, owned, retired, "notes.txt"]) {
         fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
         fs.writeFileSync(path.join(root, relative), "edited");
       }
@@ -58,8 +61,23 @@ describe("writeScaffold", () => {
       assert.equal(fs.readFileSync(path.join(root, instruction), "utf8"), files[instruction]);
       assert.equal(fs.readFileSync(path.join(root, owned), "utf8"), "edited");
       assert.equal(fs.readFileSync(path.join(root, "notes.txt"), "utf8"), "edited");
+      assert.equal(fs.existsSync(path.join(root, ".agents/skills/retired")), false);
       assert.ok(report.includes(`Scaffolded ${relatives.length - 1} files into ${root}\n\n`));
       assert.ok(report.includes(`\n\nKept 1 existing project files\n\n  ${owned}`));
+      assert.ok(report.includes(`\n\nRemoved 1 instruction files this version no longer ships\n\n  ${retired}\n`));
+    });
+  });
+
+  test("with force removes nothing from a workspace production, which ships no instructions", () => {
+    withRoot((root: string): void => {
+      const props: IAutoMovieTemplateScaffoldProps = { kind: "workspace-production", name: "demo-film" };
+      const local: string = path.join(root, ".agents", "skills", "notes.md");
+      fs.mkdirSync(path.dirname(local), { recursive: true });
+      fs.writeFileSync(local, "mine");
+
+      const report: string = writeScaffold(root, props, true);
+      assert.equal(fs.readFileSync(local, "utf8"), "mine");
+      assert.equal(report.includes("Removed"), false);
     });
   });
 
