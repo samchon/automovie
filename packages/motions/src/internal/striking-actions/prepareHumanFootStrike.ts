@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -155,6 +156,9 @@ export function prepareHumanFootStrike(
         time: "impact",
         end: "end",
         impact: 0.82,
+        // The chamber: the knee bends with its point a thigh's length before
+        // the kicking hip joint, at its height. The root is the rig origin on
+        // the floor, so the joint's rest place over it lifts the point.
         windup: {
           bend: {
             type: "pole",
@@ -162,7 +166,14 @@ export function prepareHumanFootStrike(
               type: "offset",
               of: { type: "root" },
               transform: {
-                position: { x: 0, y: 0, z: context.body.measure.thigh },
+                position: AutoMovieEngineVector3.add(
+                  context.body.rest[
+                    kicking === "left"
+                      ? AutoMovieEngineBoneIndex.leftUpperLeg
+                      : AutoMovieEngineBoneIndex.rightUpperLeg
+                  ]!,
+                  { x: 0, y: 0, z: context.body.measure.thigh },
+                ),
                 rotation: { x: 0, y: 0, z: 0, w: 1 },
               },
             },

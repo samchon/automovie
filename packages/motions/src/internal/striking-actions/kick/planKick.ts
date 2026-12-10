@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -197,8 +198,9 @@ export function planKick(
         ? { aim: { x: p.accuracy.x, z: p.accuracy.z } }
         : {}),
       // The chamber: the knee raised toward a point a thigh's length before
-      // its own hip, at the hips' height, so the knee rises over the kicking
-      // leg's line instead of the body's middle.
+      // its own hip joint, at that joint's height, so the knee rises over the
+      // kicking leg's line instead of the body's middle. The root is the rig
+      // origin on the floor, so the joint's rest place over it lifts the point.
       windup: {
         bend: {
           type: "pole",
@@ -206,11 +208,14 @@ export function planKick(
             type: "offset",
             of: { type: "root" },
             transform: {
-              position: {
-                x: side === "left" ? m.hipHalfWidth : -m.hipHalfWidth,
-                y: 0,
-                z: m.thigh,
-              },
+              position: AutoMovieEngineVector3.add(
+                context.body.rest[
+                  side === "left"
+                    ? AutoMovieEngineBoneIndex.leftUpperLeg
+                    : AutoMovieEngineBoneIndex.rightUpperLeg
+                ]!,
+                { x: 0, y: 0, z: m.thigh },
+              ),
               rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
           },

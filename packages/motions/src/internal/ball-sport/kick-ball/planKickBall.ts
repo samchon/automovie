@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -192,8 +192,10 @@ export function planKickBall(
       start: "start",
       time: "stroke",
       end: "end",
-      // The backswing: the knee bends with its point ahead of the hips, the
-      // shank drawn back behind it.
+      // The backswing: the knee bends with its point a thigh's length before
+      // the kicking hip joint, at its height, the shank drawn back behind it.
+      // The root is the rig origin on the floor, so the joint's rest place
+      // over it lifts the point.
       windup: {
         bend: {
           type: "pole",
@@ -201,7 +203,14 @@ export function planKickBall(
             type: "offset",
             of: { type: "root" },
             transform: {
-              position: { x: 0, y: 0, z: context.body.measure.thigh },
+              position: AutoMovieEngineVector3.add(
+                context.body.rest[
+                  foot === "left"
+                    ? AutoMovieEngineBoneIndex.leftUpperLeg
+                    : AutoMovieEngineBoneIndex.rightUpperLeg
+                ]!,
+                { x: 0, y: 0, z: context.body.measure.thigh },
+              ),
               rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
           },

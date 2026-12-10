@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -334,9 +335,13 @@ export function prepareHumanStrikeDefend(
             Math.acos(Math.max(-1, 1 - (2 * m.headRadius) / lever)) * (180 / Math.PI),
           ),
         ];
-      case "check":
-        // The attacked side's knee up and out, the shin turned into the kick.
+      case "check": {
+        // The attacked side's knee up and out, the shin turned into the kick:
+        // the knee a thigh's length from its hip joint, level with it. The
+        // root is the rig origin on the floor, so the joint's rest place over
+        // it lifts the goal.
         limbs.push(`${attacked}Leg`);
+        const out: number = (DEFEND_FORM.checkOut * Math.PI) / 180;
         return [
           AutoMovieMotionHumanReach.leg(context, {
             phases,
@@ -350,11 +355,18 @@ export function prepareHumanStrikeDefend(
                     type: "offset",
                     of: { type: "root" },
                     transform: {
-                      position: {
-                        x: (attacked === "left" ? 1 : -1) * DEFEND_FORM.checkOut * m.thigh,
-                        y: 0,
-                        z: DEFEND_FORM.checkAhead * m.thigh,
-                      },
+                      position: AutoMovieEngineVector3.add(
+                        context.body.rest[
+                          attacked === "left"
+                            ? AutoMovieEngineBoneIndex.leftUpperLeg
+                            : AutoMovieEngineBoneIndex.rightUpperLeg
+                        ]!,
+                        {
+                          x: (attacked === "left" ? 1 : -1) * Math.sin(out) * m.thigh,
+                          y: 0,
+                          z: Math.cos(out) * m.thigh,
+                        },
+                      ),
                       rotation: { x: 0, y: 0, z: 0, w: 1 },
                     },
                   },
@@ -368,6 +380,7 @@ export function prepareHumanStrikeDefend(
             back: "end",
           }),
         ];
+      }
     }
   })();
   const offers: IAutoMovieMotionHumanPreparedPart[] = limbs.map((limb) =>
