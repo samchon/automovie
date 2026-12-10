@@ -1,7 +1,8 @@
 # campaign-only (remove before merging PR #5016, tracked in #5033): scaffold-cli's startup
 # measurement for #5019 and #4982's host side. It times the CLI installed from
 # packed packages at the merge base with master and at head, cold and warm, and
-# requires head's --version, --help and create to load no engine module (#5019).
+# requires head's --version, --help and create to load no engine module, and
+# --version and --help no yaml (#5019).
 # It requires each published ES entry to export its CommonJS build's names
 # (#5069). In a production generated from head's packed packages it times
 # capture, the scene and transparent renders, whose films it requires published
@@ -381,9 +382,11 @@ jobs:
           exit "$status"
 
       # #5019: head's installed CLI loads no engine module for --version,
-      # --help or create. NODE_DEBUG names each module Node's CommonJS
-      # (module) and ES (esm) loaders resolve and load.
-      - name: Check the CLI commands load no engine module
+      # --help or create, and no yaml for --version or --help. create writes
+      # pnpm-workspace.yaml, so it loads yaml by design and its count is
+      # only reported. NODE_DEBUG names each module Node's CommonJS (module)
+      # and ES (esm) loaders resolve and load.
+      - name: Check the modules the CLI commands load
         id: modules
         if: ${{ success() || steps.published.outcome == 'failure' }}
         run: |
@@ -394,8 +397,8 @@ jobs:
           const path = require("node:path");
           const temp = process.env.RUNNER_TEMP;
           const bin = path.join(temp, "cli-head", "project", "node_modules", "automovie", "lib", "bin.js");
-          console.log("| command | exit status | debug lines naming @automovie/ | lines naming the engine (expected 0) |");
-          console.log("| --- | --- | ---: | ---: |");
+          console.log("| command | exit status | debug lines naming @automovie/ | lines naming the engine (expected 0) | lines naming yaml (expected 0 but for create) |");
+          console.log("| --- | --- | ---: | ---: | ---: |");
           for (const command of ["--version", "--help", "create"]) {
             const args =
               command === "create"
@@ -412,8 +415,10 @@ jobs:
             const engine = lines.filter(
               (line) => line.includes("@automovie/engine") || line.includes("packages/engine"),
             ).length;
-            console.log(`| ${command} | ${result.status} | ${named} | ${engine} |`);
-            if (result.status !== 0 || engine !== 0) process.exitCode = 1;
+            const yaml = lines.filter((line) => line.includes("/node_modules/yaml/")).length;
+            console.log(`| ${command} | ${result.status} | ${named} | ${engine} | ${yaml} |`);
+            if (result.status !== 0 || engine !== 0 || (command !== "create" && yaml !== 0))
+              process.exitCode = 1;
           }
           EOF
           cat "$RUNNER_TEMP/cli-startup/command-modules.md" >> "$GITHUB_STEP_SUMMARY"
