@@ -85,7 +85,7 @@ export function prepareResolveTravels<Bone extends string>(
           : coupling.apply(values[coupling.leader]!);
       if (limit !== null && (value < limit.min || value > limit.max))
         throw new RangeError(
-          `Articulated ${names[at]} value ${value} violates its declared range`,
+          `Articulated ${names[at]} value ${value} violates its declared range [${limit.min}, ${limit.max}]`,
         );
       values[at] = value;
     }
@@ -95,7 +95,7 @@ export function prepareResolveTravels<Bone extends string>(
       const held: number = values[interlock.at] ?? 0;
       if (held < interlock.free.min || held > interlock.free.max)
         throw new RangeError(
-          `Articulated ${names[at]} is locked: ${interlock.by} at ${held} lies outside its free range`,
+          `Articulated ${names[at]} is locked: ${interlock.by} at ${held} lies outside its free range [${interlock.free.min}, ${interlock.free.max}]`,
         );
     }
     return values;
