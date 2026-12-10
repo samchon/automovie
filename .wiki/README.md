@@ -9,6 +9,7 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | Page | Holds | Owner |
 | --- | --- | --- |
 | `issues/dossier.md` | Verdict, owner and dependencies of every issue; resolved-awaiting-merge table; cross-owner requests | triage-wiki; each request line belongs to its writer and its path owner |
+| `issues/triage-wiki-handover.md` | triage-wiki's handover at user order 11: state, steps left to the merge, the PR body's closing lines, audit method, findings, warnings | triage-wiki |
 | `architecture/machine-lock.md` | Heavy-run slots on the shared machine | shared: triage-wiki writes the protocol text (the lead's decision, 2026-12-10 09:55), and each worker edits only its own slot lines |
 | `architecture/motion-core.md` | Motion-core map, solvers, causes found | motion-core |
 | `architecture/motion-core-handover.md` | Motion-core's uncommitted work, findings, designs and open requests at the 12:59 stop | motion-core |
@@ -31,6 +32,21 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | `visual/inventory.md`, `polygon-man.md`, `archetype-findings.md`, `entity-archetypes.md` | Capture inventory, polygon man, archetype findings | motion-visual |
 | `visual/combat-scope.md` | Combat scope, rounds and captures | motion-combat |
 | `visual/everyday-exercise-round1.md` | Everyday exercise round | motion-everyday |
+
+## Handover
+
+User order 11 (received by the lead at 12:59 KST on 2026-12-10) stopped every worker and had each write its record here. Start from [issues/dossier.md](issues/dossier.md), which holds every issue's owner and state, its section "Handover at the stop" grouping them, and the open requests between owners; then read the owner's record. State at 13:08 KST:
+
+| Worker | Handover page | Other record pages |
+| --- | --- | --- |
+| motion-core | [architecture/motion-core-handover.md](architecture/motion-core-handover.md) | [architecture/motion-core.md](architecture/motion-core.md), [optimization/plan.md](optimization/plan.md), [solve-structure.md](optimization/solve-structure.md), [fail-fast.md](optimization/fail-fast.md), [rebaseline.md](optimization/rebaseline.md), [oss/solver-speed.md](oss/solver-speed.md), [oss/precompute-sampling.md](oss/precompute-sampling.md), [performance/motion-baseline.md](performance/motion-baseline.md) |
+| motion-combat | [visual/combat-scope.md](visual/combat-scope.md) (its handover, 5bb878cbcf at 13:06) | [performance/motion-combat-rows.md](performance/motion-combat-rows.md) |
+| motion-everyday | [visual/everyday-exercise-round1.md](visual/everyday-exercise-round1.md) (its handover, b6f5a5ea87 at 13:06) | [performance/motion-everyday-round1.md](performance/motion-everyday-round1.md) |
+| motion-visual | none at 13:08 | [visual/inventory.md](visual/inventory.md), [polygon-man.md](visual/polygon-man.md), [archetype-findings.md](visual/archetype-findings.md), [entity-archetypes.md](visual/entity-archetypes.md), [oss/rigging-standards.md](oss/rigging-standards.md) |
+| render-perf | [performance/render-perf-handover.md](performance/render-perf-handover.md) | [architecture/render.md](architecture/render.md), [performance/render-findings.md](performance/render-findings.md), [render-gpu-inventory.md](performance/render-gpu-inventory.md), [oss/render-readback-and-clone-identity.md](oss/render-readback-and-clone-identity.md), [oss/render-pose-face.md](oss/render-pose-face.md) |
+| tests-ci | [ci/handover.md](ci/handover.md) | [ci/inventory.md](ci/inventory.md) |
+| scaffold-cli | [scaffold/handover.md](scaffold/handover.md) (b899f20bc9 at 13:07) | [scaffold/audit.md](scaffold/audit.md), [performance/scaffold-cli-startup.md](performance/scaffold-cli-startup.md), [oss/scaffold-cli.md](oss/scaffold-cli.md) |
+| triage-wiki | [issues/triage-wiki-handover.md](issues/triage-wiki-handover.md) | [issues/dossier.md](issues/dossier.md), this README, the protocol text of [architecture/machine-lock.md](architecture/machine-lock.md) |
 
 ## Standing rules for every writer
 
