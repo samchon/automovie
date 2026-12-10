@@ -34,11 +34,13 @@ describe("emitApplyQuadrupedCarrierPose", (): void => {
   const carriage = ofQuadrupedCarriage(horse, AutoMovieArchetypeQuadruped.species(horse));
 
   test("moves every part and contact with its carrier, leaving the source as it was", (): void => {
-    // Every bone lifted 0.5 m: every part and contact rises with it.
-    const lifted: IAutoMovieTransform[] = rest.map((frame) => ({
-      ...frame,
-      translation: { ...frame.translation, y: frame.translation.y + 0.5 },
-    }));
+    // Every laid bone lifted 0.5 m: every part and contact rises with it.
+    const lifted: (IAutoMovieTransform | undefined)[] = rest.map(
+      (frame: IAutoMovieTransform | undefined): IAutoMovieTransform | undefined =>
+        frame === undefined
+          ? undefined
+          : { ...frame, translation: { ...frame.translation, y: frame.translation.y + 0.5 } },
+    );
     const before: number[] = horse.parts.map((part): number => placed(part).y);
     const moved = emitApplyQuadrupedCarrierPose(horse, rest, lifted, carriage.parts, carriage.contacts);
     assert.equal(moved.parts.length, horse.parts.length);
@@ -57,8 +59,11 @@ describe("emitApplyQuadrupedCarrierPose", (): void => {
   test("moves a part by its own carrier, not the trunk's, when only that bone moves", (): void => {
     // Only the head moves; the trunk's carried parts stay and the head's follow.
     const head = QUADRUPED_SKELETON_BONES.indexOf("head");
-    const posed: IAutoMovieTransform[] = rest.map((frame, k) =>
-      k === head ? { ...frame, translation: { ...frame.translation, z: frame.translation.z + 0.25 } } : frame,
+    const posed: (IAutoMovieTransform | undefined)[] = rest.map(
+      (frame: IAutoMovieTransform | undefined, k: number): IAutoMovieTransform | undefined =>
+        k === head && frame !== undefined
+          ? { ...frame, translation: { ...frame.translation, z: frame.translation.z + 0.25 } }
+          : frame,
     );
     const moved = emitApplyQuadrupedCarrierPose(horse, rest, posed, carriage.parts, carriage.contacts);
     horse.parts.forEach((part, k): void => {
