@@ -16,6 +16,7 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | `optimization/plan.md`, `solve-structure.md`, `fail-fast.md`, `rebaseline.md` | Motion solver optimization plan and measurements | motion-core |
 | `oss/solver-speed.md`, `oss/precompute-sampling.md` | Open-source solver and prepare-then-sample studies | motion-core |
 | `oss/render-readback-and-clone-identity.md` | Readback and clone-identity sources | render-perf |
+| `oss/render-pose-face.md` | Sources behind the pose pass's face keypoints (#3542) | render-perf |
 | `oss/rigging-standards.md` | Rigging standard of #5055 | motion-visual |
 | `oss/scaffold-cli.md` | Sources reused by the CLI and template | scaffold-cli |
 | `performance/motion-baseline.md` | Pre-campaign motion test times | motion-core |
