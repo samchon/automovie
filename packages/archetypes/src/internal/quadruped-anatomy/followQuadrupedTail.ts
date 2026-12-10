@@ -79,9 +79,7 @@ export function followQuadrupedTail<Id extends string, D extends string>(
       };
     },
   );
-  const prepared:
-    | IAutoMovieSecondaryChain.ISuccess
-    | IAutoMovieSecondaryChain.IFailure =
+  const prepared: IAutoMovieSecondaryChain.IResult =
     AutoMovieEngineMotionSecondary.prepare({
       root: dock,
       joints,
@@ -106,7 +104,7 @@ export function followQuadrupedTail<Id extends string, D extends string>(
     });
   // A ride without duration has no motion for its tail to follow.
   if (!prepared.success) return undefined;
-  const chain: IAutoMovieSecondaryChain.IPrepared = prepared.value;
+  const chain: IAutoMovieSecondaryChain.IPrepared = prepared.data;
   const pose: IQuadrupedWorldPosePrepared<Id, D> = QuadrupedWorldPose(
     animal,
     ofQuadrupedCarriage(animal, species),
