@@ -1,16 +1,16 @@
 /**
  * Admit stable nonblank identities within a population of owned records.
  */
-export function requireUniqueEnvironmentIds<Value>(
+export function invalidEnvironmentId<Value>(
   values: readonly Value[],
   key: (value: Value) => string,
-  label: string,
-): void {
+): string | undefined {
   const ids: Set<string> = new Set();
   for (const value of values) {
     const id: string = key(value);
     if (id.trim().length === 0 || ids.has(id))
-      throw new Error(`$input.${label}: invalid or duplicate id "${id}"`);
+      return id;
     ids.add(id);
   }
+  return undefined;
 }

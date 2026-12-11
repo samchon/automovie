@@ -207,11 +207,11 @@ describe("createEnvironment", (): void => {
       ],
       [{ "a/b": { use: EMPTY } }, /item keys must be single path segments/],
       [{ a: { use: ({ id }) => ({ success: true, value: { models: [0, 1].map(() => ({ ...MODEL, id: `${id}/box` })) } }) } }, /conflicting model/],
-    ] satisfies [IAutoMovieEnvironmentRecipe["items"], RegExp][])
-      assert.throws(
-        (): unknown => createEnvironment({ id: "refused", items }),
-        message,
-      );
+    ] satisfies [IAutoMovieEnvironmentRecipe["items"], RegExp][]) {
+      const result = createEnvironment({ id: "refused", items });
+      assert.ok(!result.success);
+      assert.match(result.errors[0]!.reason, message);
+    }
   });
 
   test("keeps independent geometry and the original findings of a refused dependency", (): void => {

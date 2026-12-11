@@ -1,4 +1,3 @@
-import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import {
   AutoMovieEngineGeometry,
   AutoMovieEngineQuaternion,
@@ -7,7 +6,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentContribution,
+  IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
+  IAutoMovieErrorRange,
   IAutoMovieModel,
   IAutoMovieQuaternion,
   IAutoMovieStageSetPiece,
@@ -19,6 +21,7 @@ import type {
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { placeContactPointRigidContactFrames } from "../articulated-placement/placeContactPointRigidContactFrames";
 import { STAIRS_STEPS } from "../building-access/STAIRS_STEPS";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IPassageLeg } from "./IPassageLeg";
 import type { PassageEndpoint } from "./PassageEndpoint";
 import { admitPassageEndpoint } from "./admitPassageEndpoint";
@@ -38,9 +41,8 @@ import { passageSlabFaces } from "./passageSlabFaces";
  * A fitted opening requires a normal approach to its clear section.
  *
  * @param props Named endpoints and the connector's physical dimensions.
- * @returns A placed environment module supplying geometry, support and route.
- * @throws {Error} For missing anchors, incompatible landing heights, an oblique
- *   fitted opening or invalid flight dimensions.
+ * @returns A module that places the passage or reports the invalid dimension,
+ *   landing or fitted opening.
  */
 export function createPassage(
   props: AutoMovieArchetypeEnvironment.IPassageProps,
@@ -51,23 +53,53 @@ export function createPassage(
   const toEndpoint: PassageEndpoint = admitPassageEndpoint(recipe.to);
   const depth: number = recipe.thickness ?? 0.18;
   const color: string = recipe.color ?? "#aaa398";
-  if (recipe.width <= 0 || depth <= 0)
-    throw new Error("passage width and thickness must be positive metres");
+  if (recipe.width <= 0 || depth <= 0) {
+    const axis: string = recipe.width <= 0 ? "width" : "thickness";
+    const value: number = recipe.width <= 0 ? recipe.width : depth;
+    return staticRefusal(refuseArchetypeOperation({
+      kind: "parameter",
+      archetype: "passage",
+      axis,
+      value,
+      reason: "passage width and thickness must be positive metres",
+      fix: "Give the passage a positive width and thickness in metres.",
+    }));
+  }
   if (
     recipe.kind === "stairs" &&
     (recipe.steps < 2 || recipe.steps > STAIRS_STEPS)
   )
-    throw new Error(
-      `stair flight needs 2 to ${STAIRS_STEPS} steps; join taller flights at a named intermediate landing`,
-    );
+    return staticRefusal(refuseArchetypeOperation({
+      kind: "parameter",
+      archetype: "passage",
+      axis: "steps",
+      value: recipe.steps,
+      feasible: { kind: "range", minimum: 2, maximum: STAIRS_STEPS, unit: "" },
+      reason: `stair flight needs 2 to ${STAIRS_STEPS} steps; join taller flights at a named intermediate landing`,
+      fix: "Use a supported step count or join separate flights at an intermediate landing.",
+    }));
   if (
     recipe.kind === "ramp" &&
     recipe.maximumSlope !== undefined &&
     recipe.maximumSlope <= 0
   )
-    throw new Error("ramp maximumSlope must be a positive rise/run ratio");
+    return staticRefusal(refuseArchetypeOperation({
+      kind: "parameter",
+      archetype: "passage",
+      axis: "maximumSlope",
+      value: recipe.maximumSlope,
+      reason: "ramp maximumSlope must be a positive rise/run ratio",
+      fix: "Give the ramp a positive maximum rise/run ratio.",
+    }));
   if (recipe.clearHeight !== undefined && recipe.clearHeight <= 0)
-    throw new Error("passage clearHeight must be positive metres");
+    return staticRefusal(refuseArchetypeOperation({
+      kind: "parameter",
+      archetype: "passage",
+      axis: "clearHeight",
+      value: recipe.clearHeight,
+      reason: "passage clearHeight must be positive metres",
+      fix: "Give the required clear height in positive metres.",
+    }));
 
   return (
     context: IAutoMovieEnvironmentModule.IContext,
@@ -84,7 +116,7 @@ export function createPassage(
       recipe.width,
       recipe.clearHeight,
     );
-    const warnings = [...new Set([...(origin.warnings ?? []), ...(destination.warnings ?? [])])];
+    const warnings: IAutoMovieError[] = [...new Set([...(origin.warnings ?? []), ...(destination.warnings ?? [])])];
     if (!origin.success || !destination.success)
       return {
         success: false,
@@ -106,7 +138,8 @@ export function createPassage(
     const rise: number = difference.y;
     const endpoints: string = `passage "${context.id}" between "${passageLandingName(fromEndpoint)}" and "${passageLandingName(toEndpoint)}"`;
     if (run <= 1e-9)
-      throw new Error(`${endpoints} requires horizontally separated landings`);
+      return refuse("landings", run, `${endpoints} requires horizontally separated landings`,
+        "Move one landing away from the other along the floor.");
     for (const [endpoint, landingFrame] of [
       [fromEndpoint, from],
       [toEndpoint, to],
@@ -121,25 +154,30 @@ export function createPassage(
           (run * Math.hypot(normal.x, normal.z)),
       );
       if (alignment < 1 - 1e-9)
-        throw new Error(
+        return refuse("landings", alignment,
           `passage "${context.id}" must approach opening "${endpoint.opening}" perpendicular to its clear section`,
+          "Move the other landing onto the opening's clear perpendicular direction.",
         );
     }
     if (recipe.kind === "bridge" && Math.abs(rise) > 1e-9)
-      throw new Error(
+      return refuse("landings", rise,
         `${endpoints} requires level landings; choose a ramp for unequal heights`,
+        "Place both landings at the same height or choose a ramp.",
       );
     if (
       recipe.kind === "ramp" &&
       recipe.maximumSlope !== undefined &&
       Math.abs(rise) / run > recipe.maximumSlope
     )
-      throw new Error(
+      return refuse("maximumSlope", Math.abs(rise) / run,
         `${endpoints} is steeper than its maximumSlope; lengthen the run or change a landing`,
+        "Lengthen the run or change a landing's height.",
+        { kind: "range", minimum: 0, maximum: recipe.maximumSlope, unit: "" },
       );
     if (recipe.kind === "stairs" && rise <= 1e-9)
-      throw new Error(
+      return refuse("landings", rise,
         `${endpoints} requires different landing heights; choose a level passage for equal heights`,
+        "Separate the landing heights or choose a level passage.",
       );
 
     const rotation: IAutoMovieQuaternion =
@@ -232,5 +270,22 @@ export function createPassage(
       ],
     };
     return { success: true, value, warnings };
+
+    function refuse(
+      axis: string,
+      value: number,
+      reason: string,
+      fix: string,
+      feasible: IAutoMovieErrorRange | null = null,
+    ): IAutoMovieEnvironmentModule.IResult {
+      return {
+        ...refuseArchetypeOperation({ kind: "site", archetype: context.id, axis, value, reason, fix, feasible }),
+        warnings,
+      };
+    }
   };
+
+  function staticRefusal(result: IAutoMovieEnvironmentModule.IResult): IAutoMovieEnvironmentItem["use"] {
+    return (): IAutoMovieEnvironmentModule.IResult => result;
+  }
 }

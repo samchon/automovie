@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { PassageEndpoint } from "./PassageEndpoint";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**
  * Center on a physical opening's admitted clear section or use the ordinary
@@ -39,13 +40,20 @@ export function passageLanding(
   );
   const widthAtOpening: number = Math.hypot(span.x, span.z);
   const heightAtOpening: number = head.value.translation.y - left.value.translation.y;
-  if (
-    width > widthAtOpening + 1e-9 ||
-    (height !== undefined && height > heightAtOpening + 1e-9)
-  )
-    throw new Error(
-      `passage "${context.id}" does not fit the clear section of opening "${id}"`,
-    );
+  const wide: boolean = width > widthAtOpening + 1e-9;
+  if (wide || (height !== undefined && height > heightAtOpening + 1e-9))
+    return {
+      ...refuseArchetypeOperation({
+        kind: "site",
+        archetype: context.id,
+        axis: wide ? "width" : "clearHeight",
+        value: wide ? width : height,
+        feasible: { kind: "range", minimum: 0, maximum: wide ? widthAtOpening : heightAtOpening, unit: "m" },
+        reason: `passage "${context.id}" does not fit the clear section of opening "${id}"`,
+        fix: "Reduce the required passage size or choose a larger opening.",
+      }),
+      warnings,
+    };
   const value: IAutoMovieTransform = {
     ...left.value,
     translation: AutoMovieEngineVector3.add(

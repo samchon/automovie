@@ -2,7 +2,7 @@
  * Every authored path has at least one nonblank segment and no implicit
  * trimming.
  */
-export function requireEnvironmentPath(value: string, path: string): void {
+export function environmentPathError(value: string, path: string): string | undefined {
   if (
     value
       .split("/")
@@ -11,5 +11,6 @@ export function requireEnvironmentPath(value: string, path: string): void {
           !segment.length || segment.trim() !== segment,
       )
   )
-    throw new Error(`${path}: invalid environment path "${value}"`);
+    return `${path}: invalid environment path "${value}"`;
+  return undefined;
 }

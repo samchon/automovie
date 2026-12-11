@@ -41,9 +41,12 @@ test("lands an opening endpoint at its clear section's sill midpoint, keeping th
 });
 
 test("refuses a passage wider or taller than the clear section", (): void => {
-  assert.throws(
-    () => passageLanding(CONTEXT, { opening: "hall/door" }, 2.01, undefined),
-    /^Error: passage "street\/bridge" does not fit the clear section of opening "hall\/door"$/,
-  );
-  assert.throws(() => passageLanding(CONTEXT, { opening: "hall/door" }, 1, 2.2), /does not fit the clear section/);
+  const wide = passageLanding(CONTEXT, { opening: "hall/door" }, 2.01, undefined);
+  assert.ok(!wide.success);
+  assert.equal(wide.value, null);
+  assert.match(wide.errors[0]!.reason, /^passage "street\/bridge" does not fit the clear section of opening "hall\/door"$/);
+  const high = passageLanding(CONTEXT, { opening: "hall/door" }, 1, 2.2);
+  assert.ok(!high.success);
+  assert.equal(high.value, null);
+  assert.match(high.errors[0]!.reason, /does not fit the clear section/);
 });
