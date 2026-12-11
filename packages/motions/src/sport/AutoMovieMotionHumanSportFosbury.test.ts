@@ -33,7 +33,7 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
   const takeoff = vi.spyOn(AutoMovieMotionHumanFlight, "takeoff").mockReturnValue(prepareHumanPart({}));
   const measure = vi.spyOn(AutoMovieMotionHumanFlight, "measureRotate").mockReturnValue({
     success: true,
-    data: { duration: 0.5, momentum: 4, apex: 0.5 },
+    value: { duration: 0.5, momentum: 4, apex: 0.5 },
   });
   const rotate = vi.spyOn(AutoMovieMotionHumanFlight, "rotate").mockReturnValue(prepareHumanPart({ ends: { kind: "airborne" } }));
   const landing = vi.spyOn(AutoMovieMotionHumanFlight, "landOnMat").mockImplementation(
