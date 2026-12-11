@@ -136,7 +136,8 @@ export function playgroundEntityGroupLaw(
         }),
       });
       const admitted = PlaygroundConstraintRefusal.located(result, law.subjects[0] ?? "train");
-      if (!admitted.success) return { ...admitted, value: null };
+      const warnings = [...(track.warnings ?? []), ...(admitted.warnings ?? [])];
+      if (!admitted.success) return { ...admitted, value: null, warnings };
       const { start, end, instants, at } = admitted.value;
       let previous: number | undefined;
       let poses: IAutoMovieMotionPose[] = [];
@@ -150,7 +151,7 @@ export function playgroundEntityGroupLaw(
           return { root: poses[index]!.root, parts: [] };
         },
       }));
-      return { ...admitted, value };
+      return { ...admitted, value, warnings };
     }
     case "AutoMovieMotionTraffic.street": {
       const { lanes, vehicles, ...rest } = law.params;
@@ -162,23 +163,28 @@ export function playgroundEntityGroupLaw(
           "Give each placed subject one vehicle with the same id, in matching order.",
         );
       const planned: Parameters<typeof AutoMovieMotionTraffic.street>[0]["lanes"][number][] = [];
+      const warnings: IAutoMovieError[] = [];
+      const errors: IAutoMovieError[] = [];
       for (const [index, { trajectory, ...lane }] of lanes.entries()) {
         const route = PlaygroundConstraintRefusal.located(
           AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory), `lanes[${index}]`,
         );
-        if (!route.success) return { ...route, value: null };
-        planned.push({ ...lane, trajectory: route.value });
+        warnings.push(...(route.warnings ?? []));
+        if (route.success) planned.push({ ...lane, trajectory: route.value });
+        else errors.push(...route.errors);
       }
+      if (errors.length > 0) return { success: false, value: null, errors, warnings };
       const admitted = PlaygroundConstraintRefusal.located(
         AutoMovieMotionTraffic.street({ ...rest, vehicles, lanes: planned }),
         law.subjects[0] ?? "traffic",
       );
-      if (!admitted.success) return { ...admitted, value: null };
+      warnings.push(...(admitted.warnings ?? []));
+      if (!admitted.success) return { ...admitted, value: null, warnings };
       const value = admitted.value.map((plan, index) => fromFrame(plan, {
         position: { x: 0, y: 0, z: -vehicles[index]!.length / 2 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       }));
-      return { ...admitted, value };
+      return { ...admitted, value, warnings };
     }
     default: {
       const saved = law as { name: string; subjects: string[] };
