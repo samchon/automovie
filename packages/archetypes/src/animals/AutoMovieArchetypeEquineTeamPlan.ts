@@ -97,8 +97,9 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
     /** The vehicle's world placement. */
     placement: IAutoMovieTransform;
     /**
-     * Pole straps, traces and lead traces as laid; a trace keeps its fixed
-     * length, straight when taut and on its catenary when slack.
+     * Pole straps, traces, lead traces and the visible draft linkage. A trace
+     * runs from the posed breast collar to its sprung guide's current eye and
+     * keeps its fitted length, straight under tension and draped when slack.
      */
     lines: readonly AutoMovieArchetypeRide.ILineState[];
   }

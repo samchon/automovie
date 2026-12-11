@@ -100,6 +100,20 @@ describe("createEquineTeamArchetype", (): void => {
           `trace ${line.id} arc ${arc} off its length ${declared} at ${seconds}`,
         );
       }
+    for (let sample: number = 0; sample <= 30; sample++) {
+      const seconds: number = team.duration * (sample / 30);
+      const posed = team.at(seconds);
+      for (const line of posed.lines.filter((member) => member.id.startsWith("trace-"))) {
+        const declared: number | undefined = taut.get(line.id);
+        assert.ok(declared !== undefined, line.id);
+        assert.ok(Math.abs(arcLength(line.points) - declared) < 2e-3, `${line.id} at ${seconds}`);
+        const guide = posed.lines.find((member) =>
+          member.id === `draft-link-${line.id.slice("trace-".length)}`,
+        );
+        assert.ok(guide !== undefined, line.id);
+        assert.ok(AutoMovieEngineVector3.distance(line.points.at(-1)!, guide.points.at(-1)!) <= 1e-12);
+      }
+    }
     let most: number = 0;
     for (let step: number = 1; step <= 10; ++step)
       for (const line of traces(team.brake + step * 0.05)) {

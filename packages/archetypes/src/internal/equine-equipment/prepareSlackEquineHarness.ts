@@ -41,7 +41,7 @@ export function prepareSlackEquineHarness(
         reason: `the trace's endpoints are ${chord} m apart`,
         fix: "Bring the hitch attachments within the trace's fixed length.",
       });
-    if (chord >= length) {
+    if (Math.abs(chord - length) <= roundoff) {
       const line: (ratio: number) => IAutoMovieVector3 =
         AutoMovieEngineVector3.prepareLerp(from, to);
       return Array.from({ length: count }, (_: unknown, k: number) =>
