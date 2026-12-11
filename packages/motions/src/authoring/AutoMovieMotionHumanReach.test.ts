@@ -114,6 +114,7 @@ import {
   wardrobeTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/wardrobeTemplatePlanFixtures";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { AutoMovieMotionHumanBody } from "../body/AutoMovieMotionHumanBody";
 import {
   ankleCrossFixture,
 } from "../internal/test/motions/fixtures/ankleCrossFixture";
@@ -377,16 +378,19 @@ describe("reach ankle cross", () => {
     );
     assert.ok(refused?.kind === "base" && refused.axis === "base", "the ankle cross requires a stationary seat with grounded feet");
 
-    const ordinary = await humanFixtureBody("m-average");
-    const { ankleHeight, shank, thighRadius } = ordinary.measure;
-    const uncalibrated = afterSeating(ordinary, {
-      ...seat,
-      at: { ...seat.at, y: ankleHeight + shank - thighRadius },
+    const entered = context.entry.pose.joints.find(({ bone }) => bone === "rightUpperLeg")!;
+    const locked = (angle: number | null | undefined) => ({ minimum: angle ?? 0, maximum: angle ?? 0 });
+    const constrained = AutoMovieMotionHumanBody.narrow(body, {
+      rightUpperLeg: {
+        flexion: locked(entered.flexion),
+        abduction: locked(entered.abduction),
+        twist: locked(entered.twist),
+      },
     });
     const unreachable = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      AutoMovieMotionHumanReach.leg(uncalibrated, options),
+      AutoMovieMotionHumanReach.leg({ ...context, body: constrained }, options),
     );
-    assert.ok(unreachable?.kind === "reach" && unreachable.axis === "target", "the ordinary seated hip refuses a figure-four fit");
+    assert.ok(unreachable?.kind === "reach" && unreachable.axis === "target", "a hip locked at its entered angles cannot admit the crossing");
   });
 });
 

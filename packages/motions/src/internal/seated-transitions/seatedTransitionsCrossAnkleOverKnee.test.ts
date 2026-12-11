@@ -12,8 +12,8 @@ import { seatedTransitionsCrossAnkleOverKnee } from "./seatedTransitionsCrossAnk
 import { seatedTransitionsSit } from "./seatedTransitionsSit";
 
 describe("seatedTransitionsCrossAnkleOverKnee", () => {
-  function crossing(hold: number) {
-    const fixture = ankleCrossFixture();
+  function crossing(hold: number, name: "m-average" | "f-average" = "m-average") {
+    const fixture = ankleCrossFixture(name);
     const sitting = motionActionContext(fixture.body, { seat: fixture.seat, back: "slump" as const });
     const sat: IAutoMovieMotionHumanPrepared = seatedTransitionsSit(sitting);
     assert.ok(sat.ends?.kind === "seated");
@@ -25,8 +25,8 @@ describe("seatedTransitionsCrossAnkleOverKnee", () => {
     );
   }
 
-  test("bears the crossing ankle on the other thigh for its hold, then returns the foot before a cut", () => {
-    const cross = crossing(0.5);
+  test.each(["m-average", "f-average"] as const)("bears the crossing ankle on the other thigh from the %s popliteal chair, then returns the foot before a cut", (name) => {
+    const cross = crossing(0.5, name);
     const crossed: IAutoMovieMotionHumanPrepared = seatedTransitionsCrossAnkleOverKnee(cross);
     // The lift takes 0.85 s at tempo 1, slowed by 1.25; the return mirrors it after the hold.
     const contact: number = 0.85 * 1.25;

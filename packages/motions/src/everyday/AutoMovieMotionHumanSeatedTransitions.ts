@@ -151,7 +151,9 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    * Rest one ankle across the other knee and return it to the floor.
    *
    * Start seated with both feet on the ground. The seat and the opposite
-   * foot keep their supports. `ankleContact` begins the hold, `ankleRelease`
+   * foot keep their supports. The fitted leg remains inside its clinical hip
+   * and knee limits and clears the other leg and named stationary chair solids.
+   * `ankleContact` begins the hold, `ankleRelease`
    * starts the return, and `footDown` opens the cuts into a rise or a repeat.
    * The lift and return each use a provisional 0.85 s at normal tempo.
    *

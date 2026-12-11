@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -21,6 +20,7 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { crossAnkleEntry } from "../seated-ankle-cross/crossAnkleEntry";
 import { fitSeatedAnkleCross } from "../seated-ankle-cross/fitSeatedAnkleCross";
 import { prepareSeatedAnkleCrossInterpolation } from "../seated-ankle-cross/prepareSeatedAnkleCrossInterpolation";
+import { readSeatedAnkleCrossChair } from "../seated-ankle-cross/readSeatedAnkleCrossChair";
 
 /** Fit and certify an ankle's approach to the opposite thigh and its return. */
 export function prepareHumanReachAnkleCross<Instant extends string>(
@@ -55,6 +55,11 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   AutoMovieMotionHumanRefusal.Bound.within("target.share", target.share, 0, 1);
   const ground: readonly IAutoMovieMotionHumanEntryState.ISupport[] =
     crossAnkleEntry(context, side);
+  const lifted: "leftFoot" | "rightFoot" = `${side}Foot`;
+  const plant: IAutoMovieMotionHumanEntryState.ISupport = ground.find(
+    ({ part }): boolean => part === lifted,
+  )!;
+  const chair = readSeatedAnkleCrossChair(context, back);
   const station: IAutoMovieRigidTransform = prepareHumanFrame(context, target)().at(
     contact,
   );
@@ -81,10 +86,11 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     context.entry,
     side,
     outward,
-    AutoMovieEngineFilmTolerance.SELF,
-    station.position,
-    (detail) => {
-      failure = detail;
+    {
+      station: station.position,
+      floor: plant.support.kind === "ground" ? plant.support : { kind: "ground" },
+      ...(chair === undefined ? {} : { chair }),
+      report: (detail) => { failure = detail; },
     },
   );
   if (path === undefined)
@@ -96,11 +102,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
       fix: "choose another station along the other thigh or a different seated stance",
     });
 
-  const lifted: "leftFoot" | "rightFoot" = `${side}Foot`;
   const channel: "leftLeg" | "rightLeg" = `${side}Leg`;
-  const plant: IAutoMovieMotionHumanEntryState.ISupport = ground.find(
-    ({ part }): boolean => part === lifted,
-  )!;
   const duration: number = phases.end;
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {
