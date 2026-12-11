@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
@@ -20,7 +21,9 @@ import {
 } from "../../authoring";
 import type { AutoMovieMotionHumanTextile } from "../../everyday/AutoMovieMotionHumanTextile";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /** One arrival in a two-hand material course. */
 interface ICourseKey extends AutoMovieMotionHumanTextile.IStroke {
@@ -33,7 +36,7 @@ export function prepareHumanTextileCourse(
   material: "panel" | "cord" | "anchored-cord",
   course: readonly ICourseKey[],
   decisive?: string,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { prop, grasp, approach, hold, withdraw } = context.params;
   const final: ICourseKey | undefined = course.at(-1);
   if (final === undefined) throw new Error("A textile course must contain its final material key.");
@@ -63,7 +66,11 @@ export function prepareHumanTextileCourse(
 
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   for (const side of sides) {
-    AutoMovieMotionHumanEntry.free(context, { side, axis: `grasp.${side}` });
+    const free: IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> =
+      readHumanValidation(context, (): AutoMovieHumanSide =>
+        AutoMovieMotionHumanEntry.free(context, { side, axis: `grasp.${side}` }),
+      );
+    if (!free.success) return free;
     const { particle } = grasp[side];
     if (!Number.isInteger(particle) || particle < 0 || particle >= domain.rest.length / 3 ||
         domain.anchors.some((anchor) => anchor.particle === particle))
@@ -107,22 +114,40 @@ export function prepareHumanTextileCourse(
       { name: "released", length: withdrawn.value, fixed: true },
     ],
   });
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
-  const parts = sides.flatMap((side): IAutoMovieMotionHumanPreparedPart[] => [
-    AutoMovieMotionHumanReach.arm(context, {
-      phases,
-      side,
-      stages: [
-        stage(side, "grasped", grasp[side].at),
-        ...course.map((key) => stage(side, key.name, key.to[side], key === final ? "released" : key.name)),
-      ],
-      back: "end",
-      recourse: [],
-    }),
-    AutoMovieMotionHumanGrip.soft(context, { phases, side, prop,
-      particle: grasp[side].particle, time: "grasped", end: "released" }),
-  ]);
-  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts, decisive }) };
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.entered(context, { phases });
+  type Part = IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+  const reaches: readonly Part[] = sides.map((side: AutoMovieHumanSide): Part => {
+    const prepared: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> =
+      AutoMovieMotionHumanReach.prepareArm(context, {
+        phases,
+        side,
+        stages: [
+          stage(side, "grasped", grasp[side].at),
+          ...course.map((key: ICourseKey): IAutoMovieMotionHumanReach.IStage<string> =>
+            stage(side, key.name, key.to[side], key === final ? "released" : key.name),
+          ),
+        ],
+        back: "end",
+        recourse: [],
+      });
+    return prepared.success
+      ? { ...prepared, value: joinHumanParts([...prepared.value.base, prepared.value.part]) }
+      : prepared;
+  });
+  const parts: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
+    reaches.every((reach: Part): boolean => reach.success)
+      ? [...reaches, ...sides.map((side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanGrip.soft> =>
+          AutoMovieMotionHumanGrip.soft(context, {
+            phases, side, prop,
+            particle: grasp[side].particle, time: "grasped", end: "released",
+          }),
+        )]
+      : [...reaches.filter((reach: Part): boolean => reach.success),
+          ...reaches.filter((reach: Part): boolean => !reach.success)];
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases, base, parts, ...(decisive === undefined ? {} : { decisive }),
+  });
 }
 
 /** Meet the material with the exact same socket the soft-boundary reader uses. */

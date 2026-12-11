@@ -1,10 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -113,7 +110,7 @@ export namespace AutoMovieMotionHumanTextile {
    * @returns An action decisive at `folded` with `grasped`, `lifted` and `released`.
    * @mechanics delegated
    */
-  export function foldTowel(context: IAutoMovieMotionHumanActionContext<IFold>): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  export function foldTowel(context: IAutoMovieMotionHumanActionContext<IFold>): ReturnType<typeof prepareHumanTextileCourse> {
     return prepareHumanTextileCourse(context, "panel", [
       { name: "lifted", ...context.params.lift },
       { name: "folded", ...context.params.fold },
@@ -136,7 +133,7 @@ export namespace AutoMovieMotionHumanTextile {
    * @returns An action decisive at `snapped` with `opened` and `caught`.
    * @mechanics delegated
    */
-  export function shakeSheet(context: IAutoMovieMotionHumanActionContext<IShake>): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  export function shakeSheet(context: IAutoMovieMotionHumanActionContext<IShake>): ReturnType<typeof prepareHumanTextileCourse> {
     return prepareHumanTextileCourse(context, "panel", [
       { name: "opened", ...context.params.open },
       { name: "snapped", ...context.params.snap },
@@ -150,7 +147,7 @@ export namespace AutoMovieMotionHumanTextile {
    * @returns An action decisive at `pulled` with both contacts through the draw.
    * @mechanics delegated
    */
-  export function pullRope(context: IAutoMovieMotionHumanActionContext<IPull>): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  export function pullRope(context: IAutoMovieMotionHumanActionContext<IPull>): ReturnType<typeof prepareHumanTextileCourse> {
     return prepareHumanTextileCourse(context, "cord", [{ name: "pulled", ...context.params.pull }]);
   }
 
@@ -162,7 +159,7 @@ export namespace AutoMovieMotionHumanTextile {
    * @returns An action decisive at `cinched` with `crossed` and `threaded`.
    * @mechanics delegated
    */
-  export function tieShoelace(context: IAutoMovieMotionHumanActionContext<ITie>): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  export function tieShoelace(context: IAutoMovieMotionHumanActionContext<ITie>): ReturnType<typeof prepareHumanTextileCourse> {
     return prepareHumanTextileCourse(context, "anchored-cord", [
       { name: "crossed", ...context.params.cross },
       { name: "threaded", ...context.params.thread },

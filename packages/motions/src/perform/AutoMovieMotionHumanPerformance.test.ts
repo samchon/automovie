@@ -3649,7 +3649,7 @@ describe("perform indexed soft prop", () => {
                 { name: "release", length: dt, fixed: true, event: false },
               ],
             });
-            return AutoMovieMotionHumanAuthoring.prepare(context, {
+            return AutoMovieMotionHumanAuthoring.prepareResult(context, {
               phases,
               base: AutoMovieMotionHumanBase.entered(context, { phases }),
               parts:

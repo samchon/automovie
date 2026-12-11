@@ -66,7 +66,7 @@ function watch(plan: IAutoMovieMotionHumanPrepared, names: string[]): number[] {
 
 /** Check the declined course has neither a realized track nor a cue. */
 function refusal(
-  result: IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null>,
+  result: IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>,
   path: string,
 ): void {
   const finding: IAutoMovieMotionError = readMotionFinding(result);
@@ -110,6 +110,16 @@ describe("AutoMovieMotionHumanTextile", () => {
       AutoMovieMotionHumanTextile.foldTowel({ ...context, params: { ...props, grasp: {
         left: props.grasp.left, right: { ...props.grasp.right, particle: 0 },
       } } }), "grasp");
+    const unreachable: ReturnType<typeof AutoMovieMotionHumanTextile.foldTowel> =
+      AutoMovieMotionHumanTextile.foldTowel({
+        ...context,
+        params: { ...props, grasp: { ...props.grasp, right: { ...props.grasp.right, at: at(-20, 1.17, 0.29) } } },
+      });
+    assert.equal(readMotionFinding(unreachable).kind, "reach");
+    assert.ok(unreachable.value !== null);
+    assert.ok(unreachable.value.tracks.some((track) => track.type === "limb" && track.limb === "leftArm"));
+    assert.ok(unreachable.value.contacts.every(({ kind }) => kind !== "grip"));
+    assert.ok(unreachable.value.events.every(({ name }) => name !== "grasped"));
   });
 
   test("opens, snaps and catches on the three authored sheet keys", async () => {
