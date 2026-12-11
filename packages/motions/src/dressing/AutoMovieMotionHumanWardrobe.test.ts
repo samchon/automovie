@@ -62,6 +62,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   syntheticHumanPlan,
 } from "../internal/test/motions/synthetic/syntheticHumanPlan";
@@ -575,10 +576,10 @@ describe("dressing wardrobe template plan thread", () => {
     const collar = wardrobeCollar(entered);
     const stock = AutoMovieMotionHumanObject.prop(
       params.prop,
-      AutoMovieArchetypeStageJacket.create({
+      requireArchetypeFixture(AutoMovieArchetypeStageJacket.create({
         id: params.prop, width: 0.39, depth: 0.3, length: 0.48,
         sleeveWidth: 0.19, sleeveLength: 0.04, zipTravel: 0.15,
-      }),
+      })),
       { at: ORIGIN.position, yaw: 0 },
     );
     const socket = stock.affordances!.find(({ id }) => id === "wear")!;
@@ -636,7 +637,7 @@ describe("dressing wardrobe template plan thread", () => {
       posed[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
     const jacket: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "jacket",
-      AutoMovieArchetypeStageJacket.create({
+      requireArchetypeFixture(AutoMovieArchetypeStageJacket.create({
         id: "jacket",
         width: 0.39,
         depth: 0.3,
@@ -644,7 +645,7 @@ describe("dressing wardrobe template plan thread", () => {
         sleeveWidth: 0.19,
         sleeveLength: 0.04,
         zipTravel: 0.15,
-      }),
+      })),
       {
         at: {
           x: (shoulder.x + other.x) / 2,
