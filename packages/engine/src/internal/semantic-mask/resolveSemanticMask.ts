@@ -9,9 +9,13 @@ export function resolveSemanticMask(
   color: string,
 ): IAutoMovieSemanticMaskResolution | null {
   const normalized: string = color.toUpperCase();
-  const entry: IAutoMovieSemanticMaskEntry | undefined = mask.entries.findLast(
-    (candidate: IAutoMovieSemanticMaskEntry): boolean => candidate.color === normalized,
-  );
+  let entry: IAutoMovieSemanticMaskEntry | undefined;
+  for (let index: number = mask.entries.length - 1; index >= 0; index--) {
+    const candidate: IAutoMovieSemanticMaskEntry | undefined = mask.entries[index];
+    if (candidate?.color !== normalized) continue;
+    entry = candidate;
+    break;
+  }
   if (entry === undefined) return null;
   if (entry.owner === null) return { entry, ancestors: [] };
   const byId: Map<string, IAutoMovieSemanticMaskEntry> = new Map();

@@ -7,6 +7,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAssessRenderBudgetProps,
+  IAutoMovieConstraintError,
   IAutoMovieRenderBudgetAssessment,
   IAutoMovieRenderTextureSource,
   IAutoMovieResult,
@@ -33,7 +34,7 @@ import type {
  */
 export function assessRenderBudget(
   props: IAutoMovieAssessRenderBudgetProps,
-): IAutoMovieResult<IAutoMovieRenderBudgetAssessment, IAutoMovieSemanticMaskError> {
+): IAutoMovieResult<IAutoMovieRenderBudgetAssessment, IAutoMovieSemanticMaskError | IAutoMovieConstraintError> {
   if (props.renderer === null)
     return {
       success: true,
@@ -78,13 +79,29 @@ export function assessRenderBudget(
         },
       };
     const mask: IAutoMovieSemanticMask = derived.value;
-    const inventory: ReturnType<
+    const measured: ReturnType<
       typeof AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory
     > = AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
       subject,
       mask,
       settings: props.settings,
     });
+    const warnings = [...(derived.warnings ?? []), ...(measured.warnings ?? [])];
+    if (!measured.success)
+      return {
+        ...measured,
+        ...(warnings.length === 0 ? {} : { warnings }),
+        value: {
+          shot: props.shot,
+          status: "not-run",
+          reason: measured.errors.map(({ reason }) => reason).join("\n"),
+          report: null,
+          inventory: null,
+          mask,
+          target: null,
+        },
+      };
+    const inventory = measured.value;
     const required: Set<string> = new Set(
       inventory.textures.flatMap(
         (row: (typeof inventory.textures)[number]): string[] =>
@@ -115,6 +132,7 @@ export function assessRenderBudget(
     });
     return {
       success: true,
+      ...(warnings.length === 0 ? {} : { warnings }),
       value: {
         shot: props.shot,
         status: report.status,

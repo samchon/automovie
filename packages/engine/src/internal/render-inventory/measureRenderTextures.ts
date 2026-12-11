@@ -3,20 +3,17 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieRenderTextureCost,
-  IAutoMovieResolveShadowProfile,
 } from "@automovie/interface";
 
 import { measureRenderTextureClosure } from "../render-texture/measureRenderTextureClosure";
 import { sumRenderTextureAllocations } from "../render-texture/sumRenderTextureAllocations";
-import { resolveShadowProfile } from "../shadow-admission/resolveShadowProfile";
 import type { IMeasureRenderTexturesProps } from "./IMeasureRenderTexturesProps";
 import type { IMeasureRenderTexturesResult } from "./IMeasureRenderTexturesResult";
 import { sumTextureBytes } from "./sumTextureBytes";
 import { textureDiagnosticName } from "./textureDiagnosticName";
 
 /**
- * The render inventory's material and texture phase: resolve the shadow
- * profile, complete the material table with every drawn model's part materials,
+ * The render inventory's material and texture phase: complete the material table with every drawn model's part materials,
  * close the textures over it and attribute each texture's bytes and
  * allocations.
  *
@@ -28,41 +25,21 @@ import { textureDiagnosticName } from "./textureDiagnosticName";
  * runtime cost for a renderer-made texture. A texture whose bytes or the
  * combined bytes are unknown, and an uncertified allocation population, each
  * append a `not-run` gap rather than an invented number.
- * Returns: The shadow casters the pass phase counts, the texture closure rows
- * and their summed bytes and allocations, each `null` when not known.
- * The shadow profile the scene and settings ask for is not
- * supported.
+ * Return the texture closure rows and their summed bytes and allocations, each
+ * `null` when not known.
  */
 export function measureRenderTextures(
   props: IMeasureRenderTexturesProps,
 ): IMeasureRenderTexturesResult {
   const {
     subject,
+    casters,
     materials,
     byId,
     drawnModels,
     add,
     gaps,
   }: IMeasureRenderTexturesProps = props;
-  const shadowProfile: IAutoMovieResolveShadowProfile.IResult = resolveShadowProfile({
-    lights: subject.scene.lights,
-    shadows:
-      subject.scene.environment?.shadows ??
-      (props.settings === undefined
-        ? null
-        : {
-            enabled: props.settings.shadows,
-            type:
-              props.settings.shadowType === "none"
-                ? "pcf"
-                : props.settings.shadowType,
-          }),
-  });
-  if (!shadowProfile.success)
-    throw new Error(
-      "Unsupported shadow profile: " + JSON.stringify(shadowProfile.errors),
-    );
-  const casters: IAutoMovieResolveShadowProfile.ICaster[] = shadowProfile.value.casters;
   for (const id of drawnModels) {
     const definition: IAutoMovieModel = byId.get(id)!;
     for (const part of definition.parts) {
@@ -159,5 +136,5 @@ export function measureRenderTextures(
       remedy:
         "supply actual host allocation authority and safe aggregate counts; current manual-mip properties cannot certify native sharing",
     });
-  return { casters, textures, textureBytes, textureAllocations };
+  return { textures, textureBytes, textureAllocations };
 }

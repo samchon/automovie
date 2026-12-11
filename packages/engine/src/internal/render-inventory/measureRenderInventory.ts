@@ -1,6 +1,7 @@
 import type {
   AutoMovieRenderMetric,
   IAutoMovieCompiledInstanceSet,
+  IAutoMovieConstraintError,
   IAutoMovieMaterial,
   IAutoMovieMeasureRenderInventory,
   IAutoMovieModel,
@@ -12,6 +13,8 @@ import type {
   IAutoMovieRenderTargetSettings,
   IAutoMovieRenderTotals,
   IAutoMovieRenderWaterBody,
+  IAutoMovieResolveShadowProfile,
+  IAutoMovieResult,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
   IAutoMovieSpace,
@@ -22,6 +25,7 @@ import type { IRenderMaterialResolution } from "../render-material/IRenderMateri
 import { prepareRenderMaterialTable } from "../render-material/prepareRenderMaterialTable";
 import { resolveRenderMaterialCandidates } from "../render-material/resolveRenderMaterialCandidates";
 import { semanticMaskNodeIndex } from "../semantic-mask/semanticMaskNodeIndex";
+import { resolveShadowProfile } from "../shadow-admission/resolveShadowProfile";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderInventoryPopulation } from "./IMeasureRenderInventoryPopulation";
 import type { IMeasureRenderInventorySimulation } from "./IMeasureRenderInventorySimulation";
@@ -81,7 +85,7 @@ import { measureRenderTextures } from "./measureRenderTextures";
  */
 export function measureRenderInventory(
   props: IAutoMovieMeasureRenderInventory.IProps,
-): IAutoMovieRenderInventory {
+): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, null> {
   const {
     subject,
     mask,
@@ -90,6 +94,22 @@ export function measureRenderInventory(
     mask: IAutoMovieSemanticMask;
     settings?: IAutoMovieRenderTargetSettings;
   } = props;
+  const shadowProfile: IAutoMovieResolveShadowProfile.IResult = resolveShadowProfile({
+    lights: subject.scene.lights,
+    shadows:
+      subject.scene.environment?.shadows ??
+      (props.settings === undefined
+        ? null
+        : {
+            enabled: props.settings.shadows,
+            type:
+              props.settings.shadowType === "none"
+                ? "pcf"
+                : props.settings.shadowType,
+          }),
+  });
+  if (!shadowProfile.success) return shadowProfile;
+  const { casters } = shadowProfile.value;
   const nodeIndex: Map<string, IAutoMovieSemanticMaskEntry> =
     semanticMaskNodeIndex(mask);
   const byId: Map<string, IAutoMovieModel> = new Map(
@@ -243,13 +263,12 @@ export function measureRenderInventory(
 
   // --- materials and textures ----------------------------------------------
   const {
-    casters,
     textures,
     textureBytes,
     textureAllocations,
   }: IMeasureRenderTexturesResult = measureRenderTextures({
     subject,
-    ...(props.settings === undefined ? {} : { settings: props.settings }),
+    casters,
     byId,
     drawnModels,
     materials,
@@ -322,7 +341,7 @@ export function measureRenderInventory(
     fluidCells: unsolved.length !== 0 ? null : fluidCells,
     fluidParticles: unsolved.length !== 0 ? null : fluidParticles,
   };
-  return {
+  const value: IAutoMovieRenderInventory = {
     version: 1,
     models: [...costs.values()].sort(
       (
@@ -388,4 +407,5 @@ export function measureRenderInventory(
     ),
     gaps,
   };
+  return { ...shadowProfile, value };
 }

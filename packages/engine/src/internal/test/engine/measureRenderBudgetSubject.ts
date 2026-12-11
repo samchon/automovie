@@ -12,8 +12,10 @@ export function measureRenderBudgetSubject(
 ): IAutoMovieRenderInventory {
   const mask = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject);
   assert.ok(mask.success, JSON.stringify(mask));
-  return AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
+  const inventory = AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
     subject,
     mask: mask.value,
   });
+  assert.ok(inventory.success, JSON.stringify(inventory));
+  return inventory.value;
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMeasureRenderInventory,
   IAutoMovieMeasureRenderPopulation,
   IAutoMovieMeasureRenderSimulation,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieRenderInventory,
   IAutoMovieRenderModelCost,
   IAutoMovieRenderSubject,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measureInventoryFeeds } from "../internal/render-inventory/measureInventoryFeeds";
@@ -30,7 +32,7 @@ export namespace AutoMovieEngineRenderMeasure {
   /** Measure and attribute the complete subject's render inventory. */
   export function measureAutoMovieRenderInventory(
     props: IAutoMovieMeasureRenderInventory.IProps,
-  ): IAutoMovieRenderInventory {
+  ): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, null> {
     return measureRenderInventory(props);
   }
 
