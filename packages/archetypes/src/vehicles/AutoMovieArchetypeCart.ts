@@ -1046,7 +1046,7 @@ export namespace AutoMovieArchetypeCart {
     cart: AutoMovieArchetype<Affordance, Dimension>,
     held?: Held,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.ILine[]> {
-    return prepareArchetypeOperation(() => linesCartArchetype(cart, held));
+    return linesCartArchetype(cart, held);
   }
 
   /** A driver's hand side. */
