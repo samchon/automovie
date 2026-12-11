@@ -17,7 +17,6 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
@@ -161,18 +160,19 @@ describe("floor historical rows plan", () => {
       { prop: "bed", edge: "rightSide", rise: true },
       { props: [bed] },
     );
-    const refusal = (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.kind === "base" && error.axis === "surface";
-    assert.throws(() => AutoMovieMotionHumanFloor.lieOnSurface(context), refusal);
-    assert.throws(() => AutoMovieMotionHumanFloor.lieOnSurface({
+    const refusal = (result: ReturnType<typeof AutoMovieMotionHumanFloor.lieOnSurface>): void => {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+      assert.deepEqual([finding.kind, finding.axis], ["base", "surface"]);
+    };
+    refusal(AutoMovieMotionHumanFloor.lieOnSurface(context));
+    refusal(AutoMovieMotionHumanFloor.lieOnSurface({
       ...context,
       entry: {
         ...context.entry,
         base: { kind: "lying" },
         supports: [{ part: "back", kind: "lie", support: { kind: "prop", subject: "other", point: "surface" } }],
       },
-    }), refusal);
+    }));
   });
 
   /** The two roll rows use the same cuts and travel in opposite directions. */

@@ -3,7 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 function affordance(id: string, kind: IAutoMovieAffordance["kind"]): IAutoMovieAffordance {
   return {
@@ -18,8 +19,8 @@ describe("lieOnSurfaceSite", () => {
   const reader = { prop: { affordances: [affordance("leftSide", "seat"), affordance("mattress", "surface"), affordance("rightSide", "seat")] } };
 
   test("finds the affordance named with the kind asked for", () => {
-    assert.equal(lieOnSurfaceSite(reader, "mattress", "surface").id, "mattress");
-    assert.equal(lieOnSurfaceSite(reader, "rightSide", "seat").id, "rightSide");
+    assert.equal(requireMotionValue(lieOnSurfaceSite(reader, "mattress", "surface")).id, "mattress");
+    assert.equal(requireMotionValue(lieOnSurfaceSite(reader, "rightSide", "seat")).id, "rightSide");
   });
 
   test("refuses a missing name, or a name of another kind, on its axis", () => {
@@ -27,15 +28,10 @@ describe("lieOnSurfaceSite", () => {
       ["mattress", "seat", "edge"],
       ["leftSide", "surface", "surface"],
       ["pillow", "surface", "surface"],
-    ] as const)
-      assert.throws(
-        () => lieOnSurfaceSite(reader, id, kind),
-        (error: unknown): boolean =>
-          isHumanMotionAbort(error) &&
-          error.kind === "affordance" &&
-          error.axis === axis &&
-          error.value === id,
-      );
-    assert.throws(() => lieOnSurfaceSite({ prop: {} }, "mattress", "surface"), isHumanMotionAbort);
+    ] as const) {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(lieOnSurfaceSite(reader, id, kind));
+      assert.deepEqual([finding.kind, finding.axis, finding.value], ["affordance", axis, id]);
+    }
+    assert.equal(readMotionFinding(lieOnSurfaceSite({ prop: {} }, "mattress", "surface")).kind, "affordance");
   });
 });

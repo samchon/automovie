@@ -344,14 +344,12 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The occurrence, with the `prop`, its `edge` and `surface`,
    *   the `position`, `rise`, `hold` and `manner`.
-   * @returns The prepared motion.
-   * @throws {Error} `base` when the entry lacks the
-   *   named edge or surface bearing, or `parameter` for a negative hold.
+   * @returns The prepared motion or the finding and any completed floor stage.
    * @mechanics delegated
    */
   export function lieOnSurface(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorLieOnSurface> {
     return floorLieOnSurface(context);
   }
 }

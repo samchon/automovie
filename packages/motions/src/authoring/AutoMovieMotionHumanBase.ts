@@ -1293,19 +1293,13 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence, including its entry posture and supports.
    * @param props The receiving prop, posture route and named phase instants.
-   * @returns The base, ending lying or seated.
-   * @throws {Error} `base` if descent lacks the named
-   *   edge bearing or the rise lacks the named lying surface. `affordance`
-   *   on `edge` or `surface` when the matching site is missing or the receiving face is
-   *   undefined or tilted. Name a matching seat or dimensioned level face.
-   *   `reach` on `length`, `width` or `surface` when the face is too small or
-   *   the torso misses it. Use a larger support or move nearer its centre.
-   *   `parameter` on `at` when the route has the wrong number of arrivals.
+   * @returns The base ending lying or seated, or the entry, route or material
+   *   finding and any completed stage.
    */
   export function lieOn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieOn<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseLieOn<Instant>> {
     return baseLieOn<Instant>(context, props);
   }
 
