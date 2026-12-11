@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { endEquineTieArchetype } from "../internal/equine-body-placement/endEquineTieArchetype";
 import { layerEquineTieArchetype } from "../internal/equine-equipment/layerEquineTieArchetype";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid tied by its lead to a ring or rail and untied again: the lead's held
@@ -99,10 +98,8 @@ export namespace AutoMovieArchetypeEquineTie {
    * @param lead The lead's held-run contact.
    * @param length The lead's whole length, metres.
    * @param tie The tie.
-   * @returns The ride with the lead tied.
-   * @throws {RangeError} For malformed phases or geometry.
-   * The failure reports these input findings. At a tied sample whose halter is beyond
-   *   the tether, or for a lead line that cannot be laid.
+   * @returns The ride with the lead tied or a finding for its authored phases
+   *   or geometry. Each tied sample reports a halter beyond the tether.
    */
   export function layer<Id extends string, D extends string>(
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
@@ -110,7 +107,7 @@ export namespace AutoMovieArchetypeEquineTie {
     length: number,
     tie: ITie,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> {
-    return prepareArchetypeOperation(() => layerEquineTieArchetype<Id, D>(ride, lead, length, tie));
+    return layerEquineTieArchetype<Id, D>(ride, lead, length, tie);
   }
 
   /**

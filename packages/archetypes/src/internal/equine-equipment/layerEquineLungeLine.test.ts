@@ -39,14 +39,14 @@ describe("layerEquineLungeLine", (): void => {
       ["left", 1],
       ["right", -1],
     ] satisfies [AutoMovieArchetypeEquineLunge.Side, number][]) {
-      const lined = layerEquineLungeLine(lunge, "lead", params.centre, side, hand, 12);
+      const lined = requireArchetypeFixture(layerEquineLungeLine(lunge, "lead", params.centre, side, hand, 12));
       for (const t of times) assert.ok(AutoMovieEngineVector3.distance(lined.frame("lead", t).translation, held(lunge.at(t).placement.translation, aside)) <= 1e-9, `${side} at ${t}`);
     }
   });
 
   test("passes the line through the middle to the other hand over a change of rein", (): void => {
     const change = { from: 2, phase: 0.5 };
-    const lined = layerEquineLungeLine(lunge, "lead", params.centre, "left", hand, 12, change);
+    const lined = requireArchetypeFixture(layerEquineLungeLine(lunge, "lead", params.centre, "left", hand, 12, change));
     // Before the change: the starting side; between the two passes: the middle; after both: the other side.
     for (const [t, aside] of [
       [1.5, 1],
