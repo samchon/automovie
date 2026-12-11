@@ -26,6 +26,24 @@ function refuses(code: string, run: () => unknown): void {
   throw new Error(`Expected ${code}`);
 }
 
+function anchor(
+  ...args: Parameters<typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor>
+): IAutoMovieMotionTakeAnchor {
+  const resolved: ReturnType<typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor> =
+    AutoMovieEngineMotionTake.resolveMotionTakeAnchor(...args);
+  assert(resolved.success);
+  return resolved.value;
+}
+
+function refusesAnchor(
+  code: string,
+  resolved: ReturnType<typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor>,
+): void {
+  assert.equal(resolved.success, false);
+  assert.equal(resolved.value, null);
+  assert.ok(resolved.errors[0]?.reason.startsWith(code));
+}
+
 describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
   /**
    * A versioned take binds one editable occurrence to exact output and source
@@ -94,7 +112,7 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
         shot,
         incoming,
       ]);
-    const before: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
+    const before: IAutoMovieMotionTakeAnchor = anchor(
       cut.value.sequence,
       layout,
       {
@@ -102,7 +120,7 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
         side: "before",
       },
     );
-    const after: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
+    const after: IAutoMovieMotionTakeAnchor = anchor(
       cut.value.sequence,
       layout,
       {
@@ -115,17 +133,17 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
         after.sourceSeconds === 0.3, "both sides share the exact source instant");
 
     const overlapSeconds: number = 0.575;
-    refuses("take-overlap", (): unknown =>
+    refusesAnchor("take-overlap",
       AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.value.sequence, layout, {
         outputSeconds: overlapSeconds,
       }),
     );
-    const outgoingOverlap: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
+    const outgoingOverlap: IAutoMovieMotionTakeAnchor = anchor(
       cut.value.sequence,
       layout,
       { outputSeconds: overlapSeconds, entry: 1 },
     );
-    const incomingOverlap: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
+    const incomingOverlap: IAutoMovieMotionTakeAnchor = anchor(
       cut.value.sequence,
       layout,
       { outputSeconds: overlapSeconds, entry: 2 },
@@ -134,26 +152,26 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
         incomingOverlap.shot === incoming.id &&
         nclose(outgoingOverlap.sourceSeconds, 1.05) &&
         nclose(incomingOverlap.sourceSeconds, 0.025), "overlap keeps both source clocks");
-    refuses("take-entry", (): unknown =>
+    refusesAnchor("take-entry",
       AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.value.sequence, layout, {
         outputSeconds: overlapSeconds,
         entry: 0,
       }),
     );
 
-    const end: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
+    const end: IAutoMovieMotionTakeAnchor = anchor(
       cut.value.sequence,
       layout,
       { outputSeconds: cut.value.runtime, side: "before" },
     );
     assert.ok(end.sourceSeconds === 2, "sequence end is the exact source end");
-    refuses("take-side", (): unknown =>
+    refusesAnchor("take-side",
       AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.value.sequence, layout, {
         outputSeconds: 0,
         side: "before",
       }),
     );
-    refuses("take-side", (): unknown =>
+    refusesAnchor("take-side",
       AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.value.sequence, layout, {
         outputSeconds: cut.value.runtime,
       }),
@@ -182,7 +200,7 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
         steady,
         tiny,
       ]);
-    const collapsedEnd: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
+    const collapsedEnd: IAutoMovieMotionTakeAnchor = anchor(
       collapsed.value.sequence,
       collapsedLayout,
       { outputSeconds: 1, side: "before" },

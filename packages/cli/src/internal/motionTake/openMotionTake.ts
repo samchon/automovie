@@ -1,4 +1,7 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
+import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import { prepareMotionTake } from "./prepareMotionTake";
 import { replayMotionTake } from "./replayMotionTake";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
@@ -18,9 +21,10 @@ import { writeMotionTakeArtifact } from "./writeMotionTakeArtifact";
  */
 export async function openMotionTake(
   props: AutoMovieCliMotionTake.IOpenInput,
-): Promise<AutoMovieCliMotionTake.IOpenResult> {
+): Promise<IAutoMovieResult<AutoMovieCliMotionTake.IOpenResult, AutoMovieCliMotionTake.IOpenError, AutoMovieCliMotionTake.IOpenFallback | null>> {
   const prepared: Awaited<ReturnType<typeof prepareMotionTake>> =
     await prepareMotionTake(props);
+  if (!prepared.success) return prepared;
   const {
     root,
     take,
@@ -28,24 +32,38 @@ export async function openMotionTake(
     cut,
     parent,
     parentCut,
-  }: Awaited<ReturnType<typeof prepareMotionTake>> = prepared;
-  const replay: ReturnType<typeof replayMotionTake> = replayMotionTake(
+  }: IPreparedMotionTake = prepared.value;
+  const compiled: ReturnType<typeof replayMotionTake> = replayMotionTake(
     root,
     recipe,
     cut.anchor,
     parent,
   );
-  if (parentCut && replay.branchStart !== undefined)
-    verifyMotionTakeEditPrefix(
+  const warnings: AutoMovieCliMotionTake.IOpenError[] = [...(prepared.warnings ?? []), ...(compiled.warnings ?? [])];
+  if (!compiled.success)
+    return { ...compiled, value: { cut, ...(compiled.value === null ? {} : { replay: compiled.value }) }, ...(warnings.length !== 0 ? { warnings } : {}) };
+  const replay: AutoMovieCliMotionTake.IReplay = compiled.value;
+  if (parentCut && replay.branchStart !== undefined) {
+    const aligned: ReturnType<typeof verifyMotionTakeEditPrefix> = verifyMotionTakeEditPrefix(
       parentCut,
       cut,
       cut.anchor.entry,
       replay.branchStart,
     );
+    if (!aligned.success)
+      return {
+        ...aligned,
+        value: {
+          cut,
+          replay: { source: replay.source, branchStart: replay.branchStart, performanceAt: (): AutoMovieCliMotionTake.IPerformance => replay.source },
+        },
+        ...(warnings.length !== 0 ? { warnings } : {}),
+      };
+  }
   if (props.create)
     await writeMotionTakeArtifact(
       await resolveMotionTakePath(root, props.artifact, "create"),
       take,
     );
-  return { take, replay };
+  return { success: true, value: { take, replay }, ...(warnings.length !== 0 ? { warnings } : {}) };
 }

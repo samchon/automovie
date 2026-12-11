@@ -2,11 +2,15 @@ import { AutoMovieEngineMotionTake } from "@automovie/engine";
 import type {
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import { realpath } from "node:fs/promises";
 
 import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
 import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
+import type { IPreparedMotionTake } from "./IPreparedMotionTake";
+import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
+import { motionTakeConstraint } from "./motionTakeConstraint";
 import { readMotionTakeArtifact } from "./readMotionTakeArtifact";
 import { readMotionTakeSource } from "./readMotionTakeSource";
 import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
@@ -24,14 +28,7 @@ import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
  */
 export async function prepareMotionTake(
   props: AutoMovieCliMotionTake.IOpenInput,
-): Promise<{
-  root: string;
-  take: IAutoMovieMotionTake;
-  recipe: IAutoMovieCliMotionTakeSource;
-  cut: ReturnType<typeof resolveMotionTakeCut>;
-  parent?: IAutoMovieCliMotionTakeSource;
-  parentCut?: ReturnType<typeof resolveMotionTakeCut>;
-}> {
+): Promise<IAutoMovieResult<IPreparedMotionTake, AutoMovieCliMotionTake.IOpenError, AutoMovieCliMotionTake.IOpenFallback | null>> {
   const root: string = await realpath(props.root);
   const saved: IAutoMovieMotionTake | undefined =
     props.create === undefined
@@ -54,7 +51,8 @@ export async function prepareMotionTake(
     );
 
   let parent: IAutoMovieCliMotionTakeSource | undefined;
-  let parentCut: ReturnType<typeof resolveMotionTakeCut> | undefined;
+  let parentCut: IResolvedMotionTakeCut | undefined;
+  const warnings: AutoMovieCliMotionTake.IOpenError[] = [];
   let lineage: IAutoMovieMotionTake["parent"];
   if (recipe.branch) {
     const original: Awaited<ReturnType<typeof readMotionTakeArtifact>> =
@@ -81,7 +79,10 @@ export async function prepareMotionTake(
       throw new Error(
         "take-provenance: branch requires a distinct take in the original production",
       );
-    parentCut = resolveMotionTakeCut(parent, original.take.anchor);
+    const originalCut: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(parent, original.take.anchor);
+    if (!originalCut.success) return { ...originalCut, value: originalCut.value === null ? null : { cut: originalCut.value } };
+    warnings.push(...(originalCut.warnings ?? []));
+    parentCut = originalCut.value;
     AutoMovieEngineMotionTake.verifyMotionTake(original.take, {
       production: parent.production,
       take: parent.take,
@@ -104,18 +105,31 @@ export async function prepareMotionTake(
     (props.create?.mode === "save" ? props.create : undefined);
   if (selection === undefined)
     throw new Error("take-anchor: missing selected output time");
-  const cut: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(
+  const resolved: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(
     recipe,
     selection,
   );
-  const { anchor }: ReturnType<typeof resolveMotionTakeCut> = cut;
+  warnings.push(...(resolved.warnings ?? []));
+  if (!resolved.success) {
+    const admitted: AutoMovieCliMotionTake.ICutTimeline | undefined = resolved.value ?? parentCut;
+    return { ...resolved, value: admitted === undefined ? null : { cut: admitted }, ...(warnings.length !== 0 ? { warnings } : {}) };
+  }
+  const cut: IResolvedMotionTakeCut = resolved.value;
+  const { anchor }: IResolvedMotionTakeCut = cut;
   if (
     parentAnchor &&
     (anchor.sequence !== parentAnchor.sequence ||
       anchor.shot !== parentAnchor.shot ||
       anchor.sourceSeconds !== parentAnchor.sourceSeconds)
   )
-    throw new Error("take-anchor: branch changes the original saved placement");
+    return {
+      success: false,
+      value: { cut },
+      errors: [motionTakeConstraint("$input.branch.anchor", { original: parentAnchor, branch: anchor },
+        "The original saved sequence, shot and source second.", "take-anchor: branch changes the original saved placement",
+        "Keep the original anchor while changing only the eligible continuation.")],
+      ...(warnings.length !== 0 ? { warnings } : {}),
+    };
   const take: IAutoMovieMotionTake = AutoMovieEngineMotionTake.admitMotionTake({
     version: 1,
     production: recipe.production,
@@ -128,11 +142,12 @@ export async function prepareMotionTake(
   });
   if (saved) AutoMovieEngineMotionTake.verifyMotionTake(saved, take);
   return {
-    root,
-    take,
-    recipe,
-    cut,
-    ...(parent === undefined ? {} : { parent }),
-    ...(parentCut === undefined ? {} : { parentCut }),
+    success: true,
+    value: {
+      root, take, recipe, cut,
+      ...(parent === undefined ? {} : { parent }),
+      ...(parentCut === undefined ? {} : { parentCut }),
+    },
+    ...(warnings.length !== 0 ? { warnings } : {}),
   };
 }

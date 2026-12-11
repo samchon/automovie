@@ -54,13 +54,19 @@ function takeSource(take: string, branch?: { artifact: string; source: string })
 
 const ANCHOR = { sequence: "film", entry: 1, shot: "B", outputSeconds: 3, sourceSeconds: 1, side: "after" };
 
-type Prepared = Awaited<ReturnType<typeof prepareMotionTake>>;
+type Prepared = NonNullable<Extract<Awaited<ReturnType<typeof prepareMotionTake>>, { success: true }>["value"]>;
+
+async function prepare(input: Parameters<typeof prepareMotionTake>[0]): Promise<Prepared> {
+  const prepared: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake(input);
+  assert(prepared.success);
+  return prepared.value;
+}
 
 describe("prepareMotionTake", () => {
   test("admits a take at the selected instant, then admits the same take from its published artifact", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const props: AutoMovieCliMotionTake.IOpenInput = { root, source: "src/take.mjs", artifact: "takes/take.json" };
-      const saved: Prepared = await prepareMotionTake({ ...props, create: { mode: "save", outputSeconds: 3 } });
+      const saved: Prepared = await prepare({ ...props, create: { mode: "save", outputSeconds: 3 } });
       assert.equal(saved.root, root);
       assert.deepEqual(saved.take.anchor, ANCHOR);
       assert.deepEqual(saved.cut.anchor, ANCHOR);
@@ -70,7 +76,7 @@ describe("prepareMotionTake", () => {
       assert.equal(saved.parent, undefined);
       await publish(root, "takes/take.json", saved.take);
 
-      const reopened: Prepared = await prepareMotionTake(props);
+      const reopened: Prepared = await prepare(props);
       assert.deepEqual(reopened.take, saved.take);
     });
   });
@@ -83,7 +89,7 @@ describe("prepareMotionTake", () => {
 
   test("branches a saved original at its anchor and records the original as parent", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const original: Prepared = await prepareMotionTake({
+      const original: Prepared = await prepare({
         root,
         source: "src/take.mjs",
         artifact: "takes/take.json",
@@ -91,7 +97,7 @@ describe("prepareMotionTake", () => {
       });
       await publish(root, "takes/take.json", original.take);
       const text: string = await fs.readFile(path.join(root, "takes", "take.json"), "utf8");
-      const branched: Prepared = await prepareMotionTake({
+      const branched: Prepared = await prepare({
         root,
         source: "src/branch.mjs",
         artifact: "takes/branch.json",
@@ -106,7 +112,7 @@ describe("prepareMotionTake", () => {
       assert.deepEqual(branched.parentCut?.anchor, ANCHOR);
       await publish(root, "takes/branch.json", branched.take);
 
-      const reopened: Prepared = await prepareMotionTake({ root, source: "src/branch.mjs", artifact: "takes/branch.json" });
+      const reopened: Prepared = await prepare({ root, source: "src/branch.mjs", artifact: "takes/branch.json" });
       assert.deepEqual(reopened.take, branched.take);
       // A branch is never the original of another branch.
       await fs.writeFile(
@@ -134,7 +140,7 @@ describe("prepareMotionTake", () => {
 
   test("refuses a branch that keeps the original take's name", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const original: Prepared = await prepareMotionTake({
+      const original: Prepared = await prepare({
         root,
         source: "src/take.mjs",
         artifact: "takes/take.json",

@@ -196,12 +196,17 @@ export async function runCliCommand(
       }: typeof import("../motionTake/runMotionTakeCommand") = await import(
         "../motionTake/runMotionTakeCommand"
       );
-      console.log(
+      const result: Awaited<ReturnType<typeof runMotionTakeCommand>> =
         await runMotionTakeCommand({
           root: cwd,
           args: command.args,
-        }),
-      );
+        });
+      for (const warning of result.warnings ?? []) console.warn(JSON.stringify(warning));
+      if (!result.success) {
+        for (const error of result.errors) console.error(JSON.stringify(error));
+        return 1;
+      }
+      console.log(result.value);
       return 0;
     }
     const [

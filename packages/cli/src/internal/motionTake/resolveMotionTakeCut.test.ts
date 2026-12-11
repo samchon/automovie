@@ -33,7 +33,9 @@ function source(entries: readonly string[] = ["A", "B"]): Source {
 
 describe("resolveMotionTakeCut", () => {
   test("resolves an output time to the occurrence and source time of its shot", () => {
-    const cut: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(source(), { outputSeconds: 3 });
+    const admitted: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(source(), { outputSeconds: 3 });
+    assert(admitted.success);
+    const cut: (typeof admitted)["value"] = admitted.value;
     assert.deepEqual(cut.anchor, { sequence: "film", entry: 1, shot: "B", outputSeconds: 3, sourceSeconds: 1, side: "after" });
     assert.equal(cut.sequence.id, "film");
     assert.deepEqual(
@@ -43,8 +45,14 @@ describe("resolveMotionTakeCut", () => {
   });
 
   test("refuses an edit the editorial owner refuses, naming its violations", () => {
-    assert.throws(() => resolveMotionTakeCut(source(["A", "C"]), { outputSeconds: 1 }), {
-      message: /^take-anchor: edit was refused \[/,
-    });
+    const refused: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(source(["A", "C"]), { outputSeconds: 1 });
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    assert.equal(refused.errors[0]?.domain, "constraint");
+    const unanchored: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(source(), { outputSeconds: 5 });
+    assert.equal(unanchored.success, false);
+    assert.equal(unanchored.errors[0]?.path, "$input.selection.outputSeconds");
+    assert.equal(unanchored.value?.sequence.id, "film");
+    assert.equal(unanchored.value?.prepared.timeline.runtime, 4);
   });
 });

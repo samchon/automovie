@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
 import { MOTION_TAKE_FORMS } from "./MOTION_TAKE_FORMS";
 import { openMotionTake } from "./openMotionTake";
@@ -11,7 +13,7 @@ import { openMotionTake } from "./openMotionTake";
 export async function runMotionTakeCommand(props: {
   root: string;
   args: readonly string[];
-}): Promise<string> {
+}): Promise<IAutoMovieResult<string, AutoMovieCliMotionTake.IOpenError, AutoMovieCliMotionTake.IOpenFallback | null>> {
   const [mode, source, artifact, seconds, entry, side, ...rest]: readonly string[] =
     props.args;
   const form: string | undefined = MOTION_TAKE_FORMS.find(
@@ -49,7 +51,7 @@ export async function runMotionTakeCommand(props: {
     if (rest.length !== 0) refuse(unexpected(rest[0]));
   } else if (seconds !== undefined) refuse(unexpected(seconds));
 
-  const { take, replay }: AutoMovieCliMotionTake.IOpenResult = await openMotionTake({
+  const opened: Awaited<ReturnType<typeof openMotionTake>> = await openMotionTake({
     root: props.root,
     source,
     artifact,
@@ -66,13 +68,15 @@ export async function runMotionTakeCommand(props: {
         ? { create: { mode } }
         : {}),
   });
-  if (mode !== "open") return JSON.stringify(take);
+  if (!opened.success) return opened;
+  const { take, replay }: AutoMovieCliMotionTake.IOpenResult = opened.value;
+  if (mode !== "open") return { ...opened, value: JSON.stringify(take) };
 
   const secondsAtAnchor: number = take.anchor.sourceSeconds;
   const performance: AutoMovieCliMotionTake.IPerformance = replay.performanceAt(
     secondsAtAnchor,
   );
-  return JSON.stringify({
+  const value: string = JSON.stringify({
     take,
     poses: Object.fromEntries(
       performance.performers.map(({ subject }) => [
@@ -81,6 +85,7 @@ export async function runMotionTakeCommand(props: {
       ]),
     ),
   });
+  return { ...opened, value };
 }
 
 function refuse(reason: string): never {
