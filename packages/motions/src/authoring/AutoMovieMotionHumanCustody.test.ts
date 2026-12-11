@@ -20,6 +20,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionFrameTargetWorld,
@@ -27,7 +28,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPhases,
@@ -47,6 +47,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -622,6 +623,7 @@ describe("custody fixed held regrip", () => {
         composition: chain.node,
       },
     );
+    assert.deepEqual(stage.errors, []);
     const bones: ReturnType<AutoMovieMotionHumanPerformance["bones"]> =
       stage.bones(actor);
     const nearAt: ReturnType<AutoMovieMotionHumanPerformance["site"]> =
@@ -1348,8 +1350,9 @@ describe("custody juggle", () => {
   test("The siteswap scheduler preserves prop lineage and dwell", async () => {
     const context = motionActionContext(await humanFixtureBody("m-average"), {});
     const props = { pattern: "3", height: 0.9, throws: 6 };
-    const plan = AutoMovieMotionHumanCustody.measureJuggle(context, props);
-    assert.ok(plan.success);
+    const measured = AutoMovieMotionHumanCustody.measureJuggle(context, props);
+    assert.ok(measured.success);
+    const plan = measured.data;
     assert.equal(plan.props, 3);
     assert.deepEqual(
       plan.beats.map(({ prop }) => prop),
@@ -1369,21 +1372,29 @@ describe("custody juggle", () => {
       ...props,
       pattern: "32",
     });
-    assert.ok(!collision.success && collision.axis === "pattern");
+    assert.ok(!collision.success && collision.errors[0]?.axis === "pattern");
     const low = AutoMovieMotionHumanCustody.measureJuggle(context, {
       ...props,
       height: 0.01,
     });
     assert.ok(
-      !low.success && low.axis === "height" && low.feasible?.kind === "range",
+      !low.success && low.errors[0]?.axis === "height" && low.errors[0]?.feasible?.kind === "range",
     );
     const dropped = AutoMovieMotionHumanCustody.measureJuggle(context, {
       ...props,
       drops: [1],
     });
     assert.ok(dropped.success);
-    assert.equal(dropped.beats[0]?.catch, undefined);
-    assert.ok(dropped.beats.slice(1).every(({ prop }) => prop !== 0));
+    assert.equal(dropped.data.beats[0]?.catch, undefined);
+    assert.ok(dropped.data.beats.slice(1).every(({ prop }) => prop !== 0));
+    const invalid = AutoMovieMotionHumanCustody.measureJuggle(context, {
+      pattern: "32",
+      height: -1,
+      throws: 4,
+      drops: [0, 5],
+    });
+    assert.ok(!invalid.success);
+    assert.deepEqual(invalid.errors.map(({ axis }) => axis), ["pattern", "height", "drops[0]", "drops[1]"]);
   });
 });
 
@@ -1943,8 +1954,7 @@ describe("custody pace", () => {
       AutoMovieMotionHumanCustody.pace(context, { load: 0, speed }),
       {
         success: true,
-        speed,
-        share: 1,
+        data: { speed, share: 1 },
       },
     );
     const packed = AutoMovieMotionHumanCustody.pace(context, {
@@ -1952,12 +1962,12 @@ describe("custody pace", () => {
       speed,
     });
     assert.ok(packed.success);
-    assert.ok(Math.abs(packed.speed - Math.sqrt(7 / 3)) < 1e-10);
+    assert.ok(Math.abs(packed.data.speed - Math.sqrt(7 / 3)) < 1e-10);
     const overweight = AutoMovieMotionHumanCustody.pace(context, {
       load: 5 * body.profile.mass,
       speed,
     });
-    assert.ok(!overweight.success && overweight.axis === "load");
+    assert.ok(!overweight.success && overweight.errors[0]?.axis === "load");
   });
 });
 
@@ -2257,25 +2267,30 @@ describe("custody push", () => {
       direction: "push",
       resistance: { type: "force", newtons: force },
     };
-    const stated = AutoMovieMotionHumanCustody.measurePush(context, props);
-    const weighted = AutoMovieMotionHumanCustody.measurePush(context, {
+    const direct = AutoMovieMotionHumanCustody.measurePush(context, props);
+    const withWeight = AutoMovieMotionHumanCustody.measurePush(context, {
       ...props,
       resistance: { type: "weight", load: 30, coefficient: 0.2 },
     });
-    const lighter = AutoMovieMotionHumanCustody.measurePush(context, {
+    const lowerForce = AutoMovieMotionHumanCustody.measurePush(context, {
       ...props,
       resistance: { type: "force", newtons: force / 2 },
     });
-    const pulled = AutoMovieMotionHumanCustody.measurePush(context, {
+    const pull = AutoMovieMotionHumanCustody.measurePush(context, {
       ...props,
       direction: "pull",
     });
-    const unloaded = AutoMovieMotionHumanCustody.measurePush(context, {
+    const noLoad = AutoMovieMotionHumanCustody.measurePush(context, {
       ...props,
       resistance: { type: "force", newtons: 0 },
     });
-    if (!stated.success || !weighted.success || !lighter.success || !pulled.success || !unloaded.success)
+    if (!direct.success || !withWeight.success || !lowerForce.success || !pull.success || !noLoad.success)
       throw new Error("the fixture's moderate handle loads must be admitted");
+    const stated = direct.data;
+    const weighted = withWeight.data;
+    const lighter = lowerForce.data;
+    const pulled = pull.data;
+    const unloaded = noLoad.data;
     const floor: number =
       Math.min(context.entry.feet.left.ankle.y, context.entry.feet.right.ankle.y) -
       body.measure.ankleHeight;
@@ -2292,6 +2307,20 @@ describe("custody push", () => {
     assert.ok(nclose(stated.speed, (7 * gravity * 3) / (3.6 * force)), "7 kg-force at 3 km/h supplies the staging power");
     assert.ok(nclose(pulled.lean, -stated.lean), "lean changes sign on a pull");
     assert.ok(nclose(unloaded.lean, 0), "zero force gives zero lean");
+    const drag = { ...props, direction: "drag" } as const;
+    const forwardHandle = AutoMovieMotionHumanCustody.measurePush(context, drag);
+    assertFailure(forwardHandle, "affordance", "handles[0].site");
+    const rear = motionActionContext(body, {}, {
+      props: [{
+        ...prop,
+        frame: {
+          ...prop.frame,
+          position: { ...prop.frame.position, z: -prop.frame.position.z },
+        },
+      }],
+    });
+    const dragged = AutoMovieMotionHumanCustody.measurePush(rear, drag);
+    assert.ok(dragged.success && nclose(dragged.data.lean, stated.lean));
 
     const maximum: number = 0.6 * body.massModel.mass * gravity;
     const limit = AutoMovieMotionHumanCustody.measurePush(context, {
@@ -2312,6 +2341,16 @@ describe("custody push", () => {
       "affordance",
       "handles[0].site",
     );
+    const independent = AutoMovieMotionHumanCustody.measurePush(context, {
+      ...props,
+      handles: [{ side: "right", site: "unknown-right" }, { side: "left", site: "unknown-left" }],
+      resistance: { type: "weight", load: -1, coefficient: -1 },
+    });
+    assert.ok(!independent.success);
+    assert.deepEqual(independent.errors.map(({ axis }) => axis), [
+      "handles[0].site", "handles[1].site", "resistance.load", "resistance.coefficient",
+    ]);
+    assert.ok(independent.errors.every(({ location }) => location?.filmTime === context.offset));
   }
 
   /**
@@ -2496,12 +2535,12 @@ describe("custody push", () => {
 
   /** Check the two machine-readable fields of a failed measure. */
   function assertFailure(
-    result: { success: true } | IAutoMovieMotionHumanMeasureFailure,
-    kind: IAutoMovieMotionHumanMeasureFailure["kind"],
+    result: IAutoMovieValidation<unknown, IAutoMovieMotionError>,
+    kind: IAutoMovieMotionError["kind"],
     axis: string,
   ): void {
     assert.ok(!result.success &&
-      result.kind === kind && result.axis === axis, `refuses with ${kind} on ${axis}`);
+      result.errors.some((error) => error.kind === kind && error.axis === axis), `refuses with ${kind} on ${axis}`);
   }
 
   /** A displayed point's distance from a known material point. */

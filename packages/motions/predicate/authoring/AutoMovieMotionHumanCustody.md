@@ -12,6 +12,28 @@ A deflection replaces the inward speed with the restitution-scaled outward speed
 
 The writer reads one effector position and normal, the borrowed approach at two instants, and the portable sphere data already used by the outgoing flight. It checks optional tangency once before publishing a launch. Playback does not refit the contact.
 
+# src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.measurePush
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Successful effort reports force in newtons, signed trunk lean in degrees and sustained speed in metres per second. Independent handle and resistance findings carry their authored paths and film locations.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+Coulomb traction bounds the horizontal force, the actual contact heights determine its body moment, and the staging power bounds speed. Drag checks the named handle sites against the rearward half-plane of the entering body.
+
+# src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.measureJuggle
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The measured schedule keeps the prop count, beat, duration and throws in its data. Invalid pattern, height, dwell, count and drop indices carry independent findings. A physically short catch window names the minimum height.
+
+# src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.pace
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The speed equalizes loaded and unloaded metabolic rate under the stated grade. Independent load, speed and grade errors remain available to the caller before the rate solve.
+
 # src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.mount
 
 ## @evidence contracts/development/common.md#meaningful-documentation

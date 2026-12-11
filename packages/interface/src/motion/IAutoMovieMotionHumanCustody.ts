@@ -795,8 +795,8 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The hands on its handles, one or two. */
     handles: readonly IHandle[];
 
-    /** `push` from behind the carrier, `pull` from ahead of it. */
-    direction: "push" | "pull";
+    /** `push` forward, `pull` while facing the load, or `drag` behind the heading. */
+    direction: "push" | "pull" | "drag";
 
     /** What resists the travel. */
     resistance: IPushResistance;

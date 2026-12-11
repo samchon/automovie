@@ -31,6 +31,7 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IContactKey } from "./prepare-custody-push/IContactKey";
@@ -51,11 +52,7 @@ export function prepareCustodyPush<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IPush<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  const measured: ReturnType<typeof measureCustodyPush> = measureCustodyPush(
-    context,
-    props,
-  );
-  if (!measured.success) throw new AutoMovieMotionHumanRefusal(measured);
+  const measured = requireHumanValidation(measureCustodyPush(context, props));
   const motionEnd: number = props.phases.end;
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);

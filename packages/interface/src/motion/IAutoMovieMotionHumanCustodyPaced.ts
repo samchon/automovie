@@ -1,8 +1,5 @@
 /** A loaded walk's pace (`AutoMovieMotionHumanCustody.pace`). */
 export interface IAutoMovieMotionHumanCustodyPaced {
-  /** Measured. */
-  success: true;
-
   /** The walking speed, metres per second. */
   speed: number;
 

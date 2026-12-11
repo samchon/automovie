@@ -15,7 +15,7 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { releasedCuts } from "./releasedCuts";
 import { retentiveCuts } from "./retentiveCuts";
 
@@ -29,7 +29,7 @@ export function carrierPush(
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   const effort: IAutoMovieMotionHumanCustodyPushed =
-    AutoMovieMotionHumanRefusal.unwrap(
+    requireHumanValidation(
       AutoMovieMotionHumanCustody.measurePush(context, params),
     );
   const walk: IAutoMovieMotionHumanStep.IPreparedLocomotion =

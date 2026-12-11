@@ -703,7 +703,6 @@ export type * from "./IAutoMovieMotionHumanManipulate";
 export type * from "./IAutoMovieMotionHumanManoeuvre";
 export type * from "./IAutoMovieMotionHumanManoeuvreWheel";
 export type * from "./IAutoMovieMotionHumanMartialArt";
-export type * from "./IAutoMovieMotionHumanMeasureFailure";
 export type * from "./IAutoMovieMotionHumanMedium";
 export type * from "./IAutoMovieMotionHumanMeeting";
 export type * from "./IAutoMovieMotionHumanMeetingKindHand";

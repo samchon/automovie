@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
@@ -8,13 +9,13 @@ import type {
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyPaced,
   IAutoMovieMotionHumanCustodyPushed,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPutDown,
   IAutoMoviePhysicalShapeSphere,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -500,20 +501,19 @@ export namespace AutoMovieMotionHumanCustody {
    * Force is stated or is the resistance coefficient times the loaded
    * carrier's weight. The estimate balances the moment at mean grip height
    * with equal force per hand and an effective body rise of one hip height.
-   * Lean is in degrees, forward for a push and backward for a pull. Speed is
+   * Lean is in degrees, forward for a push or drag and backward for a pull.
+   * A drag measures its named handle sites behind the entering body. Speed is
    * an upper staging pace in m/s, capped by the slow gait and a provisional
    * external power budget. The traction limit assumes 0.6 shoe-floor friction.
    *
    * @param context The occurrence at the carrier's entry placement.
    * @param props The carrier, one or two distinct hands, and the resistance.
-   * @returns The effort or a failure naming the invalid resistance or handle.
+   * @returns The effort in `data`, or the independent handle and resistance findings.
    */
   export function measurePush(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMeasurePush,
-  ):
-    | IAutoMovieMotionHumanCustodyPushed
-    | IAutoMovieMotionHumanMeasureFailure {
+  ): IAutoMovieValidation<IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionError> {
     return custodyMeasurePush(context, props);
   }
 
@@ -594,19 +594,17 @@ export namespace AutoMovieMotionHumanCustody {
    * Modeled on siteswap.js `src/validate.js` and `src/schedulise.js` (MIT) at
    * 02aacd4564eaf3ab7b2ecbb70f490761cee7061a.
    *
-   * @param _context The occurrence's context.
+   * @param context The occurrence's context.
    * @param props The pattern, height, dwell, throws and drops.
-   * @returns The schedule, or why there is none. `parameter` (axis `pattern`)
+   * @returns The schedule in `data`, or the independent input findings. `parameter` (axis `pattern`)
    *   for an invalid or colliding siteswap. `parameter` (axis `height`) for one
    *   that leaves no vacant time in a hand, with the least height.
    */
   export function measureJuggle(
-    _context: IAutoMovieMotionHumanActionContext,
+    context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IJugglePattern,
-  ):
-    | IAutoMovieMotionHumanCustodyJuggled
-    | IAutoMovieMotionHumanMeasureFailure {
-    return measureCustodyJuggle(props);
+  ): IAutoMovieValidation<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError> {
+    return measureCustodyJuggle(context, props);
   }
 
   /**
@@ -626,16 +624,15 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence's context.
    * @param props The load, the unloaded speed and the ground's grade.
-   * @returns The loaded speed and the share of the unloaded one. `parameter`
+   * @returns The loaded speed and the share of the unloaded one in `data`, or
+   *   the independent pace findings. `parameter`
    *   (axis `load`) for a load the rate cannot carry while walking, with the
    *   greatest load.
    */
   export function pace(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPace,
-  ):
-    | IAutoMovieMotionHumanCustodyPaced
-    | IAutoMovieMotionHumanMeasureFailure {
+  ): IAutoMovieValidation<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError> {
     return custodyPace(context, props);
   }
 

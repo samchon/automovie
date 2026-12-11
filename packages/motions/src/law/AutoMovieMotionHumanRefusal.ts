@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieErrorRange,
 } from "@automovie/interface";
@@ -16,7 +15,6 @@ import { locateHumanRefusal } from "../internal/human-refusal-diagnostics/locate
 import { readHumanRefusalFacts } from "../internal/human-refusal-diagnostics/readHumanRefusalFacts";
 import { roundHumanRefusalCount } from "../internal/human-refusal-diagnostics/roundHumanRefusalCount";
 import { runLocatedHumanRefusal } from "../internal/human-refusal-diagnostics/runLocatedHumanRefusal";
-import { unwrapHumanMeasure } from "../internal/human-refusal-diagnostics/unwrapHumanMeasure";
 
 /**
  * A composition the vocabulary refuses to perform, as a value its author can
@@ -175,26 +173,6 @@ export namespace AutoMovieMotionHumanRefusal {
    */
   export const KINDS: readonly IAutoMovieMotionHumanRefusal.Kind[] =
     HUMAN_REFUSAL_KINDS;
-
-  /**
-   * Return the measure's success or raise its refusal.
-   *
-   * Modeled on Rust `Result::unwrap`. An explicit `axis` overrides the
-   * reader's axis in the report.
-   *
-   * @param result The reader's result.
-   * @param axis The template's own input to blame, when it is named otherwise
-   *   than the reader's; the reader's axis when absent.
-   * @returns The successful result.
-   * @throws {AutoMovieMotionHumanRefusal} The failure's kind, value, feasible
-   *   set, reason and fix, on `axis`.
-   */
-  export function unwrap<Result extends { success: true }>(
-    result: Result | IAutoMovieMotionHumanMeasureFailure,
-    axis?: string,
-  ): Result {
-    return unwrapHumanMeasure(result, axis, AutoMovieMotionHumanRefusal);
-  }
 
   /**
    * Check action parameters and report their feasible values.

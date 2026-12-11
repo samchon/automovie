@@ -34,6 +34,7 @@ import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPre
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { measureCustodyJuggle } from "../prop-custody/measureCustodyJuggle";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -53,8 +54,7 @@ export function prepareCustodyJuggle<Instant extends string>(
   velocity: (origin: IAutoMovieVector3, aim: IAutoMovieVector3, seconds: number) => IAutoMovieVector3,
 ): IAutoMovieMotionHumanPreparedPart {
   const lead: AutoMovieHumanSide = props.lead ?? "right";
-  const schedule = measureCustodyJuggle(props, lead);
-  if (!schedule.success) throw new AutoMovieMotionHumanRefusal(schedule);
+  const schedule = requireHumanValidation(measureCustodyJuggle(context, props, lead));
   if (props.props.length !== schedule.props || new Set(props.props).size !== schedule.props)
     refuse("props", props.props.length, `the pattern needs ${schedule.props} distinct props`, "stage that many props");
   const start: number = props.phases.time(props.start);

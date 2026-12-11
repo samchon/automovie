@@ -26,6 +26,16 @@ A segment must name a face so the collision has an exterior position and outward
 
 Link shares, face conventions and collider geometry come from the existing segment target and its fitted frame reader.
 
+# src/motion/IAutoMovieMotionHumanCustody.ts#IAutoMovieMotionHumanCustody.IMeasurePush
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The request names the carrier, one or two distinct gripping hands, the travel direction and an authored force or loaded resistance. A drag puts the handles behind the travel heading.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Measurement and playback share the same handle declarations and resistance input. Direction selects lean and handle placement while the prepared carrier track keeps the same rigid joint and prop bindings.
+
 # src/motion/IAutoMovieMotionHumanCustody.ts#IAutoMovieMotionHumanCustody.ILaunch
 
 ## @evidence contracts/development/common.md#meaningful-documentation
