@@ -21,8 +21,8 @@ export namespace AutoMovieCliCapture {
    *
    * Pin the record digest and check each frame's bytes, view, pass and source
    * identity. Empty inspection identifies a delivery-mode draw. Missing or
-   * ambiguous frames report a cause. An invalid record or request rejects the
-   * lookup.
+   * ambiguous frames return the native frame address with its findings. An
+   * invalid record or request rejects the lookup.
    */
   export async function readRetainedFrames(
     props: AutoMovieCliCaptureTypes.IReadRetainedFramesProps,

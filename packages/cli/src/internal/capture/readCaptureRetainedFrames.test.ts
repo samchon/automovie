@@ -141,18 +141,16 @@ describe("readCaptureRetainedFrames", () => {
       assert.deepEqual(lookup.frames, [
         {
           success: true,
-          frame: 3,
-          file: path.join(root, "frame-3.png"),
-          fileSha256: hash(still),
-          bytes: still,
-          inspection: "",
-          presentation: { ticks: 500, timeBase: [1, 1000] },
+          value: {
+            frame: 3,
+            file: path.join(root, "frame-3.png"),
+            fileSha256: hash(still),
+            bytes: still,
+            inspection: "",
+            presentation: { ticks: 500, timeBase: [1, 1000] },
+          },
         },
-        {
-          success: false,
-          frame: 4,
-          reason: "The stored PNG does not match its byte digest.",
-        },
+        unavailable(4, "The stored PNG does not match its byte digest."),
       ]);
       assert.deepEqual(
         await fs.readFile(path.join(root, "record.json")),
@@ -201,7 +199,7 @@ describe("readCaptureRetainedFrames", () => {
             fromFrame: frame,
             endFrame: frame + 1,
           });
-        assert.deepEqual(lookup.frames, [{ success: false, frame, reason }]);
+        assert.deepEqual(lookup.frames, [unavailable(frame, reason)]);
       }
     });
   });
@@ -301,11 +299,13 @@ describe("readCaptureRetainedFrames", () => {
       }
       const expected = (inspection: string): AutoMovieCliCaptureTypes.RetainedFrame => ({
         success: true,
-        frame: 3,
-        file: path.join(root, "frame-3.png"),
-        fileSha256: hash(still),
-        bytes: still,
-        inspection,
+        value: {
+          frame: 3,
+          file: path.join(root, "frame-3.png"),
+          fileSha256: hash(still),
+          bytes: still,
+          inspection,
+        },
       });
       assert.deepEqual((await lookup("subject=hero")).frames, [expected("")]);
       assert.deepEqual((await lookup("subject=hero&label=hero")).frames, [
@@ -315,3 +315,17 @@ describe("readCaptureRetainedFrames", () => {
     });
   });
 });
+
+function unavailable(frame: number, reason: string): AutoMovieCliCaptureTypes.IUnavailableFrame {
+  return {
+    success: false,
+    value: { frame },
+    errors: [{
+      domain: "inspection", kind: "retained-frame", severity: "error",
+      path: `frames[${frame}]`, value: frame,
+      expected: "One checked PNG at the requested frame address",
+      reason,
+      fix: "Select the recorded view, pass and source or capture this frame again",
+    }],
+  };
+}

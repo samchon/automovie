@@ -188,8 +188,17 @@ async function readPicture(
   ): AutoMovieCliCaptureTypes.IUnavailableFrame {
     return {
       success: false,
-      frame,
-      reason,
+      value: { frame },
+      errors: [{
+        domain: "inspection",
+        kind: "retained-frame",
+        severity: "error",
+        path: `frames[${frame}]`,
+        value: frame,
+        expected: "One checked PNG at the requested frame address",
+        reason,
+        fix: "Select the recorded view, pass and source or capture this frame again",
+      }],
     };
   }
   if (rows.length !== 1)
@@ -228,11 +237,13 @@ async function readPicture(
     return unavailable("The stored PNG does not match its byte digest.");
   return {
     success: true,
-    frame,
-    file,
-    fileSha256: row.fileSha256,
-    bytes,
-    inspection,
-    ...(presentation === undefined ? {} : { presentation }),
+    value: {
+      frame,
+      file,
+      fileSha256: row.fileSha256,
+      bytes,
+      inspection,
+      ...(presentation === undefined ? {} : { presentation }),
+    },
   };
 }

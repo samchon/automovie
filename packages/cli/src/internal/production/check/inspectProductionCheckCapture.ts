@@ -42,20 +42,23 @@ export async function inspectProductionCheckCapture(
       evidence,
     };
   }
-  const capture: IAutoMovieCaptureRecord.IObservation =
-    AutoMovieEngineCaptureRecord.observe(record);
-  if (!capture.success) {
-    switch (capture.reason) {
-      case "missing":
-        return absent("Run the scoped capture to write its record.");
-      case "unfinished":
-        return absent("The capture has not finished.");
-      case "malformed":
-        return absent(
-          "Capture the selected subject with its diagnostic enabled.",
-        );
-    }
-  }
+  const observation = AutoMovieEngineCaptureRecord.observe(record);
+  if (!observation.success)
+    return absent(
+      observation.errors.map(({ cause, reason }): string => {
+        switch (cause) {
+          case "missing":
+            return "Run the scoped capture to write its record.";
+          case "unfinished":
+            return "The capture has not finished.";
+          case "malformed":
+            return "Capture the selected subject with its diagnostic enabled.";
+          default:
+            return reason;
+        }
+      }).join("\n"),
+    );
+  const capture = observation.value;
   if (capture.subject !== check.subject)
     return absent("Capture the selected subject with its diagnostic enabled.");
 

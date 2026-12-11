@@ -13,25 +13,24 @@ export function printCaptureRetainedFrames(
     JSON.stringify({
       requested: found.requested,
       truncated: found.truncated,
-      frames: found.frames.map(
-        (
-          frame: AutoMovieCliCaptureTypes.RetainedFrame,
-        ):
-          | AutoMovieCliCaptureTypes.IUnavailableFrame
-          | Omit<AutoMovieCliCaptureTypes.IRetainedPicture, "bytes"> =>
-          !frame.success
-            ? frame
-            : {
-                success: true,
-                frame: frame.frame,
-                file: frame.file,
-                fileSha256: frame.fileSha256,
-                inspection: frame.inspection,
-                ...(frame.presentation === undefined
-                  ? {}
-                  : { presentation: frame.presentation }),
-              },
-      ),
+      frames: found.frames.map((frame) => {
+        if (!frame.success)
+          return {
+            success: false,
+            frame: frame.value.frame,
+            reason: frame.errors.map(({ reason }) => reason).join("\n"),
+          };
+        const { frame: index, file, fileSha256, inspection, presentation } =
+          frame.value;
+        return {
+          success: true,
+          frame: index,
+          file,
+          fileSha256,
+          inspection,
+          ...(presentation === undefined ? {} : { presentation }),
+        };
+      }),
     }) + "\n",
   );
   return found.frames.some(

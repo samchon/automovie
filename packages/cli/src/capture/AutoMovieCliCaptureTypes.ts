@@ -2,7 +2,9 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureRequestSource,
   IAutoMovieDeliveryContentAudit,
+  IAutoMovieInspectionError,
   IAutoMovieInspectionRequest,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import type { AutoMovieRenderCapture } from "@automovie/render";
 
@@ -253,14 +255,20 @@ export namespace AutoMovieCliCaptureTypes {
   }
 
   /** Verified evidence or the reason a requested frame could not be opened. */
-  export type RetainedFrame = IRetainedPicture | IUnavailableFrame;
+  export type RetainedFrame =
+    | IAutoMovieResult.ISuccess<IRetainedPicture, RetainedFrameError>
+    | IUnavailableFrame;
+
+  /** Finding for a frame whose PNG or recorded identity could not be verified. */
+  export type RetainedFrameError = IAutoMovieInspectionError<"retained-frame">;
+
+  /** The native frame requested by a lookup. */
+  export interface IRetainedFrameAddress {
+    readonly frame: number;
+  }
 
   /** Original retained PNG and its checked file identity. */
-  export interface IRetainedPicture {
-    /** Marks an opened picture. */
-    readonly success: true;
-    /** Native frame index within its source. */
-    readonly frame: number;
+  export interface IRetainedPicture extends IRetainedFrameAddress {
     /** Absolute path of the stored PNG. */
     readonly file: string;
     /** SHA-256 of the bytes returned. */
@@ -277,14 +285,10 @@ export namespace AutoMovieCliCaptureTypes {
   }
 
   /** Missing, ambiguous, or unverifiable picture at a requested address. */
-  export interface IUnavailableFrame {
-    /** Marks an unavailable picture. */
-    readonly success: false;
-    /** Native frame requested. */
-    readonly frame: number;
-    /** The reason the picture is unavailable. */
-    readonly reason: string;
-  }
+  export type IUnavailableFrame = IAutoMovieResult.IFailure<
+    IRetainedFrameAddress,
+    RetainedFrameError
+  >;
 
   /** The admitted record and bounded native frame lookup results. */
   export interface IRetainedFrames {

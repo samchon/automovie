@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 import { createDeliveryAudioLog } from "./createDeliveryAudioLog";
 import { createDeliveryAudioScan } from "./createDeliveryAudioScan";
 
@@ -31,7 +32,7 @@ export async function decodeDeliveryAudio(
   streamIndex: number,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   run: typeof runFfmpeg,
-  presented: IDecodeDeliveryAudioPresented | undefined,
+  presented: IDeliveryAudioTiming | undefined,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const audioLog: ReturnType<typeof createDeliveryAudioLog> =
@@ -97,11 +98,6 @@ export async function decodeDeliveryAudio(
  * Caps PCM received before the first matching frame log reaches the other pipe.
  */
 const MAXIMUM_PENDING_PCM: number = 1024 * 1024;
-
-interface IDecodeDeliveryAudioPresented {
-  timescale: number;
-  duration: number;
-}
 
 interface IDecodeDeliveryAudioState {
   scan?: ReturnType<typeof createDeliveryAudioScan>;

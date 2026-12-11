@@ -37,14 +37,18 @@ export async function runDeliveryAudioDecode(
     streamIndex,
   );
   if (!track.success)
-    return { success: false, type: "uncovered", reason: track.reason };
+    return {
+      success: false,
+      type: "uncovered",
+      reason: track.errors.map(({ reason }) => reason).join("\n"),
+    };
   return decodeDeliveryAudio(
     binary,
     planDeliveryAudioDecode(path),
     streamIndex,
     thresholds,
     run,
-    track,
+    track.value,
     meter,
   );
 }

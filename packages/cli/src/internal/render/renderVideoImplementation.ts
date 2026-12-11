@@ -6,7 +6,9 @@ import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionError,
   IAutoMovieLoudnessMeter,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawActivity,
@@ -386,26 +388,19 @@ export async function renderVideoImplementation(
                   request("encode");
                   const referenceOutcome: Promise<IStreamedReferenceVideo> =
                     referenceFailure !== undefined
-                      ? Promise.resolve({
-                          success: false,
-                          reason: referenceFailure,
-                        })
+                      ? Promise.resolve(refusedReferenceVideo(referenceFailure))
                       : referencePipe
                           .finish()
                           .then(
                             (log: string): IStreamedReferenceVideo => ({
                               success: true,
-                              log,
+                              value: log,
                             }),
                           )
                           .catch(
-                            (error: unknown): IStreamedReferenceVideo => ({
-                              success: false,
-                              reason:
-                                error instanceof Error
-                                  ? error.message
-                                  : String(error),
-                            }),
+                            (error: unknown): IStreamedReferenceVideo => refusedReferenceVideo(
+                              error instanceof Error ? error.message : String(error),
+                            ),
                           );
                   try {
                     await encoder.finish();
@@ -519,12 +514,12 @@ export async function renderVideoImplementation(
           );
         const videoStream: IAutoMovieDeliveryContentAudit.IStream =
           streamedReferenceVideo.success
-            ? (await readDeliveryDecode(streamedReferenceVideo.log, expected))
+            ? (await readDeliveryDecode(streamedReferenceVideo.value, expected))
                 .video
             : {
                 success: false,
                 type: "uncovered",
-                reason: streamedReferenceVideo.reason,
+                reason: streamedReferenceVideo.errors.map(({ reason }) => reason).join("\n"),
               };
         const firstInput: number = attempt.args.indexOf("-i");
         const secondInput: number =
@@ -727,17 +722,22 @@ export async function renderVideoImplementation(
 
 /** Result of the parallel streaming reference video decode pass. */
 type IStreamedReferenceVideo =
-  | IStreamedReferenceVideoSuccess
-  | IStreamedReferenceVideoFailure;
+  | IAutoMovieResult.ISuccess<string, IAutoMovieInspectionError<"delivery-decode">>
+  | IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"delivery-decode">>;
 
-interface IStreamedReferenceVideoSuccess {
-  readonly success: true;
-  readonly log: string;
-}
-
-interface IStreamedReferenceVideoFailure {
-  readonly success: false;
-  readonly reason: string;
+/** Report the reference stream that could not be decoded during encoding. */
+function refusedReferenceVideo(reason: string): IStreamedReferenceVideo {
+  return {
+    success: false,
+    value: null,
+    errors: [{
+      domain: "inspection", kind: "delivery-decode", severity: "error",
+      path: "reference.video", value: null,
+      expected: "A complete video reference-decode log",
+      reason,
+      fix: "Run the delivery render again with a working reference decoder",
+    }],
+  };
 }
 
 interface IStagedControls {

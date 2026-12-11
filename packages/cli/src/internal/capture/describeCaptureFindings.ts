@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCaptureFindingDiff,
+  IAutoMovieCaptureFindingDiffCompared,
   IAutoMovieCaptureFindingDiffOmitted,
 } from "@automovie/interface";
 
@@ -10,9 +11,7 @@ import type {
 export function describeCaptureFindings(
   diff:
     | IAutoMovieCaptureFindingDiffOmitted
-    | {
-        success: true;
-        outcome: "worse" | "better" | "same";
+    | (Pick<IAutoMovieCaptureFindingDiffCompared, "success" | "outcome"> & {
         entries: readonly (Pick<
           IAutoMovieCaptureFindingDiff.IIdentity,
           "category" | "check" | "code" | "key" | "scope"
@@ -22,7 +21,7 @@ export function describeCaptureFindings(
             | { state: "carried"; change: "worse" | "better" | "same" }
             | { state: "unmatched"; cause: IAutoMovieCaptureFindingDiff.Cause }
           ))[];
-      },
+      }),
 ): string[] {
   if (!diff.success)
     return [

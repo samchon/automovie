@@ -110,6 +110,18 @@ describe("inspectProductionCheckCapture", () => {
     return (await inspectProductionCheckCapture(check, record, root)).state;
   }
 
+  test("keeps the three capture-record recovery messages", async () => {
+    const cases = [
+      [undefined, "Run the scoped capture to write its record."],
+      [{ state: "running" }, "The capture has not finished."],
+      [{ state: "complete", rows: [] }, "Capture the selected subject with its diagnostic enabled."],
+    ] as const;
+    for (const [record, message] of cases)
+      assert.deepEqual(await inspectProductionCheckCapture(still, record, process.cwd()), {
+        state: "unobserved", message, evidence: still.record,
+      });
+  });
+
   test("passes a still only through its own view and pass and its retained bytes", async () => {
     await withStills(async (root: string, { firstRow, single }: IRecords): Promise<void> => {
       assert.deepEqual(await inspectProductionCheckCapture(still, single, root), {
