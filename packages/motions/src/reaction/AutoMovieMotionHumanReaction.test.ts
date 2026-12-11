@@ -104,7 +104,7 @@ test.each(["f-small", "m-tall"] as const)(
         .map((error) => AutoMovieMotionHumanRefusal.message(error))
         .join("\n"),
     );
-    const performance: AutoMovieMotionHumanPerformance = prepared.data;
+    const performance: AutoMovieMotionHumanPerformance = prepared.value;
     const segment: IAutoMovieMotionHumanSegment | undefined =
       performance.segments("a").find(({ name }) => name === "knockdown");
     assert.ok(segment);

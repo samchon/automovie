@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
+import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -39,7 +40,7 @@ export function floorActionCases(
     AutoMovieMotionHumanChain.subject("a");
   const bed: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "bed",
-    AutoMovieArchetypeBed.create({ kind: "single" }),
+    requireArchetypeFixture(AutoMovieArchetypeBed.create({ kind: "single" })),
     { at: { x: 0.8, y: 0, z: 0 }, yaw: 0, fixed: true },
   );
   const rows: readonly [string, AutoMovieMotionHumanChain, IAutoMovieMotionHumanProp[]][] = [
