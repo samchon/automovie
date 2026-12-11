@@ -41,12 +41,17 @@ export function carryActionCases(
     z: m.forearm,
   };
   const to: IAutoMovieVector3 = { x: 0, y: 0, z: 1.5 };
+  const carton = AutoMovieArchetypeBox.BANDS;
   const rows = [
     {
       row: "box" as const,
       prop: AutoMovieMotionHumanObject.prop(
         "load",
-        AutoMovieArchetypeBox.create({ width: 0.4, height: 0.25, depth: 0.3 }),
+        AutoMovieArchetypeBox.create({
+          width: carton.width.minimum,
+          height: carton.height.minimum,
+          depth: carton.depth.minimum,
+        }),
         { at: held, yaw: 0 },
       ),
       left: "left",
