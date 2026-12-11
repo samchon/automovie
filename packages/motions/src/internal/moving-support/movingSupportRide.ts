@@ -10,7 +10,6 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
@@ -18,11 +17,11 @@ import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieM
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareBaseStand } from "../base/prepareBaseStand";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { INTERRUPTS } from "./INTERRUPTS";
 
 /**
@@ -64,9 +63,7 @@ export function movingSupportRide(
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
     }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
       humanValidationFailure(context, [finding]));
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "riding" | "rideEnd" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding", "rideEnd">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "riding",
@@ -76,13 +73,15 @@ export function movingSupportRide(
     ],
     names: { end: "rideEnd" },
   });
-  const support: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> = readHumanValidation(context,
-    (): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanBase.stand(context, {
-      phases,
-      on: carrier,
-      ...(sway === undefined ? {} : { sway }),
-    }));
-  return prepareHumanSupportedAction(context, phases, support,
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "riding" | "rideEnd" | "end"> = clock.value;
+  const support: ReturnType<typeof prepareBaseStand> = prepareBaseStand(context, {
+    phases,
+    on: carrier,
+    ...(sway === undefined ? {} : { sway }),
+  });
+  return prepareHumanSupportedAction(context, phases,
+    clock.warnings === undefined ? support : { ...support, warnings: [...clock.warnings, ...(support.warnings ?? [])] },
     (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
       AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases, base, parts: [], decisive: "riding",

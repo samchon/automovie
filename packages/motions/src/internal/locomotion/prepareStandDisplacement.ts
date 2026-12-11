@@ -9,6 +9,7 @@ import type {
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 import { prepareSwayStand } from "./prepareSwayStand";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /** Bind the indexed sway streams before the hold duration is known. */
 export function prepareStandDisplacement(
@@ -18,10 +19,8 @@ export function prepareStandDisplacement(
 ): (duration: number) => (t: number) => IAutoMovieVector3 {
   const across: IAutoMovieRandom = context.random("swayX");
   const along: IAutoMovieRandom = context.random("swayZ");
-  const displace: ReturnType<typeof prepareSwayStand> = prepareSwayStand(
-    stand,
-    side,
-  );
+  const displace: (across: number, along: number) => IAutoMovieVector3 =
+    requireHumanValidation(prepareSwayStand(context, stand, side));
   return (duration: number) => {
     const x: (ratio: number) => number =
       AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(

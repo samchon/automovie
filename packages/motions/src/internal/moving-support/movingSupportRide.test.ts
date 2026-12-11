@@ -43,7 +43,7 @@ describe("movingSupportRide", async (): Promise<void> => {
     assert.ok("rideMovingSupport" in prepared.interrupts);
   });
 
-  test("refuses ground-planted feet, occupied hands, or non-positive ride durations", (): void => {
+  test("refuses ground-planted feet, occupied hands, non-positive durations, and a negative sway", (): void => {
     const floor: IAutoMovieMotionError = readMotionFinding(movingSupportRide(
           motionActionContext(body, { carrier: "ferry", duration: 1.0 }, { props: [FERRY] }),
         ));
@@ -64,5 +64,9 @@ describe("movingSupportRide", async (): Promise<void> => {
           ),
         ));
     assert.deepEqual([duration.kind, duration.axis], ["parameter", "duration"]);
+    const sway: IAutoMovieMotionError = readMotionFinding(movingSupportRide(
+      motionActionContext(body, { carrier: "ferry", duration: 1, sway: -0.01 }, { props: [FERRY], supports: deckSupports }),
+    ));
+    assert.deepEqual([sway.kind, sway.axis, sway.value], ["parameter", "sway", -0.01]);
   });
 });

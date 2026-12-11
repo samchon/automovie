@@ -4,6 +4,7 @@ import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Fit the settle inside the hold and admit the entry against that time.
@@ -17,7 +18,7 @@ export function prepareStandClock(
   return (duration: number): number => {
     HumanMotionBound.above("hold", duration, 0, "s");
     const settle: number = Math.min(STAND_SETTLE, duration);
-    admit(settle);
+    requireHumanValidation(admit(settle));
     return settle;
   };
 }

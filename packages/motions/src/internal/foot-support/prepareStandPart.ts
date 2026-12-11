@@ -5,10 +5,12 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,6 +20,7 @@ import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwi
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
+import { prepareSwayStand } from "../locomotion/prepareSwayStand";
 import { SIDES } from "../reference-frames/SIDES";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
@@ -49,7 +52,7 @@ import { settleStand } from "./settleStand";
 export function prepareStandPart(
   context: IAutoMovieMotionHumanActionContext,
   props: IStandPartProps,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { end }: IStandPartProps = props;
   const stand: IHumanStandSettle = settleStand({
     ...context,
@@ -59,11 +62,14 @@ export function prepareStandPart(
     },
   });
   const settle: number = Math.min(STAND_SETTLE, end);
-  prepareRequireStandFloor(context, stand)(settle);
+  const floor: ReturnType<ReturnType<typeof prepareRequireStandFloor>> = prepareRequireStandFloor(context, stand)(settle);
+  if (!floor.success) return floor;
   const frame: IAutoMovieRigidTransform | undefined =
     stand.on === undefined
       ? undefined
       : context.prop(stand.on.prop).frame(context.offset);
+  const swaying: ReturnType<typeof prepareSwayStand> = prepareSwayStand(context, stand, props.side ?? "right");
+  if (!swaying.success) return swaying;
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
     context.body,
     stand,
@@ -126,9 +132,9 @@ export function prepareStandPart(
       support: bearing,
     };
   }
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
-      root(context, stand, pose, props, settle, share, window, frame),
+      root(context, stand, pose, end, settle, share, swaying.value, window, frame),
       leg(context, "left", keys, window, frame, stand.feet.left),
       leg(context, "right", keys, window, frame, stand.feet.right),
       ...joints(keys, end, held),
@@ -148,4 +154,5 @@ export function prepareStandPart(
     ],
     ends: { kind: "standing" },
   });
+  return { success: true, value };
 }
