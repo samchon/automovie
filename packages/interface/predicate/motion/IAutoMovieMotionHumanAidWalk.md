@@ -24,4 +24,4 @@ The station builder requires an ordered plant, load and pair of steps. The brace
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The three authored times determine the one remaining step time. The same prepared aid path drives the prop frames and each retained hand's goal.
+The three authored times determine the one remaining step time. The hand fits and follows the staged prop frame, with the authored curve used to admit that placement.

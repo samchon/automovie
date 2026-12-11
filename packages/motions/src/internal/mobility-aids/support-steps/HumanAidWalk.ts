@@ -87,7 +87,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const { params, body }: typeof context = context;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const prop: ReturnType<typeof context.prop> = context.prop(params.prop);
-    const start: IAutoMovieRigidTransform = prop.frame(context.offset);
+    const placed = (t: number): IAutoMovieRigidTransform =>
+      prop.frame(context.offset + t);
+    const start: IAutoMovieRigidTransform = placed(0);
     const affordances: readonly IAutoMovieAffordance[] =
       prop.prop.affordances ?? [];
     const tip: IAutoMovieAffordance | undefined = affordances.find(
@@ -291,7 +293,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const stations: IHumanAidWalkGripStation[] = [];
     for (const t of samples) {
       const intended: IAutoMovieRigidTransform = frameAt(t);
-      const actual: IAutoMovieRigidTransform = prop.frame(context.offset + t);
+      const actual: IAutoMovieRigidTransform = placed(t);
       if (
         AutoMovieEngineVector3.distance(actual.position, intended.position) >
           FLOOR ||
@@ -304,7 +306,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         );
       if (t >= ready)
         stations.push({
-          frame: intended,
+          frame: actual,
           body: plan.posture(t),
         });
     }
@@ -347,7 +349,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         projection,
         evaluation,
       );
-      const frame: IAutoMovieRigidTransform = frameAt(t);
+      const frame: IAutoMovieRigidTransform = placed(t);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...base.joints };
       const weight: number = share(Math.min(1, Math.max(0, t / ready)));
