@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -44,11 +45,14 @@ export function planHumanPainClutch(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpression.IPainClutch>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { site, hand = "right", hold = 0.75 }: AutoMovieMotionHumanExpression.IPainClutch = context.params;
-  const admitted = admitHumanEntryFreeHand(context, { side: hand, axis: "hand" });
+  const admitted: ReturnType<typeof admitHumanEntryFreeHand> =
+    admitHumanEntryFreeHand(context, { side: hand, axis: "hand" });
   if (!admitted.success) return admitted;
   const side: AutoMovieHumanSide = admitted.value;
   const row: IPain = PAIN[site];
-  const timed = AutoMovieMotionHumanPhases.sequenceResult<Exclude<PainInstant, "start" | "end">>(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    Exclude<PainInstant, "start" | "end">
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "prepare", length: CLUTCH_REACH, fixed: true, event: false },
         { name: "clutch", length: hold, fixed: true, event: false },
@@ -56,7 +60,7 @@ export function planHumanPainClutch(
       ],
     });
   if (!timed.success) return withContactWarnings(timed, admitted);
-  const phases = timed.value;
+  const phases: IAutoMovieMotionHumanPhases<PainInstant> = timed.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const guard: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
@@ -72,7 +76,8 @@ export function planHumanPainClutch(
   );
   const guarded: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, guard]);
-  const contact =
+  const contact: ReturnType<typeof AutoMovieMotionHumanGrip.handBack<PainInstant>>
+    | ReturnType<typeof AutoMovieMotionHumanGrip.on<PainInstant>> =
     site === "back"
       ? AutoMovieMotionHumanGrip.handBack(guarded, {
           phases,

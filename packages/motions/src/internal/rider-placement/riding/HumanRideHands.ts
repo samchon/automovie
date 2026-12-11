@@ -76,9 +76,10 @@ export function HumanRideHands(
   playback?: ReturnType<typeof AutoMovieEngineRigidCarrierSample.playback>,
   shown?: IHumanRideHandsShown,
 ): IAutoMovieResult<IHumanRideHandsHands, IAutoMovieMotionError, null> {
-  const read = readRideHandles(context.body, on, support, context.params.hands, context.offset);
+  const read: ReturnType<typeof readRideHandles> =
+    readRideHandles(context.body, on, support, context.params.hands, context.offset);
   if (!read.success) return read;
-  const handles = read.value;
+  const handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> = read.value;
   const warnings: IAutoMovieMotionError[] = [...(read.warnings ?? [])];
 
   const base = context.entry.base;
@@ -279,7 +280,8 @@ export function HumanRideHands(
       seatAt === undefined
         ? undefined
         : (): IAutoMovieRigidTransform | undefined => {
-            const current = seatAt(heldAt, support.state?.(heldAt) ?? {});
+            const current: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
+              seatAt(heldAt, support.state?.(heldAt) ?? {});
             if (current?.rotation === undefined) return undefined;
             return {
               position: AutoMovieEngineVector3.add(
@@ -292,7 +294,7 @@ export function HumanRideHands(
               rotation: AutoMovieEngineQuaternion.multiply(back, current.rotation),
             };
           },
-      (point) => AutoMovieEngineVector3.add(
+      (point: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(back),
@@ -419,7 +421,7 @@ export function HumanRideHands(
       reaching === undefined
     )
       continue;
-    const crossed = crossRideReinGrip(
+    const crossed: ReturnType<typeof crossRideReinGrip> = crossRideReinGrip(
       context.body,
       side,
       reaching,
@@ -431,7 +433,7 @@ export function HumanRideHands(
     if (!crossed.success)
       return { ...crossed, warnings: [...warnings, ...(crossed.warnings ?? [])] };
     warnings.push(...(crossed.warnings ?? []));
-    const cross = crossed.value;
+    const cross: number = crossed.value;
     if (left) {
       leftCross = cross;
       begun.left = { ...grip, cross };
@@ -454,19 +456,21 @@ export function HumanRideHands(
     const heldAt: number = context.offset + take;
     const end: number = context.offset + context.params.duration;
     const heldFrame: IAutoMovieRigidTransform = support.frame(heldAt);
-    const back = entryRotation(heldFrame);
-    const points = wristPoints(gripsAt(heldAt, heldFrame), heldFrame, back);
-    const entryCheck = checkWristPoints(points, heldFrame, back, heldAt);
+    const back: IAutoMovieQuaternion = entryRotation(heldFrame);
+    const points: WristPoints = wristPoints(
+      gripsAt(heldAt, heldFrame, playback?.sample(heldAt)), heldFrame, back,
+    );
+    const entryCheck: ReturnType<typeof checkWristPoints> = checkWristPoints(points, heldFrame, back, heldAt);
     if (!entryCheck.success)
       return { ...entryCheck, warnings: [...warnings, ...(entryCheck.warnings ?? [])] };
     if (playback !== undefined || !support.restsThrough?.(end)) {
-      const seconds = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(heldAt, end, 60);
+      const seconds: readonly number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(heldAt, end, 60);
       for (const film of seconds.slice(1)) {
-        const frame = support.frame(film);
-        const back = entryRotation(frame);
-        const grips = gripsAt(film, frame, playback?.sample(film));
-        const points = wristPoints(grips, frame, back);
-        const result = checkWristPoints(points, frame, back, film);
+        const frame: IAutoMovieRigidTransform = support.frame(film);
+        const back: IAutoMovieQuaternion = entryRotation(frame);
+        const grips: Grips = gripsAt(film, frame, playback?.sample(film));
+        const points: WristPoints = wristPoints(grips, frame, back);
+        const result: ReturnType<typeof checkWristPoints> = checkWristPoints(points, frame, back, film);
         if (!result.success)
           return { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
       }
@@ -568,7 +572,7 @@ export function HumanRideHands(
     if (left) declared.left = handle.affordance;
     else declared.right = handle.affordance;
   }
-  const closed = closeRideHandGrips(
+  const closed: ReturnType<typeof closeRideHandGrips> = closeRideHandGrips(
     context.body,
     on,
     support,

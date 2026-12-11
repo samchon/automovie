@@ -103,7 +103,8 @@ export function crossRideReinGrip(
   );
   const place: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(palm.point);
-  const turned = prepareHumanArmReachAttitude({ body, side, name: "hands" })({
+  const turned: ReturnType<ReturnType<typeof prepareHumanArmReachAttitude>> =
+    prepareHumanArmReachAttitude({ body, side, name: "hands" })({
     posture,
     bend: AutoMovieMotionHumanBend.prepareHang(body, side, 0.2)(posture),
     requested: square,

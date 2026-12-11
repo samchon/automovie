@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -34,7 +35,9 @@ export function planHumanVocalize(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { kind, hold }: AutoMovieMotionHumanExpression.IVocalize = context.params;
   const row: IVocal = VOCAL[kind];
-  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    "prepare" | "voice" | "recover"
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "prepare", length: row.rise, fixed: true, event: false },
       { name: "voice", length: hold ?? row.hold, fixed: true },
@@ -42,7 +45,9 @@ export function planHumanVocalize(
     ],
   });
   if (!timed.success) return timed;
-  const phases = timed.value;
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "prepare" | "voice" | "recover" | "end"
+  > = timed.value;
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

@@ -57,7 +57,8 @@ export function placeRideFeetSupports(
         fix: "name one of the support's points, and sit with that foot on its rest first",
       }, context.offset);
     if (placeFeet === true) {
-      const foot = placeRideFeetPlacedRideFoot(context, support, side, id, rest);
+      const foot: ReturnType<typeof placeRideFeetPlacedRideFoot> =
+        placeRideFeetPlacedRideFoot(context, support, side, id, rest);
       if (!foot.success) return foot;
       placed.push(foot.value);
       continue;

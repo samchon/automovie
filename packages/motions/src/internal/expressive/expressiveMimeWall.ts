@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import {
@@ -21,9 +22,12 @@ export function expressiveMimeWall(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IMimeWall>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, wall, approach, hold, recover } = context.params;
-  const hand = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const hand: ReturnType<typeof admitHumanEntryFreeHand> =
+    admitHumanEntryFreeHand(context, { side, axis: "side" });
   if (!hand.success) return hand;
-  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    "approach" | "wallTouched" | "wallReleased"
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "approach", length: approach, fixed: true, event: false },
       { name: "wallTouched", length: hold, fixed: true },
@@ -31,7 +35,9 @@ export function expressiveMimeWall(
     ],
   });
   if (!timed.success) return withContactWarnings(timed, hand);
-  const phases = timed.value;
+  const phases: IAutoMovieMotionHumanPhases<
+    "approach" | "wallTouched" | "wallReleased" | "start" | "end"
+  > = timed.value;
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

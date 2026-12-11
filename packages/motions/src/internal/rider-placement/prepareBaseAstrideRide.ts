@@ -76,13 +76,13 @@ export function prepareBaseAstrideRide(
   const { soleLeft, soleRight } = context.body.surfaces.sockets;
   const bones: IAutoMovieResolvedBones = context.body.poseResolution
     .prepareBones([soleLeft.bone, soleRight.bone]).map(context.entry.pose);
-  const site = rigidSite(props.site, "site");
+  const site: ReturnType<typeof rigidSite> = rigidSite(props.site, "site");
   if (!site.success) return site;
-  const left = plant("left", soleLeft);
+  const left: ReturnType<typeof plant> = plant("left", soleLeft);
   if (!left.success) return left;
-  const right = plant("right", soleRight);
+  const right: ReturnType<typeof plant> = plant("right", soleRight);
   if (!right.success) return right;
-  const value = entered({
+  const value: IAutoMovieMotionHumanPreparedPart = entered({
     opening: AutoMovieEngineRigidTransform.prepareCompose(frame)(site.value.local),
     input: { name: "ride.astride", target: props.site },
     contacts: [
@@ -131,9 +131,9 @@ export function prepareBaseAstrideRide(
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionError, null> {
     const target: IAutoMovieMotionFrameTargetSite = feet[side];
     const axis: string = `feet.${side}`;
-    const measured = rigidSite(target, axis);
+    const measured: ReturnType<typeof rigidSite> = rigidSite(target, axis);
     if (!measured.success) return measured;
-    const peg = measured.value;
+    const peg: ISite = measured.value;
     const actual = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(sole)(
       bones[AutoMovieEngineBoneIndex[sole.bone]]!,
     );

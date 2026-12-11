@@ -107,9 +107,9 @@ export function prepareMountHang(
       const leather: IAutoMovieAffordance | undefined = leathers[side];
       if (leather !== undefined) plumb[leather.id] = 0;
     }
-    const observed = rebind(plumb);
+    const observed: ReturnType<typeof rebind> = rebind(plumb);
     if (!observed.success) return observed;
-    const rest = observed.value;
+    const rest: IPrepareMountMaterialSeatContext | undefined = observed.value;
     if (rest === undefined)
       return {
         success: false,
@@ -147,12 +147,12 @@ export function prepareMountHang(
       return rebind({ ...state, [swing.id]: travel });
     }
     const most: number = swing.travel ?? 0;
-    const parked = material(0);
+    const parked: ReturnType<typeof material> = material(0);
     if (!parked.success) {
       errors.push(...parked.errors);
       continue;
     }
-    const rest = parked.value;
+    const rest: IPrepareMountMaterialSeatContext | undefined = parked.value;
     if (rest === undefined) {
       errors.push(mountFootrestError(support, `the hung ${side} iron has no material seat`, side));
       continue;
@@ -163,10 +163,10 @@ export function prepareMountHang(
       continue;
     }
     function bears(travel: number): boolean {
-      const observed = material(travel);
+      const observed: ReturnType<typeof material> = material(travel);
       return observed.success && observed.value !== undefined && foothold(observed.value);
     }
-    const extended = material(most);
+    const extended: ReturnType<typeof material> = material(most);
     if (!extended.success) {
       errors.push(...extended.errors);
       continue;
@@ -187,9 +187,9 @@ export function prepareMountHang(
     );
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const observed = rebind(state);
+  const observed: ReturnType<typeof rebind> = rebind(state);
   if (!observed.success) return observed;
-  const hung = observed.value;
+  const hung: IPrepareMountMaterialSeatContext | undefined = observed.value;
   if (hung === undefined)
     return {
       success: false,

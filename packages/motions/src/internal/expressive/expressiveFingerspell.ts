@@ -38,7 +38,8 @@ export function expressiveFingerspell(
     }),
   );
   const last: string = cues.at(-1)!.name;
-  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "approach",
@@ -57,7 +58,7 @@ export function expressiveFingerspell(
       ],
     });
   if (!timed.success) return withContactWarnings(timed, hand, arrival);
-  const phases = timed.value;
+  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

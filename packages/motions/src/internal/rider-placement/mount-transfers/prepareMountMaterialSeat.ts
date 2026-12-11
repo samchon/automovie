@@ -30,6 +30,6 @@ export function prepareMountMaterialSeat(
   seat: IAutoMovieMotionHumanSeated.ISeat,
   final: () => IHumanMountOnFrameFrame,
 ): IAutoMovieResult<IAutoMovieVector3 | undefined, IAutoMovieMotionError, null> {
-  const bound = bind(context, seat, final);
+  const bound: ReturnType<typeof bind> = bind(context, seat, final);
   return bound.success ? { ...bound, value: bound.value?.goal } : bound;
 }

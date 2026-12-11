@@ -17,13 +17,13 @@ describe("times", async () => {
     }),
   });
   it("returns distinct local seconds in increasing order", () => {
-    const result = times(context(10, [13, 11, 13, 12, 11]), "hoof");
+    const result: ReturnType<typeof times> = times(context(10, [13, 11, 13, 12, 11]), "hoof");
     assert(result.success);
     assert.deepEqual(result.value, [1, 2, 3]);
   });
 
   it("returns no instant for an empty track", () => {
-    const result = times(context(0, []), "hoof");
+    const result: ReturnType<typeof times> = times(context(0, []), "hoof");
     assert(result.success);
     assert.deepEqual(result.value, []);
   });

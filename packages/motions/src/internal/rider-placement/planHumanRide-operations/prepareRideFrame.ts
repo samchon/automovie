@@ -48,7 +48,7 @@ export function prepareRideFrame(
     { length: SAMPLES },
     (_: unknown, i: number): number => (i + 0.5) / SAMPLES - 0.5,
   );
-  const sample = (t: number): IAutoMovieRigidTransform => {
+  function sample(t: number): IAutoMovieRigidTransform {
     const period: number = cycle.period(t);
     // A carrier at rest has an infinite period: nothing to average over.
     if (period === Infinity) return site(t);
@@ -57,6 +57,6 @@ export function prepareRideFrame(
         site(t + period * ratio),
       ),
     );
-  };
+  }
   return { success: true, value: sample };
 }

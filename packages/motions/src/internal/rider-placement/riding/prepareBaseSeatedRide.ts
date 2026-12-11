@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { humanRideRide } from "./humanRideRide";
@@ -18,10 +19,10 @@ export function prepareBaseSeatedRide(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRide.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedSeatedRide, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IPreparedSeatedRide | null> {
-  const planned = humanRideRide.plan({ ...context, params: props });
+  const planned: ReturnType<typeof humanRideRide.plan> = humanRideRide.plan({ ...context, params: props });
   if (planned.value === null) return { ...planned, value: null };
-  const motion = planHumanAction(planned.value, context);
-  const timed = AutoMovieMotionHumanPhases.sequenceResult<"riding">(context, {
+  const motion: IHumanPlan = planHumanAction(planned.value, context);
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "riding",
@@ -30,8 +31,9 @@ export function prepareBaseSeatedRide(
       },
     ],
   });
-  const warnings = [...(planned.warnings ?? []), ...(timed.warnings ?? [])];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [...(planned.warnings ?? []), ...(timed.warnings ?? [])];
+  const findings: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
   if (!timed.success)
     return {
       ...timed,

@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlinch,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanVariation,
@@ -65,13 +66,15 @@ export function flinch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
-  const strength = admitHumanNumericRange(
+  const strength: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "intensity", p.intensity ?? p.manner?.intensity ?? 1,
     { kind: "range", minimum: 0, maximum: 1, unit: "", open: "minimum" },
   );
   if (!strength.success) return strength;
-  const intensity = strength.value;
-  const timed = AutoMovieMotionHumanPhases.sequenceResult<Exclude<ContactResponseInstant, "start" | "end">>(context, {
+  const intensity: number = strength.value;
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    Exclude<ContactResponseInstant, "start" | "end">
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
         {
@@ -84,7 +87,7 @@ export function flinch(
       ],
     });
   if (!timed.success) return withContactWarnings(timed, strength);
-  const phases = timed.value;
+  const phases: IAutoMovieMotionHumanPhases<ContactResponseInstant> = timed.value;
   // The sizes, each read at the performer's skill with their style and this
   // flinch's scatter.
   const lean: IAutoMovieMotionHumanVariation.IQuantified =

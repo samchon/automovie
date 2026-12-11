@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import {
@@ -35,7 +36,9 @@ export function expressiveCoinVanishReveal(
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   });
   if (!duration.success) return duration;
-  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    "opening" | "emptyHandShown" | "displayEnded"
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "opening",
@@ -48,7 +51,9 @@ export function expressiveCoinVanishReveal(
     ],
   });
   if (!timed.success) return withContactWarnings(timed, hand, holder, duration);
-  const phases = timed.value;
+  const phases: IAutoMovieMotionHumanPhases<
+    "opening" | "emptyHandShown" | "displayEnded" | "start" | "end"
+  > = timed.value;
   const carry: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: coin,

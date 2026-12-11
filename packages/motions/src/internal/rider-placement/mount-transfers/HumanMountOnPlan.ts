@@ -66,6 +66,7 @@ import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IPrepareCoupledMountKey } from "./IPrepareCoupledMountKey";
 import type { IPrepareMountHangHung } from "./IPrepareMountHangHung";
 import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
+import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
 import { humanMountGrounded } from "./humanMountGrounded";
 import { humanMountHeld } from "./humanMountHeld";
@@ -134,10 +135,10 @@ export function HumanMountOnPlan(
         final.joints.hips === undefined ? {} : { hips: final.joints.hips },
     };
   }
-  const bound = prepareMountMaterialSeatContext(context, seat, finalFrame);
+  const bound: ReturnType<typeof prepareMountMaterialSeatContext> = prepareMountMaterialSeatContext(context, seat, finalFrame);
   if (!bound.success) return bound;
-  const material = bound.value;
-  const seatGoal = material === undefined
+  const material: IPrepareMountMaterialSeatContext | undefined = bound.value;
+  const seatGoal: ReturnType<typeof prepareMountMaterialSeat> = material === undefined
     ? prepareMountMaterialSeat(context, seat, finalFrame)
     : { ...bound, value: material.goal };
   if (!seatGoal.success) return seatGoal;
@@ -303,8 +304,8 @@ export function HumanMountOnPlan(
       context.offset + climb,
     );
   }
-  const leftPlace = place("left");
-  const rightPlace = place("right");
+  const leftPlace: ReturnType<typeof place> = place("left");
+  const rightPlace: ReturnType<typeof place> = place("right");
   if (!leftPlace.success || !rightPlace.success)
     return {
       success: false,
@@ -447,7 +448,7 @@ export function HumanMountOnPlan(
       preparePrepareMountTransferRestrict(nearGoal.point, longest);
     const pushLength: number = nearCapture - leadLeaves;
     const settleLength: number = contact - leadReady;
-    const read = (t: number): IHumanMountOnFrameFrame => {
+    function read(t: number): IHumanMountOnFrameFrame {
       const nominal = authoredFrame(t);
       if (t < leadLeaves || t >= climb) return nominal;
       if (t < nearCapture) {
@@ -483,14 +484,14 @@ export function HumanMountOnPlan(
           AutoMovieEngineVector3.subtract(reachable, hip),
         ),
       };
-    };
+    }
     return { success: true, value: read };
   }
-  const transferred = pushGround !== undefined && nearGoal !== undefined
+  const transferred: ReturnType<typeof prepareTransferred> | undefined = pushGround !== undefined && nearGoal !== undefined
     ? prepareTransferred(pushGround, nearGoal)
     : undefined;
   if (transferred?.success === false) return transferred;
-  const frameAt = transferred?.value ?? authoredFrame;
+  const frameAt: (t: number) => IHumanMountOnFrameFrame = transferred?.value ?? authoredFrame;
   const roll: ReturnType<typeof prepareHumanMountPushRoll> =
     prepareHumanMountPushRoll(body, push);
   // The pushing leg extends as it pushes: as the pelvis rises its knee straightens and its heel rolls up over the ball, by as much as the shank, in the knee's own plane, would bend the flat foot's ankle past what an unloaded ankle holds. The foot leaves when the extended leg's toes leave: when even the rolled foot's ankle is past the leg's reach, or the toes are extended as far as they go.
@@ -575,8 +576,10 @@ export function HumanMountOnPlan(
     onFloor.right ? flight.right[0] : 0,
   );
   if (clock !== undefined) {
-    const admittedCommit = admitContactTime("commit", clock.commit, commit, context.offset + commit);
-    const admittedTouch = admitContactTime("seatContact", clock.contact, touch, context.offset + touch);
+    const admittedCommit: ReturnType<typeof admitContactTime> =
+      admitContactTime("commit", clock.commit, commit, context.offset + commit);
+    const admittedTouch: ReturnType<typeof admitContactTime> =
+      admitContactTime("seatContact", clock.contact, touch, context.offset + touch);
     if (!admittedCommit.success || !admittedTouch.success)
       return {
         success: false,
@@ -1048,7 +1051,7 @@ export function HumanMountOnPlan(
     swing: (side: AutoMovieHumanSide): IHumanSwungLegSwing | null =>
       side === push && keys !== null ? null : swingOf(side),
   });
-  const value = drives.length === 0
+  const value: IAutoMovieMotionHumanActionPlan = drives.length === 0
     ? planned
     : { ...planned, drives: [...(planned.drives ?? []), ...drives] };
   return {

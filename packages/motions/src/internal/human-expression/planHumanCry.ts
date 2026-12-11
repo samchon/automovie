@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -39,7 +40,9 @@ export function planHumanCry(
   });
   if (!hand.success) return hand;
   const side: AutoMovieHumanSide = hand.value;
-  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    "prepare" | "cover" | "release"
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "prepare", length: CLUTCH_REACH, fixed: true, event: false },
       { name: "cover", length: 4, fixed: true, event: false },
@@ -47,10 +50,12 @@ export function planHumanCry(
     ],
   });
   if (!timed.success) return timed;
-  const phases = timed.value;
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "prepare" | "cover" | "release" | "end"
+  > = timed.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const sobs = AutoMovieMotionHumanRepeat.of(
+  const sobs: ReturnType<typeof AutoMovieMotionHumanRepeat.of> = AutoMovieMotionHumanRepeat.of(
     context,
     {
       phases,

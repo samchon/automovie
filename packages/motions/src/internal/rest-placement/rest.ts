@@ -92,11 +92,11 @@ export function rest(
     context.params.right ?? "side";
   const admitted: ReturnType<typeof admit> = admit(left, right);
   if (!admitted.success) return admitted;
-  const held = admitHumanNumericRange("hold", context.params.hold ?? 2, {
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? 2, {
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   });
   if (!held.success) return held;
-  const hold = held.value;
+  const hold: number = held.value;
   // Crossed arms are set together, before either moves, and once for both.
   const crossed:
     | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>
@@ -195,7 +195,9 @@ export function rest(
             .value,
           hold / 2,
         );
-  const timed = AutoMovieMotionHumanPhases.sequenceResult<Exclude<RestInstant, "start" | "end">>(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    Exclude<RestInstant, "start" | "end">
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "reach", length: { type: "transport", reach } },
         ...(ports === undefined
@@ -304,7 +306,10 @@ export function rest(
   }
   const arms: readonly IAutoMovieMotionHumanReach.IArm<RestInstant>[] =
     moving.map(armOf);
-  const reaching =
+  const reaching: readonly (
+    ReturnType<typeof AutoMovieMotionHumanReach.arm<RestInstant>>
+    | ReturnType<typeof AutoMovieMotionHumanReach.both<RestInstant>>
+  )[] =
     arms.length === 2
       ? [
           AutoMovieMotionHumanReach.both(context, {
@@ -312,7 +317,9 @@ export function rest(
             right: arms[1]!,
           }),
         ]
-      : arms.map((arm) => AutoMovieMotionHumanReach.arm(context, arm));
+      : arms.map((arm: IAutoMovieMotionHumanReach.IArm<RestInstant>): ReturnType<
+        typeof AutoMovieMotionHumanReach.arm<RestInstant>
+      > => AutoMovieMotionHumanReach.arm(context, arm));
   const base: IAutoMovieMotionHumanPreparedPart =
     context.carrier === undefined
       ? AutoMovieMotionHumanBase.stand(context, { phases })
@@ -351,7 +358,7 @@ export function rest(
                     key: "grip.preshapePeak",
                   })
                 : undefined;
-            const part = AutoMovieMotionHumanHand.close(
+            const part: ReturnType<typeof AutoMovieMotionHumanHand.close<RestInstant>> = AutoMovieMotionHumanHand.close(
                 closing,
                 {
                   phases,

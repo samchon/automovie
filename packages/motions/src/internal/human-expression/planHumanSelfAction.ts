@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanSelfAction,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
@@ -87,7 +88,9 @@ function roll(
   manner: IAutoMovieMotionManner | undefined,
   count: number,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const timed = AutoMovieMotionHumanPhases.sequenceResult<Exclude<SelfInstant, "start" | "end">>(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    Exclude<SelfInstant, "start" | "end">
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(manner === undefined ? {} : { manner }),
       phases: [
         { name: "prepare", length: 0.4, event: false },
@@ -97,8 +100,8 @@ function roll(
       ],
     });
   if (!timed.success) return timed;
-  const phases = timed.value;
-  const orbit = AutoMovieMotionHumanRepeat.jointOrbit({
+  const phases: IAutoMovieMotionHumanPhases<SelfInstant> = timed.value;
+  const orbit: ReturnType<typeof AutoMovieMotionHumanRepeat.jointOrbit> = AutoMovieMotionHumanRepeat.jointOrbit({
     bones: ROLL_BONES[kind],
     flexion: 0.25,
     abduction: 0.25,
@@ -151,9 +154,10 @@ function raise(
         })(0).travel,
     ),
   );
-  const travelled = AutoMovieMotionHumanVariation.transport(context, { distance: travel, target: 0 });
+  const travelled: ReturnType<typeof AutoMovieMotionHumanVariation.transport> =
+    AutoMovieMotionHumanVariation.transport(context, { distance: travel, target: 0 });
   if (!travelled.success) return travelled;
-  const rise = travelled.value;
+  const rise: IAutoMovieMotionHumanVariation.IAccurate = travelled.value;
   // A yawn's stretch rises and comes down languidly, each over a share of the
   // yawn unless the skill's transport is longer, and holds for the rest.
   const yawn: readonly IAutoMovieMotionHumanDefault.IValued[] =
@@ -181,7 +185,7 @@ function raise(
   // A swept arm passes its via halfway up and halfway down.
   const via: IHumanSelfActionPlace | null = raised.via;
   const leg: number = via === null ? lift : lift / 2;
-  const timed =
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Exclude<RaiseInstant, "start" | "end">>> =
     AutoMovieMotionHumanPhases.sequenceResult<Exclude<RaiseInstant, "start" | "end">>(
       context,
       {
@@ -268,7 +272,10 @@ function raise(
         ...reached,
         value: {
           ...part,
-          defaults: [...part.defaults, ...yawn.map((valued) => valued.use)],
+          defaults: [
+            ...part.defaults,
+            ...yawn.map((valued: IAutoMovieMotionHumanDefault.IValued): IAutoMovieMotionHumanDefault.IValued["use"] => valued.use),
+          ],
           variations: [...part.variations, ...rise.uses],
         },
       },

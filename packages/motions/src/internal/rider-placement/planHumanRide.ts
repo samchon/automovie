@@ -48,13 +48,13 @@ export function planHumanRide(
       fix: "use posture stand with feet, or ride one site without feet",
     }, context.offset);
   const { offset: start } = context;
-  const frame = prepareRideFrame(
+  const frame: ReturnType<typeof prepareRideFrame> = prepareRideFrame(
     context,
     prepareHumanFrameScope(context)(),
     props,
   );
   if (!frame.success) return frame;
-  const carrier = frame.value;
+  const carrier: (t: number) => IAutoMovieRigidTransform = frame.value;
   const site: IAutoMovieRigidTransform = carrier(start);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // The root's frame in the site's frame at the start: site⁻¹ · root.

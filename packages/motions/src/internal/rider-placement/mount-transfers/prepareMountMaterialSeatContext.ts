@@ -7,6 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IBound } from "./IBound";
 import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 import type { IPrepareMountMaterialSeatSite } from "./IPrepareMountMaterialSeatSite";
@@ -29,9 +30,9 @@ export function prepareMountMaterialSeatContext(
   final: () => IHumanMountOnFrameFrame,
   state?: Readonly<Record<string, number>>,
 ): IAutoMovieResult<IPrepareMountMaterialSeatContext | undefined, IAutoMovieMotionError, null> {
-  const bound = bind(source, seat, final, true, state);
+  const bound: ReturnType<typeof bind> = bind(source, seat, final, true, state);
   if (!bound.success) return bound;
-  const body = bound.value;
+  const body: IBound | undefined = bound.value;
   if (body === undefined) return { ...bound, value: undefined };
   const frame: IAutoMovieRigidTransform =
     body.frame ??

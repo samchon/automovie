@@ -863,7 +863,7 @@ export function humanMountOffPlan(
       ),
     );
   }
-  const value = returns.length === 0
+  const value: IAutoMovieMotionHumanActionPlan = returns.length === 0
     ? traced
     : { ...traced, drives: [...(traced.drives ?? []), ...returns] };
   return { success: true, value };
