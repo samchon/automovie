@@ -206,10 +206,10 @@ export function takeEntityMotion(
   );
   const water: ITake.IWater[] = [];
   for (const { read, name, hull } of waterReaders) {
-    const sampled = read(seconds, hull === undefined ? undefined : frames.map((frame): IAutoMovieVector3 => {
-      const [x, y, z] = frame[hull]![0]!.position;
-      return { x, y, z };
-    }));
+    const sampled = read(
+      seconds,
+      hull === undefined ? undefined : frames.map((frame): IAutoMovieVector3 => frame[hull]![0]!.position),
+    );
     warnings.push(...(sampled.warnings ?? []));
     if (sampled.success) addTrack(name, sampled.value.subject, 0, motion.end);
     else errors.push(...sampled.errors);
@@ -272,7 +272,7 @@ function place(bone: string, frame: IAutoMovieRigidTransform): SceneTrack.IPlace
   const { position, rotation } = frame;
   return {
     bone,
-    position: [position.x, position.y, position.z],
-    rotation: [rotation.x, rotation.y, rotation.z, rotation.w],
+    position: { ...position },
+    rotation: { ...rotation },
   };
 }

@@ -95,11 +95,7 @@ describe("SceneStatus.flaws", () => {
    */
   test("admits a filed missing command only in a scene set aside for its issue", () => {
     const filed: Record<string, number> = { filedCommand: 9001, other: 9002 };
-    const rows: readonly {
-      names: string[];
-      mark: number | undefined;
-      flaws: string[];
-    }[] = [
+    const rows: readonly IStatusCase[] = [
       { names: [BOUND, "filedCommand"], mark: 9001, flaws: [] },
       {
         names: [BOUND, "filedCommand"],
@@ -237,4 +233,10 @@ describe("SceneStatus.untracked", () => {
       );
   });
 });
+
+interface IStatusCase {
+  names: string[];
+  mark: number | undefined;
+  flaws: string[];
+}
 

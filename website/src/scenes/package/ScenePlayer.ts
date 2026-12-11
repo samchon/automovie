@@ -159,8 +159,8 @@ export namespace ScenePlayer {
           (bone: string, entry: number): SceneTrack.IPlacement => {
             const placement: SceneTrack.IPlacement = {
               bone,
-              position: [0, 0, 0],
-              rotation: [0, 0, 0, 1],
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
             };
             reader.read(offset + entry * SceneTrack.STRIDE, placement);
             return placement;
@@ -266,8 +266,8 @@ export namespace ScenePlayer {
 
     // One workspace row for every prop entry a seek decodes.
     const propTransform: SceneTrack.ITransform = {
-      position: [0, 0, 0],
-      rotation: [0, 0, 0, 1],
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
     let filmTime: number = 0;
     function seek(seconds: number): void {

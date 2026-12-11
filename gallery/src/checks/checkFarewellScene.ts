@@ -48,11 +48,16 @@ const LANDMARKS: readonly AutoMovieHumanoidBone[] = [
 ];
 
 /** The three pairs of friends whose bodies must not pass into each other. */
-const PAIRS: readonly (readonly [string, string])[] = [
-  ["tia", "val"],
-  ["tia", "uli"],
-  ["uli", "val"],
+const PAIRS: readonly IFriendPair[] = [
+  { first: "tia", second: "val" },
+  { first: "tia", second: "uli" },
+  { first: "uli", second: "val" },
 ];
+
+interface IFriendPair {
+  first: string;
+  second: string;
+}
 
 /**
  * Play all four authored Farewell takes. Read the actual mouth, cheek, forehead
@@ -159,7 +164,7 @@ function checkTake(
       name + " separates on the way in and out",
     );
   }
-  for (const [a, b] of PAIRS) {
+  for (const { first: a, second: b } of PAIRS) {
     const audit: IAutoMovieMotionHumanAuditMeasure =
       AutoMovieMotionHumanVerdicts.partner(
         {

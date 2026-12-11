@@ -8,7 +8,7 @@ import type { ITake } from "../structures/ITake";
 export function prepareTakeTextiles(
   built: PlaygroundPerformance.IBuilt,
   objects: readonly IPlaygroundComposition.IObject[],
-): { tracks: ITake.ITextile[]; sample(seconds: number): void } {
+): ITextileSampler {
   const readers = (built.textiles ?? []).map(({ subject, soft }) => {
     if (soft === undefined) throw new Error(`No soft domain for ${subject}`);
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
@@ -44,4 +44,9 @@ export function prepareTakeTextiles(
       for (const reader of readers) reader.sample(seconds);
     },
   };
+}
+
+interface ITextileSampler {
+  tracks: ITake.ITextile[];
+  sample(seconds: number): void;
 }

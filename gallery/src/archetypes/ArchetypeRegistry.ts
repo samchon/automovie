@@ -544,7 +544,7 @@ export namespace ArchetypeRegistry {
         const owner: unknown = Reflect.get(archetypes, name);
         if (!isRecord(owner)) continue;
         const stableId: string | undefined = STABLE_PRODUCER_IDS[name];
-        const members: [string, string][] = Object.entries(
+        const members = Object.entries<string>(
           STABLE_MEMBER_IDS[name] ?? {},
         );
         if (stableId !== undefined) members.unshift(["create", stableId]);
@@ -669,8 +669,8 @@ export namespace ArchetypeRegistry {
   }
 
   /** Read a successful authored archetype result, keeping its full findings on failure. */
-  export function requireValue<Value>(
-    result: IAutoMovieResult<Value, IAutoMovieArchetypeError, null>,
+  export function requireValue<Value, Fallback>(
+    result: IAutoMovieResult<Value, IAutoMovieArchetypeError, Fallback>,
   ): Value {
     if (!result.success)
       throw new Error(result.errors.map(describeError).join("\n"));
@@ -718,6 +718,9 @@ export namespace ArchetypeRegistry {
      * law's ride, whose state alone moves the archetype at rest.
      */
     archetype?: archetypes.AutoMovieArchetype<string, string>;
+
+    /** Evidence retained when posed articulation uses its admitted fallback. */
+    articulation?: archetypes.AutoMovieArchetypeRide.ISample<string, string>["articulation"];
   }
 
   /** A ride's named instant. */

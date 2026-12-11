@@ -40,7 +40,10 @@ function walkingTrack(order: readonly string[]): IInstancedPolygonTrack {
     for (let row: number = 0; row < order.length; ++row) {
       const placement: (typeof fixture.posed)[number] = posed.get(order[row]!)!;
       values.set(
-        [...placement.position, 0, ...placement.rotation],
+        [
+          placement.position.x, placement.position.y, placement.position.z, 0,
+          placement.rotation.x, placement.rotation.y, placement.rotation.z, placement.rotation.w,
+        ],
         (frame * rows + row) * 8,
       );
     }

@@ -86,9 +86,7 @@ export namespace SceneArchetype {
    */
   export function fits(
     object: IPlaygroundComposition.IObject,
-  ): object is IPlaygroundComposition.IObject & {
-    worn: IPlaygroundComposition.IWornFitted;
-  } {
+  ): object is IPlaygroundComposition.IObject & IFittedCostume {
     return object.worn !== undefined && "slot" in object.worn;
   }
 
@@ -104,19 +102,25 @@ export namespace SceneArchetype {
    */
   export function drawn(
     object: IPlaygroundComposition.IObject,
-    figures: readonly {
-      subject: string;
-      measure?: Readonly<IAutoMovieBodyMeasure>;
-    }[],
+    figures: readonly IMeasuredArchetype[],
   ): Model {
     return model(
       object,
       fits(object)
         ? figures.find(
-            (figure: { subject: string }): boolean =>
+            (figure): boolean =>
               figure.subject === object.worn.subject,
           )?.measure
         : undefined,
     );
+  }
+
+  interface IFittedCostume {
+    worn: IPlaygroundComposition.IWornFitted;
+  }
+
+  interface IMeasuredArchetype {
+    subject: string;
+    measure?: Readonly<IAutoMovieBodyMeasure>;
   }
 }

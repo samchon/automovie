@@ -32,12 +32,12 @@ describe("prepareHumanPolygonPresentation", (): void => {
     // The head sits 0.1 m above the neck; a quarter turn about +Z swings it to -X.
     const done: IAutoMovieHumanBonePlacement | undefined = placed(sample(2).posed, "head");
     assert.ok(done !== undefined);
-    assert.ok(new THREE.Vector3(...done.position).distanceTo(new THREE.Vector3(-0.1, 1.5, 0)) < 1e-12);
-    assert.ok(new THREE.Quaternion(...done.rotation).angleTo(new THREE.Quaternion(quarterZ.x, quarterZ.y, quarterZ.z, quarterZ.w)) < 1e-12);
+    assert.ok(new THREE.Vector3(done.position.x, done.position.y, done.position.z).distanceTo(new THREE.Vector3(-0.1, 1.5, 0)) < 1e-12);
+    assert.ok(new THREE.Quaternion(done.rotation.x, done.rotation.y, done.rotation.z, done.rotation.w).angleTo(new THREE.Quaternion(quarterZ.x, quarterZ.y, quarterZ.z, quarterZ.w)) < 1e-12);
     const half: IAutoMovieHumanBonePlacement | undefined = placed(sample(1.5).posed, "head");
     assert.ok(half !== undefined);
     const s: number = 0.1 * Math.SQRT1_2;
-    assert.ok(new THREE.Vector3(...half.position).distanceTo(new THREE.Vector3(-s, 1.5 + s, 0)) < 1e-12);
+    assert.ok(new THREE.Vector3(half.position.x, half.position.y, half.position.z).distanceTo(new THREE.Vector3(-s, 1.5 + s, 0)) < 1e-12);
     // Bones outside the subtree keep their placement objects.
     assert.equal(placed(sample(2).posed, "hips"), placed(pose.posed, "hips"));
   });

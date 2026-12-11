@@ -30,7 +30,7 @@ export namespace GalleryCard {
       state: {},
       affordances: false,
     });
-    if (!prepared.success) return prepared;
+    if (!prepared.success) return { ...prepared, value: null };
     const built = prepared.value;
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);

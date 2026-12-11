@@ -61,9 +61,7 @@ export namespace checkSceneTakes {
   export type IResult = IResult.ISuccess | IResult.IFailure;
   export namespace IResult {
     /** The take played and round-tripped. */
-    export type ISuccess = IAutoMovieResult.ISuccess<Omit<IPlayed, "performance"> & {
-      performance: AutoMovieMotionHumanPerformance | undefined;
-    }, IFinding>;
+    export type ISuccess = IAutoMovieResult.ISuccess<Omit<IPlayed, "performance"> & ICastInspection, IFinding>;
 
     /** The take did not play. */
     export type IFailure = IAutoMovieResult.IFailure<null, IFinding>;
@@ -75,6 +73,11 @@ export namespace checkSceneTakes {
 
       /** The original refusal when take preparation failed. */
       refusal?: IPlaygroundRefusal;
+    }
+
+
+    interface ICastInspection {
+      performance: AutoMovieMotionHumanPerformance | undefined;
     }
   }
 

@@ -1,3 +1,5 @@
+import type { IAutoMovieHumanBonePlacement, IAutoMovieRigidTransform } from "@automovie/interface";
+
 /**
  * The placements of one computed take, and how a pose at any second is read
  * from them.
@@ -35,19 +37,10 @@ export namespace SceneTrack {
   export type Values = Int16Array | Int32Array;
 
   /** The decoded transform of one packed entry. */
-  export interface ITransform {
-    /** World position, metres. */
-    position: [number, number, number];
-
-    /** Rotation, unit quaternion `[x, y, z, w]`. */
-    rotation: [number, number, number, number];
-  }
+  export type ITransform = IAutoMovieRigidTransform;
 
   /** One entry's placement, the shape `buildHumanPolygon`'s `setPose` takes. */
-  export interface IPlacement extends ITransform {
-    /** Bone id, or `frame` for a prop. */
-    bone: string;
-  }
+  export type IPlacement = IAutoMovieHumanBonePlacement;
 
   /** A track ready to be read. */
   export interface ITrack {
@@ -112,9 +105,9 @@ export namespace SceneTrack {
                 `Frame ${frame} gives group ${group} other entries than its order`,
               );
             for (const p of placements) {
-              const x: number = position(p.position[0]);
-              const y: number = position(p.position[1]);
-              const z: number = position(p.position[2]);
+              const x: number = position(p.position.x);
+              const y: number = position(p.position.y);
+              const z: number = position(p.position.z);
               values[k] = x;
               values[k + 1] = y;
               values[k + 2] = z;
@@ -122,11 +115,12 @@ export namespace SceneTrack {
               // q and -q are one rotation; storing the one with w ≥ 0 keeps
               // neighbouring frames on one side, so interpolation turns the
               // short way.
-              const sign: number = p.rotation[3] < 0 ? -1 : 1;
-              for (let c: number = 0; c < 4; c++)
-                values[k + 3 + c] = Math.round(
-                  sign * p.rotation[c]! * ROTATION_SCALE,
-                );
+              const { x: qx, y: qy, z: qz, w: qw } = p.rotation;
+              const sign: number = qw < 0 ? -1 : 1;
+              values[k + 3] = Math.round(sign * qx * ROTATION_SCALE);
+              values[k + 4] = Math.round(sign * qy * ROTATION_SCALE);
+              values[k + 5] = Math.round(sign * qz * ROTATION_SCALE);
+              values[k + 6] = Math.round(sign * qw * ROTATION_SCALE);
               k += STRIDE;
             }
           },
@@ -139,7 +133,7 @@ export namespace SceneTrack {
    * A track's packed layout and a cursor on its frames, bound once.
    *
    * After `seek`, every `read` decodes at that second into caller-owned
-   * tuples, so a seek allocates nothing and reads no field of the track.
+   * frames, so a seek allocates nothing and reads no field of the track.
    */
   export interface IReader {
     /** The number of packed values in one frame. */
@@ -186,18 +180,21 @@ export namespace SceneTrack {
       b = upper * width;
     }
     function read(offset: number, into: ITransform): void {
-      for (let axis: number = 0; axis < 3; axis++) {
-        const first: number = values[a + offset + axis]!;
-        const last: number = values[b + offset + axis]!;
-        into.position[axis] = (first + (last - first) * t) / POSITION_SCALE;
-      }
+      into.position.x = translation(offset);
+      into.position.y = translation(offset + 1);
+      into.position.z = translation(offset + 2);
       slerp(values, a + offset + 3, b + offset + 3, t, into.rotation);
+    }
+    function translation(offset: number): number {
+      const first = values[a + offset]!;
+      const last = values[b + offset]!;
+      return (first + (last - first) * t) / POSITION_SCALE;
     }
     return { width, offsets, seek, read };
   }
 
   /**
-   * The placements of every group at a second, with tuples owned by the caller.
+   * The placements of every group at a second.
    *
    * @param track The track.
    * @param seconds The film second; held at the ends outside the film.
@@ -210,8 +207,8 @@ export namespace SceneTrack {
       order.map((bone: string, entry: number): IPlacement => {
         const placement: IPlacement = {
           bone,
-          position: [0, 0, 0],
-          rotation: [0, 0, 0, 1],
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
         };
         read(offsets[group]! + entry * STRIDE, placement);
         return placement;
@@ -284,9 +281,9 @@ export namespace SceneTrack {
     const z: number = p * az + q * bz;
     const w: number = p * aw + q * bw;
     const length: number = Math.hypot(x, y, z, w) || 1;
-    into[0] = x / length;
-    into[1] = y / length;
-    into[2] = z / length;
-    into[3] = w / length;
+    into.x = x / length;
+    into.y = y / length;
+    into.z = z / length;
+    into.w = w / length;
   }
 }

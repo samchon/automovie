@@ -219,13 +219,8 @@ export function prepareHumanPolygonPresentation(
           }
           return {
             bone: placement.bone,
-            position: [frame.position.x, frame.position.y, frame.position.z],
-            rotation: [
-              frame.rotation.x,
-              frame.rotation.y,
-              frame.rotation.z,
-              frame.rotation.w,
-            ],
+            position: { x: frame.position.x, y: frame.position.y, z: frame.position.z },
+            rotation: { x: frame.rotation.x, y: frame.rotation.y, z: frame.rotation.z, w: frame.rotation.w },
           };
         },
       ),

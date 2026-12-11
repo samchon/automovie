@@ -31,7 +31,7 @@ const SHOT_TARGET: IAutoMovieMotionTarget = {
  * 2007, J Sports Sci Med 6:154), as a small-sided shot after a trap. The
  * 1 m/s lift keeps it low (the scene's choice).
  */
-const SHOT: { speed: number; lift: number } = { speed: 18, lift: 1 };
+const SHOT: IShotVelocity = { speed: 18, lift: 1 };
 
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
@@ -75,7 +75,7 @@ const NOD_LIFT: number =
  * published `step.period`, 0.35 s, read from the 2 to 3.5 steps a second of
  * footwork (provisional).
  */
-const SLIDE: { leadSeconds: number; followSeconds: number } = {
+const SLIDE: ISwingWindow = {
   leadSeconds: 0.35,
   followSeconds: 0.35,
 };
@@ -110,14 +110,7 @@ const THIGH_CONTROL: IAutoMovieMotionHumanThighTrap = {
 };
 
 /** World-space centre and dimensions of the Swim Strokes pool, in metres. */
-const SWIM_POOL: Readonly<{
-  x: number;
-  z: number;
-  water: number;
-  length: number;
-  edgeWidth: number;
-  freeboard: number;
-}> = { x: 1.2, z: 0.5, water: 1.1, length: 13, edgeWidth: 2.5, freeboard: 0.3 };
+const SWIM_POOL: Readonly<IPoolLane> = { x: 1.2, z: 0.5, water: 1.1, length: 13, edgeWidth: 2.5, freeboard: 0.3 };
 
 /** The sport scenes of football, basketball, gymnastics and swimming. */
 export const SCENES_FIELD: readonly IScene[] = [
@@ -473,3 +466,22 @@ export const SCENES_FIELD: readonly IScene[] = [
     ],
   ),
 ];
+
+interface IShotVelocity {
+  speed: number;
+  lift: number;
+}
+
+interface ISwingWindow {
+  leadSeconds: number;
+  followSeconds: number;
+}
+
+interface IPoolLane {
+  x: number;
+  z: number;
+  water: number;
+  length: number;
+  edgeWidth: number;
+  freeboard: number;
+}

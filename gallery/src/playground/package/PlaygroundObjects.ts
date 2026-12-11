@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeArmour, AutoMovieArchetypeFrame } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieBodyMeasure,
+  IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieMotionHumanAidWalk,
@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
-  IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
 import * as motions from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
@@ -70,6 +69,7 @@ export namespace PlaygroundObjects {
     performers: readonly IPlaygroundComposition.IPerformer[],
     gaits: Record<string, IPlaygroundComposition.ICue[]> = {},
     oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+    observe?: PlaygroundConstraintRefusal.ObserveSample,
   ): IAutoMovieResult<IPrepared, IAutoMovieError, IPrepared | null> {
     const models = new Map<string, SceneArchetype.Model>();
     if (objects.length === 0) return { success: true, value: { props: undefined, models } };
@@ -120,7 +120,7 @@ export namespace PlaygroundObjects {
       const following = leader === undefined ? undefined : travelOf(leader);
       const result = leader !== undefined && refused.has(leader)
         ? undefined
-        : playgroundVehicleTrajectory(entry.object, entry.rest, oceans, following);
+        : playgroundVehicleTrajectory(entry.object, entry.rest, oceans, following, observe);
       visiting.delete(subject);
       if (result !== undefined) {
         warnings.push(...(result.warnings ?? []));
@@ -229,111 +229,89 @@ export namespace PlaygroundObjects {
       : { success: false, value, errors, warnings };
   }
 
-  /**
-   * Replace every seat reference in an action's parameters by the seat of the
-   * object it names, and every aperture reference (`{ "$aperture": "<object
-   * subject>", "id"?: "<opening id>" }`) by that object's opening.
-   *
-   * @param params The action's parameters.
-   * @param objects The composition's objects.
-   * @returns The parameters with each `{ "$seat": ... }` and `{ "$aperture":
-   *   ... }` resolved; the same object when it holds none.
-   * @throws {Error} When a reference names no placed object, or an object no
-   *   such opening.
-   */
+  /** Resolve placed seat and aperture references before binding an action. */
   export function resolve(
     params: Record<string, unknown>,
     objects: readonly IPlaygroundComposition.IObject[],
     models?: ReadonlyMap<string, SceneArchetype.Model>,
-  ): Record<string, unknown> {
-    function walk(value: unknown): unknown {
-      if (Array.isArray(value)) return value.map(walk);
+  ): IAutoMovieResult<Record<string, unknown>, IAutoMovieError, null> {
+    const errors: IAutoMovieError[] = [];
+    const warnings: IAutoMovieError[] = [];
+    function reference(
+      subject: string,
+      kind: "seat" | "aperture",
+      id: string | undefined,
+      path: string,
+    ): unknown {
+      const object = objects.find((candidate) => candidate.subject === subject);
+      if (object === undefined) {
+        errors.push(PlaygroundConstraintRefusal.finding(
+          subject, path, subject,
+          `No placed object named ${subject} supplies this ${kind}.`,
+          `Place the object or name a placed ${kind} provider.`,
+        ));
+        return undefined;
+      }
+      let rest = models?.get(subject);
+      if (rest === undefined) {
+        const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), subject);
+        warnings.push(...(built.warnings ?? []));
+        if (!built.success) {
+          errors.push(...built.errors);
+          return undefined;
+        }
+        rest = built.value;
+      }
+      const placed = placement(object);
+      if (kind === "aperture") {
+        const openings = motions.AutoMovieMotionHumanObject.prepareApertures(rest)(placed);
+        const opening = id === undefined ? openings[0] : openings.find((one) => one.id === id);
+        if (opening !== undefined) return opening;
+      } else {
+        const seats = (rest.affordances ?? []).filter((one) => one.kind === "seat");
+        const declared = id === undefined
+          ? seats.length === 1 ? seats[0] : undefined
+          : seats.find((seat) => seat.id === id);
+        if (declared !== undefined)
+          return motions.AutoMovieMotionHumanObject.prepareSeat(
+            rest,
+            declared.id,
+            object.trajectory !== undefined ||
+              declared.footrests !== undefined ||
+              declared.handholds !== undefined
+              ? subject
+              : undefined,
+          )(placed);
+      }
+      const finding: IAutoMovieConstraintError = PlaygroundConstraintRefusal.finding(
+        subject, path, id,
+        `The object ${subject} does not resolve the authored ${kind}.`,
+        `Name an existing ${kind} on the placed object.`,
+      );
+      errors.push({
+        ...finding,
+        feasible: {
+          kind: "alternatives",
+          values: (rest.affordances ?? []).filter((one) => one.kind === kind).map((one) => one.id),
+        },
+      });
+      return undefined;
+    }
+    function walk(value: unknown, path: string): unknown {
+      if (Array.isArray(value)) return value.map((item, index) => walk(item, `${path}[${index}]`));
       if (typeof value !== "object" || value === null) return value;
       const record: Record<string, unknown> = value as Record<string, unknown>;
-      if (typeof record["$seat"] === "string") {
-        const subject: string = record["$seat"];
-        const object: IPlaygroundComposition.IObject | undefined = objects.find(
-          (o: IPlaygroundComposition.IObject): boolean => o.subject === subject,
-        );
-        if (object === undefined)
-          throw new Error(
-            `A seat names the object ${subject}, which the composition does not place; it places ${objects.map((o: IPlaygroundComposition.IObject): string => o.subject).join(", ") || "none"}`,
-          );
-        // A seat names its object whenever the sit reads anything of it: a
-        // trajectory the sit moves with, or rests and holds the seat declares.
-        const id: string | undefined =
-          typeof record["id"] === "string" ? record["id"] : undefined;
-        const rest: SceneArchetype.Model = models?.get(subject) ?? model(object);
-        const declared: IAutoMovieAffordance | undefined = (
-          rest.affordances ?? []
-        ).find(
-          (affordance: IAutoMovieAffordance): boolean =>
-            affordance.kind === "seat" &&
-            (id === undefined || affordance.id === id),
-        );
-        return motions.AutoMovieMotionHumanObject.prepareSeat(
-          rest,
-          id,
-          object.trajectory !== undefined ||
-            declared?.footrests !== undefined ||
-            declared?.handholds !== undefined
-            ? object.subject
-            : undefined,
-        )(placement(object));
-      }
-      if (typeof record["$aperture"] === "string")
-        return aperture(
-          record["$aperture"],
-          typeof record["id"] === "string" ? record["id"] : undefined,
-          objects,
-          models,
-        );
+      const id = typeof record.id === "string" ? record.id : undefined;
+      if (typeof record.$seat === "string") return reference(record.$seat, "seat", id, path);
+      if (typeof record.$aperture === "string") return reference(record.$aperture, "aperture", id, path);
       return Object.fromEntries(
-        Object.entries(record).map(
-          ([key, inner]: [string, unknown]): [string, unknown] => [
-            key,
-            walk(inner),
-          ],
-        ),
+        Object.entries(record).map(([key, inner]) => [key, walk(inner, `${path}.${key}`)]),
       );
     }
-    return walk(params) as Record<string, unknown>;
-  }
-
-  /**
-   * The opening an object declares, placed where the composition puts it, as
-   * `AutoMovieMotionHumanObject.prepareApertures` reads it from the archetype's own
-   * `aperture` affordances.
-   */
-  function aperture(
-    subject: string,
-    id: string | undefined,
-    objects: readonly IPlaygroundComposition.IObject[],
-    models?: ReadonlyMap<string, SceneArchetype.Model>,
-  ): unknown {
-    const object: IPlaygroundComposition.IObject | undefined = objects.find(
-      (o: IPlaygroundComposition.IObject): boolean => o.subject === subject,
-    );
-    if (object === undefined)
-      throw new Error(
-        `An aperture names the object ${subject}, which the composition does not place; it places ${objects.map((o: IPlaygroundComposition.IObject): string => o.subject).join(", ") || "none"}`,
-      );
-    const openings: IAutoMovieMotionObstacleAperture[] =
-      motions.AutoMovieMotionHumanObject.prepareApertures(models?.get(subject) ?? model(object))(
-        placement(object),
-      );
-    const found: IAutoMovieMotionObstacleAperture | undefined =
-      id === undefined
-        ? openings[0]
-        : openings.find(
-            (opening: IAutoMovieMotionObstacleAperture): boolean =>
-              opening.id === id,
-          );
-    if (found === undefined)
-      throw new Error(
-        `The object ${subject} declares ${id === undefined ? "no opening" : `no opening ${id}`}; it declares ${openings.map((o: IAutoMovieMotionObstacleAperture): string => o.id).join(", ") || "none"}`,
-      );
-    return found;
+    const value = walk(params, "params") as Record<string, unknown>;
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value: null, errors, warnings };
   }
 
   /**
@@ -472,18 +450,13 @@ export namespace PlaygroundObjects {
     };
   }
 
-  /** The archetype of a placed object. */
-  function model(object: IPlaygroundComposition.IObject): SceneArchetype.Model {
-    return SceneArchetype.model(object);
-  }
-
   /**
    * Where an object rests: a heading on its floor point, or its whole rotation
    * as a world frame, the two forms `AutoMovieMotionHumanObject.Placement`
    * takes, and whether it is a fixture.
    */
   function placement(object: IPlaygroundComposition.IObject): IPlacement {
-    const fixed: { fixed?: boolean } =
+    const fixed =
       object.fixed === true ? { fixed: true } : {};
     return object.rotation === undefined
       ? {

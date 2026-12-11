@@ -362,16 +362,16 @@ export const SCENES_BOUTS: readonly IScene[] = [
     ],
     [],
     [
-      mutual(
-        "grappling",
-        { initiator: "red", receiver: "blue" },
-        { kind: "singleLeg", outcome: "denied" },
-      ),
-      mutual(
-        "grappling",
-        { initiator: "red", receiver: "blue" },
-        { kind: "singleLeg", outcome: "complete" },
-      ),
+      mutual({
+        name: "grappling",
+        cast: { initiator: "red", receiver: "blue" },
+        params: { kind: "singleLeg", outcome: "denied" },
+      }),
+      mutual({
+        name: "grappling",
+        cast: { initiator: "red", receiver: "blue" },
+        params: { kind: "singleLeg", outcome: "complete" },
+      }),
     ],
   ),
   scene(

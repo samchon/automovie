@@ -86,12 +86,7 @@ export namespace IPlaygroundComposition {
     water?: IPlaygroundWaterLaw[];
 
     /** A pinned stock cloth panel and the capsule prop that pushes it. */
-    cloth?: {
-      name: "AutoMovieMotionCloth.capsuleExchange";
-      subject: string;
-      capsule: string;
-      velocity: IAutoMovieVector3;
-    };
+    cloth?: IClothExchange;
   }
 
   /** One named instant of a cue track. */
@@ -175,24 +170,10 @@ export namespace IPlaygroundComposition {
      * once its last occupant is in. Until it begins the vehicle holds at its
      * start.
      */
-    trajectory?: Omit<AutoMovieArchetypeTrajectory.ITrajectory, "start" | "time"> & {
-      /** When it begins; film second 0 when absent. */
-      at?: IPlaygroundComposition.Seconds;
-
-      /** The named ocean that supports this hull, when it follows a swell. */
-      water?: string;
-
-      /** The scull's distance per stroke and the intervals when its seats travel. */
-      row?: {
-        stroke: number;
-        driveEnd: number;
-        recoveryStart: number;
-        bladeClearance: number;
-      };
-    };
+    trajectory?: Omit<AutoMovieArchetypeTrajectory.ITrajectory, "start" | "time"> & IVehiclePlacement;
 
     /** Follow a moving prop's hitch using this vehicle's own tow sheet. */
-    tow?: { leader: string; site: string };
+    tow?: ITow;
 
     /**
      * Native joint states named at film seconds or action instants,
@@ -218,7 +199,7 @@ export namespace IPlaygroundComposition {
   }
 
   /** Plain values for producer dimensions and nested equipment fittings. */
-  export type IObjectParameter = number | string | { [key: string]: IObjectParameter };
+  export type IObjectParameter = number | string | Record<string, IObjectParameter>;
 
   /** The walker of a floor aid. */
   export interface IAidWalk {
@@ -326,10 +307,7 @@ export namespace IPlaygroundComposition {
     bone: string;
 
     /** Its frame in the bone's posed frame: metres and a unit quaternion. */
-    offset: {
-      position: { x: number; y: number; z: number };
-      rotation: IPlaygroundComposition.IQuaternion;
-    };
+    offset: IWearOffset;
 
     /**
      * Where a carrier worn on the `hips` hangs at its wearer's own hip, as
@@ -342,7 +320,7 @@ export namespace IPlaygroundComposition {
     hip?: IPlaygroundComposition.IHip;
 
     /** Fit an outward prop site against a region on this bone for each body. */
-    contact?: { site: string; region: AutoMovieHumanoidRegion };
+    contact?: IWornContact;
   }
 
   /** A carrier's hang at its wearer's hip (`IWornPlaced.hip`). */
@@ -363,7 +341,7 @@ export namespace IPlaygroundComposition {
     room: number;
 
     /** The carrier's mouth in its own frame, metres. */
-    mouth: { x: number; y: number; z: number };
+    mouth: IAutoMovieVector3;
   }
 
   /** One person and what they do, in order. */
@@ -444,5 +422,43 @@ export namespace IPlaygroundComposition {
 
     /** The shared parameters. */
     params: Record<string, unknown>;
+  }
+
+  interface IClothExchange {
+    name: "AutoMovieMotionCloth.capsuleExchange";
+    subject: string;
+    capsule: string;
+    velocity: IAutoMovieVector3;
+  }
+
+  interface IRowingTiming {
+    stroke: number;
+    driveEnd: number;
+    recoveryStart: number;
+    bladeClearance: number;
+  }
+
+  interface IVehiclePlacement {
+    /** When it begins; film second 0 when absent. */
+    at?: IPlaygroundComposition.Seconds;
+    /** The named ocean that supports this hull, when it follows a swell. */
+    water?: string;
+    /** The scull's distance per stroke and the intervals when its seats travel. */
+    row?: IRowingTiming;
+  }
+
+  interface ITow {
+    leader: string;
+    site: string;
+  }
+
+  interface IWearOffset {
+    position: IAutoMovieVector3;
+    rotation: IPlaygroundComposition.IQuaternion;
+  }
+
+  interface IWornContact {
+    site: string;
+    region: AutoMovieHumanoidRegion;
   }
 }

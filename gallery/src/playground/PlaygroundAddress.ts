@@ -66,7 +66,7 @@ export namespace PlaygroundAddress {
     if (typeof value !== "object" || value === null)
       throw new Error("The address carries a composition that cannot be read");
 
-    const version: unknown = (value as { version?: unknown }).version;
+    const version: unknown = (value as IVersionedAddress).version;
     if (typeof version !== "number" || !READS.includes(version))
       throw new Error(
         `The address carries a composition of version ${String(version)}; this page reads versions ${READS.join(" and ")}`,
@@ -365,7 +365,7 @@ export namespace PlaygroundAddress {
     return forces.map(
       ({
         seconds, time, at, ...force
-      }: IAutoMovieMotionHumanForceImpulseInput & { seconds?: number }): IAutoMovieMotionHumanImpulse => ({
+      }: IAutoMovieMotionHumanForceImpulseInput & IWithoutDuration): IAutoMovieMotionHumanImpulse => ({
         ...force,
         time: time ?? seconds!,
         at: taggedSite(at),
@@ -511,9 +511,7 @@ export namespace PlaygroundAddress {
           record(value.worn.offset.position) &&
           ["x", "y", "z"].every(
             (k: string): boolean =>
-              typeof (
-                value.worn as { offset: { position: Record<string, unknown> } }
-              ).offset.position[k] === "number",
+              typeof (value.worn as IWornPosition).offset.position[k] === "number",
           ) &&
           quaternion(value.worn.offset.rotation) &&
           (value.worn.contact === undefined ||
@@ -531,7 +529,7 @@ export namespace PlaygroundAddress {
               record(value.worn.hip.mouth) &&
               ["x", "y", "z"].every((k: string): boolean =>
                 numeric(
-                  (value.worn as { hip: { mouth: Record<string, unknown> } })
+                  (value.worn as IWornMouth)
                     .hip.mouth[k],
                 ),
               ))))) &&
@@ -621,5 +619,29 @@ export namespace PlaygroundAddress {
       Array.isArray(value.actions) &&
       value.actions.every(action)
     );
+  }
+
+  interface IVersionedAddress {
+    version?: unknown;
+  }
+
+  interface IWithoutDuration {
+    seconds?: number;
+  }
+
+  interface IPositionRecord {
+    position: Record<string, unknown>;
+  }
+
+  interface IWornPosition {
+    offset: IPositionRecord;
+  }
+
+  interface IMouthRecord {
+    mouth: Record<string, unknown>;
+  }
+
+  interface IWornMouth {
+    hip: IMouthRecord;
   }
 }

@@ -55,10 +55,15 @@ const TRAVEL: number = 0.3;
 const STOPPED: number = 0.3;
 
 /** Which trolley handle each wrist socket holds. */
-const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
-  ["leftHandle", "gripLeft"],
-  ["rightHandle", "gripRight"],
+const PUSH_HANDLES: readonly IPushHandle[] = [
+  { id: "leftHandle", socket: "gripLeft" },
+  { id: "rightHandle", socket: "gripRight" },
 ];
+
+interface IPushHandle {
+  id: string;
+  socket: AutoMovieHumanoidSocket;
+}
 
 /** The bicycle ride, whose stopped transfers frame the ride. */
 const BICYCLE: IScene = SCENES_VEHICLES.find(
@@ -360,7 +365,7 @@ function checkPush(
     const at: number = push.offset + push.motion.end * share;
     const bones: IAutoMovieResolvedBones =
       bonesAt(at);
-    for (const [id, key] of PUSH_HANDLES) {
+    for (const { id, socket: key } of PUSH_HANDLES) {
       const hand: IAutoMovieHumanoidSurfaces.IFrame =
         actor.body.surfaces.sockets[key];
       const wrist: IAutoMovieVector3 =

@@ -1,3 +1,4 @@
+import type { ISailLawName } from "../../playground/package/playgroundSail";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -180,9 +181,7 @@ function sailingStudy(
   id: string,
   title: string,
   summary: string,
-  law: Extract<LawInput, {
-    name: "AutoMovieMotionSail.steady" | "AutoMovieMotionSail.turn" | "AutoMovieMotionSail.plane";
-  }>,
+  law: Extract<LawInput, ISailLawName>,
   end: number,
 ): IScene {
   const water: IPlaygroundWaterLaw[] | undefined = law.name === "AutoMovieMotionSail.plane"

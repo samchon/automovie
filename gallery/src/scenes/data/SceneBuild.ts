@@ -12,7 +12,7 @@ import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { SceneTakes } from "./SceneTakes";
 
 /** A region of another performer, as a motion target. */
-type PersonTarget = Extract<IAutoMovieMotionTarget, { kind: "person" }>;
+type PersonTarget = Extract<IAutoMovieMotionTarget, IPersonCue>;
 
 /**
  * Shorthands the scene records are written with, so each record reads as who
@@ -29,10 +29,10 @@ export namespace SceneBuild {
   export type Composition = SceneBuildTypes.IAuthoredComposition;
 
   /** A point targeted by a law, with its declared coordinate frame. */
-  export type PointTarget = Extract<IAutoMovieMotionTarget, { kind: "point" }>;
+  export type PointTarget = Extract<IAutoMovieMotionTarget, IPointCue>;
 
   /** A named point of a placed prop, as a motion target. */
-  export type PropTarget = Extract<IAutoMovieMotionTarget, { kind: "prop" }>;
+  export type PropTarget = Extract<IAutoMovieMotionTarget, IPropCue>;
 
   /**
    * A floor point, world metres.
@@ -271,7 +271,7 @@ export namespace SceneBuild {
     side: "left" | "right",
     cant: number,
   ): IPlaygroundComposition.IObject {
-    const mouth: { x: number; y: number; z: number } =
+    const mouth: IAutoMovieVector3 =
       ArchetypeRegistry.build("createHolster", { kind, blade }).affordance("mouth").frame.translation;
     const length: number = mouth.y;
     const half: number = (cant * Math.PI) / 360;
@@ -406,7 +406,7 @@ export namespace SceneBuild {
     kind: string | undefined,
     wearer: string,
     bone: string,
-    position: { x: number; y: number; z: number },
+    position: IAutoMovieVector3,
   ): IPlaygroundComposition.IObject {
     return {
       subject: thing,
@@ -468,23 +468,11 @@ export namespace SceneBuild {
     return id === undefined ? { $seat: subject } : { $seat: subject, id };
   }
 
-  /**
-   * A mutual action: what several performers do together.
-   *
-   * @param name The mutual action's name.
-   * @param cast The performer cast in each role.
-   * @param params The shared parameters.
-   * @returns The mutual action.
-   */
+  /** Build a shared action from its authored cast and law inputs. */
   export function mutual(
-    ...args: SceneBuildTypes.MutualArguments
-  ): SceneBuildTypes.AuthoredMutual;
-  export function mutual(
-    name: string,
-    cast: Record<string, string>,
-    params: Record<string, unknown> = {},
-  ): IPlaygroundComposition.IMutual {
-    return { name, cast, params };
+    input: SceneBuildTypes.MutualArguments,
+  ): SceneBuildTypes.AuthoredMutual {
+    return { ...input, params: input.params ?? {} } as SceneBuildTypes.AuthoredMutual;
   }
 
   /** What a scene record needs beside its composition. */
@@ -625,4 +613,16 @@ export namespace SceneBuild {
       planned,
     };
   }
+
+  interface IPointCue {
+    kind: "point";
+  }
+
+  interface IPropCue {
+    kind: "prop";
+  }
+}
+
+interface IPersonCue {
+  kind: "person";
 }

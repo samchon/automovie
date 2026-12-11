@@ -84,13 +84,13 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
 
       const extra: IAutoMovieHumanBonePlacement = {
         bone: "extra",
-        position: [0, 0, 0],
-        rotation: [0, 0, 0, 1],
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
       };
       drawing.setPose({ posed: [extra, ...shuffled] });
       assert.equal(drawing.head.object.matrixWorld.elements[12], 3);
 
-      ordered[0] = { ...ordered[0]!, rotation: [0, 0, 0, 2] };
+      ordered[0] = { ...ordered[0]!, rotation: { x: 0, y: 0, z: 0, w: 2 } };
       assert.throws(
         (): void => drawing.setPose({ posed: ordered }),
         /Invalid or duplicate polygon placement: hips/u,
@@ -132,11 +132,7 @@ function translatedPose(
   return posed.map(
     (placement: IAutoMovieHumanBonePlacement): IAutoMovieHumanBonePlacement => ({
       ...placement,
-      position: [
-        placement.position[0] + offset,
-        placement.position[1],
-        placement.position[2],
-      ],
+      position: { ...placement.position, x: placement.position.x + offset },
     }),
   );
 }

@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -43,7 +45,7 @@ interface ICarRider {
   side: number;
 
   /** The stance beside the closed door, in scene metres. */
-  start: { x: number; z: number };
+  start: Pick<IAutoMovieVector3, "x" | "z">;
 
   /** The heading of the approach, degrees. */
   approach: number;

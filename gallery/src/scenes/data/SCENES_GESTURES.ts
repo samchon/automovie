@@ -235,8 +235,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
     ],
     [],
     [
-      mutual("rockPaperScissors", { one: "kas", other: "lin" }),
-      mutual("thumbWrestle", { one: "mia", other: "ned" }),
+      mutual({ name: "rockPaperScissors", cast: { one: "kas", other: "lin" } }),
+      mutual({ name: "thumbWrestle", cast: { one: "mia", other: "ned" } }),
     ],
   ),
   scene(
@@ -258,12 +258,12 @@ export const SCENES_GESTURES: readonly IScene[] = [
     ],
     [],
     [
-      mutual("toast", { host: "ora", guest: "pia" }),
-      mutual(
-        "toastOfFour",
-        { host: "ora", guest: "pia", third: "raf", fourth: "sia" },
-        { at: { x: 0, y: 1.25, z: 0 } },
-      ),
+      mutual({ name: "toast", cast: { host: "ora", guest: "pia" } }),
+      mutual({
+        name: "toastOfFour",
+        cast: { host: "ora", guest: "pia", third: "raf", fourth: "sia" },
+        params: { at: { x: 0, y: 1.25, z: 0 } },
+      }),
     ],
   ),
   scene(
@@ -301,19 +301,19 @@ export const SCENES_GESTURES: readonly IScene[] = [
       object("g4", "createDrinkware", "wineGlass", 0.45, 0.3, 180, 0.736),
     ],
     [
-      mutual(
-        "toast",
-        { host: "val", guest: "wes" },
-        { glasses: { host: "g1", guest: "g2" } },
-      ),
-      mutual(
-        "toastOfFour",
-        { host: "val", guest: "wes", third: "xio", fourth: "yeo" },
-        {
+      mutual({
+        name: "toast",
+        cast: { host: "val", guest: "wes" },
+        params: { glasses: { host: "g1", guest: "g2" } },
+      }),
+      mutual({
+        name: "toastOfFour",
+        cast: { host: "val", guest: "wes", third: "xio", fourth: "yeo" },
+        params: {
           glasses: { host: "g1", guest: "g2", third: "g3", fourth: "g4" },
           at: { x: 0, y: 1.15, z: 0 },
         },
-      ),
+      }),
     ],
   ),
   scene(
@@ -347,10 +347,10 @@ export const SCENES_GESTURES: readonly IScene[] = [
       object("chairU", "createSeat", "dining", 0, 0.6, 180),
     ],
     [
-      mutual(
-        "armWrestle",
-        { one: "tad", other: "uri" },
-        {
+      mutual({
+        name: "armWrestle",
+        cast: { one: "tad", other: "uri" },
+        params: {
           table: ARM_TABLE.frame.translation,
           surface: { prop: "table", point: "top" },
           winner: "other",
@@ -358,7 +358,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           sway: 6,
           timing: { approach: 1.25, ready: 0.3, struggle: 3, press: 0.6, hold: 0.5, recover: 1 },
         },
-      ),
+      }),
     ],
   ),
 ];

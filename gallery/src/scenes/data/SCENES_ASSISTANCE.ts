@@ -136,16 +136,16 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
       object("bed", "createBed", "single", 0.45, 0.5, 0, 0, { height: 0.49 }),
     ],
     [
-      mutual(
-        "assistedTransfer",
-        { helper: "helper", helped: "recipient" },
-        {
+      mutual({
+        name: "assistedTransfer",
+        cast: { helper: "helper", helped: "recipient" },
+        params: {
           from: { prop: "chair", point: "seat" },
           to: { prop: "bed", point: "rightSide", along: -0.66 },
           clasp: { x: 0.01, y: 0.88, z: -0.68 },
           duration: 0.55,
         },
-      ),
+      }),
     ],
   ),
 ];

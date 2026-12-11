@@ -2,10 +2,32 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** Carry SDK constraints across strict gallery operations. */
 export namespace PlaygroundConstraintRefusal {
+  /** Record a finding at the first displayed frame where it occurs. */
+  export type ObserveSample = (finding: IAutoMovieError) => void;
+
+  /** Attach the displayed world witness to a sampled finding. */
+  export function sampled<E extends IAutoMovieError>(
+    error: E,
+    subject: string,
+    filmTime: number,
+    point: IAutoMovieVector3,
+  ): E {
+    return {
+      ...error,
+      location: {
+        ...error.location,
+        subject: error.location?.subject ?? subject,
+        filmTime: error.location?.filmTime ?? filmTime,
+        point: error.location?.point ?? point,
+      },
+    };
+  }
+
   /** Describe an invalid authored placement or motion input. */
   export function finding(
     subject: string,

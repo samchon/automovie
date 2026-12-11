@@ -258,7 +258,7 @@ ${parts.map(({ subject, act }) =>
             ? `${name}Ride.at(0).archetype.state`
             : `${name}State(0)`;
         // The performance's articulation state composes on the ride's own.
-        const read = `archetypes.AutoMovieArchetypeFrame.compose(${name}Ride.at(seconds).placement, ${name}Ride.at(seconds).archetype.articulate({ ...${state}, ...state }).affordance(id as Parameters<typeof ${name}.affordance>[0]).frame)`;
+        const read = `archetypes.AutoMovieArchetypeFrame.compose(${name}Ride.at(seconds).placement, ${name}Ride.at(seconds).archetype.articulate({ ...${state}, ...state }).value.affordance(id as Parameters<typeof ${name}.affordance>[0]).frame)`;
         const travel: string =
           aidTracks.has(o.subject)
             ? `, ${name}AidTrack`
@@ -361,7 +361,7 @@ ${parts.map(({ subject, act }) =>
 export namespace formatSceneChain {
   /** Format independent portions of the named performer chains for display. */
   export function excerpt(
-    chains: readonly { subject: string; actions: readonly IPlaygroundComposition.IAction[] }[],
+    chains: readonly ICastActions[],
     rows: ISceneChainNames["rows"],
     module: string,
     previous?: string,
@@ -394,6 +394,11 @@ export namespace formatSceneChain {
       ...body,
       "};",
     ];
+  }
+
+  interface ICastActions {
+    subject: string;
+    actions: readonly IPlaygroundComposition.IAction[];
   }
 }
 
@@ -500,7 +505,7 @@ function literal(value: unknown, imports: Set<string>): string {
       return `AutoMovieMotionHumanObject.prepareSeat(${identifier(seat as string)}${typeof id === "string" ? `, ${JSON.stringify(id)}` : ""})(${identifier(seat as string)}At)`;
     }
     const entries: string[] = Object.entries(value).map(
-      ([key, inner]: [string, unknown]): string =>
+      ([key, inner]): string =>
         `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${literal(inner, imports).replaceAll("\n", "\n  ")}`,
     );
     if (entries.length === 0) return "{}";
@@ -517,11 +522,11 @@ function literal(value: unknown, imports: Set<string>): string {
  * such as `kind`, `frame` or `format`.
  */
 function options(object: IPlaygroundComposition.IObject, key: string): string {
-  const entries: [string, unknown][] = Object.entries({
+  const entries = Object.entries({
     ...(object.params ?? {}),
     ...(object.kind === undefined ? {} : { [key]: object.kind }),
   });
   return entries.length === 0
     ? "{}"
-    : `{ ${entries.map(([key, value]: [string, unknown]): string => `${key}: ${JSON.stringify(value)}`).join(", ")} }`;
+    : `{ ${entries.map(([key, value]): string => `${key}: ${JSON.stringify(value)}`).join(", ")} }`;
 }

@@ -347,8 +347,17 @@ export function humanPreparedKinematicsPrepare(
         if (selection === undefined || selection.output.has(j.bone))
           posed.push({
             bone: j.bone,
-            position: [...previous.placement.position],
-            rotation: [...previous.bound],
+            position: {
+              x: previous.placement.position[0],
+              y: previous.placement.position[1],
+              z: previous.placement.position[2],
+            },
+            rotation: {
+              x: previous.bound[0],
+              y: previous.bound[1],
+              z: previous.bound[2],
+              w: previous.bound[3],
+            },
           });
       }
       return { posed, clamped };

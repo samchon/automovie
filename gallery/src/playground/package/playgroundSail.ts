@@ -17,9 +17,7 @@ import { AutoMovieMotionSail } from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
 
-type Sailing = Extract<IPlaygroundEntityLaw, {
-  name: "AutoMovieMotionSail.steady" | "AutoMovieMotionSail.turn" | "AutoMovieMotionSail.plane";
-}>;
+type Sailing = Extract<IPlaygroundEntityLaw, ISailLawName>;
 
 /** Project the prepared hull attitude and boom angles onto the stock dinghy. */
 export function playgroundSail(
@@ -65,7 +63,7 @@ export function playgroundSail(
     };
   }
   function sailing(
-    props: Extract<Sailing, { name: "AutoMovieMotionSail.turn" }>["params"]["before"],
+    props: Extract<Sailing, ISailTurnName>["params"]["before"],
   ): AutoMovieEngineMotionSail.ISail {
     const { hull, payload, ...input } = props;
     return { ...input, hull: { ...hull, beam: beam!, length: length!, mass: mass + payload } };
@@ -137,4 +135,12 @@ export function playgroundSail(
       }
     }
   }
+}
+
+export interface ISailLawName {
+  name: "AutoMovieMotionSail.steady" | "AutoMovieMotionSail.turn" | "AutoMovieMotionSail.plane";
+}
+
+interface ISailTurnName {
+  name: "AutoMovieMotionSail.turn";
 }

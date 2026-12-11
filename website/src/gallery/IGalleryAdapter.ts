@@ -32,7 +32,7 @@ export namespace IGalleryAdapter {
      * @param frame Whether to put the camera back on the whole subject; false keeps the view while a seed or an articulation changes.
      * @returns What was built.
      */
-    show(request: IGalleryRequest, frame: boolean): Promise<IAutoMovieResult<IGalleryView, IAutoMovieArchetypeError, null>>;
+    show(request: IGalleryRequest, frame: boolean): Promise<IAutoMovieResult<IGalleryView, IAutoMovieArchetypeError, IGalleryView | null>>;
 
     /**
      * Turn the camera about the subject.

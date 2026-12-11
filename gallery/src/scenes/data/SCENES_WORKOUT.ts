@@ -62,7 +62,7 @@ const WORK_SLED = { x: -1, z: -2, model: "Echo Dog" } as const;
  * dimensions, and the box jump lands on the top at the same height, so the
  * feet meet the solid the visitor sees.
  */
-const BOX: { x: number; z: number; height: number; side: number } = {
+const BOX: ICarryStation = {
   x: 0.8,
   z: 0.8,
   height: 0.508,
@@ -76,7 +76,7 @@ const BOX: { x: number; z: number; height: number; side: number } = {
 function grip(
   bar: string,
   along: number,
-): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite & { entity: string }> {
+): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite & IEntityTarget> {
   return {
     type: "offset",
     of: { type: "site", entity: bar, site: "bar" },
@@ -632,3 +632,14 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     ],
   ),
 ];
+
+interface ICarryStation {
+  x: number;
+  z: number;
+  height: number;
+  side: number;
+}
+
+interface IEntityTarget {
+  entity: string;
+}

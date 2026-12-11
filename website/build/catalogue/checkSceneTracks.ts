@@ -9,7 +9,7 @@ export function checkSceneTracks(): void {
   for (const y of [4.917, 4090.917]) {
     const frames: SceneTrack.IPlacement[][][] = [y, y - 0.816].map(
       (height: number): SceneTrack.IPlacement[][] => [
-        [{ bone: "frame", position: [0, height, 0], rotation: [0, 0, 0, 1] }],
+        [{ bone: "frame", position: { x: 0, y: height, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }],
       ],
     );
     const track: SceneTrack.ITrack = {
@@ -42,7 +42,7 @@ export function checkSceneTracks(): void {
         read.track,
         time,
       )[0]![0]!;
-      assert(Math.abs(placement.position[1] - expected) <= 0.0005);
+      assert(Math.abs(placement.position.y - expected) <= 0.0005);
       assert.deepEqual(placement.rotation, [0, 0, 0, 1]);
     }
   }

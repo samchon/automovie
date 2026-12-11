@@ -11,6 +11,7 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
+import type { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundObjectInstants } from "./playgroundObjectInstants";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
@@ -49,11 +50,12 @@ export namespace PlaygroundPerformance {
   export function prepare(
     composition: IPlaygroundComposition,
     oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+    observe?: PlaygroundConstraintRefusal.ObserveSample,
   ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
     const prepared = oceans === undefined
       ? playgroundWaterLaw.oceans(composition)
       : { success: true as const, value: oceans };
-    const performance = prepareWithWater(composition, prepared.value);
+    const performance = prepareWithWater(composition, prepared.value, observe);
     if (prepared.success) return performance;
     return {
       success: false,
@@ -67,12 +69,13 @@ export namespace PlaygroundPerformance {
   function prepareWithWater(
     composition: IPlaygroundComposition,
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+    observe: PlaygroundConstraintRefusal.ObserveSample | undefined,
   ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
     const waits: Set<string> = playgroundObjectInstants.waiting(composition);
-    if (waits.size === 0) return once(composition, oceans);
+    if (waits.size === 0) return once(composition, oceans, observe);
     const cycle = playgroundObjectInstants.check(composition, waits);
     if (cycle.length > 0) {
-      const fallback = once(playgroundObjectInstants.prefix(composition, waits), oceans, true);
+      const fallback = once(playgroundObjectInstants.prefix(composition, waits), oceans, observe, true);
       return {
         success: false,
         value: fallback.value,
@@ -87,7 +90,7 @@ export namespace PlaygroundPerformance {
     if (!held.success) return held;
     const placed = playgroundObjectInstants.placed(composition, held.value.performance);
     if (!placed.success) return { ...placed, value: held.value };
-    return once(placed.value, oceans);
+    return once(placed.value, oceans, observe);
   }
 
   /*
@@ -97,6 +100,7 @@ export namespace PlaygroundPerformance {
   function once(
     composition: IPlaygroundComposition,
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+    observe?: PlaygroundConstraintRefusal.ObserveSample,
     hold?: true,
   ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
     const gaits: Record<string, IPlaygroundComposition.ICue[]> = {};
@@ -105,6 +109,7 @@ export namespace PlaygroundPerformance {
       composition.performers,
       gaits,
       oceans,
+      observe,
     );
     if (staged.value === null) return { ...staged, value: null };
     const { props, models } = staged.value;
@@ -133,7 +138,7 @@ export namespace PlaygroundPerformance {
           };
         },
       ),
-      composition: node,
+      composition: node.value,
       ...(composition.forces === undefined
         ? {}
         : { forces: composition.forces }),
@@ -162,13 +167,14 @@ export namespace PlaygroundPerformance {
       figures,
       ...(textiles.length === 0 ? {} : { textiles }),
     };
-    const warnings = [...(staged.warnings ?? []), ...(result.warnings ?? [])];
-    if (staged.success && result.success) return { success: true, value, warnings };
+    const warnings = [...(staged.warnings ?? []), ...(node.warnings ?? []), ...(result.warnings ?? [])];
+    if (staged.success && node.success && result.success) return { success: true, value, warnings };
     return {
       success: false,
       value,
       errors: [
         ...(staged.success ? [] : staged.errors),
+        ...(node.success ? [] : node.errors),
         ...(result.success ? [] : result.errors),
       ],
       warnings,

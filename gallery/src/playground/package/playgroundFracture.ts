@@ -17,7 +17,7 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 
-type Law = Extract<IPlaygroundEntityLaw, { name: "AutoMovieMotionProp.fracture" }>;
+type Law = Extract<IPlaygroundEntityLaw, IFractureName>;
 
 /** Prepare a scenic drop, switching to the native fracture at its level support. */
 export function playgroundFracture(
@@ -26,7 +26,7 @@ export function playgroundFracture(
   model: SceneArchetype.Model,
   end: number,
   seed: string,
-): { plan: playgroundEntityLaw.IPlan; fracture?: ITake.IFracture } {
+): IPreparedFracture {
   const { geometry, release, floor, friction, velocities, variation } = law.params;
   const initial = playgroundEntityLaw.placement(object);
   const entity = { ...AutoMovieEngineEntity.fromModel(model), id: object.subject };
@@ -146,4 +146,13 @@ export function playgroundFracture(
   function intact(at: (time: number) => IAutoMovieRigidTransform): playgroundEntityLaw.IPlan {
     return { start: 0, end, instants: [], errors, warnings, at: (time) => ({ root: at(time), parts: [] }) };
   }
+}
+
+interface IFractureName {
+  name: "AutoMovieMotionProp.fracture";
+}
+
+interface IPreparedFracture {
+  plan: playgroundEntityLaw.IPlan;
+  fracture?: ITake.IFracture;
 }

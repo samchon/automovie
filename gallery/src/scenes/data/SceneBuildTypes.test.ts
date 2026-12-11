@@ -10,16 +10,16 @@ describe("SceneBuildTypes.ActionParams", () => {
    * handles the earlier contact form before it reaches the template.
    */
   test("types a bound name by its template's params alone", () => {
-    expectTypeOf<{ kind: "sip" }>().toExtend<
+    expectTypeOf<ISip>().toExtend<
       SceneBuildTypes.ActionParams<"handToFace">
     >();
-    expectTypeOf<{ kind: "teleport" }>().not.toExtend<
+    expectTypeOf<IUnknownLaw>().not.toExtend<
       SceneBuildTypes.ActionParams<"handToFace">
     >();
-    expectTypeOf<{ contact: { type: "phone" } }>().not.toExtend<
+    expectTypeOf<ILegacyContact>().not.toExtend<
       SceneBuildTypes.ActionParams<"handToFace">
     >();
-    expectTypeOf<{ duration: number; style: "boxing" }>().toExtend<
+    expectTypeOf<IMissingAction>().toExtend<
       SceneBuildTypes.ActionParams<"strikeGuard">
     >();
   });
@@ -33,14 +33,41 @@ describe("SceneBuildTypes.ActionParams", () => {
    * rejects it, and admits it once the three are given.
    */
   test("types a fixed variant by its template's other required params", () => {
-    expectTypeOf<{ ball: string }>().not.toExtend<
+    expectTypeOf<IBallOnly>().not.toExtend<
       SceneBuildTypes.ActionParams<"kickRight">
     >();
-    expectTypeOf<{
-      ball: string;
-      backswing: number;
-      followThrough: number;
-      recovery: number;
-    }>().toExtend<SceneBuildTypes.ActionParams<"kickRight">>();
+    expectTypeOf<IBallWithSwing>().toExtend<SceneBuildTypes.ActionParams<"kickRight">>();
   });
 });
+
+interface ISip {
+  kind: "sip";
+}
+
+interface IUnknownLaw {
+  kind: "teleport";
+}
+
+interface IMissingAction {
+  duration: number;
+  style: "boxing";
+}
+
+interface IBallOnly {
+  ball: string;
+}
+
+interface IBallWithSwing {
+  ball: string;
+  backswing: number;
+  followThrough: number;
+  recovery: number;
+}
+
+interface ILegacyPhone {
+  type: "phone";
+}
+
+interface ILegacyContact {
+  contact: ILegacyPhone;
+}

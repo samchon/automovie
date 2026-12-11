@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanGraspUse } from "@automovie/interface";
+import type { IAutoMovieMotionHumanGraspUse, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
 import { READY_BOUNCE } from "./READY_BOUNCE";
@@ -124,22 +124,22 @@ function taken(subject: string, kind: string): ReturnType<typeof act> {
  * Where the first carpenter's hammer lies on the bench and is put back, floor
  * metres.
  */
-const HAMMER_A: { x: number; z: number } = { x: -1.13, z: 0.42 };
+const HAMMER_A: Pick<IAutoMovieVector3, "x" | "z"> = { x: -1.13, z: 0.42 };
 
 /**
  * Where the first carpenter's saw lies on the bench and is put back, floor
  * metres.
  */
-const SAW_A: { x: number; z: number } = { x: -1.03, z: 0.42 };
+const SAW_A: Pick<IAutoMovieVector3, "x" | "z"> = { x: -1.03, z: 0.42 };
 
 /**
  * Where the second carpenter's hammer lies on the bench and is put back, floor
  * metres.
  */
-const HAMMER_B: { x: number; z: number } = { x: -0.23, z: 0.42 };
+const HAMMER_B: Pick<IAutoMovieVector3, "x" | "z"> = { x: -0.23, z: 0.42 };
 
 /** The residential rise and tread of `createKerb`'s step, in metres. */
-const GOODNIGHT_STEP: { height: number; depth: number } = {
+const GOODNIGHT_STEP: IBenchSize = {
   height: 0.196,
   depth: 0.254,
 };
@@ -196,7 +196,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
     ],
     [],
-    [mutual("shoulderClasp", { one: "a", other: "b" }, { hold: 1 })],
+    [mutual({ name: "shoulderClasp", cast: { one: "a", other: "b" }, params: { hold: 1 } })],
   ),
   scene(
     {
@@ -441,11 +441,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
       })),
     ),
     [
-      mutual(
-        "grappling",
-        { initiator: "tor", receiver: "uke" },
-        { kind: "seoiNage", outcome: "complete", side: "right" },
-      ),
+      mutual({
+        name: "grappling",
+        cast: { initiator: "tor", receiver: "uke" },
+        params: { kind: "seoiNage", outcome: "complete", side: "right" },
+      }),
     ],
   ),
   scene(
@@ -480,11 +480,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
     ],
     [],
     [
-      mutual(
-        "grappling",
-        { initiator: "red", receiver: "blue" },
-        { kind: "singleLeg", outcome: "denied" },
-      ),
+      mutual({
+        name: "grappling",
+        cast: { initiator: "red", receiver: "blue" },
+        params: { kind: "singleLeg", outcome: "denied" },
+      }),
     ],
   ),
   scene(
@@ -616,7 +616,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         "Two ranks advance from walk to gallop, lifting padded rehearsal props together at the trumpet cue.",
       setting: "ride",
       roles: Object.fromEntries(
-        SQUADRON.map((_: ITrooper, k: number): [string, string] => [
+        SQUADRON.map((_: ITrooper, k: number) => [
           `r${k}`,
           `trooper ${k + 1}`,
         ]),
@@ -865,3 +865,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
     ],
   ),
 ];
+
+interface IBenchSize {
+  height: number;
+  depth: number;
+}

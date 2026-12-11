@@ -46,7 +46,7 @@ export namespace GalleryArchetype {
    * @throws The construction findings when the producer cannot build the model.
    * @throws {Error} When the producer is missing or an articulation travel is invalid.
    */
-  export function build(request: IGalleryRequest): IAutoMovieResult<IBuilt, IAutoMovieArchetypeError, null> {
+  export function build(request: IGalleryRequest): IAutoMovieResult<IBuilt, IAutoMovieArchetypeError, IBuilt | null> {
     const producer: GalleryCatalogue.IProducer | undefined =
       GalleryCatalogue.producer(request.subject);
     if (producer === undefined)
@@ -71,15 +71,8 @@ export namespace GalleryArchetype {
         rest.affordances.some((a): boolean => a.id === id),
       ),
     );
-    let archetype = rest;
-    if (Object.keys(state).length > 0) {
-      try {
-        archetype = rest.articulate(state);
-      } catch (error) {
-        if (!ArchetypeRegistry.isArchetypeError(error)) throw error;
-        return { success: false, value: null, errors: [error] };
-      }
-    }
+    const posed = Object.keys(state).length === 0 ? prepared : rest.articulate(state);
+    const archetype = posed.value;
 
     // Each dimension is listed from the archetype's own record of where it came
     // from: a drawn one with the band it was drawn in, a picked model's figure
@@ -162,7 +155,8 @@ export namespace GalleryArchetype {
         ),
       },
     };
-    return { ...prepared, value };
+    const warnings = [...(prepared.warnings ?? []), ...(posed === prepared ? [] : posed.warnings ?? [])];
+    return { ...posed, value, warnings };
   }
 
   /**

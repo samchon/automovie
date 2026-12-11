@@ -308,12 +308,12 @@ function checkOffice(played: checkSceneTakes.IPlayed): void {
   ).affordance("press").travel!;
   assert(
     Math.abs(
-      faceAt(0).position[2] - faceAt(take.duration).position[2] - limit,
+      faceAt(0).position.z - faceAt(take.duration).position.z - limit,
     ) < 1e-7,
     "the visible face must travel exactly to the switch's limit",
   );
   assert(
-    Math.abs(faceAt(0).position[2] - faceAt(pressed).position[2] - limit) <=
+    Math.abs(faceAt(0).position.z - faceAt(pressed).position.z - limit) <=
       RESOLUTION,
     "the visible face must reach the limit at the light cue, within track resolution",
   );

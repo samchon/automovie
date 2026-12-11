@@ -98,17 +98,15 @@ export function GalleryViewport(props: {
       .show(request, form !== shown.current)
       .then((result): void => {
         if (!alive) return;
-        if (!result.success) {
-          setError(result.errors.map(({ path, reason, fix }) => `${path}: ${reason}. ${fix}`).join("\n"));
-          setBusy(false);
-          onView(null);
-          return;
-        }
         const view = result.value;
-        shown.current = form;
-        setName(view.name);
-        setGrid(view.grid);
-        setError(null);
+        if (view !== null) {
+          shown.current = form;
+          setName(view.name);
+          setGrid(view.grid);
+        }
+        setError(result.success
+          ? null
+          : result.errors.map(({ path, reason, fix }) => `${path}: ${reason}. ${fix}`).join("\n"));
         setBusy(false);
         onView(view);
       })

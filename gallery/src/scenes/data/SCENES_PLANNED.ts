@@ -116,6 +116,11 @@ const CARRIAGE: SceneBuild.PropTarget = {
   point: "seat",
 };
 
+interface IKerbPath {
+  entry: IAutoMovieVector3;
+  exit: IAutoMovieVector3;
+}
+
 /**
  * A pedestrian: they step aside to the kerb, watch the carriage come, walk on
  * along the kerb as it passes, and close back into the street behind it.
@@ -135,13 +140,13 @@ function parting(
   x: number,
   z: number,
   yaw: number,
-  aside: [IAutoMovieVector3, IAutoMovieVector3],
+  aside: IKerbPath,
   end: IAutoMovieVector3,
 ): SceneBuild.Performer {
   return person(subject, body, x, z, yaw, [
-    act("walk", { to: aside[0] }),
+    act("walk", { to: aside.entry }),
     act("look", { target: CARRIAGE, cue: "seen", duration: 2 }),
-    act("walk", { to: end, via: [aside[1]] }),
+    act("walk", { to: end, via: [aside.exit] }),
   ]);
 }
 
@@ -161,14 +166,7 @@ const WADE: IAutoMovieMotionHumanStepMediumWater = {
  * one depth (FR 2.3's least where starting platforms stand), and the deck
  * lip the edge's 0.3 m above it.
  */
-const DIVE_POOL: Readonly<{
-  x: number;
-  z: number;
-  lane: number;
-  length: number;
-  water: number;
-  freeboard: number;
-}> = { x: 4, z: 0, lane: 2.5, length: 10, water: 1.35, freeboard: 0.3 };
+const DIVE_POOL: Readonly<IRowingBasin> = { x: 4, z: 0, lane: 2.5, length: 10, water: 1.35, freeboard: 0.3 };
 
 /**
  * The starting platform the diver dives from: its top level and 0.7 m over
@@ -234,7 +232,7 @@ const PICKUP: Car = referenceCar("pickup");
  * Where the loading scene parks the van and the pickup along X, world metres,
  * each with the middle of its wheelbase on Z = 0 and its front toward +Z.
  */
-const PARKED: Readonly<{ van: number; pickup: number }> = {
+const PARKED: Readonly<ITrafficEntry> = {
   van: -1.5,
   pickup: 1.5,
 };
@@ -271,7 +269,7 @@ function carGrip(
 }
 
 /** The van's rear-door handles, each on its own door near the middle. */
-const VAN_HANDLE: Readonly<{ left: IAutoMovieVector3; right: IAutoMovieVector3 }> =
+const VAN_HANDLE: Readonly<IFootPair> =
   {
     left: parked(VAN, PARKED.van, "cargoLeftDoorHandle"),
     right: parked(VAN, PARKED.van, "cargoRightDoorHandle"),
@@ -293,10 +291,10 @@ const CASE_STANCE: number = 0.7;
 const REAR_DOOR_SWING: number = 60;
 
 /** Center the working arm on the actual hinge arc's chord from the clear side. */
-const VAN_OPEN: Car = VAN.articulate({
+const VAN_OPEN: Car = ArchetypeRegistry.requireValue(VAN.articulate({
   cargoLeftDoor: REAR_DOOR_SWING,
   cargoRightDoor: REAR_DOOR_SWING,
-});
+}));
 const VAN_STANCE = {
   left: vanDoorStance("left", "cargoLeftDoorHandle"),
   right: vanDoorStance("right", "cargoRightDoorHandle"),
@@ -305,7 +303,7 @@ const VAN_STANCE = {
 function vanDoorStance(
   side: "left" | "right",
   handle: "cargoLeftDoorHandle" | "cargoRightDoorHandle",
-): { x: number; z: number; yaw: number } {
+): ITurnPlacement {
   const closed = VAN_HANDLE[side];
   const open = parked(VAN_OPEN, PARKED.van, handle);
   const along = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(open, closed));
@@ -322,7 +320,7 @@ function vanDoorStance(
  * and a little ahead, its handle along the heading, as the porter's cases
  * stand (`SCENES_LABOUR`), metres to the right and ahead.
  */
-const AT_HAND: Readonly<{ side: number; ahead: number }> = {
+const AT_HAND: Readonly<IRacketStance> = {
   side: 0.3,
   ahead: 0.35,
 };
@@ -332,7 +330,7 @@ const AT_HAND: Readonly<{ side: number; ahead: number }> = {
  * floor, and the case's place in from the floor's rear edge, metres: the
  * scene's choice, the case set where a slight lean reaches.
  */
-const VAN_LOAD: Readonly<{ stance: number; inside: number }> = {
+const VAN_LOAD: Readonly<IVaultPlacement> = {
   stance: 0.3,
   inside: 0.25,
 };
@@ -491,14 +489,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
     "street-carriage",
     [
       // The flow walking toward the carriage: a pair and a walker alone.
-      parting("ann", "f1", 0.3, 8, 180, [to(2.3, 3), to(2.3, -1.5)], to(0.4, -5)),
-      parting("bea", "m1", 0.9, 8.3, 180, [to(2.9, 3.2), to(2.9, -1.3)], to(1, -4.8)),
-      parting("col", "m2", -0.2, 10, 180, [to(-2.3, 4.4), to(-2.3, -0.6)], to(-0.3, -4)),
+      parting("ann", "f1", 0.3, 8, 180, { entry: to(2.3, 3), exit: to(2.3, -1.5) }, to(0.4, -5)),
+      parting("bea", "m1", 0.9, 8.3, 180, { entry: to(2.9, 3.2), exit: to(2.9, -1.3) }, to(1, -4.8)),
+      parting("col", "m2", -0.2, 10, 180, { entry: to(-2.3, 4.4), exit: to(-2.3, -0.6) }, to(-0.3, -4)),
       // The flow walking ahead of it: a three and a walker alone.
-      parting("dan", "f2", -0.6, -6, 0, [to(-2.4, -1.4), to(-2.4, 5)], to(-0.6, 8.5)),
-      parting("eva", "f1", -1.2, -6.3, 0, [to(-3, -1.6), to(-3, 4.8)], to(-1.2, 8.2)),
-      parting("fin", "m1", 0, -6.4, 0, [to(-1.8, -1.6), to(-1.8, 4.6)], to(0, 8)),
-      parting("gil", "m2", 0.8, -4.6, 0, [to(2.4, -0.4), to(2.4, 5.4)], to(0.8, 8.6)),
+      parting("dan", "f2", -0.6, -6, 0, { entry: to(-2.4, -1.4), exit: to(-2.4, 5) }, to(-0.6, 8.5)),
+      parting("eva", "f1", -1.2, -6.3, 0, { entry: to(-3, -1.6), exit: to(-3, 4.8) }, to(-1.2, 8.2)),
+      parting("fin", "m1", 0, -6.4, 0, { entry: to(-1.8, -1.6), exit: to(-1.8, 4.6) }, to(0, 8)),
+      parting("gil", "m2", 0.8, -4.6, 0, { entry: to(2.4, -0.4), exit: to(2.4, 5.4) }, to(0.8, 8.6)),
     ],
     [
       { ...object("carriage", "createCarriage", undefined, 0, -16), trajectory: CARRIAGE_ROUTE },
@@ -1174,22 +1172,22 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [],
     [
-      mutual(
-        "carry",
-        { bearer: "ben", borne: "ama" },
-        { carry: "waistLift", hold: 4, lift: 1, setDown: 1 },
-      ),
-      mutual(
-        "carry",
-        { bearer: "cid", borne: "dot" },
-        { carry: "overShoulder", hold: 5, lift: 1.5 },
-      ),
-      mutual("helpUp", { helper: "eve", helped: "fox" }),
-      mutual(
-        "supportWalk",
-        { helper: "gia", second: "hux", helped: "ivo" },
-        { duration: 4 },
-      ),
+      mutual({
+        name: "carry",
+        cast: { bearer: "ben", borne: "ama" },
+        params: { carry: "waistLift", hold: 4, lift: 1, setDown: 1 },
+      }),
+      mutual({
+        name: "carry",
+        cast: { bearer: "cid", borne: "dot" },
+        params: { carry: "overShoulder", hold: 5, lift: 1.5 },
+      }),
+      mutual({ name: "helpUp", cast: { helper: "eve", helped: "fox" } }),
+      mutual({
+        name: "supportWalk",
+        cast: { helper: "gia", second: "hux", helped: "ivo" },
+        params: { duration: 4 },
+      }),
     ],
   ),
   scene(
@@ -1209,12 +1207,12 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [],
     [
-      mutual("grappling", { initiator: "ari", receiver: "bez" }, {
+      mutual({ name: "grappling", cast: { initiator: "ari", receiver: "bez" }, params: {
         kind: "singleLeg", outcome: "denied", blocking: { initiator: "hold", receiver: "turn" },
-      }),
-      mutual("grappling", { initiator: "ari", receiver: "bez" }, {
+      }}),
+      mutual({ name: "grappling", cast: { initiator: "ari", receiver: "bez" }, params: {
         kind: "seoiNage", outcome: "complete", blocking: { initiator: "crouch", receiver: "side" },
-      }),
+      }}),
     ],
   ),
   SCENE_TUG_OF_WAR,
@@ -1480,4 +1478,39 @@ function dinner(): IScene {
       object("lamp", "createLight", "tableLamp", 0.46, 0.02, 0, table),
     ],
   );
+}
+
+interface IRowingBasin {
+  x: number;
+  z: number;
+  lane: number;
+  length: number;
+  water: number;
+  freeboard: number;
+}
+
+interface ITrafficEntry {
+  van: number;
+  pickup: number;
+}
+
+interface IFootPair {
+  left: IAutoMovieVector3;
+  right: IAutoMovieVector3;
+}
+
+interface ITurnPlacement {
+  x: number;
+  z: number;
+  yaw: number;
+}
+
+interface IRacketStance {
+  side: number;
+  ahead: number;
+}
+
+interface IVaultPlacement {
+  stance: number;
+  inside: number;
 }

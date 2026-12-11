@@ -49,7 +49,7 @@ const FEET_AND_HANDS: IAutoMovieMotionHumanSupport.IStance = {
  * The balance test's push instants, film seconds: each impulse lands as a
  * perturbation starts, so every take reads the same push.
  */
-const PUSHES: readonly [number, number, number] = [0.5, 6.5, 10.6];
+const PUSHES = { initial: 0.5, second: 6.5, third: 10.6 };
 
 /**
  * Contact and force examples: bearing on the floor, pressing a fixed load,
@@ -260,7 +260,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act(
           "perturb",
           {},
-          { sync: { of: "bi-start", event: "start", offset: PUSHES[1] } },
+          { sync: { of: "bi-start", event: "start", offset: PUSHES.second } },
         ),
         act("look", {
           target: point(1.5, 1.5, 0),
@@ -271,7 +271,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act(
           "perturb",
           {},
-          { sync: { of: "bi-start", event: "start", offset: PUSHES[2] } },
+          { sync: { of: "bi-start", event: "start", offset: PUSHES.third } },
         ),
         act("step", { direction: "forward", steps: 1 }),
         act("gesture", { kind: "nod" }),
@@ -284,21 +284,21 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         kind: "impulse",
         subject: "bal",
         at: { type: "region", region: "sternum" },
-        time: PUSHES[0],
+        time: PUSHES.initial,
         impulse: { x: 0, y: 0, z: 3 },
       },
       {
         kind: "impulse",
         subject: "bal",
         at: { type: "region", region: "sternum" },
-        time: PUSHES[1],
+        time: PUSHES.second,
         impulse: { x: -6, y: 0, z: 0 },
       },
       {
         kind: "impulse",
         subject: "bal",
         at: { type: "region", region: "sternum" },
-        time: PUSHES[2],
+        time: PUSHES.third,
         impulse: { x: 0, y: 0, z: -24 },
       },
     ],

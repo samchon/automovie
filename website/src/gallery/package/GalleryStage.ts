@@ -311,13 +311,13 @@ export namespace GalleryStage {
       show: async (
         request: IGalleryRequest,
         reframe: boolean,
-      ): Promise<IAutoMovieResult<IGalleryView, IAutoMovieArchetypeError, null>> => {
+      ): Promise<IAutoMovieResult<IGalleryView, IAutoMovieArchetypeError, IGalleryView | null>> => {
         // Let the page paint its busy state before the synchronous build.
         await new Promise((resolve: (value: void) => void): void => {
           setTimeout(resolve, 30);
         });
         const prepared = archetype(request);
-        if (!prepared.success) return prepared;
+        if (prepared.value === null) return prepared;
         const made = prepared.value;
         clear();
         content = made.content;
@@ -371,7 +371,7 @@ export namespace GalleryStage {
   }
 
   /** Build an archetype and its affordance marks. */
-  function archetype(request: IGalleryRequest): IAutoMovieResult<IArchetypeView, IAutoMovieArchetypeError, null> {
+  function archetype(request: IGalleryRequest): IAutoMovieResult<IArchetypeView, IAutoMovieArchetypeError, IArchetypeView | null> {
     const prepared = GalleryArchetype.build(request);
     if (!prepared.success) return prepared;
     const built = prepared.value;

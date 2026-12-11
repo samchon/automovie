@@ -162,7 +162,7 @@ export namespace FigureProjection {
       (_figure: ITake.IFigure, f: number): IFigure => {
         const out: IFigure = {};
         for (const placed of groups[f]!) {
-          const [x, y, z]: [number, number, number] = placed.position;
+          const { x, y, z } = placed.position;
 
           // Human's own frame to the world, by the column-major reflection.
           const p: [number, number, number] = [
@@ -221,16 +221,16 @@ export namespace FigureProjection {
     frame: SceneTrack.IPlacement,
   ): [number, number, number] {
     const [x, y, z]: readonly [number, number, number] = point;
-    const [qx, qy, qz, qw]: [number, number, number, number] = frame.rotation;
+    const { x: qx, y: qy, z: qz, w: qw } = frame.rotation;
 
     // Rotate by the unit quaternion, then translate.
     const tx: number = 2 * (qy * z - qz * y);
     const ty: number = 2 * (qz * x - qx * z);
     const tz: number = 2 * (qx * y - qy * x);
     return [
-      x + qw * tx + (qy * tz - qz * ty) + frame.position[0],
-      y + qw * ty + (qz * tx - qx * tz) + frame.position[1],
-      z + qw * tz + (qx * ty - qy * tx) + frame.position[2],
+      x + qw * tx + (qy * tz - qz * ty) + frame.position.x,
+      y + qw * ty + (qz * tx - qx * tz) + frame.position.y,
+      z + qw * tz + (qx * ty - qy * tx) + frame.position.z,
     ];
   }
 

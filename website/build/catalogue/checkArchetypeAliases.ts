@@ -32,6 +32,7 @@ import {
 import * as archetypes from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieMotionObstacleAperture,
   IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -899,7 +900,8 @@ export function checkArchetypeAliases(): void {
     { through: { $aperture: "car", id: "driverAperture" } },
     carEntry.objects!,
   );
-  assert.equal((entry.through as { id: string }).id, "driverAperture");
+  assert(entry.success);
+  assert.equal((entry.value.through as IAutoMovieMotionObstacleAperture).id, "driverAperture");
 
   const sheathed: IPlaygroundComposition = SCENES_BLADES.find(
     ({ id }) => id === "sword-drill",

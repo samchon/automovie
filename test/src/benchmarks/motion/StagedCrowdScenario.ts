@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineComposition,
@@ -39,7 +41,6 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { AutoMovieRenderFormation } from "@automovie/render";
 
@@ -160,11 +161,11 @@ export namespace StagedCrowdScenario {
           : PlaygroundBodies.get(person.body).body,
       ),
     );
-    const cast = PlaygroundChain.build(input.motion);
+    const cast = requireChain(input.motion);
     const measured = exact.length === 0
       ? []
       : [
-          PlaygroundChain.build({
+          requireChain({
             ...input.motion,
             performers: exact,
             mutuals: [],
@@ -196,30 +197,41 @@ export namespace StagedCrowdScenario {
     return { performance, people, groupPeople, groups, articulated };
   }
 
+  function requireChain(composition: IPlaygroundComposition): IAutoMovieComposition {
+    const result = PlaygroundChain.build(composition);
+    assert(result.success, !result.success ? result.errors.map(({ reason }) => reason).join("\n") : undefined);
+    return result.value;
+  }
+
   /** The last member crosses an unlinked actor between two accepted windows. */
   export function verifyStagedCrowdRefusal(contact: IContactBody, duration: number) {
     const people = contactPeople(3, 0);
     const group = groupContacts(people, contact);
     const displacement = AutoMovieEngineVector3.scale(contact.outerShift, -1);
-    try {
-      new AutoMovieMotionHumanPerformance({
-        seed: "staged-crowd-contact-refusal",
-        performers: people.map((person) => performer(person, contact.body)),
-        composition: AutoMovieEngineComposition.parallel(...people.map((person, index) =>
-          contactSpan(person, duration, index === 2 ? displacement : undefined),
-        )),
-        groupContacts: [{ ...group, contacts: group.contacts.map((edge, index) =>
-          index === 0 ? { ...edge, end: 3 } : { ...edge, start: 6 },
-        ) }],
-      });
-    } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" &&
-          error.reason.includes("interpenetrate")) {
-        const value = error.value as { time: number; distance: number };
-        if (value.time > 3 && value.time < 6 && value.distance < -AutoMovieEngineFilmTolerance.SELF)
-          return value;
+    const attempted = AutoMovieMotionHumanPerformance.prepare({
+      seed: "staged-crowd-contact-refusal",
+      performers: people.map((person) => performer(person, contact.body)),
+      composition: AutoMovieEngineComposition.parallel(...people.map((person, index) =>
+        contactSpan(person, duration, index === 2 ? displacement : undefined),
+      )),
+      groupContacts: [{ ...group, contacts: group.contacts.map((edge, index) =>
+        index === 0 ? { ...edge, end: 3 } : { ...edge, start: 6 },
+      ) }],
+    });
+    if (!attempted.success) {
+      const collision = attempted.errors.find((error) =>
+        error.axis === "groupContacts[0]" && error.reason.includes("interpenetrate"));
+      const value = collision?.value;
+      if (
+        typeof value === "object" && value !== null &&
+        "time" in value && typeof value.time === "number" &&
+        "distance" in value && typeof value.distance === "number" &&
+        value.time > 3 && value.time < 6 && value.distance < -AutoMovieEngineFilmTolerance.SELF
+      ) {
+        attempted.value.pose(people[0]!.subject)(value.time);
+        return { time: value.time, distance: value.distance };
       }
-      throw error;
+      throw new Error(attempted.errors.map((error) => error.reason).join("\n"));
     }
     throw new Error("The intrusive native contact sequence was admitted");
   }

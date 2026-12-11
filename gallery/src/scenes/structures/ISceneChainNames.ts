@@ -8,14 +8,16 @@ export interface ISceneChainNames {
   rows: Record<string, MotionInventory.ISource>;
 
   /** The ordinary acts selected by each shared scene action, in order. */
-  mutuals: readonly (readonly {
-    subject: string;
-    act: IAutoMovieMotionHumanMutual.IAct;
-  }[] | null)[];
+  mutuals: readonly (readonly ISharedAct[] | null)[];
 
   /** The archetype producers that take `frame`. */
   frames: string[];
 
   /** The archetype producers that take `format`. */
   formats: string[];
+}
+
+interface ISharedAct {
+  subject: string;
+  act: IAutoMovieMotionHumanMutual.IAct;
 }

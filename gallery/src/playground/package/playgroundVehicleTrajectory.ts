@@ -39,6 +39,7 @@ export function playgroundVehicleTrajectory(
   model: SceneArchetype.Model,
   oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
   leader?: playgroundVehicleTrajectory.ITrajectory,
+  observe?: PlaygroundConstraintRefusal.ObserveSample,
 ): IAutoMovieResult<playgroundVehicleTrajectory.ITrajectory | null, IAutoMovieError> {
   if (object.trajectory === undefined && object.tow === undefined) {
     if (object.joints !== undefined)
@@ -80,6 +81,13 @@ export function playgroundVehicleTrajectory(
     const read: number = begins === undefined ? 0 : seconds;
     if (read !== previous) {
       sample = ride.at(read);
+      if (sample.articulation !== undefined && observe !== undefined) {
+        for (const warning of sample.articulation.warnings ?? [])
+          observe(PlaygroundConstraintRefusal.sampled(warning, object.subject, seconds, sample.placement.translation));
+        if (!sample.articulation.success)
+          for (const error of sample.articulation.errors)
+            observe(PlaygroundConstraintRefusal.sampled(error, object.subject, seconds, sample.placement.translation));
+      }
       previous = read;
     }
     return sample;
@@ -88,7 +96,11 @@ export function playgroundVehicleTrajectory(
   const keyed = new Map<string, readonly IPlacedKey[]>();
   const errors: IAutoMovieError[] = [];
   for (const [id, source] of Object.entries(object.joints ?? {})) {
-    model.travel(id);
+    const known = PlaygroundConstraintRefusal.located(model.travel(id), object.subject);
+    if (!known.success) {
+      errors.push(...known.errors);
+      continue;
+    }
     const keys: IPlacedKey[] = source.flatMap((key) => {
       const seconds = placed(key.seconds);
       return seconds === undefined ? [] : [{ seconds, value: key.value }];
@@ -130,7 +142,7 @@ export function playgroundVehicleTrajectory(
   // ride's own or its joint key's. One second's composition is shared by
   // every contact read at it.
   let composed:
-    | { seconds: number; key: string; model: SceneArchetype.Model }
+    | IPosedSample
     | undefined;
   function posed(
     seconds: number,
@@ -154,8 +166,18 @@ export function playgroundVehicleTrajectory(
     )
       return shown;
     const key: string = JSON.stringify(set);
-    if (composed?.seconds !== seconds || composed.key !== key)
-      composed = { seconds, key, model: shown.articulate(set) };
+    if (composed?.seconds !== seconds || composed.key !== key) {
+      const posed = shown.articulate(set);
+      const point = at(seconds).placement.translation;
+      if (observe !== undefined) {
+        for (const warning of posed.warnings ?? [])
+          observe(PlaygroundConstraintRefusal.sampled(warning, object.subject, seconds, point));
+        if (!posed.success)
+          for (const error of posed.errors)
+            observe(PlaygroundConstraintRefusal.sampled(error, object.subject, seconds, point));
+      }
+      composed = { seconds, key, model: posed.value };
+    }
     return composed.model;
   }
   const value: playgroundVehicleTrajectory.ITrajectory = {
@@ -480,6 +502,7 @@ function archetypeRide(
         placement: sample.placement,
         state: sample.archetype.state,
         archetype: sample.archetype,
+        ...(sample.articulation === undefined ? {} : { articulation: sample.articulation }),
       };
     },
     instants: ride.instants.map(({ label, time }) => ({
@@ -488,4 +511,10 @@ function archetypeRide(
     })),
   };
   return { ...located, value };
+}
+
+interface IPosedSample {
+  seconds: number;
+  key: string;
+  model: SceneArchetype.Model;
 }

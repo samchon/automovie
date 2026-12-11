@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanMutual,
@@ -45,7 +47,7 @@ export namespace MotionInventory {
     name: N;
     family: string;
     source: ISource;
-    bind(params: V, anchor?: string): IAutoMovieMotionHumanPlaying;
+    bind(params: V, anchor?: string): IAutoMovieResult<IAutoMovieMotionHumanPlaying, IAutoMovieConstraintError, null>;
   }
 
   /**
@@ -64,37 +66,32 @@ export namespace MotionInventory {
       : never
     : never;
 
-  type RequiredParameter = readonly [
-    field: string,
-    accepts: (value: unknown) => boolean,
-  ];
+  interface IRequiredParameter {
+    field: string;
+    accepts: (value: unknown) => boolean;
+  }
 
-  const requiredParameters: ReadonlyMap<string, readonly RequiredParameter[]> =
-    new Map<string, readonly RequiredParameter[]>([
+  const requiredParameters: ReadonlyMap<string, readonly IRequiredParameter[]> =
+    new Map<string, readonly IRequiredParameter[]>([
       [
         "closeStrike",
         [
-          ["at", target],
-          [
-            "technique",
-            oneOf<IAutoMovieMotionHumanCloseStrike.Technique>(
+          { field: "at", accepts: target },
+          { field: "technique", accepts: oneOf<IAutoMovieMotionHumanCloseStrike.Technique>(
               "horizontalElbow",
               "risingElbow",
               "descendingElbow",
               "spinningElbow",
               "spinningBackfist",
               "headbutt",
-            ),
-          ],
+            ) },
         ],
       ],
       [
         "footStrike",
         [
-          ["at", target],
-          [
-            "technique",
-            oneOf<IAutoMovieMotionHumanFootStrike.Technique>(
+          { field: "at", accepts: target },
+          { field: "technique", accepts: oneOf<IAutoMovieMotionHumanFootStrike.Technique>(
               "side",
               "back",
               "hook",
@@ -102,32 +99,29 @@ export namespace MotionInventory {
               "axe",
               "stomp",
               "sweep",
-            ),
-          ],
+            ) },
         ],
       ],
-      ["crabWalk", [["to", vector]]],
-      ["kiss", [["region", isString], ["partner", isString]]],
+      ["crabWalk", [{ field: "to", accepts: vector }]],
+      ["kiss", [{ field: "region", accepts: isString }, { field: "partner", accepts: isString }]],
       [
         "photograph",
         [
-          ["prop", isString],
-          ["target", (value): boolean => record(value) && isString(value.type)],
+          { field: "prop", accepts: isString },
+          { field: "target", accepts: (value): boolean => record(value) && isString(value.type) },
         ],
       ],
       [
         "blowNose",
         [
-          ["head", (value): boolean => typeof value === "number"],
+          { field: "head", accepts: (value): boolean => typeof value === "number" },
         ],
       ],
-      ["pour", [["timing", pourTiming]]],
+      ["pour", [{ field: "timing", accepts: pourTiming }]],
       [
         "stageProp",
         [
-          [
-            "beat",
-            oneOf<IAutoMovieMotionHumanStageProp["beat"]>(
+          { field: "beat", accepts: oneOf<IAutoMovieMotionHumanStageProp["beat"]>(
               "figureEight",
               "overheadCircle",
               "block",
@@ -136,19 +130,18 @@ export namespace MotionInventory {
               "rim",
               "offset",
               "linked",
-            ),
-          ],
-          ["prop", isString],
+            ) },
+          { field: "prop", accepts: isString },
         ],
       ],
       [
         "assistedTransferBody",
         [
-          ["from", seat],
-          ["to", seat],
-          ["clasp", vector],
-          ["role", oneOf("helper", "helped")],
-          ["partner", isString],
+          { field: "from", accepts: seat },
+          { field: "to", accepts: seat },
+          { field: "clasp", accepts: vector },
+          { field: "role", accepts: oneOf("helper", "helped") },
+          { field: "partner", accepts: isString },
         ],
       ],
     ]);
@@ -185,7 +178,7 @@ export namespace MotionInventory {
     playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
     playingExpression?: string,
   ): IBinding {
-    const required: readonly RequiredParameter[] | undefined =
+    const required: readonly IRequiredParameter[] | undefined =
       requiredParameters.get(name);
     return {
       name,
@@ -196,24 +189,35 @@ export namespace MotionInventory {
         ...(fixed === undefined ? {} : { fixed }),
         ...(playingExpression === undefined ? {} : { playing: playingExpression }),
       },
-      bind(params: object, anchor?: string): IAutoMovieMotionHumanPlaying {
+      bind(params: object, anchor?: string): IAutoMovieResult<IAutoMovieMotionHumanPlaying, IAutoMovieConstraintError, null> {
         const input: Record<string, unknown> = (
           fixed === undefined ? params : { ...params, ...fixed }
         ) as Record<string, unknown>;
-        if (required !== undefined)
-          for (const [field, accepts] of required)
-            if (!accepts(input[field]))
-              throw new Error(
-                `The ${name} action needs a valid ${field} parameter`,
-              );
+        const errors: IAutoMovieConstraintError[] = [];
+        for (const { field, accepts } of required ?? []) {
+          if (accepts(input[field])) continue;
+          const fix = `Provide the ${field} input declared by the ${name} law.`;
+          errors.push({
+            domain: "constraint",
+            kind: "type",
+            severity: "error",
+            path: `params.${field}`,
+            value: input[field],
+            expected: fix,
+            reason: `The ${name} action needs a valid ${field} parameter.`,
+            fix,
+          });
+        }
+        if (errors.length > 0) return { success: false, value: null, errors };
         const bound: P = input as P;
-        return {
+        const value = {
           ...(playing === undefined
             ? { template, params: bound }
             : playing(bound)),
           name,
           ...(anchor === undefined ? {} : { anchor }),
         } as unknown as IAutoMovieMotionHumanPlaying;
+        return { success: true, value };
       },
     };
   }
@@ -293,7 +297,7 @@ export namespace MotionInventory {
   /** The public owners that declare at least one action template. */
   export type TemplateOwner = {
     [K in keyof Exports]: K extends `AutoMovieMotionHuman${string}`
-      ? [TemplateMember<Exports[K]>] extends [never]
+      ? ITypeSlot<TemplateMember<Exports[K]>> extends ITypeSlot<never>
         ? never
         : K
       : never;
@@ -892,21 +896,27 @@ export namespace MotionInventory {
       : never
     : never;
 
+  interface ITypeSlot<Value> {
+    value: Value;
+  }
+
+  interface IActionInputs<Name, Params> {
+    name: Name;
+    params: Params;
+  }
+
   /** Each bound public template's gallery name with its inputs. */
   type PublicEntry = {
     [O in keyof Names]: {
-      [K in keyof Names[O]]: {
-        name: Names[O][K];
-        params: TemplateParams<Exported<O, K>>;
-      };
+      [K in keyof Names[O]]: IActionInputs<Names[O][K], TemplateParams<Exported<O, K>>>;
     }[keyof Names[O]];
   }[keyof Names];
 
 
-  const publicActions: IBinding[] = Object.entries(PUBLIC_NAMES).flatMap(
-    ([owner, members]: [string, Record<string, string>]): IBinding[] =>
+  const publicActions: IBinding[] = Object.entries<Record<string, string>>(PUBLIC_NAMES).flatMap(
+    ([owner, members]): IBinding[] =>
       Object.entries(members).map(
-        ([member, name]: [string, string]): IBinding => {
+        ([member, name]): IBinding => {
           const template: Template = (
             Motions as unknown as Record<string, Record<string, Template>>
           )[owner]![member]!;
@@ -990,14 +1000,14 @@ export namespace MotionInventory {
 
   /** Each authored variant's name with its inputs. */
   type HandEntry<B = (typeof hand)[number]> =
-    B extends IBinding<infer N, infer V> ? { name: N; params: V } : never;
+    B extends IBinding<infer N, infer V> ? IActionInputs<N, V> : never;
 
   /** Every bound name with the inputs a scene writes for it. */
   export type IActionEntry = PublicEntry | HandEntry;
 
   const actions: readonly IBinding[] = [...publicActions, ...hand];
   export const templates: ReadonlyMap<string, IBinding> = new Map(
-    actions.map((binding): [string, IBinding] => [binding.name, binding]),
+    actions.map((binding) => [binding.name, binding]),
   );
 
   export const mutuals = {
@@ -1021,7 +1031,7 @@ export namespace MotionInventory {
   }
 
   const joined: ReadonlyMap<string, IMutualBinding> = new Map(
-    Object.entries(mutuals).map(([name, record]): [string, IMutualBinding] => [
+    Object.entries(mutuals).map(([name, record]) => [
       name,
       { record: record as IAutoMovieMotionHumanMutual },
     ]),

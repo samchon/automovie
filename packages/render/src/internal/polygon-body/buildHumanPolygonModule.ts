@@ -333,8 +333,8 @@ export function buildHumanPolygonModule(
   group.add(part);
   POLYGON_CONTACT_PARTS.set(group, part);
   for (const node of [group, diagnostic]) {
-    node.position.set(...placement.position);
-    node.quaternion.set(...placement.rotation);
+    node.position.set(placement.position.x, placement.position.y, placement.position.z);
+    node.quaternion.set(placement.rotation.x, placement.rotation.y, placement.rotation.z, placement.rotation.w);
   }
 
   return { group, diagnostic, part };

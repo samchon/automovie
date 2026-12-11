@@ -26,11 +26,7 @@ import type {
 
 /** A public entity law with storable arguments and a placed subject. */
 export type IPlaygroundEntityLaw = {
-  [Name in keyof ILawInputs]: {
-    name: Name;
-    subject: string;
-    params: ILawInputs[Name];
-  };
+  [Name in keyof ILawInputs]: IEntityLaw<Name>;
 }[keyof ILawInputs];
 
 type Placed<Input> = Omit<Input, "entity" | "placement">;
@@ -38,62 +34,27 @@ type Placed<Input> = Omit<Input, "entity" | "placement">;
 /** The SDK arguments the gallery does not derive from the staged model. */
 interface ILawInputs {
   "AutoMovieMotionAircraft.flight": Placed<AutoMovieMotionAircraft.IFlight<string>>;
-  "AutoMovieMotionAircraft.along": Omit<AutoMovieMotionAircraft.IAlong<string>, "entity" | "plan"> & {
-    trajectory: IAutoMovieMotionTrajectory.ITrajectory;
-  };
+  "AutoMovieMotionAircraft.along": Omit<AutoMovieMotionAircraft.IAlong<string>, "entity" | "plan"> & ITrajectoryInputs;
   "AutoMovieMotionBird.flight": Placed<AutoMovieMotionBird.IFlight<string>>;
-  "AutoMovieMotionBird.bindWings": Placed<AutoMovieMotionBird.IBindWings<string>> & {
-    course: AutoMovieEngineMotionFlight.IProps;
-  };
-  "AutoMovieMotionBird.walk": Omit<AutoMovieMotionBird.IWalk<string>, "entity" | "body" | "reference" | "trajectory"> & {
-    trajectory: IAutoMovieMotionTrajectory.ITrajectory;
-  };
+  "AutoMovieMotionBird.bindWings": Placed<AutoMovieMotionBird.IBindWings<string>> & IBirdCourse;
+  "AutoMovieMotionBird.walk": Omit<AutoMovieMotionBird.IWalk<string>, "entity" | "body" | "reference" | "trajectory"> & ITrajectoryInputs;
   "AutoMovieMotionRotorcraft.autorotate": Placed<AutoMovieMotionRotorcraft.IAutorotation<string>>;
-  "AutoMovieMotionFish.bodyTailPose": {
-    /** Positive tail amplitude as a fraction of the drawn fish's length. */
-    tailAmplitude: number;
-    /** Tail beats per second. */
-    frequency: number;
-    /** Film seconds. */
-    start: number;
-    end: number;
-  };
-  "AutoMovieMotionSnake.serpentinePose": {
-    /** Wavelength as a fraction of the drawn snake's length. */
-    wavelength: number;
-    /** Wave cycles per second. */
-    frequency: number;
-    /** Peak winding angle, degrees. */
-    winding: number;
-    /** Film seconds. */
-    start: number;
-    end: number;
-  };
+  "AutoMovieMotionFish.bodyTailPose": IFishTail;
+  "AutoMovieMotionSnake.serpentinePose": ISnakePose;
   "AutoMovieMotionProp.articulate": Placed<IAutoMovieMotionProp.IArticulateProps>;
-  "AutoMovieMotionProp.fracture": {
-    geometry: AutoMovieMotionProp.IFractureGeometry;
-    release: number;
-    floor: number;
-    friction: number;
-    velocities: readonly Pick<IAutoMovieVector3, "x" | "z">[];
-    /** Fractional variation of the authored slide speeds, keyed by the film seed. */
-    variation: number;
-  };
+  "AutoMovieMotionProp.fracture": IPropFracture;
   "AutoMovieMotionProp.vegetationPose": Placed<AutoMovieMotionProp.IVegetationPose<string>>;
   "AutoMovieMotionProp.vegetationSiblingPose": Placed<AutoMovieMotionProp.IVegetationSiblingPose<string>>;
-  "AutoMovieMotionProp.roll": { motion: AutoMovieEnginePhysicalProp.IRoll };
-  "AutoMovieMotionProp.slide": { motion: AutoMovieEnginePhysicalProp.ISlide };
-  "AutoMovieMotionProp.spinDown": { motion: Omit<AutoMovieEnginePhysicalProp.ISpinDown, "mass" | "radius" | "thickness"> };
-  "AutoMovieMotionProp.flutter": { motion: Omit<AutoMovieEnginePhysicalProp.IFlutter, "wind"> };
+  "AutoMovieMotionProp.roll": IPropMotion<AutoMovieEnginePhysicalProp.IRoll>;
+  "AutoMovieMotionProp.slide": IPropMotion<AutoMovieEnginePhysicalProp.ISlide>;
+  "AutoMovieMotionProp.spinDown": IPropMotion<Omit<AutoMovieEnginePhysicalProp.ISpinDown, "mass" | "radius" | "thickness">>;
+  "AutoMovieMotionProp.flutter": IPropMotion<Omit<AutoMovieEnginePhysicalProp.IFlutter, "wind">>;
   "AutoMovieMotionProp.flutterInWind": Placed<AutoMovieMotionProp.IWindFlutter<string>>;
   "AutoMovieMotionMachine.stroke": Placed<AutoMovieMotionMachine.IStroke<string>>;
-  "AutoMovieMotionRail.tram": { path: AutoMovieEngineMotionPath.IProps; run: AutoMovieMotionRail.ITrip["run"]; length: number };
-  "AutoMovieMotionSail.steady": ISailStudy & { end: number };
-  "AutoMovieMotionSail.turn": Omit<AutoMovieEngineMotionSail.ITurn, "before"> & { before: ISailStudy };
-  "AutoMovieMotionSail.plane": Omit<AutoMovieEngineMotionSail.IPlane, "mass" | "beam"> & {
-    payload: number;
-    end: number;
-  };
+  "AutoMovieMotionRail.tram": ITram;
+  "AutoMovieMotionSail.steady": ISailStudy & ISailHold;
+  "AutoMovieMotionSail.turn": Omit<AutoMovieEngineMotionSail.ITurn, "before"> & ISailTurn;
+  "AutoMovieMotionSail.plane": Omit<AutoMovieEngineMotionSail.IPlane, "mass" | "beam"> & ISailPlane;
   "AutoMovieMotionSpacecraft.launch": Placed<AutoMovieMotionSpacecraft.ILaunch<string>>;
   "AutoMovieMotionSpacecraft.land": Placed<AutoMovieMotionSpacecraft.ILanding<string>>;
   "AutoMovieMotionSpacecraft.slew": Placed<AutoMovieMotionSpacecraft.ISlew<string>>;
@@ -101,12 +62,9 @@ interface ILawInputs {
   "AutoMovieMotionSpacecraft.orbit": Placed<AutoMovieMotionSpacecraft.IOrbit<string>>;
   "AutoMovieMotionSpacecraft.orbitFromState": Placed<AutoMovieMotionSpacecraft.IStateOrbit<string>>;
   "AutoMovieMotionVehicle.drift": ISlipStudy;
-  "AutoMovieMotionVehicle.skid": Omit<ISlipStudy, "slide"> & { slide: Omit<ISlipStudy["slide"], "angle"> };
+  "AutoMovieMotionVehicle.skid": Omit<ISlipStudy, "slide"> & ISkidStudy;
   "AutoMovieMotionVehicle.handbrakeTurn": ISlipStudy;
-  "AutoMovieMotionInvertebrate.insectWings": {
-    wings: AutoMovieMotionInvertebrate.IWings & { mode: "hover" };
-    end: number;
-  };
+  "AutoMovieMotionInvertebrate.insectWings": IInsectHover;
   "AutoMovieMotionLegged.pose": Omit<IAutoMovieMotionLegged.IPose<string, string, AutoMovieQuadrupedLink>, "entity" | "table" | "body">;
   "AutoMovieMotionQuadruped.sit": Omit<AutoMovieMotionQuadruped.ITransition<string, string, AutoMovieQuadrupedLink>, "entity" | "table" | "body">;
   "AutoMovieMotionQuadruped.stand": Omit<AutoMovieMotionQuadruped.ITransition<string, string, AutoMovieQuadrupedLink>, "entity" | "table" | "body">;
@@ -122,4 +80,86 @@ interface ISlipStudy {
 interface ISailStudy extends Omit<AutoMovieEngineMotionSail.ISail, "hull"> {
   hull: Omit<AutoMovieEngineMotionSail.IHull, "mass" | "length" | "beam">;
   payload: number;
+}
+
+interface IEntityLaw<Name extends keyof ILawInputs> {
+  name: Name;
+  subject: string;
+  params: ILawInputs[Name];
+}
+
+interface IBirdCourse {
+  course: AutoMovieEngineMotionFlight.IProps;
+}
+
+interface ITrajectoryInputs {
+  trajectory: IAutoMovieMotionTrajectory.ITrajectory;
+}
+
+interface IFishTail {
+  /** Positive tail amplitude as a fraction of the drawn fish's length. */
+  tailAmplitude: number;
+  /** Tail beats per second. */
+  frequency: number;
+  /** Film seconds. */
+  start: number;
+  end: number;
+}
+
+interface ISnakePose {
+  /** Wavelength as a fraction of the drawn snake's length. */
+  wavelength: number;
+  /** Wave cycles per second. */
+  frequency: number;
+  /** Peak winding angle, degrees. */
+  winding: number;
+  /** Film seconds. */
+  start: number;
+  end: number;
+}
+
+interface IPropFracture {
+  geometry: AutoMovieMotionProp.IFractureGeometry;
+  release: number;
+  floor: number;
+  friction: number;
+  velocities: readonly Pick<IAutoMovieVector3, "x" | "z">[];
+  /** Fractional variation of the authored slide speeds, keyed by the film seed. */
+  variation: number;
+}
+
+interface IPropMotion<Motion> {
+  motion: Motion;
+}
+
+interface ITram {
+  path: AutoMovieEngineMotionPath.IProps;
+  run: AutoMovieMotionRail.ITrip["run"];
+  length: number;
+}
+
+interface ISailHold {
+  end: number;
+}
+
+interface ISailTurn {
+  before: ISailStudy;
+}
+
+interface ISailPlane {
+  payload: number;
+  end: number;
+}
+
+interface ISkidStudy {
+  slide: Omit<ISlipStudy["slide"], "angle">;
+}
+
+interface IHoverMode {
+  mode: "hover";
+}
+
+interface IInsectHover {
+  wings: AutoMovieMotionInvertebrate.IWings & IHoverMode;
+  end: number;
 }

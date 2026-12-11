@@ -137,16 +137,16 @@ function checkSavedFaceContacts(): void {
 /** Refuse malformed saved action parameters in the playback binder. */
 function checkActionParameters(): void {
   const origin = { x: 0, y: 0, z: 0 };
-  const invalid: readonly [IPlaygroundComposition.IAction, string][] = [
-    [{ name: "closeStrike", params: { technique: "horizontalElbow" } }, "at"],
-    [{ name: "footStrike", params: { technique: "side" } }, "at"],
-    [{ name: "crabWalk", params: {} }, "to"],
-    [{ name: "crabWalk", params: { to: { x: 0, z: 0 } } }, "to"],
-    [{ name: "kiss", params: { partner: "someone" } }, "region"],
-    [{ name: "pour", params: { source: "jug", target: "cup" } }, "timing"],
-    [{ name: "stageProp", params: { prop: "fixture" } }, "beat"],
-    [
-      {
+  const invalid: readonly IInvalidSavedAction[] = [
+    { action: { name: "closeStrike", params: { technique: "horizontalElbow" } }, field: "at" },
+    { action: { name: "footStrike", params: { technique: "side" } }, field: "at" },
+    { action: { name: "crabWalk", params: {} }, field: "to" },
+    { action: { name: "crabWalk", params: { to: { x: 0, z: 0 } } }, field: "to" },
+    { action: { name: "kiss", params: { partner: "someone" } }, field: "region" },
+    { action: { name: "pour", params: { source: "jug", target: "cup" } }, field: "timing" },
+    { action: { name: "stageProp", params: { prop: "fixture" } }, field: "beat" },
+    {
+      action: {
         name: "assistedTransferBody",
         params: {
           to: { prop: "destination", point: "seat" },
@@ -155,38 +155,38 @@ function checkActionParameters(): void {
           partner: "helper",
         },
       },
-      "from",
-    ],
+      field: "from",
+    },
   ];
-  for (const [action, field] of invalid)
-    assert.throws(() => bindSaved(action), {
-      message: `The ${action.name} action needs a valid ${field} parameter`,
-    });
+  for (const { action, field } of invalid) {
+    const result = bindSaved(action);
+    assert(!result.success);
+    const finding = result.errors.find(({ path }) => path === `params.${field}`);
+    assert.equal(finding?.location?.subject, "actor");
+    assert.deepEqual(result.value, { type: "sequence", parts: [] });
+  }
 
-  assert.doesNotThrow(() =>
-    bindSaved({ name: "crabWalk", params: { to: origin } }),
-  );
-  assert.doesNotThrow(() =>
-    bindSaved({
-      name: "footStrike",
-      params: { technique: "side", at: { kind: "none" } },
-    }),
-  );
-  assert.doesNotThrow(() =>
-    bindSaved({ name: "stageProp", params: { beat: "linked", prop: "fixture" } }),
-  );
-  assert.doesNotThrow(() =>
-    bindSaved({ name: "jab", params: { at: { kind: "none" } } }),
-  );
+  assert(bindSaved({ name: "crabWalk", params: { to: origin } }).success);
+  assert(bindSaved({
+    name: "footStrike",
+    params: { technique: "side", at: { kind: "none" } },
+  }).success);
+  assert(bindSaved({ name: "stageProp", params: { beat: "linked", prop: "fixture" } }).success);
+  assert(bindSaved({ name: "jab", params: { at: { kind: "none" } } }).success);
   assert.throws(
     () => bindSaved({ name: "unknownAction", params: {} }),
     PlaygroundChain.MissingAction,
   );
 }
 
+interface IInvalidSavedAction {
+  action: IPlaygroundComposition.IAction;
+  field: string;
+}
+
 /** Resolve a saved action through the same chain builder the playground calls. */
-function bindSaved(action: IPlaygroundComposition.IAction): void {
-  PlaygroundChain.build(
+function bindSaved(action: IPlaygroundComposition.IAction): ReturnType<typeof PlaygroundChain.build> {
+  return PlaygroundChain.build(
     PlaygroundAddress.decode(hash(saved(3, undefined, action)))!,
   );
 }

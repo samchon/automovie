@@ -62,7 +62,7 @@ export namespace ITake {
   export interface IWater {
     subject: string;
     topology: IMeshTopology;
-    surfaces: (Omit<IAutoMovieFluidSurface, "mesh"> & { mesh: IMeshSample })[];
+    surfaces: (Omit<IAutoMovieFluidSurface, "mesh"> & IFramedMesh)[];
     spray?: (IAutoMovieFluidSpraySample | null)[];
   }
 
@@ -77,7 +77,7 @@ export namespace ITake {
     subject: string;
     topology: IMeshTopology;
     status: IAutoMovieRenderSoftPropFrame["status"];
-    frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & { mesh: IMeshSample })[];
+    frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & IFramedMesh)[];
   }
 
   /** One soft object replacing a rigid model part, and its separate staff if any. */
@@ -111,5 +111,9 @@ export namespace ITake {
      * composition fits one to it.
      */
     measure?: IAutoMovieBodyMeasure;
+  }
+
+  interface IFramedMesh {
+    mesh: IMeshSample;
   }
 }

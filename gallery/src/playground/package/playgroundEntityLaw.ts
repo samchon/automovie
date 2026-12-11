@@ -366,12 +366,7 @@ function draw<Link extends string>(
   };
 }
 
-function chain(model: SceneArchetype.Model, prepared: IAutoMovieEntity.IPrepared, count: number): {
-  length: number;
-  hinges: string[];
-  links: number[];
-  restLinks: Readonly<Record<string, IAutoMovieRigidTransform>>;
-} {
+function chain(model: SceneArchetype.Model, prepared: IAutoMovieEntity.IPrepared, count: number): IAircraftRig {
   const length: number = model.dimensions.length!;
   const hinges: string[] = Array.from({ length: count - 1 }, (_, i): string => `segment${i + 1}`);
   const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
@@ -413,4 +408,11 @@ function quadruped(
     },
   });
   return display(result, prepared, rest);
+}
+
+interface IAircraftRig {
+  length: number;
+  hinges: string[];
+  links: number[];
+  restLinks: Readonly<Record<string, IAutoMovieRigidTransform>>;
 }

@@ -21,7 +21,9 @@ export namespace SceneChainNames {
 
     const mutuals = composition.mutuals.map((mutual) => {
       if (MotionInventory.mutual(mutual.name) === undefined) return null;
-      const parts = PlaygroundChain.parts(mutual, composition.objects ?? []);
+      const prepared = PlaygroundChain.parts(mutual, composition.objects ?? []);
+      if (!prepared.success) return null;
+      const parts = prepared.value;
       for (const { act } of parts) add(act.name);
       return parts;
     });

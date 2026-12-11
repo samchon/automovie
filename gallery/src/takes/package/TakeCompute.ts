@@ -19,6 +19,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
+import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { PlaygroundMotionRefusal } from "../../playground/package/PlaygroundMotionRefusal";
 import { PlaygroundObjects } from "../../playground/package/PlaygroundObjects";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
@@ -49,7 +50,7 @@ export namespace TakeCompute {
   export const PROP: string = "frame";
 
   /** Each body's rest bones and track order, read once per worker. */
-  const rests: Map<string, { bones: ITake.IFigure["bones"]; order: string[] }> =
+  const rests: Map<string, IRestDisplay> =
     new Map();
 
   /**
@@ -74,10 +75,7 @@ export namespace TakeCompute {
    * same composition. Build-time callers already receive a performance through
    * their observer and do not retain it between takes.
    */
-  let last: {
-    key: string;
-    performance: AutoMovieMotionHumanPerformance;
-  } | null = null;
+  let last: IRetainedPerformance | null = null;
 
   /**
    * Answer one request.
@@ -85,10 +83,7 @@ export namespace TakeCompute {
    * @param request The request.
    * @returns The answer, and the buffers to transfer with it.
    */
-  export function answer(request: ITakeRequest): {
-    response: ITakeResponse;
-    transfer: ArrayBuffer[];
-  } {
+  export function answer(request: ITakeRequest): ITransferableTake {
     try {
       if (request.kind === "verdicts") {
         const report = verdicts(request.composition);
@@ -215,6 +210,15 @@ export namespace TakeCompute {
     let sampling: boolean = false;
     let refused: IPlaygroundRefusal | undefined;
     const waterTimes: number[] = [];
+    const sampleErrors: IAutoMovieError[] = [];
+    const sampleWarnings: IAutoMovieError[] = [];
+    const sampleFindings = new Set<string>();
+    const sample = (finding: IAutoMovieError): void => {
+      const witness = `${finding.domain}:${finding.kind}:${finding.location?.subject}:${finding.path}:${finding.reason}`;
+      if (sampleFindings.has(witness)) return;
+      sampleFindings.add(witness);
+      (finding.severity === "warning" ? sampleWarnings : sampleErrors).push(finding);
+    };
     try {
       const waterSetup = playgroundWaterLaw.oceans(composition);
       if (!waterSetup.success) {
@@ -225,6 +229,7 @@ export namespace TakeCompute {
       const result = PlaygroundPerformance.prepare(
         composition,
         oceans,
+        sample,
       );
       if (!result.success) {
         refused = admissionRefusals(
@@ -240,7 +245,7 @@ export namespace TakeCompute {
         ? undefined
         : prepareTakeTextiles(built, objects);
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
-        objects.map(propReader(built.performance, composition.performers));
+        objects.map(propReader(built.performance, composition.performers, sample));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
       // Each body's rest bones and carrier offsets are the same at every
       // frame, so they are prepared once per figure.
@@ -295,6 +300,13 @@ export namespace TakeCompute {
           if (!preview) return { refusal: refused, value: null };
         }
         water.push(sampledWater.value);
+      }
+      if (sampleErrors.length > 0) {
+        refused = admissionRefusals(
+          [...(refused?.errors ?? []), ...sampleErrors],
+          [...(refused?.warnings ?? []), ...sampleWarnings],
+        );
+        if (!preview) return { refusal: refused, value: null };
       }
       const sampled: number = observe === undefined ? 0 : performance.now();
       // Only the fitted costume pieces need their wearer's measure on the client.
@@ -364,6 +376,7 @@ export namespace TakeCompute {
   function propReader(
     performance: AutoMovieMotionHumanPerformance,
     performers: readonly IPlaygroundComposition.IPerformer[],
+    observe: PlaygroundConstraintRefusal.ObserveSample,
   ): (
     object: IPlaygroundComposition.IObject,
   ) => (seconds: number) => SceneTrack.IPlacement[] {
@@ -395,8 +408,15 @@ export namespace TakeCompute {
           const state: Record<string, number> = stateAt(seconds);
           const key: string = JSON.stringify(state);
           if (key !== previous) {
-            const posed: SceneArchetype.Model =
-              Object.keys(state).length === 0 ? model : model.articulate(state);
+            const sampled = Object.keys(state).length === 0 ? undefined : model.articulate(state);
+            if (sampled !== undefined) {
+              for (const warning of sampled.warnings ?? [])
+                observe(PlaygroundConstraintRefusal.sampled(warning, subject, seconds, frame.position));
+              if (!sampled.success)
+                for (const error of sampled.errors)
+                  observe(PlaygroundConstraintRefusal.sampled(error, subject, seconds, frame.position));
+            }
+            const posed: SceneArchetype.Model = sampled?.value ?? model;
             parts = posed.parts
               .filter((part: IAutoMovieModelPart): boolean =>
                 moving.has(part.id),
@@ -406,23 +426,8 @@ export namespace TakeCompute {
                   part.transform;
                 return {
                   bone: SceneTrack.PROP_PART + part.id,
-                  position:
-                    transform === null
-                      ? [0, 0, 0]
-                      : [
-                          transform.translation.x,
-                          transform.translation.y,
-                          transform.translation.z,
-                        ],
-                  rotation:
-                    transform === null
-                      ? [0, 0, 0, 1]
-                      : [
-                          transform.rotation.x,
-                          transform.rotation.y,
-                          transform.rotation.z,
-                          transform.rotation.w,
-                        ],
+                  position: transform?.translation ?? { x: 0, y: 0, z: 0 },
+                  rotation: transform?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
                 };
               });
             previous = key;
@@ -431,13 +436,8 @@ export namespace TakeCompute {
         return [
           {
             bone: PROP,
-            position: [frame.position.x, frame.position.y, frame.position.z],
-            rotation: [
-              frame.rotation.x,
-              frame.rotation.y,
-              frame.rotation.z,
-              frame.rotation.w,
-            ],
+            position: { ...frame.position },
+            rotation: { ...frame.rotation },
           },
           ...parts,
         ];
@@ -482,19 +482,16 @@ export namespace TakeCompute {
   }
 
   /** A figure's rest bones and the order its placements come in. */
-  function rest(figure: PlaygroundPerformance.IFigure): {
-    bones: ITake.IFigure["bones"];
-    order: string[];
-  } {
+  function rest(figure: PlaygroundPerformance.IFigure): IRestDisplay {
     const known:
-      | { bones: ITake.IFigure["bones"]; order: string[] }
+      | IRestDisplay
       | undefined = rests.get(figure.body);
     if (known !== undefined) return known;
     const display: ReturnType<typeof AutoMovieHumanCanonicalBody.display> =
       AutoMovieHumanCanonicalBody.display(figure.canonical);
-    const made: { bones: ITake.IFigure["bones"]; order: string[] } = {
+    const made: IRestDisplay = {
       bones: display.bones,
-      order: display.posed.map((p: { bone: string }): string => p.bone),
+      order: display.posed.map((p: Pick<SceneTrack.IPlacement, "bone">): string => p.bone),
     };
     rests.set(figure.body, made);
     return made;
@@ -585,9 +582,7 @@ export namespace TakeCompute {
     const overlays:
       | ((subject: string) => readonly IAutoMovieMotionHumanSegment[])
       | undefined = (
-      performance as unknown as {
-        overlays?: (subject: string) => readonly IAutoMovieMotionHumanSegment[];
-      }
+      performance as unknown as IOverlayReader
     ).overlays;
     return {
       duration: performance.end,
@@ -616,5 +611,24 @@ export namespace TakeCompute {
         }),
       ),
     };
+  }
+
+  interface IRestDisplay {
+    bones: ITake.IFigure["bones"];
+    order: string[];
+  }
+
+  interface IRetainedPerformance {
+    key: string;
+    performance: AutoMovieMotionHumanPerformance;
+  }
+
+  interface ITransferableTake {
+    response: ITakeResponse;
+    transfer: ArrayBuffer[];
+  }
+
+  interface IOverlayReader {
+    overlays?: (subject: string) => readonly IAutoMovieMotionHumanSegment[];
   }
 }

@@ -43,8 +43,8 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   const group = baked.props.indexOf(fracture.subject);
   const start = SceneTrack.sample(baked.track, release)[group]!;
   const stop = SceneTrack.sample(baked.track, baked.duration)[group]!;
-  assert(start[0]!.position[1] - stop[0]!.position[1] > 0.45);
-  assert(Math.abs(stop[0]!.position[1] - surface) <= AutoMovieEngineFilmTolerance.SITE);
+  assert(start[0]!.position.y - stop[0]!.position.y > 0.45);
+  assert(Math.abs(stop[0]!.position.y - surface) <= AutoMovieEngineFilmTolerance.SITE);
   for (const [index, { id, geometry }] of fracture.parts.entries()) {
     assert(
       geometry?.type === "mesh" && geometry.mesh.indices !== null && geometry.mesh.indices.length > 0,
@@ -52,7 +52,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
     );
     const posed = stop.find(({ bone }) => bone === SceneTrack.PROP_PART + id);
     assert(posed);
-    const position = { x: posed.position[0], y: posed.position[1], z: posed.position[2] };
+    const { position } = posed;
     assert(AutoMovieEngineVector3.length(position) > AutoMovieEngineFilmTolerance.SITE);
     const rest = events.find(({ name }) => name === `shardRest${index + 1}`)?.seconds;
     assert(rest !== undefined && rest > fracture.impact && rest < baked.duration - 0.1);

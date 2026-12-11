@@ -6,7 +6,7 @@ import { BakedTake } from "../../baked/BakedTake";
 import { checkEntityTake } from "../../checks/checkEntityTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import { TakeCompute } from "../../takes/package/TakeCompute";
-import type { ITakeRequest } from "../../takes/structures/ITakeRequest";
+import type { IComputeTakeRequest } from "../../takes/structures/ITakeRequest";
 import { SCENES } from "../SCENES";
 import { SceneTrack } from "../SceneTrack";
 import { SCENES_ENTITY } from "./SCENES_ENTITY";
@@ -139,7 +139,7 @@ test("a refused aircraft course plays its reachable prefix only in preview", ():
   const composition = SCENES_ENTITY.find(({ id }) => id === "entity-aircraft-climb")?.composition;
   const law = composition?.entityMotion?.laws[0];
   assert(composition && law?.name === "AutoMovieMotionAircraft.flight");
-  const request: Extract<ITakeRequest, { kind: "take" }> = {
+  const request: IComputeTakeRequest = {
     kind: "take",
     id: 39,
     fps: 12,
@@ -174,8 +174,8 @@ test("a refused aircraft course plays its reachable prefix only in preview", ():
   assert.equal(finding?.path, "$input.course.legs[1].speed");
   assert.deepEqual(finding?.location?.point, { x: 0, y: 2, z: 8 });
   const track = preview.value.track;
-  assert.equal(SceneTrack.sample(track, 1)[0]![0]!.position[2], 4);
-  assert.equal(SceneTrack.sample(track, 2.5)[0]![0]!.position[2], 8);
+  assert.equal(SceneTrack.sample(track, 1)[0]![0]!.position.z, 4);
+  assert.equal(SceneTrack.sample(track, 2.5)[0]![0]!.position.z, 8);
   assert.deepEqual(transfer, [track.values.buffer]);
 });
 

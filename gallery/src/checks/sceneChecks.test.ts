@@ -60,13 +60,13 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   const reader = SceneTrack.prepare(track);
   const hips = track.orders[0]!.indexOf("hips");
   assert(hips >= 0);
-  const decoded: SceneTrack.ITransform = { position: [0, 0, 0], rotation: [0, 0, 0, 1] };
+  const decoded: SceneTrack.ITransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   reader.seek(0);
   reader.read(hips * SceneTrack.STRIDE, decoded);
-  const start = decoded.position[2];
+  const start = decoded.position.z;
   reader.seek(duration);
   reader.read(hips * SceneTrack.STRIDE, decoded);
-  const travel = Math.abs(decoded.position[2] - start);
+  const travel = Math.abs(decoded.position.z - start);
   assert(travel > 0.25 && travel < 3, `the displayed route travels only its feasible prefix (${travel} m)`);
 });
 

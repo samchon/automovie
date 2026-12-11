@@ -13,9 +13,9 @@ import type { IScene } from "../structures/IScene";
  */
 export namespace SceneStatus {
   export type Status =
-    | { kind: "plays" }
-    | { kind: "refused"; until: number }
-    | { kind: "planned" };
+    | IPlayable
+    | IRefused
+    | IPlanned;
 
   /** An issue as the GitHub API returns it, by the fields a mark reads. */
   export interface IIssue {
@@ -150,5 +150,18 @@ export namespace SceneStatus {
       if (!exported.has(object.producer))
         missing.add(`the archetype ${object.producer}`);
     return [...missing];
+  }
+
+  interface IPlayable {
+    kind: "plays";
+  }
+
+  interface IRefused {
+    kind: "refused";
+    until: number;
+  }
+
+  interface IPlanned {
+    kind: "planned";
   }
 }
