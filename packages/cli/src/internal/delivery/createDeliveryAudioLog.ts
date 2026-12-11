@@ -1,5 +1,6 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 import type { createDeliveryAudioScan } from "./createDeliveryAudioScan";
 
 /**
@@ -76,7 +77,7 @@ export function createDeliveryAudioLog() {
     finish(
       index: number,
       pcm: PcmEvidence,
-      presented: { timescale: number; duration: number } | undefined,
+      presented: IDeliveryAudioTiming | undefined,
     ): IAutoMovieDeliveryContentAudit.IStream {
       if (malformed || format === undefined)
         return {
