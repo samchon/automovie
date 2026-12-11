@@ -43,7 +43,7 @@ export function prepareHumanBalancePoise(
     HUMAN_BALANCE_POISE_TOLERANCE,
     HUMAN_BALANCE_POISE_BUDGET,
   );
-  if (found.success === false)
+  if (found.success === false && found.value.type === "bracket")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "posture",
@@ -51,8 +51,15 @@ export function prepareHumanBalancePoise(
       reason: `the centre of mass lies ${first.distance > 0 ? "past" : "short of"} the point at both ends of the family`,
       fix: "widen the family or move the point between its ends",
     });
-  const trial: IHumanBalancePoiseSample = Object.is(found.value, latest.share)
-    ? latest
-    : first;
+  const trial: IHumanBalancePoiseSample =
+    !found.success || Object.is(found.value, latest.share) ? latest : first;
+  if (!found.success || Math.abs(trial.distance) > HUMAN_BALANCE_POISE_TOLERANCE)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "posture",
+      value: trial.distance,
+      reason: "the posture family did not settle with its centre of mass over the point",
+      fix: "supply a continuous posture family that crosses the point",
+    });
   return { share: trial.share, posture: trial.posture };
 }

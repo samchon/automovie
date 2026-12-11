@@ -177,7 +177,7 @@ function prepareProgram(
     });
     if (!result.success) return undefined;
     const step: Float64Array = new Float64Array(model.n);
-    for (let i: number = 0; i < model.n; ++i) step[i] = result.x[i]!;
+    for (let i: number = 0; i < model.n; ++i) step[i] = result.value.x[i]!;
     return step;
   };
 }

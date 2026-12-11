@@ -11,6 +11,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBalanceReadingPlacement } from "../balance-reading/prepareHumanBalanceReadingPlacement";
+import { HUMAN_BALANCE_POISE_TOLERANCE } from "./HUMAN_BALANCE_POISE_TOLERANCE";
 import { prepareHumanBalancePoise } from "./prepareHumanBalancePoise";
 
 /**
@@ -114,6 +115,23 @@ describe("prepareHumanBalancePoise", async () => {
         error instanceof AutoMovieMotionHumanRefusal &&
         error.kind === "base" &&
         error.axis === "posture",
+    );
+  });
+
+  test("refuses a centre that jumps over the point without settling", () => {
+    const over: IAutoMovieVector3 = place(standing).centre;
+    assert.throws(
+      () => prepareHumanBalancePoise(context, {
+        posture: family((share: number): number => share < 0.5 ? -0.12 : 0.08, []),
+        over,
+        axis,
+      }),
+      (error: unknown) =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "base" &&
+        error.axis === "posture" &&
+        typeof error.value === "number" &&
+        Math.abs(error.value) > HUMAN_BALANCE_POISE_TOLERANCE,
     );
   });
 });
