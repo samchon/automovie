@@ -35,20 +35,27 @@ function path(points: IAutoMovieVector3[], radius: number, maxSlope?: number): P
 }
 
 test("admits a strip that keeps its width on parcel land and clear of holes", (): void => {
-  assert.doesNotThrow(() => admitTerrainRoute(path([v(1, 2), v(19, 2)], 0.5), LAND, FLAT));
+  assert.ok(admitTerrainRoute(path([v(1, 2), v(19, 2)], 0.5), LAND, FLAT).success);
   // The bend passes east of the hole: the strip x 13.5..14.5 clears x <= 12.
-  assert.doesNotThrow(() => admitTerrainRoute(path([v(1, 2), v(14, 2), v(14, 8.5)], 0.5), LAND, FLAT));});
+  assert.ok(admitTerrainRoute(path([v(1, 2), v(14, 2), v(14, 8.5)], 0.5), LAND, FLAT).success);
+});
 
 test("refuses a waypoint off the land, a strip that crosses a hole or the rim, and a turn too near the rim", (): void => {
-  assert.throws(() => admitTerrainRoute(path([v(1, 2), v(21, 2)], 0.5), LAND, FLAT), /waypoint 1 is outside parcel land/);
-  assert.throws(() => admitTerrainRoute(path([v(1, 5), v(19, 5)], 0.5), LAND, FLAT), /segment 0 cannot fit its 1 m width/);
-  assert.throws(() => admitTerrainRoute(path([v(1, 0.3), v(19, 0.3)], 0.5), LAND, FLAT), /segment 0 cannot fit its 1 m width/);
-  assert.throws(() => admitTerrainRoute(path([v(1, 2), v(19.8, 2), v(19.8, 8)], 0.5), LAND, FLAT), /turn 1 cannot fit its 1 m width/);
+  assert.match(reason(admitTerrainRoute(path([v(1, 2), v(21, 2)], 0.5), LAND, FLAT)), /waypoint 1 is outside parcel land/);
+  assert.match(reason(admitTerrainRoute(path([v(1, 5), v(19, 5)], 0.5), LAND, FLAT)), /segment 0 cannot fit its 1 m width/);
+  assert.match(reason(admitTerrainRoute(path([v(1, 0.3), v(19, 0.3)], 0.5), LAND, FLAT)), /segment 0 cannot fit its 1 m width/);
+  assert.match(reason(admitTerrainRoute(path([v(1, 2), v(19.8, 2), v(19.8, 8)], 0.5), LAND, FLAT)), /turn 1 cannot fit its 1 m width/);
 });
 
 test("refuses a segment steeper than its limit, and a fixed waypoint off the shared ground", (): void => {
-  assert.doesNotThrow(() => admitTerrainRoute(path([v(1, 2), v(19, 2)], 0.5, 0.1), LAND, RAMP));
-  assert.throws(() => admitTerrainRoute(path([v(1, 2), v(19, 2)], 0.5, 0.09), LAND, RAMP), /segment 0 grades to .*, above its limit 0\.09/);
+  assert.ok(admitTerrainRoute(path([v(1, 2), v(19, 2)], 0.5, 0.1), LAND, RAMP).success);
+  assert.match(reason(admitTerrainRoute(path([v(1, 2), v(19, 2)], 0.5, 0.09), LAND, RAMP)), /segment 0 grades to .*, above its limit 0\.09/);
   const pinned = { ...path([v(1, 2, 3), v(19, 2)], 0.5), fixed: [true, false] };
-  assert.throws(() => admitTerrainRoute(pinned, LAND, RAMP), /waypoint 0 needs height 3 m but its shared ground is 0\.1 m/);
+  assert.match(reason(admitTerrainRoute(pinned, LAND, RAMP)), /waypoint 0 needs height 3 m but its shared ground is 0\.1 m/);
 });
+
+function reason(result: ReturnType<typeof admitTerrainRoute>): string {
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  return result.errors[0]!.reason;
+}

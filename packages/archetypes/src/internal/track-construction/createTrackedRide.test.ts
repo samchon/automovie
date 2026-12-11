@@ -96,16 +96,22 @@ test("refuses malformed gauge, timing and stops before placing anything", (): vo
     [{ stops: { "a/b": 0 } }, /stop "a\/b" must be one nonblank path segment/],
     [{ stops: { middle: 5 } }, /stop "middle" needs a scheduled dwell at 5 m/],
   ] satisfies [Partial<IAutoMovieTrackedRide>, RegExp][])
-    assert.throws(() => createTrackedRide(ride(overrides)), message);
+    assert.match(reason(createTrackedRide(ride(overrides))(context(IDENTITY))), message);
 });
 
 test("refuses a car that is not a rigid generated model with a side boarding surface and a rider contact", (): void => {
   const car: IAutoMovieModel = coasterCarEnvironmentRideArchetype("car");
-  assert.throws(() => createTrackedRide(ride({ car: { ...car, origin: "imported" } })), /must be a generated rigid model/);
-  assert.throws(() => createTrackedRide(ride({ boarding: "seat" })), /boarding "seat" must be a dimensioned surface on a car side/);
+  assert.match(reason(createTrackedRide(ride({ car: { ...car, origin: "imported" } }))(context(IDENTITY))), /must be a generated rigid model/);
+  assert.match(reason(createTrackedRide(ride({ boarding: "seat" }))(context(IDENTITY))), /boarding "seat" must be a dimensioned surface on a car side/);
   const riderless: IAutoMovieModel = {
     ...car,
     affordances: (car.affordances ?? []).filter(({ kind }) => kind !== "seat" && kind !== "handle" && kind !== "bar"),
   };
-  assert.throws(() => createTrackedRide(ride({ car: riderless })), /needs a named seat, handle or bar/);
+  assert.match(reason(createTrackedRide(ride({ car: riderless }))(context(IDENTITY))), /needs a named seat, handle or bar/);
 });
+
+function reason(result: IAutoMovieEnvironmentModule.IResult): string {
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  return result.errors[0]!.reason;
+}

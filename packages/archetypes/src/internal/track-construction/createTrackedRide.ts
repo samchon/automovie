@@ -4,6 +4,7 @@ import type {
   IAutoMovieClip,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
   IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -15,6 +16,8 @@ import type {
 import { AutoMovieEngineMotionClip } from "@automovie/engine";
 
 import { composeContactFramesRigidContactFrames } from "../articulated-placement/composeContactFramesRigidContactFrames";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
+import type { ITrackedRidePlacedStop } from "./ITrackedRidePlacedStop";
 import { TRACKED_RIDE_LEVEL_TOLERANCE } from "./TRACKED_RIDE_LEVEL_TOLERANCE";
 import { createTrackedRails } from "./createTrackedRails";
 import { createTrackedRidePlatform } from "./createTrackedRidePlatform";
@@ -38,11 +41,8 @@ import { prepareTrackedRideRailDistance } from "./prepareTrackedRideRailDistance
  *
  * @param input Path, rigid car with a named threshold and rider contact, time
  *   marks, and named held stops.
- * @returns An environment module with models, set pieces, prop, support and
- *   object clip.
- * @throws {Error} On malformed timing, gauge, carrier, threshold or stop
- *   positions, or if a threshold is not level and side-aligned in its placed
- *   stop frame.
+ * @returns A module that places the rail, car and usable platforms or reports
+ *   the gauge, timing, car or boarding input that cannot be placed.
  */
 export function createTrackedRide(
   input: IAutoMovieTrackedRide,
@@ -50,7 +50,8 @@ export function createTrackedRide(
   const path: IAutoMovieTrackedRide["path"] = input.path;
   const gauge: number = input.gauge ?? 1.2;
   if (gauge <= 0.1)
-    throw new Error("Tracked ride gauge must be wider than the 0.1 m rail");
+    return reject("gauge", gauge, "Tracked ride gauge must be wider than the 0.1 m rail",
+      "Choose a gauge wider than 0.1 m.");
 
   const schedule: IAutoMovieTrackedRide.IMark[] = input.schedule.map(
     (mark: IAutoMovieTrackedRide.IMark): IAutoMovieTrackedRide.IMark => ({
@@ -58,19 +59,22 @@ export function createTrackedRide(
     }),
   );
   if (schedule.length < 2 || schedule[0]!.time !== 0)
-    throw new Error(
+    return reject("schedule", schedule,
       "Tracked ride expects at least two time marks, starting at zero",
+      "Start the schedule at zero and give at least one later mark.",
     );
-  schedule.forEach((mark: IAutoMovieTrackedRide.IMark, index: number): void => {
+  for (const [index, mark] of schedule.entries()) {
     if (index > 0 && mark.time <= schedule[index - 1]!.time)
-      throw new Error(
+      return reject(`schedule[${index}].time`, mark.time,
         `Tracked ride schedule[${index}] time must increase finitely`,
+        "Set this time after the preceding mark.",
       );
     if (mark.distance < 0 || mark.distance > path.length)
-      throw new Error(
+      return reject(`schedule[${index}].distance`, mark.distance,
         `Tracked ride schedule[${index}] distance falls outside the path`,
+        `Give a distance from zero to ${path.length} m.`,
       );
-  });
+  }
 
   const stopDistances: Set<number> = new Set<number>();
   for (let i: number = 1; i < schedule.length; ++i)
@@ -78,21 +82,25 @@ export function createTrackedRide(
       stopDistances.add(placeTrackedRideDistance(path, schedule[i]!.distance));
   const stops: [string, number][] = Object.entries(input.stops);
   if (stops.length === 0)
-    throw new Error("Tracked ride needs a named boarding stop");
+    return reject("stops", input.stops, "Tracked ride needs a named boarding stop",
+      "Name a stop at a scheduled dwell.");
   for (const [name, distance] of stops) {
     if (name.trim().length === 0 || name.includes("/"))
-      throw new Error(
+      return reject("stops", name,
         `Tracked ride stop "${name}" must be one nonblank path segment`,
+        "Choose a one-segment stop name.",
       );
     if (!stopDistances.has(placeTrackedRideDistance(path, distance)))
-      throw new Error(
+      return reject(`stops.${name}`, distance,
         `Tracked ride stop "${name}" needs a scheduled dwell at ${distance} m`,
+        "Add two consecutive schedule marks at the stop's distance.",
       );
   }
 
   const car: IAutoMovieModel = structuredClone(input.car);
   if (car.origin !== "generated" || car.skeleton !== null)
-    throw new Error("Tracked ride car must be a generated rigid model");
+    return reject("car", car.id, "Tracked ride car must be a generated rigid model",
+      "Use a generated rigid car without a skeleton.");
   const boarding: IAutoMovieAffordance | undefined = car.affordances?.find(
     (contact: IAutoMovieAffordance): boolean => contact.id === input.boarding,
   );
@@ -102,8 +110,9 @@ export function createTrackedRide(
     boarding.width <= 0 ||
     Math.abs(boarding.frame.translation.x) <= TRACKED_RIDE_LEVEL_TOLERANCE
   )
-    throw new Error(
+    return reject("boarding", input.boarding,
       `Tracked ride boarding "${input.boarding}" must be a dimensioned surface on a car side`,
+      "Name a boarding surface on the side of the car with a positive width.",
     );
   const boardingWidth: number = boarding.width;
   if (
@@ -114,7 +123,8 @@ export function createTrackedRide(
         contact.kind === "bar",
     )
   )
-    throw new Error("Tracked ride car needs a named seat, handle or bar");
+    return reject("car.affordances", car.affordances, "Tracked ride car needs a named seat, handle or bar",
+      "Give riders a named support or hand contact.");
 
   const samples: IAutoMovieTrackedRide.IMark[] = prepareTrackedRideKeys(
     path.stations,
@@ -181,29 +191,32 @@ export function createTrackedRide(
         ],
       ),
     );
-    const platforms: Map<number, IAutoMovieSurface> = new Map<
-      number,
-      IAutoMovieSurface
-    >();
+    const platforms: Map<number, ITrackedRidePlacedStop> = new Map();
+    const errors: IAutoMovieError[] = [];
+    const refused: Set<number> = new Set();
     for (const [name, distance] of stops) {
       const position: number = placeTrackedRideDistance(path, distance);
+      if (refused.has(position)) continue;
+      const existing: ITrackedRidePlacedStop | undefined = platforms.get(position);
+      if (existing !== undefined) {
+        anchors[`stops/${name}`] = existing.threshold;
+        continue;
+      }
       const root: IAutoMovieTransform = at(position);
       const threshold: IAutoMovieTransform =
         composeContactFramesRigidContactFrames(root, boarding.frame);
+      const platform = createTrackedRidePlatform(
+        `${context.id}/stops/${name}`, root, threshold, boarding, boardingWidth,
+      );
+      if (!platform.success) {
+        refused.add(position);
+        errors.push(...platform.errors);
+        continue;
+      }
+      platforms.set(position, { surface: platform.value, threshold });
       anchors[`stops/${name}`] = threshold;
-      if (!platforms.has(position))
-        platforms.set(
-          position,
-          createTrackedRidePlatform(
-            `${context.id}/stops/${name}`,
-            root,
-            threshold,
-            boarding,
-            boardingWidth,
-          ),
-        );
     }
-    const surfaces: IAutoMovieSurface[] = [...platforms.values()];
+    const surfaces: IAutoMovieSurface[] = [...platforms.values()].map(({ surface }) => surface);
     const value: IAutoMovieEnvironmentContribution = {
       anchors,
       models: [rails, scopedCar],
@@ -222,7 +235,7 @@ export function createTrackedRide(
         },
       ],
       props: [prop],
-      spaces: [
+      ...(surfaces.length === 0 ? {} : { spaces: [
         {
           id: `${context.id}/platforms`,
           surfaces,
@@ -230,9 +243,14 @@ export function createTrackedRide(
             (surface: IAutoMovieSurface): string => surface.id,
           ),
         },
-      ],
+      ] }),
       objectMotions: [clip],
     };
-    return { success: true, value };
+    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
   };
+
+  function reject(axis: string, value: unknown, reason: string, fix: string): IAutoMovieEnvironmentItem["use"] {
+    const result = refuseArchetypeOperation({ kind: "parameter", archetype: "trackedRide", axis, value, reason, fix });
+    return (): IAutoMovieEnvironmentModule.IResult => result;
+  }
 }

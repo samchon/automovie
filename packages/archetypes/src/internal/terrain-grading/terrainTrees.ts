@@ -1,11 +1,9 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
   IAutoMovieResult,
-  IAutoMovieEnvironmentContribution,
+  IAutoMovieArchetypeError,
   IAutoMovieEnvironmentModule,
   IAutoMovieHeightRule,
-  IAutoMovieInstanceSetDesign,
-  IAutoMovieModel,
   IAutoMoviePlanarPoint,
   IAutoMovieTerrainRecipe,
   IAutoMovieVector3,
@@ -15,6 +13,7 @@ import { createArchetypeError } from "../seeded-parameters/createArchetypeError"
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
+import type { ITerrainVegetation } from "./ITerrainVegetation";
 
 /**
  * Create compact vegetation disks with a shared grounded model prototype.
@@ -27,10 +26,8 @@ import { requireStockArchetype } from "../seeded-parameters/requireStockArchetyp
  * @param recipe Named disks and parcel extent in local plan metres.
  * @param ground The accepted authoritative world-Y rule.
  * @param protectedArea Query for the first pad, route or hole within a disk.
- * @returns The prototypes and world scatter laws, with no per-tree nodes.
- * @throws {IAutoMovieArchetypeError} For a count outside one to 100,000.
- * @throws {Error} For a non-positive radius or scale, a disk whose trunk
- *   clearance leaves the parcel, or one that reaches a protected feature.
+ * @returns The admitted prototypes and scatter laws with any disk-specific
+ *   refusal.
  */
 export function terrainTrees(
   context: IAutoMovieEnvironmentModule.IContext,
@@ -40,22 +37,25 @@ export function terrainTrees(
     center: IAutoMoviePlanarPoint,
     radius: number,
   ) => string | null,
-): Required<
-  Pick<IAutoMovieEnvironmentContribution, "instanceSets" | "models">
-> {
-  const output: ITerrainTreesOutput = { instanceSets: [], models: [] };
+): IAutoMovieResult<ITerrainVegetation, IAutoMovieArchetypeError, ITerrainVegetation | null> {
+  const output: ITerrainVegetation = { instanceSets: [], models: [] };
+  const errors: IAutoMovieArchetypeError[] = [];
   const origin: IAutoMovieVector3 = context.frame.translation;
   for (const [name, trees] of Object.entries(recipe.trees ?? {})) {
     const id: string = `${context.id}/trees/${name}`;
     const scale: number = trees.scale ?? 1;
     const { x, z }: IAutoMovieTerrainRecipe.IXzPoint = trees.center;
-    if (trees.radius <= 0 || scale <= 0)
-      throw new Error(
+    if (trees.radius <= 0 || scale <= 0) {
+      reject(name, trees.radius <= 0 ? "radius" : "scale",
+        trees.radius <= 0 ? trees.radius : scale,
         `Terrain trees "${id}" need geometry, positive radius and scale, and a count from one to 100,000.`,
+        "Give the disk a positive radius and scale.",
       );
+      continue;
+    }
     // The count's range is the instance set's slot budget.
-    if (trees.count < 1 || trees.count > 100_000)
-      throw createArchetypeError({
+    if (trees.count < 1 || trees.count > 100_000) {
+      errors.push(createArchetypeError({
         kind: "parameter",
         archetype: context.id,
         axis: `trees.${name}.count`,
@@ -63,7 +63,9 @@ export function terrainTrees(
         feasible: { kind: "range", minimum: 1, maximum: 100_000, unit: "" },
         reason: `Terrain trees "${id}" need geometry, positive radius and scale, and a count from one to 100,000.`,
         fix: "set a count from 1 to 100000",
-      });
+      }));
+      continue;
+    }
     const seed: string = AutoMovieEngineRandom.deriveSeed(
       String(context.seed ?? 0),
       "trees",
@@ -82,16 +84,22 @@ export function terrainTrees(
       z - radius < 0 ||
       x + radius > recipe.size.width ||
       z + radius > recipe.size.depth
-    )
-      throw new Error(
+    ) {
+      reject(name, "center", trees.center,
         `Terrain trees "${id}" and their trunk clearance must fit inside the parcel.`,
+        "Move the disk inward or reduce its radius.",
       );
+      continue;
+    }
     const center: IAutoMoviePlanarPoint = { x: origin.x + x, y: origin.z + z };
     const exclusion: string | null = protectedArea(center, radius);
-    if (exclusion !== null)
-      throw new Error(
+    if (exclusion !== null) {
+      reject(name, "center", trees.center,
         `Terrain trees "${id}" can reach protected feature "${exclusion}".`,
+        "Move the disk or reduce its radius so it clears the protected feature.",
       );
+      continue;
+    }
     output.models.push({ ...prototype });
     output.instanceSets.push({
       id,
@@ -108,10 +116,13 @@ export function terrainTrees(
       },
     });
   }
-  return output;
-}
+  return errors.length === 0
+    ? { success: true, value: output }
+    : { success: false, value: output.instanceSets.length === 0 ? null : output, errors };
 
-interface ITerrainTreesOutput {
-  instanceSets: IAutoMovieInstanceSetDesign[];
-  models: IAutoMovieModel[];
+  function reject(name: string, field: string, value: unknown, reason: string, fix: string): void {
+    errors.push(createArchetypeError({
+      kind: "parameter", archetype: context.id, axis: `trees.${name}.${field}`, value, reason, fix,
+    }));
+  }
 }

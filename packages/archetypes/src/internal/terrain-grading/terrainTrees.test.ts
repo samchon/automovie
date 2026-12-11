@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTerrainRecipe } from "@automovie/interface";
 
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
@@ -21,7 +21,7 @@ const recipe = (trees: IAutoMovieTerrainRecipe.ITrees): IAutoMovieTerrainRecipe 
 const open = (): null => null;
 
 test("scatters a grove about its parcel point in world space, from one oak prototype", (): void => {
-  const { instanceSets, models } = terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count: 12, scale: 1.5 }), GROUND, open);
+  const { instanceSets, models } = requireArchetypeFixture(terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count: 12, scale: 1.5 }), GROUND, open));
   const [grove] = instanceSets;
   assert.ok(grove);
   assert.equal(grove.id, "park/trees/grove");
@@ -35,25 +35,31 @@ test("scatters a grove about its parcel point in world space, from one oak proto
 
 test("checks protected features out to the grove's radius plus half a scaled trunk", (): void => {
   let reach: number = NaN;
-  terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count: 1, scale: 2 }), GROUND, (_, radius) => {
+  assert.ok(terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count: 1, scale: 2 }), GROUND, (_, radius) => {
     reach = radius;
     return null;
-  });
+  }).success);
   // The grove's oak is drawn from the scene seed under "trees" and its name.
   const { dbh } = requireArchetypeFixture(createTreeArchetype({ kind: "whiteOak" }, deriveArchetypeSeed(5, "trees", "grove"))).dimensions;
   assert.ok(dbh !== undefined);
   assert.ok(Math.abs(reach - (8 + (dbh * 2) / 2)) <= 1e-12, `${reach}`);
-  assert.throws(() => terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count: 1 }), GROUND, () => "pond"), /can reach protected feature "pond"/);
+  assert.match(refused(terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count: 1 }), GROUND, () => "pond")).reason, /can reach protected feature "pond"/);
 });
 
 test("refuses a count outside 1 to 100,000, and a grove past the parcel's edge", (): void => {
   for (const count of [0, 100_001])
-    assert.throws(() => terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count }), GROUND, open), {
+    expect(refused(terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count }), GROUND, open))).toMatchObject({
       domain: "archetype",
       axis: "trees.grove.count",
       value: count,
       feasible: { kind: "range", minimum: 1, maximum: 100_000, unit: "" },
     });
-  assert.throws(() => terrainTrees(CONTEXT, recipe({ center: { x: 5, z: 20 }, radius: 8, count: 3 }), GROUND, open), /must fit inside the parcel/);
-  assert.throws(() => terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 0, count: 3 }), GROUND, open), /positive radius and scale/);
+  assert.match(refused(terrainTrees(CONTEXT, recipe({ center: { x: 5, z: 20 }, radius: 8, count: 3 }), GROUND, open)).reason, /must fit inside the parcel/);
+  assert.match(refused(terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 0, count: 3 }), GROUND, open)).reason, /positive radius and scale/);
 });
+
+function refused(result: ReturnType<typeof terrainTrees>) {
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  return result.errors[0]!;
+}

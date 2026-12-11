@@ -2,13 +2,13 @@ import type {
   IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
   IAutoMovieFootprint,
   IAutoMovieHeightRule,
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieTerrainRecipe,
   IAutoMovieTransform,
-  IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieWorldRoute,
@@ -20,8 +20,9 @@ import {
   AutoMovieEngineSpace,
 } from "@automovie/engine";
 
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { ITerrainBase } from "./ITerrainBase";
-import type { ITerrainGradePath } from "./ITerrainGradePath";
 import type { ITerrainGrades } from "./ITerrainGrades";
 import type { ITerrainSurface } from "./ITerrainSurface";
 import { TERRAIN_EARTH } from "./TERRAIN_EARTH";
@@ -47,17 +48,22 @@ export function terrainEnvironmentArchetype(
     const { x, y, z, w }: IAutoMovieTransform["rotation"] =
       context.frame.rotation;
     if (x !== 0 || y !== 0 || z !== 0 || Math.abs(w) !== 1)
-      throw new Error(
-        `Terrain "${context.id}" must be placed without rotation in the world-aligned plan.`,
-      );
+      return refuseArchetypeOperation({
+        kind: "site", archetype: context.id, axis: "frame.rotation", value: context.frame.rotation,
+        reason: `Terrain "${context.id}" must be placed without rotation in the world-aligned plan.`,
+        fix: "Use an unrotated frame and author the layout in its plan coordinates.",
+      });
     const { width, depth }: IAutoMovieTerrainRecipe.ISize = recipe.size;
     const right: number = origin.x + width;
     const far: number = origin.z + depth;
     const tolerance: number = recipe.meshTolerance ?? TERRAIN_MESH_TOLERANCE;
     if (right <= origin.x || far <= origin.z || tolerance <= 0)
-      throw new Error(
-        `Terrain "${context.id}" requires a representable positive extent and mesh tolerance.`,
-      );
+      return refuseArchetypeOperation({
+        kind: "parameter", archetype: context.id, axis: tolerance <= 0 ? "meshTolerance" : "size",
+        value: tolerance <= 0 ? tolerance : recipe.size,
+        reason: `Terrain "${context.id}" requires a representable positive extent and mesh tolerance.`,
+        fix: "Choose a positive tolerance and a parcel extent representable at its world origin.",
+      });
 
     const base: ITerrainBase = prepareTerrainBase(context, recipe);
     const prepared = prepareTerrainGrades(
@@ -154,20 +160,22 @@ export function terrainEnvironmentArchetype(
     };
     const validation: IAutoMovieConstraintValidation =
       AutoMovieEngineProductionValidation.validateSpace({ space });
-    if (validation.success === false) {
-      const failure: IAutoMovieConstraintError = validation.errors[0]!;
-      throw new Error(
-        `Terrain "${context.id}" ${failure.path}: ${failure.expected}.`,
-      );
-    }
+    const warnings: IAutoMovieError[] = [...(prepared.warnings ?? []), ...(validation.warnings ?? [])];
+    if (!validation.success) return { ...validation, value: null, warnings };
     const land: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint({
       ...ground,
       holes: landHoles,
     });
     const anchors: Record<string, IAutoMovieTransform> = Object.create(null);
-    const routes: IAutoMovieWorldRoute[] = grades.paths.map(
-      (path: ITerrainGradePath): IAutoMovieWorldRoute => {
-        admitTerrainRoute(path, land, rule);
+    const errors: IAutoMovieError[] = [];
+    const routes: IAutoMovieWorldRoute[] = [];
+    for (const path of grades.paths) {
+        const admitted = admitTerrainRoute(path, land, rule);
+        warnings.push(...(admitted.warnings ?? []));
+        if (!admitted.success) {
+          errors.push(...admitted.errors);
+          continue;
+        }
         anchors[`paths/${path.name}/start`] = frameTerrainRouteEnd(
           path,
           rule,
@@ -180,7 +188,7 @@ export function terrainEnvironmentArchetype(
           path.points.length - 1,
           -1,
         );
-        return {
+        routes.push({
           id: path.id,
           waypoints: path.points.map(
             ({
@@ -192,9 +200,8 @@ export function terrainEnvironmentArchetype(
             }),
           ),
           allowedFormationWidth: path.radius * 2,
-        };
-      },
-    );
+        });
+    }
     const contains: (x: number, z: number) => boolean =
       AutoMovieEngineSpace.prepareFootprintContains(land);
     const heightAt: (x: number, z: number) => number =
@@ -202,10 +209,14 @@ export function terrainEnvironmentArchetype(
     for (const [name, { x, z }] of Object.entries(recipe.amenities ?? {})) {
       const wx: number = origin.x + x;
       const wz: number = origin.z + z;
-      if (!contains(wx, wz))
-        throw new Error(
-          `Terrain amenity "${context.id}/amenities/${name}" must rest on parcel land.`,
-        );
+      if (!contains(wx, wz)) {
+        errors.push(createArchetypeError({
+          kind: "site", archetype: context.id, axis: `amenities.${name}`, value: { x, z },
+          reason: `Terrain amenity "${context.id}/amenities/${name}" must rest on parcel land.`,
+          fix: "Move the amenity onto the parcel's usable land.",
+        }));
+        continue;
+      }
       anchors[`amenities/${name}`] = {
         ...context.frame,
         translation: {
@@ -227,6 +238,9 @@ export function terrainEnvironmentArchetype(
       rule,
       grades.protectedArea,
     );
+    warnings.push(...(trees.warnings ?? []), ...(woods.warnings ?? []));
+    if (!trees.success) errors.push(...trees.errors);
+    if (!woods.success) errors.push(...woods.errors);
     const value: IAutoMovieEnvironmentContribution = {
       anchors,
       spaces: [space],
@@ -238,9 +252,9 @@ export function terrainEnvironmentArchetype(
             space.walkable.includes(surface.id),
           ),
       ),
-      instanceSets: [...trees.instanceSets, ...woods.instanceSets],
-      models: [...trees.models, ...woods.models],
+      instanceSets: [...(trees.value?.instanceSets ?? []), ...(woods.value?.instanceSets ?? [])],
+      models: [...(trees.value?.models ?? []), ...(woods.value?.models ?? [])],
     };
-    return { success: true, value, warnings: prepared.warnings };
+    return errors.length === 0 ? { success: true, value, warnings } : { success: false, value, errors, warnings };
   };
 }
