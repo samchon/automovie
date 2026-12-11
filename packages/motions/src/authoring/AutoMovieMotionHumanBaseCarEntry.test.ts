@@ -17,11 +17,12 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** The stock sedan's driver seat and opening at the origin. */
 function driver(): IAutoMovieMotionHumanTravelCar.IParams {
-  const model: ReturnType<typeof AutoMovieArchetypeCar.create> =
-    AutoMovieArchetypeCar.create({ kind: "sedan" });
+  const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["data"] =
+    requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
   const placement: IAutoMovieMotionHumanObject.IPlacement = {
     at: { x: 0, y: 0, z: 0 },
     yaw: 0,

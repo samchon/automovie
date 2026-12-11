@@ -24,6 +24,7 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 
 /** Prepare the car-entry plan for playback on the plan's own clock. */
 function getIn(
@@ -63,8 +64,8 @@ function getIn(
 describe("humanTravelCarGetIn", () => {
   test("ducks through the stock opening and leaves the reach key without a hand jump", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const model: ReturnType<typeof AutoMovieArchetypeCar.create> =
-      AutoMovieArchetypeCar.create({ kind: "sedan" });
+    const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["data"] =
+      requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
     const placement: IAutoMovieMotionHumanObject.IPlacement = {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,

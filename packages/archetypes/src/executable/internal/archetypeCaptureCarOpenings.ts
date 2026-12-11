@@ -4,6 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Rear-access states of every coarse car class, without a performer.
@@ -26,8 +27,8 @@ export function archetypeCaptureCarOpenings(): IArchetypeCaptureSubject {
   ]);
   const members: Record<string, AutoMovieArchetype> = {};
   for (const kind of AutoMovieArchetypeCar.KINDS) {
-    const car: ReturnType<typeof AutoMovieArchetypeCar.create> =
-      AutoMovieArchetypeCar.create({ kind }, 17);
+    const car: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["data"] =
+      requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind }, 17));
     const movements: Partial<Record<AutoMovieArchetypeCar.Affordance, number>> =
       {};
     for (const id of selected) {

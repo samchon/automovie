@@ -56,14 +56,13 @@ export namespace AutoMovieArchetypeCar {
    * @param seed The seed that picks the model and its tyre and draws every
    *   dimension left free inside its band; absent, the first model and tyre,
    *   and each dimension the middle of its band.
-   * @returns The car.
-   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band
-   *   or one the class lacks, or a model or tyre the class does not offer.
+   * @returns The car or independent findings for its model, tyre, driving side
+   *   and authored dimensions.
    */
   export function create(
     params: AutoMovieArchetypeCar.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   > {

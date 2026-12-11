@@ -1,3 +1,17 @@
+# src/vehicles/AutoMovieArchetypeDoubleScull.ts#AutoMovieArchetypeDoubleScull.create
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The shell faces +Z at its reference waterline. The fixed figures are metres or kilograms. Each conflicting override has an input path in the construction result.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The stock bands fix a single hull and oar geometry. The shared draw reports all overrides outside these bands before building either station.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+One pass checks the figures. The admitted hull and each of the two matching scull stations are emitted once.
+
 # src/vehicles/AutoMovieArchetypeDoubleScull.ts#AutoMovieArchetypeDoubleScull.vehicle
 
 ## @evidence contracts/development/common.md#meaningful-documentation

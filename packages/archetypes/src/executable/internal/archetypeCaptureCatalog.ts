@@ -290,7 +290,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "car",
           AutoMovieArchetypeCar.KINDS,
           (kind: AutoMovieArchetypeCar.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeCar.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind })),
         ),
         bicycle: AutoMovieArchetypeBicycle.create(),
         ...archetypeCaptureKinds(
@@ -511,7 +511,7 @@ export function archetypeCaptureCatalog(): Readonly<
         }).articulate({
           hinge: 150,
         }),
-        "car-doors-open": AutoMovieArchetypeCar.create({ kind: "sedan" }).articulate({
+        "car-doors-open": requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" })).articulate({
           driverDoor: 65,
           passengerDoor: 30,
           wheel: 90,

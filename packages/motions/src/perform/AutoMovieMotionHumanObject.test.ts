@@ -37,6 +37,7 @@ import {
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 describe("perform human object", () => {
   /**
@@ -1236,7 +1237,7 @@ describe("perform hold ownership", () => {
  */
 describe("AutoMovieMotionHumanObject.articulateSite", () => {
   test("projects a model's narrow site and yields to authored providers", () => {
-    const car = AutoMovieArchetypeCar.create({ kind: "hatchback" });
+    const car = requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "hatchback" }));
     const prop = AutoMovieMotionHumanObject.prop("car", car, {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,

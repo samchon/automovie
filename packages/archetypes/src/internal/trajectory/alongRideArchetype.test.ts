@@ -10,6 +10,7 @@ import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { alongRideArchetype } from "./alongRideArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const CAR = AutoMovieArchetypeElevator.create(undefined, 7);
 const OTHER = AutoMovieArchetypeElevator.create(undefined, 8);
@@ -107,7 +108,7 @@ test("reads a narrow contact frame equal to the full posed model's at shuffled, 
 });
 
 test("poses the supplied full model only for a frame its narrow callback does not give", (): void => {
-  const car = AutoMovieArchetypeCar.create({ kind: "hatchback" });
+  const car = requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "hatchback" }));
   let full: number = 0;
   const ride = alongRideArchetype(car, TURN, (state) => ({
     get archetype(): typeof car {

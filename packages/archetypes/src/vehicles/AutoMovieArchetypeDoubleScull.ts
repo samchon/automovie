@@ -25,14 +25,13 @@ export namespace AutoMovieArchetypeDoubleScull {
    *
    * @param params Optional scene ID and fixed values in metres or kilograms.
    * @param seed Optional seed for the factory. The dimension bands are fixed.
-   * @returns The hull, two sliding seats, four footplates, and four sculls.
-   * @throws {AutoMovieArchetypeRefusal} For a value other than the fixed
-   *   figure.
+   * @returns The hull and its two articulated stations, or all invalid
+   *   overrides of the fixed figures.
    */
   export function create(
     params: AutoMovieArchetypeDoubleScull.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeDoubleScull.Affordance,
     AutoMovieArchetypeDoubleScull.Dimension
   > {
