@@ -1,5 +1,6 @@
 import type { AutoMovieViolationKind } from "../validation/AutoMovieViolationKind";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
+import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 
 /** An authored value that breaches an engine constraint. */
 export interface IAutoMovieConstraintError
@@ -9,6 +10,15 @@ export interface IAutoMovieConstraintError
 
   /** Refinement-graph node where the authored constraint was checked. */
   readonly node?: string;
+
+  /** The named condition reported by the numerical operation. */
+  readonly cause?: string;
+
+  /** The input or measured axis identified by the operation. */
+  readonly axis?: string;
+
+  /** The feasible inputs when the operation measured them. */
+  readonly feasible?: IAutoMovieErrorFeasible | null;
 
   /** Why a quadratic program produced no minimizer. */
   readonly quadraticStatus?: IAutoMovieConstraintError.QuadraticStatus;

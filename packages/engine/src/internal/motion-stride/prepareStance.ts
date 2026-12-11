@@ -14,7 +14,6 @@ import type { IIndexed } from "./IIndexed";
 import type { IRanged } from "./IRanged";
 import type { IStanceResult } from "./IStanceResult";
 import { prepareRanged } from "./prepareRanged";
-import { readStrideError } from "./readStrideError";
 
 /**
  * A window's stance: its plant under the carrier's point `mount` at the
@@ -58,23 +57,20 @@ export function prepareStance(
       );
       return fitted.success
         ? {
-            success: true,
+            ...fitted,
             value: { index, start, end, heading, ...fitted.value },
           }
         : {
-            success: false,
-            value: null,
-            errors: [{
-              ...readStrideError(
-                "physics",
-                "foothold",
-                search.radius,
-                "A holding foothold within the stance's range.",
-                `stance ${index} at ${start} s: ${fitted.reason}`,
-                "Adjust the stance, surface or foothold search to allow a supported plant.",
-              ),
-              location: { filmTime: middle, point },
-            }],
+            ...fitted,
+            errors: fitted.errors.map((error) => ({
+              ...error,
+              reason: `stance ${index} at ${start} s: ${error.reason}`,
+              location: {
+                ...error.location,
+                filmTime: error.location?.filmTime ?? middle,
+                point: error.location?.point ?? point,
+              },
+            })),
           };
     }
     const support: IAutoMovieWorldGroundSample | undefined = ground.sample?.(
