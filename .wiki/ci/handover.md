@@ -47,7 +47,7 @@ Finished and verified: 6c2901ad8e and 2c8cb6aca6 (#5068, `test-run` 48465049812 
 | Item | State | Next step | Blocked on |
 | --- | --- | --- | --- |
 | 48512320228 | cancelled, log unread | Read the unit suites' failures and the integration step's last lines once (`gh run view 48512320228 --log` with `grep`), record them as inventory round 16, and send each red to its owner. If a scenario hung, bound the integration step with `timeout-minutes` in `test-run.yml` (no tolerance is weakened by a bound) and fix the scenario at its cause | none |
-| CI duty | 48512320436 and 48502173580 unread | Read each once, record reds in inventory, route them | none |
+| Retained capture evidence | 48512320436 and 48502173580 unread as of this handover | Consult these historical runs when investigating a matching defect | none |
 | Verification round | none since 18:09 | Once the peers' landing commits are in the tree and a lock slot is free, one background run: gallery vitest (`ArchetypeRegistry`, `sceneChecks`, `MotionInventory`, `PlaygroundObjects`, `playgroundVehicleTrajectory`, `SceneBuildTypes`, `SceneStatus`), website vitest (`BakeJobs`, `MOTION_SOLO_TRIALS`, `digestSceneComposition`, `createTakeClient`), `check:archetype-family-exports`, the bake over the scene and trial set below, then posters and the catalogue check | the peers' commits; a free slot |
 | #4882 | 41 internal imports remained in `MotionInventory.ts` at 17:51, each an act its owner has not published | Verify d53204737e and 2ac61d6e0c; bind each remaining act in the push that publishes it | every owner's public act |
 | #4883 | resolved: 8a4bda2657 | none; awaits merge | none |
@@ -55,7 +55,7 @@ Finished and verified: 6c2901ad8e and 2c8cb6aca6 (#5068, `test-run` 48465049812 
 | #5005 | resolved, awaiting merge | Confirm master's first `website` run after the merge | the merge |
 | #5008, #5017 | 593292dc25 and 1169e5f7c4 committed; talking-hands, the timeouts and rescue's 4 GB heap are motion-core's | Verify in the next complete `website` run; check the take profile with knights alone under a 30 s budget | the round; motion-core's causes |
 | #5009 | step 3: Wardrobe, Object and Terrain still called `assertTakeClean` at 19:10 | Audit each owner's commit; delete `assertTakeClean` with its last caller | the suite owners |
-| #5033 | every campaign-only item is listed in [inventory.md](inventory.md#campaign-only-ci-remove-before-merging-pr-5016) | Last, when every other check is green: delete `campaign-capture.yml` and `campaign-cli-startup.yml` and drop the `campaign-only` conditions | every other check green |
+| #5033 | Capture CI removed by the user's later order. [Remaining campaign items](inventory.md#campaign-only-ci-remove-before-merging-pr-5016) | Resolve the remaining campaign workflow and concurrency conditions before merging | campaign verification |
 | #5057 (gallery side) | b597104ece committed | Verify on the next green `test-build` and `test-run` | the other reds |
 | #5068 | all four scenarios pass in CI (48465049812) | The user decides on the `running.md` row below | the user |
 | #5099 | accepted; design and classification on [entity-laws.md](entity-laws.md); no code written | Build `IObject.law`, the law runner that returns an `ArchetypeRegistry.IRide`, the take path with no performer, the entity setting, the scenes and the typed law inventory with its test, starting with the seven laws `entityArchetypePairing.test.ts` already composes | none |

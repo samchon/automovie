@@ -276,10 +276,9 @@ The bake reports authored refusals, unexpected refusals, worker failures and tim
 | Where | What | Why |
 | --- | --- | --- |
 | `cancel-in-progress` of `build`, `e2e`, `test-build`, `test-run`, `website` | `&& github.head_ref != 'campaign/performance'` (lines tagged `campaign-only`) | many workers push every few minutes; cancelled runs never finished |
-| `.github/workflows/campaign-capture.yml` | every case's verdicts on the default heap, the round's software-drawn batch, and the rest animals, seats and entity archetypes (c1445bd7a1); artifacts `capture-logs` and `capture-media` | #4861, #4991, #5028 and the visual review of exercise, dance and mat |
-| `.github/workflows/campaign-cli-startup.yml` | the installed CLI's cold and warm `--version`, `--help`, `create` at merge base and head; capture, the scene render and the transparent render (`--background transparent`, its report kept as `render-transparent-report.json`), the step failing unless the scene render publishes `film.mp4` and the transparent render `film.mov` with a `layer` (render-perf's 14:19 request, #4982); dev-preview wall time and the SDK builds `automovie test` loads in a generated production; then `create --workspace`, `add`, a member build, `inspect`, `review` and `check --json` with each exit status and wall time (f378eeca14); last, two checks that fail the job: head's installed `--version`, `--help` and `create` under `NODE_DEBUG=module,esm` name no engine module, and `--version` and `--help` no `/node_modules/yaml/`, while `create`'s yaml count is only reported (#5019; the yaml column at scaffold-cli's 18:25 request), and each published ES entry of the public packages, installed from head's archives, exports its sibling CommonJS build's names (#5069) (scaffold-cli's 14:48 requests); artifact `cli-startup` | #5019, #5026, #5069, #4982 and the CLI end to end |
+| `.github/workflows/campaign-cli-startup.yml` | Installed CLI cold and warm timings at the merge base and head, time to the development preview's first canvas, workspace create and add, member build, inspect startup, `check --json`, SDK module identity and ES/CommonJS export parity. The `cli-startup` artifact retains text reports. | #5019, #5026, #5069 and installed CLI checks |
 
-`website.yml`'s `Unit tests` step stays (#4883). #5033 tracks the removal; every marker names it.
+The user ordered capture CI removal on 2026-12-11. The dedicated workflow and installed-production capture, recording and film-rendering steps were removed. Historical runs and their artifacts are listed below. Website's browser smoke and publication bake are ordinary product checks.
 
 ### Retained installed evidence
 
@@ -351,7 +350,7 @@ The `317c6e0cec` capture job completed with failure at 2026-12-11 11:07:26 KST. 
 
 At 11:35:56 KST on 2026-12-11, a local Gallery and Website verification sequence started on `007d0daf55` plus uncommitted changes. Gallery passed 18 tests. The same two horse-placement cases still failed, and the missing-surface regression timed out while the assertion formatted the full decoded water data. Website passed all six tests in the selected files. A shrub geometry change entered the shared tree during Gallery execution. At 11:43:15 the verification sequence and type watch stopped at the user's instruction to finish implementation first. The worker checks, selected bakes and poster inspection had no result. The machine reservation was omitted at startup and recorded after the audit. [Machine record](../architecture/machine-lock.md)
 
-`6ba861e9d2` checks that published entity tracks preserve motion, water and cloth. The bake uses these checks before changing the output, shares a computed take across identical compositions and retains a separate verdict for each scene. The strict surface comparisons use compact diagnostics. These changes await a single verification round over the combined implementation, including the coordinated type watch, Gallery and Website checks, worker phase, static bake and poster inspection, hosted suites and campaign captures. Campaign-only CI stays through that round as required by #5033.
+`6ba861e9d2` checks that published entity tracks preserve motion, water and cloth. The bake uses these checks before changing the output, shares a computed take across identical compositions and retains a separate verdict for each scene. The strict surface comparisons use compact diagnostics. These changes await the coordinated type watch, Gallery and Website checks, static bake and poster inspection, and hosted suites.
 
 `02a70b1152` connects Leg Day to the published wall sit, which places the back against the authored wall face. The scene's #4925 mark still names its missing bench-supported hip thrust. The #4945 Arm Wrestle mark also stays until the public mutual's per-role action has a playback template. Existing court guard and workout poses do not supply #4862's racket positions or #4965's live-ball traps.
 
@@ -365,7 +364,7 @@ At 11:35:56 KST on 2026-12-11, a local Gallery and Website verification sequence
 
 The source census at 13:28:56 KST on 2026-12-11, shared tip `6661242d28`, counted 23 missing command names, 17 source entries with `refusedUntil` and 14 planned records with filed needs. These include the distinct #4942 physical grappling scene, the #4945 per-role template and the variants still filed under #4862, #4931, #4933, #4935 and #4965. The old `entity-horse-cart`, `cavalry-charge` and `street-carriage` results still need a new run against the forefoot producer changes.
 
-The integrated round starts with the single test type watch and the coordinated Gallery and Website checks on the combined candidate. It exercises the real worker publication and retained-cache paths, the full hosted `test-build`, `test-run`, `website` and campaign capture jobs, and the published stills and playback for restored scenes. The workflow keeps #5033's checks until that campaign run has been reviewed. External productions under `examples` are deferred by the user.
+The integrated round starts with the single test type watch and the coordinated Gallery and Website checks on the combined candidate. It exercises worker publication and retained-cache paths through the hosted `test-build`, `test-run` and `website` jobs. The restored scenes still need direct inspection of their published stills and playback. The user deferred the external productions under `examples`.
 
 ### Source checkpoint at 14:30:47 KST on 2026-12-11
 
@@ -400,7 +399,7 @@ pnpm --filter @automovie/website test src/scenes/internal/scene-playback/bindSce
 pnpm --filter @automovie/website bake --jobs 1 --only '^scene (breakaway|tug-of-war)$'
 ```
 
-The combined head needs the full CI `test-build`, `test-run`, `website` and `campaign-capture` checks. The Website workflow checks every composed take, exports the baked site and runs its software-rendering smoke. Inspect the before-contact, separation and rest pictures for both carton seeds, and the rope contact pictures for the two published body compositions. Present runtime acceptance as pending until those recorded results exist. #5033's workflow cleanup comes after the campaign verification. The user deferred the external examples.
+The combined head needs the full CI `test-build`, `test-run` and `website` checks. The Website workflow checks every composed take, exports the baked site and runs its browser smoke. Inspect the before-contact, separation and rest pictures for both carton seeds, and the rope contact pictures for the two published body compositions. Runtime acceptance awaits these results. The user deferred the external examples.
 
 ## Hardcoding audit at the handover
 
