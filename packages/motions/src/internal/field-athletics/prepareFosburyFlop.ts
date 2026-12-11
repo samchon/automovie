@@ -32,7 +32,8 @@ export function prepareFosburyFlop(
   });
   const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [takeoff]);
   const turn: Omit<IAutoMovieMotionHumanFlight.IMeasureRotate, "release"> = {
-    somersaults: -0.25,
+    // A half yaw reverses the pitch axis in the rotation owner's order.
+    somersaults: p.twists === 0 ? -0.25 : 0.25,
     twists: p.twists,
     shape: "arch",
     velocity: p.velocity,

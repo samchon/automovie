@@ -40,6 +40,76 @@ The flight measures its ground-to-mat interval from the displayed take-off and t
 
 The push part is prepared once, feeds the flight measurement and stays the take-off writer. The measured interval determines its placement and the receiving window. The collision and compression calculations stay with their authoring commands.
 
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.implementHit
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Each stroke names the held implement, ball, two grips, impact frame and timing. The putt sends the ball along the level surface. The full swings add authored torso and wind-up keys.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The lead arm drives the correct model face through the target while the second grip follows its own physical site. The custody strike verifies tangency against the ball's declared collider before launching from the displayed position. It uses the authored outgoing velocity and a level putt rejects any vertical launch component.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The clock and base are prepared once. Each upper-body command fits only the channels it moves. Custody binds the face from the fitted carrying arm and prepares the admission only at impact.
+
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.ImplementHit
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The stroke is a level golf putt, full golf drive or baseball hit. Each branch supplies the physical contact and outgoing motion.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The full swing branches require the wind-up key and the trunk turn through the finish. The putt's branch supplies the same impact geometry and enforces level departure.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The branch chooses the sport and its working site while the common inputs are reused for the prepared strike.
+
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.IPutt
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The putt moves through a held club's face and leaves the ball-level trajectory to the prop flight.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The composer checks zero vertical velocity and the actual ball and club contact. The strike controls speed and through travel.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The putt needs the same impact contract as the other strokes and adds only its choice of sport.
+
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.IDrivenHit
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The drive and batting hit use an authored lead-arm wind-up, backswing and finish. The trunk turns are degrees and the finish cue is timed from impact.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The finish lies inside the authored recovery. The trunk and reach owners admit the authored angles against the actor's joint range and the material strike checks the selected face against the ball.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The two full strokes share the same wind-up and finish contract. Each chooses the existing surface of its own modeled implement.
+
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.IImplementImpact
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The common impact binds the held implement, supporting site, ball, framed face pose, positive cue lengths and speed. Follow-through is in metres and the ball's outgoing velocity is in world metres per second.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The action checks planted entry and the lead's existing custody. Reach and grip own fitted pose and the single spherical collider must meet the displayed striking surface before the ball can launch.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+These fields pass to existing stance, grip, turn, reach and custody commands. Collider dimensions and film tolerances remain with the model and contact owners.
+
 # src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.racket
 
 ## @evidence contracts/development/common.md#meaningful-documentation

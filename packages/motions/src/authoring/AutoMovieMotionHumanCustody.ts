@@ -277,7 +277,7 @@ export namespace AutoMovieMotionHumanCustody {
    *   angle aim with drag, or `reach` on `aim.elevation` when no launch at the
    *   requested angle reaches the target. A deflection requires restitution
    *   and an incoming flight moving into the effector at impact.
-   *   With `aim.contact: "sphere"`, the single sphere collider must also be
+   *   With `contact: "sphere"`, the single sphere collider must also be
    *   tangent to the displayed effector within the `contact.point` tolerance.
    */
   export function strike<Instant extends string>(

@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAthletics,
@@ -18,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRacket,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRelayPass,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,6 +43,7 @@ import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
 import { prepareFosburyFlop } from "../internal/field-athletics/prepareFosburyFlop";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
 import { prepareImplementAddress } from "../internal/racket-stroke/prepareImplementAddress";
+import { prepareImplementHit } from "../internal/racket-stroke/prepareImplementHit";
 import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -61,8 +64,8 @@ export namespace AutoMovieMotionHumanSport {
     /** The centre-of-mass launch velocity, world metres per second. */
     velocity: IAutoMovieVector3;
 
-    /** Turns about the long axis set by the run-up and bar orientation. */
-    twists: number;
+    /** A half turn to face back toward the run-up, or zero from a turned entry. */
+    twists: -0.5 | 0 | 0.5;
 
     /** A fixed arrival location on the mat. The natural ballistic location when absent. */
     to?: IAutoMovieMotionFrameTarget;
@@ -102,6 +105,86 @@ export namespace AutoMovieMotionHumanSport {
     context: IAutoMovieMotionHumanActionContext<IFosburyFlop>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareFosburyFlop(context);
+  }
+
+  /** A two-handed drive through a golf ball or baseball, or a level putt. */
+  export type ImplementHit = IPutt | IDrivenHit;
+
+  /** A level putt with the club's face normal aimed along the green. */
+  export interface IPutt extends IImplementImpact {
+    /** The sporting stroke. */
+    kind: "golfPutt";
+  }
+
+  /** A full swing driven through the contact and followed with the trunk. */
+  export interface IDrivenHit extends IImplementImpact {
+    /** The sporting stroke and the implement surface it uses. */
+    kind: "golfDrive" | "baseballHit";
+
+    /** The lead arm's posture as it winds the implement back. */
+    windup: IAutoMovieMotionHumanReach.IWindup;
+
+    /** Authored trunk turns in degrees, and seconds from impact to peak finish. */
+    turn: { backswing: number; finish: number; finishAfter: number };
+  }
+
+  /** The held implement and the physical contact shared by the three strokes. */
+  export interface IImplementImpact {
+    /** The implement already carried in its lead hand. */
+    tool: string;
+
+    /** The explicitly named lead hand when both hands entered holding it. */
+    hand?: AutoMovieHumanSide;
+
+    /** The actual ball after it has been placed or pitched. */
+    ball: string;
+
+    /** The supporting grip site and the motion it allows at the contact. */
+    support: { site: string; freedom: IAutoMovieMotionContactFreedom };
+
+    /** The desired working surface frame at impact, with +Y toward the ball. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** Seconds from entry to the supporting grasp. */
+    ready: number;
+
+    /** More seconds from that grasp to impact. */
+    swing: number;
+
+    /** Seconds to finish after impact. */
+    recovery: number;
+
+    /** Implement contact speed in metres per second. */
+    speed: number;
+
+    /** Travel beyond contact in metres along the target's +Y. */
+    follow: number;
+
+    /** Authored outgoing ball velocity in world metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** Optional forward hip hinge during the stroke in degrees. */
+    lean?: number;
+  }
+
+  /**
+   * Strike a real ball with a two-handed club or bat at the authored second.
+   *
+   * The lead hand drives the working face through contact and the supporting
+   * hand follows the implement's own site. The full drives add the authored
+   * trunk wind-up and finish. The putt leaves the ball with a level velocity.
+   * Custody admits tangency of the displayed working face and the actual ball.
+   *
+   * @param context The planted athlete, implement, ball and authored stroke.
+   * @returns The prepared stroke and ball launch with `impact` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} For invalid times, missing custody,
+   *   an airborne putt velocity or a refused reach, grip or material contact.
+   * @mechanics delegated
+   */
+  export function implementHit(
+    context: IAutoMovieMotionHumanActionContext<ImplementHit>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareImplementHit(context);
   }
 
   /**
@@ -349,7 +432,8 @@ export namespace AutoMovieMotionHumanSport {
           prop: p.ball,
           effector,
           time: "trap",
-          aim: { type: "deflect", restitution: 0, contact: "sphere" },
+          aim: { type: "deflect", restitution: 0 },
+          contact: "sphere",
         },
       );
     return AutoMovieMotionHumanAuthoring.prepare(context, {

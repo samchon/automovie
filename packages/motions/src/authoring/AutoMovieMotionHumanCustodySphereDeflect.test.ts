@@ -7,6 +7,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
@@ -74,7 +75,7 @@ test("checks the offset sphere's material tangency before deflection", async () 
   const tolerance: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "contact.point",
   }).value;
-  const strike = (gap: number) => {
+  const strike = (gap: number, aim: IAutoMovieMotionHumanCustody.IStrikeAim) => {
     const sample = (time: number): IAutoMovieRigidTransform => ({
       ...ball.frame,
       position: AutoMovieEngineVector3.addScaled(point, normal, gap + impact - time),
@@ -83,6 +84,7 @@ test("checks the offset sphere's material tangency before deflection", async () 
       ...context,
       prop: (subject) => ({
         ...context.prop(subject),
+        frame: sample,
         flightApproach: (time, before) => ({
           launch: incoming,
           frame: sample(time),
@@ -96,15 +98,21 @@ test("checks the offset sphere's material tangency before deflection", async () 
       prop: ball.subject,
       effector: { type: "chest" },
       time: "touch",
-      aim: { type: "deflect", restitution: 0, contact: "sphere" },
+      aim,
+      contact: "sphere",
     });
   };
-  const tangent = strike(0);
-  assert.deepEqual(tangent.launches[0]?.point, point);
-  assert.deepEqual(tangent.defaults.map(({ key }) => key), ["contact.point"]);
-  assert.throws(
-    () => strike(2 * tolerance),
-    (error: unknown) => error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "reach" && error.axis === "aim.contact",
-  );
+  for (const aim of [
+    { type: "deflect", restitution: 0 },
+    { type: "velocity", velocity: normal },
+  ] as const satisfies readonly IAutoMovieMotionHumanCustody.IStrikeAim[]) {
+    const tangent = strike(0, aim);
+    assert.deepEqual(tangent.launches[0]?.point, point);
+    assert.deepEqual(tangent.defaults.map(({ key }) => key), ["contact.point"]);
+    assert.throws(
+      () => strike(2 * tolerance, aim),
+      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "reach" && error.axis === "contact",
+    );
+  }
 });

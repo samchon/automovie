@@ -6,7 +6,7 @@ A loose prop starts its outgoing path at its displayed frame and the named secon
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-A deflection replaces the inward speed with the restitution-scaled outward speed and preserves tangent speed. The ball's tangent centre is one collider radius out along the displayed contact normal. The optional check compares that point with the collider centre in the incoming prop's rotated frame and refuses a miss without shifting the prop.
+A deflection replaces the inward speed with the restitution-scaled outward speed and preserves tangent speed. The ball's tangent centre is one collider radius out along the displayed contact normal. The optional check compares that point with the collider centre in the ball's displayed frame, including when the outgoing velocity is authored. A held implement's material face follows the hand that carries it.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

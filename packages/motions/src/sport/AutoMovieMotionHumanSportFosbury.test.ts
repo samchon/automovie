@@ -45,6 +45,7 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
     assert.equal(takeoff.mock.lastCall?.[1].feet, "right");
     assert.equal(measure.mock.lastCall?.[1].release, 0.25);
     assert.equal(rotate.mock.lastCall?.[1].landing, "body");
+    assert.equal(rotate.mock.lastCall?.[1].somersaults, 0.25);
     assert.equal(rotate.mock.lastCall?.[1].landingPlacement, "height");
     assert.equal(rotate.mock.lastCall?.[1].land, params.mat);
     assert.equal(landing.mock.lastCall?.[1].land, "back");

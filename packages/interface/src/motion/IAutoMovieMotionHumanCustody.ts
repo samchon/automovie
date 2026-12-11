@@ -613,11 +613,17 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The striking effector. */
     effector: IAutoMovieMotionHumanEffector;
 
+    /** The carrying hand when a held effector is named. */
+    hand?: AutoMovieHumanSide;
+
     /** The instant of impact. */
     time: Instant;
 
     /** Aimed flight, a stated velocity, or a deflection off the effector. */
     aim: IStrikeAim;
+
+    /** Require the single sphere collider to meet the displayed effector. */
+    contact?: "sphere";
   }
 
   /** Where a struck prop goes: a stated flight, or off the effector. */

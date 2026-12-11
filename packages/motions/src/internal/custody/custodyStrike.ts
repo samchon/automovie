@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
@@ -11,6 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { admitCustodySphereContact } from "../prop-custody/admitCustodySphereContact";
+import { prepareCustodyImpactFrame } from "../prop-custody/prepareCustodyImpactFrame";
 import { prepareCustodyStrikeRebound } from "../prop-custody/prepareCustodyStrikeRebound";
 import { admitTargetFlight } from "./admitTargetFlight";
 import { launchAimPoint } from "./launchAimPoint";
@@ -59,18 +62,35 @@ export function custodyStrike<Instant extends string>(
       fix: "give the strike's initial velocity",
     });
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
+  if (props.contact === "sphere" && sphere === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "contact",
+      value: props.prop,
+      reason: "the struck prop needs a single portable sphere collider",
+      fix: "strike a loose ball with one spherical collider",
+    });
   const rebound: ReturnType<typeof prepareCustodyStrikeRebound> | undefined =
     aim.type === "deflect"
-      ? prepareCustodyStrikeRebound(context, reader, props.effector, aim, time, sphere)
+      ? prepareCustodyStrikeRebound(context, reader, props.effector, aim, time, props.hand)
       : undefined;
   const frame: IAutoMovieRigidTransform = rebound?.frame ?? reader.frame(filmTime);
+  const contact: IAutoMovieMotionHumanDefault.IUse | undefined =
+    props.contact === "sphere" && sphere !== undefined
+      ? admitCustodySphereContact(
+          context,
+          frame,
+          rebound?.impact ?? prepareCustodyImpactFrame(context, props.effector, time, props.hand),
+          sphere,
+        )
+      : undefined;
   const velocity: IAutoMovieVector3 = aim.type === "deflect"
     ? rebound!.velocity
     : prepareAimed(
       context, aim,
     )(time, launchAimPoint(frame, sphere, aim.type)).velocity;
   return prepareHumanPart({
-    ...(rebound?.contact === undefined ? {} : { defaults: [rebound.contact] }),
+    ...(contact === undefined ? {} : { defaults: [contact] }),
     events: props.phases.events().some((event) => event.name === props.time)
       ? []
       : [{ name: props.time, time }],
