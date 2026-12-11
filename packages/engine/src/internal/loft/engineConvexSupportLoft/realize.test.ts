@@ -107,20 +107,22 @@ describe("realize", () => {
     refuses({ ...prism(), maxVertices: 7 }, /support-vertex-budget-exhausted:/);
   });
 
-  test("keeps the first lateral span when the second exceeds the vertex budget", () => {
-    const input = prism();
-    input.loft.spans.push({
-      interval: { lowerY: 4, upperY: 5 },
-      offsets: input.loft.spans[0]!.offsets,
-    });
-    input.maxCells = 8;
-    const result = realize(input);
-    assert.ok(!result.success);
-    assert.equal(result.errors[0]?.path, "$input.maxVertices");
-    assert.equal(result.value?.intervals, 1);
-    assert.equal(result.value?.mesh.indices!.length, 24);
-    assert.equal(result.value?.mesh.physicalVertices!.sources.length, 8);
-    assert.equal(result.value?.construction.length, 6);
+  test("keeps the first lateral span when the second exceeds a work budget", () => {
+    for (const [maxCells, path] of [[4, "$input.maxCells"], [8, "$input.maxVertices"]] as const) {
+      const input = prism();
+      input.loft.spans.push({
+        interval: { lowerY: 4, upperY: 5 },
+        offsets: input.loft.spans[0]!.offsets,
+      });
+      input.maxCells = maxCells;
+      const result = realize(input);
+      assert.ok(!result.success);
+      assert.equal(result.errors[0]?.path, path);
+      assert.equal(result.value?.intervals, 1);
+      assert.equal(result.value?.mesh.indices!.length, 24);
+      assert.equal(result.value?.mesh.physicalVertices!.sources.length, 8);
+      assert.equal(result.value?.construction.length, 6);
+    }
   });
 });
 

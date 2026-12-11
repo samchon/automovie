@@ -98,6 +98,13 @@ export function realize(
     input.maxEvents,
     input.maxCells,
   );
-  if (!plan.success) return plan;
-  return emitSupportLoft64(plan.value, input.topologyDomain, input.maxVertices);
+  if (plan.value === null) return { ...plan, value: null };
+  const emitted = emitSupportLoft64(plan.value, input.topologyDomain, input.maxVertices);
+  if (plan.success) return emitted;
+  return {
+    success: false,
+    value: emitted.value,
+    errors: [...plan.errors, ...(emitted.success ? [] : emitted.errors)],
+    warnings: [...(plan.warnings ?? []), ...(emitted.warnings ?? [])],
+  };
 }

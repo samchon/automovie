@@ -35,7 +35,11 @@ export function planSupportLoft64(
   tolerance: number,
   maxEvents: number,
   maxCells: number,
-): IAutoMovieResult<IAutoMovieSupportLoftPlan64, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<
+  IAutoMovieSupportLoftPlan64,
+  IAutoMovieGeometryError,
+  IAutoMovieSupportLoftPlan64 | null
+> {
   const normals: readonly (readonly [number, number])[] = loft.planes.map(
     (plane: IAutoMovieConvexSupportLoftPlane): [number, number] => plane.normal,
   );
@@ -51,7 +55,13 @@ export function planSupportLoft64(
       minimumDirectionSine,
     });
   let cells: number = 0;
+  function prefix(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
+  ): IAutoMovieResult.IFailure<IAutoMovieSupportLoftPlan64 | null, IAutoMovieGeometryError> {
+    return { ...failure, value: plan.spans.length === 0 ? null : plan };
+  }
   for (const [spanIndex, field] of loft.spans.entries()) {
+    let spanEvents: number = 0;
     const span: IAutoMovieSupportLoftSpanPlan64 = {
       field,
       curves: new Map(),
@@ -80,15 +90,16 @@ export function planSupportLoft64(
     function fail(
       reason: string,
       value: unknown,
-    ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-      return refuseGeometry("surface", reason, {
-        path: `$input.loft.spans[${spanIndex}]`,
+      path: string = `$input.loft.spans[${spanIndex}]`,
+    ): IAutoMovieResult.IFailure<IAutoMovieSupportLoftPlan64 | null, IAutoMovieGeometryError> {
+      return prefix(refuseGeometry("surface", reason, {
+        path,
         value,
-      });
+      }));
     }
     for (const phase of [0, 1]) {
       const end = section(phase);
-      if (!end.success) return end;
+      if (!end.success) return prefix(end);
     }
     for (let i: number = 0; i < normals.length; i++)
       for (let j: number = i + 1; j < normals.length; j++) {
@@ -245,10 +256,11 @@ export function planSupportLoft64(
           );
         station.triples.push(event.triple);
       } else {
-        if (++plan.events > maxEvents)
+        if (plan.events + ++spanEvents > maxEvents)
           return fail(
-            "support-event-budget-exhausted: no geometry emitted",
-            plan.events,
+            "support-event-budget-exhausted: the next event exceeds the station budget",
+            { maximum: maxEvents, required: plan.events + spanEvents },
+            "$input.maxEvents",
           );
         span.stations.push({ phase: event.phase, triples: [event.triple] });
       }
@@ -272,12 +284,12 @@ export function planSupportLoft64(
       if (before !== 0) {
         const event = section(before);
         if (!event.success) {
-          return {
+          return prefix({
             ...event,
             errors: event.errors.map((finding) => finding.reason.startsWith("unsupported-support-section:")
               ? { ...finding, reason: `unsupported-support-collapse: event section has no positive area. ${finding.reason}` }
               : finding),
-          };
+          });
         }
       }
       const middle: number = before + (after - before) / 2;
@@ -301,7 +313,7 @@ export function planSupportLoft64(
           middle,
         );
       const sampled = section(middle);
-      if (!sampled.success) return sampled;
+      if (!sampled.success) return prefix(sampled);
       const polygon = sampled.value;
       const pairs: string[] = polygon.map(
         (vertex: IAutoMovieSupportSectionVertex): string =>
@@ -334,7 +346,10 @@ export function planSupportLoft64(
       );
       cells += pairs.length * segments;
       if (cells > maxCells)
-        return fail("support-cell-budget-exhausted: no geometry emitted", cells);
+        return fail("support-cell-budget-exhausted: the next interval exceeds the cell budget",
+          { maximum: maxCells, required: cells },
+          "$input.maxCells",
+        );
       span.intervals.push({
         before: interval - 1,
         after: interval,
@@ -344,6 +359,7 @@ export function planSupportLoft64(
       });
     }
     plan.spans.push(span);
+    plan.events += spanEvents;
   }
   return { success: true, value: plan };
 }

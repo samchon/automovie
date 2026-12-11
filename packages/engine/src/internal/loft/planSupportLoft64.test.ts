@@ -63,6 +63,7 @@ describe("planSupportLoft64", () => {
     const rejected = planSupportLoft64(prism, 1e-6, 1e-6, 0, 3);
     assert.ok(!rejected.success);
     assert.equal(rejected.value, null);
-    assert.match(rejected.errors[0]!.reason, /support-cell-budget-exhausted: no geometry emitted/);
+    assert.equal(rejected.errors[0]?.path, "$input.maxCells");
+    assert.match(rejected.errors[0]!.reason, /support-cell-budget-exhausted: the next interval exceeds the cell budget/);
   });
 });

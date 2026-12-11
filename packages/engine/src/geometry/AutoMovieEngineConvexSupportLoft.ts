@@ -31,7 +31,7 @@ export namespace AutoMovieEngineConvexSupportLoft {
    * emitted. The chord bound covers interpolation only, not event isolation,
    * roundoff or source fit.
    *
-   * A failure during emission retains the completed lateral intervals, if any.
+   * A failure retains the completed lateral intervals, if any.
    */
   export function realize(
     input: IAutoMovieRealizeConvexSupportLoft.IInput,
