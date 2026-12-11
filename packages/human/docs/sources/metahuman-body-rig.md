@@ -22,7 +22,20 @@ The [joint shares](../../src/internal/body-rig/HUMAN_BODY_WEIGHTS_METAHUMAN.ts) 
 bias_j - (station - centre_j)^2 / (2 width_j^2) + concentration_j (cos(angle - centreAngle_j) - 1)
 ```
 
-The softmax within each family divides its original weight among the members. Each fit uses vertices carrying that family's weight. The table reports mean and maximum absolute errors by family. The largest measured share error is 0.242 on the upper arm. Those residuals concern the family partition before the four-influence limit. They give no bound on posed vertex error.
+The softmax within each family divides its original weight among the members. Eight helpers per side carry their children without a direct skin weight in the reference. These are the four arm and leg corrective roots and both twist parents on the upper arm and thigh. All 35 helpers per side with direct skin weights enter the partition.
+
+The following measurements use the published rounded fit on the reference mesh at rest. For every vertex with positive family weight `W`, compare the observed joint weight `w` with the model share `s`. The share error is `abs(w / W - s)`. The joint error is `abs(w - W s)`. The mean divides the sum of joint errors by the sum of `W` over the same vertex and joint pairs. A share can differ by nearly one at a vertex where its family carries little weight. The largest joint error is 0.2423 on the upper arm. These measurements precede the four-influence limit and give no bound on posed vertex error.
+
+| Family | Vertices | Weighted mean share error | Maximum share error | Maximum joint error |
+| --- | ---: | ---: | ---: | ---: |
+| Shoulder | 2,760 | 0.0280 | 0.6676 | 0.0782 |
+| Upper arm | 2,997 | 0.0269 | 0.9989 | 0.2423 |
+| Forearm | 2,630 | 0.0111 | 0.9655 | 0.1135 |
+| Hand | 1,401 | 0.0359 | 0.9992 | 0.1136 |
+| Thigh | 3,953 | 0.0199 | 1.0000 | 0.1622 |
+| Shank | 2,820 | 0.0166 | 1.0000 | 0.2326 |
+| Foot | 1,936 | 0.0070 | 0.9740 | 0.1438 |
+| Upper chest | 6,117 | 0.0161 | 0.6840 | 0.1862 |
 
 ## Pose examples
 

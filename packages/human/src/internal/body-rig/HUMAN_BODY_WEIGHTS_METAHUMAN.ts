@@ -8,15 +8,10 @@ import type { IHumanBodyWeightLaw } from "./IHumanBodyWeightLaw";
  * limbs' own joints carry none of it: MetaHuman's `upperarm`, `lowerarm`,
  * `thigh` and `calf` skin rides their correctives and twist joints.
  *
- * Fit residuals, the share-weighted mean and worst absolute share error:
- * - Shoulder: 0.0274, 0.078.
- * - UpperArm: 0.0263, 0.242.
- * - LowerArm: 0.0108, 0.113.
- * - Hand: 0.0357, 0.114.
- * - UpperLeg: 0.0196, 0.162.
- * - LowerLeg: 0.0165, 0.23.
- * - Foot: 0.0068, 0.145.
- * - UpperChest: 0.0161, 0.185.
+ * The source note gives the residuals of these rounded coefficients.
+ * The largest absolute joint weight error before truncation is 0.2423
+ * on the upper arm. Within a family with little weight the share error
+ * can approach one.
  *
  * Basis: Measured. Epic Games, Unreal Engine 5.8 MetaHuman plugin, the body
  * DNA (`MetaHumanCharacter/Content/Optional/Body/FixedCompatibility`) with
