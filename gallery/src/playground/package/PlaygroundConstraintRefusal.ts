@@ -10,6 +10,22 @@ export namespace PlaygroundConstraintRefusal {
   /** Record a finding at the first displayed frame where it occurs. */
   export type ObserveSample = (finding: IAutoMovieError) => void;
 
+  /** Retain the first occurrence of each sampled error and warning. */
+  export function prepareSampleObserver(
+    errors: IAutoMovieError[],
+    warnings: IAutoMovieError[],
+  ): ObserveSample {
+    const observed: Set<string> = new Set();
+    return (finding: IAutoMovieError): void => {
+      const key: string = JSON.stringify([
+        finding.domain, finding.kind, finding.severity, finding.location?.subject, finding.path, finding.reason,
+      ]);
+      if (observed.has(key)) return;
+      observed.add(key);
+      (finding.severity === "warning" ? warnings : errors).push(finding);
+    };
+  }
+
   /** Attach the displayed world witness to a sampled finding. */
   export function sampled<E extends IAutoMovieError>(
     error: E,

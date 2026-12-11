@@ -444,7 +444,7 @@ function rideFindingsSource(): string[] {
     "): void {",
     "  const findings = [...(result.success ? [] : result.errors), ...(result.warnings ?? [])];",
     "  for (const finding of findings) {",
-    "    const key = JSON.stringify([subject, finding.domain, finding.kind, finding.path, finding.reason]);",
+    "    const key = JSON.stringify([subject, finding.domain, finding.kind, finding.severity, finding.path, finding.reason]);",
     "    if (!rideFindings.has(key)) rideFindings.set(key, {",
     "      ...finding, location: { subject, filmTime, point, ...finding.location },",
     "    });",

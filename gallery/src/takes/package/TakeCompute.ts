@@ -216,13 +216,8 @@ export namespace TakeCompute {
       refusal: admissionRefusals([...errors, ...sampleErrors], [...warnings, ...sampleWarnings]),
       value: null,
     });
-    const sampleFindings = new Set<string>();
-    const sample = (finding: IAutoMovieError): void => {
-      const witness = `${finding.domain}:${finding.kind}:${finding.location?.subject}:${finding.path}:${finding.reason}`;
-      if (sampleFindings.has(witness)) return;
-      sampleFindings.add(witness);
-      (finding.severity === "warning" ? sampleWarnings : sampleErrors).push(finding);
-    };
+    const sample: PlaygroundConstraintRefusal.ObserveSample =
+      PlaygroundConstraintRefusal.prepareSampleObserver(sampleErrors, sampleWarnings);
     try {
       const waterSetup = playgroundWaterLaw.oceans(composition);
       warnings.push(...(waterSetup.warnings ?? []));

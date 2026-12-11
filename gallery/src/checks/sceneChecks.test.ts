@@ -1,9 +1,11 @@
 import { AutoMovieEngineSpace } from "@automovie/engine";
+import type { IAutoMovieError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { BakedTake } from "../baked/BakedTake";
 import { PlaygroundAddress } from "../playground/PlaygroundAddress";
+import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SCENES } from "../scenes/SCENES";
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
@@ -92,6 +94,25 @@ test("an admitted take keeps its warning witness through baking", (): void => {
     assert.equal(warning.location?.subject, "walker");
     assert(warning.location.point !== undefined);
   }
+});
+
+test("an earlier sampled warning does not hide a later error", (): void => {
+  const errors: IAutoMovieError[] = [];
+  const warnings: IAutoMovieError[] = [];
+  const observe = PlaygroundConstraintRefusal.prepareSampleObserver(errors, warnings);
+  const found = PlaygroundConstraintRefusal.finding(
+    "carrier", "travel", 2,
+    "The carrier exceeds its travel.", "Keep the carrier within its travel.",
+  );
+  const warning: IAutoMovieError = { ...found, severity: "warning" };
+  const firstWarning = PlaygroundConstraintRefusal.sampled(warning, "carrier", 1, { x: 0, y: 0, z: 1 });
+  const firstError = PlaygroundConstraintRefusal.sampled(found, "carrier", 3, { x: 0, y: 0, z: 3 });
+  observe(firstWarning);
+  observe(PlaygroundConstraintRefusal.sampled(warning, "carrier", 2, { x: 0, y: 0, z: 2 }));
+  observe(firstError);
+  observe(PlaygroundConstraintRefusal.sampled(found, "carrier", 4, { x: 0, y: 0, z: 4 }));
+  assert.deepEqual(warnings, [firstWarning]);
+  assert.deepEqual(errors, [firstError]);
 });
 
 describe("sceneChecks.CHECKS", () => {
