@@ -24,31 +24,28 @@ export function bakeImplicitInBetweens(input: {
   sample: (angle: number) => { vertices: Int32Array; shifts: Float64Array };
 }): { angle: number; vertices: Int32Array; shifts: Float64Array }[] {
   const { from, to, tolerance, limit } = input;
-  if (!(to > from)) throw new Error("In-betweens need an increasing angle range.");
-  const sampled: Map<number, ISample> = new Map();
-  const sample = (angle: number): ISample => {
-    const known: ISample | undefined = sampled.get(angle);
-    if (known !== undefined) return known;
-    const fresh: ISample = { angle, ...input.sample(angle) };
-    sampled.set(angle, fresh);
-    return fresh;
-  };
+  if (!(to > from))
+    throw new Error("In-betweens need an increasing angle range.");
+  function sample(angle: number): ISample {
+    return { angle, ...input.sample(angle) };
+  }
   const first: ISample = sample(from);
   const last: ISample = sample(to);
   const kept: ISample[] = [first, last];
-  const pending: [ISample, ISample][] = [[first, last]];
+  const pending: [ISample, ISample, ISample][] = [];
+  if (limit > 2) pending.push([first, sample((from + to) / 2), last]);
   while (pending.length > 0 && kept.length < limit) {
-    const [low, high] = pending.shift()!;
-    const span: number = high.angle - low.angle;
+    const [low, middle, high] = pending.shift()!;
+    const left: ISample = sample((low.angle + middle.angle) / 2);
+    const right: ISample = sample((middle.angle + high.angle) / 2);
     const worst: number = Math.max(
-      ...[0.25, 0.5, 0.75].map((share: number): number =>
-        deviation(low, high, share, sample(low.angle + share * span)),
-      ),
+      deviation(low, high, 0.25, left),
+      deviation(low, high, 0.5, middle),
+      deviation(low, high, 0.75, right),
     );
     if (worst <= tolerance) continue;
-    const middle: ISample = sample(low.angle + span / 2);
     kept.push(middle);
-    pending.push([low, middle], [middle, high]);
+    pending.push([low, left, middle], [middle, right, high]);
   }
   return kept.sort((a: ISample, b: ISample): number => a.angle - b.angle);
 }
@@ -60,7 +57,12 @@ interface ISample {
 }
 
 /** Largest distance between a sample and its ends' interpolation at `share`. */
-function deviation(low: ISample, high: ISample, share: number, inner: ISample): number {
+function deviation(
+  low: ISample,
+  high: ISample,
+  share: number,
+  inner: ISample,
+): number {
   const sum: Map<number, number[]> = new Map();
   for (const [source, weight] of [
     [low, 1 - share],

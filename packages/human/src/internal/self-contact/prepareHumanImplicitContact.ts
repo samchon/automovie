@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieSkinJoint,
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieImplicitRegion,
@@ -14,11 +13,14 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieMeshSkin,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
+
+import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 /**
  * Prepare the skin's implicit contact (Vaillant et al. 2013): one field per
@@ -52,34 +54,39 @@ export function prepareHumanImplicitContact(input: {
   coordinates: ArrayLike<number>;
   owners: readonly string[];
   lining: ReadonlySet<string>;
-}): { contact: IAutoMovieMeshContact | null; targets: IAutoMovieMeshMorphTarget[] } {
+}): {
+  contact: IAutoMovieMeshContact | null;
+  targets: IAutoMovieMeshMorphTarget[];
+} {
   const { mesh, skeleton, restBones } = input;
-  const skin = mesh.skin;
+  const skin: IAutoMovieMeshSkin | null = mesh.skin;
   if (skin === null || mesh.normals === null)
     throw new Error("Implicit contact needs a skinned mesh with normals.");
   // A mesh without indices lists its triangles as consecutive vertex triples.
   const triangles: ArrayLike<number> =
     mesh.indices ??
-    Int32Array.from({ length: mesh.positions.length / 3 }, (_, v: number): number => v);
+    Int32Array.from(
+      { length: mesh.positions.length / 3 },
+      (_, v: number): number => v,
+    );
   const normals: readonly number[] = mesh.normals;
   const helpers: readonly IAutoMovieHelperBone[] = skeleton.helpers ?? [];
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
-    skeleton.bones.map((b: IAutoMovieBone): [AutoMovieHumanoidBone, IAutoMovieBone] => [b.bone, b]),
+    skeleton.bones.map(
+      (b: IAutoMovieBone): [AutoMovieHumanoidBone, IAutoMovieBone] => [
+        b.bone,
+        b,
+      ],
+    ),
   );
-  const helperParents: Map<string, AutoMovieSkinJoint> = new Map(
-    helpers.map((h: IAutoMovieHelperBone): [string, AutoMovieSkinJoint] => [h.bone, h.parent]),
-  );
-  const humanoidOf = (joint: AutoMovieSkinJoint): AutoMovieHumanoidBone | null => {
-    let at: AutoMovieSkinJoint | undefined = joint;
-    while (at !== undefined && !bones.has(at as AutoMovieHumanoidBone)) at = helperParents.get(at);
-    return at === undefined ? null : (at as AutoMovieHumanoidBone);
-  };
-
   // The pairs by bone, kept where the skeleton has both bones.
   const declared = declarePairs(skeleton);
   const names: AutoMovieHumanoidBone[] = [];
   const numbers: Map<AutoMovieHumanoidBone, number> = new Map();
-  for (const pair of [...declared.baked.flatMap((b) => b.pairs), ...declared.resolved])
+  for (const pair of [
+    ...declared.baked.flatMap((b) => b.pairs),
+    ...declared.resolved,
+  ])
     for (const bone of pair)
       if (!numbers.has(bone)) {
         numbers.set(bone, names.length);
@@ -88,18 +95,22 @@ export function prepareHumanImplicitContact(input: {
 
   // Each vertex's region.
   const vertexCount: number = mesh.positions.length / 3;
-  const jointRegions: number[] = skin.joints.map((joint: AutoMovieSkinJoint): number => {
-    const bone: AutoMovieHumanoidBone | null = humanoidOf(joint);
-    return bone === null ? -1 : (numbers.get(bone) ?? -1);
-  });
-  const vertexRegions: number[] = new Array<number>(vertexCount).fill(-1);
-  for (let v: number = 0; v < vertexCount; ++v) {
-    if (input.lining.has(input.owners[input.coordinates[3 * v]!]!)) continue;
-    let strongest: number = 0;
-    for (let k: number = 1; k < 4; ++k)
-      if (skin.weights[4 * v + k]! > skin.weights[4 * v + strongest]!) strongest = k;
-    vertexRegions[v] = jointRegions[skin.boneIndices[4 * v + strongest]!]!;
-  }
+  const measured: ReturnType<typeof readHumanSelfContactRegions> =
+    readHumanSelfContactRegions({
+      skin,
+      helpers,
+      owners: input.owners,
+      coordinates: input.coordinates,
+      lining: input.lining,
+      parts: [],
+    });
+  const regionIndices: number[] = measured.regions.map(
+    (name: string): number => numbers.get(name as AutoMovieHumanoidBone) ?? -1,
+  );
+  const vertexRegions: number[] = Array.from(
+    measured.vertexRegions,
+    (region: number): number => regionIndices[region]!,
+  );
 
   // Each region's area, for its sample count.
   const area: Float64Array = new Float64Array(names.length);
@@ -130,7 +141,10 @@ export function prepareHumanImplicitContact(input: {
   const restOf = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
     restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === bone)!;
   const fields: (IAutoMovieImplicitRegion | null)[] = names.map(
-    (bone: AutoMovieHumanoidBone, r: number): IAutoMovieImplicitRegion | null => {
+    (
+      bone: AutoMovieHumanoidBone,
+      r: number,
+    ): IAutoMovieImplicitRegion | null => {
       const { segment, joined } = carrierSegment(bone, members[r]!);
       return AutoMovieEngineImplicitSkinning.fitRegion(
         p,
@@ -138,12 +152,18 @@ export function prepareHumanImplicitContact(input: {
         members[r]!,
         segment,
         joined,
-        Math.max(MIN_SAMPLES, Math.min(MAX_SAMPLES, Math.round(area[r]! / SPACING ** 2))),
+        Math.max(
+          MIN_SAMPLES,
+          Math.min(MAX_SAMPLES, Math.round(area[r]! / SPACING ** 2)),
+        ),
       );
     },
   );
-  const fitted = (pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone]): boolean =>
-    fields[numbers.get(pair[0])!] !== null && fields[numbers.get(pair[1])!] !== null;
+  const fitted = (
+    pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
+  ): boolean =>
+    fields[numbers.get(pair[0])!] !== null &&
+    fields[numbers.get(pair[1])!] !== null;
   const indexPair = (
     pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
   ): [number, number] => [numbers.get(pair[0])!, numbers.get(pair[1])!];
@@ -151,7 +171,13 @@ export function prepareHumanImplicitContact(input: {
   // Regions without a field resolve nothing; a placeholder keeps the indices.
   const regions: IAutoMovieImplicitRegion[] = fields.map(
     (field: IAutoMovieImplicitRegion | null): IAutoMovieImplicitRegion =>
-      field ?? { centres: [], alphas: [], betas: [], radius: 0, bounds: [0, 0, 0, 0, 0, 0] },
+      field ?? {
+        centres: [],
+        alphas: [],
+        betas: [],
+        radius: 0,
+        bounds: [0, 0, 0, 0, 0, 0],
+      },
   );
   const base: Omit<IAutoMovieMeshContact, "pairs"> = {
     regions,
@@ -173,25 +199,22 @@ export function prepareHumanImplicitContact(input: {
     input.jointAxes,
     input.restFrames,
   );
-  const readMorphs = AutoMovieEngineSkinning.prepareMorphTargetWeights(mesh.targets ?? []);
-  const skinInto = AutoMovieEngineSkinning.prepareSkinMeshInto(
-    mesh,
-    restBones,
-    helpers,
-    input.jointAxes,
+  const readMorphs = AutoMovieEngineSkinning.prepareMorphTargetWeights(
+    mesh.targets ?? [],
   );
-  const buffer: Float64Array = new Float64Array(p.length);
   const targets: IAutoMovieMeshMorphTarget[] = [];
   for (const baked of declared.baked) {
     const pairs: [number, number][] = baked.pairs.filter(fitted).map(indexPair);
-    const limit: number | undefined = bones.get(baked.bone)?.constraint?.flexion?.max;
+    const limit: number | undefined = bones.get(baked.bone)?.constraint?.flexion
+      ?.max;
     if (pairs.length === 0 || limit === undefined || !(limit > 0)) continue;
-    const project = AutoMovieEngineImplicitSkinning.prepareMeshContact(
-      { ...mesh, contact: { ...base, pairs } },
-      restBones,
-      helpers,
-      input.jointAxes,
-    );
+    const project: AutoMovieEngineImplicitSkinning.IProjectMeshContact =
+      AutoMovieEngineImplicitSkinning.prepareMeshContact(
+        { ...mesh, contact: { ...base, pairs } },
+        restBones,
+        helpers,
+        input.jointAxes,
+      ).instantiate();
     const kept = AutoMovieEngineImplicitSkinning.bakeInBetweens({
       from: 0,
       to: limit,
@@ -201,11 +224,16 @@ export function prepareHumanImplicitContact(input: {
         const placed: IAutoMoviePose = follow({
           skeleton: skeleton.id,
           root: null,
-          joints: [{ bone: baked.bone, flexion: angle, abduction: null, twist: null }],
+          joints: [
+            { bone: baked.bone, flexion: angle, abduction: null, twist: null },
+          ],
         });
         const posed: readonly IAutoMovieResolvedBone[] = resolve(placed);
-        skinInto(posed, buffer, readMorphs(placed), placed.helpers);
-        const { vertices, positions } = project(posed, buffer, placed.helpers);
+        const { vertices, positions } = project(
+          posed,
+          readMorphs(placed),
+          placed.helpers,
+        );
         return { vertices, shifts: positions };
       },
     });
@@ -214,7 +242,9 @@ export function prepareHumanImplicitContact(input: {
       const points = [
         ...(k > 0 ? [{ source: kept[k - 1]!.angle, output: 0 }] : []),
         { source: sample.angle, output: 1 },
-        ...(k + 1 < kept.length ? [{ source: kept[k + 1]!.angle, output: 0 }] : []),
+        ...(k + 1 < kept.length
+          ? [{ source: kept[k + 1]!.angle, output: 0 }]
+          : []),
       ];
       targets.push({
         name: `contact.${baked.bone}.${k}`,
@@ -226,7 +256,9 @@ export function prepareHumanImplicitContact(input: {
     });
   }
 
-  const resolved: [number, number][] = declared.resolved.filter(fitted).map(indexPair);
+  const resolved: [number, number][] = declared.resolved
+    .filter(fitted)
+    .map(indexPair);
   return {
     contact: resolved.length === 0 ? null : { ...base, pairs: resolved },
     targets,
@@ -242,7 +274,8 @@ export function prepareHumanImplicitContact(input: {
     vertices: readonly number[],
   ): { segment: number[] | null; joined: [boolean, boolean] } {
     const start = restOf(bone).worldPosition;
-    const parent: AutoMovieHumanoidBone | null = bones.get(bone)?.parent ?? null;
+    const parent: AutoMovieHumanoidBone | null =
+      bones.get(bone)?.parent ?? null;
     const children: IAutoMovieResolvedBone[] = skeleton.bones
       .filter((b: IAutoMovieBone): boolean => b.parent === bone)
       .map((b: IAutoMovieBone): IAutoMovieResolvedBone => restOf(b.bone));
@@ -253,12 +286,21 @@ export function prepareHumanImplicitContact(input: {
         end[1] = end[1]! + child.worldPosition.y / children.length;
         end[2] = end[2]! + child.worldPosition.z / children.length;
       }
-      if (Math.hypot(end[0]! - start.x, end[1]! - start.y, end[2]! - start.z) > 0)
-        return { segment: [start.x, start.y, start.z, ...end], joined: [parent !== null, true] };
+      if (
+        Math.hypot(end[0]! - start.x, end[1]! - start.y, end[2]! - start.z) > 0
+      )
+        return {
+          segment: [start.x, start.y, start.z, ...end],
+          joined: [parent !== null, true],
+        };
     }
     if (parent === null) return { segment: null, joined: [false, false] };
     const from = restOf(parent).worldPosition;
-    const axis: number[] = [start.x - from.x, start.y - from.y, start.z - from.z];
+    const axis: number[] = [
+      start.x - from.x,
+      start.y - from.y,
+      start.z - from.z,
+    ];
     const length: number = Math.hypot(axis[0]!, axis[1]!, axis[2]!);
     if (!(length > 0)) return { segment: null, joined: [false, false] };
     let reach: number = 0;
@@ -287,27 +329,46 @@ export function prepareHumanImplicitContact(input: {
 
 /** The contact pairs by bone, baked by one joint's flexion or resolved per pose. */
 function declarePairs(skeleton: Pick<IAutoMovieSkeleton, "bones">): {
-  baked: { bone: AutoMovieHumanoidBone; pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] }[];
+  baked: {
+    bone: AutoMovieHumanoidBone;
+    pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
+  }[];
   resolved: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
 } {
   const present: Set<AutoMovieHumanoidBone> = new Set(
     skeleton.bones.map((b: IAutoMovieBone): AutoMovieHumanoidBone => b.bone),
   );
-  const both = (pair: [AutoMovieHumanoidBone, AutoMovieHumanoidBone]): boolean =>
-    present.has(pair[0]) && present.has(pair[1]);
+  const both = (
+    pair: [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
+  ): boolean => present.has(pair[0]) && present.has(pair[1]);
   const sides = ["left", "right"] as const;
-  const baked: { bone: AutoMovieHumanoidBone; pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] }[] = [
-    ...sides.flatMap((side) => [
-      { bone: `${side}LowerArm` as const, pairs: [[`${side}LowerArm`, `${side}UpperArm`]] },
-      { bone: `${side}LowerLeg` as const, pairs: [[`${side}LowerLeg`, `${side}UpperLeg`]] },
-      {
-        bone: `${side}UpperLeg` as const,
-        pairs: [
-          [`${side}UpperLeg`, "hips"],
-          [`${side}UpperLeg`, "spine"],
-        ],
-      },
-    ] as { bone: AutoMovieHumanoidBone; pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] }[]),
+  const baked: {
+    bone: AutoMovieHumanoidBone;
+    pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
+  }[] = [
+    ...sides.flatMap(
+      (side) =>
+        [
+          {
+            bone: `${side}LowerArm` as const,
+            pairs: [[`${side}LowerArm`, `${side}UpperArm`]],
+          },
+          {
+            bone: `${side}LowerLeg` as const,
+            pairs: [[`${side}LowerLeg`, `${side}UpperLeg`]],
+          },
+          {
+            bone: `${side}UpperLeg` as const,
+            pairs: [
+              [`${side}UpperLeg`, "hips"],
+              [`${side}UpperLeg`, "spine"],
+            ],
+          },
+        ] as {
+          bone: AutoMovieHumanoidBone;
+          pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
+        }[],
+    ),
     {
       bone: "head",
       pairs: [
@@ -322,27 +383,46 @@ function declarePairs(skeleton: Pick<IAutoMovieSkeleton, "bones">): {
       .filter(
         (bone: AutoMovieHumanoidBone): boolean =>
           bone === `${side}Hand` ||
-          (bone.startsWith(side) && /(Thumb|Index|Middle|Ring|Little)/.test(bone)),
+          (bone.startsWith(side) &&
+            /(Thumb|Index|Middle|Ring|Little)/.test(bone)),
       );
   const resolved: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] = [
-    ...sides.flatMap((side): [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] => {
-      const other = side === "left" ? "right" : "left";
-      const torso: AutoMovieHumanoidBone[] = ["chest", "upperChest", "spine"];
-      const reach: AutoMovieHumanoidBone[] = [`${side}LowerArm`, ...hand(side)];
-      return [
-        // The arm on the torso in adduction.
-        ...[...torso, `${side}Shoulder` as const].map(
-          (region): [AutoMovieHumanoidBone, AutoMovieHumanoidBone] => [`${side}UpperArm`, region],
-        ),
-        // The forearm and the hand across the chest, onto the other arm and
-        // onto the face.
-        ...reach.flatMap((part): [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] =>
-          [...torso, `${other}Shoulder` as const, `${other}UpperArm` as const, "head" as const, "jaw" as const].map(
-            (region): [AutoMovieHumanoidBone, AutoMovieHumanoidBone] => [part, region],
+    ...sides.flatMap(
+      (side): [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] => {
+        const other = side === "left" ? "right" : "left";
+        const torso: AutoMovieHumanoidBone[] = ["chest", "upperChest", "spine"];
+        const reach: AutoMovieHumanoidBone[] = [
+          `${side}LowerArm`,
+          ...hand(side),
+        ];
+        return [
+          // The arm on the torso in adduction.
+          ...[...torso, `${side}Shoulder` as const].map(
+            (region): [AutoMovieHumanoidBone, AutoMovieHumanoidBone] => [
+              `${side}UpperArm`,
+              region,
+            ],
           ),
-        ),
-      ];
-    }),
+          // The forearm and the hand across the chest, onto the other arm and
+          // onto the face.
+          ...reach.flatMap(
+            (part): [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] =>
+              [
+                ...torso,
+                `${other}Shoulder` as const,
+                `${other}UpperArm` as const,
+                "head" as const,
+                "jaw" as const,
+              ].map(
+                (region): [AutoMovieHumanoidBone, AutoMovieHumanoidBone] => [
+                  part,
+                  region,
+                ],
+              ),
+          ),
+        ];
+      },
+    ),
     // The legs on each other.
     ["leftUpperLeg", "rightUpperLeg"],
     ["leftLowerLeg", "rightLowerLeg"],

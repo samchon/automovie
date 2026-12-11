@@ -52,15 +52,25 @@ export function prepareHumanSelfContact(
   // A mesh without indices lists its triangles as consecutive vertex triples.
   const triangles = (mesh: IAutoMovieMesh): ArrayLike<number> =>
     mesh.indices ??
-    Int32Array.from({ length: mesh.positions.length / 3 }, (_, v: number): number => v);
-  const pieces: ArrayLike<number>[] = [body, ...parts.map((part) => part.mesh)].map(triangles);
+    Int32Array.from(
+      { length: mesh.positions.length / 3 },
+      (_, v: number): number => v,
+    );
+  const pieces: ArrayLike<number>[] = [
+    body,
+    ...parts.map((part) => part.mesh),
+  ].map(triangles);
   const indices: Int32Array = new Int32Array(
-    pieces.reduce((sum: number, piece: ArrayLike<number>): number => sum + piece.length, 0),
+    pieces.reduce(
+      (sum: number, piece: ArrayLike<number>): number => sum + piece.length,
+      0,
+    ),
   );
   let triangleAt: number = 0;
   let vertexAt: number = 0;
   pieces.forEach((piece: ArrayLike<number>, at: number): void => {
-    for (let k: number = 0; k < piece.length; ++k) indices[triangleAt++] = piece[k]! + vertexAt;
+    for (let k: number = 0; k < piece.length; ++k)
+      indices[triangleAt++] = piece[k]! + vertexAt;
     vertexAt += (at === 0 ? body : parts[at - 1]!.mesh).positions.length / 3;
   });
   // The parts weld by position alone; a body vertex keeps its seam source.
@@ -76,6 +86,7 @@ export function prepareHumanSelfContact(
         };
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin: body.skin,
+    helpers: prepared.skeleton.helpers,
     owners: prepared.owners,
     coordinates: prepared.coordinates,
     lining: HUMAN_MOUTH_LINING_OWNERS,

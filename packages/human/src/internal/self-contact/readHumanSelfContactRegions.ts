@@ -1,4 +1,8 @@
-import type { IAutoMovieMeshSkin } from "@automovie/interface";
+import type {
+  IAutoMovieHelperBone,
+  IAutoMovieMeshSkin,
+  IAutoMovieSkinRollHelper,
+} from "@automovie/interface";
 
 /**
  * Split a skinned body and its parts into self-contact regions.
@@ -11,7 +15,11 @@ import type { IAutoMovieMeshSkin } from "@automovie/interface";
  * skin's joints first meet them, then `lining`, then the parts.
  */
 export function readHumanSelfContactRegions(input: {
-  skin: Pick<IAutoMovieMeshSkin, "joints" | "rollHelpers" | "boneIndices" | "weights">;
+  skin: Pick<
+    IAutoMovieMeshSkin,
+    "joints" | "rollHelpers" | "boneIndices" | "weights"
+  >;
+  helpers?: readonly Pick<IAutoMovieHelperBone, "bone" | "parent">[];
   owners: readonly string[];
   coordinates: ArrayLike<number>;
   lining: ReadonlySet<string>;
@@ -29,11 +37,16 @@ export function readHumanSelfContactRegions(input: {
     return found;
   };
   const rolled: Map<string, string> = new Map(
-    (input.skin.rollHelpers ?? []).map((helper): [string, string] => [
-      helper.name,
-      helper.parent,
-    ]),
+    (input.skin.rollHelpers ?? []).map(
+      (helper: IAutoMovieSkinRollHelper): [string, string] => [
+        helper.name,
+        helper.parent,
+      ],
+    ),
   );
+  // Skeleton helpers are parent-first. Follow them to the carrying body bone.
+  for (const helper of input.helpers ?? [])
+    rolled.set(helper.bone, rolled.get(helper.parent) ?? helper.parent);
   const jointRegions: number[] = input.skin.joints.map(
     (joint: string): number => number(rolled.get(joint) ?? joint),
   );
@@ -44,7 +57,10 @@ export function readHumanSelfContactRegions(input: {
   const bodyCount: number = input.coordinates.length / 3;
   const vertexRegions: Int32Array = new Int32Array(
     bodyCount +
-      input.parts.reduce((sum: number, part): number => sum + part.vertexCount, 0),
+      input.parts.reduce(
+        (sum: number, part): number => sum + part.vertexCount,
+        0,
+      ),
   );
   for (let v: number = 0; v < bodyCount; ++v) {
     if (ownerLining[input.coordinates[3 * v]!] === true) {
@@ -53,9 +69,12 @@ export function readHumanSelfContactRegions(input: {
     }
     let strongest: number = 0;
     for (let k: number = 1; k < 4; ++k)
-      if (input.skin.weights[4 * v + k]! > input.skin.weights[4 * v + strongest]!)
+      if (
+        input.skin.weights[4 * v + k]! > input.skin.weights[4 * v + strongest]!
+      )
         strongest = k;
-    vertexRegions[v] = jointRegions[input.skin.boneIndices[4 * v + strongest]!]!;
+    vertexRegions[v] =
+      jointRegions[input.skin.boneIndices[4 * v + strongest]!]!;
   }
   let at: number = bodyCount;
   for (const part of input.parts) {

@@ -45,7 +45,14 @@ export namespace AutoMovieEngineImplicitSkinning {
     joined: readonly [boolean, boolean],
     samples: number,
   ): IAutoMovieImplicitRegion | null {
-    return fitImplicitRegion(positions, normals, vertices, segment, joined, samples);
+    return fitImplicitRegion(
+      positions,
+      normals,
+      vertices,
+      segment,
+      joined,
+      samples,
+    );
   }
 
   /**
@@ -68,7 +75,12 @@ export namespace AutoMovieEngineImplicitSkinning {
    * @returns The projection of posed positions under posed bones: the moved
    *   vertices in increasing order and their posed displacements.
    */
-  export function prepareContact(input: {
+  export function prepareContact(input: IContactInput): IProjectContact {
+    return prepareImplicitContact(input);
+  }
+
+  /** Model-space fields, their carriers and the pairs to separate. */
+  export interface IContactInput {
     regions: readonly IAutoMovieImplicitRegion[];
     carriers: ArrayLike<number>;
     restBones: readonly IAutoMovieResolvedBone[];
@@ -76,11 +88,20 @@ export namespace AutoMovieEngineImplicitSkinning {
     vertexRegions: ArrayLike<number>;
     pairs: readonly (readonly [number, number])[];
     clearance: number;
-  }): (
-    posedBones: readonly IAutoMovieResolvedBone[],
-    positions: ArrayLike<number>,
-  ) => { vertices: Int32Array; shifts: Float64Array } {
-    return prepareImplicitContact(input);
+  }
+
+  /** Project a posed surface onto the creases of overlapping field pairs. */
+  export interface IProjectContact {
+    (
+      posedBones: readonly IAutoMovieResolvedBone[],
+      positions: ArrayLike<number>,
+    ): IProjection;
+  }
+
+  /** Sparse shifts of a posed surface, ordered by source index. */
+  export interface IProjection {
+    vertices: Int32Array;
+    shifts: Float64Array;
   }
 
   /**
@@ -91,21 +112,43 @@ export namespace AutoMovieEngineImplicitSkinning {
    * displacement, as a sparse target at weight 1, lands each moved vertex
    * exactly on its projection.
    *
-   * @returns The reader of a pose's posed bones, in the rest bones' order, its
-   *   skinned positions and its helper poses, giving the moved vertices in
-   *   increasing order, their rest displacements and their posed shifts.
+   * @returns The shared region data and a factory for independent poses.
    */
   export function prepareMeshContact(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
     helpers?: readonly IAutoMovieHelperBone[],
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  ): (
-    posed: readonly IAutoMovieResolvedBone[],
-    positions: ArrayLike<number>,
-    helperPoses?: readonly IAutoMovieHelperPose[],
-  ) => { vertices: Int32Array; positions: Float64Array; shifts: Float64Array } {
+  ): IMeshContact {
     return prepareMeshContactOwner(mesh, rest, helpers, jointAxes);
+  }
+
+  /** Bind a mutable projection workspace to one instance's joint axes. */
+  export interface IMeshContact {
+    instantiate(
+      axes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+    ): IProjectMeshContact;
+  }
+
+  /** Project the driven skin, before expressions, only where posed regions meet. */
+  export interface IProjectMeshContact {
+    (
+      posed: readonly IAutoMovieResolvedBone[],
+      driven?: readonly (number | undefined)[],
+      helperPoses?: readonly IAutoMovieHelperPose[],
+    ): IDisplacement;
+  }
+
+  /** Sparse displacements in the rest and posed frames, ordered by vertex. */
+  export interface IDisplacement {
+    /** Number of regions selected by the posed overlap gate. */
+    regions: number;
+    /** Original mesh indices, strictly increasing. */
+    vertices: Int32Array;
+    /** Rest-space morph deltas, xyz per vertex. */
+    positions: Float64Array;
+    /** Posed shifts, xyz per vertex. */
+    shifts: Float64Array;
   }
 
   /**
