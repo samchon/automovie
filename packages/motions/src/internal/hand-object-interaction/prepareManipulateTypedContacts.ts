@@ -11,7 +11,6 @@ import type {
 import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "../device-touch/human-typing-passage/TRAVEL";
 import { board as humanTypingPassageBoard } from "../device-touch/human-typing-passage/board";
 import { key as humanTypingPassageKey } from "../device-touch/human-typing-passage/key";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { manipulateTypingDigit } from "./manipulateTypingDigit";
 
 /** Place key contacts up to the first unavailable part of authored text. */
@@ -20,7 +19,7 @@ export function prepareManipulateTypedContacts(
   text: string,
 ): IAutoMovieResult<readonly IAutoMovieMotionHumanManipulate.IContactAt[], IAutoMovieMotionError, readonly IAutoMovieMotionHumanManipulate.IContactAt[] | null> {
   const layout: IAutoMovieResult<IAutoMovieMotionHumanTypeText.IBoard, IAutoMovieMotionError, null> =
-    readHumanValidation(context, () => humanTypingPassageBoard(context, context.params.prop));
+    humanTypingPassageBoard(context, context.params.prop);
   if (!layout.success) return layout;
   const board: IAutoMovieMotionHumanTypeText.IBoard = layout.value;
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
@@ -28,10 +27,12 @@ export function prepareManipulateTypedContacts(
   )(board.yaw);
   const digit: IAutoMovieMotionHumanManipulate.Finger | undefined = context.params.digit;
   const value: IAutoMovieMotionHumanManipulate.IContactAt[] = [];
+  const warnings: IAutoMovieMotionError[] = [...(layout.warnings ?? [])];
   for (const letter of text) {
     const key: IAutoMovieResult<IAutoMovieMotionHumanTypeText.IKeyResult, IAutoMovieMotionError, null> =
-      readHumanValidation(context, () => humanTypingPassageKey(letter));
-    if (!key.success) return { ...key, value };
+      humanTypingPassageKey(letter, context.offset);
+    warnings.push(...(key.warnings ?? []));
+    if (!key.success) return { ...key, value, ...notices() };
     const entry: ReturnType<typeof manipulateTypingDigit> = digit === undefined
       ? manipulateTypingDigit(letter.toLowerCase())
       : [key.value.side, digit];
@@ -46,5 +47,9 @@ export function prepareManipulateTypedContacts(
       depth: HUMAN_TYPING_PASSAGE_TRAVEL,
     });
   }
-  return { success: true, value };
+  return { success: true, value, ...notices() };
+
+  function notices(): Pick<ReturnType<typeof prepareManipulateTypedContacts>, "warnings"> {
+    return warnings.length === 0 ? {} : { warnings };
+  }
 }

@@ -207,7 +207,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function typeText(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydayTypeText> {
     return everydayTypeText(context);
   }
 
