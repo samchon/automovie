@@ -1189,7 +1189,6 @@ export type * from "./IAutoMovieMotionTimePlacement";
 export type * from "./IAutoMovieMotionToClip";
 export type * from "./IAutoMovieMotionTrajectory";
 export type * from "./IAutoMovieMotionTrajectoryClothoid";
-export type * from "./IAutoMovieMotionTrajectoryFailure";
 export type * from "./IAutoMovieMotionTrajectoryInterval";
 export type * from "./IAutoMovieMotionTrajectoryPartition";
 export type * from "./IAutoMovieMotionTrajectoryStraight";
