@@ -9,10 +9,13 @@ export interface IAutoMovieRenderInspectionDiagnosticsProps {
   /** The placed sample's inspection packet, when available. */
   diagnostics?: IAutoMovieInspectionDiagnostics | undefined;
 
-  /** An SDK validation result whose located findings can share this overlay. */
+  /** An SDK validation result supplying errors and warnings at world points. */
   validation?: IAutoMovieValidation<unknown>;
 
-  /** Shown film second for standalone validation. An inspection packet supplies its own second. */
+  /**
+   * Film second shown for standalone validation. Timed findings require a
+   * matching second. A placed inspection packet supplies its own clock.
+   */
   filmTime?: number;
 
   /** Render the scene once, through the caller's camera and target. */

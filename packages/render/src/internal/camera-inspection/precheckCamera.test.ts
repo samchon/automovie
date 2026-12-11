@@ -190,6 +190,7 @@ test("reads opaque blockers and side clipping through the mounted film without a
       ["occlusion", "pillar", 1, [2, 2]],
     ]);
     assert.deepEqual(result.warnings?.map((warning) => [warning.kind, warning.location?.filmTime]), [["clipped", 1]]);
+    assert.match(result.warnings?.[0]?.reason ?? "", /^In wide, /u);
     assert.ok(result.warnings?.[0]?.screenBox !== undefined && result.warnings[0].screenBox.maxY > 1);
     assert.equal(result.data.observations[3]?.result.framing, "possible");
     assert.equal(result.data.observations[3]?.result.occlusion.status, "witnesses");
@@ -309,7 +310,7 @@ test("places the active film camera on the output clock and transition handles o
   const live: number[] = [];
   const handles: [string, number, number][] = [];
   const coverage: [number, string, number][] = [];
-  await AutoMovieRenderInspectionCamera.precheckFilm("cut", {
+  const result: AutoMovieRenderInspectionCamera.IPrecheckResult = await AutoMovieRenderInspectionCamera.precheckFilm("cut", {
     fps: 24, durationSeconds: 2, width: 400, height: 400,
     create: async () => ({
       scene, camera,
@@ -346,5 +347,8 @@ test("places the active film camera on the output clock and transition handles o
   assert.deepEqual(coverage, [
     [0, "old", 2], [0.5, "old", 3], [1, "old", 4],
     [1, "next", 0.25], [1.5, "next", 0.75],
+  ]);
+  assert.deepEqual(result.warnings?.map(({ shot, reason }) => [shot, reason.endsWith(` in ${shot}`)]), [
+    ["old", true], ["old", true], ["old", true], ["next", true], ["next", true],
   ]);
 });

@@ -10,7 +10,16 @@ import { prepareCartoonFaceDriver } from "../internal/polygon-body/prepareCartoo
  * These marks express selected action units; they are not anatomical skin.
  */
 export namespace AutoMovieRenderHumanCartoon {
-  /** FACS names supported by the cartoon drawing. */
+  /**
+   * FACS names supported by the cartoon drawing.
+   *
+   * Brow and eye actions are `innerBrowRaiser` (AU1), `outerBrowRaiser` (AU2),
+   * `browLowerer` (AU4), `upperLidRaiser` (AU5), `cheekRaiser` (AU6),
+   * `lidTightener` (AU7), `lidDroop` (AU41) and `eyesClosed` (AU43).
+   * Mouth actions are `lipCornerPuller` (AU12), `lipCornerDepressor` (AU15),
+   * `lipStretcher` (AU20), `lipTightener` (AU23), `lipPressor` (AU24),
+   * `lipsPart` (AU25), `jawDrop` (AU26) and `mouthStretch` (AU27).
+   */
   export type ActionUnit =
     | "innerBrowRaiser"
     | "outerBrowRaiser"
@@ -106,8 +115,9 @@ export namespace AutoMovieRenderHumanCartoon {
     /**
      * Named scalar or bilateral [0,1] mouth actions. The supported lip names
      * are `lipCornerPuller`, `lipCornerDepressor`, `lipStretcher`,
-     * `lipTightener`, `lipPressor` and `lipsPart`. Nonzero intensities of the
-     * other names appear in the face's `unsupported` list.
+     * `lipTightener`, `lipPressor` and `lipsPart`. Nonzero `upperLipRaiser`,
+     * `lowerLipDepressor`, `chinRaiser`, `lipPucker`, `lipFunneler`, `lipSuck`
+     * and `cheekPuff` appear in the face's `unsupported` list.
      */
     lips?: Partial<
       Record<
@@ -208,9 +218,8 @@ export namespace AutoMovieRenderHumanCartoon {
    * positions. A supplied stock anchor replaces its mark's default site. The
    * marks form closed solids with fitted collision exclusions on a figure.
    *
-   * FACS actions use names such as `innerBrowRaiser` (AU1) and
-   * `lipCornerPuller` (AU12), listed in {@link SUPPORTED_UNITS}. Gaze moves the
-   * pupils, and jaw displacement moves the mouth marks.
+   * Use the FACS names in {@link ActionUnit} and {@link SUPPORTED_UNITS}.
+   * Gaze moves the pupils, and jaw displacement moves the mouth marks.
    *
    * @param head Local polygon bounds and front query, with optional anchors.
    * @param expression Sided action units; omission means neutral.

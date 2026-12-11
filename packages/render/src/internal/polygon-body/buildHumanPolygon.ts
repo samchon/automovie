@@ -42,10 +42,8 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  * modules can overlap or separate when posed; this is not skin binding or a
  * watertight skin.
  *
- * The blockout stays deliberately simple: a fix corrects a wrong value (a
- * radius, a length, a frame) within the same primitives and section count,
- * never adds geometry, smoothing, anatomy or realism, because its job is a
- * cheap, deterministic silhouette for motion checks and diffusion hints.
+ * The chest uses an intermediate shoulder section and the hinged limb ends
+ * include bevel sections to soften the seam of the rigid silhouette.
  *
  * The head attachment uses the head joint's rest axes: +X forward, +Y up and +Z
  * left. Its bounds describe the emitted polygon, before the posed transform.

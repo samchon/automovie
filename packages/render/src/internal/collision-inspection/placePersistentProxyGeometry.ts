@@ -36,6 +36,7 @@ const UNBOUNDED_SURFACE_BUDGET: ICollectCollisionPartsBudget = {
 export function placePersistentProxyGeometry(
   proxy: IPersistentBodyProxy,
   readings: ICollisionGeometryReadings,
+  stock: boolean = supportsStockDisplayedMaterial(proxy.mesh, "collision"),
 ): void {
   const mesh: THREE.Mesh = proxy.mesh;
   proxy.geometry = mesh.geometry;
@@ -47,7 +48,7 @@ export function placePersistentProxyGeometry(
   proxy.reason = undefined;
   proxy.bounded = false;
 
-  proxy.stock = supportsStockDisplayedMaterial(mesh);
+  proxy.stock = stock;
   if (!proxy.stock) return setUnbounded(proxy, "custom-appearance");
   if (mesh.geometry.morphAttributes.position?.length)
     return setUnbounded(proxy, "morph-targets");

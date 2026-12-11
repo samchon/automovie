@@ -1,0 +1,27 @@
+# src/scene/AutoMovieRenderInspectionCamera.ts#AutoMovieRenderInspectionCamera.precheck
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The check samples placed film-camera states, returns camera findings by shot and describes measured visibility and framing in the retained report. The shot labels are carried in both structured findings and plain warning text.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+Each planned instant lies inside its shot interval. The checker reads the resolved target and camera from that placement and compares the blocked ray share, projected edge margins and scale against authored limits. It records uncertain coverage, retaining the complete observations on failure. It groups contiguous severe occlusions by subject and blocker and keeps their strongest witness.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Each sampled placement prepares the camera ray scene once for all its target requirements. It keeps the resulting reports, and no renderer or GPU frame is allocated. The caller can set the sample rate and triangle budget.
+
+# src/scene/AutoMovieRenderInspectionCamera.ts#AutoMovieRenderInspectionCamera.precheckFilm
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The film entry adapts a mounted production's camera placement and timed targets. It reports CPU camera observations and disposes the temporary production mount.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The film adapter uses the playback entry and the same placement path as the draw host. The active cut samples the film second and transition handles use their shot-local time. The camera retains the film's aspect before the shared precheck reads each target.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The adapter acquires one production mount and prepares its target resolution on the first placement. Every sample then uses that mount, and a `finally` releases it whether sampling succeeds or throws.

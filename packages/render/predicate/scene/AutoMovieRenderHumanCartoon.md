@@ -1,0 +1,61 @@
+# src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.ActionUnit
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Each admitted label has its FACS number in the declaration. The runtime table supplies the public readonly unit list.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The literal union gives each supported semantic activation one name. The number table satisfies a complete record of the union, so a missing name or unsupported label is rejected at compile time.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The union names the channels this drawing consumes. The separate list exposes those same channels for caller enumeration without exporting the internal numeric lookup.
+
+# src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.SUPPORTED_UNITS
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The list is documented as the exact names accepted by the drawing and is frozen when the runtime table is read.
+
+# src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.IExpressionMouth
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The type names supported lip activations, the admitted intensity interval and unsupported requests preserved in the figure's report.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A scalar supplies the same intensity to each side or a pair sets them separately. The face builder validates the interval and duplicate channel-side assignments before constructing marks. Uninterpreted tongue and viseme requests retain only their availability in the report.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Layering familiar mouth actions uses the same channels as general FACS input. Explicit unsupported reporting lets a caller detect a request the cartoon cannot represent.
+
+# src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.prepareDriver
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The preparation inputs identify the actor seed, film clock, sampled world target and non-overlapping cues. Its result is a read-any-second face track using the caller's actual head transform.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+Cues interpolate between admitted sided intensities with smoothstep over their authored intervals. The seeded blink selects one onset per task-dependent mean interval using the Bentivoglio rates documented at the implementation. Closing uses 80 ms and reopening 160 ms. Gaze applies the inverse head rotation before converting yaw and pitch to the documented signed limits.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The driver admits and expands cue channels during preparation. A read finds its cue by binary search and samples a bounded number of supported action channels. Blink onset depends on the interval index and seed, so seeking retains no previous frame or timer.
+
+# src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.buildFace
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The entry names the attachment frame and units, surface query, FACS labels, owned geometry and unsupported report. The caller supplies a valid head with positive bounds and unique action assignments per side.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+Each mark is projected onto the actual head front in local coordinates. Brow and lip strokes close their endpoint rings and the open mouth has paired front and back faces plus its boundary wall. The figure registers those marks and excludes fitted contacts to the head and one another.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Building a face creates one bounded set of mark geometries using the fixed tessellation. The returned disposer owns those geometries and the three shared materials. The integrated figure calls the builder only when a shape input changes.

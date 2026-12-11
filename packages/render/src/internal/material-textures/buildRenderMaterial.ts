@@ -13,6 +13,7 @@ import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurface
 import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
+import { AUTHORED_BLEND } from "./AUTHORED_BLEND";
 import { resolveMaterialTexture } from "./resolveMaterialTexture";
 
 /** Build one owned Three physical material for a canonical material record. */
@@ -61,6 +62,7 @@ export function buildRenderMaterial(
           sheenRoughness: material.sheen?.roughness ?? 1,
         }),
       );
+      if (alphaMode === "blend") std.userData[AUTHORED_BLEND] = true;
       if (material.sheen !== undefined)
         std.sheenColor.setRGB(
           material.sheen.color.r,

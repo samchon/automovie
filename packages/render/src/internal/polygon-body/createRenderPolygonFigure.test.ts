@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
+import type { IAutoMovieRigidTransform, IAutoMovieSceneCollision } from "@automovie/interface";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
 import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 import { readCollisionTopology } from "../collision-inspection/readCollisionTopology";
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
 import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 import { createRenderPolygonFigure } from "./createRenderPolygonFigure";
 
@@ -61,12 +65,25 @@ describe("createRenderPolygonFigure", (): void => {
     }
   });
 
-  test("keeps the driven face closed across a blink and an expression transition", (): void => {
+  /**
+   * Verify the placed driven face through its collision geometry.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Samples the public driver around a blink and jaw transition, then reads the placed figure through the production collision observer.
+   * @evidence contracts/development/testing.md#independent-expectations Checks that every drawn mark enters collection with a surface before accepting zero open-surface rows and no penetration against its fitted head.
+   */
+  test("collects the driven face as closed solids across a blink and expression transition", async (): Promise<void> => {
+    const geometry: Awaited<ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>> =
+      await AutoMovieEnginePhysicalGeometry.prepare();
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({
       evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture,
     });
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(figure.object);
     try {
       const attachment: THREE.Object3D = figure.drawing.head.object;
+      const headMesh: THREE.Mesh | undefined = figure.drawing.parts.get("head");
+      assert.ok(headMesh !== undefined);
+      const headPath: string = AutoMovieRenderInspectionPath.entityPathOf({ root: scene, object: headMesh });
       const head: IAutoMovieRigidTransform = {
         position: attachment.getWorldPosition(new THREE.Vector3()),
         rotation: attachment.getWorldQuaternion(new THREE.Quaternion()),
@@ -99,10 +116,42 @@ describe("createRenderPolygonFigure", (): void => {
         assert.deepEqual(figure.unsupported, []);
         const current: THREE.Object3D | undefined = face(figure);
         assert.ok(current !== undefined && current.children.length > 0);
+        scene.updateMatrixWorld(true);
+        const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = {
+          id: "face",
+          root: scene,
+          localSeconds: time,
+          required: true,
+          sweeps: [],
+        };
+        const collected: AutoMovieRenderInspectionGeometry.IResult =
+          AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, { posedVertices: 10_000 });
+        assert.ok(collected.surfaces.has(headPath));
+        const markPaths: Set<string> = new Set();
         for (const mark of current.children) {
           assert.ok(mark instanceof THREE.Mesh);
           assert.equal(readCollisionTopology(mark.geometry)?.closed, true, `${mark.name} at ${time}`);
+          const path: string = AutoMovieRenderInspectionPath.entityPathOf({ root: scene, object: mark });
+          markPaths.add(path);
+          const part: IAutoMovieSceneCollision.IPart | undefined =
+            collected.parts.find(({ id }) => id === path);
+          assert.ok(part?.geometry && collected.surfaces.has(part.id), `${mark.name} omitted at ${time}`);
         }
+        const report: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+          AutoMovieRenderInspection.observePlacedSceneCollisions({
+            time: { filmTime: time },
+            layers: [layer],
+            geometry,
+            limits: SETTLED_COLLISION_LIMITS,
+          });
+        assert.ok(!report.coverage.some((row) =>
+          !row.success && row.reason === "open-surface" &&
+          row.paths?.some((path) => markPaths.has(path) || path === headPath),
+        ));
+        assert.ok(!report.findings.some(({ code, paths }) =>
+          code === "scene-penetration" && paths.includes(headPath) &&
+          paths.some((path) => markPaths.has(path)),
+        ));
       }
     } finally {
       figure.dispose();

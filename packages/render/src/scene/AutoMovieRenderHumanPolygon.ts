@@ -35,13 +35,9 @@ import { createRenderPolygonFigure } from "../internal/polygon-body/createRender
 import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
 
 /**
- * Actual Three drawing handles for the original polygon mannequin. Inputs use
- * the canonical Human skeleton bone and placement contracts directly.
+ * Three drawing handles for the rigid polygon mannequin.
  *
- * The mannequin stays deliberately simple: a fix corrects a wrong value within
- * the same primitives and segment count, never adds geometry, detail or
- * realism, because its job is a cheap, deterministic silhouette for motion
- * checks and diffusion hints.
+ * Octagonal sections follow the canonical Human bones and joint placements.
  */
 export namespace AutoMovieRenderHumanPolygon {
   /** Source-clock readers and authored cues for one actor's visible drawing. */
@@ -219,10 +215,8 @@ export namespace AutoMovieRenderHumanPolygon {
    * modules can overlap or separate when posed; this is not skin binding or a
    * watertight skin.
    *
-   * The blockout stays deliberately simple: a fix corrects a wrong value (a
-   * radius, a length, a frame) within the same primitives and section count,
-   * never adds geometry, smoothing, anatomy or realism, because its job is a
-   * cheap, deterministic silhouette for motion checks and diffusion hints.
+   * The chest includes an intermediate shoulder section. Rounded elbow, knee
+   * and wrist ends use beveled rings around their original pivots.
    *
    * The head attachment uses the head joint's rest axes: +X forward, +Y up and +Z
    * left. Its bounds describe the emitted polygon, before the posed transform.
@@ -263,19 +257,12 @@ export namespace AutoMovieRenderHumanPolygon {
    * ({@link AutoMovieRenderHumanPolygon.build}) built once from the evaluator's neutral output,
    * and a face ({@link AutoMovieRenderHumanCartoon.buildFace}) on its actual head front.
    *
-   * `place` applies an evaluated pose to the existing groups and rebuilds the
-   * face only when the head pose or expression changes by value, disposing the
-   * previous face, so a held expression costs no geometry. The evaluator is a
-   * structural function (a Human skeleton evaluator fits); the Viewer imports no
-   * figure generator.
+   * `place` applies a pose to the existing rigid groups. Changes in jaw or
+   * expression replace the fitted marks and release the previous geometry.
+   * Gaze updates the existing pupils.
    *
-   * A supplied profile declares the same body joins as {@link build}. Each
-   * face declares its fitted eye and nose joins to the head and each pupil's
-   * join to its own eye for the placed-scene collision check.
-   *
-   * The figure stays deliberately simple: a fix corrects a wrong value within the
-   * same primitives, never adds geometry, detail or realism, because its job is a
-   * cheap, deterministic silhouette for motion checks and diffusion hints.
+   * The optional body profile supplies its original joins. Each fitted mark
+   * is excluded from contact with the head and the other marks.
    *
    * @returns The figure's root object, its drawing, the pose port and disposal.
    */

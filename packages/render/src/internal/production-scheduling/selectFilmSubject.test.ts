@@ -262,19 +262,17 @@ describe("selectFilmSubject", (): void => {
       fixedStepSeconds: 1 / 24,
       cues: [{ id: "mist", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
     });
-    // A walled two-by-two dam, deeper in its west column, with one upward jet,
-    // flowing from step zero. The surface joins cell centres, so it needs a
-    // wet two-by-two block of cells to draw one quad.
+    // A walled two-cell dam with one upward jet, flowing from step zero.
     const dam: IAutoMovieFluidDomain = {
       version: 1,
       id: "dam",
       units: "meter",
-      grid: { columns: 2, rows: 2, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+      grid: { columns: 2, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
       solver: { fixedStepDuration: 0.1, gravity: 10, drag: 0, dryDepth: 0, referenceDepth: 1, maxSteps: 20 },
       boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
-      bed: [0, 0, 0, 0],
-      depth: [1, 0.5, 1, 0.5],
-      solid: [false, false, false, false],
+      bed: [0, 0],
+      depth: [1, 0],
+      solid: [false, false],
       sources: [],
       drains: [],
       sprays: [
@@ -339,6 +337,11 @@ describe("selectFilmSubject", (): void => {
         early.filter((object) => !object.visible || object.values.length === 0).map((object) => object.name),
         [],
       );
+      const water: THREE.Object3D | undefined = group.getObjectByName("water:dam");
+      assert.ok(water instanceof THREE.Mesh);
+      const bounds: THREE.Box3 | null = water.geometry.boundingBox;
+      assert.ok(bounds !== null);
+      assert.deepEqual([bounds.min.x, bounds.max.x, bounds.min.z, bounds.max.z], [0, 2, 0, 1]);
       await mounted.seekShot!("pond", 1, 0.375);
       assert.notDeepStrictEqual(drawn(), early);
       // The film second 0.125 shows the same shot second, replayed from zero.

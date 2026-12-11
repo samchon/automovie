@@ -52,6 +52,12 @@ export namespace AutoMovieRenderVideo {
 
   /**
    * Stream a silent diagnostic clip over the selected source interval.
+   *
+   * Sample from the inclusive source start at the requested frame rate and
+   * stop before the source out-point. The encoder receives those pictures at
+   * the frame rate scaled by playback speed. Each receipt keeps its exact
+   * source second.
+   *
    * Give each overlapping preview its own draw session so that the framing
    * prepared over one preview's interval stays available through its last sample.
    */

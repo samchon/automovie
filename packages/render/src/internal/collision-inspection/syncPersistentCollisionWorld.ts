@@ -86,16 +86,15 @@ export function syncPersistentCollisionWorld(
   for (let i: number = 0; i < proxies.length; ++i) {
     const p: IPersistentBodyProxy = proxies[i]!;
     const mesh: THREE.Mesh = p.mesh;
-    // A material edited in place (made transparent, hidden, displaced)
-    // changes the stock decision without a new material object. The rigid
-    // reading comes last: a proxy any other check marks is placed, and its
-    // placement reads it.
+    // A material edited in place can change collision admission without a
+    // new material object. Reuse that decision when replacing the proxy.
+    const stock: boolean = supportsStockDisplayedMaterial(mesh, "collision");
     const changed: boolean =
       p.isSkinned ||
       mesh.geometry !== p.geometry ||
       mesh.material !== p.material ||
       !sameMatrix16(p.worldElements, mesh.matrixWorld.elements) ||
-      supportsStockDisplayedMaterial(mesh) !== p.stock ||
+      stock !== p.stock ||
       (p.rigid !== undefined &&
         (readings.readRigid === undefined ||
           readings.readRigid(mesh.geometry) !== p.rigid));
@@ -121,7 +120,7 @@ export function syncPersistentCollisionWorld(
     }
 
     const wasBounded: boolean = p.bounded;
-    placePersistentProxyGeometry(p, readings);
+    placePersistentProxyGeometry(p, readings, stock);
     if (wasBounded !== p.bounded) boundedChanged = true;
 
     if (p.bounded) {

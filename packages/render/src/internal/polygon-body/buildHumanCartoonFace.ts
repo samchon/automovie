@@ -20,7 +20,7 @@ import { mountHumanCartoonMark } from "./mountHumanCartoonMark";
  * positions. A supplied stock anchor replaces its mark's default site. The
  * marks close as solids and share the head's fitted collision exclusions.
  *
- * The face reads the camelCase names in {@link CARTOON_ACTION_UNIT_NUMBERS}.
+ * The face reads the FACS names in {@link AutoMovieRenderHumanCartoon.ActionUnit}.
  * Gaze moves the pupils, and jaw displacement moves the mouth marks.
  *
  * @param head Local polygon bounds and front query, with optional anchors.

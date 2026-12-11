@@ -47,7 +47,7 @@ export async function precheckCamera(
         const finding: IAutoMovieCameraError = {
           domain: "camera", kind: "occlusion", severity: "warning", shot: shot.id,
           path: shot.id, value: 0, expected: "One or more declared focus targets",
-          reason: "No target was available for this camera sample",
+          reason: `No target was available for this camera sample in ${shot.id}`,
           fix: "Supply the active camera targets through the film's inspectionCamera reader",
           location: { filmTime },
         };
@@ -100,7 +100,7 @@ export async function precheckCamera(
           const finding: IAutoMovieCameraError = {
             domain: "camera", kind: "occlusion", severity: "warning", shot: shot.id,
             path: subject, value: result.occlusion.status, expected: "Visibility witnesses from the CPU check",
-            reason: "The target or its occlusion could not be measured within the CPU check's coverage",
+            reason: `In ${shot.id}, the CPU check could not measure the target or its occlusion`,
             fix: "Inspect the subject path and verify the delivery pixels if the view is supported only by the renderer",
             location: { subject, filmTime }, ...screen,
           };
@@ -111,7 +111,7 @@ export async function precheckCamera(
           warnings.push({
             domain: "camera", kind: "clipped", severity: "warning", shot: shot.id,
             path: subject, value: result.framing, expected: "Visible bounds within the delivery frame",
-            reason: `The subject's projected bounds reach beyond the camera frame or clipping planes${screenBox === undefined ? "" : ` at ${JSON.stringify(screenBox)}`}`,
+            reason: `In ${shot.id}, the projected bounds reach beyond the camera frame or clipping planes${screenBox === undefined ? "" : ` at ${JSON.stringify(screenBox)}`}`,
             fix: "Review the camera framing and the subject's intended headroom",
             location: { subject, filmTime }, ...screen,
           });
@@ -128,7 +128,7 @@ export async function precheckCamera(
               domain: "camera", kind: "clipped", severity: "warning", shot: shot.id,
               path: subject, value: inset,
               expected: margin === 0 ? "Clearance from every frame edge" : `A frame margin of at least ${margin}`,
-              reason: `The projected subject has insufficient clearance from a frame edge at ${JSON.stringify(screenBox)}`,
+              reason: `In ${shot.id}, the projected subject has insufficient clearance from a frame edge at ${JSON.stringify(screenBox)}`,
               fix: "Review the camera framing and the subject's intended headroom",
               location: { subject, filmTime }, ...screen,
             });
@@ -138,7 +138,7 @@ export async function precheckCamera(
               domain: "camera", kind: "scale", severity: "warning", shot: shot.id,
               path: subject, value: height,
               expected: `At least ${requirement.minScreenHeight} times the frame height`,
-              reason: `The projected subject is smaller than the authored shot scale at ${JSON.stringify(screenBox)}`,
+              reason: `In ${shot.id}, the projected subject is smaller than the authored shot scale at ${JSON.stringify(screenBox)}`,
               fix: "Reframe closer or change the shot's required scale",
               location: { subject, filmTime }, ...screen,
             });

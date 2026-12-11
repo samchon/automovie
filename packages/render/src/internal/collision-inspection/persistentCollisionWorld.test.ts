@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import { stockOpaqueDepthMaterial } from "../camera-inspection/stockOpaqueDepthMaterial";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
 import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
@@ -279,6 +282,82 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       cardGeo.dispose();
       cards.dispose();
       material.dispose();
+    }
+  });
+
+  /**
+   * Verify the authored shell through both collision readers and the depth mask.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Mounts a closed translucent cylinder and an intersecting box, then checks both inspection paths before and after the material is withdrawn.
+   * @evidence contracts/development/testing.md#independent-expectations The box's lower vertices lie inside the cylinder and the upper ones above it. The blend and zero-opacity endpoints have known depth and visibility outcomes.
+   */
+  test("reads an authored translucent shell as a solid without making it an opaque blocker", async (): Promise<void> => {
+    const geometry: Awaited<ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>> =
+      await AutoMovieEnginePhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const glass: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build({
+      id: "shell",
+      name: null,
+      baseColor: { r: 0.4, g: 0.7, b: 0.9, a: null, hex: null },
+      metallic: 0,
+      roughness: 0.1,
+      emissive: null,
+      opacity: 0.32,
+      baseColorTexture: null,
+    });
+    const cloned: THREE.MeshPhysicalMaterial = glass.clone();
+    const display: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const shell: THREE.CylinderGeometry = new THREE.CylinderGeometry(
+      0.4,
+      0.4,
+      0.06,
+      8,
+    );
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    const wing: THREE.Mesh = new THREE.Mesh(shell, cloned);
+    const prop: THREE.Mesh = new THREE.Mesh(box, display);
+    wing.name = "wing";
+    prop.name = "prop";
+    prop.position.y = 0.04;
+    scene.add(wing, prop);
+    scene.updateMatrixWorld(true);
+    const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = {
+      id: "main",
+      root: scene,
+      localSeconds: 0,
+      required: true,
+      sweeps: [],
+    };
+    const props: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
+      time: { filmTime: 0 },
+      layers: [layer],
+      geometry,
+      refinement: "region",
+      limits: SETTLED_COLLISION_LIMITS,
+    };
+    try {
+      assert.equal(stockOpaqueDepthMaterial(cloned), false);
+      const world: ReturnType<typeof createPersistentCollisionWorld> =
+        createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+      const report: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+        observePersistentLayerCollisions(world, props, layer).result;
+      assert.deepEqual(report, observePlacedSceneCollisions(props));
+      assert.ok(report.findings.some(({ code, paths }) =>
+        code === "scene-penetration" && paths.includes("wing") && paths.includes("prop"),
+      ));
+      assert.ok(!report.coverage.some((row) => !row.success && row.paths?.includes("wing")));
+      cloned.opacity = 0;
+      assert.equal(syncPersistentCollisionWorld(world), true);
+      const withdrawn: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+        observePersistentLayerCollisions(world, props, layer).result;
+      assert.deepEqual(withdrawn, observePlacedSceneCollisions(props));
+      assert.equal(withdrawn.findings.length, 0);
+    } finally {
+      shell.dispose();
+      box.dispose();
+      glass.dispose();
+      cloned.dispose();
+      display.dispose();
     }
   });
 });

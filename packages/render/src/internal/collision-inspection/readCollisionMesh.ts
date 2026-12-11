@@ -50,7 +50,7 @@ export function readCollisionMesh(
   function withoutGeometry(reason: string): void {
     return add({ ...identity, geometry: null }, undefined, reason);
   }
-  if (!supportsStockDisplayedMaterial(mesh))
+  if (!supportsStockDisplayedMaterial(mesh, "collision"))
     return withoutGeometry("custom-appearance");
   if (mesh.geometry.morphAttributes.position?.length)
     return withoutGeometry("morph-targets");

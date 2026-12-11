@@ -39,8 +39,8 @@ export namespace AutoMovieRenderInspectionOverlay {
    * Create a witness-cube overlay that review pictures share.
    *
    * Each picture draws confirmed errors in red and warnings or possible
-   * errors in amber, at measured world points. Pass a placed inspection packet
-   * or an SDK validation result to the same stroke renderer. Findings with
+   * errors in amber, at measured world points. Placed inspection packets and
+   * SDK validation results share the same stroke renderer. Findings with
    * interval-only or other-time evidence remain in their reports.
    * While the number of cubes, their colours and the stroke stay the same, the
    * cubes are moved by rewriting their vertices in place; otherwise they are

@@ -27,10 +27,6 @@ import { sameCartoonFaceInput } from "./sameCartoonFaceInput";
  * face excludes its fitted marks from the head and one another and preserves
  * the figure's other authored joins for the placed-scene collision check.
  *
- * The figure stays deliberately simple: a fix corrects a wrong value within the
- * same primitives, never adds geometry, detail or realism, because its job is a
- * cheap, deterministic silhouette for motion checks and diffusion hints.
- *
  * @returns The figure's root object, its drawing, the pose port and disposal.
  */
 export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICreateFigureProps): AutoMovieRenderHumanPolygon.IFigure {
