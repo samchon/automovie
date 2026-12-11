@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieSteerCrowd,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -251,7 +252,7 @@ export namespace AutoMovieEngineMotionCrowd {
    */
   export function flock(
     props: IFlock,
-  ): IAutoMovieEngineKernelError.IResult<IFlockPlan, FlockRefusal> {
+  ): IAutoMovieResult<IFlockPlan, IAutoMovieEngineKernelError<FlockRefusal>, null> {
     return admitKernelResult(prepareFlock(props));
   }
 }

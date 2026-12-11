@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTrajectory,
@@ -118,7 +119,7 @@ export namespace AutoMovieEngineMotionHop {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+  ): IAutoMovieResult<IPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(hopPrepare(props));
   }
 }

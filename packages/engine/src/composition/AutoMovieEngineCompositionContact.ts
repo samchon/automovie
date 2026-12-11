@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieContactReceipt,
   IAutoMovieMark,
   IAutoMovieMarkContacts,
@@ -45,9 +46,10 @@ export namespace AutoMovieEngineCompositionContact {
     /** Binds one path per shape slot, in seconds on the windows' clock. */
     preparePaths(
       paths: readonly IAutoMovieResolveContactEvents.IContinuousPath[],
-    ): IAutoMovieEngineKernelError.IResult<
+    ): IAutoMovieResult<
       IAutoMovieResolveContactEvents.IContinuousRead,
-      "count" | "path"
+      IAutoMovieEngineKernelError<"count" | "path">,
+      null
     >;
   }
 
@@ -64,7 +66,7 @@ export namespace AutoMovieEngineCompositionContact {
    */
   export function prepareContinuous(
     props: IContinuousProps,
-  ): IAutoMovieEngineKernelError.IResult<IContinuousBinding, "pair" | "times"> {
+  ): IAutoMovieResult<IContinuousBinding, IAutoMovieEngineKernelError<"pair" | "times">, null> {
     return admitKernelResult(prepareContinuousContact(props));
   }
 

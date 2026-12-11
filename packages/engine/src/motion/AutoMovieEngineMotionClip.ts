@@ -1,4 +1,5 @@
 import {
+  type IAutoMovieResult,
   AutoMovieHumanoidBone,
   IAutoMovieGait,
   IAutoMovieGaitLimb,
@@ -333,7 +334,7 @@ export namespace AutoMovieEngineMotionClip {
    */
   export function extractRoot(
     props: IExtractRoot,
-  ): IAutoMovieEngineKernelError.IResult<IExtractedRoot, ExtractRootRefusal> {
+  ): IAutoMovieResult<IExtractedRoot, IAutoMovieEngineKernelError<ExtractRootRefusal>, null> {
     return admitKernelResult(extractRootImplementation(props));
   }
 }

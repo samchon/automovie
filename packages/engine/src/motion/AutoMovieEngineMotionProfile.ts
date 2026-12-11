@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProfilePendulum,
 } from "@automovie/interface";
@@ -164,7 +165,7 @@ export namespace AutoMovieEngineMotionProfile {
    */
   export function transfer(
     transfer: ITransfer,
-  ): IAutoMovieEngineKernelError.IResult<ITransferPlan, TransferRefusal> {
+  ): IAutoMovieResult<ITransferPlan, IAutoMovieEngineKernelError<TransferRefusal>, null> {
     return admitKernelResult(prepareMotionProfileTransfer(transfer));
   }
 }

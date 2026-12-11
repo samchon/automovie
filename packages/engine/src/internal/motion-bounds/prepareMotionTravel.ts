@@ -77,7 +77,7 @@ export function prepareMotionTravel(
 
   function prepareWindow(
     interval: IAutoMovieMotionInterval,
-  ): IAutoMovieEngineKernelError.IResult<AutoMovieEngineMotionBound.IWindow, "coverage"> {
+  ): IAutoMovieResult<AutoMovieEngineMotionBound.IWindow, IAutoMovieEngineKernelError<"coverage">, null> {
     const { start: from, end: to }: IAutoMovieMotionInterval = interval;
     if (from < start || from > end) return admitKernelResult(refuse("interval.start", from));
     if (to < from || to > end) return admitKernelResult(refuse("interval.end", to));

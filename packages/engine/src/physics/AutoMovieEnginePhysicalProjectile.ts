@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieHit,
   IAutoMovieMotionInterval,
   IAutoMoviePhysicalShape,
@@ -86,7 +87,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
     flight: AutoMovieEngineMotionBallistic.IFlightLeg,
     colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
     options: IPlaneContactOptions,
-  ): IAutoMovieEngineKernelError.IResult<IPlaneContact | null, PlaneContactRefusal> {
+  ): IAutoMovieResult<IPlaneContact | null, IAutoMovieEngineKernelError<PlaneContactRefusal>, null> {
     return admitKernelResult(findFirstProjectilePlaneContact(flight, colliders, options));
   }
 

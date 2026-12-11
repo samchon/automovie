@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -107,7 +108,7 @@ export namespace AutoMovieEngineMotionJet {
   export function prepare(
     props: IProps,
     reverseAt?: number,
-  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+  ): IAutoMovieResult<IPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(jetPrepare(props, reverseAt));
   }
 }

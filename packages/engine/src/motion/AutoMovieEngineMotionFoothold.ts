@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionGround,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -115,7 +116,7 @@ export namespace AutoMovieEngineMotionFoothold {
    */
   export function find(
     props: IProps,
-  ): IAutoMovieEngineKernelError.IResult<IFoothold, RefusalKind> {
+  ): IAutoMovieResult<IFoothold, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(footholdFind(props));
   }
 
@@ -133,7 +134,11 @@ export namespace AutoMovieEngineMotionFoothold {
    */
   export function prepareSlide(
     props: ISlide,
-  ): IAutoMovieEngineKernelError.IResult<(t: number) => IAutoMovieVector3, AutoMovieEnginePhysicalProp.RefusalKind | "duration"> {
+  ): IAutoMovieResult<
+    (t: number) => IAutoMovieVector3,
+    IAutoMovieEngineKernelError<AutoMovieEnginePhysicalProp.RefusalKind | "duration">,
+    null
+  > {
     return admitKernelResult(footholdPrepareSlide(props));
   }
 }

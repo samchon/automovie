@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionCatenary,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -42,7 +43,7 @@ export namespace AutoMovieEngineMotionCatenary {
    */
   export function prepare(
     props: IAutoMovieMotionCatenary.IProps,
-  ): IAutoMovieEngineKernelError.IResult<ICurve, RefusalKind> {
+  ): IAutoMovieResult<ICurve, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(catenaryPrepare(props));
   }
 }

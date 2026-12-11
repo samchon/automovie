@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionGround,
   IAutoMovieVector3,
   IAutoMovieWaterSurfaceGerstner,
@@ -87,7 +88,7 @@ export namespace AutoMovieEngineWaterSurface {
    */
   export function prepare(
     sea: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
-  ): IAutoMovieEngineKernelError.IResult<IPrepared, RefusalKind> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareWaterSurface(sea));
   }
 }

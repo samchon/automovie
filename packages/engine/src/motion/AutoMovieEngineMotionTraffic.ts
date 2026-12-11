@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 
 import { prepareMotionTraffic } from "../internal/traffic-motion/prepareMotionTraffic";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
@@ -232,7 +234,7 @@ export namespace AutoMovieEngineMotionTraffic {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEngineKernelError.IResult<IDrive[], RefusalKind> {
+  ): IAutoMovieResult<IDrive[], IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareMotionTraffic(props, DRIVER));
   }
 }

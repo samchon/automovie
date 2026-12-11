@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -167,7 +168,7 @@ export namespace AutoMovieEngineMotionRotorcraft {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+  ): IAutoMovieResult<IPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(rotorcraftPrepare(props));
   }
 
@@ -184,7 +185,7 @@ export namespace AutoMovieEngineMotionRotorcraft {
    */
   export function autorotate(
     props: IAutorotation,
-  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+  ): IAutoMovieResult<IPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(rotorcraftAutorotate(props));
   }
 }

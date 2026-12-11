@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieJointCouplingCrankSlider,
   IAutoMovieJointCouplingRatio,
   IAutoMovieJointCouplingTable,
@@ -134,7 +135,7 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function gear(
     props: IGear,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingRatio, RefusalKind> {
+  ): IAutoMovieResult<IAutoMovieJointCouplingRatio, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(mechanismGear(props));
   }
 
@@ -150,7 +151,7 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function rackPinion(
     props: IRackPinion,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingRatio, RefusalKind> {
+  ): IAutoMovieResult<IAutoMovieJointCouplingRatio, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(mechanismRackPinion(props));
   }
 
@@ -166,7 +167,7 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function pulley(
     props: IPulley,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingRatio, RefusalKind> {
+  ): IAutoMovieResult<IAutoMovieJointCouplingRatio, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(mechanismPulley(props));
   }
 
@@ -182,7 +183,7 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function belt(
     props: IBelt,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingRatio, RefusalKind> {
+  ): IAutoMovieResult<IAutoMovieJointCouplingRatio, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(mechanismBelt(props));
   }
 
@@ -201,7 +202,7 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function crankSlider(
     props: ICrankSlider,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingCrankSlider, RefusalKind> {
+  ): IAutoMovieResult<IAutoMovieJointCouplingCrankSlider, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(mechanismCrankSlider(props));
   }
 

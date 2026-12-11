@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionInterval,
   IAutoMovieMotionLinearSpeedBound,
   IAutoMoviePhysicalShape,
@@ -31,7 +32,7 @@ export namespace AutoMovieEngineMotionBound {
     /** Binds one requested window against this certificate's coverage. */
     prepareWindow(
       interval: IAutoMovieMotionInterval,
-    ): IAutoMovieEngineKernelError.IResult<IWindow, "coverage">;
+    ): IAutoMovieResult<IWindow, IAutoMovieEngineKernelError<"coverage">, null>;
   }
 
   /** Travel operations on a closed covered window. */
@@ -68,7 +69,7 @@ export namespace AutoMovieEngineMotionBound {
     preparePaths(
       a: IAutoMovieResolveContactEvents.IContinuousPath,
       b: IAutoMovieResolveContactEvents.IContinuousPath,
-    ): IAutoMovieEngineKernelError.IResult<IImpact, "coverage" | "path">;
+    ): IAutoMovieResult<IImpact, IAutoMovieEngineKernelError<"coverage" | "path">, null>;
   }
 
   /**
@@ -155,7 +156,7 @@ export namespace AutoMovieEngineMotionBound {
   /** Prepares the covered integral of adjacent nonnegative speed bounds. */
   export function prepare(
     bounds: readonly IAutoMovieMotionLinearSpeedBound[],
-  ): IAutoMovieEngineKernelError.IResult<IPrepared, "coverage"> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieEngineKernelError<"coverage">, null> {
     return admitKernelResult(prepareMotionTravel(bounds));
   }
 
@@ -179,7 +180,7 @@ export namespace AutoMovieEngineMotionBound {
   export function timeOfImpact(
     a: IAutoMoviePhysicalShape,
     b: IAutoMoviePhysicalShape,
-  ): IAutoMovieEngineKernelError.IResult<IImpactBinding, "pair"> {
+  ): IAutoMovieResult<IImpactBinding, IAutoMovieEngineKernelError<"pair">, null> {
     return admitKernelResult(prepareTimeOfImpact(a, b));
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -83,7 +84,7 @@ export namespace AutoMovieEngineMotionMinimumSnap {
    */
   export function prepare(
     keys: readonly IKey[],
-  ): IAutoMovieEngineKernelError.IResult<IPrepared, RefusalKind> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(minimumSnapPrepare(keys));
   }
 }

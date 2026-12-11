@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -75,12 +76,12 @@ export namespace AutoMovieEngineMotionAttitude {
   ): (
     props: ICoordinated,
   ) =>
-    IAutoMovieEngineKernelError.IResult<ICoordinatedResult, CoordinatedRefusal> {
+    IAutoMovieResult<ICoordinatedResult, IAutoMovieEngineKernelError<CoordinatedRefusal>, null> {
     const read: ReturnType<typeof attitudePrepareCoordinated> =
       attitudePrepareCoordinated(source);
     return (
       props: ICoordinated,
-    ): IAutoMovieEngineKernelError.IResult<ICoordinatedResult, CoordinatedRefusal> =>
+    ): IAutoMovieResult<ICoordinatedResult, IAutoMovieEngineKernelError<CoordinatedRefusal>, null> =>
       admitKernelResult(read(props));
   }
 

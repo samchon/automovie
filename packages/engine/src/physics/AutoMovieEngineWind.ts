@@ -1,6 +1,7 @@
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 import type {
+  IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
@@ -105,7 +106,7 @@ export namespace AutoMovieEngineWind {
    */
   export function prepare(
     wind: IAutoMovieWind,
-  ): IAutoMovieEngineKernelError.IResult<IField, RefusalKind> {
+  ): IAutoMovieResult<IField, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareWindField(wind));
   }
 
@@ -142,7 +143,7 @@ export namespace AutoMovieEngineWind {
   export function sway(
     branch: IBranch,
     field: IField,
-  ): IAutoMovieEngineKernelError.IResult<(t: number) => IBend, RefusalKind> {
+  ): IAutoMovieResult<(t: number) => IBend, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareBranchSway(branch, field));
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieHit,
   IAutoMovieModel,
   IAutoMovieMotionInterval,
@@ -122,7 +123,7 @@ export namespace AutoMovieEngineMotionBallistic {
    */
   export function prepareFlight(
     input: IFlightLegInput,
-  ): IAutoMovieEngineKernelError.IResult<IFlightLeg, FlightLegRefusal> {
+  ): IAutoMovieResult<IFlightLeg, IAutoMovieEngineKernelError<FlightLegRefusal>, null> {
     return admitKernelResult(ballisticPrepareFlight(input));
   }
 
@@ -549,7 +550,7 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /** A fixed-speed answer or a typed reason the launch is unavailable. */
-  export type IAimResult = IAutoMovieEngineKernelError.IResult<ILaunch, AimRefusal>;
+  export type IAimResult = IAutoMovieResult<ILaunch, IAutoMovieEngineKernelError<AimRefusal>, null>;
 
   /** A free flight that may touch a round shape. */
   export interface ITouch {

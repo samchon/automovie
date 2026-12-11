@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -210,7 +211,7 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function steady(
     props: ISail,
-  ): IAutoMovieEngineKernelError.IResult<ISteady, RefusalKind> {
+  ): IAutoMovieResult<ISteady, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(sailSteady(props));
   }
 
@@ -230,7 +231,7 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function turn(
     props: ITurn,
-  ): IAutoMovieEngineKernelError.IResult<ITurnPlan, RefusalKind> {
+  ): IAutoMovieResult<ITurnPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(sailTurn(props));
   }
 
@@ -254,7 +255,7 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function plane(
     props: IPlane,
-  ): IAutoMovieEngineKernelError.IResult<IPlaning, RefusalKind> {
+  ): IAutoMovieResult<IPlaning, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(sailPlane(props));
   }
 

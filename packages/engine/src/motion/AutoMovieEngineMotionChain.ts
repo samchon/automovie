@@ -1,6 +1,7 @@
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 import type {
+  IAutoMovieResult,
   IAutoMovieJointAxes,
   IAutoMovieJointLimitRotation,
   IAutoMovieMotionChain,
@@ -259,7 +260,11 @@ export namespace AutoMovieEngineMotionChain {
    */
   export function alongCurve(
     props: IAutoMovieEngineMotionChainAlong.IProps,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionChainAlong.ILaid, IAutoMovieEngineMotionChainAlong.RefusalKind> {
+  ): IAutoMovieResult<
+    IAutoMovieEngineMotionChainAlong.ILaid,
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainAlong.RefusalKind>,
+    null
+  > {
     return admitKernelResult(chainAlongCurve(props));
   }
 
@@ -285,7 +290,11 @@ export namespace AutoMovieEngineMotionChain {
    */
   export function crack(
     props: IAutoMovieEngineMotionChainCrack,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionChainCrack.IPrepared, IAutoMovieEngineMotionChainCrack.RefusalKind> {
+  ): IAutoMovieResult<
+    IAutoMovieEngineMotionChainCrack.IPrepared,
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainCrack.RefusalKind>,
+    null
+  > {
     return admitKernelResult(prepareChainCrack(props));
   }
 
@@ -313,7 +322,11 @@ export namespace AutoMovieEngineMotionChain {
    */
   export function wave(
     wave: IAutoMovieEngineMotionChainWave,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionChainWave.IPrepared, IAutoMovieEngineMotionChainWave.RefusalKind> {
+  ): IAutoMovieResult<
+    IAutoMovieEngineMotionChainWave.IPrepared,
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainWave.RefusalKind>,
+    null
+  > {
     return admitKernelResult(chainWave(wave));
   }
 
@@ -349,7 +362,11 @@ export namespace AutoMovieEngineMotionChain {
    */
   export function hinges<Link extends string>(
     props: IAutoMovieEngineMotionChainHinges<Link>,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionChainHinges.IPrepared<Link>, IAutoMovieEngineMotionChainHinges.RefusalKind> {
+  ): IAutoMovieResult<
+    IAutoMovieEngineMotionChainHinges.IPrepared<Link>,
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainHinges.RefusalKind>,
+    null
+  > {
     return admitKernelResult(chainHinges(props));
   }
 }

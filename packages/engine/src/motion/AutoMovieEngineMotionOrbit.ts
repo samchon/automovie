@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -241,7 +242,7 @@ export namespace AutoMovieEngineMotionOrbit {
    */
   export function prepare(
     orbit: IOrbit,
-  ): IAutoMovieEngineKernelError.IResult<IOrbitPlan, RefusalKind> {
+  ): IAutoMovieResult<IOrbitPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareKeplerOrbit(orbit));
   }
 
@@ -265,10 +266,10 @@ export namespace AutoMovieEngineMotionOrbit {
   ): (
     state: IState,
   ) =>
-    IAutoMovieEngineKernelError.IResult<IElements, RefusalKind> {
+    IAutoMovieResult<IElements, IAutoMovieEngineKernelError<RefusalKind>, null> {
     const read: ReturnType<typeof prepareReadOrbitalElements> =
       prepareReadOrbitalElements(mu);
-    return (state: IState): IAutoMovieEngineKernelError.IResult<IElements, RefusalKind> =>
+    return (state: IState): IAutoMovieResult<IElements, IAutoMovieEngineKernelError<RefusalKind>, null> =>
       admitKernelResult(read(state));
   }
 
@@ -292,7 +293,7 @@ export namespace AutoMovieEngineMotionOrbit {
    */
   export function ascend(
     props: IAscent,
-  ): IAutoMovieEngineKernelError.IResult<IAscentPlan, RefusalKind> {
+  ): IAutoMovieResult<IAscentPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareOrbitAscent(props));
   }
 
@@ -316,7 +317,7 @@ export namespace AutoMovieEngineMotionOrbit {
    */
   export function land(
     props: ILanding,
-  ): IAutoMovieEngineKernelError.IResult<ILandingPlan, RefusalKind> {
+  ): IAutoMovieResult<ILandingPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(orbitLand(props));
   }
 
@@ -341,7 +342,7 @@ export namespace AutoMovieEngineMotionOrbit {
    */
   export function dock(
     props: IDocking,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionPlan, RefusalKind> {
+  ): IAutoMovieResult<IAutoMovieEngineMotionPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(orbitDock(props));
   }
 }

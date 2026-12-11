@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieResult,
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
   IAutoMovieJoint,
@@ -354,7 +355,7 @@ describe("AutoMovieEngineMotionMechanism.prepareAlong", (): void => {
     assert.deepEqual(findings, [], "mechanism findings");
 
     function admitted<Value>(
-      result: IAutoMovieEngineKernelError.IResult<Value, string>,
+      result: IAutoMovieResult<Value, IAutoMovieEngineKernelError<string>, null>,
     ): Value {
       if (result.success === false)
         throw new Error(`refused ${result.errors[0]!.cause} at ${result.errors[0]!.axis}`);
@@ -363,7 +364,7 @@ describe("AutoMovieEngineMotionMechanism.prepareAlong", (): void => {
 
     function refused(
       label: string,
-      result: IAutoMovieEngineKernelError.IResult<unknown, string>,
+      result: IAutoMovieResult<unknown, IAutoMovieEngineKernelError<string>, null>,
       type: string,
       axis: string,
     ): void {

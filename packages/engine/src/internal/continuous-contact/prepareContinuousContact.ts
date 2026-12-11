@@ -100,9 +100,10 @@ export function prepareContinuousContact(
     value: {
       preparePaths(
         paths: readonly IAutoMovieResolveContactEvents.IContinuousPath[],
-      ): IAutoMovieEngineKernelError.IResult<
+      ): IAutoMovieResult<
         IAutoMovieResolveContactEvents.IContinuousRead,
-        "count" | "path"
+        IAutoMovieEngineKernelError<"count" | "path">,
+        null
       > {
         if (paths.length !== count)
           return admitKernelResult({

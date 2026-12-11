@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionCycle,
 } from "@automovie/interface";
 
@@ -96,7 +97,7 @@ export namespace AutoMovieEngineMotionCycle {
    */
   export function metachronal(
     props: IMetachronal,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieMotionCycle.IFootfall[], MetachronalRefusal> {
+  ): IAutoMovieResult<IAutoMovieMotionCycle.IFootfall[], IAutoMovieEngineKernelError<MetachronalRefusal>, null> {
     return admitKernelResult(cycleMetachronal(props));
   }
 }

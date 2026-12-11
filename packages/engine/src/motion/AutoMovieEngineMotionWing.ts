@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
@@ -112,7 +114,7 @@ export namespace AutoMovieEngineMotionWing {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEngineKernelError.IResult<IPrepared, RefusalKind> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(wingPrepare(props));
   }
 }

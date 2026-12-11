@@ -235,7 +235,7 @@ export namespace AutoMovieEnginePhysicalProp {
    */
   export function roll(
     props: IRoll,
-  ): IAutoMovieEngineKernelError.IResult<IRollPlan, RefusalKind> {
+  ): IAutoMovieResult<IRollPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(preparePhysicalPropRoll(props));
   }
 
@@ -262,7 +262,7 @@ export namespace AutoMovieEnginePhysicalProp {
    */
   export function slide(
     props: AutoMovieEnginePhysicalProp.ISlide,
-  ): IAutoMovieEngineKernelError.IResult<ISlidePlan, RefusalKind> {
+  ): IAutoMovieResult<ISlidePlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(preparePhysicalPropSlide(props));
   }
 
@@ -283,7 +283,7 @@ export namespace AutoMovieEnginePhysicalProp {
    */
   export function spinDown(
     props: ISpinDown,
-  ): IAutoMovieEngineKernelError.IResult<ISpinDownPlan, RefusalKind> {
+  ): IAutoMovieResult<ISpinDownPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(preparePhysicalPropSpinDown(props));
   }
 

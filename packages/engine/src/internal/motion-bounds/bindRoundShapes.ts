@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionInterval,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -63,7 +64,11 @@ export function bindRoundShapes(
     preparePaths(
       a: Path,
       b: Path,
-    ): IAutoMovieEngineKernelError.IResult<AutoMovieEngineMotionBound.IImpact, "coverage" | "path"> {
+    ): IAutoMovieResult<
+      AutoMovieEngineMotionBound.IImpact,
+      IAutoMovieEngineKernelError<"coverage" | "path">,
+      null
+    > {
       const left = prepareCenter(a, first, "a");
       if (!left.success) return admitKernelResult(left);
       const right = prepareCenter(b, second, "b");

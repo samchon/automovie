@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionInterval,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -71,7 +72,7 @@ export namespace AutoMovieEngineMotionBrachiation {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+  ): IAutoMovieResult<IPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(brachiationPrepare(props));
   }
 }
