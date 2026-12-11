@@ -67,7 +67,7 @@ export function preparePlanNamedVault(
   return (
     ref: IAutoMovieMotionHumanCrossing.ISurface,
     hand: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanActionPlan => {
+  ): ReturnType<typeof planSupport> => {
     const deck: ICrossingSurfaceExtent = surface(ref);
 
     // The top must start ahead, within a leg length, and stay below the hip by
