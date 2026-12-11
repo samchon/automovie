@@ -3,7 +3,6 @@ import type {
   IAutoMovieAppendServiceNetworkNodes,
   IAutoMovieAppendServiceNetworkSegments,
   IAutoMovieBuiltEnvironment,
-  IAutoMovieFluidDomain,
   IAutoMovieLowerServiceNetwork,
   IAutoMovieLowerWetZoneDrainage,
   IAutoMoviePropBox,
@@ -247,12 +246,12 @@ export namespace AutoMovieEngineService {
    * ports, each sill at its cell's bed elevation. Derived flows start at zero
    * seconds with no end and follow the authored entries.
    *
-   * Throws for an unknown zone or drain, an off-lattice node, incompatible
-   * inlet units or a derived id already in use.
+   * Returns the placement findings without adding flows when any required node,
+   * unit or id prevents the lowering.
    */
   export function lowerWetZoneDrainage(
     props: IAutoMovieLowerWetZoneDrainage.IProps,
-  ): IAutoMovieFluidDomain {
+  ): IAutoMovieLowerWetZoneDrainage.IResult {
     return lowerWetZoneDrainageImplementation(props);
   }
 

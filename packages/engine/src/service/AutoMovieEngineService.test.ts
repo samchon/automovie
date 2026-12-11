@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieServiceDiscipline, AutoMovieServiceFlow, AutoMovieServiceMedium, AutoMovieServiceUnit, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
+import { AutoMovieServiceDiscipline, AutoMovieServiceFlow, AutoMovieServiceMedium, AutoMovieServiceUnit, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, type IAutoMovieLowerWetZoneDrainage, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieEngineArchitecture } from "../architecture/AutoMovieEngineArchitecture";
 import { AutoMovieEngineFluid } from "../fluid/AutoMovieEngineFluid";
@@ -2958,13 +2958,15 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
                 ),
             ],
           ]), { refused: true, atDrain: true }, "a gully whose waste port names no system discharges into nothing");
-        const lowered: IAutoMovieFluidDomain = AutoMovieEngineService.lowerWetZoneDrainage(
+        const result: IAutoMovieLowerWetZoneDrainage.IResult = AutoMovieEngineService.lowerWetZoneDrainage(
           {
             network: clean,
             zone: "bath-zone",
             domain: bathFloor(),
           },
         );
+        assert.equal(result.success, true);
+        const lowered: IAutoMovieFluidDomain = result.value;
         assert.deepEqual(namedFacts([
             [
               "sourceIds",
@@ -3012,11 +3014,13 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
             [
               "gradeIsNotHydraulic",
               () => {
-                const deeper: IAutoMovieFluidDomain = AutoMovieEngineService.lowerWetZoneDrainage({
+                const deeperResult: IAutoMovieLowerWetZoneDrainage.IResult = AutoMovieEngineService.lowerWetZoneDrainage({
                   network: basin,
                   zone: "bath-zone",
                   domain: bathFloor(),
                 });
+                assert.equal(deeperResult.success, true);
+                const deeper: IAutoMovieFluidDomain = deeperResult.value;
                 return (
                   deeper.sources
                     .map(
@@ -3060,7 +3064,7 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
             latticeUntouched: true,
             gradeIsNotHydraulic: true,
           }, "the room's plumbing becomes an independent domain's own sources and drains");
-        const strandedSupply: IAutoMovieFluidDomain = AutoMovieEngineService.lowerWetZoneDrainage(
+        const strandedSupply: IAutoMovieLowerWetZoneDrainage.IResult = AutoMovieEngineService.lowerWetZoneDrainage(
           {
             network: withPort(
               clean,
@@ -3074,7 +3078,8 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
             domain: bathFloor(),
           },
         );
-        assert.deepEqual(strandedSupply.sources
+        assert.equal(strandedSupply.success, true);
+        assert.deepEqual(strandedSupply.value.sources
             .map(
               (entry: IAutoMovieFluidDomain["sources"][number]): string => entry.id,
             )
@@ -3083,21 +3088,20 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
             [
               "unknownZone",
               () =>
-                throwsError(
-                  () =>
+                hasDrainageRefusal(
                     AutoMovieEngineService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "no-such-zone",
                       domain: bathFloor(),
                     }),
-                  ['has no wet zone "no-such-zone"'],
+                  "$input.zone",
+                  /has no wet zone "no-such-zone"/,
                 ),
             ],
             [
               "unknownDrain",
               () =>
-                throwsError(
-                  () =>
+                hasDrainageRefusal(
                     AutoMovieEngineService.lowerWetZoneDrainage({
                       network: withZone(
                         clean,
@@ -3110,14 +3114,14 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
                       zone: "bath-zone",
                       domain: bathFloor(),
                     }),
-                  ['cites drain node "ghost"'],
+                  "$input.network.zones[",
+                  /cites drain node "ghost"/,
                 ),
             ],
             [
               "pastLattice",
               () =>
-                throwsError(
-                  () =>
+                hasDrainageRefusal(
                     AutoMovieEngineService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3131,14 +3135,14 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
                         },
                       }),
                     }),
-                  ['node "bath-valve" stands off the lattice'],
+                  "$input.network.nodes[",
+                  /node "bath-valve" stands off the lattice/,
                 ),
             ],
             [
               "beforeLattice",
               () =>
-                throwsError(
-                  () =>
+                hasDrainageRefusal(
                     AutoMovieEngineService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3152,14 +3156,14 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
                         },
                       }),
                     }),
-                  ["stands off the lattice"],
+                  "$input.network.nodes[",
+                  /stands off the lattice/,
                 ),
             ],
             [
               "sourceCollision",
               () =>
-                throwsError(
-                  () =>
+                hasDrainageRefusal(
                     AutoMovieEngineService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3176,14 +3180,14 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
                         ],
                       }),
                     }),
-                  ['already declares a source named "bath-zone/basin-cold"'],
+                  "$input.domain.sources[0].id",
+                  /already declares a source named "bath-zone\/basin-cold"/,
                 ),
             ],
             [
               "drainCollision",
               () =>
-                throwsError(
-                  () =>
+                hasDrainageRefusal(
                     AutoMovieEngineService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3201,7 +3205,8 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
                         ],
                       }),
                     }),
-                  ['already declares a drain named "bath-zone/gully-waste"'],
+                  "$input.domain.drains[0].id",
+                  /already declares a drain named "bath-zone\/gully-waste"/,
                 ),
             ],
           ]), {
@@ -3215,6 +3220,16 @@ describe("AutoMovieEngineService.validateWetZones drainage", (): void => {
     }
   });
 });
+
+function hasDrainageRefusal(
+  result: IAutoMovieLowerWetZoneDrainage.IResult,
+  path: string,
+  reason: RegExp,
+): boolean {
+  return result.success === false && result.value === null && result.errors.some(
+    (error): boolean => error.path.startsWith(path) && reason.test(error.reason),
+  );
+}
 
 describe("AutoMovieEngineService.lowerWetZoneDrainage supply units", (): void => {
   /**
@@ -3231,7 +3246,6 @@ describe("AutoMovieEngineService.lowerWetZoneDrainage supply units", (): void =>
    *    remain unselected.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Checks wet-zone source lowering for positive and zero volumetric demand. Exercises independently incompatible system and port units and skips outgoing ports, other rooms and nonplumbing systems.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls public lowerWetZoneDrainage and observes Error refusals, the derived source id/cell/rate and preservation of the authored source and input source count. It catches treating power, current, bandwidth or dimensionless demand as fluid volume.
    * @evidence contracts/development/testing.md#independent-expectations A fluid source measures cubic metres per second; the other four supported service units cannot be copied into that quantity. A node at half a metre on a one-metre single-cell grid belongs to cell zero, and lowering must preserve the authored demand without conversion. Zero tolerance checks copied values rather than a fluid simulation.
    */
   test("Wet-zone supplies require volumetric demand before lowering into fluid sources", (): void => {
@@ -3280,7 +3294,7 @@ describe("AutoMovieEngineService.lowerWetZoneDrainage supply units", (): void =>
       supply: IAutoMovieServiceSystem,
       inlet: IAutoMovieServicePort,
       placement: Partial<IAutoMovieServiceNode> = {},
-    ): IAutoMovieFluidDomain {
+    ): IAutoMovieLowerWetZoneDrainage.IResult {
       return AutoMovieEngineService.lowerWetZoneDrainage({
         network: serviceNetwork({
           systems: [supply],
@@ -3308,33 +3322,35 @@ describe("AutoMovieEngineService.lowerWetZoneDrainage supply units", (): void =>
     const failures: string[] = [];
 
     for (const unit of incompatible)
-      for (const changed of ["system", "port", "both"] as const)
+      for (const changed of ["system", "port", "both"] as const) {
+        const result: IAutoMovieLowerWetZoneDrainage.IResult = lower(
+          system({
+            medium: "other",
+            unit: changed === "port" ? "cubic-meter-per-second" : unit,
+          }),
+          port({
+            medium: "other",
+            unit: changed === "system" ? "cubic-meter-per-second" : unit,
+            demand: 0.002,
+          }),
+        );
+        const reason: RegExp = /inlet "port" requires cubic-meter-per-second demand/;
         if (
-          !throwsError(
-            (): IAutoMovieFluidDomain =>
-              lower(
-                system({
-                  medium: "other",
-                  unit: changed === "port" ? "cubic-meter-per-second" : unit,
-                }),
-                port({
-                  medium: "other",
-                  unit: changed === "system" ? "cubic-meter-per-second" : unit,
-                  demand: 0.002,
-                }),
-              ),
-            ["port", "cubic-meter-per-second"],
-          )
+          (changed !== "port" && !hasDrainageRefusal(result, "$input.network.systems[0].unit", reason)) ||
+          (changed !== "system" && !hasDrainageRefusal(result, "$input.network.nodes[0].ports[0].unit", reason))
         )
           failures.push(`${changed} unit ${unit} was admitted`);
+      }
 
     for (const medium of ["cold-water", "other"] as const)
       for (const demand of [0, 0.002]) {
         try {
-          const lowered: IAutoMovieFluidDomain = lower(
+          const result: IAutoMovieLowerWetZoneDrainage.IResult = lower(
             system({ medium }),
             port({ medium, demand }),
           );
+          assert.equal(result.success, true);
+          const lowered: IAutoMovieFluidDomain = result.value;
           const source: IAutoMovieFluidDomain["sources"][number] | undefined =
             lowered.sources[1];
           if (
@@ -3357,7 +3373,7 @@ describe("AutoMovieEngineService.lowerWetZoneDrainage supply units", (): void =>
 
     for (const excluded of ["room", "direction", "discipline"] as const) {
       try {
-        const lowered: IAutoMovieFluidDomain = lower(
+        const result: IAutoMovieLowerWetZoneDrainage.IResult = lower(
           system({
             discipline: excluded === "discipline" ? "electrical" : "plumbing",
             medium: "other",
@@ -3370,6 +3386,8 @@ describe("AutoMovieEngineService.lowerWetZoneDrainage supply units", (): void =>
           }),
           excluded === "room" ? { space: "another-room" } : {},
         );
+        assert.equal(result.success, true);
+        const lowered: IAutoMovieFluidDomain = result.value;
         if (
           lowered.sources.length !== 1 ||
           lowered.sources[0] !== domain.sources[0]

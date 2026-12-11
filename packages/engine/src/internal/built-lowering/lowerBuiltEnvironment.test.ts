@@ -38,7 +38,30 @@ void test("lowers every modelled element to a set piece at its world placement",
   assert.equal("instanceSets" in lowered, false);
 });
 
-void test("keeps the building and walkable reference failures before composing the set", (): void => {
+void test("refuses an unresolved building space on its own", (): void => {
+  const record: IAutoMovieBuiltEnvironment = canonicalRectangularBuilding();
+  const missingSpace: IAutoMovieBuiltEnvironment = {
+    ...record,
+    buildings: [{ ...record.buildings[0]!, space: "ghost" }],
+  };
+  const missingSpaceResult: ReturnType<typeof lowerBuiltEnvironment> =
+    lowerBuiltEnvironment(missingSpace);
+  assert.equal(missingSpaceResult.success, false);
+  assert.equal(missingSpaceResult.value, null);
+  assert.deepEqual(
+    missingSpaceResult.errors
+      .filter(({ path }) => path === "$input.buildings[0].space")
+      .map(({ domain, kind, path, value }) => ({ domain, kind, path, value })),
+    [{
+      domain: "constraint",
+      kind: "type",
+      path: "$input.buildings[0].space",
+      value: "ghost",
+    }],
+  );
+});
+
+void test("keeps both building and walkable reference failures", (): void => {
   const record: IAutoMovieBuiltEnvironment = canonicalRectangularBuilding();
   const environment: IAutoMovieBuiltEnvironment = {
     ...record,
