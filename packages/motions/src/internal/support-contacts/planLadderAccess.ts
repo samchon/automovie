@@ -94,7 +94,7 @@ export function planLadderAccess(
     landing.prop,
     exit.point,
   );
-  function refuse(reason: string): never {
+  function refuse(reason: string): ReturnType<typeof refuseHumanMotion> {
     return refuseHumanMotion({
       kind: "affordance",
       axis: "landing.point",

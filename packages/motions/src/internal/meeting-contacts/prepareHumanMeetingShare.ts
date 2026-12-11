@@ -113,7 +113,7 @@ export function prepareHumanMeetingShare(
           axis: `roles[${index}].subject`,
           reason: `the meeting's role "${role.name}" names ${role.subject}, and ${finding.reason}`,
           fix: "name a performer of this performance in each of the meeting's roles",
-        }, finding.location.filmTime ?? context.offset, finding.location.point, finding.severity);
+        }, finding.location?.filmTime ?? context.offset, finding.location?.point, finding.severity);
       }),
     };
   const meeting: IAutoMovieMotionMeeting = met.value;

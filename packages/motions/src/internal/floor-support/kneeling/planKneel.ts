@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -49,8 +51,8 @@ import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
 import { prepareKneelWrite } from "./prepareKneelWrite";
 import { solveKneelKeys } from "./solveKneelKeys";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a kneel.
@@ -63,7 +65,7 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
 export function planKneel(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
   hands: "thigh" | "free" = "thigh",
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const kind: IAutoMovieMotionHumanKneel.Kind = context.params.kind ?? "one";
@@ -73,7 +75,10 @@ export function planKneel(
   );
   const hold: number = context.params.hold ?? 1.5;
   const rise: boolean = context.params.rise ?? true;
-  HumanMotionBound.least("hold", hold, 0, "s");
+  const admitted = admitHumanNumericRange(
+    "hold", hold, { kind: "range", minimum: 0, maximum: null, unit: "s" },
+  );
+  if (!admitted.success) return admitted;
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,
@@ -144,13 +149,13 @@ export function planKneel(
     context.notice,
   );
   if (window !== null && window.by !== "hips")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "balance.by",
       value: window.by,
       reason: "kneeling moves the hips along the supporting legs",
       fix: "give hips for balance.by",
-    });
+    }, context.offset, context.entry.posture.root);
   const settled: number = display.time("settled");
   const next: IKneelPhase | undefined =
     phases[
@@ -363,12 +368,14 @@ export function planKneel(
   // A kneel that rises leaves the body standing; one that stays down
   // leaves it kneeling (a base transition declares the base it
   // ends in).
-  const trajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const composed = composeMotionHumanAction({
     base: { ...base, contacts },
     clock,
     contact: marks[0]!,
     primitives: [kneelBody, ...handParts],
   });
+  if (!composed.success) return composed;
+  const trajectory = composed.value;
   const physics = humanPhysicsDeclared(context.params, window);
   const events = display.events();
   function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
@@ -394,9 +401,9 @@ export function planKneel(
       yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
     });
   }
-  return withHold(
+  return { ...composed, value: withHold(
     context.settled === true
       ? (trajectory.prepare?.() ?? trajectory)
       : trajectory,
-  );
+  ) };
 }

@@ -161,8 +161,8 @@ export function stepOverSwing(
       if (swinging === undefined) return posture;
       const leg: ILeg = swinging;
       const { side, start: leaves, end: lands, limb, landing }: ILeg = leg;
-      const observed: boolean = leg === leadLeg ? leadObserved : trailObserved;
-      if (!observed) return posture;
+      const requested: boolean = leg === leadLeg ? leadObserved : trailObserved;
+      if (!requested) return posture;
       const hip: IAutoMovieVector3 = hips[side];
       const corrected: IAutoMovieMotionHumanPosture = {
         ...posture,

@@ -200,8 +200,8 @@ export namespace AutoMovieMotionHumanLook {
    * @param context The occurrence's context.
    * @param props The phases, the window, the target, the recruit, the tracking,
    *   the reaction delay and the hanging arms.
-   * @returns The part.
-   * @throws {Error} `parameter`, as the phases' influence
+   * @returns The prepared part, or original findings with any gaze tracks
+   *   certified before the refusal. `parameter`, as the phases' influence
    *   refuses its window: on `to` when it does not follow `from`, on `rise` or
    *   `fall` when the ramps exceed the window, on `peak` outside 0 to 1 (fix:
    *   close the window after it opens, with ramps that fit and a peak from 0 to
@@ -211,7 +211,7 @@ export namespace AutoMovieMotionHumanLook {
   export function at<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.IAt<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanLookAt<Instant>> {
     return prepareHumanLookAt<Instant>(context, props);
   }
 

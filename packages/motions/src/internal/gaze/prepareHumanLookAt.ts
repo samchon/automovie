@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGaze,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInfluence,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,11 +21,11 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { HUMAN_GAZE_ZERO_ANGLES as ZERO } from "./HUMAN_GAZE_ZERO_ANGLES";
 import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
@@ -39,7 +41,23 @@ import { quietLook } from "./quietLook";
 export function prepareHumanLookAt<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanLook.IAt<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPreparedPart | null
+> {
+  const result = readHumanValidation(context, () => prepareLook(context, props));
+  return result.success ? result.value : result;
+}
+
+function prepareLook<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanLook.IAt<Instant>,
+): IAutoMovieResult<
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPreparedPart | null
+> {
   const given: IAutoMovieMotionInfluence = props.phases.influence(props);
   const recruit: IAutoMovieMotionHumanGaze.Recruit = props.recruit ?? "auto";
   const live: boolean = (props.track ?? "live") === "live";
@@ -190,20 +208,25 @@ export function prepareHumanLookAt<Instant extends string>(
       z: (to?.[2] ?? 0) - (from?.[2] ?? 0),
     };
   };
-  const keys: readonly ReturnType<typeof fit>[] = frozen === undefined
+  const fitted = frozen === undefined
     ? prepareHumanLiveGazeKeys([...absolute, ...additive], times, fit, value)
-    : [frozen];
+    : { success: true as const, value: { times: [frozen.time], keys: [frozen] } };
+  if (!fitted.success && fitted.value === null) return { ...fitted, value: null };
+  const keys: readonly ReturnType<typeof fit>[] = fitted.value.keys;
+  const certifiedEnd: number = fitted.success ? props.phases.end : fitted.value.times.at(-1)!;
   // The trunk's change is relative to the actual posture at each fitted key.
   function tracks(
     ramp: IAutoMovieMotionInfluence,
     bones: readonly AutoMovieHumanoidBone[],
     blend: "replace" | "add",
   ): IAutoMovieMotionHumanPreparedJoint[] {
+    if (ramp.start >= certifiedEnd) return [];
     const window: IHumanTrackKeys = humanInfluenceKeys(ramp);
     return bones.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
         prepareHumanJointTrack({
           ...window,
+          end: Math.min(window.end, certifiedEnd),
           bone,
           blend,
           angles: keys.map(
@@ -234,7 +257,7 @@ export function prepareHumanLookAt<Instant extends string>(
       ),
     },
   ];
-  return prepareHumanPart({
+  return { ...fitted, value: prepareHumanPart({
     tracks: [
       ...(turnsTrunk
         ? tracks(trunk, additive, "add")
@@ -245,10 +268,10 @@ export function prepareHumanLookAt<Instant extends string>(
         : tracks(head, ["neck", "head"], "replace")),
       ...tracks(eyes, ["leftEye", "rightEye"], "replace"),
     ],
-    events,
+    events: events.filter(({ time }) => time <= certifiedEnd),
     defaults: read.uses,
     variations: quiet.variations,
-  });
+  }) };
 }
 
 /** A fitted gaze key paired with its underlying posture. */

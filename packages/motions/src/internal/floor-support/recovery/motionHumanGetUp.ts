@@ -1,12 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
@@ -29,7 +30,7 @@ import {
   prepareSymmetricFeet,
 } from "./motion-human-get-up/prepareSymmetricFeet";
 import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -57,19 +58,21 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function motionHumanGetUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
-): IHumanPlan {
-  const kind: IAutoMovieMotionHumanBase.Kind = requireFloorRiseEntry(context);
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
+  const entry = requireFloorRiseEntry(context);
+  if (!entry.success) return entry;
+  const kind = entry.value;
   const route: readonly IAutoMovieMotionHumanBase.IRiseStage<Instant>[] =
     props.route;
   if (route.at(-1)?.stage !== "stood")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "route",
       value: route.at(-1)?.stage ?? "empty",
       feasible: null,
       reason: "a rise from the floor ends standing",
       fix: "end the route with the stood stance",
-    });
+    }, context.offset, context.entry.posture.root);
   const entered: IAutoMovieMotionHumanPosture = readFloorEntryPosture(context);
   // On the back the chest faces up.
   const supine: boolean =
@@ -161,12 +164,16 @@ export function motionHumanGetUp<Instant extends string>(
       };
     },
   );
-  const planned: IAutoMovieMotionHumanActionPlan = planSupport({
+  const planned = planSupport({
     ...context,
     params: { stances },
   });
-  return planHumanAction(
-    { ...planned, events: [], base: { kind: "standing" } },
+  if (!planned.success)
+    return { ...planned, value: planned.value === null
+      ? null
+      : planHumanAction({ ...planned.value, events: [] }, context) };
+  return { ...planned, value: planHumanAction(
+    { ...planned.value, events: [], base: { kind: "standing" } },
     context,
-  );
+  ) };
 }

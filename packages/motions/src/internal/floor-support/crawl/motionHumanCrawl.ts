@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
@@ -16,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -68,7 +70,7 @@ import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import type { prepareHumanFootAt } from "./prepareHumanFootAt";
 import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -76,14 +78,17 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
  */
 export function motionHumanCrawl(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-): IHumanPlan {
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
   const bear: boolean = context.params.kind === "bear";
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const cycles: number = HumanMotionBound.whole(
+  const count = admitHumanNumericRange(
     "count",
     context.params.count ?? 3,
+    { kind: "range", minimum: 1, maximum: null, whole: true, unit: "" },
   );
+  if (!count.success) return count;
+  const cycles = count.value;
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,
@@ -384,8 +389,7 @@ export function motionHumanCrawl(
     prepareBearingTrunkBalance(body, window, end, contacts);
   // A crawl ends on the hands and the knees, or crouched over the hands
   // and the feet, and the next act is entered on that base.
-  const crawl = prepareDryKneeSupport(context, {
-    ...composeMotionHumanAction({
+  const composed = composeMotionHumanAction({
       base: humanBaseStill(end, standing, contacts),
       clock,
       contact: "down",
@@ -394,9 +398,13 @@ export function motionHumanCrawl(
           ? whole
           : crawlCorrected(window, whole, adjust, standing),
       ],
-    }),
+  });
+  if (!composed.success)
+    return { ...composed, value: composed.value === null ? null : planHumanAction(composed.value, context) };
+  const crawl = prepareDryKneeSupport(context, {
+    ...composed.value,
     ...humanPhysicsDeclared(context.params, window),
     base: { kind: bear ? "crouched" : "kneeling" },
   });
-  return planHumanAction(crawl, context);
+  return { ...composed, value: planHumanAction(crawl, context) };
 }

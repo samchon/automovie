@@ -82,6 +82,7 @@ export function solveHumanPerformanceSoft(
           windows,
         );
   if (transfer?.success === false) state.diagnostics?.push(...transfer.errors);
+  if (transfer?.warnings !== undefined) state.diagnostics?.push(...transfer.warnings);
   const handoff = transfer?.value ?? undefined;
 
   // The displayed bones of every person the domain or a grip names, read

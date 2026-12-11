@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
@@ -13,6 +14,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -34,7 +36,7 @@ export function prepareEnteredDescent(
   hold: number,
   end: number,
   display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const front: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const knee: IAutoMovieMotionHumanEntryState.ISupport | undefined = entry.supports.find(
@@ -68,7 +70,7 @@ export function prepareEnteredDescent(
     linear * end > AutoMovieEngineFilmTolerance.REFINEMENT ||
     angular * end > attitude
   )
-    throw unavailable(
+    return unavailable(context,
       "the entry needs a still free-handed half kneel bearing on the requested knee and both feet on the default ground plane",
     );
 
@@ -97,17 +99,16 @@ export function prepareEnteredDescent(
       supports: feet,
     },
   };
-  const plan: IHumanPlan = planHumanAction(
-    planKneel(
+  const measured = planKneel(
       {
         ...reference,
         params: { kind: "one", knee: lead, hold, rise: false },
       },
       "free",
-    ),
-    reference,
   );
-  return { ...prepareHumanPlan(plan), end: plan.end, interrupts: {} };
+  if (!measured.success) return { ...measured, value: null };
+  const plan: IHumanPlan = planHumanAction(measured.value, reference);
+  return { ...measured, value: { ...prepareHumanPlan(plan), end: plan.end, interrupts: {} } };
 
   function foot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
     const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;

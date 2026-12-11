@@ -1898,17 +1898,15 @@ describe("perform displayed performer", () => {
         ],
       );
     }
-    await assert.rejects(
-      () =>
-        performance.simulate(
-          { start: 0, end: 0.25, subjects: ["ghost"] },
-          { kind: "kinematic" },
-        ),
-      (error: unknown) =>
-        isHumanMotionAbort(error) &&
-        error.kind === "parameter" &&
-        error.axis === "window.subjects" &&
-        error.value === "ghost",
+    const unknown = await performance.simulate(
+      { start: 0, end: 0.25, subjects: ["ghost"] },
+      { kind: "kinematic" },
+    );
+    assert.ok(!unknown.success && unknown.value === performance);
+    const rejected = unknown.errors[0];
+    assert.deepEqual(
+      [rejected?.kind, rejected?.axis, rejected?.value, rejected?.location?.filmTime],
+      ["parameter", "window.subjects", "ghost", 0],
     );
 
     /** A baked root transform with observable coverage and local seconds. */

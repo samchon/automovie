@@ -1,6 +1,9 @@
 import { AutoMovieEngineConvexFracture } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
+  IAutoMovieGeometryError,
+  IAutoMovieMotionProp,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -24,11 +27,15 @@ import { refusePropMotion } from "./refusePropMotion";
  */
 export function fracture<Link extends string>(
   props: AutoMovieMotionProp.IFracture<Link>,
-): AutoMovieMotionProp.IFractureResult<AutoMovieMotionProp.IFracturePlan, "time" | "entity" | "geometry"> {
+): IAutoMovieResult<
+  AutoMovieMotionProp.IFracturePlan,
+  IAutoMovieMotionProp.IError<"time" | "entity" | "geometry"> | IAutoMovieGeometryError,
+  AutoMovieMotionProp.IFracturePlacement | null
+> {
   const { source, time, geometry }: AutoMovieMotionProp.IFracture<Link> = props;
   function refuse(
     cause: "time" | "entity" | "geometry", finding: IPropMotionFinding,
-  ): AutoMovieMotionProp.IFractureResult<AutoMovieMotionProp.IFracturePlan, "time" | "entity" | "geometry"> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionProp.IError<"time" | "entity" | "geometry">> {
     return refusePropMotion(source.entity.id, "fracture", null, cause, finding,
       cause === "time" ? { filmTime: time } : { filmTime: time, point: source.pose(time).root.position });
   }
@@ -64,30 +71,34 @@ export function fracture<Link extends string>(
       feasible: { kind: "range", minimum: 2, maximum: null, unit: "" },
       fix: "Give at least two distinct sites on or inside the hull.",
     });
-  let shards: readonly AutoMovieEngineConvexFracture.IShard[];
-  try {
-    shards = AutoMovieEngineConvexFracture.partition(
-      geometry.corners,
-      geometry.sites,
-    );
-  } catch (error) {
-    if (!(error instanceof Error)) throw error;
-    return refuse("geometry", {
-      axis: "geometry",
-      value: geometry.corners.length,
-      feasible: null,
-      reason: error.message,
-      fix: "Provide a closed convex hull with distinct sites on or inside it.",
-    });
-  }
+  const partition = AutoMovieEngineConvexFracture.partition(
+    geometry.corners,
+    geometry.sites,
+  );
   const { position, rotation }: IAutoMovieRigidTransform =
     source.pose(time).root;
+  const frame = { position: { ...position }, rotation: { ...rotation } };
+  const locate = (error: IAutoMovieGeometryError): IAutoMovieGeometryError => ({
+    ...error,
+    location: { subject: source.entity.id, filmTime: time, point: position, ...error.location },
+  });
+  const warnings = partition.warnings === undefined
+    ? {}
+    : { warnings: partition.warnings.map(locate) };
+  if (!partition.success)
+    return {
+      success: false,
+      value: partition.value === null ? null : { frame, shards: partition.value },
+      errors: partition.errors.map(locate),
+      ...warnings,
+    };
   const placed: AutoMovieMotionProp.IFracturePlacement = {
-    frame: { position: { ...position }, rotation: { ...rotation } },
-    shards,
+    frame,
+    shards: partition.value,
   };
   return {
     success: true,
+    ...warnings,
     value: {
       instant: { name: "fracture", time },
       at: (t: number): AutoMovieMotionProp.IFracturePlacement | null => (t < time

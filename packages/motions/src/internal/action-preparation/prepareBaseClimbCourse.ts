@@ -109,8 +109,10 @@ function prepareCourse(
           ? { kind: "descend", tree: route.tree, branch: "entered", drop: false }
           : { kind: "climb", tree: route.tree, branch: route.to },
       }), at));
-    case "hands":
-      return readHumanValidation(at, () => prepareBaseHandsCourse(at, route, horizon));
+    case "hands": {
+      const course = readHumanValidation(at, () => prepareBaseHandsCourse(at, route, horizon));
+      return course.success ? course.value : course;
+    }
     case "rope":
       return readHumanValidation(at, () => prepareBaseRopeCourse(
         context,

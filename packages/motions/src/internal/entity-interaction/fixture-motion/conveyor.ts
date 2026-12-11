@@ -76,8 +76,6 @@ export function conveyor<Link extends string>(
       })),
     };
   const prepared = band.value;
-  if (prepared === null)
-    return { ...band, value: { plan: holdEntityPlan(props.entity, props.placement, props.epoch), band: null } };
   const root: IAutoMovieRigidTransform = props.placement;
   const tread: IAutoMovieMotionFixture.IConveyorBand["tread"] = prepareTread(
     props.placement,

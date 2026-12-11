@@ -295,7 +295,7 @@ export function preparePlaceHumanIntent(
     ) {
       const checkedReuse = humanSegmentCutRow(entering(saved.motion));
       if (!checkedReuse.success) return incomplete(entryPoint(), checkedReuse.errors);
-      const reusedCut = checkedReuse.value;
+      const reusedCut = checkedReuse.value ?? undefined;
       if (
         reusedCut?.kind === saved.cut?.kind &&
         reusedCut?.blend === saved.cut?.blend
@@ -413,7 +413,7 @@ export function preparePlaceHumanIntent(
     let paced: IPreparePaceHumanMotionPaced<ReturnType<typeof readAuthoredHumanMotion>>;
     try {
       const guess = prepared(asked);
-      if (guess.motion.value === null)
+      if (!guess.motion.success && guess.motion.value === null)
         return incomplete(guess.context.entry.posture.root, guess.motion.errors);
       const proposed = guess.motion.value;
       if (over && proposed.overlay !== true)
@@ -460,7 +460,7 @@ export function preparePlaceHumanIntent(
         session.active = priorActive;
     }
     const { context, motion: authored, results } = paced;
-    if (authored.value === null)
+    if (!authored.success && authored.value === null)
       return incomplete(context.entry.posture.root, authored.errors);
     const proposed = authored.success ? authored.value : previewHumanMotion(authored.value);
     const admittedEvents = admitHumanEvents(name, proposed);

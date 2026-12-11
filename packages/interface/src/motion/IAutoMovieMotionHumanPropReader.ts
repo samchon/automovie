@@ -1,3 +1,4 @@
+import type { IAutoMovieArchetypeError } from "../errors/IAutoMovieArchetypeError";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
@@ -159,6 +160,9 @@ export namespace IAutoMovieMotionHumanPropReader {
 
     /** Its posed affordances and colliders in that frame. */
     posed: IAutoMovieMotionHumanProp.IPosed;
+
+    /** Findings from the requested articulation, alongside its retained pose. */
+    readonly diagnostics?: readonly IAutoMovieArchetypeError[];
   }
 
   /** Two world frames of the same placed launch before and at interception. */

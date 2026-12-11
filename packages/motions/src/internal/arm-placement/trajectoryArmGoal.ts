@@ -445,7 +445,7 @@ function lay(
     },
   );
   // Read by the base only after the span, once the composition exists.
-  const composed = composeMotionHumanAction({
+  const composition = composeMotionHumanAction({
     base,
     clock: motionClock(
       plan.end,
@@ -458,6 +458,16 @@ function lay(
     ),
     primitives,
   });
+  if (!composition.success) {
+    for (const finding of composition.errors) props.context.notice?.(finding);
+    for (const warning of composition.warnings ?? []) props.context.notice?.(warning);
+    if (composition.value === null) {
+      const kept = props.base ?? plan;
+      const { prepare: _prepare, ...initial } = kept;
+      return { ...initial, readOutgoing: kept.posture };
+    }
+  }
+  const composed = composition.value;
   const outgoing: IAutoMovieMotionHumanActionPlan = {
     ...composed,
     posture: composed.prepareOutgoing(),

@@ -11,7 +11,6 @@ import { cutHumanActionChain } from "../internal/human-action-chain/cutHumanActi
 import { emptyHumanActionChain } from "../internal/human-action-chain/emptyHumanActionChain";
 import { overlayHumanActionChain } from "../internal/human-action-chain/overlayHumanActionChain";
 import { syncHumanActionChain } from "../internal/human-action-chain/syncHumanActionChain";
-import type { HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A person's chain of action intents. `play` takes the template function and

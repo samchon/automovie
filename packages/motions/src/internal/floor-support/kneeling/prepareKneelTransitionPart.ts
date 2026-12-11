@@ -1,9 +1,10 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -18,10 +19,16 @@ import { planKneel } from "./planKneel";
 export function prepareKneelTransitionPart(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanKneel.IParams,
-): IAutoMovieMotionHumanBase.IPreparedKneelTransition {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanBase.IPreparedKneelTransition,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBase.IPreparedKneelTransition | null
+> {
   const occurrence: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams> =
     { ...context, params: props };
-  const plan: IAutoMovieMotionHumanActionPlan = planKneel(occurrence);
+  const result = planKneel(occurrence);
+  if (!result.success && result.value === null) return { ...result, value: null };
+  const plan = result.value;
   const motion: IHumanPlan = planHumanAction(plan, occurrence);
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(occurrence, {
@@ -29,10 +36,10 @@ export function prepareKneelTransitionPart(
         { name: "kneel", length: motion.end, fixed: true, event: false },
       ],
     });
-  return {
+  return { ...result, value: {
     phases: { ...phases, events: () => [] },
     base: prepareHumanPlan(motion),
     ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
     ...(plan.yields === undefined ? {} : { yields: plan.yields }),
-  };
+  } };
 }

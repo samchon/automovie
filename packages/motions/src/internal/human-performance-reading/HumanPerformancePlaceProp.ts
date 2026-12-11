@@ -157,8 +157,8 @@ export function HumanPerformancePlaceProp(
       prop,
       frame,
       snapshot: (t: number): IAutoMovieMotionHumanPropReader.ISnapshot => {
-        const { frame, posed } = snapshot(t);
-        return { frame, posed };
+        const { frame, posed, diagnostics } = snapshot(t);
+        return { frame, posed, ...(diagnostics === undefined ? {} : { diagnostics }) };
       },
       [HUMAN_PERFORMANCE_PROP_MATERIAL]: {
         fixed: prop.poseAt === undefined && prop.articulate === undefined,

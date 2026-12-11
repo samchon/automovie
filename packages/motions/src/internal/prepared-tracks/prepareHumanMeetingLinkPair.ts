@@ -241,7 +241,7 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
     }
     return [track("first", opening), track("second", start)];
   }
-  const placed = placeHumanKeys({
+  const fittedKeys = placeHumanKeys({
     times: landmarks,
     error(keys: readonly number[]): (t: number) => number {
       const [leaderRoot, followerRoot] = rootTracks(keys);
@@ -256,8 +256,8 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
       };
     },
   });
-  if (!placed.success) return { ...placed, value: pair(nominal, followWalk) };
-  const times: readonly number[] = placed.value;
+  if (!fittedKeys.success) return { ...fittedKeys, value: pair(nominal, followWalk) };
+  const times: readonly number[] = fittedKeys.value;
   const [leaderRoot, followerRoot] = rootTracks(times);
   const firstFit = certifyLegs(first, nominal, leaderRoot, leader.phases.end);
   if (!firstFit.success) return { ...firstFit, value: pair(nominal, followWalk) };

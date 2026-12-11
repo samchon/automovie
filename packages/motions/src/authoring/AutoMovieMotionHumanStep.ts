@@ -1,5 +1,6 @@
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanApproach,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanProxemics,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanGap } from "../internal/approach-placement/humanGap";

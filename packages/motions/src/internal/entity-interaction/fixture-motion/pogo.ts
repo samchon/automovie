@@ -56,8 +56,6 @@ export function pogo<Link extends string>(
         ...error, location: { subject: entity.id, filmTime: start, ...(entry === null ? {} : { point: entry.position }), ...error.location },
       })),
     };
-  if (result.value === null)
-    return { ...result, value: entry === null ? null : holdEntityPlan(entity, entry, start) };
   const { end, hops, instants, at, sample } = result.value;
   const { min, max } = joint.limit;
   const compression: number = hops[0]!.compression;

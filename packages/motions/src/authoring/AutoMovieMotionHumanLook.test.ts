@@ -39,6 +39,7 @@ import {
 } from "../internal/striking-timing/human-skill/resolve";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -319,7 +320,7 @@ describe("look at", () => {
       at: (seconds: number) => IAutoMovieMotionHumanPosture;
     } {
       const part: IAutoMovieMotionHumanPreparedPart =
-        AutoMovieMotionHumanLook.at(context, {
+        requireMotionValue(AutoMovieMotionHumanLook.at(context, {
           phases,
           start: "start",
           end: "end",
@@ -328,7 +329,7 @@ describe("look at", () => {
           peak,
           hanging,
           cue,
-        });
+        }));
       const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base: preparedMotion.part(),
@@ -466,14 +467,14 @@ describe("look at", () => {
         skill: humanSkillResolve({ type: "level", level }, "unit"),
       };
       const part: IAutoMovieMotionHumanPreparedPart =
-        AutoMovieMotionHumanLook.at(skilled, {
+        requireMotionValue(AutoMovieMotionHumanLook.at(skilled, {
           phases: aimed,
           start: "approach",
           end: "end",
           target: world(side(1)),
           recruit: "eyes",
           quiet: { opens: "approach", decisive: "contact" },
-        });
+        }));
       return {
         gaze: AutoMovieMotionHumanVariation.anticipation(skilled, {}).gaze,
         from: Math.min(...part.tracks.map((track) => track.start)),

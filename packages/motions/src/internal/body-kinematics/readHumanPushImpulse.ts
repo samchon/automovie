@@ -25,7 +25,7 @@ import {
   prepareAssembleHumanPosture,
 } from "./prepareAssembleHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Integrate the admitted pushes once while preparing a reaction. */

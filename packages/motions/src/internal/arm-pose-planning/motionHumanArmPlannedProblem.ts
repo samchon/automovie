@@ -83,7 +83,7 @@ export function motionHumanArmPlannedProblem(
     ));
   const limbLength = body.measure.upperArm + body.measure.forearm + body.measure.hand;
   const hand = 1000 * body.measure.hand;
-  function moving(start: number, end: number, requiredTimes: readonly number[]): number[] {
+  function moving(start: number, end: number, requiredTimes: readonly number[]): readonly number[] {
     return prepareHumanAdaptiveKnots({
       start,
       end,

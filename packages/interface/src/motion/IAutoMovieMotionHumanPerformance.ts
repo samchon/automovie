@@ -1,3 +1,4 @@
+import type { IAutoMovieArchetypeError } from "../errors/IAutoMovieArchetypeError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
@@ -332,6 +333,9 @@ export namespace IAutoMovieMotionHumanPerformance {
     readonly sites?: readonly IAutoMovieRigidTransform[];
     /** Travel in declared independent degree order and each degree's unit. */
     readonly state?: readonly number[];
+
+    /** Findings from any articulation used to read the displayed sites. */
+    readonly diagnostics?: readonly IAutoMovieArchetypeError[];
   }
 
   /** A prepared request and its declared placed contact windows. */

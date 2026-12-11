@@ -410,7 +410,7 @@ export function crowdSteer(
       x: readonly number[],
     ): IAutoMovieIntegrateMotionTrajectory.IRate => rate(t, x, law);
     return integrateFixedMotionTrajectory(
-      { f, x0: initial, start, end, h },
+      { x0: initial, start, end, h },
       f,
       h,
     ).value;

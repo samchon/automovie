@@ -9,7 +9,6 @@ import type {
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { Read } from "./Read";
 import { readHumanPerformanceWhere } from "./index";
-import type { HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { runLocatedHumanRefusal } from "../human-refusal-diagnostics/runLocatedHumanRefusal";
 import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 

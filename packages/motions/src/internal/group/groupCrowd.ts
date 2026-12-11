@@ -9,7 +9,7 @@ import type {
 import { steer as humanCrowdSteer } from "../gait-admission/human-crowd/steer";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /**

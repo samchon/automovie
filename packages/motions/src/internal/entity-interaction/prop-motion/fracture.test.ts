@@ -65,15 +65,17 @@ describe("fracture", () => {
       ["after the source", { time: 5.001 }, "time", "time"],
       ["a linked source", { source: linked }, "entity", "source.entity.rig"],
       ["one site", { geometry: { corners, sites: [sites[0]!] } }, "geometry", "geometry.sites"],
-      ["a flat hull", { geometry: { corners: corners.filter(({ z }) => z === 0), sites } }, "geometry", "geometry"],
-      ["repeated sites", { geometry: { corners, sites: [sites[0]!, sites[0]!] } }, "geometry", "geometry"],
-      ["an outside site", { geometry: { corners, sites: [sites[0]!, { x: 2, y: 0.5, z: 0.5 }] } }, "geometry", "geometry"],
+      ["a flat hull", { geometry: { corners: corners.filter(({ z }) => z === 0), sites } }, "mesh", "$input.corners"],
+      ["repeated sites", { geometry: { corners, sites: [sites[0]!, sites[0]!] } }, "mesh", "$input.sites[1]"],
+      ["an outside site", { geometry: { corners, sites: [sites[0]!, { x: 2, y: 0.5, z: 0.5 }] } }, "mesh", "$input.sites[1]"],
     ] as const) {
       const refused = fracture({ ...base, ...change });
       assert.equal(refused.success, false, label);
       if (refused.success) continue;
-      assert.equal(refused.errors[0]!.cause, type, label);
-      assert.equal(refused.errors[0]!.axis, axis, label);
+      assert.equal(refused.value, null, label);
+      const finding = refused.errors[0]!;
+      assert.equal(finding.domain === "geometry" ? finding.kind : finding.cause, type, label);
+      assert.equal(finding.domain === "geometry" ? finding.path : finding.axis, axis, label);
     }
   });
 });

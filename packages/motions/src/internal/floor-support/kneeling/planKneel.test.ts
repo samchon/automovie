@@ -2,18 +2,17 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanKneel } from "@automovie/interface";
 
-import { captureRefusal } from "../../test/motions/captureRefusal";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { planKneel } from "./planKneel";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("planKneel", () => {
   async function seconds(params: IAutoMovieMotionHumanKneel.IParams): Promise<number> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, params, { seed: "plan-kneel" });
-    return planHumanAction(planKneel(context, "free"), context).end;
+    return planHumanAction(requireMotionValue(planKneel(context, "free")), context).end;
   }
 
   test("lengthens the action by exactly the added hold, the held key taking no manner scaling", async () => {
@@ -33,9 +32,9 @@ describe("planKneel", () => {
   test("admits a zero hold and refuses a negative one on the hold axis", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     assert.ok((await seconds({ hold: 0, rise: false })) > 0);
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
-      planKneel(motionActionContext(body, { hold: -0.01 }), "free"),
-    );
+    const denied = planKneel(motionActionContext(body, { hold: -0.01 }), "free");
+    assert.ok(!denied.success && denied.value === null);
+    const refusal = denied.errors[0];
     assert.equal(refusal?.kind, "parameter");
     assert.equal(refusal?.axis, "hold");
   });
@@ -48,7 +47,7 @@ describe("planKneel", () => {
       params,
       { seed: "plan-kneel", holds: { right: "cup" } },
     );
-    const plan = planKneel(context);
+    const plan = requireMotionValue(planKneel(context));
     const knelt = plan.posture(plan.end).joints;
     const entered = context.entry.posture.joints;
     for (const bone of ["rightUpperArm", "rightLowerArm"] as const)

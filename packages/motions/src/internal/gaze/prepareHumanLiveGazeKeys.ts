@@ -6,6 +6,7 @@ import {
 import type { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import type { IHumanFittedKeys } from "../prepared-tracks/IHumanFittedKeys";
 import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 
@@ -15,8 +16,11 @@ export function prepareHumanLiveGazeKeys<Key extends ITimedGazeKey>(
   times: readonly number[],
   fit: (t: number) => Key,
   value: (bone: AutoMovieHumanoidBone, key: Key) => IAutoMovieVector3,
-): readonly Key[] {
-  if (times.length === 1) return [fit(times[0]!)];
+): ReturnType<typeof placeHumanFittedKeys<Key>> {
+  if (times.length === 1) {
+    const value: IHumanFittedKeys<Key> = { times: [...times], keys: [fit(times[0]!)] };
+    return { success: true, value };
+  }
   const bound: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
   return placeHumanFittedKeys({
     times,
@@ -44,7 +48,7 @@ export function prepareHumanLiveGazeKeys<Key extends ITimedGazeKey>(
         return error / bound;
       };
     },
-  }).keys;
+  });
 }
 
 /** A fitted gaze key's time in the prepared action. */

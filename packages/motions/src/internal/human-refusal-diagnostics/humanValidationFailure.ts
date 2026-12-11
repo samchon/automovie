@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { toHumanMotionError } from "./toHumanMotionError";
-import { createHumanMotionAbort, type HumanMotionAbort } from "./humanMotionAbort";
 import type { IHumanMotionAbortProps } from "./IHumanMotionAbortProps";
 
 /** Return independently measured findings at a shared film observation. */
@@ -22,10 +21,10 @@ export function humanValidationFailure(
     value: null,
     errors: findings.map((finding) =>
       toHumanMotionError(
-        createHumanMotionAbort({
+        {
           ...finding,
           performer: finding.performer ?? context.subject ?? "",
-        }),
+        },
         context.offset + time,
         point,
       ),

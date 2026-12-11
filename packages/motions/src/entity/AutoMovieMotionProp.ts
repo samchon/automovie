@@ -244,7 +244,7 @@ export namespace AutoMovieMotionProp {
    */
   export function fracture<Link extends string>(
     props: IFracture<Link>,
-  ): IFractureResult<IFracturePlan, "time" | "entity" | "geometry"> {
+  ): ReturnType<typeof fractureImplementation<Link>> {
     return fractureImplementation<Link>(props);
   }
 
@@ -611,13 +611,12 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The placed pins, each upright on its base with +Y along its
    *   axis, and the baked deck.
-   * @returns The ids of the pins down, in rack order.
-   * @throws {RangeError} For a pin with no hull base below its centre of mass or
-   *   one the cache lacks: give the pin its hull and bake it with the deck.
+   * @returns The ids of the pins down in rack order, with any findings about
+   *   pins whose support hull or baked track could not be read.
    */
   export function toppled(
     props: IAutoMovieMotionHumanBowling.IReadPinfall,
-  ): string[] {
+  ): ReturnType<typeof toppledImplementation> {
     return toppledImplementation(props);
   }
 
@@ -631,13 +630,12 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The balls, each one rigid sphere about its centre of mass, the
    *   mouths at bed height and the baked shot.
-   * @returns The pocketed balls in the order they drop; empty when none does.
-   * @throws {RangeError} For a ball with no sphere, no mouth, or a ball the cache
-   *   lacks: give the sphere, a mouth, or bake the ball with the deck.
+   * @returns The credited balls in drop order and any findings about the sphere,
+   *   mouths or baked track needed to read the rest of the shot.
    */
   export function pocketed(
     props: IAutoMovieMotionHumanBilliards.IReadPocketed,
-  ): IAutoMovieMotionHumanPrecisionDeck.IPocketed[] {
+  ): ReturnType<typeof pocketedImplementation> {
     return pocketedImplementation(props);
   }
 
