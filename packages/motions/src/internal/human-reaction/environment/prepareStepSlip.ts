@@ -122,7 +122,10 @@ export function prepareStepSlip<Instant extends string>(
       friction,
       radius: 0,
     });
-  if (!fit.success) throw planeRefusal(fit.fix, fit.value);
+  if (!fit.success) {
+    const finding = fit.errors[0]!;
+    throw planeRefusal(finding.fix, finding.value);
+  }
   if (!fit.value.slips)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",

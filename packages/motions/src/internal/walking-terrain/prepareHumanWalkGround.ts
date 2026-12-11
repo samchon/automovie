@@ -95,17 +95,24 @@ export function prepareHumanWalkGround(
             ground: support,
             radius: 0,
           });
-        if (!fit.success || fit.value.slips)
+        if (!fit.success) {
+          const finding = fit.errors[0]!;
           throw new AutoMovieMotionHumanRefusal({
             kind: "affordance",
             axis: "ground",
-            value: fit.success ? fit.value.demand : fit.value,
-            reason: fit.success
-              ? `the ${side} sole would slip on that grade`
-              : `the ${side} sole does not have a holding print (${fit.type})`,
-            fix: fit.success
-              ? "give the route a firm patch for each footfall"
-              : fit.fix,
+            value: finding.value,
+            reason: `the ${side} sole does not have a holding print (${finding.cause})`,
+            feasible: finding.feasible,
+            fix: finding.fix,
+          });
+        }
+        if (fit.value.slips)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "ground",
+            value: fit.value.demand,
+            reason: `the ${side} sole would slip on that grade`,
+            fix: "give the route a firm patch for each footfall",
           });
         const { position: contact, normal, rotation } = fit.value;
         // A horizontal fit keeps the current ankle datum and heading exactly.

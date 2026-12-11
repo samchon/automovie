@@ -33,7 +33,7 @@ export function prepareFeetFirstImmersionPath(
       radius: 0,
       scope: { start: release, end: time },
     });
-  if (!leg.success) throw feetFirstImmersionUnreachable(leg.value);
+  if (!leg.success) throw feetFirstImmersionUnreachable(leg.errors[0]!.value);
   const at: AutoMovieEngineMotionBallistic.IFlightLeg["at"] = leg.value.at;
   const hit: AutoMovieEngineMotionBallistic.IFlightLegState = at(
     time - release,
