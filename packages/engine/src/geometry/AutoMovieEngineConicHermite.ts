@@ -94,16 +94,11 @@ export namespace AutoMovieEngineConicHermite {
     return implementation.point(patch, angle);
   }
 
-  /**
-   * Read only the radius of the same admitted projective source point.
-   *
-   * @throws Error when the angle has no admitted ray on the patch, or the
-   *   radius there is not positive.
-   */
+  /** Read the radius of the admitted projective point. */
   export function value(
     patch: IAutoMovieConicHermite.IPatch,
     angle: number,
-  ): number {
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     return implementation.value(patch, angle);
   }
 }
