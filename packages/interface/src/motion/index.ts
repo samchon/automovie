@@ -556,8 +556,6 @@ export type * from "./IAutoMovieMotionHumanHandToFaceCustomTask";
 export type * from "./IAutoMovieMotionHumanHandToFaceDrawnHold";
 export type * from "./IAutoMovieMotionHumanHandToFaceFixedHold";
 export type * from "./IAutoMovieMotionHumanHandToFaceHold";
-export type * from "./IAutoMovieMotionHumanHandToFaceLegacyHoldRange";
-export type * from "./IAutoMovieMotionHumanHandToFaceLegacyTask";
 export type * from "./IAutoMovieMotionHumanHandToFaceNamedTask";
 export type * from "./IAutoMovieMotionHumanHandToFaceRows";
 export type * from "./IAutoMovieMotionHumanHandToFaceTask";

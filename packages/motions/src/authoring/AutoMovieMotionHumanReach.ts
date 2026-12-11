@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
@@ -9,6 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_CHANNEL_ORDER } from "../internal/action-channels/HUMAN_CHANNEL_ORDER";
+import { planHumanAction } from "../internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanReachThread } from "../internal/action-preparation/prepareHumanReachThread";
 import type { HumanOverHeadInput } from "../internal/apparel/overhead/HumanOverHeadInput";
 import type { HumanThreadInput } from "../internal/apparel/overhead/HumanThreadInput";
@@ -23,6 +27,7 @@ import {
 } from "../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanOpenPalmReturn } from "../internal/arm-targeting/prepareHumanOpenPalmReturn";
 import { prepareHumanReachFace } from "../internal/held-prop/prepareHumanReachFace";
+import { handToFace } from "../internal/held-prop/handToFace";
 import type {
   IHumanReachMeasuring as IMeasuring,
 } from "../internal/reach-placement/IHumanReachMeasuring";
@@ -245,6 +250,31 @@ export namespace AutoMovieMotionHumanReach {
     props: IAutoMovieMotionHumanReach.IFace<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanReachFace(context, props);
+  }
+
+  /**
+   * Prepare the timed approach, face task and return. With a carrier, the
+   * task writes only the channels its hand and head movements own.
+   */
+  export function prepareFaceTask(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
+  ): {
+    end: number;
+    decisive: string;
+    part: IAutoMovieMotionHumanPreparedPart;
+  } {
+    const action = handToFace.plan(context);
+    const motion = planHumanAction(action, context);
+    return {
+      end: motion.end,
+      decisive: motion.decisive ?? "ready",
+      part: prepareHumanPlan(motion, context.carrier === undefined ? undefined : {
+        name: "faceTask",
+        start: 0,
+        end: motion.end,
+        channels: HUMAN_CHANNEL_ORDER.filter((channel) => action.channels?.includes(channel)),
+      }),
+    };
   }
 
   /**
