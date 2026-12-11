@@ -1,5 +1,5 @@
+import type { IAutoMovieError } from "../errors/IAutoMovieError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieScheduleError } from "../errors/IAutoMovieScheduleError";
 import type { IAutoMovieIntentTiming } from "./IAutoMovieIntentTiming";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
 
@@ -24,7 +24,7 @@ export interface IAutoMovieScheduleContext {
    */
   checkCut?: (
     timing: IAutoMovieIntentTiming,
-  ) => IAutoMovieResult<number, IAutoMovieScheduleError, null>;
+  ) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule"], null>;
 
   /**
    * Place a subject's actions that a parallel group declares but has not placed
@@ -36,7 +36,10 @@ export interface IAutoMovieScheduleContext {
    * When `through` is given, a sequential part advances only as far as that
    * film second or the first blocked dependency.
    */
-  demand?: (subject: string, through?: number) => IAutoMovieScheduleContext.Demand;
+  demand?: (
+    subject: string,
+    through?: number,
+  ) => IAutoMovieResult<IAutoMovieScheduleContext.Demand, IAutoMovieError.Mapper["schedule"], null>;
 
   /**
    * The next unplaced instant of the parallel part holding the subject's
@@ -65,7 +68,9 @@ export interface IAutoMovieScheduleContext {
    * when no waiting part holds it. Absent where the walk places in declaration
    * order only.
    */
-  demandAnchor?: (anchor: string) => IAutoMovieScheduleContext.Demand;
+  demandAnchor?: (
+    anchor: string,
+  ) => IAutoMovieResult<IAutoMovieScheduleContext.Demand, IAutoMovieError.Mapper["schedule"], null>;
 }
 
 /** Companion types of `IAutoMovieScheduleContext`. */

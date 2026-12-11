@@ -270,7 +270,7 @@ describe("AutoMovieEngineSchedule.measure", (): void => {
         e.intent.capability === "kick",
       displacement: (
         e: IAutoMovieScheduleEntry,
-      ): { lateral: number; linear: number } =>
+      ): IAutoMovieMeasureSchedule.IDisplacement =>
         e.intent.capability === "dodge"
           ? { lateral: 0.25, linear: 0.25 }
           : e.intent.capability === "walk"
@@ -278,7 +278,7 @@ describe("AutoMovieEngineSchedule.measure", (): void => {
             : { lateral: 0, linear: 0 },
       idle: (e: IAutoMovieScheduleEntry): boolean =>
         e.intent.capability === "watch",
-      presence: (subject: string): { start: number; end: number } =>
+      presence: (subject: string): IAutoMovieMeasureSchedule.IPresence =>
         subject === "b" ? { start: 0, end: 10 } : { start: 0, end: 30 },
       cameraMoves: (e: IAutoMovieScheduleEntry): boolean =>
         e.intent.capability === "move",
@@ -425,7 +425,7 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
             }
           : { duration: 1 },
     };
-    const kick: IAutoMovieIntent & { anchor: string } = {
+    const kick: IAutoMovieIntent = {
       subject: "a",
       capability: "kick",
       anchor: "k",
@@ -471,9 +471,13 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
       { subject: "reader", capability: "read" },
       AutoMovieEngineComposition.sequence(kick, alignment),
     );
+    const demanded: AutoMovieEngineSchedule.PlacementError[] = [];
     const dependent: IAutoMovieScheduleLaws = {
       timing(intent, context) {
-        if (intent.subject === "reader") context.demand!("a");
+        if (intent.subject === "reader") {
+          const demand: ReturnType<NonNullable<typeof context.demand>> = context.demand!("a");
+          if (!demand.success) demanded.push(...demand.errors);
+        }
         return { duration: 2 };
       },
       instants: () => [{ name: "beat", time: 1 }],
@@ -483,6 +487,7 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
     assert.equal(diagnosis.value?.end, 2);
     assert.deepEqual(diagnosis.value?.entries.map(({ intent }) => intent), [kick]);
     const placement = diagnosis.errors[0]!;
+    assert.deepEqual(demanded, [placement]);
     assert.ok(placement.kind === "index" &&
       placement.site.placement === alignment && placement.site.slot === 2 &&
       placement.site.start === 2 && placement.site.ordinal === 3, "demand retains the failing alignment");
@@ -496,7 +501,7 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
     assert.ok(!callback.success);
     assert.deepEqual(callback.value, diagnosis.value);
     const failure = callback.errors[0]!;
-    assert.ok(failure.cause === "callback" && failure.axis === "instants" &&
+    assert.ok(failure.kind === "callback" && failure.axis === "instants" &&
       failure.value === payload && failure.site.placement === alignment &&
       failure.site.slot === 2 && failure.site.start === 2 && failure.site.ordinal === 3, "demand retains the first callback refusal");
   });

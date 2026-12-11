@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieError,
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
   IAutoMovieIntentUntilAnchorEvent,
@@ -6,14 +7,15 @@ import type {
   IAutoMovieIntentUntilProximity,
   IAutoMovieIntentUntilShare,
   IAutoMovieMotionEvent,
+  IAutoMovieResult,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleCut,
   IAutoMovieScheduleError,
-  IAutoMovieScheduleWalk,
 } from "@automovie/interface";
 
-import { AutoMovieEngineScheduleError } from "./AutoMovieEngineScheduleError";
+import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
+import { refuseSchedulePlacement } from "../internal/schedule-placement/refuseSchedulePlacement";
 import { AutoMovieEngineScheduleWalk } from "./AutoMovieEngineScheduleWalk";
 
 /** Normalization and placement of intent schedule cuts. */
@@ -160,19 +162,21 @@ export namespace ScheduleCutPreparation {
    * @returns The reader of its timing, where it starts, film seconds, and what
    *   the laws see while it is placed: the cut, or undefined when nothing cuts
    *   it.
-   * @throws {AutoMovieEngineScheduleError} When the law, anchor, event or share
-   *   is invalid.
    */
   export function prepareOf(
-    walk: IAutoMovieScheduleWalk.IWalk,
+    walk: ISchedulePlacementWalk,
     intent: IAutoMovieIntent,
   ): (
     timing: IAutoMovieIntentTiming,
     start: number,
     context: IAutoMovieScheduleContext,
-  ) => IAutoMovieScheduleCut.ICut | undefined {
+  ) => IAutoMovieResult<IAutoMovieScheduleCut.ICut | undefined, IAutoMovieError.Mapper["schedule"], null> {
     const until: IAutoMovieIntent.IUntil | undefined = intent.until;
-    if (until === undefined) return (): undefined => undefined;
+    if (until === undefined)
+      return (): IAutoMovieResult.ISuccess<undefined, IAutoMovieError.Mapper["schedule"]> => ({
+        success: true,
+        value: undefined,
+      });
     const who: Pick<IAutoMovieScheduleError, "subject" | "capability"> = {
       subject: intent.subject,
       capability: intent.capability,
@@ -181,45 +185,53 @@ export namespace ScheduleCutPreparation {
       timing: IAutoMovieIntentTiming,
       start: number,
       context: IAutoMovieScheduleContext,
-    ): IAutoMovieScheduleCut.ICut | undefined => {
+    ): IAutoMovieResult<IAutoMovieScheduleCut.ICut | undefined, IAutoMovieError.Mapper["schedule"], null> => {
       let cut: IAutoMovieScheduleCut.ICut | undefined;
       switch (until.type) {
         case "proximity": {
-          if (walk.laws.until === undefined)
-          throw new AutoMovieEngineScheduleError(
-            `${intent.subject}.${intent.capability} cuts on proximity, which these laws cannot resolve`,
-            { ...who, code: "law", value: "until" },
+          const untilLaw: typeof walk.laws.until = walk.laws.until;
+          if (untilLaw === undefined)
+            return refuseSchedulePlacement(
+              walk.site!(),
+              `${intent.subject}.${intent.capability} cuts on proximity, which these laws cannot resolve`,
+              { ...who, kind: "law", value: "until" },
+            );
+          const ratio: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule"], null> = walk.read(
+            "until",
+            () => untilLaw.call(walk.laws, intent, { start, duration: timing.duration }, context),
           );
-          const ratio: number | undefined = walk.laws.until(
-            intent,
-            { start, duration: timing.duration },
-            context,
-          );
-          if (ratio !== undefined) cut = { ratio, time: ratio * timing.duration };
+          if (!ratio.success) return ratio;
+          if (ratio.value !== undefined)
+            cut = { ratio: ratio.value, time: ratio.value * timing.duration };
           break;
         }
         case "anchor-event": {
-          const events: readonly IAutoMovieScheduleCue[] | undefined =
-          AutoMovieEngineScheduleWalk.instants(walk, until.of);
+          const reading: ReturnType<typeof AutoMovieEngineScheduleWalk.instants> =
+            AutoMovieEngineScheduleWalk.instants(walk, until.of);
+          if (!reading.success) return reading;
+          const events: readonly IAutoMovieScheduleCue[] | undefined = reading.value;
           if (events === undefined)
-          throw new AutoMovieEngineScheduleError(
-            `Cut of ${intent.subject}.${intent.capability} waits for ${until.of}, which is not placed earlier`,
-            {
-              ...who,
-              code: "anchor",
-              of: until.of,
-              value: until.of,
-              alternatives: AutoMovieEngineScheduleWalk.placed(walk),
-            },
-          );
-          const t: number = AutoMovieEngineScheduleWalk.instant(
+            return refuseSchedulePlacement(
+              walk.site!(),
+              `Cut of ${intent.subject}.${intent.capability} waits for ${until.of}, which is not placed earlier`,
+              {
+                ...who,
+                kind: "anchor",
+                of: until.of,
+                value: until.of,
+                alternatives: AutoMovieEngineScheduleWalk.placed(walk),
+              },
+            );
+          const instant: ReturnType<typeof AutoMovieEngineScheduleWalk.instant> = AutoMovieEngineScheduleWalk.instant(
+            walk,
             until.of,
             events,
             until.event,
             until.index ?? 0,
             intent,
           );
-          const time: number = t - start;
+          if (!instant.success) return instant;
+          const time: number = instant.value - start;
           cut = {
           ratio: timing.duration === 0 ? 0 : time / timing.duration,
           time,
@@ -232,17 +244,18 @@ export namespace ScheduleCutPreparation {
             (e: IAutoMovieMotionEvent): boolean => e.name === until.event,
           );
           if (event === undefined)
-          throw new AutoMovieEngineScheduleError(
-            `${intent.subject}.${intent.capability} has no event ${until.event}; its events are ${(timing.events ?? []).map((e: IAutoMovieMotionEvent): string => e.name).join(", ") || "none"}`,
-            {
-              ...who,
-              code: "event",
-              value: until.event,
-              alternatives: (timing.events ?? []).map(
-                (e: IAutoMovieMotionEvent): string => e.name,
-              ),
-            },
-          );
+            return refuseSchedulePlacement(
+              walk.site!(),
+              `${intent.subject}.${intent.capability} has no event ${until.event}; its events are ${(timing.events ?? []).map((e: IAutoMovieMotionEvent): string => e.name).join(", ") || "none"}`,
+              {
+                ...who,
+                kind: "event",
+                value: until.event,
+                alternatives: (timing.events ?? []).map(
+                  (e: IAutoMovieMotionEvent): string => e.name,
+                ),
+              },
+            );
           cut = {
           ratio: timing.duration === 0 ? 0 : event.time / timing.duration,
           time: event.time,
@@ -259,16 +272,17 @@ export namespace ScheduleCutPreparation {
         !(cut.ratio >= 0 && cut.ratio <= 1 &&
           cut.time >= 0 && cut.time <= timing.duration)
       )
-        throw new AutoMovieEngineScheduleError(
+        return refuseSchedulePlacement(
+          walk.site!(),
           `Cut share of ${intent.subject}.${intent.capability} lies outside [0, 1]`,
           {
             ...who,
-            code: "share",
+            kind: "share",
             value: cut.ratio,
             ...(until.type === "anchor-event" ? { of: until.of } : {}),
           },
         );
-      return cut;
+      return { success: true, value: cut };
     };
   }
 }

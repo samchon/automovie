@@ -60,7 +60,7 @@ export namespace IAutoMovieScheduleWalk {
      * (`IAutoMovieScheduleContext.demandAnchor`); absent where the walk places
      * in declaration order only.
      */
-    demandAnchor?: (anchor: string) => IAutoMovieScheduleContext.Demand;
+    demandAnchor?: IAutoMovieScheduleContext["demandAnchor"];
 
     /** The index of the entry the last placed intent pushed. */
     last?: number;

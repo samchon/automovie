@@ -158,7 +158,7 @@ describe("AutoMovieEngineScheduleCut.normalize", (): void => {
           assert.ok(!check.success);
           assert.equal(check.value, null);
           assert.deepEqual(check.errors, [event]);
-          return timing;
+          return { ...timing, refused: true };
         },
       },
     );
