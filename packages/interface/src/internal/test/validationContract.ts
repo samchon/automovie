@@ -22,6 +22,7 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRouteAttempt,
   IAutoMovieRouteError,
+  IAutoMovieSemanticMaskError,
   IAutoMovieSolidMeshPlan,
   IAutoMovieSolidMeshPlanPartitionError,
   IAutoMovieSweptCapsuleCollision,
@@ -51,13 +52,16 @@ type DomainError =
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
   | IAutoMovieRecoveryError
-  | IAutoMovieRouteError;
+  | IAutoMovieRouteError
+  | IAutoMovieSemanticMaskError;
 
 /** Verify the public result branches and finding discriminants. */
 export type ValidationContract = readonly [
   Assert<Equal<IAutoMovieError, DomainError>>,
   Assert<Equal<keyof IAutoMovieError.Mapper, IAutoMovieError["domain"]>>,
   Assert<Equal<IAutoMovieError.Mapper["authoring"], IAutoMovieAuthoringDiagnostic>>,
+  Assert<Equal<IAutoMovieError.Mapper["semantic-mask"], IAutoMovieSemanticMaskError>>,
+  Assert<Equal<IAutoMovieSemanticMaskError["kind"], "unsupported" | "invalid" | "digest-mismatch">>,
   Assert<Equal<IAutoMovieErrorBase<"outside", "arbitrary"> extends IAutoMovieError ? true : false, false>>,
   Assert<Equal<IAutoMovieErrorBase<"motion", "parameter"> extends IAutoMovieError ? true : false, false>>,
   Assert<Equal<Extract<IAutoMovieResult<IRequested>, { success: false }>["errors"], readonly IAutoMovieError[]>>,
